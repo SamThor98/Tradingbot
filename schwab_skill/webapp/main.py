@@ -521,6 +521,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     return PlainTextResponse("Internal server error.", status_code=500)
 
 
+
 _metrics_lock = threading.Lock()
 _request_metrics: dict[str, Any] = {
     "requests_total": 0,
