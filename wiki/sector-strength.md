@@ -1,7 +1,7 @@
 ---
 source: Brain/Strategies/Sector Strength.md (retired 2026-12-21; content merged here, see git history)
 created: 2026-04-13
-updated: 2026-12-21
+updated: 2026-12-29
 tags: [strategy, sector]
 ---
 
@@ -28,6 +28,18 @@ Stocks in strong sectors have institutional tailwinds. Trading with the sector t
 | `SECTOR_FILTER_ENABLED` | `true` | Pre-order winning-sector check in `execution.py` |
 | `MAX_SECTOR_ACCOUNT_FRACTION` | `0` (disabled) | Max account fraction in one sector ETF bucket |
 
+## Sector Map Overrides
+
+Yahoo sector names are translated to Select Sector SPDRs in `SECTOR_TO_ETF`. `consumer defensive` (the current yfinance label) maps to XLP along with `consumer staples`.
+
+Ticker-level disagreements with State Street membership are a separate map, `schwab_skill/data/sector_map_overrides.json` (holdings as of 2026-10-27). `SECTOR_MAP_OVERRIDE_MODE` follows [[plugin-modes]]:
+
+- `off` (default) — the scan keeps the yfinance ETF
+- `shadow` — the scan still keeps the yfinance ETF and records `sector_map_override_disagree`
+- `live` — listed tickers use the SPDR ETF (for example UBER → XLI, not XLK)
+
+The override is applied at read time and is not written into `.sector_map_cache.json`, so turning the mode back to `off` restores the yfinance mapping.
+
 ## Sector Exposure Guard
 
 `MAX_SECTOR_ACCOUNT_FRACTION` in [[guardrails]] caps portfolio allocation to a single sector ETF bucket, preventing concentration risk. Set to 0 to disable. Uses yfinance-backed sector mapping (cached).
@@ -42,7 +54,9 @@ Stocks in strong sectors have institutional tailwinds. Trading with the sector t
 - [[guardrails]] — sector fraction cap
 - [[scanner-tunables]] — `SECTOR_FILTER_ENABLED`
 - [[theme-baskets]] — theme ticker map, separate from the sector ETF filter
+- [[plugin-modes]] — `SECTOR_MAP_OVERRIDE_MODE`
+- [[plugin-modes-config]] — env var default for the override mode
 
 ---
 
-*Last compiled: 2026-12-21*
+*Last compiled: 2026-12-29*
