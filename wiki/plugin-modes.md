@@ -47,7 +47,7 @@ tags: [strategy, plugins, risk]
 | Correlation Guard | `CORRELATION_GUARD_MAX_PER_SECTOR` | 2 | Same-sector names allowed before the overflow is demoted (live) or flagged (shadow) in final ranking |
 | Correlation Guard | `CORRELATION_GUARD_MAX_PAIR_CORR` | 0.85 | Pairwise-return threshold retained for a future true-correlation implementation; the guard currently uses the sector-diversity proxy |
 
-`SECTOR_MAP_OVERRIDE_MODE` is config-ready and defaults to `off`. It is not part of the rollout sequence above. Shadow records yfinance vs Select Sector SPDR disagreements; live uses the SPDR ETF. See [[sector-strength]].
+`SECTOR_MAP_OVERRIDE_MODE` is config-ready and defaults to `off`. It is not part of the rollout sequence above. The map is a point-in-time sponsor classification (not historical). Shadow records disagreements; live uses the sponsor ETF. See [[sector-strength]].
 
 ## Recommended Rollout Sequence
 
