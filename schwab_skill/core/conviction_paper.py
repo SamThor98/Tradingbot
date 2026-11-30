@@ -83,23 +83,27 @@ RUNNING_OFF_HIGH = 0.10
 RUNNING_R21 = 0.30
 RUNNING_R126 = 0.50
 
-# Hold plan. A 10% dip from the first buy is not the cut.
-FAST_WINDOW_DAYS = 21
-FAST_FAIL_RETURN = -0.25
-NEVER_GOT_GOING_MFE = 0.05
-SIT_DIP_MIN = -0.20
-SIT_DIP_MAX = -0.08
+# Hold plan. Max pain is per name, 10–20% from the first paper buy.
 WORKING_GAIN = 0.08
 NEVER_WORKED_DAYS = 60
 NEVER_WORKED_MFE = 0.08
 CUT_COOLDOWN_DAYS = 30
 STORY_ALERT_COOLDOWN_DAYS = 30
+MAX_PAIN_MIN = 10.0
+MAX_PAIN_MAX = 20.0
+_ARCHETYPE_DEFAULT_PAIN = {
+    ARCHETYPE_BREAKOUT: 12.0,
+    ARCHETYPE_PULLBACK: 15.0,
+    ARCHETYPE_TURN: 15.0,
+    ARCHETYPE_RUNNING: 20.0,
+}
 
 PAPER_CAVEAT = "PAPER only. Not a live order. This book is not a proven SPY-beating mechanical system."
 HOLD_PLAN = (
     "Hold for months. Add only if it is working. "
-    "If it fails in days or a couple of weeks and never gets going, paper-cut it. "
-    "If it is working, sit through a 10–20% dip. A 10% dip from the first buy is not a cut."
+    "Each name has its own max pain, 10–20% from the first paper buy. "
+    "Sit through a dip until that max pain. A smaller dip is not a cut. "
+    "A name held for months that never got going is still a paper cut."
 )
 STORY_UNCONFIRMED = "Sam to confirm"
 _SYMBOL_RE = re.compile(r"^[A-Z][A-Z0-9.\-]{0,9}$")
@@ -193,7 +197,23 @@ def story_for(symbol: str, stories: dict[str, str] | None) -> tuple[str, bool]:
     return raw, True
 
 
-def load_stories(skill_dir: Path | str) -> dict[str, str]:
+def _parse_story_value(value: Any) -> tuple[str | None, float | None]:
+    """A string is a story. An object may also carry ``max_pain_pct``."""
+    if isinstance(value, str):
+        text = value.strip()
+        return (text or None), None
+    if not isinstance(value, dict):
+        return None, None
+    story = value.get("story")
+    text = story.strip() if isinstance(story, str) and story.strip() else None
+    pain = value.get("max_pain_pct")
+    if isinstance(pain, bool) or not isinstance(pain, (int, float)):
+        return text, None
+    return text, float(pain)
+
+
+def load_story_file(skill_dir: Path | str) -> dict[str, dict[str, Any]]:
+    """Operator file. Missing file is empty. Stories are not invented."""
     path = stories_path(skill_dir)
     if not path.exists():
         return {}
@@ -204,15 +224,82 @@ def load_stories(skill_dir: Path | str) -> dict[str, str]:
         return {}
     if not isinstance(payload, dict):
         return {}
-    out: dict[str, str] = {}
+    out: dict[str, dict[str, Any]] = {}
     for key, value in payload.items():
         symbol = _clean_symbol(str(key))
-        if symbol is None or not isinstance(value, str):
+        if symbol is None:
             continue
-        text = value.strip()
-        if text:
-            out[symbol] = text
+        text, pain = _parse_story_value(value)
+        if text is None and pain is None:
+            continue
+        out[symbol] = {"story": text, "max_pain_pct": pain}
     return out
+
+
+def load_stories(skill_dir: Path | str) -> dict[str, str]:
+    records = load_story_file(skill_dir)
+    return {symbol: str(rec["story"]) for symbol, rec in records.items() if rec.get("story")}
+
+
+def load_max_pain_overrides(skill_dir: Path | str) -> dict[str, float]:
+    records = load_story_file(skill_dir)
+    return {
+        symbol: float(rec["max_pain_pct"]) for symbol, rec in records.items() if rec.get("max_pain_pct") is not None
+    }
+
+
+def clamp_max_pain_pct(value: float) -> float:
+    return max(MAX_PAIN_MIN, min(MAX_PAIN_MAX, float(value)))
+
+
+def max_pain_defaults_from_config(skill_dir: Path | str | None = None) -> dict[str, float]:
+    from config import (
+        get_conviction_paper_max_pain_breakout,
+        get_conviction_paper_max_pain_pullback,
+        get_conviction_paper_max_pain_running,
+        get_conviction_paper_max_pain_turn,
+    )
+
+    root = Path(skill_dir) if skill_dir is not None else None
+    return {
+        ARCHETYPE_BREAKOUT: get_conviction_paper_max_pain_breakout(root),
+        ARCHETYPE_PULLBACK: get_conviction_paper_max_pain_pullback(root),
+        ARCHETYPE_TURN: get_conviction_paper_max_pain_turn(root),
+        ARCHETYPE_RUNNING: get_conviction_paper_max_pain_running(root),
+    }
+
+
+def max_pain_pct_for(
+    symbol: str,
+    archetype: str | None,
+    overrides: dict[str, float] | None = None,
+    defaults: dict[str, float] | None = None,
+) -> float:
+    """Per-name max pain. A file value wins, then the archetype default. Always 10–20."""
+    if overrides and symbol in overrides and overrides[symbol] is not None:
+        try:
+            return clamp_max_pain_pct(float(overrides[symbol]))
+        except (TypeError, ValueError):
+            pass
+    table = defaults or _ARCHETYPE_DEFAULT_PAIN
+    raw = table.get(str(archetype or ""), _ARCHETYPE_DEFAULT_PAIN.get(str(archetype or ""), 15.0))
+    try:
+        return clamp_max_pain_pct(float(raw))
+    except (TypeError, ValueError):
+        return 15.0
+
+
+def paper_cut_price(entry_price: float, max_pain_pct: float) -> float:
+    """Close below this price is through max pain. Rounded to cents so the alert matches the cut."""
+    pain = clamp_max_pain_pct(max_pain_pct) / 100.0
+    return round(float(entry_price) * (1.0 - pain), 2)
+
+
+def max_pain_alert_line(entry_price: float, max_pain_pct: float) -> str:
+    pain = clamp_max_pain_pct(max_pain_pct)
+    cut = paper_cut_price(entry_price, pain)
+    shown = f"{pain:.0f}" if abs(pain - round(pain)) < 1e-9 else f"{pain:g}"
+    return f"Max pain {shown}% · paper cut below {cut:.2f}"
 
 
 def resolve_universe(
@@ -610,48 +697,52 @@ def assess_position(position: dict[str, Any], bars: pd.DataFrame, asof: pd.Times
     mae = trough / entry_price - 1.0
     days = (stamp.date() - entry_day).days
     above200 = bool(sma200 is not None and last > sma200)
+    pain = max_pain_pct_for(
+        str(position.get("symbol") or ""),
+        str(position.get("archetype") or "") or None,
+        None,
+        None,
+    )
+    if position.get("max_pain_pct") is not None:
+        try:
+            pain = clamp_max_pain_pct(float(position["max_pain_pct"]))
+        except (TypeError, ValueError):
+            pass
+    cut = paper_cut_price(entry_price, pain)
+    pain_line = max_pain_alert_line(entry_price, pain)
     status = "open"
     suggestion = "hold"
-    note = "Open paper position. A dip is not by itself a paper cut."
+    note = f"Open paper position. {pain_line}. A smaller dip is not a paper cut."
 
-    if days >= NEVER_WORKED_DAYS and mfe < NEVER_WORKED_MFE and ret < 0.0:
+    if last < cut:
+        status = "failing"
+        suggestion = "paper_cut"
+        note = (
+            f"Down {_pct(ret)} from the first paper buy {entry_price:.2f}. "
+            f"{pain_line}. That close is through max pain. Paper cut. Not an order."
+        )
+    elif days >= NEVER_WORKED_DAYS and mfe < NEVER_WORKED_MFE and ret < 0.0:
         status = "never_worked"
         suggestion = "paper_cut"
         note = (
             f"Held {days} days and it never got going (best close {_pct(mfe)}, now {_pct(ret)}). "
-            "A long hold is not a reason to keep it. Paper cut. Not an order."
-        )
-    elif (
-        days <= FAST_WINDOW_DAYS
-        and ret <= FAST_FAIL_RETURN
-        and mfe < NEVER_GOT_GOING_MFE
-        and (sma200 is None or not above200)
-    ):
-        status = "failing"
-        suggestion = "paper_cut"
-        note = (
-            f"Failed in {days} days, now {_pct(ret)}, and it never got going. "
-            "That is past a 10–20% dip. Paper cut. Not an order."
+            f"{pain_line}. A long hold is not a reason to keep it. Paper cut. Not an order."
         )
     elif ret >= WORKING_GAIN and (sma200 is None or above200):
         status = "working"
         suggestion = "consider_add"
-        note = f"Working: {_pct(ret)} from the paper close {entry_price:.2f}. Consider a paper add. Not an order."
-    elif above200 and SIT_DIP_MIN <= ret <= SIT_DIP_MAX and (mfe >= WORKING_GAIN or days <= FAST_WINDOW_DAYS):
+        note = (
+            f"Working: {_pct(ret)} from the paper close {entry_price:.2f}. "
+            f"Consider a paper add. Not an order. {pain_line}."
+        )
+    elif last < entry_price:
         status = "working_dip" if mfe >= WORKING_GAIN else "early_dip"
         suggestion = "sit"
-        note = (
-            f"Down {_pct(ret)} and still above the 200-day. "
-            "Sit through this 10–20% dip. A 10% dip from the first buy is not a paper cut."
-        )
+        note = f"Down {_pct(ret)} from the first paper buy. {pain_line}. A smaller dip is not a paper cut."
     elif ret > 0.0:
         status = "open"
         suggestion = "hold"
-        note = f"Up {_pct(ret)} from the paper entry. Hold. Add only once it is clearly working."
-    elif SIT_DIP_MIN <= ret <= SIT_DIP_MAX:
-        status = "open"
-        suggestion = "hold"
-        note = f"Down {_pct(ret)} from the paper entry. A 10–20% dip is not a paper cut. Do not add yet."
+        note = f"Up {_pct(ret)} from the paper entry. Hold. Add only once it is clearly working. {pain_line}."
 
     updated.update(
         {
@@ -664,6 +755,8 @@ def assess_position(position: dict[str, Any], bars: pd.DataFrame, asof: pd.Times
             "last_close": last,
             "last_asof": stamp.date().isoformat(),
             "above_sma200": above200,
+            "max_pain_pct": pain,
+            "cut_price": cut,
             "note": note,
             "side": "long",
         }
@@ -725,7 +818,25 @@ def _new_position(read: dict[str, Any]) -> dict[str, Any]:
         "suggested_adds": [],
         "closed_date": None,
         "entry_alerted": False,
+        "max_pain_pct": read.get("max_pain_pct"),
+        "cut_price": read.get("cut_price"),
     }
+
+
+def _attach_max_pain(
+    row: dict[str, Any],
+    *,
+    overrides: dict[str, float] | None,
+    defaults: dict[str, float] | None,
+) -> dict[str, Any]:
+    out = dict(row)
+    price = out.get("entry_price", out.get("close"))
+    if price is None:
+        return out
+    pain = max_pain_pct_for(str(out.get("symbol") or ""), out.get("archetype"), overrides, defaults)
+    out["max_pain_pct"] = pain
+    out["cut_price"] = paper_cut_price(float(price), pain)
+    return out
 
 
 def apply_daily_pass(
@@ -736,6 +847,8 @@ def apply_daily_pass(
     stories: dict[str, str] | None = None,
     max_names: int = DEFAULT_MAX_NAMES,
     min_avg_dollar_volume: float = DEFAULT_MIN_AVG_DOLLAR_VOLUME,
+    max_pain_overrides: dict[str, float] | None = None,
+    max_pain_defaults: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Update the paper book from one day's bars and build the alert payload.
 
@@ -764,6 +877,9 @@ def apply_daily_pass(
         if bars is None:
             continue
         before = (pos.get("status"), pos.get("suggestion"))
+        stamped = _attach_max_pain(pos, overrides=max_pain_overrides, defaults=max_pain_defaults)
+        pos.clear()
+        pos.update(stamped)
         refreshed = assess_position(pos, bars, stamp)
         if (
             refreshed.get("suggestion") == "consider_add"
@@ -822,7 +938,8 @@ def apply_daily_pass(
     open_symbols = {str(pos.get("symbol")) for pos in _open_positions(state)}
     new_entries: list[dict[str, Any]] = []
     story_confirms: list[dict[str, Any]] = []
-    for read in selected:
+    for raw_read in selected:
+        read = _attach_max_pain(raw_read, overrides=max_pain_overrides, defaults=max_pain_defaults)
         symbol = str(read["symbol"])
         archetype = str(read.get("archetype") or "")
         if read.get("paper_entry"):
@@ -879,6 +996,15 @@ def _field(name: str, value: str) -> dict[str, Any]:
     return {"name": name, "value": value, "inline": False}
 
 
+def _pain_line_for_close(row: dict[str, Any], price_key: str) -> str:
+    price = float(row.get(price_key) or 0)
+    if row.get("max_pain_pct") is None:
+        pain = max_pain_pct_for(str(row.get("symbol") or ""), row.get("archetype"))
+    else:
+        pain = float(row["max_pain_pct"])
+    return max_pain_alert_line(price, pain)
+
+
 def build_embed(
     new_entries: list[dict[str, Any]],
     story_confirms: list[dict[str, Any]],
@@ -896,6 +1022,7 @@ def build_embed(
                     f"{label}\n"
                     f"Paper reference close {float(read['close']):.2f} on {read['asof']}.\n"
                     f"{read.get('chart_line')}\n"
+                    f"{_pain_line_for_close(read, 'close')}\n"
                     f"Story: {read.get('story') or STORY_UNCONFIRMED}"
                 ),
             )
@@ -909,6 +1036,7 @@ def build_embed(
                     f"{label}\n"
                     f"Close {float(read['close']):.2f} on {read['asof']}.\n"
                     f"{read.get('chart_line')}\n"
+                    f"{_pain_line_for_close(read, 'close')}\n"
                     "Story: Sam to confirm. Not a paper entry until that story is explicit."
                 ),
             )
@@ -917,7 +1045,11 @@ def build_embed(
         fields.append(
             _field(
                 f"{pos['symbol']} · day {pos.get('days_held')} · {pos.get('status')}",
-                f"{pos.get('note')}\nSuggestion: {pos.get('suggestion')}. PAPER. Not an order.",
+                (
+                    f"{pos.get('note')}\n"
+                    f"{_pain_line_for_close(pos, 'entry_price')}\n"
+                    f"Suggestion: {pos.get('suggestion')}. PAPER. Not an order."
+                ),
             )
         )
     return {
@@ -1050,13 +1182,22 @@ def deliver_conviction_paper_alerts(
         )
         history_stats["universe_size"] = len(symbols)
 
+    story_records = load_story_file(root)
+    story_text = {symbol: str(rec["story"]) for symbol, rec in story_records.items() if rec.get("story")}
+    pain_overrides = {
+        symbol: float(rec["max_pain_pct"])
+        for symbol, rec in story_records.items()
+        if rec.get("max_pain_pct") is not None
+    }
     result = apply_daily_pass(
         book,
         bars_by_symbol,
         asof=moment,
-        stories=load_stories(root),
+        stories=story_text,
         max_names=get_conviction_paper_max_names(root),
         min_avg_dollar_volume=get_conviction_paper_min_avg_dollar_volume(root),
+        max_pain_overrides=pain_overrides,
+        max_pain_defaults=max_pain_defaults_from_config(root),
     )
     embed = result.get("embed")
     sent = False

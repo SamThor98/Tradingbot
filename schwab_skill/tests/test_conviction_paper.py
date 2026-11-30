@@ -28,6 +28,10 @@ from core.conviction_paper import (
     deliver_conviction_paper_alerts,
     evaluate_symbol,
     format_mobile_text,
+    load_max_pain_overrides,
+    load_stories,
+    max_pain_pct_for,
+    paper_cut_price,
     select_handful,
 )
 
@@ -92,6 +96,10 @@ def test_flag_defaults_off_and_bear_regime_default_unchanged(tmp_path, monkeypat
     assert config.get_conviction_paper_max_names(tmp_path) == 5
     assert config.get_conviction_paper_min_avg_dollar_volume(tmp_path) == 5_000_000.0
     assert config.get_conviction_paper_max_history_fetch(tmp_path) == 1500
+    assert config.get_conviction_paper_max_pain_breakout(tmp_path) == 12.0
+    assert config.get_conviction_paper_max_pain_pullback(tmp_path) == 15.0
+    assert config.get_conviction_paper_max_pain_turn(tmp_path) == 15.0
+    assert config.get_conviction_paper_max_pain_running(tmp_path) == 20.0
     assert config.get_scan_allow_bear_regime(tmp_path) is False
 
 
@@ -277,13 +285,15 @@ def test_alert_text_is_paper_and_states_the_hold_plan():
     assert "ATEX · PAPER entry" in text
     assert "breakout at highs" in text
     assert "Story: Sam to confirm" in text
-    assert "10% dip from the first buy is not a cut" in text
+    assert "Max pain 12% · paper cut below 37.13" in text
+    assert "A smaller dip is not a cut" in text
     assert "live order" in text
     story = evaluate_symbol("DFTX", bars["DFTX"], "2025-10-20")
     story_text = format_mobile_text(build_embed([], [story], []))
     assert "DFTX · chart only" in story_text
     assert "Not a paper entry until that story is explicit" in story_text
     assert "Sam to confirm" in story_text
+    assert "Max pain 20% · paper cut below 10.53" in story_text
 
 
 def test_handful_is_round_robin_not_one_score():
@@ -313,36 +323,39 @@ def test_handful_is_round_robin_not_one_score():
     assert len(selected) == 3
 
 
-def test_ten_percent_dip_is_not_a_cut_and_a_breakdown_is():
+def _paper(symbol: str, frame: pd.DataFrame, pain: float, archetype: str = ARCHETYPE_BREAKOUT) -> dict:
+    entry_at = frame.index[219]
+    return assess_position(
+        {
+            "symbol": symbol,
+            "archetype": archetype,
+            "entry_date": entry_at.date().isoformat(),
+            "entry_price": 100.0,
+            "max_pain_pct": pain,
+            "status": "open",
+            "suggestion": "hold",
+            "suggested_adds": [],
+        },
+        frame,
+        frame.index[-1],
+    )
+
+
+def test_max_pain_cuts_only_when_the_close_is_through_it():
     climb = _climb(40, 100, 220)
-    dip = _frame(climb + [90] * 8)
-    entry_at = dip.index[219]
-    position = {
-        "symbol": "DIP",
-        "entry_date": entry_at.date().isoformat(),
-        "entry_price": 100.0,
-        "status": "open",
-        "suggestion": "hold",
-        "suggested_adds": [],
-    }
-    sat = assess_position(position, dip, dip.index[-1])
+    # 10% under a 12% max-pain line is a sit, including while still above the 200-day.
+    sat = _paper("ATEX", _frame(climb + [90] * 6), 12)
+    assert sat["cut_price"] == 88.0
     assert sat["suggestion"] == "sit"
     assert sat["suggestion"] != "paper_cut"
     assert "not a paper cut" in sat["note"]
-
-    crushed = _frame([100.0] * 220 + [70.0] * 8)
-    crushed_pos = {
-        "symbol": "FAIL",
-        "entry_date": crushed.index[219].date().isoformat(),
-        "entry_price": 100.0,
-        "status": "open",
-        "suggestion": "hold",
-        "suggested_adds": [],
-    }
-    failed = assess_position(crushed_pos, crushed, crushed.index[-1])
-    assert failed["suggestion"] == "paper_cut"
-    assert failed["status"] == "failing"
-    assert failed["closed_date"]
+    # The printed cut price is the line. Equal to it is not through it.
+    at_line = _paper("ATEX", _frame(climb + [88] * 6), 12)
+    assert at_line["suggestion"] == "sit"
+    through = _paper("ATEX", _frame(climb + [87.99] * 6), 12)
+    assert through["suggestion"] == "paper_cut"
+    assert through["status"] == "failing"
+    assert through["closed_date"]
 
     working = _frame(climb + [112.0] * 12)
     working_pos = {
@@ -519,3 +532,65 @@ def test_apply_pass_records_a_suggested_add_without_ordering():
     text = result["mobile_text"]
     assert "Not an order" in text
     assert "consider a paper add" in text.lower() or "Consider a paper add" in text
+    assert "Max pain 12% · paper cut below 88.00" in text
+
+
+def test_max_pain_config_clamps_and_story_file_can_override(tmp_path, monkeypatch):
+    monkeypatch.setenv("CONVICTION_PAPER_MAX_PAIN_BREAKOUT", "30")
+    monkeypatch.setenv("CONVICTION_PAPER_MAX_PAIN_PULLBACK", "5")
+    config.clear_env_cache()
+    assert config.get_conviction_paper_max_pain_breakout(tmp_path) == 20.0
+    assert config.get_conviction_paper_max_pain_pullback(tmp_path) == 10.0
+    (tmp_path / "conviction_paper_stories.json").write_text(
+        json.dumps(
+            {
+                "ATEX": "900 MHz spectrum",
+                "DFTX": {"story": "clinical biotech", "max_pain_pct": 18},
+                "PL": {"max_pain_pct": 25},
+            }
+        )
+    )
+    stories = load_stories(tmp_path)
+    assert stories["ATEX"] == "900 MHz spectrum"
+    assert stories["DFTX"] == "clinical biotech"
+    assert "PL" not in stories
+    overrides = load_max_pain_overrides(tmp_path)
+    defaults = {
+        ARCHETYPE_BREAKOUT: config.get_conviction_paper_max_pain_breakout(tmp_path),
+        ARCHETYPE_PULLBACK: config.get_conviction_paper_max_pain_pullback(tmp_path),
+        ARCHETYPE_RUNNING: 20.0,
+    }
+    assert max_pain_pct_for("DFTX", ARCHETYPE_RUNNING, overrides, defaults) == 18.0
+    assert max_pain_pct_for("PL", ARCHETYPE_PULLBACK, overrides, defaults) == 20.0
+    assert max_pain_pct_for("ATEX", ARCHETYPE_BREAKOUT, overrides, defaults) == 20.0
+
+
+def _first_through(rows: list[dict], entry: float, pain: float) -> str | None:
+    cut = paper_cut_price(entry, pain)
+    for row in rows:
+        if float(row["close"]) < cut:
+            return str(row["date"])
+    return None
+
+
+def test_max_pain_paths_on_the_dated_first_buys():
+    """What the new defaults do to these first-buy closes. Not an edge claim.
+
+    Paths are the uploaded daily closes, stored in the fixture. Entry labels
+    are unchanged: DFTX is chart-only until a story exists, and PAY, RKT, and
+    NBIS are not paper entries.
+    """
+    payload = json.loads(
+        (Path(__file__).resolve().parent / "fixtures" / "conviction_paper_max_pain_paths.json").read_text()
+    )
+    # Running-near-highs default is 20%. DFTX's low close was 10.68, not through 10.53.
+    assert _first_through(payload["DFTX"]["closes"], payload["DFTX"]["entry_close"], 20) is None
+    # Pullback default is 15%. LQDA's low close was 12.00, not through 11.71.
+    assert _first_through(payload["LQDA"]["closes"], payload["LQDA"]["entry_close"], 15) is None
+    # NBIS is not classified (not enough history). A 15% line is not crossed; 12% is.
+    assert _first_through(payload["NBIS"]["closes"], payload["NBIS"]["entry_close"], 15) is None
+    assert _first_through(payload["NBIS"]["closes"], payload["NBIS"]["entry_close"], 12) == "2025-07-11"
+    # PAY and RKT are not paper entries. From the first close, 10% is not hit in the first few days.
+    assert _first_through(payload["PAY"]["closes"], payload["PAY"]["entry_close"], 10) == "2025-07-02"
+    assert _first_through(payload["RKT"]["closes"], payload["RKT"]["entry_close"], 10) == "2025-10-06"
+    assert _first_through(payload["RKT"]["closes"], payload["RKT"]["entry_close"], 20) == "2025-11-06"

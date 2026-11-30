@@ -1152,6 +1152,31 @@ def get_conviction_paper_max_history_fetch(skill_dir: Path | None = None) -> int
     return max(1, min(1500, val))
 
 
+def _clamp_conviction_max_pain(value: float) -> float:
+    """Max pain is a percent from the first paper buy. Allowed range is 10 to 20."""
+    return max(10.0, min(20.0, float(value)))
+
+
+def get_conviction_paper_max_pain_breakout(skill_dir: Path | None = None) -> float:
+    """Default max pain for a breakout paper entry. Percent points, clamped to 10–20."""
+    return _clamp_conviction_max_pain(_get_float("CONVICTION_PAPER_MAX_PAIN_BREAKOUT", 12.0, skill_dir))
+
+
+def get_conviction_paper_max_pain_pullback(skill_dir: Path | None = None) -> float:
+    """Default max pain for a leader-pullback paper entry. Percent points, clamped to 10–20."""
+    return _clamp_conviction_max_pain(_get_float("CONVICTION_PAPER_MAX_PAIN_PULLBACK", 15.0, skill_dir))
+
+
+def get_conviction_paper_max_pain_turn(skill_dir: Path | None = None) -> float:
+    """Default max pain for a turn-off-the-lows paper entry. Percent points, clamped to 10–20."""
+    return _clamp_conviction_max_pain(_get_float("CONVICTION_PAPER_MAX_PAIN_TURN", 15.0, skill_dir))
+
+
+def get_conviction_paper_max_pain_running(skill_dir: Path | None = None) -> float:
+    """Default max pain for a story-confirmed name already running near the highs."""
+    return _clamp_conviction_max_pain(_get_float("CONVICTION_PAPER_MAX_PAIN_RUNNING", 20.0, skill_dir))
+
+
 # Breakout confirmation: require intraday price above prior high (minutes from midnight, 570=9:30)
 def get_breakout_confirm_min_time(skill_dir: Path | None = None) -> int:
     return _get_int("BREAKOUT_CONFIRM_MIN_TIME", 570, skill_dir)
