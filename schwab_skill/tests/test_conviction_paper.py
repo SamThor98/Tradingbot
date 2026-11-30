@@ -91,6 +91,7 @@ def test_flag_defaults_off_and_bear_regime_default_unchanged(tmp_path, monkeypat
     assert config.get_conviction_paper_alerts_enabled(tmp_path) is False
     assert config.get_conviction_paper_max_names(tmp_path) == 5
     assert config.get_conviction_paper_min_avg_dollar_volume(tmp_path) == 5_000_000.0
+    assert config.get_conviction_paper_max_history_fetch(tmp_path) == 1500
     assert config.get_scan_allow_bear_regime(tmp_path) is False
 
 
@@ -111,6 +112,128 @@ def test_disabled_pass_does_not_fetch_or_send(tmp_path, monkeypatch):
     assert result["enabled"] is False
     assert result["sent"] is False
     assert not (tmp_path / ".conviction_paper_book.json").exists()
+
+
+def test_flag_off_does_not_load_the_watchlist(tmp_path, monkeypatch):
+    monkeypatch.delenv("CONVICTION_PAPER_ALERTS_ENABLED", raising=False)
+    config.clear_env_cache()
+
+    def _boom(*_args, **_kwargs):
+        raise AssertionError("watchlist, price fetch, or Discord ran while the flag is off")
+
+    monkeypatch.setattr("watchlist_loader.load_full_watchlist", _boom)
+    result = deliver_conviction_paper_alerts(
+        tmp_path,
+        now=datetime(2026, 4, 17, 16, 25, tzinfo=NY),
+        fetch_bars=_boom,
+        send_embed=_boom,
+        universe=[],
+    )
+    assert result["enabled"] is False
+    assert result["sent"] is False
+    assert not (tmp_path / ".conviction_paper_book.json").exists()
+
+
+def test_empty_explicit_list_uses_the_scan_watchlist(tmp_path, monkeypatch):
+    monkeypatch.setenv("CONVICTION_PAPER_ALERTS_ENABLED", "1")
+    config.clear_env_cache()
+    seen: list[str] = []
+
+    def _fetch(symbol: str, _moment: datetime) -> pd.DataFrame:
+        seen.append(symbol)
+        return pd.DataFrame()
+
+    result = deliver_conviction_paper_alerts(
+        tmp_path,
+        now=datetime(2026, 4, 17, 16, 25, tzinfo=NY),
+        universe=[],
+        scan_universe=["AAA", "BBB"],
+        fetch_bars=_fetch,
+        send_embed=lambda _embed: True,
+    )
+    assert result["enabled"] is True
+    assert result["reason"] != "scan watchlist empty"
+    assert seen == ["AAA", "BBB"]
+    assert result["diagnostics"]["universe_size"] == 2
+    assert result["diagnostics"]["network_fetches"] == 2
+    assert result["diagnostics"]["considered"] == 2
+
+
+def test_explicit_tickers_override_the_watchlist(tmp_path, monkeypatch):
+    monkeypatch.setenv("CONVICTION_PAPER_ALERTS_ENABLED", "1")
+    config.clear_env_cache()
+    seen: list[str] = []
+
+    def _fetch(symbol: str, _moment: datetime) -> pd.DataFrame:
+        seen.append(symbol)
+        return pd.DataFrame()
+
+    deliver_conviction_paper_alerts(
+        tmp_path,
+        now=datetime(2026, 4, 17, 16, 25, tzinfo=NY),
+        universe=["ZZZ"],
+        scan_universe=["AAA", "BBB"],
+        fetch_bars=_fetch,
+        send_embed=lambda _embed: True,
+    )
+    assert seen == ["ZZZ"]
+
+
+def test_price_cache_is_used_instead_of_a_network_fetch(tmp_path, monkeypatch):
+    cache = tmp_path / "prices"
+    cache.mkdir()
+    pd.DataFrame(
+        {
+            "date": ["2024-01-02", "2024-01-03"],
+            "open": [10.0, 10.5],
+            "high": [11.0, 11.0],
+            "low": [9.5, 10.0],
+            "close": [10.5, 10.8],
+            "volume": [1_000_000, 1_000_000],
+        }
+    ).to_csv(cache / "AAA.csv", index=False)
+    monkeypatch.setenv("CONVICTION_PAPER_ALERTS_ENABLED", "1")
+    monkeypatch.setenv("BACKTEST_PRICE_CACHE_DIR", str(cache))
+    config.clear_env_cache()
+
+    def _fetch(_symbol: str, _moment: datetime) -> pd.DataFrame:
+        raise AssertionError("network history fetch ran even though bars were on disk")
+
+    result = deliver_conviction_paper_alerts(
+        tmp_path,
+        now=datetime(2026, 4, 17, 16, 25, tzinfo=NY),
+        universe=[],
+        scan_universe=["AAA"],
+        fetch_bars=_fetch,
+        send_embed=lambda _embed: True,
+    )
+    assert result["diagnostics"]["cache_hits"] == 1
+    assert result["diagnostics"]["network_fetches"] == 0
+    assert result["diagnostics"]["considered"] == 1
+
+
+def test_network_fetch_stops_at_the_hard_cap(tmp_path, monkeypatch):
+    monkeypatch.setenv("CONVICTION_PAPER_ALERTS_ENABLED", "1")
+    monkeypatch.setenv("CONVICTION_PAPER_MAX_HISTORY_FETCH", "1")
+    config.clear_env_cache()
+    seen: list[str] = []
+
+    def _fetch(symbol: str, _moment: datetime) -> pd.DataFrame:
+        seen.append(symbol)
+        return pd.DataFrame()
+
+    result = deliver_conviction_paper_alerts(
+        tmp_path,
+        now=datetime(2026, 4, 17, 16, 25, tzinfo=NY),
+        universe=[],
+        scan_universe=["AAA", "BBB", "CCC"],
+        fetch_bars=_fetch,
+        send_embed=lambda _embed: True,
+    )
+    assert seen == ["AAA"]
+    assert result["diagnostics"]["network_fetches"] == 1
+    assert result["diagnostics"]["skipped_over_fetch_cap"] == 2
+    assert result["diagnostics"]["universe_size"] == 3
 
 
 def test_fit_check_on_sams_dated_entries():

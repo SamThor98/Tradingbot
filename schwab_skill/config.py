@@ -1133,12 +1133,23 @@ def get_conviction_paper_min_avg_dollar_volume(skill_dir: Path | None = None) ->
 
 
 def get_conviction_paper_universe(skill_dir: Path | None = None) -> str:
-    """Optional ticker list (comma or whitespace separated). Empty means use the text file, if any.
+    """Optional ticker override (comma or whitespace separated).
 
-    There is no default universe. The sleeve does not fall back to the S&P 1500 watchlist.
+    Empty means the sleeve uses ``conviction_paper_universe.txt`` when that file
+    lists names, and otherwise the scanner's S&P 1500 watchlist.
     """
     env = _load_env(skill_dir)
     return _env_value("CONVICTION_PAPER_UNIVERSE", env).strip()
+
+
+def get_conviction_paper_max_history_fetch(skill_dir: Path | None = None) -> int:
+    """Network daily-history reads per paper pass. On-disk cache hits do not count.
+
+    Clamped to 1500, the size of the S&P 1500 watchlist. The flag still defaults
+    off, so this cap is not used until alerts are turned on.
+    """
+    val = _get_int("CONVICTION_PAPER_MAX_HISTORY_FETCH", 1500, skill_dir)
+    return max(1, min(1500, val))
 
 
 # Breakout confirmation: require intraday price above prior high (minutes from midnight, 570=9:30)

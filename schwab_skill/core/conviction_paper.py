@@ -8,6 +8,12 @@ Nothing in this module places, sizes, or routes an order. Discord alerts are
 sent only when ``CONVICTION_PAPER_ALERTS_ENABLED`` is on. That flag defaults
 off. Company stories are never invented and no model is called. If a story is
 not already written down for the operator, the line is "Sam to confirm".
+
+The default universe is the scanner's S&P 1500 watchlist. A name that list
+does not contain cannot be surfaced. Daily bars are read from the existing
+backtest price cache when that directory is set. The scanner does not leave
+its own bars on disk, so a cache miss uses the same daily-history fetch the
+bot already has, capped at 1500 names, and only when alerts are enabled.
 """
 
 from __future__ import annotations
@@ -209,10 +215,33 @@ def load_stories(skill_dir: Path | str) -> dict[str, str]:
     return out
 
 
-def resolve_universe(skill_dir: Path | str, explicit: list[str] | None = None) -> list[str]:
-    """Tickers to read. Never the S&P 1500 watchlist unless the operator listed those names."""
-    if explicit is not None:
-        return _unique_symbols(explicit)
+def resolve_universe(
+    skill_dir: Path | str,
+    explicit: list[str] | None = None,
+    *,
+    scan_universe: list[str] | None = None,
+) -> list[str]:
+    """Tickers to read.
+
+    A non-empty explicit list, ``CONVICTION_PAPER_UNIVERSE``, or
+    ``conviction_paper_universe.txt`` wins. An empty explicit list is not a
+    request to scan nothing: the sleeve then uses the scanner's S&P 1500
+    watchlist. ``scan_universe`` replaces that loader in tests.
+    """
+    override = _explicit_universe(skill_dir, explicit)
+    if override is not None:
+        return override
+    if scan_universe is not None:
+        return _unique_symbols(scan_universe)
+    return _unique_symbols(_scanner_watchlist())
+
+
+def _explicit_universe(skill_dir: Path | str, explicit: list[str] | None) -> list[str] | None:
+    """Non-empty operator override, or None when nothing explicit was set."""
+    if explicit:
+        cleaned = _unique_symbols(explicit)
+        if cleaned:
+            return cleaned
     try:
         from config import get_conviction_paper_universe
 
@@ -221,21 +250,38 @@ def resolve_universe(skill_dir: Path | str, explicit: list[str] | None = None) -
         LOG.warning("Conviction paper universe config failed: %s", exc)
         raw = ""
     if raw:
-        return _unique_symbols(re.split(r"[\s,]+", raw))
+        cleaned = _unique_symbols(re.split(r"[\s,]+", raw))
+        if cleaned:
+            return cleaned
     path = universe_path(skill_dir)
     if not path.exists():
-        return []
+        return None
     try:
         lines = path.read_text().splitlines()
     except OSError as exc:
         LOG.warning("Conviction paper universe file unreadable: %s", exc)
-        return []
+        return None
     symbols: list[str] = []
     for line in lines:
         text = line.split("#", 1)[0].strip()
         if text:
             symbols.append(text)
-    return _unique_symbols(symbols)
+    cleaned = _unique_symbols(symbols)
+    if cleaned:
+        return cleaned
+    return None
+
+
+def _scanner_watchlist() -> list[str]:
+    """Same S&P 1500 list the daily scanner loads. Does not place orders."""
+    try:
+        from watchlist_loader import load_full_watchlist
+
+        loaded = load_full_watchlist()
+    except Exception as exc:
+        LOG.warning("Conviction paper watchlist load failed: %s", exc)
+        return []
+    return [str(symbol) for symbol in loaded]
 
 
 def _unique_symbols(symbols: list[str]) -> list[str]:
@@ -930,6 +976,7 @@ def deliver_conviction_paper_alerts(
     fetch_bars: Callable[[str, datetime], pd.DataFrame] | None = None,
     send_embed: Callable[[dict[str, Any]], bool] | None = None,
     universe: list[str] | None = None,
+    scan_universe: list[str] | None = None,
 ) -> dict[str, Any]:
     """Run one paper pass and, only when the flag is on, send one Discord embed.
 
@@ -955,7 +1002,6 @@ def deliver_conviction_paper_alerts(
     moment = now or datetime.now(_NY)
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=_NY)
-    symbols = resolve_universe(root, universe)
     try:
         book = load_book(root)
     except (OSError, json.JSONDecodeError, ValueError):
@@ -967,29 +1013,42 @@ def deliver_conviction_paper_alerts(
             "story_confirms": 0,
             "position_updates": 0,
         }
-    for pos in _open_positions(book):
-        symbol = _clean_symbol(str(pos.get("symbol") or ""))
-        if symbol and symbol not in symbols:
-            symbols.append(symbol)
+    history_stats = {
+        "universe_size": 0,
+        "cache_hits": 0,
+        "network_fetches": 0,
+        "skipped_over_fetch_cap": 0,
+    }
     if bars_by_symbol is None:
-        if not symbols:
-            LOG.info("Conviction paper enabled but no universe is configured")
+        symbols = resolve_universe(root, universe, scan_universe=scan_universe)
+        history_stats["universe_size"] = len(symbols)
+        open_symbols: list[str] = []
+        for pos in _open_positions(book):
+            symbol = _clean_symbol(str(pos.get("symbol") or ""))
+            if symbol and symbol not in symbols and symbol not in open_symbols:
+                open_symbols.append(symbol)
+        if not symbols and not open_symbols:
+            LOG.info("Conviction paper enabled but the scan watchlist is empty")
             return {
                 "enabled": True,
                 "sent": False,
-                "reason": "no universe configured",
+                "reason": "scan watchlist empty",
                 "paper_entries": 0,
                 "story_confirms": 0,
                 "position_updates": 0,
+                "diagnostics": history_stats,
             }
-        fetcher = fetch_bars or _default_fetch
-        bars_by_symbol = {}
-        for symbol in symbols:
-            try:
-                bars_by_symbol[symbol] = fetcher(symbol, moment)
-            except Exception as exc:
-                LOG.warning("Conviction paper history failed for %s: %s", symbol, exc)
-                bars_by_symbol[symbol] = pd.DataFrame()
+        from config import get_conviction_paper_max_history_fetch
+
+        bars_by_symbol, history_stats = _load_bars(
+            root,
+            symbols,
+            open_symbols,
+            moment,
+            fetch_bars=fetch_bars,
+            max_network=get_conviction_paper_max_history_fetch(root),
+        )
+        history_stats["universe_size"] = len(symbols)
 
     result = apply_daily_pass(
         book,
@@ -1046,12 +1105,92 @@ def deliver_conviction_paper_alerts(
             "position_updates": result.get("position_updates") or [],
         },
         "mobile_text": result.get("mobile_text") or "",
-        "diagnostics": result.get("diagnostics") or {},
+        "diagnostics": {**(result.get("diagnostics") or {}), **history_stats},
     }
 
 
+def _load_bars(
+    skill_dir: Path,
+    symbols: list[str],
+    open_symbols: list[str],
+    moment: datetime,
+    *,
+    fetch_bars: Callable[[str, datetime], pd.DataFrame] | None,
+    max_network: int,
+) -> tuple[dict[str, pd.DataFrame], dict[str, int]]:
+    """Price-cache first. Network only for misses, and only up to ``max_network``.
+
+    Open paper names are read even past the cap so a held name can still be
+    updated. The scanner does not store the bars it just downloaded.
+    """
+    ordered: list[str] = []
+    seen: set[str] = set()
+    for symbol in list(open_symbols) + list(symbols):
+        if symbol in seen:
+            continue
+        seen.add(symbol)
+        ordered.append(symbol)
+    open_set = set(open_symbols)
+    fetcher = fetch_bars or _default_fetch
+    bars: dict[str, pd.DataFrame] = {}
+    cache_hits = 0
+    network_fetches = 0
+    skipped = 0
+    for symbol in ordered:
+        cached = _cached_daily_bars(skill_dir, symbol)
+        if cached is not None:
+            bars[symbol] = cached
+            cache_hits += 1
+            continue
+        if symbol not in open_set and network_fetches >= max_network:
+            skipped += 1
+            continue
+        try:
+            bars[symbol] = fetcher(symbol, moment)
+        except Exception as exc:
+            LOG.warning("Conviction paper history failed for %s: %s", symbol, exc)
+            bars[symbol] = pd.DataFrame()
+        network_fetches += 1
+    return bars, {
+        "universe_size": len(symbols),
+        "cache_hits": cache_hits,
+        "network_fetches": network_fetches,
+        "skipped_over_fetch_cap": skipped,
+    }
+
+
+def _cached_daily_bars(skill_dir: Path, symbol: str) -> pd.DataFrame | None:
+    """Bars already on disk in the backtest price cache. No network."""
+    try:
+        from config import get_backtest_price_cache_dir
+
+        raw = get_backtest_price_cache_dir(skill_dir)
+    except Exception as exc:
+        LOG.warning("Conviction paper price-cache config failed: %s", exc)
+        return None
+    if not str(raw or "").strip():
+        return None
+    try:
+        from backtest import read_price_cache_frame, resolve_price_cache_dir
+
+        cache_dir = resolve_price_cache_dir(raw, skill_dir)
+        if cache_dir is None or not cache_dir.is_dir():
+            return None
+        frame = read_price_cache_frame(cache_dir, symbol)
+    except Exception as exc:
+        LOG.warning("Conviction paper price-cache read failed for %s: %s", symbol, exc)
+        return None
+    if frame is None or frame.empty:
+        return None
+    return frame
+
+
 def _default_fetch(symbol: str, moment: datetime) -> pd.DataFrame:
-    """Ordinary daily history. Same fetcher the bot already uses. No order calls."""
+    """Ordinary daily history. Same fetcher the bot already uses. No order calls.
+
+    900 calendar days covers a 52-week high plus the run into that high.
+    This runs only after the alert flag is on and the on-disk price cache misses.
+    """
     from market_data import get_daily_history
 
     return get_daily_history(symbol, days=900, end_date=moment.date())
