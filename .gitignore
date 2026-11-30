@@ -24,6 +24,7 @@ guardrail_trades.json
 .positions_tracker.json
 .conviction_paper_book.json
 .conviction_paper_facts/
+.swing_paper_book.json
 .signal_quality_metrics.json
 .shadow_signal_tags.jsonl
 .sec_cache.json
