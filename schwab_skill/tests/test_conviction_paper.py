@@ -1,0 +1,398 @@
+"""Paper conviction book: labeled charts, a hold plan, and Discord that stays off.
+
+The price fixture is Sam's own daily bars around the dated entries he confirmed.
+It is a fit check, not a backtest and not a profit claim.
+"""
+
+from __future__ import annotations
+
+import gzip
+import json
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+import config
+from core.conviction_paper import (
+    ARCHETYPE_BREAKOUT,
+    ARCHETYPE_PULLBACK,
+    ARCHETYPE_RUNNING,
+    ARCHETYPE_TURN,
+    HOLD_PLAN,
+    PAPER_CAVEAT,
+    apply_daily_pass,
+    assess_position,
+    build_embed,
+    deliver_conviction_paper_alerts,
+    evaluate_symbol,
+    format_mobile_text,
+    select_handful,
+)
+
+FIXTURE = Path(__file__).resolve().parent / "fixtures" / "conviction_paper_fit.json.gz"
+NY = ZoneInfo("America/New_York")
+
+# archetype, paper_entry, reject_reason
+FIT = {
+    ("ATEX", "2026-04-17"): (ARCHETYPE_BREAKOUT, True, None),
+    ("PL", "2025-11-24"): (ARCHETYPE_PULLBACK, True, None),
+    ("DFTX", "2025-10-20"): (ARCHETYPE_RUNNING, False, None),
+    ("LQDA", "2025-06-24"): (ARCHETYPE_PULLBACK, True, None),
+    ("TSSI", "2025-05-13"): (ARCHETYPE_TURN, True, None),
+    ("PL", "2026-07-06"): (None, False, "parabolic_breakdown"),
+    ("PAY", "2025-06-10"): (None, False, "no_archetype"),
+    ("PDEX", "2025-07-29"): (None, False, "illiquid"),
+    ("RKT", "2025-09-23"): (None, False, "no_archetype"),
+    ("INVZ", "2025-10-06"): (None, False, "no_archetype"),
+    ("ASYS", "2026-06-15"): (None, False, "no_archetype"),
+    ("RRX", "2026-07-13"): (None, False, "no_archetype"),
+}
+
+
+def _fit_bars() -> dict[str, pd.DataFrame]:
+    with gzip.open(FIXTURE, "rt") as handle:
+        raw = json.load(handle)
+    frames: dict[str, pd.DataFrame] = {}
+    for symbol, rows in raw.items():
+        frame = pd.DataFrame(rows)
+        frame["date"] = pd.to_datetime(frame["date"])
+        frames[symbol] = frame.set_index("date")
+    return frames
+
+
+def _climb(start: float, end: float, count: int) -> list[float]:
+    if count == 1:
+        return [end]
+    step = (end - start) / (count - 1)
+    return [start + step * i for i in range(count)]
+
+
+def _frame(closes: list[float], start: str = "2024-01-02") -> pd.DataFrame:
+    index = pd.bdate_range(start, periods=len(closes))
+    close = pd.Series(closes, index=index, dtype=float)
+    return pd.DataFrame(
+        {
+            "open": close,
+            "high": close,
+            "low": close,
+            "close": close,
+            "volume": 1_000_000.0,
+        },
+        index=index,
+    )
+
+
+def test_flag_defaults_off_and_bear_regime_default_unchanged(tmp_path, monkeypatch):
+    monkeypatch.delenv("CONVICTION_PAPER_ALERTS_ENABLED", raising=False)
+    monkeypatch.delenv("SCAN_ALLOW_BEAR_REGIME", raising=False)
+    config.clear_env_cache()
+    assert config.get_conviction_paper_alerts_enabled(tmp_path) is False
+    assert config.get_conviction_paper_max_names(tmp_path) == 5
+    assert config.get_conviction_paper_min_avg_dollar_volume(tmp_path) == 5_000_000.0
+    assert config.get_scan_allow_bear_regime(tmp_path) is False
+
+
+def test_disabled_pass_does_not_fetch_or_send(tmp_path, monkeypatch):
+    monkeypatch.delenv("CONVICTION_PAPER_ALERTS_ENABLED", raising=False)
+    config.clear_env_cache()
+
+    def _boom(*_args, **_kwargs):
+        raise AssertionError("price fetch or Discord send ran while the flag is off")
+
+    result = deliver_conviction_paper_alerts(
+        tmp_path,
+        now=datetime(2026, 4, 17, 16, 25, tzinfo=NY),
+        fetch_bars=_boom,
+        send_embed=_boom,
+        universe=["ATEX"],
+    )
+    assert result["enabled"] is False
+    assert result["sent"] is False
+    assert not (tmp_path / ".conviction_paper_book.json").exists()
+
+
+def test_fit_check_on_sams_dated_entries():
+    bars = _fit_bars()
+    for (symbol, day), (archetype, paper_entry, reason) in FIT.items():
+        read = evaluate_symbol(symbol, bars[symbol], day)
+        assert read["archetype"] == archetype, (symbol, day, read["chart_line"], read["metrics"])
+        assert read["paper_entry"] is paper_entry
+        assert read["reject_reason"] == reason
+        assert read["side"] == "long"
+        assert read["story"] == "Sam to confirm"
+        assert read["story_explicit"] is False
+
+
+def test_running_near_highs_needs_an_explicit_story():
+    bars = _fit_bars()
+    plain = evaluate_symbol("DFTX", bars["DFTX"], "2025-10-20")
+    assert plain["archetype"] == ARCHETYPE_RUNNING
+    assert plain["paper_entry"] is False
+    confirmed = evaluate_symbol(
+        "DFTX",
+        bars["DFTX"],
+        "2025-10-20",
+        stories={"DFTX": "clinical biotech Sam already wrote down"},
+    )
+    assert confirmed["paper_entry"] is True
+    assert confirmed["story"] == "clinical biotech Sam already wrote down"
+    assert "Sam to confirm" not in confirmed["story"]
+
+
+def test_alert_text_is_paper_and_states_the_hold_plan():
+    bars = _fit_bars()
+    read = evaluate_symbol("ATEX", bars["ATEX"], "2026-04-17")
+    embed = build_embed([read], [], [])
+    text = format_mobile_text(embed)
+    assert text.startswith("PAPER · Conviction book")
+    assert "PAPER only. Not a live order." in text
+    assert "not a proven SPY-beating mechanical system" in text
+    assert HOLD_PLAN in text
+    assert PAPER_CAVEAT in text
+    assert "ATEX · PAPER entry" in text
+    assert "breakout at highs" in text
+    assert "Story: Sam to confirm" in text
+    assert "10% dip from the first buy is not a cut" in text
+    assert "live order" in text
+    story = evaluate_symbol("DFTX", bars["DFTX"], "2025-10-20")
+    story_text = format_mobile_text(build_embed([], [story], []))
+    assert "DFTX · chart only" in story_text
+    assert "Not a paper entry until that story is explicit" in story_text
+    assert "Sam to confirm" in story_text
+
+
+def test_handful_is_round_robin_not_one_score():
+    reads = []
+    for i in range(4):
+        reads.append(
+            {
+                "symbol": f"B{i}",
+                "archetype": ARCHETYPE_BREAKOUT,
+                "reject_reason": None,
+                "avg_dollar_volume": 10_000_000 + i,
+                "paper_entry": True,
+            }
+        )
+    reads.append(
+        {
+            "symbol": "PULL",
+            "archetype": ARCHETYPE_PULLBACK,
+            "reject_reason": None,
+            "avg_dollar_volume": 1.0,
+            "paper_entry": True,
+        }
+    )
+    selected = [item["symbol"] for item in select_handful(reads, max_names=3)]
+    assert selected[0] == "B3"
+    assert "PULL" in selected
+    assert len(selected) == 3
+
+
+def test_ten_percent_dip_is_not_a_cut_and_a_breakdown_is():
+    climb = _climb(40, 100, 220)
+    dip = _frame(climb + [90] * 8)
+    entry_at = dip.index[219]
+    position = {
+        "symbol": "DIP",
+        "entry_date": entry_at.date().isoformat(),
+        "entry_price": 100.0,
+        "status": "open",
+        "suggestion": "hold",
+        "suggested_adds": [],
+    }
+    sat = assess_position(position, dip, dip.index[-1])
+    assert sat["suggestion"] == "sit"
+    assert sat["suggestion"] != "paper_cut"
+    assert "not a paper cut" in sat["note"]
+
+    crushed = _frame([100.0] * 220 + [70.0] * 8)
+    crushed_pos = {
+        "symbol": "FAIL",
+        "entry_date": crushed.index[219].date().isoformat(),
+        "entry_price": 100.0,
+        "status": "open",
+        "suggestion": "hold",
+        "suggested_adds": [],
+    }
+    failed = assess_position(crushed_pos, crushed, crushed.index[-1])
+    assert failed["suggestion"] == "paper_cut"
+    assert failed["status"] == "failing"
+    assert failed["closed_date"]
+
+    working = _frame(climb + [112.0] * 12)
+    working_pos = {
+        "symbol": "WORK",
+        "entry_date": working.index[219].date().isoformat(),
+        "entry_price": 100.0,
+        "status": "open",
+        "suggestion": "hold",
+        "suggested_adds": [],
+    }
+    added = assess_position(working_pos, working, working.index[-1])
+    assert added["suggestion"] == "consider_add"
+    assert added["status"] == "working"
+
+
+def test_long_hold_that_never_worked_is_a_paper_cut():
+    flat = _frame(_climb(40, 100, 220) + [95.0] * 50)
+    position = {
+        "symbol": "STALE",
+        "entry_date": flat.index[219].date().isoformat(),
+        "entry_price": 100.0,
+        "status": "open",
+        "suggestion": "hold",
+        "suggested_adds": [],
+    }
+    stale = assess_position(position, flat, flat.index[-1])
+    assert stale["days_held"] >= 60
+    assert stale["status"] == "never_worked"
+    assert stale["suggestion"] == "paper_cut"
+
+
+def test_enabled_pass_sends_one_paper_alert_and_does_not_repeat_it(tmp_path, monkeypatch):
+    monkeypatch.setenv("CONVICTION_PAPER_ALERTS_ENABLED", "1")
+    config.clear_env_cache()
+    bars = _fit_bars()["ATEX"]
+    sent: list[dict] = []
+
+    def _send(embed: dict) -> bool:
+        sent.append(embed)
+        return True
+
+    moment = datetime(2026, 4, 17, 16, 25, tzinfo=NY)
+    first = deliver_conviction_paper_alerts(
+        tmp_path,
+        now=moment,
+        bars_by_symbol={"ATEX": bars},
+        send_embed=_send,
+    )
+    assert first["enabled"] is True
+    assert first["sent"] is True
+    assert first["paper_entries"] == 1
+    text = first["mobile_text"]
+    assert "PAPER" in text
+    assert "Not a live order" in text
+    assert "Sam to confirm" in text
+    book = json.loads((tmp_path / ".conviction_paper_book.json").read_text())
+    assert book["positions"][0]["symbol"] == "ATEX"
+    assert book["positions"][0]["entry_alerted"] is True
+    assert book["positions"][0]["side"] == "long"
+
+    second = deliver_conviction_paper_alerts(
+        tmp_path,
+        now=moment,
+        bars_by_symbol={"ATEX": bars},
+        send_embed=_send,
+    )
+    assert second["sent"] is False
+    assert len(sent) == 1
+
+
+def test_failed_discord_send_does_not_consume_the_alert(tmp_path, monkeypatch):
+    monkeypatch.setenv("CONVICTION_PAPER_ALERTS_ENABLED", "1")
+    config.clear_env_cache()
+    bars = _fit_bars()["ATEX"]
+    moment = datetime(2026, 4, 17, 16, 25, tzinfo=NY)
+    missed = deliver_conviction_paper_alerts(
+        tmp_path,
+        now=moment,
+        bars_by_symbol={"ATEX": bars},
+        send_embed=lambda _embed: False,
+    )
+    assert missed["sent"] is False
+    book = json.loads((tmp_path / ".conviction_paper_book.json").read_text())
+    assert book["positions"] == []
+    sent: list[dict] = []
+    retried = deliver_conviction_paper_alerts(
+        tmp_path,
+        now=moment,
+        bars_by_symbol={"ATEX": bars},
+        send_embed=lambda embed: sent.append(embed) or True,
+    )
+    assert retried["sent"] is True
+    assert len(sent) == 1
+
+
+def test_paper_cut_cooldown_blocks_an_immediate_rebuy(tmp_path, monkeypatch):
+    monkeypatch.setenv("CONVICTION_PAPER_ALERTS_ENABLED", "1")
+    config.clear_env_cache()
+    bars = _fit_bars()["ATEX"]
+    book_file = tmp_path / ".conviction_paper_book.json"
+    book_file.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "positions": [
+                    {
+                        "symbol": "ATEX",
+                        "side": "long",
+                        "closed_date": "2026-04-10",
+                        "suggestion": "paper_cut",
+                        "entry_date": "2026-03-01",
+                        "entry_price": 40.0,
+                        "status": "failing",
+                    }
+                ],
+                "alerted": [],
+            }
+        )
+    )
+    result = deliver_conviction_paper_alerts(
+        tmp_path,
+        now=datetime(2026, 4, 17, 16, 25, tzinfo=NY),
+        bars_by_symbol={"ATEX": bars},
+        send_embed=lambda _embed: True,
+    )
+    assert result["paper_entries"] == 0
+    assert result["sent"] is False
+
+
+def test_module_does_not_touch_orders_or_llm_settings():
+    source = Path(__file__).resolve().parents[1].joinpath("core", "conviction_paper.py").read_text()
+    for banned in (
+        "place_order",
+        "submit_order",
+        "execution_service",
+        "LLM_MODEL_NAME",
+        "LLM_BASE_URL",
+        "SCAN_ALLOW_BEAR_REGIME",
+    ):
+        assert banned not in source
+    main = Path(__file__).resolve().parents[1].joinpath("main.py").read_text()
+    assert "get_scan_allow_bear_regime" not in main
+    assert "deliver_conviction_paper_alerts" in main
+
+
+def test_apply_pass_records_a_suggested_add_without_ordering():
+    climb = _climb(40, 100, 220)
+    frame = _frame(climb + [112.0] * 12)
+    entry_at = frame.index[219]
+    book = {
+        "version": 1,
+        "positions": [
+            {
+                "symbol": "WORK",
+                "side": "long",
+                "archetype": ARCHETYPE_BREAKOUT,
+                "entry_date": entry_at.date().isoformat(),
+                "entry_price": 100.0,
+                "story": "Sam to confirm",
+                "status": "open",
+                "suggestion": "hold",
+                "suggested_adds": [],
+                "closed_date": None,
+            }
+        ],
+        "alerted": [],
+    }
+    result = apply_daily_pass(book, {"WORK": frame}, asof=frame.index[-1])
+    pos = result["book"]["positions"][0]
+    assert pos["suggestion"] == "consider_add"
+    assert pos["suggested_adds"]
+    assert pos["suggested_adds"][0]["kind"] == "consider_add"
+    assert result["position_updates"] == ["WORK"]
+    text = result["mobile_text"]
+    assert "Not an order" in text
+    assert "consider a paper add" in text.lower() or "Consider a paper add" in text

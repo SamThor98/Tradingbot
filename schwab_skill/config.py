@@ -1108,6 +1108,39 @@ def get_scan_allow_bear_regime(skill_dir: Path | None = None) -> bool:
     return _get_bool("SCAN_ALLOW_BEAR_REGIME", False, skill_dir)
 
 
+def get_conviction_paper_alerts_enabled(skill_dir: Path | None = None) -> bool:
+    """Discord alerts for the paper conviction book. Default off so a deploy cannot ping.
+
+    This does not place orders and does not change the daily scanner.
+    """
+    return _get_bool("CONVICTION_PAPER_ALERTS_ENABLED", False, skill_dir)
+
+
+def get_conviction_paper_max_names(skill_dir: Path | None = None) -> int:
+    """How many names one paper alert may list. A handful, capped at 8."""
+    val = _get_int("CONVICTION_PAPER_MAX_NAMES", 5, skill_dir)
+    return max(1, min(8, val))
+
+
+def get_conviction_paper_min_avg_dollar_volume(skill_dir: Path | None = None) -> float:
+    """Liquidity floor in average dollar volume. Market cap is not used.
+
+    Default matches the repo's existing $5M dollar-volume lower bound. It is
+    not an S&P 1500 membership test.
+    """
+    val = _get_float("CONVICTION_PAPER_MIN_AVG_DOLLAR_VOLUME", 5_000_000.0, skill_dir)
+    return max(0.0, val)
+
+
+def get_conviction_paper_universe(skill_dir: Path | None = None) -> str:
+    """Optional ticker list (comma or whitespace separated). Empty means use the text file, if any.
+
+    There is no default universe. The sleeve does not fall back to the S&P 1500 watchlist.
+    """
+    env = _load_env(skill_dir)
+    return _env_value("CONVICTION_PAPER_UNIVERSE", env).strip()
+
+
 # Breakout confirmation: require intraday price above prior high (minutes from midnight, 570=9:30)
 def get_breakout_confirm_min_time(skill_dir: Path | None = None) -> int:
     return _get_int("BREAKOUT_CONFIRM_MIN_TIME", 570, skill_dir)
