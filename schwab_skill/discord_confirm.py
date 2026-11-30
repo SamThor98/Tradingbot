@@ -50,6 +50,7 @@ MAX_SECTOR_ROWS = 12
 
 def _utc_now_iso() -> str:
     from datetime import datetime, timezone
+
     return datetime.now(timezone.utc).isoformat()
 
 
@@ -182,7 +183,7 @@ def _load_env(env_path: Path | None = None) -> dict:
             continue
         if "=" in line:
             k, _, v = line.partition("=")
-            vals[k.strip()] = v.strip().strip('"\'')
+            vals[k.strip()] = v.strip().strip("\"'")
     return vals
 
 
@@ -233,6 +234,7 @@ def request_mock_confirmation(
         signal["mirofish_result"] = mirofish_result
     elif mirofish_summary is not None or mirofish_conviction is not None:
         import uuid
+
         mock_sim_id = f"sim_{uuid.uuid4().hex[:12]}"
         mock_result = {
             "simulation_id": mock_sim_id,
@@ -249,6 +251,7 @@ def request_mock_confirmation(
         signal["mirofish_result"] = mock_result
         try:
             from engine_analysis import _persist_simulation
+
             _persist_simulation(mock_sim_id, mock_result, skill_dir)
         except Exception as e:
             LOG.debug("Could not persist mock simulation: %s", e)
@@ -291,11 +294,17 @@ def _build_portfolio_embed(skill_dir: Path) -> dict:
             current_price = (mkt_val / qty) if qty else 0
             pl_pct = ((current_price - avg_cost) / avg_cost * 100) if avg_cost else 0
 
-            positions.append({
-                "sym": sym, "qty": int(qty), "avg_cost": avg_cost,
-                "current": current_price, "pl_pct": pl_pct,
-                "day_pl": current, "mkt_val": mkt_val,
-            })
+            positions.append(
+                {
+                    "sym": sym,
+                    "qty": int(qty),
+                    "avg_cost": avg_cost,
+                    "current": current_price,
+                    "pl_pct": pl_pct,
+                    "day_pl": current,
+                    "mkt_val": mkt_val,
+                }
+            )
             total_value += mkt_val
             total_day_pl += current
 
@@ -337,14 +346,13 @@ def _build_portfolio_embed(skill_dir: Path) -> dict:
                 pass
         days_str = f"{days_held}d" if days_held is not None else "?"
         pl_sign = "+" if p["pl_pct"] >= 0 else ""
-        embed["fields"].append({
-            "name": f"{p['sym']}  {pl_sign}{p['pl_pct']:.1f}%",
-            "value": (
-                f"{p['qty']} shares @ ${p['avg_cost']:.2f}\n"
-                f"Now ${p['current']:.2f} | Held {days_str}"
-            ),
-            "inline": True,
-        })
+        embed["fields"].append(
+            {
+                "name": f"{p['sym']}  {pl_sign}{p['pl_pct']:.1f}%",
+                "value": (f"{p['qty']} shares @ ${p['avg_cost']:.2f}\nNow ${p['current']:.2f} | Held {days_str}"),
+                "inline": True,
+            }
+        )
     if len(positions) > MAX_PORTFOLIO_ROWS:
         embed["fields"].append(
             {
@@ -389,11 +397,13 @@ def _build_sectors_embed(skill_dir: Path) -> dict:
         status = "WINNING" if r["winning"] else "lagging"
         bar_len = min(8, max(0, int(abs(pct) * 2)))
         bar = chr(0x2588) * bar_len + chr(0x2591) * (8 - bar_len)
-        embed["fields"].append({
-            "name": f"{r['etf']} {r['name']}",
-            "value": f"`{bar}` {pct:+.1f}%  **{status}**",
-            "inline": True,
-        })
+        embed["fields"].append(
+            {
+                "name": f"{r['etf']} {r['name']}",
+                "value": f"`{bar}` {pct:+.1f}%  **{status}**",
+                "inline": True,
+            }
+        )
     if len(rows) > MAX_SECTOR_ROWS:
         embed["fields"].append(
             {
@@ -424,6 +434,7 @@ def _build_status_embed(skill_dir: Path) -> dict:
     account_ok = False
     try:
         from schwab_auth import DualSchwabAuth
+
         auth = DualSchwabAuth(skill_dir=skill_dir)
         try:
             auth.get_market_token()
@@ -443,11 +454,13 @@ def _build_status_embed(skill_dir: Path) -> dict:
 
     scan_info = _last_scan_info
     if scan_info.get("time"):
-        fields.append({
-            "name": "Last Scan",
-            "value": f"{scan_info['time']} ({scan_info.get('signals', 0)} signals)",
-            "inline": True,
-        })
+        fields.append(
+            {
+                "name": "Last Scan",
+                "value": f"{scan_info['time']} ({scan_info.get('signals', 0)} signals)",
+                "inline": True,
+            }
+        )
     else:
         fields.append({"name": "Last Scan", "value": "Not yet", "inline": True})
 
@@ -466,6 +479,7 @@ def _run_bot_async(env: dict) -> None:
 
     intents = discord.Intents.default()
     intents.message_content = True
+    intents.reactions = True
     _FAST_INTENTS = frozenset({"ping", "help", "unknown", "pending", "halt", "resume"})
 
     def _operator_context() -> OperatorContext:
@@ -481,7 +495,7 @@ def _run_bot_async(env: dict) -> None:
         embeds = [discord.Embed.from_dict(item) for item in reply.embeds if isinstance(item, dict)]
         if not embeds:
             return []
-        return [embeds[index:index + 10] for index in range(0, len(embeds), 10)]
+        return [embeds[index : index + 10] for index in range(0, len(embeds), 10)]
 
     async def _run_intent(intent: OperatorIntent, *, authorized: bool) -> OperatorReply:
         try:
@@ -764,11 +778,16 @@ def _run_bot_async(env: dict) -> None:
                 return
             try:
                 from execution import place_order
+
                 sig = trade.get("signal") or {}
                 result = await asyncio.to_thread(
                     place_order,
-                    trade["ticker"], trade["qty"], "BUY", "MARKET",
-                    auth=None, skill_dir=trade["skill_dir"],
+                    trade["ticker"],
+                    trade["qty"],
+                    "BUY",
+                    "MARKET",
+                    auth=None,
+                    skill_dir=trade["skill_dir"],
                     price_hint=trade.get("price"),
                     mirofish_conviction=sig.get("mirofish_conviction"),
                     sector_etf=sig.get("sector_etf"),
@@ -896,6 +915,23 @@ def _run_bot_async(env: dict) -> None:
             async def status(interaction: discord.Interaction):
                 await _slash(interaction, OperatorIntent("status", False))
 
+            @self.tree.command(name="story", description="Conviction paper: ok, pass, or a one-line story")
+            @app_commands.describe(ticker="Ticker", action="ok, pass, or the one-line story")
+            async def story_cmd(interaction: discord.Interaction, ticker: str, action: str):
+                from config import get_conviction_paper_mute_days
+                from core.conviction_paper_replies import handle_conviction_text
+
+                denial = operator_denial(getattr(interaction.user, "id", None), env)
+                if denial:
+                    await interaction.response.send_message(denial, ephemeral=True)
+                    return
+                note = handle_conviction_text(
+                    SKILL_DIR,
+                    f"/story {ticker} {action}",
+                    mute_days=get_conviction_paper_mute_days(SKILL_DIR),
+                )
+                await interaction.response.send_message(note or "No conviction-paper change.", ephemeral=True)
+
             @self.tree.command(name="report", description="Generate a full financial report for a ticker")
             @app_commands.describe(
                 ticker="Stock ticker symbol (e.g. AAPL)",
@@ -922,6 +958,50 @@ def _run_bot_async(env: dict) -> None:
                     ),
                 )
 
+        async def on_raw_reaction_add(self, payload):
+            emoji = str(getattr(payload.emoji, "name", payload.emoji) or payload.emoji)
+            if emoji not in {"✅", "❌"}:
+                return
+            if self.user and payload.user_id == self.user.id:
+                return
+            denial = operator_denial(payload.user_id, env)
+            channel = self.get_channel(payload.channel_id)
+            if channel is None:
+                return
+            try:
+                message = await channel.fetch_message(payload.message_id)
+            except Exception:
+                LOG.warning("Conviction reaction could not load the message")
+                return
+            blob = message.content or ""
+            for embed in message.embeds or []:
+                blob += "\n" + (embed.title or "") + "\n" + (embed.description or "")
+                blob += "\n" + "\n".join(field.name or "" for field in embed.fields)
+            if "Conviction book" not in blob and "PAPER entry" not in blob:
+                return
+            if denial:
+                try:
+                    await message.reply(denial)
+                except Exception:
+                    LOG.warning("Conviction reaction denial failed")
+                return
+            from config import get_conviction_paper_mute_days
+            from core.conviction_paper_replies import apply_conviction_feedback, ticker_from_alert_text
+
+            ticker = ticker_from_alert_text(blob)
+            if not ticker:
+                return
+            note = apply_conviction_feedback(
+                SKILL_DIR,
+                ticker,
+                "ok" if emoji == "✅" else "pass",
+                mute_days=get_conviction_paper_mute_days(SKILL_DIR),
+            )
+            try:
+                await message.reply(note)
+            except Exception:
+                LOG.warning("Conviction reaction reply failed")
+
         async def on_message(self, message):
             if message.author.bot:
                 return
@@ -930,6 +1010,44 @@ def _run_bot_async(env: dict) -> None:
             except (TypeError, ValueError):
                 return
             if not channel_id or message.channel.id != channel_id:
+                return
+            hint = None
+            if getattr(message, "reference", None) and message.reference.message_id:
+                try:
+                    ref = message.reference.resolved
+                    if ref is None:
+                        ref = await message.channel.fetch_message(message.reference.message_id)
+                    blob = ref.content or ""
+                    for embed in getattr(ref, "embeds", None) or []:
+                        blob += "\n" + (embed.title or "")
+                        blob += "\n" + "\n".join(field.name or "" for field in embed.fields)
+                    from core.conviction_paper_replies import ticker_from_alert_text
+
+                    hint = ticker_from_alert_text(blob)
+                except Exception:
+                    hint = None
+            from config import get_conviction_paper_mute_days
+            from core.conviction_paper_replies import handle_conviction_text, parse_conviction_feedback
+
+            if parse_conviction_feedback(message.content or "", hint):
+                denial = operator_denial(getattr(message.author, "id", None), env)
+                if denial:
+                    try:
+                        await message.reply(denial)
+                    except Exception:
+                        LOG.warning("Conviction reply denial failed")
+                    return
+                note = handle_conviction_text(
+                    SKILL_DIR,
+                    message.content or "",
+                    ticker_hint=hint,
+                    mute_days=get_conviction_paper_mute_days(SKILL_DIR),
+                )
+                if note:
+                    try:
+                        await message.reply(note)
+                    except Exception:
+                        LOG.warning("Conviction reply failed")
                 return
             intent = parse_operator_text(message.content or "")
             if intent is None:
@@ -965,6 +1083,7 @@ def _run_bot_async(env: dict) -> None:
         async def on_ready(self):
             global _bot_start_time
             import time as _time
+
             _bot_start_time = _time.time()
             channel_id = int(env.get("DISCORD_CONFIRM_CHANNEL_ID", "0"))
             if channel_id:
@@ -1033,8 +1152,12 @@ def _run_bot_async(env: dict) -> None:
                 trade_id = str(uuid.uuid4())[:8]
                 with _lock:
                     _pending[trade_id] = {
-                        "ticker": t, "qty": qty, "skill_dir": skill_dir,
-                        "signal": signal, "price": p, "_mock": signal.get("_mock", False),
+                        "ticker": t,
+                        "qty": qty,
+                        "skill_dir": skill_dir,
+                        "signal": signal,
+                        "price": p,
+                        "_mock": signal.get("_mock", False),
                     }
                 title = "[Mock] Signal Confirmation" if signal.get("_mock") else "Signal Confirmation"
                 embed = discord.Embed(
@@ -1045,21 +1168,18 @@ def _run_bot_async(env: dict) -> None:
                 order_value = qty * p
                 embed.add_field(
                     name="Order",
-                    value=(
-                        f"**BUY {qty}** @ **MARKET**\n"
-                        f"Ref **${p:,.2f}** · est. **${order_value:,.2f}**"
-                    ),
+                    value=(f"**BUY {qty}** @ **MARKET**\nRef **${p:,.2f}** · est. **${order_value:,.2f}**"),
                     inline=True,
                 )
                 sma50 = signal.get("sma_50")
                 sma200 = signal.get("sma_200")
                 sma50_str = f"${sma50:,.2f}" if isinstance(sma50, (int, float)) else "—"
                 sma200_str = f"${sma200:,.2f}" if isinstance(sma200, (int, float)) else "—"
-                embed.add_field(name="Technical", value=(
-                    f"SMA 50: {sma50_str}\n"
-                    f"SMA 200: {sma200_str}\n"
-                    f"Sector: **{sector}**"
-                ), inline=True)
+                embed.add_field(
+                    name="Technical",
+                    value=(f"SMA 50: {sma50_str}\nSMA 200: {sma200_str}\nSector: **{sector}**"),
+                    inline=True,
+                )
                 setup_score = signal.get("signal_score")
                 if setup_score is not None:
                     embed.add_field(name="Setup Score", value=f"**{setup_score:.0f}/100**", inline=True)
@@ -1077,13 +1197,16 @@ def _run_bot_async(env: dict) -> None:
                     sent = await channel.send(embeds=embeds_to_send, view=view)
                     view.message = sent
                     from alert_history import record_alert_sent
+
                     record_alert_sent(t, skill_dir)
                     LOG.info("Sent confirm prompt to channel %s for %s", channel_id, t)
                 except Exception as e:
                     LOG.warning(
                         "Failed to send confirm message (channel %s, ticker %s). "
                         "Check: bot has Send Messages + Embed Links in that channel. Error: %s",
-                        channel_id, t, e,
+                        channel_id,
+                        t,
+                        e,
                     )
                     with _lock:
                         _pending.pop(trade_id, None)

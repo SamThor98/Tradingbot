@@ -1108,6 +1108,109 @@ def get_scan_allow_bear_regime(skill_dir: Path | None = None) -> bool:
     return _get_bool("SCAN_ALLOW_BEAR_REGIME", False, skill_dir)
 
 
+def get_conviction_paper_alerts_enabled(skill_dir: Path | None = None) -> bool:
+    """Discord alerts for the paper conviction book. Default off so a deploy cannot ping.
+
+    This does not place orders and does not change the daily scanner.
+    """
+    return _get_bool("CONVICTION_PAPER_ALERTS_ENABLED", False, skill_dir)
+
+
+def get_conviction_paper_max_names(skill_dir: Path | None = None) -> int:
+    """How many names one paper alert may list. A handful, capped at 8."""
+    val = _get_int("CONVICTION_PAPER_MAX_NAMES", 5, skill_dir)
+    return max(1, min(8, val))
+
+
+def get_conviction_paper_min_avg_dollar_volume(skill_dir: Path | None = None) -> float:
+    """Liquidity floor in average dollar volume. Market cap is not used.
+
+    Default matches the repo's existing $5M dollar-volume lower bound. It is
+    not an S&P 1500 membership test.
+    """
+    val = _get_float("CONVICTION_PAPER_MIN_AVG_DOLLAR_VOLUME", 5_000_000.0, skill_dir)
+    return max(0.0, val)
+
+
+def get_conviction_paper_min_price(skill_dir: Path | None = None) -> float:
+    """Skip a paper name whose latest close is below this many dollars."""
+    val = _get_float("CONVICTION_PAPER_MIN_PRICE", 3.0, skill_dir)
+    return max(0.0, val)
+
+
+def get_conviction_paper_mute_days(skill_dir: Path | None = None) -> int:
+    """How long a ❌ pass keeps a ticker out of paper alerts."""
+    val = _get_int("CONVICTION_PAPER_MUTE_DAYS", 30, skill_dir)
+    return max(1, min(365, val))
+
+
+def get_conviction_paper_fact_cache_hours(skill_dir: Path | None = None) -> float:
+    """TTL for cached SEC, FINRA, and Nasdaq fact payloads."""
+    val = _get_float("CONVICTION_PAPER_FACT_CACHE_HOURS", 12.0, skill_dir)
+    return max(1.0, min(168.0, val))
+
+
+def get_sec_user_agent(skill_dir: Path | None = None) -> str:
+    """Contact string for SEC EDGAR. Empty when unset or still the placeholder.
+
+    Callers must skip SEC requests when this is empty. Do not send the
+    example.com placeholder.
+    """
+    env = _load_env(skill_dir)
+    raw = _env_value("SEC_USER_AGENT", env).strip()
+    if not raw:
+        raw = _env_value("EDGAR_USER_AGENT", env).strip()
+    if is_real_edgar_user_agent(raw):
+        return raw
+    return ""
+
+
+def get_conviction_paper_universe(skill_dir: Path | None = None) -> str:
+    """Optional ticker override (comma or whitespace separated).
+
+    Empty means the sleeve uses ``conviction_paper_universe.txt`` when that file
+    lists names, and otherwise the scanner's S&P 1500 watchlist.
+    """
+    env = _load_env(skill_dir)
+    return _env_value("CONVICTION_PAPER_UNIVERSE", env).strip()
+
+
+def get_conviction_paper_max_history_fetch(skill_dir: Path | None = None) -> int:
+    """Network daily-history reads per paper pass. On-disk cache hits do not count.
+
+    Clamped to 1500, the size of the S&P 1500 watchlist. The flag still defaults
+    off, so this cap is not used until alerts are turned on.
+    """
+    val = _get_int("CONVICTION_PAPER_MAX_HISTORY_FETCH", 1500, skill_dir)
+    return max(1, min(1500, val))
+
+
+def _clamp_conviction_max_pain(value: float) -> float:
+    """Max pain is a percent from the first paper buy. Allowed range is 10 to 20."""
+    return max(10.0, min(20.0, float(value)))
+
+
+def get_conviction_paper_max_pain_breakout(skill_dir: Path | None = None) -> float:
+    """Default max pain for a breakout paper entry. Percent points, clamped to 10–20."""
+    return _clamp_conviction_max_pain(_get_float("CONVICTION_PAPER_MAX_PAIN_BREAKOUT", 12.0, skill_dir))
+
+
+def get_conviction_paper_max_pain_pullback(skill_dir: Path | None = None) -> float:
+    """Default max pain for a leader-pullback paper entry. Percent points, clamped to 10–20."""
+    return _clamp_conviction_max_pain(_get_float("CONVICTION_PAPER_MAX_PAIN_PULLBACK", 15.0, skill_dir))
+
+
+def get_conviction_paper_max_pain_turn(skill_dir: Path | None = None) -> float:
+    """Default max pain for a turn-off-the-lows paper entry. Percent points, clamped to 10–20."""
+    return _clamp_conviction_max_pain(_get_float("CONVICTION_PAPER_MAX_PAIN_TURN", 15.0, skill_dir))
+
+
+def get_conviction_paper_max_pain_running(skill_dir: Path | None = None) -> float:
+    """Default max pain for a story-confirmed name already running near the highs."""
+    return _clamp_conviction_max_pain(_get_float("CONVICTION_PAPER_MAX_PAIN_RUNNING", 20.0, skill_dir))
+
+
+
 def get_swing_paper_alerts_enabled(skill_dir: Path | None = None) -> bool:
     """Friday Discord alerts for the paper swing book. Default off.
 
