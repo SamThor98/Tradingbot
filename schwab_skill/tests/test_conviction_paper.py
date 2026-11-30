@@ -646,7 +646,9 @@ def test_fact_block_uses_only_fixture_payloads_and_labels_sources():
     assert "Days to next earnings: 25" in text
     assert "ATEX · facts" in text
     assert "Reply ✅ story holds" in text
-    Path("/opt/cursor/artifacts/conviction_paper_alert_atex.txt").write_text(text + "\n")
+    artifact = Path("/opt/cursor/artifacts")
+    if artifact.is_dir():
+        (artifact / "conviction_paper_alert_atex.txt").write_text(text + "\n")
 
 
 def test_sec_lines_are_omitted_without_a_real_user_agent(tmp_path, monkeypatch):
