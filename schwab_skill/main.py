@@ -2,6 +2,8 @@
 System orchestration for the trading bot.
 
 Schedules Morning Brief (9:25 AM ET), signal scan (9:30 AM ET),
+conviction-book paper alerts (4:25 PM ET weekdays, only when
+CONVICTION_PAPER_ALERTS_ENABLED is on),
 operator desk (8:30 AM ET weekdays when OPERATOR_DESK_MODE is not off),
 tradeable-universe Discord brief (8:30 AM CT weekdays),
 hold reminders (3:30 PM ET), research close (4:00 PM ET: score hypotheses,
@@ -1078,6 +1080,46 @@ def run_scheduler() -> None:
 
     schedule.every().minute.do(_run_backtest_agent_propose_if_scheduled)
     schedule.every().minute.do(_run_system_agent_propose_if_scheduled)
+
+    _last_conviction_paper_key: int | None = None
+
+    def _run_conviction_paper_if_scheduled() -> None:
+        """Weekday 16:25 ET paper alerts. Flag default off: no prices, no Discord."""
+        nonlocal _last_conviction_paper_key
+        try:
+            from config import get_conviction_paper_alerts_enabled
+
+            if not get_conviction_paper_alerts_enabled(SKILL_DIR):
+                return
+        except Exception as e:
+            log.warning("Conviction paper config failed: %s", e)
+            return
+        now = datetime.now(TZ_NY)
+        key = now.day * 10000 + now.hour * 60 + now.minute
+        if now.weekday() >= 5:
+            return
+        if not (now.hour == 16 and now.minute == 25 and key != _last_conviction_paper_key):
+            return
+        _last_conviction_paper_key = key
+        try:
+            from core.conviction_paper import deliver_conviction_paper_alerts
+            from core.conviction_paper_facts import network_fact_lookup
+
+            def _facts(symbol: str, bars: object, as_of: str, close: object) -> dict:
+                return network_fact_lookup(SKILL_DIR, symbol, bars, as_of, close)
+
+            result = deliver_conviction_paper_alerts(SKILL_DIR, now=now, fact_lookup=_facts)
+            log.info(
+                "Conviction paper: sent=%s entries=%s story=%s updates=%s",
+                result.get("sent"),
+                result.get("paper_entries"),
+                result.get("story_confirms"),
+                result.get("position_updates"),
+            )
+        except Exception as e:
+            log.warning("Conviction paper failed: %s", e)
+
+    schedule.every().minute.do(_run_conviction_paper_if_scheduled)
 
     def _run_tab_agent_lab_if_scheduled() -> None:
         """6 PM to 7 AM America/Chicago. The lab process is separate from this loop."""
