@@ -1108,6 +1108,92 @@ def get_scan_allow_bear_regime(skill_dir: Path | None = None) -> bool:
     return _get_bool("SCAN_ALLOW_BEAR_REGIME", False, skill_dir)
 
 
+def get_swing_paper_alerts_enabled(skill_dir: Path | None = None) -> bool:
+    """Friday Discord alerts for the paper swing book. Default off.
+
+    This does not place, size, or route orders and does not change the scanner.
+    """
+    return _get_bool("SWING_PAPER_ALERTS_ENABLED", False, skill_dir)
+
+
+def get_swing_paper_max_names(skill_dir: Path | None = None) -> int:
+    """New paper names one Friday pass may open. Default 3, hard cap 5."""
+    val = _get_int("SWING_PAPER_MAX_NAMES", 3, skill_dir)
+    return max(1, min(5, val))
+
+
+def get_swing_paper_min_price(skill_dir: Path | None = None) -> float:
+    """Minimum signal-day close. Default $3."""
+    return max(0.0, _get_float("SWING_PAPER_MIN_PRICE", 3.0, skill_dir))
+
+
+def get_swing_paper_min_avg_dollar_volume(skill_dir: Path | None = None) -> float:
+    """50-session average dollar volume floor. Default $5M. Not market cap."""
+    return max(0.0, _get_float("SWING_PAPER_MIN_AVG_DOLLAR_VOLUME", 5_000_000.0, skill_dir))
+
+
+def get_swing_paper_top_sectors(skill_dir: Path | None = None) -> int:
+    """How many sector ETFs, strongest first, may contribute names. Default 3.
+
+    Clamped to 11, the SPDR sector set in ``sector_strength.SECTOR_ETFS``.
+    """
+    val = _get_int("SWING_PAPER_TOP_SECTORS", 3, skill_dir)
+    return max(1, min(11, val))
+
+
+def get_swing_paper_max_base_range(skill_dir: Path | None = None) -> float:
+    """Tight-base high-low range as a fraction of the base low. 0.15 means 15%."""
+    val = _get_float("SWING_PAPER_MAX_BASE_RANGE", 0.15, skill_dir)
+    return min(max(val, 0.01), 0.50)
+
+
+def get_swing_paper_near_high_pct(skill_dir: Path | None = None) -> float:
+    """How far under the 52-week high the close may be. 0.05 means within 5%."""
+    val = _get_float("SWING_PAPER_NEAR_HIGH_PCT", 0.05, skill_dir)
+    return min(max(val, 0.0), 0.25)
+
+
+def get_swing_paper_volume_multiple(skill_dir: Path | None = None) -> float:
+    """Signal-day volume divided by the prior 50-session average. Default 1.5."""
+    val = _get_float("SWING_PAPER_VOLUME_MULTIPLE", 1.5, skill_dir)
+    return min(max(val, 1.0), 5.0)
+
+
+def get_swing_paper_stop_min_pct(skill_dir: Path | None = None) -> float:
+    """Closest paper stop, as a fraction of the reference close. 0.07 means 7%."""
+    val = _get_float("SWING_PAPER_STOP_MIN_PCT", 0.07, skill_dir)
+    return min(max(val, 0.01), 0.25)
+
+
+def get_swing_paper_stop_max_pct(skill_dir: Path | None = None) -> float:
+    """Widest paper stop. A base-low stop beyond this skips the name. Default 10%."""
+    floor = get_swing_paper_stop_min_pct(skill_dir)
+    val = _get_float("SWING_PAPER_STOP_MAX_PCT", 0.10, skill_dir)
+    return min(max(val, floor), 0.30)
+
+
+def get_swing_paper_base_min_days(skill_dir: Path | None = None) -> int:
+    """Shortest base, in trading sessions. Default 15, about three weeks."""
+    val = _get_int("SWING_PAPER_BASE_MIN_DAYS", 15, skill_dir)
+    return max(5, min(60, val))
+
+
+def get_swing_paper_base_max_days(skill_dir: Path | None = None) -> int:
+    """Longest base, in trading sessions. Default 40, about eight weeks."""
+    floor = get_swing_paper_base_min_days(skill_dir)
+    val = _get_int("SWING_PAPER_BASE_MAX_DAYS", 40, skill_dir)
+    return max(floor, min(80, val))
+
+
+def get_swing_paper_max_history_fetch(skill_dir: Path | None = None) -> int:
+    """Network daily-history reads per Friday pass. Cache hits do not count.
+
+    Clamped to 1500. Unused while ``SWING_PAPER_ALERTS_ENABLED`` is off.
+    """
+    val = _get_int("SWING_PAPER_MAX_HISTORY_FETCH", 1500, skill_dir)
+    return max(1, min(1500, val))
+
+
 # Breakout confirmation: require intraday price above prior high (minutes from midnight, 570=9:30)
 def get_breakout_confirm_min_time(skill_dir: Path | None = None) -> int:
     return _get_int("BREAKOUT_CONFIRM_MIN_TIME", 570, skill_dir)

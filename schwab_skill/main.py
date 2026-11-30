@@ -2,6 +2,8 @@
 System orchestration for the trading bot.
 
 Schedules Morning Brief (9:25 AM ET), signal scan (9:30 AM ET),
+swing-book paper alerts (Friday 4:30 PM ET, only when
+SWING_PAPER_ALERTS_ENABLED is on),
 operator desk (8:30 AM ET weekdays when OPERATOR_DESK_MODE is not off),
 tradeable-universe Discord brief (8:30 AM CT weekdays),
 hold reminders (3:30 PM ET), research close (4:00 PM ET: score hypotheses,
@@ -1078,6 +1080,43 @@ def run_scheduler() -> None:
 
     schedule.every().minute.do(_run_backtest_agent_propose_if_scheduled)
     schedule.every().minute.do(_run_system_agent_propose_if_scheduled)
+
+    _last_swing_paper_key: int | None = None
+
+    def _run_swing_paper_if_scheduled() -> None:
+        """Friday 16:30 ET paper alerts. Flag default off: no prices, no Discord."""
+        nonlocal _last_swing_paper_key
+        try:
+            from config import get_swing_paper_alerts_enabled
+
+            if not get_swing_paper_alerts_enabled(SKILL_DIR):
+                return
+        except Exception as e:
+            log.warning("Swing paper config failed: %s", e)
+            return
+        now = datetime.now(TZ_NY)
+        try:
+            from core.swing_paper import deliver_swing_paper_alerts, swing_paper_job_due
+
+            due, key = swing_paper_job_due(now, _last_swing_paper_key)
+        except Exception as e:
+            log.warning("Swing paper schedule check failed: %s", e)
+            return
+        if not due:
+            return
+        _last_swing_paper_key = key
+        try:
+            result = deliver_swing_paper_alerts(SKILL_DIR, now=now)
+            log.info(
+                "Swing paper: sent=%s entries=%s updates=%s",
+                result.get("sent"),
+                result.get("paper_entries"),
+                result.get("position_updates"),
+            )
+        except Exception as e:
+            log.warning("Swing paper failed: %s", e)
+
+    schedule.every().minute.do(_run_swing_paper_if_scheduled)
 
     def _run_tab_agent_lab_if_scheduled() -> None:
         """6 PM to 7 AM America/Chicago. The lab process is separate from this loop."""
