@@ -1132,6 +1132,39 @@ def get_conviction_paper_min_avg_dollar_volume(skill_dir: Path | None = None) ->
     return max(0.0, val)
 
 
+def get_conviction_paper_min_price(skill_dir: Path | None = None) -> float:
+    """Skip a paper name whose latest close is below this many dollars."""
+    val = _get_float("CONVICTION_PAPER_MIN_PRICE", 3.0, skill_dir)
+    return max(0.0, val)
+
+
+def get_conviction_paper_mute_days(skill_dir: Path | None = None) -> int:
+    """How long a ❌ pass keeps a ticker out of paper alerts."""
+    val = _get_int("CONVICTION_PAPER_MUTE_DAYS", 30, skill_dir)
+    return max(1, min(365, val))
+
+
+def get_conviction_paper_fact_cache_hours(skill_dir: Path | None = None) -> float:
+    """TTL for cached SEC, FINRA, and Nasdaq fact payloads."""
+    val = _get_float("CONVICTION_PAPER_FACT_CACHE_HOURS", 12.0, skill_dir)
+    return max(1.0, min(168.0, val))
+
+
+def get_sec_user_agent(skill_dir: Path | None = None) -> str:
+    """Contact string for SEC EDGAR. Empty when unset or still the placeholder.
+
+    Callers must skip SEC requests when this is empty. Do not send the
+    example.com placeholder.
+    """
+    env = _load_env(skill_dir)
+    raw = _env_value("SEC_USER_AGENT", env).strip()
+    if not raw:
+        raw = _env_value("EDGAR_USER_AGENT", env).strip()
+    if is_real_edgar_user_agent(raw):
+        return raw
+    return ""
+
+
 def get_conviction_paper_universe(skill_dir: Path | None = None) -> str:
     """Optional ticker override (comma or whitespace separated).
 

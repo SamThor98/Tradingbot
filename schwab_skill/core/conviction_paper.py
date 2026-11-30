@@ -123,7 +123,7 @@ def universe_path(skill_dir: Path | str) -> Path:
 
 
 def empty_book() -> dict[str, Any]:
-    return {"version": 1, "positions": [], "alerted": []}
+    return {"version": 1, "positions": [], "alerted": [], "muted": []}
 
 
 def normalize_bars(bars: pd.DataFrame | None) -> pd.DataFrame | None:
@@ -455,6 +455,7 @@ def classify_metrics(
     *,
     stories: dict[str, str] | None = None,
     min_avg_dollar_volume: float = DEFAULT_MIN_AVG_DOLLAR_VOLUME,
+    min_price: float = 3.0,
 ) -> dict[str, Any]:
     """Label one chart. The first matching rule wins. There is no blended score."""
     story, explicit = story_for(symbol, stories)
@@ -475,6 +476,11 @@ def classify_metrics(
     if metrics.get("insufficient_history"):
         base["reject_reason"] = "insufficient_history"
         base["chart_line"] = "Not enough daily history to see a year of price."
+        return base
+    close = _finite(metrics.get("close"))
+    if close is not None and close < float(min_price):
+        base["reject_reason"] = "below_price_floor"
+        base["chart_line"] = f"Latest close {close:.2f} is below the ${float(min_price):.2f} price floor."
         return base
     adv = _finite(metrics.get("avg_dollar_volume")) or 0.0
     if adv < float(min_avg_dollar_volume):
@@ -599,6 +605,7 @@ def evaluate_symbol(
     *,
     stories: dict[str, str] | None = None,
     min_avg_dollar_volume: float = DEFAULT_MIN_AVG_DOLLAR_VOLUME,
+    min_price: float = 3.0,
 ) -> dict[str, Any]:
     cleaned = _clean_symbol(symbol)
     if cleaned is None:
@@ -637,6 +644,7 @@ def evaluate_symbol(
         metrics,
         stories=stories,
         min_avg_dollar_volume=min_avg_dollar_volume,
+        min_price=min_price,
     )
 
 
@@ -823,6 +831,44 @@ def _new_position(read: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _muted_symbols(book: dict[str, Any], asof: pd.Timestamp) -> set[str]:
+    active: set[str] = set()
+    for item in book.get("muted") or []:
+        symbol = _clean_symbol(str(item.get("symbol") or ""))
+        if symbol is None:
+            continue
+        try:
+            until = _parse_day(str(item.get("until") or ""))
+        except ValueError:
+            continue
+        if until >= asof.date():
+            active.add(symbol)
+    return active
+
+
+def _attach_facts(
+    row: dict[str, Any],
+    fact_lookup: Callable[..., dict[str, str] | None] | None,
+    bars: Any,
+    asof: pd.Timestamp,
+) -> None:
+    if fact_lookup is None:
+        return
+    try:
+        extra = fact_lookup(
+            str(row.get("symbol") or ""), bars, asof.date().isoformat(), row.get("close") or row.get("entry_price")
+        )
+    except Exception as exc:
+        LOG.warning("Conviction fact lookup failed for %s: %s", row.get("symbol"), exc)
+        return
+    if not isinstance(extra, dict):
+        return
+    if extra.get("fact_block"):
+        row["fact_block"] = str(extra["fact_block"])
+    if extra.get("earnings_line"):
+        row["earnings_line"] = str(extra["earnings_line"])
+
+
 def _attach_max_pain(
     row: dict[str, Any],
     *,
@@ -849,6 +895,8 @@ def apply_daily_pass(
     min_avg_dollar_volume: float = DEFAULT_MIN_AVG_DOLLAR_VOLUME,
     max_pain_overrides: dict[str, float] | None = None,
     max_pain_defaults: dict[str, float] | None = None,
+    min_price: float = 3.0,
+    fact_lookup: Callable[..., dict[str, str] | None] | None = None,
 ) -> dict[str, Any]:
     """Update the paper book from one day's bars and build the alert payload.
 
@@ -859,6 +907,7 @@ def apply_daily_pass(
         state["version"] = 1
         state["positions"] = [dict(pos) for pos in book.get("positions") or []]
         state["alerted"] = [dict(item) for item in book.get("alerted") or []]
+        state["muted"] = [dict(item) for item in book.get("muted") or []]
 
     normalized_frames = [got for got in (normalize_bars(frame) for frame in bars_by_symbol.values()) if got is not None]
     if normalized_frames:
@@ -897,6 +946,7 @@ def apply_daily_pass(
             refreshed["suggested_adds"] = adds
         pos.clear()
         pos.update(refreshed)
+        _attach_facts(pos, fact_lookup, bars, stamp)
         after = (pos.get("status"), pos.get("suggestion"))
         if after != before and int(pos.get("days_held") or 0) > 0:
             position_updates.append(dict(pos))
@@ -909,6 +959,8 @@ def apply_daily_pass(
         "no_archetype": 0,
         "no_bars": 0,
         "invalid_symbol": 0,
+        "below_price_floor": 0,
+        "muted": 0,
         ARCHETYPE_BREAKOUT: 0,
         ARCHETYPE_PULLBACK: 0,
         ARCHETYPE_TURN: 0,
@@ -916,6 +968,7 @@ def apply_daily_pass(
         "paper_entries": 0,
         "story_confirms": 0,
     }
+    muted = _muted_symbols(state, stamp)
     reads: list[dict[str, Any]] = []
     for symbol, bars in bars_by_symbol.items():
         read = evaluate_symbol(
@@ -924,9 +977,15 @@ def apply_daily_pass(
             stamp,
             stories=stories,
             min_avg_dollar_volume=min_avg_dollar_volume,
+            min_price=min_price,
         )
         reads.append(read)
         diagnostics["considered"] += 1
+        if str(read.get("symbol") or "") in muted:
+            read["reject_reason"] = "muted"
+            read["paper_entry"] = False
+            diagnostics["muted"] += 1
+            continue
         reason = read.get("reject_reason")
         if reason in diagnostics:
             diagnostics[str(reason)] += 1
@@ -941,6 +1000,7 @@ def apply_daily_pass(
     for raw_read in selected:
         read = _attach_max_pain(raw_read, overrides=max_pain_overrides, defaults=max_pain_defaults)
         symbol = str(read["symbol"])
+        _attach_facts(read, fact_lookup, bars_by_symbol.get(symbol), stamp)
         archetype = str(read.get("archetype") or "")
         if read.get("paper_entry"):
             if symbol in open_symbols or _in_cut_cooldown(state, symbol, stamp):
@@ -1023,10 +1083,13 @@ def build_embed(
                     f"Paper reference close {float(read['close']):.2f} on {read['asof']}.\n"
                     f"{read.get('chart_line')}\n"
                     f"{_pain_line_for_close(read, 'close')}\n"
-                    f"Story: {read.get('story') or STORY_UNCONFIRMED}"
+                    + (f"{read['earnings_line']}\n" if read.get("earnings_line") else "")
+                    + f"Story: {read.get('story') or STORY_UNCONFIRMED}"
                 ),
             )
         )
+        if read.get("fact_block"):
+            fields.append(_field(f"{read['symbol']} · facts", str(read["fact_block"])))
     for read in story_confirms:
         label = ARCHETYPE_LABELS.get(str(read.get("archetype")), str(read.get("archetype")))
         fields.append(
@@ -1037,10 +1100,13 @@ def build_embed(
                     f"Close {float(read['close']):.2f} on {read['asof']}.\n"
                     f"{read.get('chart_line')}\n"
                     f"{_pain_line_for_close(read, 'close')}\n"
-                    "Story: Sam to confirm. Not a paper entry until that story is explicit."
+                    + (f"{read['earnings_line']}\n" if read.get("earnings_line") else "")
+                    + "Story: Sam to confirm. Not a paper entry until that story is explicit."
                 ),
             )
         )
+        if read.get("fact_block"):
+            fields.append(_field(f"{read['symbol']} · facts", str(read["fact_block"])))
     for pos in position_updates:
         fields.append(
             _field(
@@ -1052,6 +1118,8 @@ def build_embed(
                 ),
             )
         )
+        if pos.get("fact_block"):
+            fields.append(_field(f"{pos['symbol']} · facts", str(pos["fact_block"])))
     return {
         "title": "PAPER · Conviction book",
         "description": f"{PAPER_CAVEAT}\n\n{HOLD_PLAN}",
@@ -1109,6 +1177,7 @@ def deliver_conviction_paper_alerts(
     send_embed: Callable[[dict[str, Any]], bool] | None = None,
     universe: list[str] | None = None,
     scan_universe: list[str] | None = None,
+    fact_lookup: Callable[..., dict[str, str] | None] | None = None,
 ) -> dict[str, Any]:
     """Run one paper pass and, only when the flag is on, send one Discord embed.
 
@@ -1119,6 +1188,7 @@ def deliver_conviction_paper_alerts(
         get_conviction_paper_alerts_enabled,
         get_conviction_paper_max_names,
         get_conviction_paper_min_avg_dollar_volume,
+        get_conviction_paper_min_price,
     )
 
     if not get_conviction_paper_alerts_enabled(root):
@@ -1198,6 +1268,8 @@ def deliver_conviction_paper_alerts(
         min_avg_dollar_volume=get_conviction_paper_min_avg_dollar_volume(root),
         max_pain_overrides=pain_overrides,
         max_pain_defaults=max_pain_defaults_from_config(root),
+        min_price=get_conviction_paper_min_price(root),
+        fact_lookup=fact_lookup,
     )
     embed = result.get("embed")
     sent = False

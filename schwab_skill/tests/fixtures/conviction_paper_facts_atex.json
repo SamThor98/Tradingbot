@@ -1,0 +1,65 @@
+{
+  "companyfacts": {
+    "entityName": "Fixture Anterix",
+    "facts": {
+      "us-gaap": {
+        "Revenues": {
+          "units": {
+            "USD": [
+              {"start": "2024-01-01", "end": "2024-03-31", "val": 10000000, "filed": "2024-05-10", "form": "10-Q", "fp": "Q4"},
+              {"start": "2025-01-01", "end": "2025-03-31", "val": 12000000, "filed": "2025-05-09", "form": "10-Q", "fp": "Q4"},
+              {"start": "2024-04-01", "end": "2024-06-30", "val": 11000000, "filed": "2024-08-08", "form": "10-Q", "fp": "Q1"},
+              {"start": "2025-04-01", "end": "2025-06-30", "val": 9000000, "filed": "2025-08-07", "form": "10-Q", "fp": "Q1"}
+            ]
+          }
+        },
+        "CashAndCashEquivalentsAtCarryingValue": {
+          "units": {"USD": [{"end": "2025-06-30", "val": 40000000, "filed": "2025-08-07", "form": "10-Q"}]}
+        },
+        "ShortTermInvestments": {
+          "units": {"USD": [{"end": "2025-06-30", "val": 10000000, "filed": "2025-08-07", "form": "10-Q"}]}
+        },
+        "NetCashProvidedByUsedInOperatingActivities": {
+          "units": {
+            "USD": [
+              {"start": "2024-07-01", "end": "2024-09-30", "val": -3000000, "filed": "2024-11-08", "form": "10-Q"},
+              {"start": "2024-10-01", "end": "2024-12-31", "val": -3000000, "filed": "2025-02-07", "form": "10-Q"},
+              {"start": "2025-01-01", "end": "2025-03-31", "val": -3000000, "filed": "2025-05-09", "form": "10-Q"},
+              {"start": "2025-04-01", "end": "2025-06-30", "val": -3000000, "filed": "2025-08-07", "form": "10-Q"}
+            ]
+          }
+        },
+        "CommonStockSharesOutstanding": {
+          "units": {
+            "shares": [
+              {"end": "2024-06-30", "val": 18000000, "filed": "2024-08-08", "form": "10-Q"},
+              {"end": "2025-06-30", "val": 19000000, "filed": "2025-08-07", "form": "10-Q"}
+            ]
+          }
+        }
+      }
+    }
+  },
+  "submissions": {
+    "sicDescription": "Radiotelephone Communications",
+    "as_of": "2026-04-17",
+    "filings": {
+      "recent": {
+        "form": ["10-Q", "S-3", "10-Q", "10-K"],
+        "filingDate": ["2025-08-07", "2026-01-15", "2025-05-09", "2025-06-12"],
+        "reportDate": ["2025-06-30", "", "2025-03-31", "2025-03-31"]
+      }
+    }
+  },
+  "finra": {
+    "as_of": "2026-04-15",
+    "settlement_date": "2026-04-15",
+    "short_interest_shares": 950000,
+    "days_to_cover": 2.5
+  },
+  "nasdaq": {
+    "as_of": "2026-04-17",
+    "description": "Fixture: private wireless spectrum for utilities.",
+    "next_earnings_date": "2026-05-12"
+  }
+}

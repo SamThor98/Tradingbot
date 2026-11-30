@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import gzip
 import json
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -49,7 +49,7 @@ FIT = {
     ("PAY", "2025-06-10"): (None, False, "no_archetype"),
     ("PDEX", "2025-07-29"): (None, False, "illiquid"),
     ("RKT", "2025-09-23"): (None, False, "no_archetype"),
-    ("INVZ", "2025-10-06"): (None, False, "no_archetype"),
+    ("INVZ", "2025-10-06"): (None, False, "below_price_floor"),
     ("ASYS", "2026-06-15"): (None, False, "no_archetype"),
     ("RRX", "2026-07-13"): (None, False, "no_archetype"),
 }
@@ -100,6 +100,8 @@ def test_flag_defaults_off_and_bear_regime_default_unchanged(tmp_path, monkeypat
     assert config.get_conviction_paper_max_pain_pullback(tmp_path) == 15.0
     assert config.get_conviction_paper_max_pain_turn(tmp_path) == 15.0
     assert config.get_conviction_paper_max_pain_running(tmp_path) == 20.0
+    assert config.get_conviction_paper_min_price(tmp_path) == 3.0
+    assert config.get_sec_user_agent(tmp_path) == ""
     assert config.get_scan_allow_bear_regime(tmp_path) is False
 
 
@@ -594,3 +596,134 @@ def test_max_pain_paths_on_the_dated_first_buys():
     assert _first_through(payload["PAY"]["closes"], payload["PAY"]["entry_close"], 10) == "2025-07-02"
     assert _first_through(payload["RKT"]["closes"], payload["RKT"]["entry_close"], 10) == "2025-10-06"
     assert _first_through(payload["RKT"]["closes"], payload["RKT"]["entry_close"], 20) == "2025-11-06"
+
+
+def test_price_floor_rejects_invz_close_under_three():
+    bars = _fit_bars()
+    read = evaluate_symbol("INVZ", bars["INVZ"], "2025-10-06")
+    assert read["close"] is not None and float(read["close"]) < 3
+    assert read["reject_reason"] == "below_price_floor"
+    assert read["paper_entry"] is False
+
+
+def test_fact_block_uses_only_fixture_payloads_and_labels_sources():
+    from core.conviction_paper_facts import build_fact_lines
+
+    payload = json.loads(
+        (Path(__file__).resolve().parent / "fixtures" / "conviction_paper_facts_atex.json").read_text()
+    )
+    bars = _fit_bars()["ATEX"]
+    built = build_fact_lines(
+        symbol="ATEX",
+        close=42.19,
+        as_of="2026-04-17",
+        bars=bars,
+        companyfacts=payload["companyfacts"],
+        submissions=payload["submissions"],
+        finra=payload["finra"],
+        nasdaq=payload["nasdaq"],
+    )
+    block = built["fact_block"]
+    assert (
+        "What it does: Fixture: private wireless spectrum for utilities. · Nasdaq profile · as of 2026-04-17" in block
+    )
+    assert "Revenue y/y:" in block and "SEC companyfacts" in block
+    assert "Cash + short-term investments: $50.0M" in block
+    assert "TTM operating cash flow: -$12.0M" in block
+    assert "Runway months:" in block
+    assert "Share count change 1y:" in block
+    assert "S-3 filed 2026-01-15" in block
+    assert "FINRA short interest" in block
+    assert "52w range:" in block and "daily bars" in block
+    assert "Days to next earnings: 25 · Nasdaq earnings date · as of 2026-04-17" in built["earnings_line"]
+    assert "Reply ✅ story holds · ❌ pass · ✏️ one-line story" in block
+    read = evaluate_symbol("ATEX", bars, "2026-04-17")
+    read["fact_block"] = block
+    read["earnings_line"] = built["earnings_line"]
+    text = format_mobile_text(build_embed([read], [], []))
+    assert "PAPER only. Not a live order." in text
+    assert "Max pain 12% · paper cut below 37.13" in text
+    assert "Days to next earnings: 25" in text
+    assert "ATEX · facts" in text
+    assert "Reply ✅ story holds" in text
+    Path("/opt/cursor/artifacts/conviction_paper_alert_atex.txt").write_text(text + "\n")
+
+
+def test_sec_lines_are_omitted_without_a_real_user_agent(tmp_path, monkeypatch):
+    from core.conviction_paper_facts import network_fact_lookup
+
+    monkeypatch.setattr("config.get_sec_user_agent", lambda _skill=None: "")
+
+    def _boom(*_args, **_kwargs):
+        raise AssertionError("network fetch ran")
+
+    monkeypatch.setattr("core.conviction_paper_facts._http_json", _boom)
+    monkeypatch.setattr("core.conviction_paper_facts._nasdaq_profile", lambda _symbol: None)
+    monkeypatch.setattr("core.conviction_paper_facts._finra_short_interest", lambda _symbol: None)
+    built = network_fact_lookup(tmp_path, "ATEX", None, "2026-04-17", 42.19)
+    assert "SEC companyfacts" not in built["fact_block"]
+    assert "Reply ✅ story holds" in built["fact_block"]
+
+
+def test_fact_cache_skips_a_second_load(tmp_path):
+    from core.conviction_paper_facts import load_source
+
+    calls = {"n": 0}
+
+    def _load():
+        calls["n"] += 1
+        return {"ok": True}
+
+    assert load_source(tmp_path, "demo", _load, now=1000.0, ttl_hours=12) == {"ok": True}
+    assert load_source(tmp_path, "demo", _load, now=1001.0, ttl_hours=12) == {"ok": True}
+    assert calls["n"] == 1
+
+
+def test_story_reply_unlocks_and_pass_mutes(tmp_path):
+    from core.conviction_paper_replies import apply_conviction_feedback, handle_conviction_text
+
+    note = handle_conviction_text(tmp_path, "✏️ ATEX 900 MHz spectrum", today=date(2026, 4, 17))
+    assert "900 MHz spectrum" in note
+    stories = json.loads((tmp_path / "conviction_paper_stories.json").read_text())
+    assert stories["ATEX"]["story"] == "900 MHz spectrum"
+    confirmed = evaluate_symbol(
+        "DFTX",
+        _fit_bars()["DFTX"],
+        "2025-10-20",
+        stories={"DFTX": stories["ATEX"]["story"]},
+    )
+    assert confirmed["story_explicit"] is True
+    assert confirmed["paper_entry"] is True
+    ok = apply_conviction_feedback(tmp_path, "LQDA", "ok", today=date(2026, 4, 17))
+    assert "story holds" in ok
+    muted = apply_conviction_feedback(tmp_path, "PAY", "pass", today=date(2026, 4, 17), mute_days=30)
+    assert "2026-05-17" in muted
+    book = {
+        "version": 1,
+        "positions": [],
+        "alerted": [],
+        "muted": [{"symbol": "ATEX", "until": "2026-05-17"}],
+    }
+    bars = _fit_bars()["ATEX"]
+    result = apply_daily_pass(book, {"ATEX": bars}, asof="2026-04-17")
+    assert result["paper_entries"] == []
+    assert result["diagnostics"]["muted"] == 1
+
+
+def test_reply_parser_and_discord_hook_exist():
+    from core.conviction_paper_replies import parse_conviction_feedback, ticker_from_alert_text
+
+    assert parse_conviction_feedback("/story ATEX ok")["action"] == "ok"
+    assert parse_conviction_feedback("/story ATEX pass")["action"] == "pass"
+    assert parse_conviction_feedback("/story ATEX private wireless")["text"] == "private wireless"
+    assert parse_conviction_feedback("✅", "atex")["ticker"] == "ATEX"
+    assert parse_conviction_feedback("scan") is None
+    assert ticker_from_alert_text("ATEX · PAPER entry") == "ATEX"
+    source = Path(__file__).resolve().parents[1].joinpath("discord_confirm.py").read_text()
+    assert "on_raw_reaction_add" in source
+    assert 'name="story"' in source
+    facts = Path(__file__).resolve().parents[1].joinpath("core", "conviction_paper_facts.py").read_text()
+    replies = Path(__file__).resolve().parents[1].joinpath("core", "conviction_paper_replies.py").read_text()
+    for blob in (facts, replies):
+        for banned in ("LLM_MODEL_NAME", "LLM_BASE_URL", "place_order", "submit_order", "SCAN_ALLOW_BEAR_REGIME"):
+            assert banned not in blob

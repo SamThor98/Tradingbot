@@ -1103,8 +1103,12 @@ def run_scheduler() -> None:
         _last_conviction_paper_key = key
         try:
             from core.conviction_paper import deliver_conviction_paper_alerts
+            from core.conviction_paper_facts import network_fact_lookup
 
-            result = deliver_conviction_paper_alerts(SKILL_DIR, now=now)
+            def _facts(symbol: str, bars: object, as_of: str, close: object) -> dict:
+                return network_fact_lookup(SKILL_DIR, symbol, bars, as_of, close)
+
+            result = deliver_conviction_paper_alerts(SKILL_DIR, now=now, fact_lookup=_facts)
             log.info(
                 "Conviction paper: sent=%s entries=%s story=%s updates=%s",
                 result.get("sent"),
