@@ -1210,7 +1210,6 @@ def get_conviction_paper_max_pain_running(skill_dir: Path | None = None) -> floa
     return _clamp_conviction_max_pain(_get_float("CONVICTION_PAPER_MAX_PAIN_RUNNING", 20.0, skill_dir))
 
 
-
 def get_swing_paper_alerts_enabled(skill_dir: Path | None = None) -> bool:
     """Friday Discord alerts for the paper swing book. Default off.
 
@@ -1286,6 +1285,18 @@ def get_swing_paper_base_max_days(skill_dir: Path | None = None) -> int:
     floor = get_swing_paper_base_min_days(skill_dir)
     val = _get_int("SWING_PAPER_BASE_MAX_DAYS", 40, skill_dir)
     return max(floor, min(80, val))
+
+
+def get_paper_alert_risk_dollars(skill_dir: Path | None = None) -> float:
+    """Dollar risk used only to print a share count on a paper entry alert.
+
+    Display only. Nothing in the order, sizing, or execution path reads this.
+    Default is $1,000. A missing, non-positive, or non-finite value uses that default.
+    """
+    val = _get_float("PAPER_ALERT_RISK_DOLLARS", 1000.0, skill_dir)
+    if not (val > 0) or val == float("inf"):
+        return 1000.0
+    return val
 
 
 def get_swing_paper_max_history_fetch(skill_dir: Path | None = None) -> int:
