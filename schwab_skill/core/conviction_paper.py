@@ -51,9 +51,22 @@ ARCHETYPE_ORDER = (
 
 # A year of daily bars so the 52-week high is actually a year.
 MIN_BARS = 252
+ADV_DAYS = 50
+SMA_FAST = 50
+SMA_SLOW = 200
+R21 = 21
+R63 = 63
+RS_LOOKBACK = 126
 # 50-day average of close * volume. Not market cap and not index membership.
 DEFAULT_MIN_AVG_DOLLAR_VOLUME = 5_000_000.0
+DEFAULT_MIN_PRICE = 3.0
 DEFAULT_MAX_NAMES = 5
+MAX_NAMES_CAP = 8
+RANKING_ID = "archetype_round_robin_then_dollar_volume_desc"
+EXIT_ID = "max_pain_close_or_never_worked"
+ADDS_ID = "suggestion_only_first_buy_stop_unchanged"
+SCHEDULE_ID = "weekdays_16:25_america_new_york"
+RUNNING_REQUIRES_EXPLICIT_STORY = True
 
 # Hard reject: a leader that already went parabolic and is breaking down.
 # "About 40% off the high" and "about a -28% month", under the 50-day.
@@ -108,6 +121,77 @@ HOLD_PLAN = (
 STORY_UNCONFIRMED = "Sam to confirm"
 _SYMBOL_RE = re.compile(r"^[A-Z][A-Z0-9.\-]{0,9}$")
 _NY = ZoneInfo("America/New_York")
+
+
+def rule_fingerprint() -> dict[str, Any]:
+    """Ranking, entry, and exit constants this module actually uses.
+
+    Compared with ``paper_book_rules_v1.json``. A mismatch is a warning.
+    The spec file is not rewritten from here.
+    """
+    return {
+        "ranking_id": RANKING_ID,
+        "archetype_order": list(ARCHETYPE_ORDER),
+        "min_bars": MIN_BARS,
+        "adv_days": ADV_DAYS,
+        "sma_fast": SMA_FAST,
+        "sma_slow": SMA_SLOW,
+        "r21": R21,
+        "r63": R63,
+        "r126": RS_LOOKBACK,
+        "min_price_default": DEFAULT_MIN_PRICE,
+        "min_avg_dollar_volume_default": DEFAULT_MIN_AVG_DOLLAR_VOLUME,
+        "max_names_default": DEFAULT_MAX_NAMES,
+        "max_names_cap": MAX_NAMES_CAP,
+        "parabolic_run": PARABOLIC_RUN,
+        "breakdown_off_close": BREAKDOWN_OFF_CLOSE,
+        "breakdown_month": BREAKDOWN_MONTH,
+        "breakout_off_high": BREAKOUT_OFF_HIGH,
+        "breakout_r126": BREAKOUT_R126,
+        "breakout_r21_max": BREAKOUT_R21_MAX,
+        "pullback_off_min": PULLBACK_OFF_MIN,
+        "pullback_off_max": PULLBACK_OFF_MAX,
+        "pullback_r21_min": PULLBACK_R21_MIN,
+        "pullback_r126": PULLBACK_R126,
+        "turn_off_close": TURN_OFF_CLOSE,
+        "turn_r21": TURN_R21,
+        "running_off_high": RUNNING_OFF_HIGH,
+        "running_r21": RUNNING_R21,
+        "running_r126": RUNNING_R126,
+        "running_requires_explicit_story": RUNNING_REQUIRES_EXPLICIT_STORY,
+        "max_pain_breakout": _ARCHETYPE_DEFAULT_PAIN[ARCHETYPE_BREAKOUT],
+        "max_pain_pullback": _ARCHETYPE_DEFAULT_PAIN[ARCHETYPE_PULLBACK],
+        "max_pain_turn": _ARCHETYPE_DEFAULT_PAIN[ARCHETYPE_TURN],
+        "max_pain_running": _ARCHETYPE_DEFAULT_PAIN[ARCHETYPE_RUNNING],
+        "max_pain_min": MAX_PAIN_MIN,
+        "max_pain_max": MAX_PAIN_MAX,
+        "working_gain": WORKING_GAIN,
+        "never_worked_days": NEVER_WORKED_DAYS,
+        "never_worked_mfe": NEVER_WORKED_MFE,
+        "cut_cooldown_days": CUT_COOLDOWN_DAYS,
+        "story_alert_cooldown_days": STORY_ALERT_COOLDOWN_DAYS,
+        "side": "long",
+        "adds": ADDS_ID,
+        "exit_id": EXIT_ID,
+        "schedule": SCHEDULE_ID,
+    }
+
+
+def conviction_paper_job_due(now: datetime, last_key: int | None) -> tuple[bool, int]:
+    """Weekday 16:25 America/New_York. A naive datetime is treated as that zone."""
+    moment = now.astimezone(_NY) if now.tzinfo is not None else now
+    key = moment.day * 10000 + moment.hour * 60 + moment.minute
+    due = moment.weekday() < 5 and moment.hour == 16 and moment.minute == 25 and key != last_key
+    return due, key
+
+
+def _warn_locked_rules() -> None:
+    try:
+        from core.paper_book_lock import warn_book_drift
+
+        warn_book_drift("conviction")
+    except Exception as exc:
+        LOG.warning("Conviction paper rule lock check failed: %s", exc)
 
 
 def book_path(skill_dir: Path | str) -> Path:
@@ -403,21 +487,21 @@ def chart_metrics(
     high = window["high"].astype(float)
     volume = window["volume"].astype(float)
     last = float(close.iloc[-1])
-    sma50 = float(close.tail(50).mean())
-    sma200 = float(close.tail(200).mean()) if len(close) >= 200 else None
-    high_52 = float(high.tail(252).max())
-    close_window = close.tail(252)
+    sma50 = float(close.tail(SMA_FAST).mean())
+    sma200 = float(close.tail(SMA_SLOW).mean()) if len(close) >= SMA_SLOW else None
+    high_52 = float(high.tail(MIN_BARS).max())
+    close_window = close.tail(MIN_BARS)
     high_close = float(close_window.max())
     high_close_at = close_window.idxmax()
     loc = close.index.get_loc(high_close_at)
     if isinstance(loc, slice):
         loc = int(loc.start)
     run_into_high = None
-    if isinstance(loc, int) and loc >= 126:
-        prior = float(close.iloc[loc - 126])
+    if isinstance(loc, int) and loc >= RS_LOOKBACK:
+        prior = float(close.iloc[loc - RS_LOOKBACK])
         if prior > 0:
             run_into_high = high_close / prior - 1.0
-    dollar = (close * volume).tail(50)
+    dollar = (close * volume).tail(ADV_DAYS)
     return {
         "asof": stamp.date().isoformat(),
         "insufficient_history": False,
@@ -429,9 +513,9 @@ def chart_metrics(
         "above_sma200": bool(sma200 is not None and last > sma200),
         "off_high": last / high_52 - 1.0 if high_52 > 0 else None,
         "off_close_high": last / high_close - 1.0 if high_close > 0 else None,
-        "r21": _return(close, 21),
-        "r63": _return(close, 63),
-        "r126": _return(close, 126),
+        "r21": _return(close, R21),
+        "r63": _return(close, R63),
+        "r126": _return(close, RS_LOOKBACK),
         "run_into_high": run_into_high,
         "avg_dollar_volume": float(dollar.mean()) if len(dollar) else 0.0,
     }
@@ -455,7 +539,7 @@ def classify_metrics(
     *,
     stories: dict[str, str] | None = None,
     min_avg_dollar_volume: float = DEFAULT_MIN_AVG_DOLLAR_VOLUME,
-    min_price: float = 3.0,
+    min_price: float = DEFAULT_MIN_PRICE,
 ) -> dict[str, Any]:
     """Label one chart. The first matching rule wins. There is no blended score."""
     story, explicit = story_for(symbol, stories)
@@ -589,7 +673,7 @@ def classify_metrics(
         return base
 
     base["archetype"] = archetype
-    if archetype == ARCHETYPE_RUNNING:
+    if archetype == ARCHETYPE_RUNNING and RUNNING_REQUIRES_EXPLICIT_STORY:
         base["paper_entry"] = explicit
         if not explicit:
             base["chart_line"] += " Story is not confirmed, so this is not a paper entry."
@@ -605,7 +689,7 @@ def evaluate_symbol(
     *,
     stories: dict[str, str] | None = None,
     min_avg_dollar_volume: float = DEFAULT_MIN_AVG_DOLLAR_VOLUME,
-    min_price: float = 3.0,
+    min_price: float = DEFAULT_MIN_PRICE,
 ) -> dict[str, Any]:
     cleaned = _clean_symbol(symbol)
     if cleaned is None:
@@ -895,13 +979,16 @@ def apply_daily_pass(
     min_avg_dollar_volume: float = DEFAULT_MIN_AVG_DOLLAR_VOLUME,
     max_pain_overrides: dict[str, float] | None = None,
     max_pain_defaults: dict[str, float] | None = None,
-    min_price: float = 3.0,
+    min_price: float = DEFAULT_MIN_PRICE,
     fact_lookup: Callable[..., dict[str, str] | None] | None = None,
+    risk_dollars: float = 1000.0,
 ) -> dict[str, Any]:
     """Update the paper book from one day's bars and build the alert payload.
 
     Does not write the book, send Discord, or call a broker.
+    ``risk_dollars`` is printed on entry alerts only. It does not size an order.
     """
+    _warn_locked_rules()
     state = empty_book()
     if isinstance(book, dict):
         state["version"] = 1
@@ -1025,7 +1112,7 @@ def apply_daily_pass(
     diagnostics["paper_entries"] = len(new_entries)
     diagnostics["story_confirms"] = len(story_confirms)
     state["alerted"] = _prune_alerted(state["alerted"], stamp)
-    embed = build_embed(new_entries, story_confirms, position_updates)
+    embed = build_embed(new_entries, story_confirms, position_updates, risk_dollars=risk_dollars)
     return {
         "book": state,
         "asof": stamp.date().isoformat(),
@@ -1065,10 +1152,23 @@ def _pain_line_for_close(row: dict[str, Any], price_key: str) -> str:
     return max_pain_alert_line(price, pain)
 
 
+def _share_line_for_close(row: dict[str, Any], price_key: str, risk_dollars: float) -> str:
+    from core.paper_display import paper_share_line
+
+    price = float(row.get(price_key) or 0)
+    if row.get("max_pain_pct") is None:
+        pain = max_pain_pct_for(str(row.get("symbol") or ""), row.get("archetype"))
+    else:
+        pain = float(row["max_pain_pct"])
+    return paper_share_line(price, paper_cut_price(price, pain), risk_dollars)
+
+
 def build_embed(
     new_entries: list[dict[str, Any]],
     story_confirms: list[dict[str, Any]],
     position_updates: list[dict[str, Any]],
+    *,
+    risk_dollars: float = 1000.0,
 ) -> dict[str, Any] | None:
     if not new_entries and not story_confirms and not position_updates:
         return None
@@ -1083,6 +1183,7 @@ def build_embed(
                     f"Paper reference close {float(read['close']):.2f} on {read['asof']}.\n"
                     f"{read.get('chart_line')}\n"
                     f"{_pain_line_for_close(read, 'close')}\n"
+                    f"{_share_line_for_close(read, 'close', risk_dollars)}\n"
                     + (f"{read['earnings_line']}\n" if read.get("earnings_line") else "")
                     + f"Story: {read.get('story') or STORY_UNCONFIRMED}"
                 ),
@@ -1189,6 +1290,7 @@ def deliver_conviction_paper_alerts(
         get_conviction_paper_max_names,
         get_conviction_paper_min_avg_dollar_volume,
         get_conviction_paper_min_price,
+        get_paper_alert_risk_dollars,
     )
 
     if not get_conviction_paper_alerts_enabled(root):
@@ -1270,6 +1372,7 @@ def deliver_conviction_paper_alerts(
         max_pain_defaults=max_pain_defaults_from_config(root),
         min_price=get_conviction_paper_min_price(root),
         fact_lookup=fact_lookup,
+        risk_dollars=get_paper_alert_risk_dollars(root),
     )
     embed = result.get("embed")
     sent = False
@@ -1304,6 +1407,12 @@ def deliver_conviction_paper_alerts(
             if str(pos.get("symbol")) in opened and str(pos.get("entry_date")) == asof_key:
                 pos["entry_alerted"] = True
     save_book(root, result["book"])
+    try:
+        from core.paper_book_ledger import record_book
+
+        record_book(root, "conviction", result["book"], bars_by_symbol, result.get("asof"))
+    except Exception as exc:
+        LOG.warning("Conviction paper ledger failed: %s", exc)
     return {
         "enabled": True,
         "sent": sent,

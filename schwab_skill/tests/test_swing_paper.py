@@ -58,6 +58,7 @@ RSTRONG_ALERT = "\n".join(
         "Sector XLK rank 1 of 2",
         "Paper reference close 104.00 on 2025-01-27.",
         "Stop 96.72 (7.0% below the reference close). The base low was inside 7%, so the paper stop is the 7% floor.",
+        "Paper display only: 137 shares risk $1,000 from 104.00 to the stop 96.72. Not an order. Not a size sent anywhere.",
         "2R target 118.56. Paper-sell one third there.",
         "Trail the remaining two thirds on a close below the 21-day average.",
         "Time stop: paper-exit after 8 weeks (56 calendar days) if the close never reached +1R (111.28).",

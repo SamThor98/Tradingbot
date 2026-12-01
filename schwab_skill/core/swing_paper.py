@@ -56,6 +56,11 @@ DEFAULT_BASE_MIN_DAYS = 15
 DEFAULT_BASE_MAX_DAYS = 40
 DEFAULT_MAX_HISTORY_FETCH = 1500
 MAX_HISTORY_FETCH_CAP = 1500
+RANKING_ID = "base_range_asc,rs_126_desc,symbol_asc"
+EXIT_ID = "stop_then_2r_partial_then_sma21_else_56d_time_stop"
+ADDS_ID = "none"
+SCHEDULE_ID = "friday_16:30_america_new_york"
+PRICE_SOURCE_ID = "cache_then_get_daily_history_no_yfinance"
 
 KIND_PARTIAL = "partial"
 KIND_TRAILED = "trailed_out"
@@ -80,7 +85,11 @@ def rules_as_coded() -> str:
     return "\n".join(
         [
             "Paper swing book. System Sam confirmed these rules on 2026-11-30. They are not proven.",
+            "Locked copy: core/paper_book_rules_v1.json, lock date 2026-11-30.",
+            "If this ranking, entry, or exit code drifts from that file, a warning is logged.",
+            "The locked file is not rewritten and these rules are not tuned from results.",
             "Nothing here places, sizes, or routes an order. No model is called.",
+            "A 12-1 momentum shadow may be logged beside this book. It does not change this ranking.",
             "These thresholds were not searched. A count of hits is a fit check, not evidence the book beats SPY.",
             "",
             "Schedule: Friday 16:30 America/New_York, only when SWING_PAPER_ALERTS_ENABLED is on.",
@@ -165,6 +174,11 @@ def rules_as_coded() -> str:
             ),
             "- Otherwise the one-cent-under-base-low stop is the paper stop.",
             (
+                "Entry alerts also print a paper-display share count: "
+                "floor(PAPER_ALERT_RISK_DOLLARS / (reference close - stop)), default $1,000. "
+                "That count is not an order and is not sent to a broker."
+            ),
+            (
                 "R is the reference close minus the stop actually used. +1R and +2R add one and two R "
                 "to the reference close, then round to the cent."
             ),
@@ -189,6 +203,58 @@ def rules_as_coded() -> str:
             ),
         ]
     )
+
+
+def rule_fingerprint() -> dict[str, Any]:
+    """Ranking, entry, and exit constants this module actually uses.
+
+    Compared with ``paper_book_rules_v1.json``. A mismatch is a warning.
+    The spec file is not rewritten from here.
+    """
+    return {
+        "ranking_id": RANKING_ID,
+        "min_bars": MIN_BARS,
+        "rs_lookback": RS_LOOKBACK,
+        "sector_lookbacks": list(SECTOR_LOOKBACKS),
+        "sma_fast": SMA_FAST,
+        "sma_slow": SMA_SLOW,
+        "sma_slope_bars": SMA_SLOPE_BARS,
+        "trail_sma": TRAIL_SMA,
+        "time_stop_days": TIME_STOP_DAYS,
+        "partial_r": PARTIAL_R,
+        "time_stop_r": TIME_STOP_R,
+        "shares": SHARES,
+        "partial_sell": PARTIAL_SELL,
+        "stop_cushion": STOP_CUSHION,
+        "adv_days": ADV_DAYS,
+        "volume_avg_days": VOLUME_AVG_DAYS,
+        "max_names_default": DEFAULT_MAX_NAMES,
+        "max_names_cap": MAX_NAMES_CAP,
+        "min_price_default": DEFAULT_MIN_PRICE,
+        "min_avg_dollar_volume_default": DEFAULT_MIN_AVG_DOLLAR_VOLUME,
+        "top_sectors_default": DEFAULT_TOP_SECTORS,
+        "max_base_range_default": DEFAULT_MAX_BASE_RANGE,
+        "near_high_pct_default": DEFAULT_NEAR_HIGH_PCT,
+        "volume_multiple_default": DEFAULT_VOLUME_MULTIPLE,
+        "stop_min_pct_default": DEFAULT_STOP_MIN_PCT,
+        "stop_max_pct_default": DEFAULT_STOP_MAX_PCT,
+        "base_min_days_default": DEFAULT_BASE_MIN_DAYS,
+        "base_max_days_default": DEFAULT_BASE_MAX_DAYS,
+        "side": "long",
+        "adds": ADDS_ID,
+        "exit_id": EXIT_ID,
+        "schedule": SCHEDULE_ID,
+        "price_source": PRICE_SOURCE_ID,
+    }
+
+
+def _warn_locked_rules() -> None:
+    try:
+        from core.paper_book_lock import warn_book_drift
+
+        warn_book_drift("swing")
+    except Exception as exc:
+        LOG.warning("Swing paper rule lock check failed: %s", exc)
 
 
 def book_path(skill_dir: Path | str) -> Path:
@@ -852,8 +918,13 @@ def apply_weekly_pass(
     base_days_min: int = DEFAULT_BASE_MIN_DAYS,
     base_days_max: int = DEFAULT_BASE_MAX_DAYS,
     sector_etfs: list[str] | None = None,
+    risk_dollars: float = 1000.0,
 ) -> dict[str, Any]:
-    """Update the paper book and build one alert payload. Does not write or send."""
+    """Update the paper book and build one alert payload. Does not write or send.
+
+    ``risk_dollars`` is printed on entry alerts only. It does not size an order.
+    """
+    _warn_locked_rules()
     state = empty_book()
     if isinstance(book, dict):
         state["positions"] = [dict(pos) for pos in book.get("positions") or []]
@@ -952,7 +1023,7 @@ def apply_weekly_pass(
         kind = str(event.get("kind") or "")
         if kind in diagnostics:
             diagnostics[kind] += 1
-    embed = build_embed(new_entries, events)
+    embed = build_embed(new_entries, events, risk_dollars=risk_dollars)
     return {
         "book": state,
         "asof": stamp.date().isoformat(),
@@ -973,7 +1044,7 @@ def _field(name: str, value: str) -> dict[str, Any]:
     return {"name": name[:250], "value": text, "inline": False}
 
 
-def _entry_value(read: dict[str, Any]) -> str:
+def _entry_value(read: dict[str, Any], risk_dollars: float) -> str:
     if read.get("stop_basis") == "min_floor":
         stop_line = (
             f"Stop {float(read['stop_price']):.2f} ({float(read['stop_pct']):.1%} below the reference close). "
@@ -988,6 +1059,7 @@ def _entry_value(read: dict[str, Any]) -> str:
         f"Sector {read.get('sector_etf')} rank {read.get('sector_rank')} of {read.get('sector_count')}\n"
         f"Paper reference close {float(read['close']):.2f} on {read.get('asof')}.\n"
         f"{stop_line}\n"
+        f"{_paper_share_line(read, risk_dollars)}\n"
         f"2R target {float(read['target_2r']):.2f}. Paper-sell one third there.\n"
         "Trail the remaining two thirds on a close below the 21-day average.\n"
         f"Time stop: paper-exit after 8 weeks (56 calendar days) if the close never reached "
@@ -1028,15 +1100,23 @@ def _event_value(event: dict[str, Any]) -> str:
     return body + "\nNot a live order. Not proven."
 
 
+def _paper_share_line(read: dict[str, Any], risk_dollars: float) -> str:
+    from core.paper_display import paper_share_line
+
+    return paper_share_line(float(read["close"]), float(read["stop_price"]), risk_dollars)
+
+
 def build_embed(
     new_entries: list[dict[str, Any]],
     events: list[dict[str, Any]],
+    *,
+    risk_dollars: float = 1000.0,
 ) -> dict[str, Any] | None:
     if not new_entries and not events:
         return None
     fields: list[dict[str, Any]] = []
     for read in new_entries:
-        fields.append(_field(f"{read['symbol']} · PAPER entry", _entry_value(read)))
+        fields.append(_field(f"{read['symbol']} · PAPER entry", _entry_value(read, risk_dollars)))
     for event in events:
         label = KIND_LABELS.get(str(event.get("kind")), str(event.get("kind")))
         fields.append(_field(f"{event.get('symbol')} · {label}", _event_value(event)))
@@ -1127,6 +1207,7 @@ def deliver_swing_paper_alerts(
         }
 
     from config import (
+        get_paper_alert_risk_dollars,
         get_swing_paper_base_max_days,
         get_swing_paper_base_min_days,
         get_swing_paper_max_base_range,
@@ -1158,6 +1239,14 @@ def deliver_swing_paper_alerts(
             symbol = _clean_symbol(str(pos.get("symbol") or ""))
             if symbol and symbol not in open_symbols:
                 open_symbols.append(symbol)
+        try:
+            from core.swing_paper_shadow import shadow_open_symbols
+
+            for symbol in shadow_open_symbols(root):
+                if symbol not in open_symbols:
+                    open_symbols.append(symbol)
+        except Exception as exc:
+            LOG.warning("Swing paper shadow names were not added to the price read: %s", exc)
         if not symbols and not open_symbols:
             LOG.info("Swing paper enabled but the scan watchlist is empty")
             return {
@@ -1198,6 +1287,7 @@ def deliver_swing_paper_alerts(
         base_days_min=get_swing_paper_base_min_days(root),
         base_days_max=get_swing_paper_base_max_days(root),
         sector_etfs=etfs,
+        risk_dollars=get_paper_alert_risk_dollars(root),
     )
     embed = result.get("embed")
     sent = False
@@ -1224,6 +1314,23 @@ def deliver_swing_paper_alerts(
                 "diagnostics": {**(result.get("diagnostics") or {}), **history_stats},
             }
     save_book(root, result["book"])
+    try:
+        from core.paper_book_ledger import record_book
+
+        record_book(root, "swing", result["book"], bars_by_symbol, result.get("asof"))
+    except Exception as exc:
+        LOG.warning("Swing paper ledger failed: %s", exc)
+    try:
+        from core.swing_paper_shadow import commit_swing_shadow
+
+        commit_swing_shadow(
+            root,
+            bars_by_symbol,
+            result,
+            max_names=get_swing_paper_max_names(root),
+        )
+    except Exception as exc:
+        LOG.warning("Swing paper shadow failed: %s", exc)
     return {
         "enabled": True,
         "sent": sent,

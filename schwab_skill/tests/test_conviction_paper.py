@@ -34,6 +34,7 @@ from core.conviction_paper import (
     paper_cut_price,
     select_handful,
 )
+from core.paper_display import paper_display_shares
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "conviction_paper_fit.json.gz"
 NY = ZoneInfo("America/New_York")
@@ -288,6 +289,13 @@ def test_alert_text_is_paper_and_states_the_hold_plan():
     assert "breakout at highs" in text
     assert "Story: Sam to confirm" in text
     assert "Max pain 12% · paper cut below 37.13" in text
+    assert "Paper display only" in text
+    assert "Not a size sent anywhere" in text
+    pain = max_pain_pct_for("ATEX", read["archetype"])
+    stop = paper_cut_price(float(read["close"]), pain)
+    shares = paper_display_shares(float(read["close"]), stop, 1000)
+    assert shares is not None
+    assert f"Paper display only: {shares} shares" in text
     assert "A smaller dip is not a cut" in text
     assert "live order" in text
     story = evaluate_symbol("DFTX", bars["DFTX"], "2025-10-20")
@@ -296,6 +304,7 @@ def test_alert_text_is_paper_and_states_the_hold_plan():
     assert "Not a paper entry until that story is explicit" in story_text
     assert "Sam to confirm" in story_text
     assert "Max pain 20% · paper cut below 10.53" in story_text
+    assert "Paper display only" not in story_text
 
 
 def test_handful_is_round_robin_not_one_score():

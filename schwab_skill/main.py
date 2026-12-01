@@ -1097,14 +1097,17 @@ def run_scheduler() -> None:
             log.warning("Conviction paper config failed: %s", e)
             return
         now = datetime.now(TZ_NY)
-        key = now.day * 10000 + now.hour * 60 + now.minute
-        if now.weekday() >= 5:
+        try:
+            from core.conviction_paper import conviction_paper_job_due, deliver_conviction_paper_alerts
+
+            due, key = conviction_paper_job_due(now, _last_conviction_paper_key)
+        except Exception as e:
+            log.warning("Conviction paper schedule check failed: %s", e)
             return
-        if not (now.hour == 16 and now.minute == 25 and key != _last_conviction_paper_key):
+        if not due:
             return
         _last_conviction_paper_key = key
         try:
-            from core.conviction_paper import deliver_conviction_paper_alerts
             from core.conviction_paper_facts import network_fact_lookup
 
             def _facts(symbol: str, bars: object, as_of: str, close: object) -> dict:
