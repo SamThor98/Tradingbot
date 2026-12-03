@@ -784,6 +784,7 @@ def test_http_json_retries_on_remote_disconnect(monkeypatch):
     from types import SimpleNamespace
 
     import requests
+
     from core import conviction_paper_facts as facts
 
     attempts = {"n": 0}
