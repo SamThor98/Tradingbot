@@ -555,17 +555,65 @@ def network_fact_lookup(
     return lookup_facts_from_payloads(symbol, close, as_of, bars, payloads)
 
 
+# Nasdaq's quote API closes or stalls non-browser user-agents (RemoteDisconnected
+# / read timeout) and requires assetclass=stocks on /info and /summary.
+_NASDAQ_HEADERS = {
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "en-US,en;q=0.9",
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Referer": "https://www.nasdaq.com/",
+    "Origin": "https://www.nasdaq.com",
+    "Connection": "close",
+}
+
+
 def _http_json(
-    url: str, headers: dict[str, str], *, method: str = "GET", body: dict | None = None
+    url: str,
+    headers: dict[str, str],
+    *,
+    method: str = "GET",
+    body: dict | None = None,
+    timeout: float = 20,
+    retries: int = 0,
 ) -> dict[str, Any] | None:
+    import time
+
     import requests
 
-    response = requests.request(method, url, headers=headers, json=body, timeout=20)
-    if response.status_code != 200:
-        LOG.warning("Fact request failed: %s %s", response.status_code, url.split("?")[0])
+    attempts = max(1, int(retries) + 1)
+    last_exc: BaseException | None = None
+    for attempt in range(attempts):
+        try:
+            response = requests.request(method, url, headers=headers, json=body, timeout=timeout)
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as exc:
+            last_exc = exc
+            if attempt + 1 >= attempts:
+                raise
+            time.sleep(0.5 * (attempt + 1))
+            continue
+        if response.status_code != 200:
+            LOG.warning("Fact request failed: %s %s", response.status_code, url.split("?")[0])
+            return None
+        data = response.json()
+        return data if isinstance(data, dict) else None
+    if last_exc is not None:
+        raise last_exc
+    return None
+
+
+def _nasdaq_number(value: Any) -> float | None:
+    if isinstance(value, dict):
+        value = value.get("value")
+    if value is None:
         return None
-    data = response.json()
-    return data if isinstance(data, dict) else None
+    text = str(value).replace(",", "").replace("$", "").strip()
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return None
 
 
 def _cached_cik(skill_dir: Path, symbol: str, user_agent: str, hours: float) -> str | None:
@@ -591,9 +639,20 @@ def _cached_cik(skill_dir: Path, symbol: str, user_agent: str, hours: float) -> 
 
 
 def _nasdaq_profile(symbol: str) -> dict[str, Any] | None:
-    headers = {"Accept": "application/json", "User-Agent": "TradingBot conviction-paper facts"}
-    info = _http_json(f"https://api.nasdaq.com/api/quote/{symbol}/info", headers)
-    summary = _http_json(f"https://api.nasdaq.com/api/quote/{symbol}/summary", headers)
+    ticker = str(symbol or "").strip().upper()
+    if not ticker:
+        return None
+    headers = dict(_NASDAQ_HEADERS)
+    info = _http_json(
+        f"https://api.nasdaq.com/api/quote/{ticker}/info?assetclass=stocks",
+        headers,
+        retries=2,
+    )
+    summary = _http_json(
+        f"https://api.nasdaq.com/api/quote/{ticker}/summary?assetclass=stocks",
+        headers,
+        retries=2,
+    )
     data = (info or {}).get("data") if isinstance(info, dict) else None
     if not isinstance(data, dict):
         data = {}
@@ -606,6 +665,9 @@ def _nasdaq_profile(symbol: str) -> dict[str, Any] | None:
                 earnings = earnings.get("value")
             if earnings and "next_earnings_date" not in data:
                 data["next_earnings_date"] = str(earnings)[:10]
+            cap = _nasdaq_number(summary_data.get("MarketCap"))
+            if cap is not None and "market_cap" not in data:
+                data["market_cap"] = cap
     if not data:
         return None
     data = dict(data)

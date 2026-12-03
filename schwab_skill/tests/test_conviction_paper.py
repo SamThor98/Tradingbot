@@ -738,3 +738,70 @@ def test_reply_parser_and_discord_hook_exist():
     for blob in (facts, replies):
         for banned in ("LLM_MODEL_NAME", "LLM_BASE_URL", "place_order", "submit_order", "SCAN_ALLOW_BEAR_REGIME"):
             assert banned not in blob
+
+
+def test_nasdaq_profile_uses_browser_headers_and_assetclass(monkeypatch):
+    from core import conviction_paper_facts as facts
+
+    calls: list[tuple[str, dict[str, str], int]] = []
+
+    def _fake_http(url, headers, *, method="GET", body=None, timeout=20, retries=0):
+        calls.append((url, dict(headers), retries))
+        if url.endswith("/info?assetclass=stocks"):
+            return {"data": {"symbol": "SN", "companyName": "SharkNinja, Inc. Ordinary Shares"}}
+        if url.endswith("/summary?assetclass=stocks"):
+            return {
+                "data": {
+                    "summaryData": {
+                        "MarketCap": {"label": "Market Cap", "value": "35,735,861,211"},
+                        "EarningsDate": {"label": "Earnings", "value": "2026-05-07"},
+                    }
+                }
+            }
+        raise AssertionError(f"unexpected url {url}")
+
+    monkeypatch.setattr(facts, "_http_json", _fake_http)
+    out = facts._nasdaq_profile("sn")
+    assert out is not None
+    assert out["companyName"] == "SharkNinja, Inc. Ordinary Shares"
+    assert out["description"] == "SharkNinja, Inc. Ordinary Shares"
+    assert out["market_cap"] == 35735861211.0
+    assert out["next_earnings_date"] == "2026-05-07"
+    assert [c[0] for c in calls] == [
+        "https://api.nasdaq.com/api/quote/SN/info?assetclass=stocks",
+        "https://api.nasdaq.com/api/quote/SN/summary?assetclass=stocks",
+    ]
+    for _url, headers, retries in calls:
+        assert "TradingBot" not in headers["User-Agent"]
+        assert "Mozilla/5.0" in headers["User-Agent"]
+        assert headers["Referer"] == "https://www.nasdaq.com/"
+        assert headers["Origin"] == "https://www.nasdaq.com"
+        assert headers["Connection"] == "close"
+        assert retries == 2
+
+
+def test_http_json_retries_on_remote_disconnect(monkeypatch):
+    from types import SimpleNamespace
+
+    import requests
+    from core import conviction_paper_facts as facts
+
+    attempts = {"n": 0}
+
+    def _fake_request(method, url, headers=None, json=None, timeout=None):
+        attempts["n"] += 1
+        if attempts["n"] < 3:
+            raise requests.exceptions.ConnectionError(
+                "('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
+            )
+        return SimpleNamespace(status_code=200, json=lambda: {"ok": True})
+
+    monkeypatch.setattr(requests, "request", _fake_request)
+    monkeypatch.setattr("time.sleep", lambda _seconds: None)
+    out = facts._http_json(
+        "https://api.nasdaq.com/api/quote/SN/info?assetclass=stocks",
+        {"Accept": "application/json"},
+        retries=2,
+    )
+    assert out == {"ok": True}
+    assert attempts["n"] == 3
