@@ -19,7 +19,9 @@
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
             integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"
             crossorigin="anonymous"
-            referrerpolicy="no-referrer"></script>
+            referrerpolicy="no-referrer"
+            data-fallback-src="/static/vendor/lightweight-charts-4.1.3.standalone.production.js?v=__APP_VERSION__"
+            onerror="(function(s){if(s.dataset.fallbackApplied)return;s.dataset.fallbackApplied='1';s.removeAttribute('integrity');s.removeAttribute('crossorigin');s.src=s.getAttribute('data-fallback-src');})(this)"></script>
   </head>
   <body data-theme="editorial" data-density="comfortable" data-research-check-mode="brief">
     <a class="skip-link" href="#mainContent">Skip to main content</a>
