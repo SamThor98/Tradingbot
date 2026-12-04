@@ -2133,6 +2133,7 @@ let _scanDetailResizeObserver = null;
 let _scanDetailSignal = null;
 let _scanDetailChartTicker = null;
 let _scanDetailOverlayDispose = null;
+let _scanDetailChartGen = 0;
 
 function syncScanDetailStageButton(signal) {
   const btn = document.getElementById("scanDetailStageBtn");
@@ -2526,7 +2527,34 @@ function getScanDetailChartWidth(container) {
   return Math.max(220, Math.min(safeMeasured, panelCap, viewportCap));
 }
 
+function toScanDetailCandlestickData(candles) {
+  if (!Array.isArray(candles)) return [];
+  const out = [];
+  for (const c of candles) {
+    const time = c?.time;
+    const open = Number(c?.open);
+    const high = Number(c?.high);
+    const low = Number(c?.low);
+    const close = Number(c?.close);
+    if (time == null || time === "") continue;
+    if (![open, high, low, close].every((n) => Number.isFinite(n) && n > 0)) continue;
+    if (high < low || high < open || high < close || low > open || low > close) continue;
+    out.push({ time, open, high, low, close });
+  }
+  return out;
+}
+
+function resizeScanDetailChart(container) {
+  if (!_scanDetailChart || !container) return;
+  try {
+    _scanDetailChart.applyOptions({ width: getScanDetailChartWidth(container) });
+  } catch {
+    // ignore resize races during teardown
+  }
+}
+
 async function renderScanDetailChart(ticker) {
+  const gen = ++_scanDetailChartGen;
   const container = document.getElementById("scanDetailChartContainer");
   if (!container) return;
   if (_scanDetailResizeObserver) {
@@ -2563,7 +2591,13 @@ async function renderScanDetailChart(ticker) {
   const chartHost = document.createElement("div");
   chartHost.className = "scan-detail-chart-canvas";
   container.appendChild(chartHost);
+  const loading = document.createElement("div");
+  loading.className = "scan-detail-chart-loading muted";
+  loading.textContent = "Loading price chart\u2026";
+  container.appendChild(loading);
   const out = await api.get(`/api/chart/${encodeURIComponent(ticker)}`);
+  if (gen !== _scanDetailChartGen) return;
+  loading.remove();
   if (!out.ok) {
     renderScanDetailChartMessage(
       out.user_message || out.error || `Could not load the chart for ${ticker}.`,
@@ -2571,40 +2605,59 @@ async function renderScanDetailChart(ticker) {
     );
     return;
   }
-  if (!out.data?.candles?.length) {
+  const candles = toScanDetailCandlestickData(out.data?.candles);
+  if (!candles.length) {
     renderScanDetailChartMessage(`No chart data available for ${ticker}.`);
     return;
   }
 
-  const candles = out.data.candles;
-  const chartTheme = getLightweightChartsProps();
-  const chart = LightweightCharts.createChart(chartHost, {
-    width: getScanDetailChartWidth(container),
-    height: 240,
-    layout: chartTheme.layout,
-    grid: chartTheme.grid,
-    rightPriceScale: chartTheme.rightPriceScale,
-    timeScale: { ...chartTheme.timeScale, timeVisible: false },
-  });
-  const candleSeries = chart.addCandlestickSeries(chartTheme.candlestick);
-  candleSeries.setData(candles);
-  chart.timeScale().fitContent();
-  _scanDetailChart = chart;
-  _scanDetailChartTicker = ticker;
-  const signal = _scanDetailSignal && safeText(_scanDetailSignal.ticker || _scanDetailSignal.symbol).toUpperCase() === safeText(ticker).toUpperCase()
-    ? _scanDetailSignal
-    : null;
-  if (signal) {
-    _scanDetailOverlayDispose = applyScanDetailOverlays(chart, candleSeries, signal, candles);
-    const diag = state.lastScanDiagnostics || {};
-    renderChartOverlayLegend(container, signal, {
-      scanBlocked: safeNum(diag.scan_blocked, 0) > 0,
+  try {
+    const chartTheme = getLightweightChartsProps();
+    const chart = LightweightCharts.createChart(chartHost, {
+      width: getScanDetailChartWidth(container),
+      height: 240,
+      layout: chartTheme.layout,
+      grid: chartTheme.grid,
+      rightPriceScale: chartTheme.rightPriceScale,
+      timeScale: { ...chartTheme.timeScale, timeVisible: false },
     });
+    const candleSeries = chart.addCandlestickSeries(chartTheme.candlestick);
+    candleSeries.setData(candles);
+    chart.timeScale().fitContent();
+    _scanDetailChart = chart;
+    _scanDetailChartTicker = ticker;
+    const signal = _scanDetailSignal && safeText(_scanDetailSignal.ticker || _scanDetailSignal.symbol).toUpperCase() === safeText(ticker).toUpperCase()
+      ? _scanDetailSignal
+      : null;
+    if (signal) {
+      _scanDetailOverlayDispose = applyScanDetailOverlays(chart, candleSeries, signal, candles);
+      const diag = state.lastScanDiagnostics || {};
+      renderChartOverlayLegend(container, signal, {
+        scanBlocked: safeNum(diag.scan_blocked, 0) > 0,
+      });
+    }
+    _scanDetailResizeObserver = new ResizeObserver(() => {
+      if (gen !== _scanDetailChartGen) return;
+      resizeScanDetailChart(container);
+    });
+    _scanDetailResizeObserver.observe(container);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (gen !== _scanDetailChartGen) return;
+        resizeScanDetailChart(container);
+        try {
+          _scanDetailChart?.timeScale().fitContent();
+        } catch {
+          // ignore
+        }
+      });
+    });
+  } catch (err) {
+    renderScanDetailChartMessage(
+      `Could not draw the chart for ${ticker}.`,
+      err?.message || "The chart library rejected the price data.",
+    );
   }
-  _scanDetailResizeObserver = new ResizeObserver(() => {
-    if (_scanDetailChart) _scanDetailChart.applyOptions({ width: getScanDetailChartWidth(container) });
-  });
-  _scanDetailResizeObserver.observe(container);
 }
 
 async function renderScanDetail(sig) {
@@ -2764,8 +2817,21 @@ async function renderScanDetail(sig) {
   if (advanced && !ticker) advanced.open = false;
   syncScanDetailStageButton(_scanDetailSignal);
   updateWorkflowKanban({ selectedTicker: ticker });
-  await loadScanDetailBrief(row);
-  await renderScanDetailChart(ticker);
+  try {
+    await Promise.all([loadScanDetailBrief(row), renderScanDetailChart(ticker)]);
+  } catch (err) {
+    // Brief rendering must not leave the chart blank; retry if the first chart pass never attached.
+    if (ticker && !_scanDetailChart) {
+      try {
+        await renderScanDetailChart(ticker);
+      } catch {
+        renderScanDetailChartMessage(
+          `Could not load the chart for ${ticker}.`,
+          err?.message || "The decision brief failed before the chart could render.",
+        );
+      }
+    }
+  }
 }
 
 function highlightSelectedScanRow(ticker) {
