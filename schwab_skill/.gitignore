@@ -95,6 +95,9 @@ validation_artifacts/
 mirofish_sims/
 exports/
 
+# Local price cache for the paper-book filter ablation. Not source.
+research/cache/
+
 # Research feature warehouse (panels/datasets/models); keep registry/README tracked
 research_store/panels/
 research_store/datasets/
