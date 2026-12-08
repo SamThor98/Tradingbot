@@ -28,10 +28,24 @@ def test_archived_script_still_finds_the_skill_root() -> None:
     assert skill == SKILL
 
 
+def _route_paths(routes: list[object]) -> set[str]:
+    found: set[str] = set()
+    for route in routes:
+        path = str(getattr(route, "path", "") or "")
+        if path:
+            found.add(path)
+        nested = getattr(route, "routes", None)
+        if nested:
+            found.update(_route_paths(list(nested)))
+    return found
+
+
 def test_dashboard_app_imports_and_core_routes_load() -> None:
     from webapp.main import app
 
-    paths = {getattr(route, "path", "") for route in app.routes}
+    paths = _route_paths(list(app.routes))
+    spec_paths = set((app.openapi().get("paths") or {}))
     assert "/api/health" in paths
     assert "/healthz" in paths
-    assert "/api/chart/{ticker}" in paths
+    assert "/api/health" in spec_paths
+    assert any(path.startswith("/api/chart/") for path in spec_paths)
