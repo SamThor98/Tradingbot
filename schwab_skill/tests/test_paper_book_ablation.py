@@ -36,7 +36,7 @@ from research.paper_book_ablation import (
 
 
 def _metrics(**overrides: object) -> dict[str, object]:
-    base = {
+    base: dict[str, object] = {
         "insufficient_history": False,
         "bars": 300,
         "close": 100.0,
@@ -211,7 +211,7 @@ def test_max_pain_exit_uses_the_archetype_cut() -> None:
 def test_base_panel_matches_find_base_without_the_range_cap() -> None:
     rng = np.random.default_rng(4)
     n = 80
-    close = 50 + np.cumsum(rng.normal(0, 0.4, n))
+    close: np.ndarray = 50 + np.cumsum(rng.normal(0, 0.4, n))
     high = close + rng.uniform(0.1, 0.8, n)
     low = close - rng.uniform(0.1, 0.8, n)
     low = np.maximum(low, 1.0)
