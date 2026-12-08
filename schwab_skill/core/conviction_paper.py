@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -373,16 +374,34 @@ def max_pain_pct_for(
         return 15.0
 
 
-def paper_cut_price(entry_price: float, max_pain_pct: float) -> float:
-    """Close below this price is through max pain. Rounded to cents so the alert matches the cut."""
-    pain = clamp_max_pain_pct(max_pain_pct) / 100.0
-    return round(float(entry_price) * (1.0 - pain), 2)
+def paper_cut_price(entry_price: float, max_pain_pct: float) -> float | None:
+    """Close below this price is through max pain. Rounded to cents so the alert matches the cut.
+
+    None when that cent is not strictly below the entry. A one-cent name at 10%
+    pain rounds ``0.009`` back to ``0.01``, which is not a long stop.
+    """
+    try:
+        entry = float(entry_price)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(entry) or entry <= 0:
+        return None
+    try:
+        pain = clamp_max_pain_pct(max_pain_pct) / 100.0
+    except (TypeError, ValueError):
+        return None
+    cut = round(entry * (1.0 - pain), 2)
+    if not math.isfinite(cut) or cut <= 0 or cut >= entry:
+        return None
+    return cut
 
 
 def max_pain_alert_line(entry_price: float, max_pain_pct: float) -> str:
     pain = clamp_max_pain_pct(max_pain_pct)
     cut = paper_cut_price(entry_price, pain)
     shown = f"{pain:.0f}" if abs(pain - round(pain)) < 1e-9 else f"{pain:g}"
+    if cut is None:
+        return f"Max pain {shown}% · paper cut omitted because it would not sit below the entry"
     return f"Max pain {shown}% · paper cut below {cut:.2f}"
 
 
@@ -806,7 +825,7 @@ def assess_position(position: dict[str, Any], bars: pd.DataFrame, asof: pd.Times
     suggestion = "hold"
     note = f"Open paper position. {pain_line}. A smaller dip is not a paper cut."
 
-    if last < cut:
+    if cut is not None and last < cut:
         status = "failing"
         suggestion = "paper_cut"
         note = (

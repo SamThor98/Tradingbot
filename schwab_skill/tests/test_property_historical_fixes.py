@@ -9,6 +9,7 @@ import logging
 import math
 import statistics
 from datetime import date, timedelta
+from decimal import ROUND_DOWN, Decimal
 from unittest.mock import patch
 
 import pandas as pd
@@ -388,15 +389,29 @@ def test_thirty_closes_do_not_promote_or_tune(closed_count: int) -> None:
     assert scored["verdict"]["auto_tune"] is False
 
 
+def _cent_shares(entry: float, stop: float, risk: float) -> int | None:
+    entry_c = Decimal(str(float(entry))).quantize(Decimal("0.01"))
+    stop_c = Decimal(str(float(stop))).quantize(Decimal("0.01"))
+    budget = Decimal(str(float(risk)))
+    gap = entry_c - stop_c
+    if gap <= 0 or budget <= 0:
+        return None
+    ratio = budget / gap
+    if not ratio.is_finite() or ratio > Decimal("1000000000000"):
+        return None
+    return int(ratio.to_integral_value(rounding=ROUND_DOWN))
+
+
 @given(_PRICE, _MONEY, _MONEY)
 def test_display_shares_match_the_floor_formula(entry: float, gap: float, risk: float) -> None:
-    """PR #87: the printed share count is floor(risk / (entry - stop)) and is not an order."""
+    """PR #87: the printed share count is floor(risk / cent gap) and is not an order."""
     stop = entry - gap
     shares = paper_display_shares(entry, stop, risk)
-    used = entry - stop
-    assert shares == int(math.floor(risk / used))
-    assert shares is not None and shares >= 0
-    assert shares * used <= risk + 1e-9
+    assert shares == _cent_shares(entry, stop, risk)
+    if shares is None:
+        assert "Not an order" in paper_share_line(entry, stop, risk)
+        return
+    assert shares >= 0
     assert "Not an order" in paper_share_line(entry, stop, risk)
 
 

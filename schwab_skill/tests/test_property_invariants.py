@@ -1,7 +1,7 @@
 """Properties the paper books, stops, and chart dates are supposed to keep.
 
-Counterexamples are explicit tests. They describe the current breach and stay
-in the suite so a later change has to look at them on purpose.
+The cent-rounded swing floor can still print a hair under 7%. The locked spec
+requires that rounding. The other former counterexamples are regressions.
 """
 
 from __future__ import annotations
@@ -13,13 +13,12 @@ from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pandas as pd
-import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from core.conviction_paper import conviction_paper_job_due, paper_cut_price
 from core.paper_book_ledger import score_book
-from core.paper_display import paper_display_shares
+from core.paper_display import paper_display_shares, paper_share_line
 from core.swing_paper import DEFAULT_STOP_MAX_PCT, DEFAULT_STOP_MIN_PCT, stop_for_base, swing_paper_job_due
 from webapp.routes.research import _history_as_of
 
@@ -123,45 +122,70 @@ def test_conviction_cut_stays_below_the_entry_at_the_price_floor(entry: float, p
     assert cut == round(cut, 2)
 
 
-def test_counterexample_sub_dollar_cut_rounds_to_the_entry() -> None:
-    """Counterexample: a 1 cent name with 10% max pain rounds the cut back to the entry.
-
-    Paper entries are floored at $3, where the property above holds. The pure
-    function does not apply that floor.
-    """
-    assert paper_cut_price(0.01, 10.0) == 0.01
-
-
-def test_counterexample_one_cent_gap_prints_one_share_too_few() -> None:
-    """Counterexample: $1 of risk across a $0.01 gap prints 99 shares, not 100.
-
-    1.0 - 0.99 is 0.010000000000000009, and 1 / that gap is 99.99999999999991.
-    ``floor`` then drops a share. The count is display-only.
-    """
-    assert paper_display_shares(1.0, 0.99, 1.0) == 99
+@given(
+    entry=st.floats(min_value=0.001, max_value=50.0, allow_nan=False, allow_infinity=False),
+    pain=st.floats(min_value=10.0, max_value=20.0, allow_nan=False, allow_infinity=False),
+)
+def test_cut_is_strictly_below_the_entry_or_absent(entry: float, pain: float) -> None:
+    cut = paper_cut_price(entry, pain)
+    if cut is None:
+        return
+    assert 0 < cut < entry
+    assert cut == round(cut, 2)
 
 
-def test_counterexample_display_shares_raise_when_the_ratio_overflows() -> None:
-    """Counterexample: a tiny gap and a huge risk budget raise OverflowError.
+def test_sub_dollar_cut_is_omitted_when_cents_cannot_sit_below_the_entry() -> None:
+    """A 1 cent name at 10% pain used to round the cut back to the entry."""
+    assert paper_cut_price(0.01, 10.0) is None
 
-    ``paper_display_shares`` is supposed to return an int or None. It does not
-    place an order, but the alert line calls it and would abort the pass.
-    """
+
+def test_one_cent_gap_counts_one_hundred_shares() -> None:
+    """$1 of risk across a printed one-cent gap is 100 shares, not 99."""
+    assert paper_display_shares(1.0, 0.99, 1.0) == 100
+    assert "100 shares" in paper_share_line(1.0, 0.99, 1.0)
+    assert "Not an order" in paper_share_line(1.0, 0.99, 1.0)
+
+
+def test_display_shares_return_none_when_the_ratio_overflows() -> None:
     gap_stop = math.nextafter(1.0, 0.0)
-    with pytest.raises(OverflowError):
-        paper_display_shares(1.0, gap_stop, 1e308)
+    assert paper_display_shares(1.0, gap_stop, 1e308) is None
+    assert paper_display_shares(1.0, 0.0, 1e308) is None
+    assert "Not an order" in paper_share_line(1.0, 0.0, 1e308)
 
 
-def test_counterexample_ledger_ids_collide_for_the_same_symbol_and_day() -> None:
-    """Counterexample: two rows with one symbol and entry day share a ledger id.
+@given(
+    st.lists(
+        st.tuples(st.sampled_from(("AAA", "BBB", "CCC")), st.integers(min_value=0, max_value=4)),
+        min_size=1,
+        max_size=8,
+    )
+)
+def test_scored_ledger_ids_are_unique(pairs: list[tuple[str, int]]) -> None:
+    lock = date(2026, 11, 30)
+    positions = []
+    for symbol, offset in pairs:
+        day = lock + timedelta(days=offset + 1)
+        positions.append(
+            {
+                "symbol": symbol,
+                "entry_date": day.isoformat(),
+                "entry_price": 100.0,
+                "cut_price": 80.0,
+                "closed_date": (day + timedelta(days=3)).isoformat(),
+                "exit_price": 110.0,
+            }
+        )
+    scored = score_book("conviction", positions, {}, date(2027, 1, 15), lock=lock, min_closed=30)
+    ids = [row["id"] for row in scored["positions"]]
+    assert len(ids) == len(set(ids))
+    assert scored["equity_curve"][-1]["equity"] == 10.0 * len(ids)
 
-    The daily entry loops will not open a second live copy of a symbol. The
-    scorer still accepts a book that already has both rows, emits the same id
-    twice, and adds both P/Ls into the equity curve.
-    """
+
+def test_duplicate_symbol_day_is_scored_once() -> None:
+    """Two rows with one symbol and entry day used to add the P/L twice."""
     lock = date(2026, 11, 30)
     day = lock + timedelta(days=1)
-    row = {
+    first = {
         "symbol": "AAA",
         "entry_date": day.isoformat(),
         "entry_price": 100.0,
@@ -169,12 +193,13 @@ def test_counterexample_ledger_ids_collide_for_the_same_symbol_and_day() -> None
         "closed_date": (day + timedelta(days=5)).isoformat(),
         "exit_price": 110.0,
     }
-    scored = score_book("conviction", [dict(row), dict(row)], {}, day + timedelta(days=10), lock=lock, min_closed=30)
+    later = dict(first)
+    later["exit_price"] = 150.0
+    scored = score_book("conviction", [first, later], {}, day + timedelta(days=10), lock=lock, min_closed=30)
     ids = [item["id"] for item in scored["positions"]]
-    assert ids == ["AAA|2026-12-01", "AAA|2026-12-01"]
-    assert len(ids) != len(set(ids))
-    curve = scored["equity_curve"]
-    assert curve[-1]["equity"] == 20.0
+    assert ids == ["AAA|2026-12-01"]
+    assert scored["positions"][0]["realized_pnl"] == 10.0
+    assert scored["equity_curve"][-1]["equity"] == 10.0
 
 
 @given(
