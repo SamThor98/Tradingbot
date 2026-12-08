@@ -13,7 +13,7 @@ import json
 import sys
 from pathlib import Path
 
-SKILL_DIR = Path(__file__).resolve().parent.parent
+SKILL_DIR = next(p for p in Path(__file__).resolve().parents if (p / "main.py").is_file())
 if str(SKILL_DIR) not in sys.path:
     sys.path.insert(0, str(SKILL_DIR))
 

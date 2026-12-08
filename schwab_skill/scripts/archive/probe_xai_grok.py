@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-SKILL_DIR = Path(__file__).resolve().parent.parent
+SKILL_DIR = next(p for p in Path(__file__).resolve().parents if (p / "main.py").is_file())
 sys.path.insert(0, str(SKILL_DIR))
 
 from core.env_local import apply_mirofish_grok_shadow_env, upsert_env_file  # noqa: E402

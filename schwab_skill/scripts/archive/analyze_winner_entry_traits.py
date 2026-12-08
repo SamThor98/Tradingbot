@@ -33,7 +33,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-SKILL_DIR = Path(__file__).resolve().parent.parent
+SKILL_DIR = next(p for p in Path(__file__).resolve().parents if (p / "main.py").is_file())
 ARTIFACTS = SKILL_DIR / "validation_artifacts"
 REPLAY = ARTIFACTS / "entry_timing_replay_cache_stage2_only_aug.json"
 AUDIT = ARTIFACTS / "scoring_audit_dataset_full.csv"

@@ -20,7 +20,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-SKILL_DIR = Path(__file__).resolve().parent.parent
+SKILL_DIR = next(p for p in Path(__file__).resolve().parents if (p / "main.py").is_file())
 ARTIFACT_DIR = SKILL_DIR / "validation_artifacts"
 PY = sys.executable
 
