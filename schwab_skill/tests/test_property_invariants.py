@@ -1,0 +1,221 @@
+"""Properties the paper books, stops, and chart dates are supposed to keep.
+
+Counterexamples are explicit tests. They describe the current breach and stay
+in the suite so a later change has to look at them on purpose.
+"""
+
+from __future__ import annotations
+
+import math
+import os
+import time
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from core.conviction_paper import conviction_paper_job_due, paper_cut_price
+from core.paper_book_ledger import score_book
+from core.paper_display import paper_display_shares
+from core.swing_paper import DEFAULT_STOP_MAX_PCT, DEFAULT_STOP_MIN_PCT, stop_for_base, swing_paper_job_due
+from webapp.routes.research import _history_as_of
+
+settings.register_profile(
+    "tradingbot_properties",
+    max_examples=50,
+    deadline=None,
+    derandomize=True,
+)
+settings.load_profile("tradingbot_properties")
+
+_NY = ZoneInfo("America/New_York")
+_PRICE = st.floats(min_value=5.0, max_value=400.0, allow_nan=False, allow_infinity=False)
+_ZONES = st.sampled_from(
+    (
+        timezone.utc,
+        ZoneInfo("America/New_York"),
+        ZoneInfo("America/Chicago"),
+        ZoneInfo("Europe/Paris"),
+        ZoneInfo("Asia/Tokyo"),
+    )
+)
+
+
+def _aware(day: date, hour: int, minute: int, zone: ZoneInfo = _NY) -> datetime:
+    return datetime(day.year, day.month, day.day, hour, minute, tzinfo=zone)
+
+
+@given(
+    st.datetimes(
+        min_value=datetime(2024, 1, 1),
+        max_value=datetime(2026, 12, 31),
+        timezones=_ZONES,
+    )
+)
+def test_paper_jobs_follow_the_new_york_clock(moment: datetime) -> None:
+    """A tz-aware instant is due only at the New York minute the scheduler names."""
+    ny = moment.astimezone(_NY)
+    swing_due, swing_key = swing_paper_job_due(moment, None)
+    conviction_due, conviction_key = conviction_paper_job_due(moment, None)
+    expect_key = ny.day * 10000 + ny.hour * 60 + ny.minute
+    assert swing_key == expect_key
+    assert conviction_key == expect_key
+    assert swing_due is (ny.weekday() == 4 and ny.hour == 16 and ny.minute == 30)
+    assert conviction_due is (ny.weekday() < 5 and ny.hour == 16 and ny.minute == 25)
+    again, same_key = swing_paper_job_due(moment, swing_key)
+    assert same_key == swing_key
+    assert again is False
+
+
+def test_naive_paper_job_clock_is_the_wall_time_not_a_conversion() -> None:
+    friday = datetime(2026, 1, 2, 16, 30)
+    assert friday.weekday() == 4
+    due, _key = swing_paper_job_due(friday, None)
+    assert due is True
+    # 16:30 UTC that Friday is 11:30 in New York, so an aware UTC value is not due.
+    utc = friday.replace(tzinfo=timezone.utc)
+    aware_due, _aware_key = swing_paper_job_due(utc, None)
+    assert aware_due is False
+
+
+@given(_PRICE, st.floats(min_value=0.5, max_value=500.0, allow_nan=False, allow_infinity=False))
+def test_an_accepted_swing_stop_is_below_the_entry(entry: float, base_low: float) -> None:
+    decision = stop_for_base(entry, base_low)
+    if not decision["ok"]:
+        assert decision["reason"] in {"stop_invalid", "stop_too_wide"}
+        return
+    assert decision["stop_price"] < decision["entry"]
+    assert decision["stop_price"] > 0
+    assert decision["target_1r"] >= decision["entry"]
+    assert decision["target_2r"] >= decision["target_1r"]
+    slack = 0.01 / decision["entry"]
+    assert decision["stop_pct"] <= DEFAULT_STOP_MAX_PCT + 1e-9
+    assert decision["stop_pct"] >= DEFAULT_STOP_MIN_PCT - slack - 1e-9
+
+
+def test_counterexample_cent_rounding_puts_a_min_floor_stop_under_seven_percent() -> None:
+    """Counterexample: the 7% floor rounded to the cent can print 6.998%.
+
+    Entry 14.29, base low 14.20. The raw stop is tighter than 7%, so the floor
+    is 14.29 * 0.93 = 13.2897, which rounds to 13.29. Distance is 1.00/14.29.
+    The locked spec says to round that floor to the cent, so this is the
+    post-round breach of the strict band in the docstring.
+    """
+    decision = stop_for_base(14.29, 14.20)
+    assert decision["ok"] is True
+    assert decision["stop_basis"] == "min_floor"
+    assert decision["stop_price"] == 13.29
+    assert decision["stop_pct"] < DEFAULT_STOP_MIN_PCT
+    assert math.isclose(decision["stop_pct"], 1.0 / 14.29)
+
+
+@given(
+    entry=st.floats(min_value=3.0, max_value=2_000.0, allow_nan=False, allow_infinity=False),
+    pain=st.floats(min_value=10.0, max_value=20.0, allow_nan=False, allow_infinity=False),
+)
+def test_conviction_cut_stays_below_the_entry_at_the_price_floor(entry: float, pain: float) -> None:
+    cut = paper_cut_price(entry, pain)
+    assert cut < entry
+    assert cut > 0
+    assert cut == round(cut, 2)
+
+
+def test_counterexample_sub_dollar_cut_rounds_to_the_entry() -> None:
+    """Counterexample: a 1 cent name with 10% max pain rounds the cut back to the entry.
+
+    Paper entries are floored at $3, where the property above holds. The pure
+    function does not apply that floor.
+    """
+    assert paper_cut_price(0.01, 10.0) == 0.01
+
+
+def test_counterexample_one_cent_gap_prints_one_share_too_few() -> None:
+    """Counterexample: $1 of risk across a $0.01 gap prints 99 shares, not 100.
+
+    1.0 - 0.99 is 0.010000000000000009, and 1 / that gap is 99.99999999999991.
+    ``floor`` then drops a share. The count is display-only.
+    """
+    assert paper_display_shares(1.0, 0.99, 1.0) == 99
+
+
+def test_counterexample_display_shares_raise_when_the_ratio_overflows() -> None:
+    """Counterexample: a tiny gap and a huge risk budget raise OverflowError.
+
+    ``paper_display_shares`` is supposed to return an int or None. It does not
+    place an order, but the alert line calls it and would abort the pass.
+    """
+    gap_stop = math.nextafter(1.0, 0.0)
+    with pytest.raises(OverflowError):
+        paper_display_shares(1.0, gap_stop, 1e308)
+
+
+def test_counterexample_ledger_ids_collide_for_the_same_symbol_and_day() -> None:
+    """Counterexample: two rows with one symbol and entry day share a ledger id.
+
+    The daily entry loops will not open a second live copy of a symbol. The
+    scorer still accepts a book that already has both rows, emits the same id
+    twice, and adds both P/Ls into the equity curve.
+    """
+    lock = date(2026, 11, 30)
+    day = lock + timedelta(days=1)
+    row = {
+        "symbol": "AAA",
+        "entry_date": day.isoformat(),
+        "entry_price": 100.0,
+        "cut_price": 80.0,
+        "closed_date": (day + timedelta(days=5)).isoformat(),
+        "exit_price": 110.0,
+    }
+    scored = score_book("conviction", [dict(row), dict(row)], {}, day + timedelta(days=10), lock=lock, min_closed=30)
+    ids = [item["id"] for item in scored["positions"]]
+    assert ids == ["AAA|2026-12-01", "AAA|2026-12-01"]
+    assert len(ids) != len(set(ids))
+    curve = scored["equity_curve"]
+    assert curve[-1]["equity"] == 20.0
+
+
+@given(
+    st.lists(st.floats(min_value=-20.0, max_value=20.0, allow_nan=False, allow_infinity=False), min_size=1, max_size=12)
+)
+def test_scored_book_shape_stays_sorted_and_refuses_a_stop_above_entry(marks: list[float]) -> None:
+    lock = date(2026, 11, 30)
+    positions = []
+    for index, price in enumerate(marks):
+        entry = abs(price) + 5.0
+        positions.append(
+            {
+                "symbol": f"N{index}",
+                "entry_date": (lock + timedelta(days=index + 1)).isoformat(),
+                "entry_price": entry,
+                "cut_price": entry + 1.0,
+            }
+        )
+    scored = score_book("conviction", positions, {}, date(2027, 1, 1), lock=lock, min_closed=30)
+    assert set(scored) >= {"status", "verdict", "metrics", "positions", "equity_curve"}
+    assert scored["positions"] == []
+    assert scored["verdict"] is None
+    dates = [point["date"] for point in scored["equity_curve"]]
+    assert dates == sorted(dates)
+
+
+def test_chart_as_of_keeps_the_session_date_when_the_zone_is_ahead_of_utc() -> None:
+    """Candle epochs are read back as a UTC date. Naive bars must stay on that session."""
+    previous = os.environ.get("TZ")
+    try:
+        os.environ["TZ"] = "Europe/Paris"
+        time.tzset()
+        index = pd.DatetimeIndex(["2024-06-03"])
+        frame = pd.DataFrame({"close": [10.0]}, index=index)
+        epoch = int(pd.Timestamp(index[-1]).timestamp())
+        candles = [{"time": epoch, "close": 10.0}]
+        assert _history_as_of(frame, candles) == "2024-06-03"
+        assert _history_as_of(frame, None) == "2024-06-03"
+    finally:
+        if previous is None:
+            os.environ.pop("TZ", None)
+        else:
+            os.environ["TZ"] = previous
+        time.tzset()
