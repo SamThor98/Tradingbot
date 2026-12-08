@@ -85,8 +85,13 @@ from stage_analysis import (
     is_pullback_entry,
     is_stage_2,
     pts_52w_cap_blocks_stage_a,
+    stage2_mask,
     tag_entry_family,
 )
+
+# Replay tests replace ``is_stage_2`` on this module. The mask is only a
+# faster form of that same function, so a replacement still decides entries.
+_REAL_IS_STAGE_2 = is_stage_2
 
 SKILL_DIR = Path(__file__).resolve().parent
 LOG = logging.getLogger(__name__)
@@ -2550,6 +2555,19 @@ def _run_backtest_core(
         )
         return kept
 
+    # One Stage 2 pass per name. The replay used to recompute indicators on
+    # every prefix of every session. The mask is the same predicate, and it
+    # is skipped when a caller has replaced is_stage_2.
+    stage2_only = (
+        not selected_ids and entry_family not in {"pullback", "pead_primary"} and is_stage_2 is _REAL_IS_STAGE_2
+    )
+    stage2_masks: dict[str, Any] = {}
+    if stage2_only:
+        for mask_ticker, mask_frame in context.price_data.items():
+            if mask_frame is None or mask_frame.empty:
+                continue
+            stage2_masks[mask_ticker] = stage2_mask(mask_frame, sd)
+
     for day_ts in timeline:
         # Exit pass first: capital from exits is available for same-day entries.
         for ticker, pos in list(active_positions.items()):
@@ -2682,7 +2700,6 @@ def _run_backtest_core(
             idx = ticker_date_index.get(ticker, {}).get(day_ts)
             if idx is None or idx < REPLAY_MIN_BAR_INDEX or idx >= len(df) - 1:
                 continue
-            window = df.iloc[: idx + 1]
 
             if spy_regime is not None and not allow_bear_regime:
                 try:
@@ -2693,6 +2710,13 @@ def _run_backtest_core(
                 except Exception:
                     pass
 
+            if stage2_only:
+                mask = stage2_masks.get(ticker)
+                if mask is None or idx >= len(mask) or not bool(mask[idx]):
+                    diagnostics["stage2_fail"] = int(diagnostics["stage2_fail"]) + 1
+                    continue
+
+            window = df.iloc[: idx + 1]
             admit = _evaluate_backtest_entry_admit(
                 window,
                 skill_dir=sd,
