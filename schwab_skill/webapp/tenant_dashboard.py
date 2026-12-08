@@ -48,7 +48,7 @@ from sec_filing_compare import (
 )
 from sector_strength import get_sector_heatmap
 from sharadar_data import get_sharadar_research_snapshot, sharadar_preflight_item
-from webapp.routes.research import _chart_payload, _dossier_to_xlsx
+from webapp.routes.research import _chart_payload, _dossier_to_xlsx, candles_from_daily_frame
 
 from ._shared import (
     build_portfolio_risk_analytics as _build_portfolio_risk_analytics,
@@ -2640,30 +2640,7 @@ def tenant_chart_data(
                 error=f"No price data for {ticker}",
                 data=_chart_payload(ticker, df, meta, []),
             )
-        candles: list[dict[str, Any]] = []
-        for _, row in df.iterrows():
-            ts = row.get("datetime") or row.get("date") or row.name
-            try:
-                if hasattr(ts, "timestamp"):
-                    epoch = int(ts.timestamp())
-                else:
-                    from datetime import datetime as _dt
-
-                    epoch = int(_dt.fromisoformat(str(ts)).timestamp())
-            except Exception:
-                continue
-            candles.append(
-                {
-                    "time": epoch,
-                    "open": round(float(row.get("open", 0)), 2),
-                    "high": round(float(row.get("high", 0)), 2),
-                    "low": round(float(row.get("low", 0)), 2),
-                    "close": round(float(row.get("close", 0)), 2),
-                    "volume": int(row.get("volume", 0) or 0),
-                }
-            )
-        candles.sort(key=lambda c: c["time"])
-        return _ok(_chart_payload(ticker, df, meta, candles))
+        return _ok(_chart_payload(ticker, df, meta, candles_from_daily_frame(df)))
     except Exception as exc:
         return _saas_error_response(exc, source="chart_data", fallback="Chart data lookup failed.")
 

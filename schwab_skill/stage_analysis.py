@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 TRADING_DAYS_52W = 252
@@ -23,6 +24,7 @@ SKILL_DIR = Path(__file__).resolve().parent
 
 try:
     import talib
+
     _HAS_TALIB = True
 except ImportError:
     _HAS_TALIB = False
@@ -69,6 +71,143 @@ def _slope_per_step(values: pd.Series) -> float:
     return numer / denom
 
 
+def _indicators_match_frame(df: pd.DataFrame) -> bool:
+    """True when SMA and volume columns were computed on this frame from bar 0.
+
+    Rolling averages only look backward, so a prefix of a series indicated from
+    its first bar matches ``add_indicators`` on that prefix. A tail slice does
+    not: its first average still contains bars that are no longer in the frame.
+    """
+    needed = (SMA_50, SMA_150, SMA_200, AVG_VOL_50, "atr_14", "close", "high", "low", "volume")
+    if df is None or len(df) < 1 or any(col not in df.columns for col in needed):
+        return False
+    try:
+        close0 = float(df["close"].iloc[0])
+        vol0 = float(df["volume"].iloc[0])
+        sma50 = float(df[SMA_50].iloc[0])
+        sma150 = float(df[SMA_150].iloc[0])
+        sma200 = float(df[SMA_200].iloc[0])
+        avg0 = float(df[AVG_VOL_50].iloc[0])
+        atr0 = float(df["atr_14"].iloc[0])
+        span = float(df["high"].iloc[0]) - float(df["low"].iloc[0])
+    except (TypeError, ValueError):
+        return False
+    if _HAS_TALIB:
+        if math.isfinite(sma200):
+            return False
+        if len(df) >= 200:
+            try:
+                expected = float(df["close"].iloc[:200].mean())
+                got = float(df[SMA_200].iloc[199])
+            except (TypeError, ValueError):
+                return False
+            scale = max(1.0, abs(expected))
+            if not math.isfinite(got) or abs(got - expected) > 1e-6 * scale:
+                return False
+        return True
+    values = (close0, vol0, sma50, sma150, sma200, avg0, atr0, span)
+    if not all(math.isfinite(value) for value in values):
+        return False
+    price_tol = 1e-6 * max(1.0, abs(close0))
+    if abs(sma50 - close0) > price_tol or abs(sma150 - close0) > price_tol or abs(sma200 - close0) > price_tol:
+        return False
+    if abs(avg0 - vol0) > 1e-6 * max(1.0, abs(vol0)):
+        return False
+    if abs(atr0 - span) > 1e-4 * max(1.0, abs(span), 1.0):
+        return False
+    return True
+
+
+def _stage2_settings(
+    skill_dir: Path | None,
+    pct_min_override: float | None,
+    sma_upward_days_override: int | None,
+) -> tuple[float, int]:
+    from config import get_stage2_52w_pct, get_stage2_sma_upward_days
+
+    upward_days = (
+        int(sma_upward_days_override) if sma_upward_days_override is not None else get_stage2_sma_upward_days(skill_dir)
+    )
+    pct_min = float(pct_min_override) if pct_min_override is not None else get_stage2_52w_pct(skill_dir)
+    return pct_min, upward_days
+
+
+def _with_indicators(df: pd.DataFrame) -> pd.DataFrame:
+    if _indicators_match_frame(df):
+        return df
+    return add_indicators(df)
+
+
+def _stage2_last(df: pd.DataFrame, pct_min: float, upward_days: int) -> bool:
+    """Stage 2 decision for the last bar. ``df`` must already carry indicators."""
+    latest = df.iloc[-1]
+    if pd.isna(latest[SMA_200]):
+        return False
+    price = latest["close"]
+    if price <= latest[SMA_50] or latest[SMA_50] <= latest[SMA_150] or latest[SMA_150] <= latest[SMA_200]:
+        return False
+    n_days = upward_days + 1
+    sma_200 = df[SMA_200].dropna()
+    if len(sma_200) < n_days:
+        return False
+    if _slope_per_step(sma_200.iloc[-n_days:]) <= 0:
+        return False
+    lookback = min(TRADING_DAYS_52W, len(df))
+    high_52w = df["high"].iloc[-lookback:].max()
+    if price < pct_min * high_52w:
+        return False
+    return True
+
+
+def stage2_mask(
+    df: pd.DataFrame,
+    skill_dir: Path | None = None,
+    *,
+    pct_min_override: float | None = None,
+    sma_upward_days_override: int | None = None,
+) -> np.ndarray:
+    """Stage 2 flag for every bar.
+
+    ``mask[i]`` is ``is_stage_2(df.iloc[: i + 1])``. Indicators are computed
+    once. The per-bar slope still uses ``_slope_per_step``, so a bar that
+    passes here is the same bar the one-row check passes.
+    """
+    if df is None or len(df) < 1:
+        return np.zeros(0, dtype=bool)
+    indicated = _with_indicators(df)
+    pct_min, upward_days = _stage2_settings(skill_dir, pct_min_override, sma_upward_days_override)
+    n_days = upward_days + 1
+    close = np.asarray(pd.to_numeric(indicated["close"], errors="coerce"), dtype=float)
+    high = np.asarray(pd.to_numeric(indicated["high"], errors="coerce"), dtype=float)
+    sma50 = np.asarray(pd.to_numeric(indicated[SMA_50], errors="coerce"), dtype=float)
+    sma150 = np.asarray(pd.to_numeric(indicated[SMA_150], errors="coerce"), dtype=float)
+    sma200 = np.asarray(pd.to_numeric(indicated[SMA_200], errors="coerce"), dtype=float)
+    roll_max = pd.Series(high).rolling(TRADING_DAYS_52W, min_periods=1).max().to_numpy()
+    finite = np.isfinite(sma200)
+    out = np.zeros(len(indicated), dtype=bool)
+    for i in range(len(indicated)):
+        if not finite[i]:
+            continue
+        price = close[i]
+        if price <= sma50[i] or sma50[i] <= sma150[i] or sma150[i] <= sma200[i]:
+            continue
+        start = i - n_days + 1
+        if start >= 0 and bool(finite[start : i + 1].all()):
+            window = sma200[start : i + 1]
+        else:
+            prefix = sma200[: i + 1]
+            valid = prefix[np.isfinite(prefix)]
+            if len(valid) < n_days:
+                continue
+            window = valid[-n_days:]
+        if _slope_per_step(window) <= 0:
+            continue
+        if price < pct_min * roll_max[i]:
+            continue
+        out[i] = True
+    return out
+
+
 def is_stage_2(
     df: pd.DataFrame,
     skill_dir: Path | None = None,
@@ -84,38 +223,10 @@ def is_stage_2(
 
     Optional overrides support shadow-tighten counterfactuals without changing live gates.
     """
-    from config import get_stage2_52w_pct, get_stage2_sma_upward_days
-
-    if df.empty or len(df) < 1:
+    if df is None or len(df) < 1:
         return False
-    df = add_indicators(df)
-    latest = df.iloc[-1]
-    if pd.isna(latest[SMA_200]):
-        return False
-
-    price = latest["close"]
-    if price <= latest[SMA_50] or latest[SMA_50] <= latest[SMA_150] or latest[SMA_150] <= latest[SMA_200]:
-        return False
-
-    upward_days = (
-        int(sma_upward_days_override)
-        if sma_upward_days_override is not None
-        else get_stage2_sma_upward_days(skill_dir)
-    )
-    n_days = upward_days + 1
-    sma_200 = df[SMA_200].dropna()
-    if len(sma_200) < n_days:
-        return False
-    last_n = sma_200.iloc[-n_days:]
-    if _slope_per_step(last_n) <= 0:
-        return False
-
-    pct_min = float(pct_min_override) if pct_min_override is not None else get_stage2_52w_pct(skill_dir)
-    lookback = min(TRADING_DAYS_52W, len(df))
-    high_52w = df["high"].iloc[-lookback:].max()
-    if price < pct_min * high_52w:
-        return False
-    return True
+    pct_min, upward_days = _stage2_settings(skill_dir, pct_min_override, sma_upward_days_override)
+    return _stage2_last(_with_indicators(df), pct_min, upward_days)
 
 
 def expansion_volume_ratio(df: pd.DataFrame) -> float | None:
@@ -342,6 +453,7 @@ def compute_signal_components(
 
     # Volume dry-up (0-20): avg of last VCP_DAYS days vs 50d avg
     from config import get_vcp_days
+
     vcp_days = get_vcp_days()
     last_n = df.iloc[-vcp_days:]
     vol_ratios = []
@@ -626,11 +738,7 @@ def evaluate_pead_primary_entry(
     from config import get_pead_primary_lookback_days
 
     sd = Path(skill_dir) if skill_dir is not None else None
-    lb = (
-        int(lookback_days)
-        if lookback_days is not None
-        else int(get_pead_primary_lookback_days(sd))
-    )
+    lb = int(lookback_days) if lookback_days is not None else int(get_pead_primary_lookback_days(sd))
     out: dict[str, Any] = {
         "admitted": False,
         "liquidity_ok": False,

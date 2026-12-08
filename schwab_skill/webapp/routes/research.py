@@ -892,10 +892,7 @@ def _dossier_grade_lines(dossier: dict[str, Any]) -> list[str]:
         return []
     letter = grade.get("qual_letter")
     chair = str(grade.get("chair") or "").strip()
-    line = (
-        f"**Shadow grade:** {letter}. Uncalibrated. Does not change rank."
-        + (f" {chair}" if chair else "")
-    )
+    line = f"**Shadow grade:** {letter}. Uncalibrated. Does not change rank." + (f" {chair}" if chair else "")
     return [line, ""]
 
 
@@ -1904,7 +1901,7 @@ def _build_fundamental_workbook_sheets(dossier: dict[str, Any]) -> list[tuple[st
     health = raw.get("health") or {}
     snapshot = (sections.get("finnhub_catalysts_risks") or {}).get("snapshot") or {}
     metrics = snapshot.get("metrics") or {}
-    metric_sources = ((snapshot.get("merged_sources") or {}).get("metrics") or {})
+    metric_sources = (snapshot.get("merged_sources") or {}).get("metrics") or {}
     catalysts = list((sections.get("finnhub_catalysts_risks") or {}).get("catalysts") or [])
     risks = list((sections.get("finnhub_catalysts_risks") or {}).get("risks") or [])
     sec_analyze = (sections.get("sec_narrative") or {}).get("analyze") or {}
@@ -1930,7 +1927,11 @@ def _build_fundamental_workbook_sheets(dossier: dict[str, Any]) -> list[tuple[st
 
     fundamental_rows: list[list[Any]] = [
         ["Metric", "Value", "Source"],
-        ["Revenue Growth TTM YoY (%)", metrics.get("revenue_growth_ttm_yoy"), _metric_source_label("revenue_growth_ttm_yoy")],
+        [
+            "Revenue Growth TTM YoY (%)",
+            metrics.get("revenue_growth_ttm_yoy"),
+            _metric_source_label("revenue_growth_ttm_yoy"),
+        ],
         ["EPS Growth TTM YoY (%)", metrics.get("eps_growth_ttm_yoy"), _metric_source_label("eps_growth_ttm_yoy")],
         ["Operating Margin TTM (%)", metrics.get("operating_margin_ttm"), _metric_source_label("operating_margin_ttm")],
         ["Net Margin TTM (%)", metrics.get("net_margin_ttm"), _metric_source_label("net_margin_ttm")],
@@ -2123,6 +2124,74 @@ def _history_as_of(df: Any, candles: list[dict[str, Any]] | None = None) -> str 
     return None
 
 
+def _candles_iterrows(df: Any) -> list[dict[str, Any]]:
+    candles: list[dict[str, Any]] = []
+    for _, row in df.iterrows():
+        ts = row.get("datetime") or row.get("date") or row.name
+        try:
+            if hasattr(ts, "timestamp"):
+                epoch = int(ts.timestamp())
+            else:
+                from datetime import datetime as _dt
+
+                epoch = int(_dt.fromisoformat(str(ts)).timestamp())
+        except Exception:
+            continue
+        candles.append(
+            {
+                "time": epoch,
+                "open": round(float(row.get("open", 0)), 2),
+                "high": round(float(row.get("high", 0)), 2),
+                "low": round(float(row.get("low", 0)), 2),
+                "close": round(float(row.get("close", 0)), 2),
+                "volume": int(row.get("volume", 0) or 0),
+            }
+        )
+    return candles
+
+
+def _candles_from_datetime_index(df: Any) -> list[dict[str, Any]]:
+    opens = [round(float(value), 2) for value in df["open"].to_numpy()]
+    highs = [round(float(value), 2) for value in df["high"].to_numpy()]
+    lows = [round(float(value), 2) for value in df["low"].to_numpy()]
+    closes = [round(float(value), 2) for value in df["close"].to_numpy()]
+    volumes = [int(value or 0) for value in df["volume"].to_numpy()]
+    epochs = [int(ts.timestamp()) for ts in df.index]
+    return [
+        {
+            "time": epochs[i],
+            "open": opens[i],
+            "high": highs[i],
+            "low": lows[i],
+            "close": closes[i],
+            "volume": volumes[i],
+        }
+        for i in range(len(df))
+    ]
+
+
+def candles_from_daily_frame(df: Any) -> list[dict[str, Any]]:
+    """OHLCV rows for Lightweight Charts, oldest-or-sorted by epoch.
+
+    A plain datetime index takes the column path. Anything with a ``datetime``
+    or ``date`` column, or a non-datetime index, keeps the original row walk
+    so a bad timestamp is still skipped and a bad volume still raises.
+    """
+    if df is None or getattr(df, "empty", True):
+        return []
+    import pandas as pd
+
+    indexed = isinstance(getattr(df, "index", None), pd.DatetimeIndex)
+    has_stamp_column = "datetime" in getattr(df, "columns", []) or "date" in getattr(df, "columns", [])
+    needed = {"open", "high", "low", "close", "volume"}
+    if indexed and not has_stamp_column and needed <= set(df.columns):
+        candles = _candles_from_datetime_index(df)
+    else:
+        candles = _candles_iterrows(df)
+    candles.sort(key=lambda candle: candle["time"])
+    return candles
+
+
 def _chart_payload(
     ticker: str,
     df: Any,
@@ -2168,30 +2237,7 @@ def chart_data(ticker: str, days: int = 120) -> ApiResponse:
                 },
             )
 
-        candles: list[dict[str, Any]] = []
-        for _, row in df.iterrows():
-            ts = row.get("datetime") or row.get("date") or row.name
-            try:
-                if hasattr(ts, "timestamp"):
-                    epoch = int(ts.timestamp())
-                else:
-                    from datetime import datetime as _dt
-
-                    epoch = int(_dt.fromisoformat(str(ts)).timestamp())
-            except Exception:
-                continue
-            candles.append(
-                {
-                    "time": epoch,
-                    "open": round(float(row.get("open", 0)), 2),
-                    "high": round(float(row.get("high", 0)), 2),
-                    "low": round(float(row.get("low", 0)), 2),
-                    "close": round(float(row.get("close", 0)), 2),
-                    "volume": int(row.get("volume", 0) or 0),
-                }
-            )
-        candles.sort(key=lambda c: c["time"])
-        return _ok(_chart_payload(ticker, df, meta, candles))
+        return _ok(_chart_payload(ticker, df, meta, candles_from_daily_frame(df)))
     except Exception as e:
         return _err_response("chart_data", e)
 
