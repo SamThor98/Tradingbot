@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-SKILL_DIR = Path(__file__).resolve().parent.parent
+SKILL_DIR = next(p for p in Path(__file__).resolve().parents if (p / "main.py").is_file())
 sys.path.insert(0, str(SKILL_DIR))
 
 from discord_confirm import _bot_ready, request_mock_confirmation, start_confirm_bot

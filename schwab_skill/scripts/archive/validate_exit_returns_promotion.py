@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-SKILL_DIR = Path(__file__).resolve().parent.parent
+SKILL_DIR = next(p for p in Path(__file__).resolve().parents if (p / "main.py").is_file())
 ARTIFACT_DIR = SKILL_DIR / "validation_artifacts"
 CHUNKS_DIR = ARTIFACT_DIR / "multi_era_chunks"
 MAX_PF_REGRESSION = 0.10
