@@ -377,6 +377,7 @@ def score_book(
             continue
         if record is not None:
             records.append(record)
+    records = _keep_first_id(records)
     metrics = _metrics(records)
     closed = int(metrics["closed_trades"])
     if closed < int(min_closed):
@@ -392,6 +393,21 @@ def score_book(
         "positions": records,
         "equity_curve": [{"date": day, "equity": value} for day, value in _equity_points(records)],
     }
+
+
+def _keep_first_id(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One row per ``symbol|entry_date``. A second copy would add the same P/L twice."""
+    seen: set[str] = set()
+    kept: list[dict[str, Any]] = []
+    for record in records:
+        row_id = str(record.get("id") or "")
+        if row_id and row_id in seen:
+            LOG.warning("Paper ledger kept the first %s and skipped a duplicate row", row_id)
+            continue
+        if row_id:
+            seen.add(row_id)
+        kept.append(record)
+    return kept
 
 
 def _load_prior(path: Path) -> dict[str, Any]:
