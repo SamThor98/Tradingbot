@@ -3334,6 +3334,17 @@ def get_tab_agent_lab_provider(skill_dir: Path | None = None) -> str:
     return ""
 
 
+def get_tab_agent_lab_timeout_sec(skill_dir: Path | None = None) -> float:
+    """HTTP timeout for one lab model call.
+
+    Daytime scan keeps ``LLM_TIMEOUT_SECONDS`` (default 12s). Grok reasoning
+    calls in the overnight lab need longer than that. This does not raise the
+    nightly spend cap.
+    """
+    val = _get_float("TAB_AGENT_LAB_TIMEOUT_SECONDS", 60.0, skill_dir)
+    return max(15.0, min(180.0, val))
+
+
 def get_tab_agent_lab_token_cap(skill_dir: Path | None = None) -> int:
     """Approximate token budget for one night. 0 means unlimited."""
     raw = _env_value("TAB_AGENT_LAB_TOKEN_CAP", _load_env(skill_dir)).strip()

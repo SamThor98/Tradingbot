@@ -221,6 +221,35 @@ def _llm_targets_xai(base_url: str, model: str) -> bool:
     return "x.ai" in base_url.lower() or str(model).lower().startswith("grok")
 
 
+def _response_format_rejected(exc: Exception) -> bool:
+    """True when the host refused ``response_format`` itself, not the request."""
+    text = f"{exc.__class__.__name__} {exc}".lower()
+    return "response_format" in text or "response format" in text or "json_object" in text
+
+
+def _message_text(message: Any, *, include_reasoning: bool) -> str:
+    """Visible reply. Reasoning is used only when the lab asks and content is empty."""
+    content = message.get("content") if isinstance(message, dict) else getattr(message, "content", None)
+    text = str(content or "").strip()
+    if text or not include_reasoning:
+        return text
+    for attr in ("reasoning_content", "reasoning"):
+        extra = message.get(attr) if isinstance(message, dict) else getattr(message, attr, None)
+        if extra:
+            return str(extra).strip()
+    dumped = getattr(message, "model_dump", None)
+    if callable(dumped):
+        try:
+            payload = dumped()
+        except Exception:
+            payload = None
+        if isinstance(payload, dict):
+            for key in ("reasoning_content", "reasoning"):
+                if payload.get(key):
+                    return str(payload[key]).strip()
+    return ""
+
+
 def _call_llm(
     prompt: str,
     system: str,
@@ -231,6 +260,9 @@ def _call_llm(
     base_url: str | None = None,
     model: str | None = None,
     raise_on_error: bool = False,
+    timeout: float | None = None,
+    response_format: dict[str, Any] | None = None,
+    include_reasoning: bool = False,
 ) -> str:
     """Call an OpenAI-compatible chat endpoint.
 
@@ -246,6 +278,10 @@ def _call_llm(
     ``LLM_BASE_URL`` and still defaults to ``gpt-4o-mini`` on the OpenAI host.
     A Grok model or an ``x.ai`` host prefers ``XAI_API_KEY`` and falls back to
     ``MIROFISH_API_KEY`` only. An OpenAI key is never sent to xAI.
+
+    ``timeout``, ``response_format``, and ``include_reasoning`` are lab-only.
+    Daytime callers omit them, so scan routing, the 12s default timeout, and
+    the content-only reply stay as they are.
     """
     daytime = api_key is None and base_url is None and model is None and not raise_on_error
     if daytime:
@@ -298,7 +334,10 @@ def _call_llm(
         except (TypeError, ValueError):
             return default
 
-    timeout_s = _env_float("LLM_TIMEOUT_SECONDS", 12.0)
+    if timeout is None:
+        timeout_s = _env_float("LLM_TIMEOUT_SECONDS", 12.0)
+    else:
+        timeout_s = max(1.0, float(timeout))
     cb_threshold = int(_env_float("LLM_CIRCUIT_FAILS", 3.0))
     cb_cooldown = _env_float("LLM_CIRCUIT_COOLDOWN_SECONDS", 300.0)
     try:
@@ -312,16 +351,30 @@ def _call_llm(
             timeout=timeout_s,
             max_retries=0,
         )
-        resp = client.chat.completions.create(
-            model=resolved_model,
-            messages=[
-                {"role": "system", "content": system},
-                {"role": "user", "content": prompt},
-            ],
-            max_tokens=max(1, int(max_tokens)),
-        )
+
+        def _create(fmt: dict[str, Any] | None) -> Any:
+            kwargs: dict[str, Any] = {
+                "model": resolved_model,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": prompt},
+                ],
+                "max_tokens": max(1, int(max_tokens)),
+            }
+            if fmt:
+                kwargs["response_format"] = fmt
+            return client.chat.completions.create(**kwargs)
+
+        try:
+            resp = _create(response_format)
+        except Exception as format_exc:
+            if not response_format or not _response_format_rejected(format_exc):
+                raise
+            LOG.info("LLM response_format rejected, retrying without it: %s", format_exc)
+            resp = _create(None)
         _LLM_CIRCUIT["consecutive_failures"] = 0.0
-        return (resp.choices[0].message.content or "").strip()
+        message = resp.choices[0].message
+        return _message_text(message, include_reasoning=include_reasoning)
     except Exception as e:
         _LLM_CIRCUIT["consecutive_failures"] += 1.0
         if _LLM_CIRCUIT["consecutive_failures"] >= cb_threshold:

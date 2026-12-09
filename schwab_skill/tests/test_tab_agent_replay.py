@@ -1075,3 +1075,55 @@ def test_a_debate_that_never_parses_is_not_stored_as_cash(tmp_path) -> None:
     assert report["stored"] == 0
     assert report["skipped_unparsed"] >= 1
     assert load_samples(tmp_path) == []
+
+
+def test_parse_tolerates_fences_thinking_and_trailing_commas() -> None:
+    fenced = 'The name looks extended.\n```json\n{"decision":"cash","verdict":"HOLD OFF"}\n```\n'
+    assert parse_decision(fenced, tab="research", quality_threshold=60) == "cash"
+    thought = '<think>STRONG SETUP if the chart is clean</think>\n{"decision":"cash","verdict":"HOLD OFF"}'
+    assert parse_decision(thought, tab="research", quality_threshold=60) == "cash"
+    buried = '<think>{"decision":"long","verdict":"WATCH"}</think>'
+    assert parse_decision(buried, tab="today", quality_threshold=60) == "long"
+    assert parse_decision('{"decision":"stay in cash",}', tab="backtest", quality_threshold=60) == "cash"
+
+
+def test_parse_does_not_default_to_long() -> None:
+    instruction = "Decide from these fields only. Long or cash. Never a short or an option."
+    assert parse_decision(instruction, tab="today", quality_threshold=60) is None
+    assert parse_decision("", tab="backtest", quality_threshold=60, prompt_key="strategy_chat") is None
+    assert (
+        parse_decision(
+            "Which dates and universe should I queue?",
+            tab="backtest",
+            quality_threshold=60,
+            prompt_key="strategy_chat",
+        )
+        is None
+    )
+    assert (
+        parse_decision(
+            "You buy Stage 2 breakouts on high volume.",
+            tab="today",
+            quality_threshold=60,
+            prompt_key="institutional_trend",
+        )
+        is None
+    )
+    assert (
+        parse_decision(
+            '{"conviction_score": 0}',
+            tab="today",
+            quality_threshold=60,
+            prompt_key="institutional_trend",
+        )
+        == "cash"
+    )
+    assert (
+        parse_decision(
+            '{"conviction_score": 12}',
+            tab="today",
+            quality_threshold=60,
+            prompt_key="institutional_trend",
+        )
+        == "long"
+    )
