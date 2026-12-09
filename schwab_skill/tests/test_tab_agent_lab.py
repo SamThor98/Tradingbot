@@ -620,31 +620,31 @@ def test_lab_base_url_override_stays_in_memory(tmp_path: Path, monkeypatch: pyte
     assert "LLM_BASE_URL" not in before
 
 
-def test_scan_call_llm_keeps_default_openai_host(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Unset LLM_MODEL_NAME and an empty LLM_BASE_URL stay on the OpenAI host.
-
-    An XAI_API_KEY in the same env must not pull scan-time MiroFish onto xAI.
-    """
+def test_scan_call_llm_defaults_to_grok(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Daytime _call_llm uses Grok and does not read LLM_MODEL_NAME or LLM_BASE_URL."""
+    from core.llm_endpoint import DEFAULT_GROK_MODEL, XAI_DEFAULT_BASE_URL
     from engine_analysis import _call_llm
 
     _reset_llm_circuit()
     _clear_routing_env(monkeypatch)
     monkeypatch.setenv("XAI_API_KEY", "xai-process-key")
+    monkeypatch.setenv("LLM_MODEL_NAME", "gpt-4o-mini")
+    monkeypatch.setenv("LLM_BASE_URL", "https://api.openai.com/v1")
     constructed, created = _patch_openai(monkeypatch, content="scan-ok")
     env = {
         "MIROFISH_API_KEY": "miro-scan-key",
         "XAI_API_KEY": "xai-file-key",
         "OPENAI_API_KEY": "sk-file-openai",
-        "LLM_BASE_URL": "",
+        "LLM_MODEL_NAME": "gpt-4o-mini",
+        "LLM_BASE_URL": "https://api.openai.com/v1",
     }
 
     reply = _call_llm("prompt", "system", env)
 
     assert reply == "scan-ok"
-    assert constructed[0]["api_key"] == "miro-scan-key"
-    assert constructed[0]["base_url"] is None
-    assert "x.ai" not in str(constructed[0]["base_url"] or "")
-    assert created[0]["model"] == "gpt-4o-mini"
+    assert constructed[0]["api_key"] == "xai-process-key"
+    assert constructed[0]["base_url"] == XAI_DEFAULT_BASE_URL
+    assert created[0]["model"] == DEFAULT_GROK_MODEL
 
 
 def test_lab_call_does_not_rewrite_dotenv_llm_routing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -720,7 +720,7 @@ def test_call_llm_grok_does_not_send_openai_key(monkeypatch: pytest.MonkeyPatch)
         "LLM_BASE_URL": "https://api.x.ai/v1",
     }
 
-    _call_llm("prompt", "system", env, max_tokens=32)
+    _call_llm("prompt", "system", env, max_tokens=32, model="grok-4.3")
 
     assert constructed[0]["api_key"] == "xai-direct-key"
     assert constructed[0]["base_url"] == "https://api.x.ai/v1"
@@ -734,7 +734,7 @@ def test_call_llm_grok_does_not_send_openai_key(monkeypatch: pytest.MonkeyPatch)
         "LLM_MODEL_NAME": "grok-4.3",
         "LLM_BASE_URL": "https://api.x.ai/v1",
     }
-    _call_llm("prompt", "system", fallback_env)
+    _call_llm("prompt", "system", fallback_env, model="grok-4.3")
     assert missing_xai[0]["api_key"] == "miro-direct-key"
 
 
@@ -1798,6 +1798,8 @@ _ROUTING_ENV_KEYS = (
     "XAI_API_KEY",
     "LLM_MODEL_NAME",
     "LLM_BASE_URL",
+    "DAYTIME_LLM_MODEL",
+    "DAYTIME_LLM_BASE_URL",
     "TAB_AGENT_LAB_MODEL",
     "TAB_AGENT_LAB_BASE_URL",
     "TAB_AGENT_LAB_PROVIDER",

@@ -50,6 +50,8 @@ _ENV_OPTIONAL_FOR_TENANT = (
     "OPENAI_KEY",
     "LLM_BASE_URL",
     "LLM_MODEL_NAME",
+    "DAYTIME_LLM_MODEL",
+    "DAYTIME_LLM_BASE_URL",
     # Advisory model runtime knobs.
     "ADVISORY_MODEL_ENABLED",
     "ADVISORY_MODEL_PATH",

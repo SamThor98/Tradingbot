@@ -1353,6 +1353,8 @@ def run_scan(
         "OPENAI_KEY",
         "LLM_BASE_URL",
         "LLM_MODEL_NAME",
+        "DAYTIME_LLM_MODEL",
+        "DAYTIME_LLM_BASE_URL",
         "ADVISORY_MODEL_ENABLED",
         "ADVISORY_MODEL_PATH",
         "ADVISORY_CONFIDENCE_HIGH",

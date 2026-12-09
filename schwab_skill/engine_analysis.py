@@ -217,7 +217,7 @@ def llm_circuit_remaining() -> float:
 
 
 def _llm_targets_xai(base_url: str, model: str) -> bool:
-    """True when this call is aimed at xAI. Unset model and base stay on OpenAI."""
+    """True when the resolved base URL or model id targets xAI."""
     return "x.ai" in base_url.lower() or str(model).lower().startswith("grok")
 
 
@@ -234,36 +234,51 @@ def _call_llm(
 ) -> str:
     """Call an OpenAI-compatible chat endpoint.
 
-    Scan-time callers omit ``api_key``, ``base_url``, and ``model``. With
-    ``LLM_MODEL_NAME`` and ``LLM_BASE_URL`` unset, the key order stays
-    MiroFish, then ``OPENAI_API_KEY``, then ``OPENAI_KEY``, and the host
-    stays the OpenAI default. A Grok model or an ``x.ai`` host prefers
-    ``XAI_API_KEY`` and falls back to ``MIROFISH_API_KEY`` only. An OpenAI
-    key is never sent to xAI. Explicit arguments win over env lookup.
+    Daytime scan and tab-agent callers omit ``api_key``, ``base_url``,
+    ``model``, and ``raise_on_error``. That path uses
+    ``resolve_daytime_llm_endpoint`` and does not read ``LLM_MODEL_NAME``
+    or ``LLM_BASE_URL``. The default is xAI Grok. ``DAYTIME_LLM_MODEL`` and
+    ``DAYTIME_LLM_BASE_URL`` override it. A failed call returns ``""`` so the
+    scanner keeps the non-AI score.
+
+    The overnight lab passes ``raise_on_error=True`` and sometimes an explicit
+    key, base URL, or model. That path still reads ``LLM_MODEL_NAME`` and
+    ``LLM_BASE_URL`` and still defaults to ``gpt-4o-mini`` on the OpenAI host.
+    A Grok model or an ``x.ai`` host prefers ``XAI_API_KEY`` and falls back to
+    ``MIROFISH_API_KEY`` only. An OpenAI key is never sent to xAI.
     """
-    if base_url is None:
-        resolved_base = (env.get("LLM_BASE_URL") or os.environ.get("LLM_BASE_URL") or "").strip()
+    daytime = api_key is None and base_url is None and model is None and not raise_on_error
+    if daytime:
+        from core.llm_endpoint import resolve_daytime_llm_endpoint
+
+        endpoint = resolve_daytime_llm_endpoint(env)
+        resolved_base = endpoint.base_url
+        resolved_model = endpoint.model
+        api_key = endpoint.api_key
     else:
-        resolved_base = str(base_url).strip()
-    if model is None:
-        resolved_model = env.get("LLM_MODEL_NAME") or os.environ.get("LLM_MODEL_NAME") or "gpt-4o-mini"
-    else:
-        resolved_model = str(model).strip() or "gpt-4o-mini"
-    if api_key is None:
-        if _llm_targets_xai(resolved_base, str(resolved_model)):
-            api_key = (
-                env.get("XAI_API_KEY")
-                or os.environ.get("XAI_API_KEY", "")
-                or env.get("MIROFISH_API_KEY")
-                or os.environ.get("MIROFISH_API_KEY", "")
-            )
+        if base_url is None:
+            resolved_base = (env.get("LLM_BASE_URL") or os.environ.get("LLM_BASE_URL") or "").strip()
         else:
-            api_key = (
-                env.get("MIROFISH_API_KEY")
-                or os.environ.get("MIROFISH_API_KEY", "")
-                or os.environ.get("OPENAI_API_KEY", "")
-                or os.environ.get("OPENAI_KEY", "")
-            )
+            resolved_base = str(base_url).strip()
+        if model is None:
+            resolved_model = env.get("LLM_MODEL_NAME") or os.environ.get("LLM_MODEL_NAME") or "gpt-4o-mini"
+        else:
+            resolved_model = str(model).strip() or "gpt-4o-mini"
+        if api_key is None:
+            if _llm_targets_xai(resolved_base, str(resolved_model)):
+                api_key = (
+                    env.get("XAI_API_KEY")
+                    or os.environ.get("XAI_API_KEY", "")
+                    or env.get("MIROFISH_API_KEY")
+                    or os.environ.get("MIROFISH_API_KEY", "")
+                )
+            else:
+                api_key = (
+                    env.get("MIROFISH_API_KEY")
+                    or os.environ.get("MIROFISH_API_KEY", "")
+                    or os.environ.get("OPENAI_API_KEY", "")
+                    or os.environ.get("OPENAI_KEY", "")
+                )
     if not api_key:
         if _llm_targets_xai(resolved_base, str(resolved_model)):
             LOG.warning("XAI_API_KEY / MIROFISH_API_KEY not set, using fallback score")
@@ -1056,9 +1071,9 @@ class MarketSimulation:
             except Exception as exc:
                 LOG.debug("Prompt attribution skipped for %s: %s", self.ticker, exc)
         try:
-            from core.llm_endpoint import resolve_llm_endpoint
+            from core.llm_endpoint import resolve_daytime_llm_endpoint
 
-            endpoint = resolve_llm_endpoint(self._env)
+            endpoint = resolve_daytime_llm_endpoint(self._env)
             result["llm_provider"] = endpoint.provider
             result["llm_model"] = endpoint.model
         except Exception as e:

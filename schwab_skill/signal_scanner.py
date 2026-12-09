@@ -428,10 +428,9 @@ def _stamp_mirofish_llm_diagnostics(
 ) -> None:
     """Attach scan-level Grok/OpenAI routing metadata without changing rank."""
     try:
-        from config import get_mirofish_weighting_mode
-        from core.llm_endpoint import resolve_llm_endpoint
+        from config import get_daytime_llm_endpoint, get_mirofish_weighting_mode
 
-        endpoint = resolve_llm_endpoint()
+        endpoint = get_daytime_llm_endpoint(skill_dir)
         scored = 0
         missing = 0
         models: set[str] = set()
@@ -1707,7 +1706,7 @@ def _scan_stage_a_one(
 
         self_study_shadow_hit = False
         try:
-            from core.llm_endpoint import resolve_llm_endpoint
+            from config import get_daytime_llm_endpoint
             from engine_analysis import MIROFISH_PROMPT_VERSION, compute_seed_fingerprint, get_cached_conviction
             from self_study import resolve_self_study_floor
 
@@ -1724,7 +1723,7 @@ def _scan_stage_a_one(
                     skill_dir=skill_dir,
                     max_age_hours=12,
                     seed_fingerprint=fp,
-                    llm_model=resolve_llm_endpoint().model,
+                    llm_model=get_daytime_llm_endpoint(skill_dir).model,
                     prompt_version=MIROFISH_PROMPT_VERSION,
                 )
                 if isinstance(cached, dict) and cached.get("conviction_score") is not None:
@@ -2573,7 +2572,7 @@ def _scan_stage_b_enrich(
         # MiroFish simulation: use cache if fresh, else run and cache
         mirofish_result = None
         try:
-            from core.llm_endpoint import resolve_llm_endpoint
+            from config import get_daytime_llm_endpoint
             from engine_analysis import (
                 MIROFISH_PROMPT_VERSION,
                 MarketSimulation,
@@ -2584,7 +2583,7 @@ def _scan_stage_b_enrich(
             )
 
             seed_fingerprint = compute_seed_fingerprint(df, ticker, skill_dir)
-            expected_model = resolve_llm_endpoint().model
+            expected_model = get_daytime_llm_endpoint(skill_dir).model
             cached = get_cached_conviction(
                 ticker,
                 skill_dir=skill_dir,

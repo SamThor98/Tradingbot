@@ -3279,6 +3279,28 @@ def get_tab_agent_lab_candidates(skill_dir: Path | None = None) -> int:
     return max(2, min(16, _get_int("TAB_AGENT_LAB_CANDIDATES", 8, skill_dir)))
 
 
+def get_daytime_llm_endpoint(skill_dir: Path | None = None) -> Any:
+    """Endpoint for daytime scan and tab-agent LLM calls.
+
+    Does not read ``LLM_MODEL_NAME`` or ``LLM_BASE_URL``.
+    ``DAYTIME_LLM_MODEL`` defaults to ``grok-4.6``.
+    ``DAYTIME_LLM_BASE_URL`` defaults to ``https://api.x.ai/v1`` for a Grok model.
+    """
+    from core.llm_endpoint import resolve_daytime_llm_endpoint
+
+    return resolve_daytime_llm_endpoint(_load_env(skill_dir))
+
+
+def get_daytime_llm_model(skill_dir: Path | None = None) -> str:
+    """Model id for daytime scan and tab agents. Default ``grok-4.6``."""
+    return str(get_daytime_llm_endpoint(skill_dir).model)
+
+
+def get_daytime_llm_base_url(skill_dir: Path | None = None) -> str:
+    """Base URL for daytime scan and tab agents. Default xAI when the model is Grok."""
+    return str(get_daytime_llm_endpoint(skill_dir).base_url)
+
+
 def get_tab_agent_lab_model(skill_dir: Path | None = None) -> str:
     """Model id for lab calls. Empty keeps ``LLM_MODEL_NAME``.
 

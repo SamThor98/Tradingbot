@@ -3,6 +3,9 @@
 xAI Grok is OpenAI-compatible at ``https://api.x.ai/v1``. Prefer ``XAI_API_KEY``
 (or ``MIROFISH_API_KEY``) when the model is Grok — never send an OpenAI key to
 xAI. Process env overrides file env, matching ``config.py``.
+
+Daytime scan and tab agents use ``resolve_daytime_llm_endpoint``. That helper
+does not read ``LLM_MODEL_NAME`` or ``LLM_BASE_URL``.
 """
 
 from __future__ import annotations
@@ -14,6 +17,8 @@ from typing import Any, Mapping
 XAI_DEFAULT_BASE_URL = "https://api.x.ai/v1"
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
 DEFAULT_GROK_MODEL = "grok-4.6"
+DAYTIME_LLM_MODEL_ENV = "DAYTIME_LLM_MODEL"
+DAYTIME_LLM_BASE_URL_ENV = "DAYTIME_LLM_BASE_URL"
 
 
 @dataclass(frozen=True)
@@ -56,7 +61,8 @@ def resolve_llm_endpoint(
     ``overrides`` are in-memory values. A key that is present there wins over
     process env and ``file_env``, including when the value is empty. The tab
     agent lab uses this so ``LLM_MODEL_NAME`` and ``LLM_BASE_URL`` stay off
-    the ``.env`` file. Omit ``overrides`` for scan-time resolution.
+    the ``.env`` file. Daytime scan passes its own overrides from
+    ``resolve_daytime_llm_endpoint`` and does not read those two variables.
     """
     env = file_env or {}
     forced = overrides or {}
@@ -94,6 +100,32 @@ def resolve_llm_endpoint(
     if not api_key:
         provider = "none"
     return LlmEndpoint(api_key=api_key, base_url=base_url, model=model, provider=provider)
+
+
+def resolve_daytime_llm_endpoint(
+    file_env: Mapping[str, str] | None = None,
+) -> LlmEndpoint:
+    """Endpoint for the daytime scan and tab agents.
+
+    Does not read ``LLM_MODEL_NAME`` or ``LLM_BASE_URL``. Those still route
+    strategy chat, SEC summaries, the debate committee, and the overnight lab.
+    ``DAYTIME_LLM_MODEL`` defaults to Grok. ``DAYTIME_LLM_BASE_URL`` defaults
+    to ``https://api.x.ai/v1`` when the model id starts with ``grok``.
+    """
+    env = file_env or {}
+    model = _lookup(DAYTIME_LLM_MODEL_ENV, env)
+    base_url = _lookup(DAYTIME_LLM_BASE_URL_ENV, env)
+    if not model:
+        model = DEFAULT_GROK_MODEL
+    if not base_url and model.lower().startswith("grok"):
+        base_url = XAI_DEFAULT_BASE_URL
+    return resolve_llm_endpoint(
+        env,
+        overrides={
+            "LLM_MODEL_NAME": model,
+            "LLM_BASE_URL": base_url,
+        },
+    )
 
 
 def endpoint_from_result(result: Mapping[str, Any] | None) -> dict[str, str]:
