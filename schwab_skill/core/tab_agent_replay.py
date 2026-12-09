@@ -371,6 +371,18 @@ _CONVICTION_CONTRACT = (
     "Reply with one JSON object using your schema. Include conviction_score from -100 to 100. "
     "Positive conviction is a long. Zero or negative is cash."
 )
+_BACKTEST_SCORE = (
+    "This is a scoring case, not a strategy-chat turn. "
+    "Do not ask follow-up questions and do not call tools. "
+    "Judge this one card as a long-only equity setup. "
+)
+_TODAY_BALANCE = "Cash is a valid answer. Choose long only when this card supports it. "
+PARSE_RETRY_SUFFIX = (
+    "\n\nThe previous reply did not parse. "
+    "Reply with one JSON object and no markdown fence, no tools, and no follow-up question."
+)
+_THINK_RE = re.compile(r"<think\b[^>]*>[\s\S]*?</think>", re.IGNORECASE)
+_TRAILING_COMMA_RE = re.compile(r",\s*([}\]])")
 
 
 def _contract_for(prompt_key: str | None) -> str:
@@ -380,6 +392,23 @@ def _contract_for(prompt_key: str | None) -> str:
     if key in {"institutional_trend", "retail_fomo"}:
         return _CONVICTION_CONTRACT
     return _JSON_CONTRACT
+
+
+def scoring_user(tab: str, prompt_key: str, payload: dict[str, Any]) -> str:
+    """User message for one scoring call. Asks for one JSON object.
+
+    The backtest system prompt designs chats and calls tools. Without this
+    preface the model asks for dates and never emits a long/cash decision.
+    Today names cash as valid so the trend persona is not told to default long.
+    """
+    body = json.dumps(payload, default=str)
+    extra = ""
+    if tab == "backtest" or prompt_key == "strategy_chat":
+        extra = _BACKTEST_SCORE
+    elif tab == "today":
+        extra = _TODAY_BALANCE
+    contract = _DEBATE_CONTRACT if tab == "debate" else _contract_for(prompt_key)
+    return body + "\n" + extra + contract
 
 
 def parse_decision(
@@ -433,7 +462,19 @@ def committee_median(text: str) -> float | None:
     return _debate_score(text, _json_objects(text))
 
 
-def _json_objects(text: str) -> list[dict[str, Any]]:
+def _loads_dict(blob: str) -> dict[str, Any] | None:
+    """Parse one object. A trailing comma inside the object is ignored."""
+    for candidate in (blob, _TRAILING_COMMA_RE.sub(r"\1", blob)):
+        try:
+            payload = json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(payload, dict):
+            return payload
+    return None
+
+
+def _json_objects_in(text: str) -> list[dict[str, Any]]:
     from core.debate_committee import unwrap_model_json
 
     raw = unwrap_model_json(text)
@@ -448,19 +489,28 @@ def _json_objects(text: str) -> list[dict[str, Any]]:
         elif char == "}" and depth:
             depth -= 1
             if depth == 0 and start is not None:
-                try:
-                    payload = json.loads(raw[start : index + 1])
-                except json.JSONDecodeError:
-                    payload = None
-                if isinstance(payload, dict):
+                payload = _loads_dict(raw[start : index + 1])
+                if payload is not None:
                     found.append(payload)
                 start = None
     return found
 
 
+def _json_objects(text: str) -> list[dict[str, Any]]:
+    raw = str(text or "")
+    found = _json_objects_in(raw)
+    stripped = _THINK_RE.sub(" ", raw)
+    if stripped != raw:
+        outside = _json_objects_in(stripped)
+        if outside:
+            return outside
+    return found
+
+
 def _preferred_payload(payloads: list[dict[str, Any]]) -> dict[str, Any] | None:
+    preferred = ("decision", "verdict", "seats", "fade_score", "conviction_score", "score")
     for payload in reversed(payloads):
-        if any(key in payload for key in ("decision", "verdict", "seats", "score")):
+        if any(key in payload for key in preferred):
             return payload
     return payloads[-1] if payloads else None
 
@@ -492,11 +542,15 @@ def _persona_decision(payload: dict[str, Any] | None, prompt_key: str | None) ->
     return None
 
 
+def _normalize_decision_token(value: str) -> str:
+    return " ".join(str(value or "").strip().lower().replace("-", " ").replace("_", " ").split())
+
+
 def _decision_from_payload(payload: dict[str, Any]) -> str | None:
-    decision = str(payload.get("decision") or "").strip().lower().replace("-", "_")
+    decision = _normalize_decision_token(str(payload.get("decision") or ""))
     if decision in {"long", "buy", "endorse"}:
         return "long"
-    if decision in {"cash", "hold", "hold_off", "pass", "no_trade"}:
+    if decision in {"cash", "hold", "hold off", "pass", "no trade", "stay in cash", "flat", "skip", "abstain"}:
         return "cash"
     verdict = _verdict_word(str(payload.get("verdict") or ""))
     if verdict is not None:

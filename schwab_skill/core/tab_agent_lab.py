@@ -12,6 +12,16 @@ install a second shadow for a night that already finished. A transient model
 failure (429, timeout, 5xx, or an open circuit) waits and retries. It does
 not finish the night or fall through to an empty generation.
 
+A parsed long or cash is cached with a bounded copy of the model text. A parse
+failure, an API or timeout error, and a budget-guard skip are not cached and
+are not scored, so the next pass can call the model again. Today votes all
+three personas. One bullish persona does not decide the tab by itself.
+
+A parsed long or cash is cached with a bounded copy of the model text. A parse
+failure, an API or timeout error, and a budget-guard skip are not cached and
+are not scored, so the next pass can call the model again. Today votes all
+three personas. One bullish persona does not decide the tab by itself.
+
 Lab model calls can target xAI through ``TAB_AGENT_LAB_MODEL``,
 ``TAB_AGENT_LAB_BASE_URL``, and ``TAB_AGENT_LAB_PROVIDER``. Those values are
 applied to an in-memory env copy. ``LLM_MODEL_NAME`` and ``LLM_BASE_URL`` are
@@ -79,6 +89,12 @@ LOG_FILE = ".tab_agent_lab/lab.log"
 BASELINE_CACHE_FILE = ".tab_agent_lab/baseline_cache.json"
 DEFAULT_BASELINE_SAMPLE = 40
 TABS = ("today", "debate", "research", "backtest", "system")
+RAW_LIMIT = 2000
+DECISION_CACHE_VERSION = 2
+FAILURE_LOG_LIMIT = 40
+LAB_MAX_TOKENS = 4000
+LAB_RESPONSE_FORMAT = {"type": "json_object"}
+DECISION_OUTCOMES = ("parsed", "parse_failure", "api_error", "budget_skip")
 
 
 @dataclass
@@ -109,6 +125,7 @@ class LabConfig:
     max_generations: int = 0
     usd_per_1k: float = 0.01
     baseline_sample: int = DEFAULT_BASELINE_SAMPLE
+    timeout_sec: float = 60.0
     tabs: tuple[str, ...] = TABS
 
     @classmethod
@@ -138,6 +155,7 @@ class LabConfig:
             get_tab_agent_lab_rebuild_enabled,
             get_tab_agent_lab_reveal_live_ticker,
             get_tab_agent_lab_tabs,
+            get_tab_agent_lab_timeout_sec,
             get_tab_agent_lab_token_cap,
             get_tab_agent_lab_train_per_era,
             get_tab_agent_lab_usd_per_1k,
@@ -170,6 +188,7 @@ class LabConfig:
             max_generations=get_tab_agent_lab_max_generations(skill_dir),
             usd_per_1k=get_tab_agent_lab_usd_per_1k(skill_dir),
             baseline_sample=get_tab_agent_lab_baseline_sample(skill_dir),
+            timeout_sec=get_tab_agent_lab_timeout_sec(skill_dir),
             tabs=get_tab_agent_lab_tabs(skill_dir),
         )
 
@@ -361,6 +380,7 @@ class LLMUnavailable(Exception):
     def __init__(self, retry_after: float = 30.0, reason: str = "llm_unavailable") -> None:
         self.retry_after = max(0.0, float(retry_after))
         self.reason = reason or "llm_unavailable"
+        self.detail = ""
         super().__init__(self.reason)
 
 
@@ -506,6 +526,8 @@ def _blank_state(night: str, tabs: tuple[str, ...]) -> dict[str, Any]:
             for tab in tabs
         },
         "decision_cache": {},
+        "decision_outcomes": {name: 0 for name in DECISION_OUTCOMES},
+        "decision_failures": [],
     }
 
 
@@ -580,6 +602,7 @@ def baseline_cache_key(
         "model": model_id or "default",
         "provider": (provider or "").strip().lower(),
         "base_url": (base_url or "").strip(),
+        "decision_version": DECISION_CACHE_VERSION,
         "train": [_case_fingerprint(case) for case in train],
         "holdout": [_case_fingerprint(case) for case in holdout],
     }
@@ -633,6 +656,16 @@ def _persistable_candidate(row: dict[str, Any]) -> dict[str, Any]:
     return kept
 
 
+def _baseline_covered(entry: dict[str, Any], train_sample: list[LabCase], holdout_sample: list[LabCase]) -> bool:
+    """True when every sampled case stored a long or cash. A miss stays retryable."""
+    decisions = entry.get("decisions") if isinstance(entry.get("decisions"), dict) else {}
+    train_rows = decisions.get("train") if isinstance(decisions.get("train"), dict) else {}
+    holdout_rows = decisions.get("holdout") if isinstance(decisions.get("holdout"), dict) else {}
+    if not train_sample and not holdout_sample:
+        return True
+    return len(train_rows) >= len(train_sample) and len(holdout_rows) >= len(holdout_sample)
+
+
 def load_live_texts(skill_dir: Path, tab: str) -> dict[str, str]:
     from core.tab_agent import get_tab_agent
 
@@ -649,23 +682,264 @@ def load_live_texts(skill_dir: Path, tab: str) -> dict[str, str]:
     return texts
 
 
+@dataclass
+class DecisionRecord:
+    """One lab decide attempt. Only ``parsed`` is cached and scored."""
+
+    outcome: str
+    decision: str | None = None
+    raw: str = ""
+    error: str = ""
+
+
+def bound_model_text(text: str, limit: int = RAW_LIMIT) -> str:
+    raw = str(text or "")
+    if len(raw) <= limit:
+        return raw
+    return raw[:limit]
+
+
+def cached_decision(value: Any) -> str | None:
+    """Read a cache entry. A bare long/cash string still counts. A blank does not.
+
+    Older nights stored ``""`` for a parse miss, a timeout, and a budget skip.
+    Those strings stay in the file and are not treated as a decision, so the
+    case is called again. A dict is a hit only when ``outcome`` is ``parsed``.
+    """
+    if isinstance(value, str):
+        return value if value in {"long", "cash"} else None
+    if isinstance(value, dict):
+        if str(value.get("outcome") or "parsed") != "parsed":
+            return None
+        side = str(value.get("decision") or "")
+        return side if side in {"long", "cash"} else None
+    return None
+
+
+def combine_today_votes(votes: list[str | None]) -> str | None:
+    """Majority of the personas that answered. A tie is cash.
+
+    The trend persona is told to buy breakouts, and any positive conviction
+    maps to long. Counting that vote alone made every Today case long.
+    """
+    usable = [vote for vote in votes if vote in {"long", "cash"}]
+    if not usable:
+        return None
+    longs = sum(vote == "long" for vote in usable)
+    if longs * 2 > len(usable):
+        return "long"
+    return "cash"
+
+
+def _decision_cache_key(tab: str, texts: dict[str, str], case_id: str) -> str:
+    raw = json.dumps(
+        {"v": DECISION_CACHE_VERSION, "tab": tab, "texts": texts, "case": case_id},
+        sort_keys=True,
+    )
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _join_raw(parts: list[str]) -> str:
+    return bound_model_text("\n---\n".join(part for part in parts if part))
+
+
+def _coerce_record(value: Any) -> DecisionRecord:
+    if isinstance(value, DecisionRecord):
+        return value
+    if value in {"long", "cash"}:
+        return DecisionRecord(outcome="parsed", decision=str(value))
+    return DecisionRecord(outcome="parse_failure")
+
+
+def _note_outcome(state: dict[str, Any], lock: threading.Lock, tab: str, case_id: str, record: DecisionRecord) -> None:
+    with lock:
+        counts = state.setdefault("decision_outcomes", {name: 0 for name in DECISION_OUTCOMES})
+        if not isinstance(counts, dict):
+            counts = {name: 0 for name in DECISION_OUTCOMES}
+            state["decision_outcomes"] = counts
+        counts[record.outcome] = int(counts.get(record.outcome) or 0) + 1
+        if record.outcome == "parsed":
+            return
+        rows = state.setdefault("decision_failures", [])
+        if not isinstance(rows, list):
+            rows = []
+            state["decision_failures"] = rows
+        rows.append(
+            {
+                "tab": tab,
+                "case_id": case_id,
+                "outcome": record.outcome,
+                "error": str(record.error or "")[:300],
+                "raw": bound_model_text(record.raw),
+            }
+        )
+        if len(rows) > FAILURE_LOG_LIMIT:
+            del rows[:-FAILURE_LOG_LIMIT]
+
+
 def _caching_decide(
-    inner: Callable[..., str | None],
-    cache: dict[str, str],
+    inner: Callable[..., Any],
+    cache: dict[str, Any],
     lock: threading.Lock,
+    on_record: Callable[[str, str, DecisionRecord], None] | None = None,
 ) -> Callable[..., str | None]:
+    """Return long or cash. Failures stay out of the cache so they can be retried."""
+
     def decide(*, tab: str, texts: dict[str, str], case: LabCase) -> str | None:
-        raw = json.dumps({"tab": tab, "texts": texts, "case": case.case_id}, sort_keys=True)
-        key = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+        key = _decision_cache_key(tab, texts, case.case_id)
         with lock:
             if key in cache:
-                return cache[key] or None
-        side = inner(tab=tab, texts=texts, case=case)
-        with lock:
-            cache[key] = side or ""
-        return side
+                side = cached_decision(cache[key])
+                if side:
+                    return side
+        try:
+            record = _coerce_record(inner(tab=tab, texts=texts, case=case))
+        except LLMUnavailable as exc:
+            detail = str(getattr(exc, "detail", "") or exc)
+            if on_record is not None:
+                on_record(tab, case.case_id, DecisionRecord(outcome="api_error", error=detail or "llm_unavailable"))
+            raise
+        if on_record is not None:
+            on_record(tab, case.case_id, record)
+        if record.outcome == "parsed" and record.decision in {"long", "cash"}:
+            with lock:
+                cache[key] = {
+                    "outcome": "parsed",
+                    "decision": record.decision,
+                    "raw": bound_model_text(record.raw),
+                }
+            return record.decision
+        return None
 
     return decide
+
+
+def _parse_or_retry(
+    ask: Callable[[str, str], tuple[str, str]],
+    system: str,
+    user: str,
+    *,
+    tab: str,
+    prompt_key: str,
+    quality_threshold: float,
+    retry_suffix: str,
+) -> tuple[str | None, str, str]:
+    """One model call, then one retry when the text does not parse.
+
+    Returns ``(decision, raw, outcome)``. ``api_error`` and ``budget_skip``
+    are not retried as parse failures.
+    """
+    from core.tab_agent_replay import parse_decision
+
+    status, text = ask(system, user)
+    if status == "budget_skip":
+        return None, "", "budget_skip"
+    if status == "api_error":
+        return None, text, "api_error"
+    decision = parse_decision(text, tab=tab, quality_threshold=quality_threshold, prompt_key=prompt_key)
+    if decision is not None:
+        return decision, text, "parsed"
+    status2, text2 = ask(system, user + retry_suffix)
+    raw = _join_raw([text, text2])
+    if status2 == "budget_skip":
+        return None, bound_model_text(text), "budget_skip"
+    if status2 == "api_error":
+        return None, raw, "api_error"
+    decision2 = parse_decision(text2, tab=tab, quality_threshold=quality_threshold, prompt_key=prompt_key)
+    if decision2 is not None:
+        return decision2, raw, "parsed"
+    return None, raw, "parse_failure"
+
+
+def lab_case_decision(
+    ask: Callable[[str, str], tuple[str, str]],
+    *,
+    tab: str,
+    texts: dict[str, str],
+    payload: dict[str, Any],
+    quality_threshold: float = 60.0,
+) -> DecisionRecord:
+    """Ask the lab model for one long/cash decision and name why it missed.
+
+    ``ask`` returns ``(ok|api_error|budget_skip, text)``. Timeout and other
+    transport errors propagate as ``LLMUnavailable`` from the caller.
+    """
+    from core.tab_agent_replay import _DEBATE_COMPACT_RETRY, PARSE_RETRY_SUFFIX, scoring_user
+
+    if tab == "debate":
+        system = texts.get("system") or ""
+        user1 = (texts.get("round1") or "") + "\n" + scoring_user("debate", "round1", payload)
+        decision, raw1, outcome = _parse_or_retry(
+            ask,
+            system,
+            user1,
+            tab="debate",
+            prompt_key="round2",
+            quality_threshold=quality_threshold,
+            retry_suffix="\n\n" + _DEBATE_COMPACT_RETRY,
+        )
+        if outcome != "parsed" or decision is None:
+            return DecisionRecord(outcome=outcome, raw=raw1, error="" if outcome == "parsed" else outcome)
+        user2 = (texts.get("round2") or "") + "\n" + raw1 + "\n" + scoring_user("debate", "round2", payload)
+        second, raw2, outcome2 = _parse_or_retry(
+            ask,
+            system,
+            user2,
+            tab="debate",
+            prompt_key="round2",
+            quality_threshold=quality_threshold,
+            retry_suffix="\n\n" + _DEBATE_COMPACT_RETRY,
+        )
+        raw = _join_raw([raw1, raw2])
+        if outcome2 in {"api_error", "budget_skip"}:
+            return DecisionRecord(outcome=outcome2, raw=raw, error=outcome2)
+        if outcome2 == "parsed" and second in {"long", "cash"}:
+            return DecisionRecord(outcome="parsed", decision=second, raw=raw)
+        return DecisionRecord(outcome="parsed", decision=decision, raw=raw)
+
+    if tab == "today":
+        keys = [key for key in DECISION_KEYS["today"] if str(texts.get(key) or "").strip()]
+        votes: list[str] = []
+        raws: list[str] = []
+        incomplete = False
+        for key in keys:
+            decision, raw, outcome = _parse_or_retry(
+                ask,
+                texts[key],
+                scoring_user("today", key, payload),
+                tab="today",
+                prompt_key=key,
+                quality_threshold=quality_threshold,
+                retry_suffix=PARSE_RETRY_SUFFIX,
+            )
+            raws.append(f"{key}\n{raw}")
+            if outcome in {"api_error", "budget_skip"}:
+                return DecisionRecord(outcome=outcome, raw=_join_raw(raws), error=outcome)
+            if outcome == "parsed" and decision in {"long", "cash"}:
+                votes.append(decision)
+            else:
+                incomplete = True
+        side = None if incomplete else combine_today_votes(votes)
+        raw = _join_raw(raws)
+        if side in {"long", "cash"}:
+            return DecisionRecord(outcome="parsed", decision=side, raw=raw)
+        return DecisionRecord(outcome="parse_failure", raw=raw, error="unparsed")
+
+    key = next((name for name in DECISION_KEYS.get(tab, ()) if str(texts.get(name) or "").strip()), "")
+    if not key:
+        key = next(iter(texts), "")
+    decision, raw, outcome = _parse_or_retry(
+        ask,
+        str(texts.get(key) or ""),
+        scoring_user(tab, key, payload),
+        tab=tab,
+        prompt_key=key,
+        quality_threshold=quality_threshold,
+        retry_suffix=PARSE_RETRY_SUFFIX,
+    )
+    if outcome == "parsed" and decision in {"long", "cash"}:
+        return DecisionRecord(outcome="parsed", decision=decision, raw=raw)
+    return DecisionRecord(outcome=outcome if outcome != "parsed" else "parse_failure", raw=raw, error=outcome)
 
 
 def _score_live(
@@ -1044,11 +1318,14 @@ def run_night(
             halt["reason"] = reason
             raise NightBoundary(reason)
 
-    def _metered(**kwargs: Any) -> str | None:
+    def _metered(**kwargs: Any) -> Any:
         _note_call()
         return decide_inner(**kwargs)
 
-    decide = _caching_decide(_metered, cache, lock)
+    def _on_decision(tab: str, case_id: str, record: DecisionRecord) -> None:
+        _note_outcome(state, state_lock, tab, case_id, record)
+
+    decide = _caching_decide(_metered, cache, lock, _on_decision)
     budget.set_on_charge(_on_charge)
     stored_ids = state.get("baseline_sample_ids") if isinstance(state.get("baseline_sample_ids"), dict) else {}
     train_sample = _resolve_sample(train, stored_ids.get("train"), cfg.baseline_sample)
@@ -1192,7 +1469,7 @@ def run_night(
             return
         entry["train"] = train_brief
         entry["holdout"] = holdout_brief
-        entry["complete"] = True
+        entry["complete"] = _baseline_covered(entry, train_sample, holdout_sample)
         _checkpoint_baseline(entry)
         state[live_key] = {
             "train": train_brief,
@@ -1408,7 +1685,7 @@ def _hooks(
     sleeper: Callable[[float], None] | None,
     guard: ModelFailureGuard | None = None,
     clock: Callable[[], datetime] | None = None,
-) -> tuple[Callable[..., str | None], Callable[..., str | None]]:
+) -> tuple[Callable[..., str | None], Callable[..., Any]]:
     if not use_llm:
         return offline_propose, offline_decide
 
@@ -1481,40 +1758,30 @@ def _hooks(
             return str(repaired["text"])
         return None
 
-    def decide(*, tab: str, texts: dict[str, str], case: LabCase) -> str | None:
-        from core.tab_agent_replay import parse_decision
-
-        if _blocked():
-            return None
+    def decide(*, tab: str, texts: dict[str, str], case: LabCase) -> DecisionRecord:
         from core.tab_agent_lab_plan import decision_payload
 
+        def ask(system: str, user: str) -> tuple[str, str]:
+            if _blocked():
+                return "budget_skip", ""
+            status: dict[str, str] = {}
+            text = _model_call(
+                skill_dir,
+                config,
+                system,
+                user,
+                budget,
+                sleeper,
+                guard,
+                clock,
+                call_status=status,
+            )
+            if status.get("outcome") == "api_error":
+                return "api_error", text or ""
+            return "ok", text
+
         payload = decision_payload(case, reveal_ticker=config.reveal_live_ticker)
-        if tab == "debate":
-            system = texts.get("system") or ""
-            first = _model_call(
-                skill_dir,
-                config,
-                system,
-                (texts.get("round1") or "") + "\n" + json.dumps(payload),
-                budget,
-                sleeper,
-                guard,
-                clock,
-            )
-            second = _model_call(
-                skill_dir,
-                config,
-                system,
-                (texts.get("round2") or "") + "\n" + first,
-                budget,
-                sleeper,
-                guard,
-                clock,
-            )
-            return parse_decision(second or first, tab="debate", quality_threshold=60.0, prompt_key="round2")
-        key = next(iter(texts))
-        raw = _model_call(skill_dir, config, texts[key], json.dumps(payload), budget, sleeper, guard, clock)
-        return parse_decision(raw, tab=tab, quality_threshold=60.0, prompt_key=key)
+        return lab_case_decision(ask, tab=tab, texts=texts, payload=payload)
 
     return propose, decide
 
@@ -1558,6 +1825,7 @@ def _model_call(
     sleeper: Callable[[float], None] | None,
     guard: ModelFailureGuard | None = None,
     clock: Callable[[], datetime] | None = None,
+    call_status: dict[str, str] | None = None,
 ) -> str:
     if guard is not None and guard.aborted:
         return ""
@@ -1597,21 +1865,29 @@ def _model_call(
         env = dict(skill_config._load_env(skill_dir))
         if config.model:
             env["LLM_MODEL_NAME"] = config.model
+        timeout_sec = float(getattr(config, "timeout_sec", 60.0) or 60.0)
+
+        def _invoke(**extra: Any) -> str:
+            return _call_llm(
+                user,
+                system,
+                env,
+                max_tokens=LAB_MAX_TOKENS,
+                raise_on_error=True,
+                timeout=timeout_sec,
+                response_format=dict(LAB_RESPONSE_FORMAT),
+                include_reasoning=True,
+                **extra,
+            )
+
         if not _lab_targets_xai(config):
             # A grok model with provider=openai must keep the OpenAI key order.
             # _call_llm would otherwise treat the model id as an xAI route.
             routed_model = str(env.get("LLM_MODEL_NAME") or os.environ.get("LLM_MODEL_NAME") or "")
             routed_base = str(env.get("LLM_BASE_URL") or os.environ.get("LLM_BASE_URL") or "")
             if routed_model.lower().startswith("grok") or "x.ai" in routed_base.lower():
-                return _call_llm(
-                    user,
-                    system,
-                    env,
-                    max_tokens=700,
-                    api_key=_openai_route_key(env),
-                    raise_on_error=True,
-                )
-            return _call_llm(user, system, env, max_tokens=700, raise_on_error=True)
+                return _invoke(api_key=_openai_route_key(env))
+            return _invoke()
         from core.llm_endpoint import XAI_DEFAULT_BASE_URL, resolve_llm_endpoint
 
         base = (config.base_url or "").strip() or XAI_DEFAULT_BASE_URL
@@ -1620,15 +1896,10 @@ def _model_call(
         if config.model:
             overrides["LLM_MODEL_NAME"] = config.model
         endpoint = resolve_llm_endpoint(env, overrides=overrides)
-        return _call_llm(
-            user,
-            system,
-            env,
-            max_tokens=700,
+        return _invoke(
             api_key=endpoint.api_key,
             base_url=endpoint.base_url,
             model=endpoint.model,
-            raise_on_error=True,
         )
 
     failed = False
@@ -1651,9 +1922,19 @@ def _model_call(
     text = call_with_backoff(_once, sleeper=_bounded_pause, on_failure=_on_failure)
     if last_exc is not None and _transient_llm_failure(last_exc):
         header = _retry_after_seconds(last_exc)
-        raise LLMUnavailable(30.0 if header is None else max(header, 1.0), "llm_unavailable")
+        err = LLMUnavailable(30.0 if header is None else max(header, 1.0), "llm_unavailable")
+        err.detail = str(last_exc)
+        if call_status is not None:
+            call_status["outcome"] = "api_error"
+            call_status["error"] = str(last_exc)
+        raise err
     if failed:
+        if call_status is not None:
+            call_status["outcome"] = "api_error"
+            call_status["error"] = str(last_exc or "api_error")
         return text
+    if call_status is not None:
+        call_status["outcome"] = "ok"
     if guard is not None:
         guard.note_success()
     if text:
@@ -1737,6 +2018,7 @@ def finalize_night(
         "tabs": tabs_out,
         "source_sortino": _primary_source_sortino(tabs_out),
         "usage": _usage_report(state, budget, config),
+        "decision_outcomes": state.get("decision_outcomes") if isinstance(state.get("decision_outcomes"), dict) else {},
         "setup_rules": state.get("setup_rules"),
         "note": "Shadow only. Live prompts change later, through the governor, after live samples.",
     }
@@ -1880,6 +2162,9 @@ def render_report_md(report: dict[str, Any]) -> str:
         f"Tokens: {report.get('tokens')} spend_usd={report.get('spend_usd')} cap={report.get('token_cap')}",
         f"Orders touched: {report.get('orders_touched')}",
     ]
+    outcomes = report.get("decision_outcomes") if isinstance(report.get("decision_outcomes"), dict) else {}
+    if outcomes:
+        lines.append("Decisions: " + " ".join(f"{name}={int(outcomes.get(name) or 0)}" for name in DECISION_OUTCOMES))
     usage = report.get("usage") if isinstance(report.get("usage"), dict) else {}
     if usage:
         lines.append(

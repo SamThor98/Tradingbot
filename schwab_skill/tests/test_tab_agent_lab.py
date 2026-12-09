@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -15,16 +16,23 @@ from core.system_tab_agent import BUILTIN_WORDING
 from core.tab_agent_lab import (
     CHICAGO,
     Budget,
+    DecisionRecord,
     LabConfig,
     LLMUnavailable,
     ModelFailureGuard,
+    _caching_decide,
+    _decision_cache_key,
     _model_call,
     baseline_cache_key,
+    cached_decision,
     call_with_backoff,
+    combine_today_votes,
     in_lab_window,
+    lab_case_decision,
     lab_model_id,
     launch_lab_process,
     load_live_texts,
+    load_state,
     night_id,
     pid_alive,
     run_night,
@@ -533,7 +541,9 @@ def test_model_call_loads_skill_dotenv_and_charges_only_a_returned_call(
     assert text == reply
     assert constructed[0]["api_key"] == "sk-lab-test-key"
     assert created[0]["model"] == "gpt-4o-mini"
-    assert created[0]["max_tokens"] == 700
+    assert created[0]["max_tokens"] == 4000
+    assert created[0]["response_format"] == {"type": "json_object"}
+    assert constructed[0]["timeout"] == 60.0
     assert created[0]["messages"] == [
         {"role": "system", "content": system},
         {"role": "user", "content": user},
@@ -639,11 +649,14 @@ def test_scan_call_llm_defaults_to_grok(monkeypatch: pytest.MonkeyPatch) -> None
         "LLM_BASE_URL": "https://api.openai.com/v1",
     }
 
+    monkeypatch.delenv("LLM_TIMEOUT_SECONDS", raising=False)
     reply = _call_llm("prompt", "system", env)
 
     assert reply == "scan-ok"
     assert constructed[0]["api_key"] == "xai-process-key"
     assert constructed[0]["base_url"] == XAI_DEFAULT_BASE_URL
+    assert constructed[0]["timeout"] == 12.0
+    assert "response_format" not in created[0]
     assert created[0]["model"] == DEFAULT_GROK_MODEL
 
 
@@ -1923,3 +1936,237 @@ def _install_scripted_client(monkeypatch: pytest.MonkeyPatch, replies: list[Base
 
     monkeypatch.setattr(openai, "OpenAI", _Client)
     return counter
+
+
+def test_cached_decision_keeps_legacy_sides_and_retries_blanks() -> None:
+    assert cached_decision("long") == "long"
+    assert cached_decision("cash") == "cash"
+    assert cached_decision("") is None
+    assert cached_decision({"outcome": "parse_failure", "raw": "nope"}) is None
+    assert cached_decision({"outcome": "parsed", "decision": "cash", "raw": "{}"}) == "cash"
+
+    cache: dict[str, object] = {}
+    calls = {"n": 0}
+
+    def inner(*, tab: str, texts: dict[str, str], case: LabCase) -> DecisionRecord:
+        _ = tab, texts, case
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return DecisionRecord(outcome="parse_failure", raw="not a decision")
+        return DecisionRecord(outcome="parsed", decision="cash", raw='{"decision":"cash"}' + ("x" * 5000))
+
+    decide = _caching_decide(inner, cache, threading.Lock())
+    case = synthetic_cases("research")[0]
+    texts = {"verdict_rules": "rules"}
+    assert decide(tab="research", texts=texts, case=case) is None
+    assert cache == {}
+    assert decide(tab="research", texts=texts, case=case) == "cash"
+    stored = cache[_decision_cache_key("research", texts, case.case_id)]
+    assert isinstance(stored, dict)
+    assert stored["outcome"] == "parsed"
+    assert stored["decision"] == "cash"
+    assert len(str(stored["raw"])) == 2000
+    assert decide(tab="research", texts=texts, case=case) == "cash"
+    assert calls["n"] == 2
+
+    key = _decision_cache_key("research", texts, case.case_id)
+    legacy = _caching_decide(inner, {key: "long"}, threading.Lock())
+    assert legacy(tab="research", texts=texts, case=case) == "long"
+    blank_cache: dict[str, object] = {key: ""}
+    blank = _caching_decide(
+        lambda **_kwargs: DecisionRecord(outcome="budget_skip"),
+        blank_cache,
+        threading.Lock(),
+    )
+    assert blank(tab="research", texts=texts, case=case) is None
+    assert blank_cache[key] == ""
+
+
+def test_budget_skip_and_api_error_are_not_cached() -> None:
+    cache: dict[str, object] = {}
+
+    def inner(*, tab: str, texts: dict[str, str], case: LabCase) -> DecisionRecord:
+        _ = tab, texts, case
+        return DecisionRecord(outcome="api_error", error="Request timed out")
+
+    decide = _caching_decide(inner, cache, threading.Lock())
+    case = synthetic_cases("backtest")[0]
+    assert decide(tab="backtest", texts={"strategy_chat": "chat"}, case=case) is None
+    assert cache == {}
+
+
+def test_today_tie_is_cash_and_backtest_retries_chat_prose() -> None:
+    assert combine_today_votes(["long", "cash"]) == "cash"
+    assert combine_today_votes(["long", "long", "cash"]) == "long"
+    assert combine_today_votes(["long"]) == "long"
+    assert combine_today_votes([]) is None
+
+    today_users: list[str] = []
+
+    def ask(system: str, user: str) -> tuple[str, str]:
+        today_users.append(user)
+        if "fade_score" in system:
+            return "ok", '{"fade_score": 40}'
+        if "FOMO" in system:
+            return "ok", '{"conviction_score": -15}'
+        return "ok", '{"conviction_score": 80}'
+
+    today = lab_case_decision(ask, tab="today", texts=TODAY, payload={"signal_score": 80})
+    assert today.outcome == "parsed"
+    assert today.decision == "cash"
+    assert "fade_score" in today.raw
+    assert any("Cash is a valid answer" in user for user in today_users)
+
+    seen: list[str] = []
+
+    def backtest_ask(system: str, user: str) -> tuple[str, str]:
+        _ = system
+        seen.append(user)
+        if "did not parse" in user:
+            return "ok", '```json\n{"decision": "cash", "verdict": "HOLD OFF"}\n```'
+        return "ok", "Which dates and universe should I queue?"
+
+    backtest = lab_case_decision(
+        backtest_ask,
+        tab="backtest",
+        texts={"strategy_chat": "You help users design and run historical backtests."},
+        payload={"signal_score": 70},
+    )
+    assert backtest.outcome == "parsed"
+    assert backtest.decision == "cash"
+    assert len(seen) == 2
+    assert "do not call tools" in seen[0]
+    assert "not a strategy-chat turn" in seen[0]
+
+    def down(_system: str, _user: str) -> tuple[str, str]:
+        return "api_error", ""
+
+    missed = lab_case_decision(down, tab="research", texts={"verdict_rules": "rules"}, payload={})
+    assert missed.outcome == "api_error"
+
+    def blocked(_system: str, _user: str) -> tuple[str, str]:
+        return "budget_skip", ""
+
+    skipped = lab_case_decision(blocked, tab="research", texts={"verdict_rules": "rules"}, payload={})
+    assert skipped.outcome == "budget_skip"
+
+
+def test_old_state_file_still_loads(tmp_path: Path) -> None:
+    folder = tmp_path / ".tab_agent_lab"
+    folder.mkdir()
+    (folder / "state.json").write_text(
+        json.dumps(
+            {
+                "night_id": "2026-11-11",
+                "finished": False,
+                "tabs": {"today": {}},
+                "decision_cache": {"legacy-long": "long", "legacy-blank": ""},
+                "tokens": 3,
+            }
+        ),
+        encoding="utf-8",
+    )
+    state = load_state(tmp_path)
+    assert state["tokens"] == 3
+    assert cached_decision(state["decision_cache"]["legacy-long"]) == "long"
+    assert cached_decision(state["decision_cache"]["legacy-blank"]) is None
+
+
+def test_night_stores_raw_and_today_can_say_cash(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _reset_llm_circuit()
+    _seed(tmp_path)
+    _write_lab_env(tmp_path)
+
+    def _llm(user: str, system: str, *_args: object, **_kwargs: object) -> str:
+        _ = user
+        if "Mean-Reversion" in system or "fade_score" in system:
+            return '{"fade_score": 35}'
+        if "FOMO" in system or "Retail" in system:
+            return '{"conviction_score": -20}'
+        return '{"conviction_score": 75}'
+
+    monkeypatch.setattr("engine_analysis._call_llm", _llm)
+    config = _config(generations=1)
+    config.baseline_sample = 1
+    config.candidates = 2
+    report = run_night(
+        tmp_path,
+        config=config,
+        clock=_evening_clock(),
+        promote=False,
+        use_llm=True,
+        cases=synthetic_cases("today"),
+        objective=_objective(),
+    )
+    state = json.loads((tmp_path / ".tab_agent_lab" / "state.json").read_text(encoding="utf-8"))
+    rows = [row for row in state["decision_cache"].values() if isinstance(row, dict)]
+    assert rows
+    assert all(row.get("outcome") == "parsed" for row in rows)
+    assert any(row.get("decision") == "cash" for row in rows)
+    assert any("fade_score" in str(row.get("raw")) for row in rows)
+    assert int(state["decision_outcomes"]["parsed"]) >= 1
+    assert report["orders_touched"] is False
+    _reset_llm_circuit()
+
+
+def test_reasoning_is_used_only_when_the_lab_asks(monkeypatch: pytest.MonkeyPatch) -> None:
+    from engine_analysis import _call_llm
+
+    _reset_llm_circuit()
+    monkeypatch.delenv("LLM_TIMEOUT_SECONDS", raising=False)
+    monkeypatch.setenv("MIROFISH_API_KEY", "sk-test")
+
+    class _Completions:
+        def create(self, **kwargs: object) -> object:
+            created.append(dict(kwargs))
+            message = type("Msg", (), {"content": "", "reasoning_content": '{"decision":"cash"}'})()
+            choice = type("Choice", (), {"message": message})()
+            return type("Resp", (), {"choices": [choice]})()
+
+    class _Client:
+        def __init__(self, **_kwargs: object) -> None:
+            self.chat = type("Chat", (), {"completions": _Completions()})()
+
+    created: list[dict[str, object]] = []
+    monkeypatch.setattr("openai.OpenAI", _Client)
+    env = {"MIROFISH_API_KEY": "sk-test", "LLM_MODEL_NAME": "gpt-4o-mini"}
+    hidden = _call_llm("prompt", "system", env, model="gpt-4o-mini")
+    shown = _call_llm("prompt", "system", env, model="gpt-4o-mini", include_reasoning=True)
+    assert hidden == ""
+    assert shown == '{"decision":"cash"}'
+    assert "response_format" not in created[0]
+    _reset_llm_circuit()
+
+
+def test_rejected_response_format_is_retried_without_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    from engine_analysis import _call_llm
+
+    _reset_llm_circuit()
+    monkeypatch.setenv("MIROFISH_API_KEY", "sk-test")
+    created: list[dict[str, object]] = []
+
+    class _Completions:
+        def create(self, **kwargs: object) -> object:
+            if "response_format" in kwargs:
+                raise RuntimeError("unsupported response_format json_object")
+            created.append(dict(kwargs))
+            message = type("Msg", (), {"content": "ok"})()
+            choice = type("Choice", (), {"message": message})()
+            return type("Resp", (), {"choices": [choice]})()
+
+    class _Client:
+        def __init__(self, **_kwargs: object) -> None:
+            self.chat = type("Chat", (), {"completions": _Completions()})()
+
+    monkeypatch.setattr("openai.OpenAI", _Client)
+    reply = _call_llm(
+        "prompt",
+        "system",
+        {"MIROFISH_API_KEY": "sk-test"},
+        model="gpt-4o-mini",
+        raise_on_error=True,
+        response_format={"type": "json_object"},
+    )
+    assert reply == "ok"
+    assert "response_format" not in created[0]
+    _reset_llm_circuit()
