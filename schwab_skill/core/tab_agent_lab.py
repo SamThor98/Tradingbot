@@ -15,8 +15,7 @@ not finish the night or fall through to an empty generation.
 Lab model calls can target xAI through ``TAB_AGENT_LAB_MODEL``,
 ``TAB_AGENT_LAB_BASE_URL``, and ``TAB_AGENT_LAB_PROVIDER``. Those values are
 applied to an in-memory env copy. ``LLM_MODEL_NAME`` and ``LLM_BASE_URL`` are
-not written to ``.env``, so scan-time MiroFish keeps its own route when those
-two are unset.
+not written to ``.env``. Daytime scan and tab agents do not read them.
 
 The live baseline is scored on ``TAB_AGENT_LAB_BASELINE_SAMPLE`` cases per
 window (default 40), and candidates are scored on that same draw. Completed
@@ -1593,7 +1592,8 @@ def _model_call(
 
         # Copy: config._load_env caches the parsed dict. Model and base URL are
         # set on this copy only. Never write LLM_MODEL_NAME or LLM_BASE_URL
-        # back to .env; those keys change scan-time MiroFish.
+        # back to .env. Daytime scan does not read them. Chat, SEC summaries,
+        # and the debate committee still do.
         env = dict(skill_config._load_env(skill_dir))
         if config.model:
             env["LLM_MODEL_NAME"] = config.model

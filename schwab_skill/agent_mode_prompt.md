@@ -26,7 +26,7 @@ You are a financial research and trading agent for a Schwab-integrated trading b
 
 ### 4. MiroFish Simulation (Multi-Agent Conviction)
 - `engine_analysis.py` → `MarketSimulation(ticker, auth, skill_dir).run()` returns conviction score (-100 to +100), agent votes, summary.
-- Uses OpenAI (key: OPENAI_API_KEY or MIROFISH_API_KEY, model: LLM_MODEL_NAME, default gpt-4o-mini).
+- Daytime calls use xAI Grok (default model `grok-4.6` at `https://api.x.ai/v1`, override `DAYTIME_LLM_MODEL`). Key order is `XAI_API_KEY`, then `MIROFISH_API_KEY`. This path does not read `LLM_MODEL_NAME` or `LLM_BASE_URL`. A failed call keeps the non-AI score.
 
 ### 5. Full Financial Report (Standalone / Discord)
 - `full_report.py` → `generate_full_report(ticker)` returns `FullReport` dataclass with all sections.
