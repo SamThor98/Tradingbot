@@ -358,3 +358,30 @@ def test_close_on_last_bar_exits_a_delisted_name_at_its_final_close() -> None:
     assert [row["kind"] for row in closed] == ["delisted_last_close"]
     assert closed[0]["exit_date"] == last_day
     assert closed[0]["exit_fill"] < float(stock["close"].iloc[-1])
+
+
+def test_entry_signals_replace_the_locked_trigger_and_set_the_stop() -> None:
+    count = 300
+    stock = _ohlc(_trend(count), np.full(count, 2_000_000.0))
+    signal_day = stock.index[270].date()
+    stop = float(stock["close"].iloc[270]) * 0.92
+    result = run_clean_replay(
+        {"AAA": stock, **_regime(count)},
+        settings=_settings(),
+        price_basis="split_only",
+        etfs=["XLK"],
+        run_books=("conviction",),
+        entry_signals={"AAA": {signal_day: stop}},
+    )
+    trades = result["conviction"]["trades"]
+    assert [row["signal_date"] for row in trades] == [signal_day.isoformat()]
+    assert trades[0]["entry_date"] == stock.index[271].date().isoformat()
+    none = run_clean_replay(
+        {"AAA": stock, **_regime(count)},
+        settings=_settings(),
+        price_basis="split_only",
+        etfs=["XLK"],
+        run_books=("conviction",),
+        entry_signals={},
+    )
+    assert none["conviction"]["trades"] == []
