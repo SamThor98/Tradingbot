@@ -9,8 +9,17 @@ import pandas as pd
 
 from core.paper_book_lock import load_spec
 from core.paper_risk_envelope import RiskEnvelopeSettings
-from research.paper_book_clean_replay import CLEAN_MIN_DOLLAR_VOLUME, run_clean_replay
-from research.paper_book_validation_gate import judge_book
+from research.paper_book_clean_replay import (
+    CLEAN_MIN_DOLLAR_VOLUME,
+    ConvictionExitSpec,
+    _conviction_v2_kind,
+    _Position,
+    _scale_out_shares,
+    _Symbol,
+    _trade,
+    run_clean_replay,
+)
+from research.paper_book_validation_gate import judge_book, numeric_pass_reasons, top5_r_share
 from sp1500_membership import MembershipBook
 
 
@@ -191,6 +200,120 @@ def test_swing_fills_the_next_open_and_liquidates() -> None:
     assert result["meta"]["sector_limitation"] == "today_gics_static"
 
 
+def _symbol_from_close(close: list[float], sma50: list[float], sma20: list[float] | None = None) -> _Symbol:
+    values: np.ndarray = np.asarray(close, dtype=float)
+    n = int(values.size)
+    zeros: np.ndarray = np.zeros(n)
+    slow: np.ndarray = values if sma20 is None else np.asarray(sma20, dtype=float)
+    return _Symbol(
+        symbol="AAA",
+        cal_pos=np.arange(n, dtype=np.int32),
+        open=values.copy(),
+        high=values.copy(),
+        low=values.copy(),
+        close=values.copy(),
+        volume=np.full(n, 1.0),
+        dates=np.arange(np.datetime64("2020-01-01"), np.datetime64("2020-01-01") + n),
+        atr=np.full(n, 2.0),
+        adv_excl=zeros,
+        vol_avg=zeros,
+        sma21=values.copy(),
+        sma20=slow,
+        sma50=np.asarray(sma50, dtype=float),
+        above50=np.ones(n, dtype=bool),
+        above200=np.ones(n, dtype=bool),
+        rise50=np.ones(n, dtype=bool),
+        rise200=np.ones(n, dtype=bool),
+        off_high=zeros,
+        off_close=zeros,
+        r21=zeros,
+        r63=zeros,
+        r126=zeros,
+        run=zeros,
+        bars=np.arange(1, n + 1),
+        code=np.zeros(n, dtype=np.int8),
+        base_low=zeros,
+        base_high=zeros,
+        base_range=zeros,
+        sector_id=-1,
+    )
+
+
+def _open_position() -> _Position:
+    return _Position(
+        symbol="AAA",
+        index=0,
+        book="conviction",
+        signal_day=0,
+        fill_own=1,
+        entry_fill=100.0,
+        signal_close=99.0,
+        stop=88.0,
+        shares=30,
+        remaining=30,
+        planned=360.0,
+        heat_per_share=10.0,
+        peak=100.0,
+        entry_date=date(2020, 1, 2),
+        signal_date=date(2020, 1, 1),
+        realized=0.0,
+        partial_shares=10,
+        target_1r=112.0,
+        target_2r=124.0,
+        initial_stop=88.0,
+        risk_per_share=12.0,
+    )
+
+
+def test_v2_partial_then_sma50_trail_and_blended_r() -> None:
+    spec = ConvictionExitSpec("v2")
+    assert spec.describe().startswith("sell one third at +2R")
+    assert _scale_out_shares(30) == 10
+    assert _scale_out_shares(2) == 1
+    assert _scale_out_shares(1) == 1
+    series = _symbol_from_close([100.0, 130.0, 110.0], [90.0, 95.0, 120.0])
+    pos = _open_position()
+    series.close[0] = 80.0
+    assert _conviction_v2_kind(pos, series, 0, date(2020, 1, 6), spec) == "max_pain"
+    series.close[1] = 130.0
+    pos.peak = 130.0
+    assert _conviction_v2_kind(pos, series, 1, date(2020, 2, 20), spec) == "partial"
+    pos.trail_armed = True
+    pos.remaining = 20
+    pos.realized = 10 * (128.0 - 100.0)
+    pos.peak = 130.0
+    assert _conviction_v2_kind(pos, series, 2, date(2020, 3, 2), spec) == "trailed_out"
+    series.close[2] = 121.0
+    assert _conviction_v2_kind(pos, series, 2, date(2020, 3, 2), spec) is None
+    closed = _trade(pos, exit_date=date(2020, 3, 3), exit_fill=109.0, kind="trailed_out")
+    rest = 20 * (109.0 - 100.0)
+    assert closed["pnl"] == pytest_pnl(pos.realized, rest)
+    assert closed["r"] == closed["pnl"] / 360.0
+    assert closed["had_partial"] is True
+    assert top5_r_share([{"r": 5.0}, {"r": 1.0}, {"r": -1.0}]) == 1.0
+
+
+def pytest_pnl(realized: float, rest: float) -> float:
+    return realized + rest
+
+
+def test_v2_time_stop_and_chandelier_replace_the_initial_stop() -> None:
+    series = _symbol_from_close([100.0, 105.0], [90.0, 90.0])
+    pos = _open_position()
+    pos.entry_date = date(2020, 1, 2)
+    timed = ConvictionExitSpec("time_stop_8w", time_stop_days=56)
+    assert _conviction_v2_kind(pos, series, 1, date(2020, 3, 10), timed) == "time_stop"
+    pos.peak = 113.0
+    assert _conviction_v2_kind(pos, series, 1, date(2020, 3, 10), timed) is None
+    pos.trail_armed = True
+    pos.peak = 130.0
+    pos.stop = 88.0
+    chandelier = ConvictionExitSpec("chandelier_3atr", trail="chandelier", chandelier_atr=3.0)
+    kind = _conviction_v2_kind(pos, series, 1, date(2020, 4, 1), chandelier)
+    assert kind == "chandelier"
+    assert pos.stop == 130.0 - 6.0
+
+
 def test_gate_rejects_a_thin_losing_book() -> None:
     trades = [
         {"entry_date": "2020-01-06", "r": -0.2, "pnl": -100.0},
@@ -209,5 +332,7 @@ def test_gate_rejects_a_thin_losing_book() -> None:
     assert judged["expectancy_r"] < 0.3
     assert "survivorship_biased" in judged["deploy_ready_reasons"]
     assert "sector_map_not_historical" in judged["deploy_ready_reasons"]
+    assert "survivorship_biased" not in numeric_pass_reasons(judged)
+    assert "expectancy_below_0.3R" in numeric_pass_reasons(judged)
     assert judged["monte_carlo"]["n"] == 2
     assert judged["walk_forward"]

@@ -173,6 +173,34 @@ def monte_carlo(
     }
 
 
+def median_hold_days(trades: Sequence[Mapping[str, Any]]) -> float | None:
+    holds = [value for value in (_finite(item.get("hold_days")) for item in trades) if value is not None]
+    if not holds:
+        return None
+    return float(np.median(np.asarray(holds, dtype=np.float64)))
+
+
+def top5_r_share(trades: Sequence[Mapping[str, Any]]) -> float | None:
+    """Share of net R sitting in the five largest trades. None when net R is 0."""
+    rs = [value for value in (_finite(item.get("r")) for item in trades) if value is not None]
+    if not rs:
+        return None
+    total = float(np.sum(np.asarray(rs, dtype=np.float64)))
+    if total == 0.0:
+        return None
+    largest = sorted(rs, reverse=True)[:5]
+    return float(np.sum(np.asarray(largest, dtype=np.float64)) / total)
+
+
+def numeric_pass_reasons(judged: Mapping[str, Any]) -> list[str]:
+    """Gate reasons other than survivorship and today's sector map.
+
+    Those two are properties of the cache, not of the exit variant.
+    """
+    ignore = {"survivorship_biased", "sector_map_not_historical", "price_basis_not_traded_or_split_only"}
+    return [str(reason) for reason in judged.get("deploy_ready_reasons") or [] if str(reason) not in ignore]
+
+
 def _median_oos(rows: Sequence[Mapping[str, Any]]) -> float | None:
     values = [
         float(row["expectancy_r"])

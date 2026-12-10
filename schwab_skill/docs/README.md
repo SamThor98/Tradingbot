@@ -38,6 +38,7 @@ specs, checklists, and runbooks that are too detailed for top-level READMEs.
 | `audit-2026-12-09.md` | Read-only bias audit of the conviction and swing paper books |
 | `PAPER_BOOK_FILTER_ABLATION.md` | Historical gate ablation for the locked paper books |
 | `PAPER_BOOK_CLEAN_REPLAY.md` | Next-open replay with the paper risk envelope and the deploy gate |
+| `CONVICTION_EXIT_SEARCH.md` | Conviction exit variants on 2004-2019, one 2020-2026 holdout |
 
 ## Related Entrypoints
 
