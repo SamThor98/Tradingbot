@@ -1299,6 +1299,81 @@ def get_paper_alert_risk_dollars(skill_dir: Path | None = None) -> float:
     return val
 
 
+def get_paper_risk_envelope_enabled(skill_dir: Path | None = None) -> bool:
+    """Paper-only ATR size, heat cap, and regime kill switch. Default off.
+
+    Off leaves conviction and swing alerts on the locked path. On can skip a
+    new paper entry and print a suggested share count. It does not place orders.
+    Default off: a missing SPY, QQQ, or VIX bar fails closed and would otherwise
+    blank every new paper entry.
+    """
+    return _get_bool("PAPER_RISK_ENVELOPE_ENABLED", False, skill_dir)
+
+
+def get_paper_risk_account_equity(skill_dir: Path | None = None) -> float:
+    """Paper account equity the envelope risks a percent of. Not a brokerage balance."""
+    val = _get_float("PAPER_RISK_ACCOUNT_EQUITY", 100_000.0, skill_dir)
+    if not (val > 0) or val == float("inf"):
+        return 100_000.0
+    return val
+
+
+def get_paper_risk_per_trade(skill_dir: Path | None = None) -> float:
+    """Fraction of paper equity risked on one new entry. Clamped to 0.5%–1%."""
+    from core.paper_risk_envelope import clamp_risk_fraction
+
+    return clamp_risk_fraction(_get_float("PAPER_RISK_PER_TRADE", 0.0075, skill_dir))
+
+
+def get_paper_risk_heat_cap(skill_dir: Path | None = None) -> float:
+    """Open portfolio heat cap as a fraction of paper equity. Clamped to 5%–6%."""
+    from core.paper_risk_envelope import clamp_heat_cap
+
+    return clamp_heat_cap(_get_float("PAPER_RISK_HEAT_CAP", 0.06, skill_dir))
+
+
+def get_paper_risk_atr_window(skill_dir: Path | None = None) -> int:
+    """Wilder ATR window for the paper envelope. Clamped to 5–50."""
+    val = _get_int("PAPER_RISK_ATR_WINDOW", 14, skill_dir)
+    return max(5, min(50, val))
+
+
+def get_paper_risk_atr_multiple(skill_dir: Path | None = None) -> float:
+    """Per-share risk is at least this many ATRs. Clamped to 0.5–3."""
+    val = _get_float("PAPER_RISK_ATR_MULTIPLE", 1.0, skill_dir)
+    if not (val > 0) or val == float("inf"):
+        return 1.0
+    return max(0.5, min(3.0, val))
+
+
+def get_paper_risk_sma_window(skill_dir: Path | None = None) -> int:
+    """SPY and QQQ simple-average window for the paper kill switch."""
+    val = _get_int("PAPER_RISK_SMA_WINDOW", 50, skill_dir)
+    return max(5, min(250, val))
+
+
+def get_paper_risk_vix_avg_window(skill_dir: Path | None = None) -> int:
+    """VIX simple-average window. A close above 1.3 times this average is a spike."""
+    val = _get_int("PAPER_RISK_VIX_AVG_WINDOW", 20, skill_dir)
+    return max(5, min(100, val))
+
+
+def get_paper_risk_vix_spike_level(skill_dir: Path | None = None) -> float:
+    """Absolute VIX close that trips the kill switch. Default 30."""
+    val = _get_float("PAPER_RISK_VIX_SPIKE_LEVEL", 30.0, skill_dir)
+    if not (val > 0) or val == float("inf"):
+        return 30.0
+    return val
+
+
+def get_paper_risk_vix_spike_multiple(skill_dir: Path | None = None) -> float:
+    """VIX close above this multiple of its average also trips the kill switch."""
+    val = _get_float("PAPER_RISK_VIX_SPIKE_MULTIPLE", 1.3, skill_dir)
+    if not (val > 0) or val == float("inf"):
+        return 1.3
+    return val
+
+
 def get_swing_paper_max_history_fetch(skill_dir: Path | None = None) -> int:
     """Network daily-history reads per Friday pass. Cache hits do not count.
 

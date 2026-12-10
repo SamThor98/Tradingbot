@@ -988,6 +988,99 @@ def _attach_max_pain(
     return out
 
 
+def _envelope_entries(
+    state: dict[str, Any],
+    reads: list[dict[str, Any]],
+    bars_by_symbol: dict[str, pd.DataFrame],
+    stamp: pd.Timestamp,
+    open_symbols: set[str],
+    *,
+    max_names: int,
+    max_pain_overrides: dict[str, float] | None,
+    max_pain_defaults: dict[str, float] | None,
+    fact_lookup: Callable[..., dict[str, str] | None] | None,
+    envelope: Any,
+    regime_bars: dict[str, pd.DataFrame] | None,
+    diagnostics: dict[str, Any],
+) -> tuple[list[dict[str, Any]], str | None]:
+    """Walk the locked rank order. Skip names the envelope rejects. Do not retune signals."""
+    from core.paper_risk_envelope import (
+        atr_asof,
+        evaluate_kill_switch,
+        kill_switch_notice,
+        open_heat_dollars,
+        size_entry,
+    )
+
+    diagnostics["risk_envelope_enabled"] = 1
+    diagnostics["risk_envelope_blocked_kill_switch"] = 0
+    diagnostics["risk_envelope_blocked_heat"] = 0
+    diagnostics["risk_envelope_blocked_size"] = 0
+    ordered = select_handful(reads, max_names=max_names)
+    kill = evaluate_kill_switch(regime_bars if regime_bars is not None else bars_by_symbol, stamp, envelope)
+    heat_dollars = open_heat_dollars(state["positions"], swing=False)
+    new_entries: list[dict[str, Any]] = []
+    skipped: list[str] = []
+    cap = max(1, int(max_names))
+    for raw_read in ordered:
+        if len(new_entries) >= cap:
+            break
+        if not raw_read.get("paper_entry"):
+            continue
+        symbol = str(raw_read.get("symbol") or "")
+        if symbol in open_symbols or _in_cut_cooldown(state, symbol, stamp):
+            continue
+        if raw_read.get("close") is None or raw_read.get("asof") is None:
+            continue
+        read = _attach_max_pain(raw_read, overrides=max_pain_overrides, defaults=max_pain_defaults)
+        stop = read.get("cut_price")
+        if stop is None:
+            continue
+        if kill.blocked:
+            diagnostics["risk_envelope_blocked_kill_switch"] += 1
+            skipped.append(symbol)
+            continue
+        decision = size_entry(
+            entry=float(read["close"]),
+            stop=float(stop),
+            atr=atr_asof(bars_by_symbol.get(symbol), stamp, int(envelope.atr_window)),
+            heat_dollars=heat_dollars,
+            settings=envelope,
+            kill=kill,
+        )
+        if not decision.accepted:
+            if decision.reason == "heat_cap":
+                diagnostics["risk_envelope_blocked_heat"] += 1
+            else:
+                diagnostics["risk_envelope_blocked_size"] += 1
+            skipped.append(symbol)
+            continue
+        _attach_facts(read, fact_lookup, bars_by_symbol.get(symbol), stamp)
+        read["risk_envelope"] = decision.as_dict()
+        read["risk_envelope_line"] = decision.line
+        pos = _new_position(read)
+        pos["risk_envelope"] = decision.as_dict()
+        state["positions"].append(pos)
+        open_symbols.add(symbol)
+        new_entries.append(read)
+        state["alerted"].append(
+            {"symbol": symbol, "archetype": str(read.get("archetype") or ""), "asof": read["asof"]}
+        )
+        heat_dollars += decision.risk_dollars
+    notice = None
+    if kill.blocked or skipped:
+        heat_frac = heat_dollars / float(envelope.account_equity) if float(envelope.account_equity) > 0 else 0.0
+        if kill.blocked:
+            notice = kill_switch_notice(kill, heat_frac, envelope)
+        else:
+            notice = (
+                "Paper risk envelope skipped "
+                + ", ".join(skipped)
+                + ". The locked handful is not refilled. Not an order."
+            )
+    return new_entries, notice
+
+
 def apply_daily_pass(
     book: dict[str, Any] | None,
     bars_by_symbol: dict[str, pd.DataFrame],
@@ -1001,11 +1094,15 @@ def apply_daily_pass(
     min_price: float = DEFAULT_MIN_PRICE,
     fact_lookup: Callable[..., dict[str, str] | None] | None = None,
     risk_dollars: float = 1000.0,
+    envelope: Any | None = None,
+    regime_bars: dict[str, pd.DataFrame] | None = None,
 ) -> dict[str, Any]:
     """Update the paper book from one day's bars and build the alert payload.
 
     Does not write the book, send Discord, or call a broker.
     ``risk_dollars`` is printed on entry alerts only. It does not size an order.
+    ``envelope`` may skip a new entry and attach a suggested share count. It
+    does not change archetype, stop, or exit rules. Omit it to keep the locked path.
     """
     _warn_locked_rules()
     state = empty_book()
@@ -1103,35 +1200,73 @@ def apply_daily_pass(
     open_symbols = {str(pos.get("symbol")) for pos in _open_positions(state)}
     new_entries: list[dict[str, Any]] = []
     story_confirms: list[dict[str, Any]] = []
-    for raw_read in selected:
-        read = _attach_max_pain(raw_read, overrides=max_pain_overrides, defaults=max_pain_defaults)
-        symbol = str(read["symbol"])
-        _attach_facts(read, fact_lookup, bars_by_symbol.get(symbol), stamp)
-        archetype = str(read.get("archetype") or "")
-        if read.get("paper_entry"):
-            if symbol in open_symbols or _in_cut_cooldown(state, symbol, stamp):
-                continue
-            if read.get("close") is None or read.get("asof") is None:
-                continue
-            pos = _new_position(read)
-            state["positions"].append(pos)
-            open_symbols.add(symbol)
-            new_entries.append(read)
-            state["alerted"].append({"symbol": symbol, "archetype": archetype, "asof": read["asof"]})
-            continue
-        if archetype != ARCHETYPE_RUNNING:
-            continue
-        if _recently_alerted(state, symbol, archetype, stamp):
-            continue
-        story_confirms.append(read)
-        state["alerted"].append(
-            {"symbol": symbol, "archetype": archetype, "asof": str(read.get("asof") or stamp.date())}
+    envelope_on = envelope is not None and bool(getattr(envelope, "enabled", False))
+    envelope_notice: str | None = None
+    if envelope_on:
+        new_entries, envelope_notice = _envelope_entries(
+            state,
+            reads,
+            bars_by_symbol,
+            stamp,
+            open_symbols,
+            max_names=max_names,
+            max_pain_overrides=max_pain_overrides,
+            max_pain_defaults=max_pain_defaults,
+            fact_lookup=fact_lookup,
+            envelope=envelope,
+            regime_bars=regime_bars,
+            diagnostics=diagnostics,
         )
+    else:
+        for raw_read in selected:
+            read = _attach_max_pain(raw_read, overrides=max_pain_overrides, defaults=max_pain_defaults)
+            symbol = str(read["symbol"])
+            _attach_facts(read, fact_lookup, bars_by_symbol.get(symbol), stamp)
+            archetype = str(read.get("archetype") or "")
+            if read.get("paper_entry"):
+                if symbol in open_symbols or _in_cut_cooldown(state, symbol, stamp):
+                    continue
+                if read.get("close") is None or read.get("asof") is None:
+                    continue
+                pos = _new_position(read)
+                state["positions"].append(pos)
+                open_symbols.add(symbol)
+                new_entries.append(read)
+                state["alerted"].append({"symbol": symbol, "archetype": archetype, "asof": read["asof"]})
+                continue
+            if archetype != ARCHETYPE_RUNNING:
+                continue
+            if _recently_alerted(state, symbol, archetype, stamp):
+                continue
+            story_confirms.append(read)
+            state["alerted"].append(
+                {"symbol": symbol, "archetype": archetype, "asof": str(read.get("asof") or stamp.date())}
+            )
+    if envelope_on:
+        for raw_read in selected:
+            read = _attach_max_pain(raw_read, overrides=max_pain_overrides, defaults=max_pain_defaults)
+            archetype = str(read.get("archetype") or "")
+            if read.get("paper_entry") or archetype != ARCHETYPE_RUNNING:
+                continue
+            symbol = str(read["symbol"])
+            if _recently_alerted(state, symbol, archetype, stamp):
+                continue
+            _attach_facts(read, fact_lookup, bars_by_symbol.get(symbol), stamp)
+            story_confirms.append(read)
+            state["alerted"].append(
+                {"symbol": symbol, "archetype": archetype, "asof": str(read.get("asof") or stamp.date())}
+            )
 
     diagnostics["paper_entries"] = len(new_entries)
     diagnostics["story_confirms"] = len(story_confirms)
     state["alerted"] = _prune_alerted(state["alerted"], stamp)
-    embed = build_embed(new_entries, story_confirms, position_updates, risk_dollars=risk_dollars)
+    embed = build_embed(
+        new_entries,
+        story_confirms,
+        position_updates,
+        risk_dollars=risk_dollars,
+        envelope_notice=envelope_notice,
+    )
     return {
         "book": state,
         "asof": stamp.date().isoformat(),
@@ -1188,8 +1323,9 @@ def build_embed(
     position_updates: list[dict[str, Any]],
     *,
     risk_dollars: float = 1000.0,
+    envelope_notice: str | None = None,
 ) -> dict[str, Any] | None:
-    if not new_entries and not story_confirms and not position_updates:
+    if not new_entries and not story_confirms and not position_updates and not envelope_notice:
         return None
     fields: list[dict[str, Any]] = []
     for read in new_entries:
@@ -1203,6 +1339,7 @@ def build_embed(
                     f"{read.get('chart_line')}\n"
                     f"{_pain_line_for_close(read, 'close')}\n"
                     f"{_share_line_for_close(read, 'close', risk_dollars)}\n"
+                    + (f"{read['risk_envelope_line']}\n" if read.get("risk_envelope_line") else "")
                     + (f"{read['earnings_line']}\n" if read.get("earnings_line") else "")
                     + f"Story: {read.get('story') or STORY_UNCONFIRMED}"
                 ),
@@ -1240,6 +1377,8 @@ def build_embed(
         )
         if pos.get("fact_block"):
             fields.append(_field(f"{pos['symbol']} · facts", str(pos["fact_block"])))
+    if envelope_notice:
+        fields.append(_field("Paper risk envelope", envelope_notice))
     return {
         "title": "PAPER · Conviction book",
         "description": f"{PAPER_CAVEAT}\n\n{HOLD_PLAN}",
@@ -1392,6 +1531,8 @@ def deliver_conviction_paper_alerts(
         min_price=get_conviction_paper_min_price(root),
         fact_lookup=fact_lookup,
         risk_dollars=get_paper_alert_risk_dollars(root),
+        envelope=_paper_envelope(root),
+        regime_bars=_regime_bars(root, bars_by_symbol, fetch_bars or _default_fetch, moment),
     )
     embed = result.get("embed")
     sent = False
@@ -1524,6 +1665,37 @@ def _cached_daily_bars(skill_dir: Path, symbol: str) -> pd.DataFrame | None:
     if frame is None or frame.empty:
         return None
     return frame
+
+
+def _paper_envelope(skill_dir: Path) -> Any:
+    from core.paper_risk_envelope import settings_from_config
+
+    return settings_from_config(skill_dir)
+
+
+def _regime_bars(
+    skill_dir: Path,
+    bars_by_symbol: dict[str, pd.DataFrame] | None,
+    fetch_bars: Callable[[str, datetime], pd.DataFrame],
+    moment: datetime,
+) -> dict[str, pd.DataFrame] | None:
+    """SPY, QQQ, and VIX bars for the kill switch. No fetch while the envelope is off."""
+    from core.paper_risk_envelope import REGIME_SYMBOLS
+
+    if not _paper_envelope(skill_dir).enabled:
+        return None
+    out: dict[str, pd.DataFrame] = {}
+    for symbol in REGIME_SYMBOLS:
+        frame = None if bars_by_symbol is None else bars_by_symbol.get(symbol)
+        if frame is None:
+            try:
+                frame = fetch_bars(symbol, moment)
+            except Exception as exc:
+                LOG.warning("Paper risk envelope regime read failed for %s: %s", symbol, exc)
+                frame = None
+        if frame is not None:
+            out[symbol] = frame
+    return out
 
 
 def _default_fetch(symbol: str, moment: datetime) -> pd.DataFrame:
