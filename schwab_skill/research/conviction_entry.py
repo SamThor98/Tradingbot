@@ -321,6 +321,8 @@ def v3_allows(
         return False
     n_sectors = int(ctx.sector_r126.shape[0]) if ctx.sector_r126.ndim == 2 else 0
     if sector_id < 0 or sector_id >= n_sectors or day_index >= int(ctx.sector_r126.shape[1]):
+        if sector_id < 0:
+            ctx.stats["missing_sector"] = ctx.stats.get("missing_sector", 0) + 1
         ctx.stats["failed_sector"] += 1
         return False
     above = bool(ctx.sector_above[sector_id, day_index])

@@ -564,8 +564,13 @@ def run_clean_replay(
     entry_start: date | None = None,
     simulate_end: date | None = None,
     run_books: tuple[str, ...] = ("conviction", "swing"),
+    close_on_last_bar: bool = False,
 ) -> dict[str, Any]:
     """Replay the paper books. ``settings`` defaults to the envelope on.
+
+    ``close_on_last_bar`` closes a held name at its final close once its bars
+    stop before the calendar does (a delisting in a survivorship-free price set).
+    Off by default, so a survivor-only cache replays exactly as before.
 
     ``conviction_exit`` None keeps the locked max-pain and never-worked exits.
     A spec is a research exit only. ``conviction_entry`` adds the research
@@ -671,6 +676,24 @@ def run_clean_replay(
         active_own = {index: own for index, own in active}
 
         for book in books:
+            if close_on_last_bar:
+                for index, pos in list(positions[book].items()):
+                    series = prepared[index]
+                    if int(series.cal_pos[-1]) >= day:
+                        continue
+                    raw = float(series.close[-1])
+                    if not math.isfinite(raw) or raw <= 0.0:
+                        continue
+                    equity[book] = _close_position(
+                        pos,
+                        exit_date=_day_date(series.dates[-1]),
+                        raw_price=raw,
+                        kind="delisted_last_close",
+                        bps=bps,
+                        trades=trades[book],
+                        equity=equity[book],
+                    )
+                    positions[book].pop(index, None)
             done: list[int] = []
             for index, pos in list(positions[book].items()):
                 own = active_own.get(index)
