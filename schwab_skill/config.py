@@ -3347,7 +3347,7 @@ def get_tab_agent_lab_timeout_sec(skill_dir: Path | None = None) -> float:
 
 _LAB_LOCAL_STAGE_NAMES = ("today", "debate", "research", "backtest", "system")
 DEFAULT_LAB_LOCAL_BASE_URL = "http://127.0.0.1:11434/v1"
-DEFAULT_LAB_LOCAL_MODEL = "qwen3:30b-a3b-instruct-2507-q4_K_M"
+DEFAULT_LAB_LOCAL_MODEL = "qwen3-30b-a3b-q4"
 DEFAULT_LAB_LOCAL_STAGES = ("debate", "research")
 
 

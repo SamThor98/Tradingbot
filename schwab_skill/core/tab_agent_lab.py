@@ -136,7 +136,7 @@ class LabConfig:
     tabs: tuple[str, ...] = TABS
     local_enabled: bool = False
     local_base_url: str = "http://127.0.0.1:11434/v1"
-    local_model: str = "qwen3:30b-a3b-instruct-2507-q4_K_M"
+    local_model: str = "qwen3-30b-a3b-q4"
     local_stages: tuple[str, ...] = ("debate", "research")
     local_timeout_sec: float = 60.0
     local_available: bool = False

@@ -8,6 +8,7 @@ import os
 import threading
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -2203,7 +2204,7 @@ def _local_ready(tmp_path: Path, *, stages: tuple[str, ...] = ("debate", "resear
     cfg.local_enabled = True
     cfg.local_available = True
     cfg.local_stages = stages
-    cfg.local_model = "qwen3:30b-a3b-instruct-2507-q4_K_M"
+    cfg.local_model = "qwen3-30b-a3b-q4"
     cfg.local_base_url = "http://127.0.0.1:11434/v1"
     cfg.local_timeout_sec = 60.0
     cfg.model = "grok-4.3"
@@ -2242,7 +2243,7 @@ def test_local_settings_default_off_and_timeout_clamps(tmp_path: Path, monkeypat
     assert loaded.local_enabled is False
     assert loaded.local_available is False
     assert get_tab_agent_lab_local_base_url(tmp_path) == "http://127.0.0.1:11434/v1"
-    assert get_tab_agent_lab_local_model(tmp_path) == "qwen3:30b-a3b-instruct-2507-q4_K_M"
+    assert get_tab_agent_lab_local_model(tmp_path) == "qwen3-30b-a3b-q4"
     assert get_tab_agent_lab_local_stages(tmp_path) == ("debate", "research")
     assert get_tab_agent_lab_local_timeout_sec(tmp_path) == 60.0
     monkeypatch.setenv("TAB_AGENT_LAB_LOCAL_TIMEOUT_SECONDS", "5")
@@ -2297,12 +2298,15 @@ def test_local_disabled_keeps_the_grok_route(tmp_path: Path, monkeypatch: pytest
 def test_local_http_call_sends_no_key_and_ignores_llm_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import io
     import urllib.error
+    import urllib.request
+    from email.message import Message
+    from types import TracebackType
 
     _clear_routing_env(monkeypatch)
     monkeypatch.setenv("LLM_MODEL_NAME", "grok-4.3")
     monkeypatch.setenv("LLM_BASE_URL", "https://api.x.ai/v1")
     monkeypatch.setenv("XAI_API_KEY", "xai-should-not-be-sent")
-    seen: list[object] = []
+    seen: list[urllib.request.Request] = []
 
     class _Body:
         status = 200
@@ -2313,10 +2317,15 @@ def test_local_http_call_sends_no_key_and_ignores_llm_env(tmp_path: Path, monkey
         def __enter__(self) -> _Body:
             return self
 
-        def __exit__(self, *_args: object) -> bool:
-            return False
+        def __exit__(
+            self,
+            exc_type: type[BaseException] | None,
+            exc_value: BaseException | None,
+            traceback: TracebackType | None,
+        ) -> None:
+            return None
 
-    def _open(request: object, timeout: float = 0) -> _Body:
+    def _open(request: urllib.request.Request, timeout: float = 0) -> _Body:
         seen.append(request)
         _ = timeout
         return _Body()
@@ -2326,28 +2335,32 @@ def test_local_http_call_sends_no_key_and_ignores_llm_env(tmp_path: Path, monkey
     text = call_local_chat(cfg, "system", "user")
     assert text == _BOTH
     request = seen[0]
-    assert str(getattr(request, "full_url", "")) == "http://127.0.0.1:11434/v1/chat/completions"
+    assert request.full_url == "http://127.0.0.1:11434/v1/chat/completions"
     assert not request.has_header("Authorization")
-    body = json.loads(request.data.decode("utf-8"))
+    raw = request.data
+    assert isinstance(raw, bytes)
+    body = json.loads(raw.decode("utf-8"))
+    assert isinstance(body, dict)
     assert body["model"] == cfg.local_model
     assert body["response_format"] == {"type": "json_object"}
     assert os.environ["LLM_MODEL_NAME"] == "grok-4.3"
     assert os.environ["LLM_BASE_URL"] == "https://api.x.ai/v1"
 
-    def _reject(request: object, timeout: float = 0) -> _Body:
+    tried = {"value": False}
+
+    def _reject(request: urllib.request.Request, timeout: float = 0) -> _Body:
         _ = timeout
-        if not getattr(_reject, "tried", False):
-            _reject.tried = True
+        if not tried["value"]:
+            tried["value"] = True
             raise urllib.error.HTTPError(
-                str(getattr(request, "full_url", "")),
+                request.full_url,
                 400,
                 "bad",
-                hdrs=None,
-                fp=io.BytesIO(b'{"error":"response_format is unsupported"}'),
+                Message(),
+                io.BytesIO(b'{"error":"response_format is unsupported"}'),
             )
         return _Body()
 
-    _reject.tried = False
     monkeypatch.setattr("urllib.request.urlopen", _reject)
     assert call_local_chat(cfg, "system", "user") == _BOTH
 
@@ -2447,7 +2460,7 @@ def test_local_failure_falls_back_and_only_grok_spends_budget(tmp_path: Path, mo
     assert fallback_budget.tokens > 0
     assert fallback_budget.spend_usd > 0
 
-    cache: dict[str, object] = {}
+    cache: dict[str, Any] = {}
     model = cfg.local_model
 
     def _route(tab: str) -> tuple[str, str]:
@@ -2482,11 +2495,11 @@ def test_local_and_grok_cache_keys_do_not_overwrite(tmp_path: Path) -> None:
         texts,
         case.case_id,
         provider="local",
-        model="qwen3:30b-a3b-instruct-2507-q4_K_M",
+        model="qwen3-30b-a3b-q4",
     )
     grok_key = _decision_cache_key("research", texts, case.case_id)
     assert local_key != grok_key
-    cache: dict[str, object] = {grok_key: {"outcome": "parsed", "decision": "long", "raw": "grok", "provider": "grok"}}
+    cache: dict[str, Any] = {grok_key: {"outcome": "parsed", "decision": "long", "raw": "grok", "provider": "grok"}}
 
     def _inner(**_kwargs: object) -> DecisionRecord:
         return DecisionRecord(outcome="parsed", decision="cash", raw="from-local", provider="local")
@@ -2495,7 +2508,7 @@ def test_local_and_grok_cache_keys_do_not_overwrite(tmp_path: Path) -> None:
         _inner,
         cache,
         threading.Lock(),
-        route_for=lambda _tab: ("local", "qwen3:30b-a3b-instruct-2507-q4_K_M"),
+        route_for=lambda _tab: ("local", "qwen3-30b-a3b-q4"),
     )
     assert wrapped(tab="research", texts=texts, case=case) == "cash"
     assert cache[grok_key]["decision"] == "long"
