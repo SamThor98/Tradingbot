@@ -1,0 +1,1457 @@
+{
+  "variants_tried": 8,
+  "variants_registered": 8,
+  "stopped_at_first_pass": false,
+  "finalist": "v3",
+  "finalist_rule": "Sector 6-month relative strength vs SPY is positive and the sector is above its 50-day average. Revenue growth must be above 0%, the latest quarter must not be shrinking, and share count growth must be at most 5%. The locked chart must trigger, and the close must not be more than 15% above the 50-day average.",
+  "coverage": {
+    "source": "Hugging Face dataset ZanderL1337/financial-fundamentals (facts.parquet and companies.parquet, built from SEC EDGAR XBRL). This host gets HTTP 403 from sec.gov and data.sec.gov, so the replay uses that extract. Every metric still requires a filed date on or before the signal date. CIK and entity checks match the live alert identity rule.",
+    "symbols_requested": 503,
+    "symbols_with_cik": 489,
+    "symbols_with_facts": 485,
+    "symbols_missing_facts": 18,
+    "first_state_filed": "2009-04-29",
+    "tickers_by_first_state_year": {
+      "2010": 132,
+      "2009": 178,
+      "2013": 15,
+      "2021": 9,
+      "2014": 7,
+      "2011": 57,
+      "2018": 16,
+      "2022": 3,
+      "2015": 7,
+      "2012": 16,
+      "2024": 9,
+      "2017": 2,
+      "2020": 3,
+      "2019": 15,
+      "2016": 8,
+      "2026": 2,
+      "2023": 4,
+      "2025": 2
+    },
+    "sector_note": "Sector is today's GICS mapped to the sector SPDR. There is no point-in-time sector assignment and no equal-weight historical sector basket. XLRE starts 2015-10-08 and XLC starts 2018-06-18, so names in those sectors cannot pass the tailwind test before the ETF has a 50-day average and a 3- or 6-month return.",
+    "universe_note": "Widening to the S&P 400 or 600 needs point-in-time membership that includes delistings, price bars for those names, and a CIK map. This cache has current S&P 500 survivors only. Nothing was purchased."
+  },
+  "development": {
+    "v3": {
+      "n_closed": 29,
+      "expectancy_r": 0.7807100106366979,
+      "profit_factor": 2.662880561271243,
+      "max_drawdown_dollars": 6096.244642518039,
+      "max_drawdown_pct": 0.05931280999203152,
+      "stress_2x_expectancy_r": 0.762319918648305,
+      "stress_2x_profit_factor": 2.6157189608318,
+      "walk_forward_median_oos_expectancy_r": null,
+      "walk_forward": [
+        {
+          "year": 2004,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2005,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2006,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2007,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2008,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2009,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2010,
+          "n": 3,
+          "expectancy_r": 0.7844092672159078
+        },
+        {
+          "year": 2011,
+          "n": 3,
+          "expectancy_r": -1.1267100911773962
+        },
+        {
+          "year": 2012,
+          "n": 5,
+          "expectancy_r": 0.00453475118955402
+        },
+        {
+          "year": 2013,
+          "n": 2,
+          "expectancy_r": 2.60233450759634
+        },
+        {
+          "year": 2014,
+          "n": 2,
+          "expectancy_r": 2.3822720146011056
+        },
+        {
+          "year": 2015,
+          "n": 1,
+          "expectancy_r": -1.2453178331804249
+        },
+        {
+          "year": 2016,
+          "n": 2,
+          "expectancy_r": 2.617864451479469
+        },
+        {
+          "year": 2017,
+          "n": 5,
+          "expectancy_r": 2.0975686770505324
+        },
+        {
+          "year": 2018,
+          "n": 3,
+          "expectancy_r": -1.0052322018168611
+        },
+        {
+          "year": 2019,
+          "n": 3,
+          "expectancy_r": 0.7376827101418177
+        }
+      ],
+      "median_hold_days": 194.0,
+      "top5_r_share": 0.6592241528970176,
+      "numeric_fail_reasons": [
+        "fewer_than_100_closed_trades",
+        "walk_forward_median_oos_expectancy_negative_or_thin"
+      ],
+      "stated_fail_reasons": [
+        "fewer_than_100_closed_trades"
+      ],
+      "numeric_pass": false,
+      "DEPLOY_READY": false,
+      "deploy_ready_reasons": [
+        "fewer_than_100_closed_trades",
+        "walk_forward_median_oos_expectancy_negative_or_thin",
+        "survivorship_biased"
+      ],
+      "monte_carlo": {
+        "draws": 1000,
+        "seed": 42,
+        "n": 29,
+        "method_drawdown": "permute_trade_order",
+        "method_expectancy": "bootstrap_with_replacement",
+        "drawdown_r_percentiles": {
+          "p5": 2.2891492062765106,
+          "p25": 3.1374508289923515,
+          "p50": 3.636545527759492,
+          "p75": 4.446670848347916,
+          "p95": 5.991398727647628
+        },
+        "expectancy_r_percentiles": {
+          "p5": 0.2486389412365995,
+          "p25": 0.5426735487974093,
+          "p50": 0.7609690690809954,
+          "p75": 1.0008751652519954,
+          "p95": 1.3205803347686103
+        }
+      },
+      "entry_filter_stats": {
+        "chart_candidates": 3430,
+        "failed_extension": 632,
+        "failed_sector": 1642,
+        "missing_fundamentals": 855,
+        "failed_fundamentals": 258,
+        "passed": 43
+      },
+      "fundamentals_symbols_missing": 18
+    },
+    "rs_63": {
+      "n_closed": 25,
+      "expectancy_r": 0.6355304358995505,
+      "profit_factor": 2.1868558244051206,
+      "max_drawdown_dollars": 4604.02570291044,
+      "max_drawdown_pct": 0.04034319586230021,
+      "stress_2x_expectancy_r": 0.6211501313382655,
+      "stress_2x_profit_factor": 2.1514100203728774,
+      "walk_forward_median_oos_expectancy_r": null,
+      "walk_forward": [
+        {
+          "year": 2004,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2005,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2006,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2007,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2008,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2009,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2010,
+          "n": 3,
+          "expectancy_r": 0.7844092672159078
+        },
+        {
+          "year": 2011,
+          "n": 1,
+          "expectancy_r": -1.2285840764365903
+        },
+        {
+          "year": 2012,
+          "n": 3,
+          "expectancy_r": -0.268900593245045
+        },
+        {
+          "year": 2013,
+          "n": 2,
+          "expectancy_r": 2.614723749487165
+        },
+        {
+          "year": 2014,
+          "n": 2,
+          "expectancy_r": 2.3822686165416282
+        },
+        {
+          "year": 2015,
+          "n": 1,
+          "expectancy_r": -1.2453178331804249
+        },
+        {
+          "year": 2016,
+          "n": 1,
+          "expectancy_r": 1.7006330730701393
+        },
+        {
+          "year": 2017,
+          "n": 5,
+          "expectancy_r": 1.491445664759633
+        },
+        {
+          "year": 2018,
+          "n": 3,
+          "expectancy_r": -1.0052322018168611
+        },
+        {
+          "year": 2019,
+          "n": 4,
+          "expectancy_r": 0.1698718154294706
+        }
+      ],
+      "median_hold_days": 169.0,
+      "top5_r_share": 0.8845140109101157,
+      "numeric_fail_reasons": [
+        "fewer_than_100_closed_trades",
+        "walk_forward_median_oos_expectancy_negative_or_thin"
+      ],
+      "stated_fail_reasons": [
+        "fewer_than_100_closed_trades"
+      ],
+      "numeric_pass": false,
+      "DEPLOY_READY": false,
+      "deploy_ready_reasons": [
+        "fewer_than_100_closed_trades",
+        "walk_forward_median_oos_expectancy_negative_or_thin",
+        "survivorship_biased"
+      ],
+      "monte_carlo": {
+        "draws": 1000,
+        "seed": 42,
+        "n": 25,
+        "method_drawdown": "permute_trade_order",
+        "method_expectancy": "bootstrap_with_replacement",
+        "drawdown_r_percentiles": {
+          "p5": 2.5294007676462584,
+          "p25": 3.281376617406298,
+          "p50": 3.843959946438813,
+          "p75": 4.819960429371985,
+          "p95": 6.525914146086817
+        },
+        "expectancy_r_percentiles": {
+          "p5": 0.07340637264784534,
+          "p25": 0.38643853910074477,
+          "p50": 0.6270621297595261,
+          "p75": 0.8618821320040537,
+          "p95": 1.2153885606901904
+        }
+      },
+      "entry_filter_stats": {
+        "chart_candidates": 3454,
+        "failed_extension": 632,
+        "failed_sector": 1762,
+        "missing_fundamentals": 778,
+        "failed_fundamentals": 241,
+        "passed": 41
+      },
+      "fundamentals_symbols_missing": 18
+    },
+    "dilution_3": {
+      "n_closed": 22,
+      "expectancy_r": 0.8099538251432622,
+      "profit_factor": 2.6553030142910754,
+      "max_drawdown_dollars": 4540.152199016564,
+      "max_drawdown_pct": 0.044928282621258676,
+      "stress_2x_expectancy_r": 0.7868664153315741,
+      "stress_2x_profit_factor": 2.5975365127387686,
+      "walk_forward_median_oos_expectancy_r": null,
+      "walk_forward": [
+        {
+          "year": 2004,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2005,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2006,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2007,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2008,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2009,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2010,
+          "n": 2,
+          "expectancy_r": 0.0256732142481797
+        },
+        {
+          "year": 2011,
+          "n": 1,
+          "expectancy_r": -1.22858407643659
+        },
+        {
+          "year": 2012,
+          "n": 4,
+          "expectancy_r": -0.46294423085819447
+        },
+        {
+          "year": 2013,
+          "n": 1,
+          "expectancy_r": 3.752329791787976
+        },
+        {
+          "year": 2014,
+          "n": 1,
+          "expectancy_r": 2.4575081723788217
+        },
+        {
+          "year": 2015,
+          "n": 1,
+          "expectancy_r": -1.2453178331804249
+        },
+        {
+          "year": 2016,
+          "n": 2,
+          "expectancy_r": 2.613354355250249
+        },
+        {
+          "year": 2017,
+          "n": 5,
+          "expectancy_r": 2.096804871410194
+        },
+        {
+          "year": 2018,
+          "n": 2,
+          "expectancy_r": -1.0201513022192592
+        },
+        {
+          "year": 2019,
+          "n": 3,
+          "expectancy_r": 0.7376827101418174
+        }
+      ],
+      "median_hold_days": 181.5,
+      "top5_r_share": 0.8379705742345235,
+      "numeric_fail_reasons": [
+        "fewer_than_100_closed_trades",
+        "walk_forward_median_oos_expectancy_negative_or_thin"
+      ],
+      "stated_fail_reasons": [
+        "fewer_than_100_closed_trades"
+      ],
+      "numeric_pass": false,
+      "DEPLOY_READY": false,
+      "deploy_ready_reasons": [
+        "fewer_than_100_closed_trades",
+        "walk_forward_median_oos_expectancy_negative_or_thin",
+        "survivorship_biased"
+      ],
+      "monte_carlo": {
+        "draws": 1000,
+        "seed": 42,
+        "n": 22,
+        "method_drawdown": "permute_trade_order",
+        "method_expectancy": "bootstrap_with_replacement",
+        "drawdown_r_percentiles": {
+          "p5": 2.1856842437794466,
+          "p25": 2.6130493337860132,
+          "p50": 3.334391034821813,
+          "p75": 4.109335489046688,
+          "p95": 5.6528366335077935
+        },
+        "expectancy_r_percentiles": {
+          "p5": 0.21263745298632644,
+          "p25": 0.5361691189826453,
+          "p50": 0.7997147683269954,
+          "p75": 1.0783572610868994,
+          "p95": 1.40541951886029
+        }
+      },
+      "entry_filter_stats": {
+        "chart_candidates": 3482,
+        "failed_extension": 632,
+        "failed_sector": 1668,
+        "missing_fundamentals": 855,
+        "failed_fundamentals": 298,
+        "passed": 29
+      },
+      "fundamentals_symbols_missing": 18
+    },
+    "revenue_gt_10": {
+      "n_closed": 23,
+      "expectancy_r": 0.5805828613824175,
+      "profit_factor": 2.0864722233663926,
+      "max_drawdown_dollars": 5214.858581415174,
+      "max_drawdown_pct": 0.051262802313030084,
+      "stress_2x_expectancy_r": 0.5595157917530065,
+      "stress_2x_profit_factor": 2.0391260536549667,
+      "walk_forward_median_oos_expectancy_r": null,
+      "walk_forward": [
+        {
+          "year": 2004,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2005,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2006,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2007,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2008,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2009,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2010,
+          "n": 2,
+          "expectancy_r": 0.3754038123272432
+        },
+        {
+          "year": 2011,
+          "n": 3,
+          "expectancy_r": -1.1267100911773964
+        },
+        {
+          "year": 2012,
+          "n": 4,
+          "expectancy_r": 0.2666262822609639
+        },
+        {
+          "year": 2013,
+          "n": 1,
+          "expectancy_r": 1.4863157511440526
+        },
+        {
+          "year": 2014,
+          "n": 2,
+          "expectancy_r": 2.382856335871801
+        },
+        {
+          "year": 2015,
+          "n": 1,
+          "expectancy_r": -1.2453178331804249
+        },
+        {
+          "year": 2016,
+          "n": 1,
+          "expectancy_r": 3.5143269448797323
+        },
+        {
+          "year": 2017,
+          "n": 4,
+          "expectancy_r": 2.2450118981493334
+        },
+        {
+          "year": 2018,
+          "n": 3,
+          "expectancy_r": -1.0052322018168611
+        },
+        {
+          "year": 2019,
+          "n": 2,
+          "expectancy_r": 0.21541740494787054
+        }
+      ],
+      "median_hold_days": 169.0,
+      "top5_r_share": 1.0119676557110786,
+      "numeric_fail_reasons": [
+        "fewer_than_100_closed_trades",
+        "walk_forward_median_oos_expectancy_negative_or_thin"
+      ],
+      "stated_fail_reasons": [
+        "fewer_than_100_closed_trades"
+      ],
+      "numeric_pass": false,
+      "DEPLOY_READY": false,
+      "deploy_ready_reasons": [
+        "fewer_than_100_closed_trades",
+        "walk_forward_median_oos_expectancy_negative_or_thin",
+        "survivorship_biased"
+      ],
+      "monte_carlo": {
+        "draws": 1000,
+        "seed": 42,
+        "n": 23,
+        "method_drawdown": "permute_trade_order",
+        "method_expectancy": "bootstrap_with_replacement",
+        "drawdown_r_percentiles": {
+          "p5": 2.5439879811299555,
+          "p25": 3.3267680545410623,
+          "p50": 4.1260042998269775,
+          "p75": 4.98991195576566,
+          "p95": 6.687301752435892
+        },
+        "expectancy_r_percentiles": {
+          "p5": 0.0032407833703165852,
+          "p25": 0.35336100820526256,
+          "p50": 0.5885837097012412,
+          "p75": 0.8254013251069818,
+          "p95": 1.1717723119538273
+        }
+      },
+      "entry_filter_stats": {
+        "chart_candidates": 3466,
+        "failed_extension": 632,
+        "failed_sector": 1651,
+        "missing_fundamentals": 855,
+        "failed_fundamentals": 295,
+        "passed": 33
+      },
+      "fundamentals_symbols_missing": 18
+    },
+    "rs_both": {
+      "n_closed": 23,
+      "expectancy_r": 0.8038129939799766,
+      "profit_factor": 2.750650406136534,
+      "max_drawdown_dollars": 3789.2947386398446,
+      "max_drawdown_pct": 0.036867568809363906,
+      "stress_2x_expectancy_r": 0.7886101351748296,
+      "stress_2x_profit_factor": 2.7041807594486302,
+      "walk_forward_median_oos_expectancy_r": null,
+      "walk_forward": [
+        {
+          "year": 2004,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2005,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2006,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2007,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2008,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2009,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2010,
+          "n": 3,
+          "expectancy_r": 0.7844092672159078
+        },
+        {
+          "year": 2011,
+          "n": 1,
+          "expectancy_r": -1.2285840764365903
+        },
+        {
+          "year": 2012,
+          "n": 3,
+          "expectancy_r": -0.268900593245045
+        },
+        {
+          "year": 2013,
+          "n": 2,
+          "expectancy_r": 2.614723749487165
+        },
+        {
+          "year": 2014,
+          "n": 2,
+          "expectancy_r": 2.3822686165416282
+        },
+        {
+          "year": 2015,
+          "n": 1,
+          "expectancy_r": -1.2453178331804249
+        },
+        {
+          "year": 2016,
+          "n": 1,
+          "expectancy_r": 1.7006330730701393
+        },
+        {
+          "year": 2017,
+          "n": 4,
+          "expectancy_r": 2.131770901485206
+        },
+        {
+          "year": 2018,
+          "n": 3,
+          "expectancy_r": -1.0052322018168611
+        },
+        {
+          "year": 2019,
+          "n": 3,
+          "expectancy_r": 0.7363566478753086
+        }
+      ],
+      "median_hold_days": 169.0,
+      "top5_r_share": 0.7601481113509396,
+      "numeric_fail_reasons": [
+        "fewer_than_100_closed_trades",
+        "walk_forward_median_oos_expectancy_negative_or_thin"
+      ],
+      "stated_fail_reasons": [
+        "fewer_than_100_closed_trades"
+      ],
+      "numeric_pass": false,
+      "DEPLOY_READY": false,
+      "deploy_ready_reasons": [
+        "fewer_than_100_closed_trades",
+        "walk_forward_median_oos_expectancy_negative_or_thin",
+        "survivorship_biased"
+      ],
+      "monte_carlo": {
+        "draws": 1000,
+        "seed": 42,
+        "n": 23,
+        "method_drawdown": "permute_trade_order",
+        "method_expectancy": "bootstrap_with_replacement",
+        "drawdown_r_percentiles": {
+          "p5": 2.206911095585972,
+          "p25": 2.6130493337860123,
+          "p50": 3.282375429195608,
+          "p75": 3.9114362875934883,
+          "p95": 5.3645789925749945
+        },
+        "expectancy_r_percentiles": {
+          "p5": 0.23347889187510545,
+          "p25": 0.5750467851307457,
+          "p50": 0.8021153939616182,
+          "p75": 1.0148830999404064,
+          "p95": 1.3645255995480803
+        }
+      },
+      "entry_filter_stats": {
+        "chart_candidates": 3469,
+        "failed_extension": 632,
+        "failed_sector": 1872,
+        "missing_fundamentals": 700,
+        "failed_fundamentals": 228,
+        "passed": 37
+      },
+      "fundamentals_symbols_missing": 18
+    },
+    "extension_10": {
+      "n_closed": 23,
+      "expectancy_r": 0.609653687209155,
+      "profit_factor": 2.0653545534901596,
+      "max_drawdown_dollars": 5395.3441829299845,
+      "max_drawdown_pct": 0.05249346821349973,
+      "stress_2x_expectancy_r": 0.589868318180839,
+      "stress_2x_profit_factor": 2.0226993943528058,
+      "walk_forward_median_oos_expectancy_r": null,
+      "walk_forward": [
+        {
+          "year": 2004,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2005,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2006,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2007,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2008,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2009,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2010,
+          "n": 2,
+          "expectancy_r": 1.9521507750723
+        },
+        {
+          "year": 2011,
+          "n": 3,
+          "expectancy_r": -1.320774046766712
+        },
+        {
+          "year": 2012,
+          "n": 5,
+          "expectancy_r": 0.004926832555212801
+        },
+        {
+          "year": 2013,
+          "n": 2,
+          "expectancy_r": 2.614723749487165
+        },
+        {
+          "year": 2014,
+          "n": 1,
+          "expectancy_r": 2.4585599710559842
+        },
+        {
+          "year": 2015,
+          "n": 1,
+          "expectancy_r": -1.2453178331804249
+        },
+        {
+          "year": 2016,
+          "n": 1,
+          "expectancy_r": 3.523944083408185
+        },
+        {
+          "year": 2017,
+          "n": 2,
+          "expectancy_r": 2.447785604223036
+        },
+        {
+          "year": 2018,
+          "n": 3,
+          "expectancy_r": -1.0052322018168611
+        },
+        {
+          "year": 2019,
+          "n": 3,
+          "expectancy_r": 0.7363043033121569
+        }
+      ],
+      "median_hold_days": 169.0,
+      "top5_r_share": 1.0409636496487857,
+      "numeric_fail_reasons": [
+        "fewer_than_100_closed_trades",
+        "walk_forward_median_oos_expectancy_negative_or_thin"
+      ],
+      "stated_fail_reasons": [
+        "fewer_than_100_closed_trades"
+      ],
+      "numeric_pass": false,
+      "DEPLOY_READY": false,
+      "deploy_ready_reasons": [
+        "fewer_than_100_closed_trades",
+        "walk_forward_median_oos_expectancy_negative_or_thin",
+        "survivorship_biased"
+      ],
+      "monte_carlo": {
+        "draws": 1000,
+        "seed": 42,
+        "n": 23,
+        "method_drawdown": "permute_trade_order",
+        "method_expectancy": "bootstrap_with_replacement",
+        "drawdown_r_percentiles": {
+          "p5": 2.5998282663171945,
+          "p25": 3.3496900395869553,
+          "p50": 4.155484582803777,
+          "p75": 5.05858583448067,
+          "p95": 6.873940903795812
+        },
+        "expectancy_r_percentiles": {
+          "p5": 0.00015713042676481436,
+          "p25": 0.3357558239165872,
+          "p50": 0.6123001527561198,
+          "p75": 0.8571738121930593,
+          "p95": 1.2481744221557036
+        }
+      },
+      "entry_filter_stats": {
+        "chart_candidates": 3479,
+        "failed_extension": 1151,
+        "failed_sector": 1510,
+        "missing_fundamentals": 598,
+        "failed_fundamentals": 183,
+        "passed": 37
+      },
+      "fundamentals_symbols_missing": 18
+    },
+    "ttm_required": {
+      "n_closed": 22,
+      "expectancy_r": 0.6626078039569715,
+      "profit_factor": 2.3267834711388096,
+      "max_drawdown_dollars": 4089.068544206617,
+      "max_drawdown_pct": 0.04089068544206617,
+      "stress_2x_expectancy_r": 0.641759225520458,
+      "stress_2x_profit_factor": 2.2775036933042037,
+      "walk_forward_median_oos_expectancy_r": null,
+      "walk_forward": [
+        {
+          "year": 2004,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2005,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2006,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2007,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2008,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2009,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2010,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2011,
+          "n": 2,
+          "expectancy_r": -1.1704104465661618
+        },
+        {
+          "year": 2012,
+          "n": 5,
+          "expectancy_r": 0.005146507255312294
+        },
+        {
+          "year": 2013,
+          "n": 2,
+          "expectancy_r": 2.60233450759634
+        },
+        {
+          "year": 2014,
+          "n": 2,
+          "expectancy_r": 2.382856335871801
+        },
+        {
+          "year": 2015,
+          "n": 1,
+          "expectancy_r": -1.2453178331804249
+        },
+        {
+          "year": 2016,
+          "n": 2,
+          "expectancy_r": 2.6113821637264225
+        },
+        {
+          "year": 2017,
+          "n": 3,
+          "expectancy_r": 1.8404435418672342
+        },
+        {
+          "year": 2018,
+          "n": 3,
+          "expectancy_r": -1.0052322018168611
+        },
+        {
+          "year": 2019,
+          "n": 2,
+          "expectancy_r": 0.2194989212746577
+        }
+      ],
+      "median_hold_days": 199.0,
+      "top5_r_share": 1.0002132986105716,
+      "numeric_fail_reasons": [
+        "fewer_than_100_closed_trades",
+        "walk_forward_median_oos_expectancy_negative_or_thin"
+      ],
+      "stated_fail_reasons": [
+        "fewer_than_100_closed_trades"
+      ],
+      "numeric_pass": false,
+      "DEPLOY_READY": false,
+      "deploy_ready_reasons": [
+        "fewer_than_100_closed_trades",
+        "walk_forward_median_oos_expectancy_negative_or_thin",
+        "survivorship_biased"
+      ],
+      "monte_carlo": {
+        "draws": 1000,
+        "seed": 42,
+        "n": 22,
+        "method_drawdown": "permute_trade_order",
+        "method_expectancy": "bootstrap_with_replacement",
+        "drawdown_r_percentiles": {
+          "p5": 2.22071183419249,
+          "p25": 3.0813299498884,
+          "p50": 3.384824253549893,
+          "p75": 4.37785148449561,
+          "p95": 5.910004795658416
+        },
+        "expectancy_r_percentiles": {
+          "p5": 0.031050977806509564,
+          "p25": 0.35396331192074126,
+          "p50": 0.642445656012157,
+          "p75": 0.898034174963468,
+          "p95": 1.2682731905257263
+        }
+      },
+      "entry_filter_stats": {
+        "chart_candidates": 3495,
+        "failed_extension": 641,
+        "failed_sector": 1668,
+        "missing_fundamentals": 909,
+        "failed_fundamentals": 247,
+        "passed": 30
+      },
+      "fundamentals_symbols_missing": 18
+    },
+    "revenue_10_dilution_3": {
+      "n_closed": 16,
+      "expectancy_r": 0.5325647997318576,
+      "profit_factor": 1.878775328268931,
+      "max_drawdown_dollars": 3659.2553433570865,
+      "max_drawdown_pct": 0.03659255343357087,
+      "stress_2x_expectancy_r": 0.5038997454011201,
+      "stress_2x_profit_factor": 1.8274019537684556,
+      "walk_forward_median_oos_expectancy_r": null,
+      "walk_forward": [
+        {
+          "year": 2004,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2005,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2006,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2007,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2008,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2009,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2010,
+          "n": 1,
+          "expectancy_r": -1.5510737484968768
+        },
+        {
+          "year": 2011,
+          "n": 1,
+          "expectancy_r": -1.22858407643659
+        },
+        {
+          "year": 2012,
+          "n": 3,
+          "expectancy_r": -0.26896711031983056
+        },
+        {
+          "year": 2013,
+          "n": 0,
+          "expectancy_r": null
+        },
+        {
+          "year": 2014,
+          "n": 1,
+          "expectancy_r": 2.456382352865732
+        },
+        {
+          "year": 2015,
+          "n": 1,
+          "expectancy_r": -1.2453178331804249
+        },
+        {
+          "year": 2016,
+          "n": 1,
+          "expectancy_r": 3.534810200966306
+        },
+        {
+          "year": 2017,
+          "n": 4,
+          "expectancy_r": 2.2428799898125176
+        },
+        {
+          "year": 2018,
+          "n": 2,
+          "expectancy_r": -1.0201513022192592
+        },
+        {
+          "year": 2019,
+          "n": 2,
+          "expectancy_r": 0.21525193806975734
+        }
+      ],
+      "median_hold_days": 156.0,
+      "top5_r_share": 1.5880275307021754,
+      "numeric_fail_reasons": [
+        "fewer_than_100_closed_trades",
+        "walk_forward_median_oos_expectancy_negative_or_thin"
+      ],
+      "stated_fail_reasons": [
+        "fewer_than_100_closed_trades"
+      ],
+      "numeric_pass": false,
+      "DEPLOY_READY": false,
+      "deploy_ready_reasons": [
+        "fewer_than_100_closed_trades",
+        "walk_forward_median_oos_expectancy_negative_or_thin",
+        "survivorship_biased"
+      ],
+      "monte_carlo": {
+        "draws": 1000,
+        "seed": 42,
+        "n": 16,
+        "method_drawdown": "permute_trade_order",
+        "method_expectancy": "bootstrap_with_replacement",
+        "drawdown_r_percentiles": {
+          "p5": 2.306697130477691,
+          "p25": 3.2458665553026504,
+          "p50": 3.757984844082849,
+          "p75": 4.5798808553237205,
+          "p95": 5.9611322052803155
+        },
+        "expectancy_r_percentiles": {
+          "p5": -0.1889074704160997,
+          "p25": 0.21271598561730512,
+          "p50": 0.5226214010591899,
+          "p75": 0.8245585469241015,
+          "p95": 1.2340624963497082
+        }
+      },
+      "entry_filter_stats": {
+        "chart_candidates": 3518,
+        "failed_extension": 632,
+        "failed_sector": 1677,
+        "missing_fundamentals": 855,
+        "failed_fundamentals": 335,
+        "passed": 19
+      },
+      "fundamentals_symbols_missing": 18
+    }
+  },
+  "holdout": {
+    "n_closed": 90,
+    "expectancy_r": 0.2500076963112099,
+    "profit_factor": 1.3407305327895258,
+    "max_drawdown_dollars": 10796.722574331317,
+    "max_drawdown_pct": 0.09088320218205721,
+    "stress_2x_expectancy_r": 0.16691381321371776,
+    "stress_2x_profit_factor": 1.2186323284945733,
+    "walk_forward_median_oos_expectancy_r": 0.03995952875111842,
+    "walk_forward": [
+      {
+        "year": 2020,
+        "n": 13,
+        "expectancy_r": 0.520993157697426
+      },
+      {
+        "year": 2021,
+        "n": 12,
+        "expectancy_r": 0.8580753981936153
+      },
+      {
+        "year": 2022,
+        "n": 1,
+        "expectancy_r": -1.2803934442530185
+      },
+      {
+        "year": 2023,
+        "n": 12,
+        "expectancy_r": 0.6019550286239769
+      },
+      {
+        "year": 2024,
+        "n": 7,
+        "expectancy_r": -0.3193004497862537
+      },
+      {
+        "year": 2025,
+        "n": 22,
+        "expectancy_r": 0.11522523366341271
+      },
+      {
+        "year": 2026,
+        "n": 23,
+        "expectancy_r": -0.03530617616117587
+      }
+    ],
+    "median_hold_days": 72.5,
+    "top5_r_share": 1.1509277484895044,
+    "numeric_fail_reasons": [
+      "expectancy_below_0.3R",
+      "profit_factor_below_1.4",
+      "fewer_than_100_closed_trades"
+    ],
+    "stated_fail_reasons": [
+      "expectancy_below_0.3R",
+      "profit_factor_below_1.4",
+      "fewer_than_100_closed_trades"
+    ],
+    "numeric_pass": false,
+    "DEPLOY_READY": false,
+    "deploy_ready_reasons": [
+      "expectancy_below_0.3R",
+      "profit_factor_below_1.4",
+      "fewer_than_100_closed_trades",
+      "survivorship_biased"
+    ],
+    "monte_carlo": {
+      "draws": 1000,
+      "seed": 42,
+      "n": 90,
+      "method_drawdown": "permute_trade_order",
+      "method_expectancy": "bootstrap_with_replacement",
+      "drawdown_r_percentiles": {
+        "p5": 7.240672494260129,
+        "p25": 9.2914617841861,
+        "p50": 11.120332528242617,
+        "p75": 13.542815449118459,
+        "p95": 17.672692811659942
+      },
+      "expectancy_r_percentiles": {
+        "p5": -0.0683929373709383,
+        "p25": 0.09863255826020083,
+        "p50": 0.24616986659226012,
+        "p75": 0.394869009625722,
+        "p95": 0.600211945263873
+      }
+    },
+    "entry_filter_stats": {
+      "chart_candidates": 6029,
+      "failed_extension": 1389,
+      "failed_sector": 2901,
+      "missing_fundamentals": 504,
+      "failed_fundamentals": 858,
+      "passed": 377
+    },
+    "fundamentals_symbols_missing": 18
+  },
+  "v2_development": {
+    "n_closed": 147,
+    "expectancy_r": 0.5522599564347451,
+    "profit_factor": 2.001911767014026,
+    "max_drawdown_dollars": 13327.102557953767,
+    "max_drawdown_pct": 0.07481239091558387,
+    "stress_2x_expectancy_r": 0.5424465856210667,
+    "stress_2x_profit_factor": 2.000347827236361,
+    "walk_forward_median_oos_expectancy_r": null,
+    "walk_forward": [
+      {
+        "year": 2004,
+        "n": 0,
+        "expectancy_r": null
+      },
+      {
+        "year": 2005,
+        "n": 13,
+        "expectancy_r": 0.8353772510508851
+      },
+      {
+        "year": 2006,
+        "n": 8,
+        "expectancy_r": -0.08265738162295774
+      },
+      {
+        "year": 2007,
+        "n": 8,
+        "expectancy_r": -0.5099169583977297
+      },
+      {
+        "year": 2008,
+        "n": 2,
+        "expectancy_r": -1.2565290352299656
+      },
+      {
+        "year": 2009,
+        "n": 13,
+        "expectancy_r": 1.1894658736710797
+      },
+      {
+        "year": 2010,
+        "n": 12,
+        "expectancy_r": 0.7194145464673857
+      },
+      {
+        "year": 2011,
+        "n": 7,
+        "expectancy_r": -0.7563175696040538
+      },
+      {
+        "year": 2012,
+        "n": 15,
+        "expectancy_r": 0.8809430910671094
+      },
+      {
+        "year": 2013,
+        "n": 12,
+        "expectancy_r": 1.8522952887552238
+      },
+      {
+        "year": 2014,
+        "n": 5,
+        "expectancy_r": -0.058667778133514405
+      },
+      {
+        "year": 2015,
+        "n": 7,
+        "expectancy_r": -0.20828717887102996
+      },
+      {
+        "year": 2016,
+        "n": 12,
+        "expectancy_r": 1.2797695961981732
+      },
+      {
+        "year": 2017,
+        "n": 15,
+        "expectancy_r": 0.871226358532819
+      },
+      {
+        "year": 2018,
+        "n": 10,
+        "expectancy_r": -0.8217811808680654
+      },
+      {
+        "year": 2019,
+        "n": 8,
+        "expectancy_r": 0.6094993478466174
+      }
+    ],
+    "median_hold_days": 118.0,
+    "top5_r_share": 0.2596283846605423,
+    "numeric_fail_reasons": [
+      "walk_forward_median_oos_expectancy_negative_or_thin"
+    ],
+    "stated_fail_reasons": [],
+    "numeric_pass": true,
+    "DEPLOY_READY": false,
+    "deploy_ready_reasons": [
+      "walk_forward_median_oos_expectancy_negative_or_thin",
+      "survivorship_biased"
+    ],
+    "monte_carlo": {
+      "draws": 1000,
+      "seed": 42,
+      "n": 147,
+      "method_drawdown": "permute_trade_order",
+      "method_expectancy": "bootstrap_with_replacement",
+      "drawdown_r_percentiles": {
+        "p5": 5.291084967970101,
+        "p25": 6.455907998685503,
+        "p50": 7.52116644331957,
+        "p75": 9.128910896505914,
+        "p95": 12.0074054273998
+      },
+      "expectancy_r_percentiles": {
+        "p5": 0.3235447930780116,
+        "p25": 0.4609341299232681,
+        "p50": 0.5621732206490626,
+        "p75": 0.6509013651416792,
+        "p95": 0.7797686407940131
+      }
+    },
+    "entry_filter_stats": null,
+    "fundamentals_symbols_missing": null
+  },
+  "v2_holdout": {
+    "n_closed": 132,
+    "expectancy_r": 0.20316124762840157,
+    "profit_factor": 1.2467425497014275,
+    "max_drawdown_dollars": 9042.042382717147,
+    "max_drawdown_pct": 0.07133341174614989,
+    "stress_2x_expectancy_r": 0.17157753536293405,
+    "stress_2x_profit_factor": 1.2048785736395433,
+    "walk_forward_median_oos_expectancy_r": 0.2495083144152917,
+    "walk_forward": [
+      {
+        "year": 2020,
+        "n": 20,
+        "expectancy_r": 0.35812904323779954
+      },
+      {
+        "year": 2021,
+        "n": 15,
+        "expectancy_r": -0.03282138805126511
+      },
+      {
+        "year": 2022,
+        "n": 11,
+        "expectancy_r": -0.5075175101215971
+      },
+      {
+        "year": 2023,
+        "n": 18,
+        "expectancy_r": 1.1177733318306278
+      },
+      {
+        "year": 2024,
+        "n": 20,
+        "expectancy_r": 0.1880833946778851
+      },
+      {
+        "year": 2025,
+        "n": 20,
+        "expectancy_r": 0.3109332341526983
+      },
+      {
+        "year": 2026,
+        "n": 28,
+        "expectancy_r": -0.15609054625940738
+      }
+    ],
+    "median_hold_days": 82.0,
+    "top5_r_share": 0.8986103920591493,
+    "numeric_fail_reasons": [
+      "expectancy_below_0.3R",
+      "profit_factor_below_1.4"
+    ],
+    "stated_fail_reasons": [
+      "expectancy_below_0.3R",
+      "profit_factor_below_1.4"
+    ],
+    "numeric_pass": false,
+    "DEPLOY_READY": false,
+    "deploy_ready_reasons": [
+      "expectancy_below_0.3R",
+      "profit_factor_below_1.4",
+      "survivorship_biased"
+    ],
+    "monte_carlo": {
+      "draws": 1000,
+      "seed": 42,
+      "n": 132,
+      "method_drawdown": "permute_trade_order",
+      "method_expectancy": "bootstrap_with_replacement",
+      "drawdown_r_percentiles": {
+        "p5": 8.385033212021034,
+        "p25": 10.728694076239183,
+        "p50": 12.762893544213794,
+        "p75": 15.442771075125481,
+        "p95": 20.564717898944444
+      },
+      "expectancy_r_percentiles": {
+        "p5": -0.043099430468723346,
+        "p25": 0.09648837982781276,
+        "p50": 0.1886944309065884,
+        "p75": 0.2904752987383325,
+        "p95": 0.4422454561243885
+      }
+    },
+    "entry_filter_stats": null,
+    "fundamentals_symbols_missing": null
+  },
+  "verdict": "No pre-registered entry threshold clears 0.3R, a 1.4 profit factor, and 100 closed trades on 2004-2019. The one 2020-2026 check used the simplest rule. It was not used to pick a variant. Usable XBRL states start on 2009-04-29, and the first v3 entry is in 2010, so 2004-2009 are empty. From 2010 on, the trade count is limited by the sector, extension, and fundamental filters together. There is no point-in-time technology or moat score in this replay.",
+  "holdout_rule": "Entries on or after 2020-01-01 only. Indicators may use earlier bars. One v3 finalist. v2 is a control.",
+  "development_rule": "Entries through 2019-12-31. Open names are liquidated at that close. 2020-2026 prices are not used."
+}
