@@ -1,0 +1,373 @@
+{
+  "meta": {
+    "symbols": 501,
+    "sessions": 5770,
+    "calendar_start": "2004-01-02",
+    "calendar_end": "2026-12-08",
+    "price_basis": "yahoo_split_adjusted",
+    "min_avg_dollar_volume": 10000000.0,
+    "dollar_volume_excludes_signal_day": true,
+    "fill": "next_open",
+    "gap_stop": "open",
+    "slippage_bps_per_side": 15.0,
+    "marking": "closed_trades_plus_liquidate_at_end",
+    "universe_scope": "sp500_only",
+    "pit_applied": true,
+    "membership_closed_symbols": 737,
+    "membership_closed_symbols_missing_prices": 706,
+    "survivorship_biased": true,
+    "sector_historical": false,
+    "sector_map_present": true,
+    "sector_limitation": "today_gics_static",
+    "risk_fraction": 0.0075,
+    "heat_cap": 0.06,
+    "account_equity": 100000.0,
+    "running_names_entered": false,
+    "membership_source": "schwab_skill/data/sp500_pit_ticker_start_end.csv",
+    "membership_note": "S&P 500 intervals from the MIT-licensed fja05680/sp500 file sp500_ticker_start_end.csv, vendored with its license. Open end dates mean still a member as of that file (through 2026-08-18). S&P 400 and S&P 600 historical membership is not in the file. Delisted and renamed symbols are in the file and are not in the Yahoo cache, so their bars are missing.",
+    "price_note": "Yahoo Chart bars with auto_adjust=False. Close is split-adjusted and not dividend-adjusted. Volume is split-adjusted. Dollar volume is close times volume. This is not a raw unadjusted print and not a total-return series.",
+    "missing_symbols": [
+      "BF.B",
+      "BRK.B"
+    ],
+    "limitation": "The biggest remaining hole is delisted price history. The point-in-time file lists 737 S&P 500 names that left the index, and 706 of those names have no Yahoo bars in this cache. S&P 400 and S&P 600 membership history is also absent, and the swing sector map is today's GICS, not the sector on the signal date. The result is survivorship-biased. It is not evidence that either book should be deployed."
+  },
+  "conviction": {
+    "book": "conviction",
+    "n_closed": 39,
+    "expectancy_r": 7.882231202171872,
+    "profit_factor": 11.163009469170394,
+    "max_drawdown_dollars": 19689.54110178708,
+    "max_drawdown_pct": 0.19689541101787078,
+    "stress_2x_n_closed": 39,
+    "stress_2x_expectancy_r": 7.766734024701989,
+    "stress_2x_profit_factor": 10.864923355122748,
+    "walk_forward": [
+      {
+        "year": 2005,
+        "n_closed": 10,
+        "expectancy_r": -1.1072126706753784,
+        "profit_factor": 0.0,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2006,
+        "n_closed": 1,
+        "expectancy_r": -1.0322748037832745,
+        "profit_factor": 0.0,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2008,
+        "n_closed": 1,
+        "expectancy_r": -1.2239764427304807,
+        "profit_factor": 0.0,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2009,
+        "n_closed": 11,
+        "expectancy_r": 9.267764894491854,
+        "profit_factor": 19.164008297273575,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2010,
+        "n_closed": 2,
+        "expectancy_r": -0.8974102310199654,
+        "profit_factor": 0.0,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2011,
+        "n_closed": 2,
+        "expectancy_r": -0.525330727790969,
+        "profit_factor": 0.0,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2012,
+        "n_closed": 10,
+        "expectancy_r": 15.94743082817603,
+        "profit_factor": 32.076380699241824,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2013,
+        "n_closed": 2,
+        "expectancy_r": 31.080577317210864,
+        "profit_factor": 50.98216355246693,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      }
+    ],
+    "walk_forward_median_oos_expectancy_r": null,
+    "monte_carlo": {
+      "draws": 1000,
+      "seed": 42,
+      "n": 39,
+      "method_drawdown": "permute_trade_order",
+      "method_expectancy": "bootstrap_with_replacement",
+      "drawdown_r_percentiles": {
+        "p5": 6.789227014901221,
+        "p25": 8.706707948678645,
+        "p50": 10.350121295797322,
+        "p75": 12.746470454309822,
+        "p95": 16.98855391723569
+      },
+      "expectancy_r_percentiles": {
+        "p5": 2.0613121886267707,
+        "p25": 4.854347880721023,
+        "p50": 7.521331830531411,
+        "p75": 10.266179915867971,
+        "p95": 14.63160695758194
+      }
+    },
+    "DEPLOY_READY": false,
+    "deploy_ready_reasons": [
+      "fewer_than_100_closed_trades",
+      "walk_forward_median_oos_expectancy_negative_or_thin",
+      "survivorship_biased"
+    ],
+    "exit_kinds": {
+      "gap_stop": 19,
+      "max_pain": 6,
+      "never_worked": 7,
+      "liquidate_at_end": 7
+    },
+    "equity_points": 5771
+  },
+  "swing": {
+    "book": "swing",
+    "n_closed": 344,
+    "expectancy_r": -0.026722826356720034,
+    "profit_factor": 0.9196506522149729,
+    "max_drawdown_dollars": 22375.355675221886,
+    "max_drawdown_pct": 0.218337676281619,
+    "stress_2x_n_closed": 344,
+    "stress_2x_expectancy_r": -0.06390861261684966,
+    "stress_2x_profit_factor": 0.8443797374328128,
+    "walk_forward": [
+      {
+        "year": 2005,
+        "n_closed": 11,
+        "expectancy_r": -0.17529515226230127,
+        "profit_factor": 0.6001114441570808,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2006,
+        "n_closed": 15,
+        "expectancy_r": -0.15884202592809296,
+        "profit_factor": 0.6748874835948185,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2007,
+        "n_closed": 17,
+        "expectancy_r": -0.32039648003695126,
+        "profit_factor": 0.5414433977449001,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2008,
+        "n_closed": 3,
+        "expectancy_r": -0.4041897450575833,
+        "profit_factor": 0.13198530193241584,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2009,
+        "n_closed": 3,
+        "expectancy_r": 0.10521434787974042,
+        "profit_factor": 1.1252111961252371,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2010,
+        "n_closed": 17,
+        "expectancy_r": 0.028934072080007193,
+        "profit_factor": 1.0441909404933813,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2011,
+        "n_closed": 10,
+        "expectancy_r": -0.4208872353443683,
+        "profit_factor": 0.49890550116438775,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2012,
+        "n_closed": 21,
+        "expectancy_r": -0.29103025761088713,
+        "profit_factor": 0.49305256178786544,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2013,
+        "n_closed": 31,
+        "expectancy_r": 0.6660847088790547,
+        "profit_factor": 5.625526861701505,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2014,
+        "n_closed": 26,
+        "expectancy_r": -0.07445899859989183,
+        "profit_factor": 0.8422828302686278,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2015,
+        "n_closed": 19,
+        "expectancy_r": -0.31337254525746533,
+        "profit_factor": 0.41921325700044787,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2016,
+        "n_closed": 12,
+        "expectancy_r": -0.14811646534436795,
+        "profit_factor": 0.634518605869247,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2017,
+        "n_closed": 34,
+        "expectancy_r": 0.44647719905939,
+        "profit_factor": 3.4643773984689203,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2018,
+        "n_closed": 15,
+        "expectancy_r": -0.5356402119463132,
+        "profit_factor": 0.3599140063234792,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2019,
+        "n_closed": 21,
+        "expectancy_r": -0.3122247612565369,
+        "profit_factor": 0.4361340032350841,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2020,
+        "n_closed": 13,
+        "expectancy_r": -0.6301153152093762,
+        "profit_factor": 0.28607654846325475,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2021,
+        "n_closed": 14,
+        "expectancy_r": -0.15923439143155832,
+        "profit_factor": 0.7398139460626714,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2022,
+        "n_closed": 1,
+        "expectancy_r": 0.08134795958850628,
+        "profit_factor": Infinity,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2023,
+        "n_closed": 21,
+        "expectancy_r": 0.2584231813866043,
+        "profit_factor": 1.6846639659843967,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2024,
+        "n_closed": 22,
+        "expectancy_r": 0.5705056099474625,
+        "profit_factor": 4.179386756574559,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2025,
+        "n_closed": 16,
+        "expectancy_r": -0.5218499801351193,
+        "profit_factor": 0.3538530935083261,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      },
+      {
+        "year": 2026,
+        "n_closed": 2,
+        "expectancy_r": 0.21571204473830652,
+        "profit_factor": 1.2546815270629617,
+        "oos": true,
+        "design": "anchored_calendar_year_no_fit"
+      }
+    ],
+    "walk_forward_median_oos_expectancy_r": 0.2584231813866043,
+    "monte_carlo": {
+      "draws": 1000,
+      "seed": 42,
+      "n": 344,
+      "method_drawdown": "permute_trade_order",
+      "method_expectancy": "bootstrap_with_replacement",
+      "drawdown_r_percentiles": {
+        "p5": 17.3874494232437,
+        "p25": 22.296417437326987,
+        "p50": 26.14583612998595,
+        "p75": 30.54556705667588,
+        "p95": 37.33025953741035
+      },
+      "expectancy_r_percentiles": {
+        "p5": -0.12393880750604462,
+        "p25": -0.06874681042040391,
+        "p50": -0.02716156057197121,
+        "p75": 0.01213558812567249,
+        "p95": 0.06869487936218666
+      }
+    },
+    "DEPLOY_READY": false,
+    "deploy_ready_reasons": [
+      "expectancy_below_0.3R",
+      "profit_factor_below_1.4",
+      "slippage_2x_expectancy_negative",
+      "survivorship_biased",
+      "sector_map_not_historical"
+    ],
+    "exit_kinds": {
+      "time_stop": 159,
+      "trailed_out": 61,
+      "gap_stop": 112,
+      "stopped": 12
+    },
+    "equity_points": 5771
+  }
+}

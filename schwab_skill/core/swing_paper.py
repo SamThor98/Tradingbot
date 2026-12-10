@@ -919,10 +919,15 @@ def apply_weekly_pass(
     base_days_max: int = DEFAULT_BASE_MAX_DAYS,
     sector_etfs: list[str] | None = None,
     risk_dollars: float = 1000.0,
+    envelope: Any | None = None,
+    regime_bars: dict[str, pd.DataFrame] | None = None,
 ) -> dict[str, Any]:
     """Update the paper book and build one alert payload. Does not write or send.
 
     ``risk_dollars`` is printed on entry alerts only. It does not size an order.
+    ``envelope`` may skip a new entry and attach a suggested share count. It
+    does not change the base, stop, partial, trail, or time stop. Omit it to
+    keep the locked path.
     """
     _warn_locked_rules()
     state = empty_book()
@@ -1006,24 +1011,82 @@ def apply_weekly_pass(
     exited_now = {str(event.get("symbol")) for event in events if event.get("kind") != KIND_PARTIAL}
     cap = max(1, min(MAX_NAMES_CAP, int(max_names)))
     new_entries: list[dict[str, Any]] = []
+    envelope_on = envelope is not None and bool(getattr(envelope, "enabled", False))
+    envelope_notice: str | None = None
+    kill = None
+    heat_dollars = 0.0
+    if envelope_on:
+        from core.paper_risk_envelope import evaluate_kill_switch, open_heat_dollars
+
+        diagnostics["risk_envelope_enabled"] = 1
+        diagnostics["risk_envelope_blocked_kill_switch"] = 0
+        diagnostics["risk_envelope_blocked_heat"] = 0
+        diagnostics["risk_envelope_blocked_size"] = 0
+        kill = evaluate_kill_switch(regime_bars if regime_bars is not None else bars_by_symbol, stamp, envelope)
+        heat_dollars = open_heat_dollars(state["positions"], swing=True)
+    eligible: list[dict[str, Any]] = []
     for read in ranked:
         symbol = str(read["symbol"])
         if symbol in open_symbols or symbol in exited_now:
             continue
         if read.get("close") is None or read.get("asof") is None:
             continue
-        state["positions"].append(_position_from_read(read))
+        eligible.append(read)
+        if len(eligible) >= cap:
+            break
+    skipped_envelope: list[str] = []
+    for read in eligible:
+        symbol = str(read["symbol"])
+        if envelope_on:
+            from core.paper_risk_envelope import atr_asof, size_entry
+
+            if kill is None or kill.blocked:
+                diagnostics["risk_envelope_blocked_kill_switch"] += 1
+                skipped_envelope.append(symbol)
+                continue
+            decision = size_entry(
+                entry=float(read["close"]),
+                stop=float(read["stop_price"]),
+                atr=atr_asof(bars_by_symbol.get(symbol), stamp, int(envelope.atr_window)),
+                heat_dollars=heat_dollars,
+                settings=envelope,
+                kill=kill,
+            )
+            if not decision.accepted:
+                if decision.reason == "heat_cap":
+                    diagnostics["risk_envelope_blocked_heat"] += 1
+                else:
+                    diagnostics["risk_envelope_blocked_size"] += 1
+                skipped_envelope.append(symbol)
+                continue
+            read["risk_envelope"] = decision.as_dict()
+            read["risk_envelope_line"] = decision.line
+            heat_dollars += decision.risk_dollars
+        pos = _position_from_read(read)
+        if read.get("risk_envelope"):
+            pos["risk_envelope"] = read["risk_envelope"]
+        state["positions"].append(pos)
         open_symbols.add(symbol)
         new_entries.append(read)
-        if len(new_entries) >= cap:
-            break
+    if envelope_on and (skipped_envelope or (kill is not None and kill.blocked)):
+        from core.paper_risk_envelope import kill_switch_notice
+
+        heat_frac = heat_dollars / float(envelope.account_equity) if float(envelope.account_equity) > 0 else 0.0
+        if kill is not None and kill.blocked:
+            envelope_notice = kill_switch_notice(kill, heat_frac, envelope)
+        else:
+            envelope_notice = (
+                "Paper risk envelope skipped "
+                + ", ".join(skipped_envelope)
+                + ". The locked handful is not refilled. Not an order."
+            )
 
     diagnostics["paper_entries"] = len(new_entries)
     for event in events:
         kind = str(event.get("kind") or "")
         if kind in diagnostics:
             diagnostics[kind] += 1
-    embed = build_embed(new_entries, events, risk_dollars=risk_dollars)
+    embed = build_embed(new_entries, events, risk_dollars=risk_dollars, envelope_notice=envelope_notice)
     return {
         "book": state,
         "asof": stamp.date().isoformat(),
@@ -1060,7 +1123,8 @@ def _entry_value(read: dict[str, Any], risk_dollars: float) -> str:
         f"Paper reference close {float(read['close']):.2f} on {read.get('asof')}.\n"
         f"{stop_line}\n"
         f"{_paper_share_line(read, risk_dollars)}\n"
-        f"2R target {float(read['target_2r']):.2f}. Paper-sell one third there.\n"
+        + (f"{read['risk_envelope_line']}\n" if read.get("risk_envelope_line") else "")
+        + f"2R target {float(read['target_2r']):.2f}. Paper-sell one third there.\n"
         "Trail the remaining two thirds on a close below the 21-day average.\n"
         f"Time stop: paper-exit after 8 weeks (56 calendar days) if the close never reached "
         f"+1R ({float(read['target_1r']):.2f})."
@@ -1111,12 +1175,15 @@ def build_embed(
     events: list[dict[str, Any]],
     *,
     risk_dollars: float = 1000.0,
+    envelope_notice: str | None = None,
 ) -> dict[str, Any] | None:
-    if not new_entries and not events:
+    if not new_entries and not events and not envelope_notice:
         return None
     fields: list[dict[str, Any]] = []
     for read in new_entries:
         fields.append(_field(f"{read['symbol']} · PAPER entry", _entry_value(read, risk_dollars)))
+    if envelope_notice:
+        fields.append(_field("Paper risk envelope", envelope_notice))
     for event in events:
         label = KIND_LABELS.get(str(event.get("kind")), str(event.get("kind")))
         fields.append(_field(f"{event.get('symbol')} · {label}", _event_value(event)))
@@ -1288,6 +1355,8 @@ def deliver_swing_paper_alerts(
         base_days_max=get_swing_paper_base_max_days(root),
         sector_etfs=etfs,
         risk_dollars=get_paper_alert_risk_dollars(root),
+        envelope=_paper_envelope(root),
+        regime_bars=_regime_bars(root, bars_by_symbol, fetch_bars, moment),
     )
     embed = result.get("embed")
     sent = False
@@ -1431,6 +1500,43 @@ def _cached_daily_bars(skill_dir: Path, symbol: str) -> pd.DataFrame | None:
     if frame is None or frame.empty:
         return None
     return frame
+
+
+def _paper_envelope(skill_dir: Path) -> Any:
+    from core.paper_risk_envelope import settings_from_config
+
+    return settings_from_config(skill_dir)
+
+
+def _regime_bars(
+    skill_dir: Path,
+    bars_by_symbol: dict[str, pd.DataFrame] | None,
+    fetch_bars: Callable[[str, datetime], pd.DataFrame] | None,
+    moment: datetime,
+) -> dict[str, pd.DataFrame] | None:
+    """SPY, QQQ, and VIX for the kill switch. No fetch while the envelope is off."""
+    from core.paper_risk_envelope import REGIME_SYMBOLS
+
+    if not _paper_envelope(skill_dir).enabled:
+        return None
+
+    def _fetch(symbol: str) -> pd.DataFrame | None:
+        try:
+            if fetch_bars is not None:
+                return fetch_bars(symbol, moment)
+            return _default_fetch(symbol, moment, skill_dir)
+        except Exception as exc:
+            LOG.warning("Paper risk envelope regime read failed for %s: %s", symbol, exc)
+            return None
+
+    out: dict[str, pd.DataFrame] = {}
+    for symbol in REGIME_SYMBOLS:
+        frame = None if bars_by_symbol is None else bars_by_symbol.get(symbol)
+        if frame is None:
+            frame = _fetch(symbol)
+        if frame is not None:
+            out[symbol] = frame
+    return out
 
 
 def _default_fetch(symbol: str, moment: datetime, skill_dir: Path) -> pd.DataFrame:

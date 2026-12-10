@@ -37,6 +37,7 @@ specs, checklists, and runbooks that are too detailed for top-level READMEs.
 | `ABLATION_REPORT_SCHEMA.md` | Field-level schema for ablation leaderboard artifacts |
 | `audit-2026-12-09.md` | Read-only bias audit of the conviction and swing paper books |
 | `PAPER_BOOK_FILTER_ABLATION.md` | Historical gate ablation for the locked paper books |
+| `PAPER_BOOK_CLEAN_REPLAY.md` | Next-open replay with the paper risk envelope and the deploy gate |
 
 ## Related Entrypoints
 

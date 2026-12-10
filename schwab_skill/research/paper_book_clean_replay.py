@@ -1,0 +1,1086 @@
+"""Clean replay of the locked conviction and swing paper books.
+
+Signals use the locked thresholds. Fills do not. A signal is the completed
+bar. The buy is the next traded open. A stop that the next open gaps through
+fills at that open. Dollar volume is the prior 50 sessions, excluding the
+signal day, and must be at least $10M. Each side pays slippage. Open names
+are liquidated at the last close and counted in the closed-trade mean.
+
+The locked rule file is not read for tuning and is not written. This module
+does not place orders and does not call Schwab.
+
+Point-in-time membership is applied when a ``MembershipBook`` is passed.
+Without delisted price bars the result stays survivorship-biased. A static
+sector map is today's GICS, not the sector on the signal date.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, replace
+from datetime import date, timedelta
+from typing import Any, Mapping, Sequence
+
+import numpy as np
+import pandas as pd
+
+from core.conviction_paper import (
+    ADV_DAYS,
+    ARCHETYPE_BREAKOUT,
+    ARCHETYPE_ORDER,
+    ARCHETYPE_PULLBACK,
+    ARCHETYPE_RUNNING,
+    ARCHETYPE_TURN,
+    BREAKDOWN_MONTH,
+    BREAKDOWN_OFF_CLOSE,
+    BREAKOUT_OFF_HIGH,
+    BREAKOUT_R21_MAX,
+    BREAKOUT_R126,
+    CUT_COOLDOWN_DAYS,
+    MIN_BARS,
+    NEVER_WORKED_DAYS,
+    NEVER_WORKED_MFE,
+    PARABOLIC_RUN,
+    PULLBACK_OFF_MAX,
+    PULLBACK_OFF_MIN,
+    PULLBACK_R21_MIN,
+    PULLBACK_R126,
+    R21,
+    R63,
+    RS_LOOKBACK,
+    RUNNING_OFF_HIGH,
+    RUNNING_R21,
+    RUNNING_R126,
+    SMA_FAST,
+    SMA_SLOW,
+    TURN_OFF_CLOSE,
+    TURN_R21,
+    max_pain_pct_for,
+    normalize_bars,
+    paper_cut_price,
+)
+from core.paper_risk_envelope import RiskEnvelopeSettings, size_entry, wilder_atr
+from core.swing_paper import (
+    DEFAULT_BASE_MAX_DAYS,
+    DEFAULT_BASE_MIN_DAYS,
+    DEFAULT_MAX_BASE_RANGE,
+    DEFAULT_MIN_PRICE,
+    DEFAULT_NEAR_HIGH_PCT,
+    DEFAULT_STOP_MAX_PCT,
+    DEFAULT_STOP_MIN_PCT,
+    DEFAULT_TOP_SECTORS,
+    DEFAULT_VOLUME_MULTIPLE,
+    PARTIAL_R,
+    SMA_SLOPE_BARS,
+    TIME_STOP_DAYS,
+    TRAIL_SMA,
+    VOLUME_AVG_DAYS,
+    stop_for_base,
+)
+from core.swing_paper import (
+    DEFAULT_MAX_NAMES as SWING_MAX_NAMES,
+)
+from research.paper_book_ablation import _base_panel, _rolling_max, _rolling_mean, _run_into_high, top_sector_ids
+from sp1500_membership import MembershipBook
+
+CLEAN_MIN_DOLLAR_VOLUME = 10_000_000.0
+DEFAULT_SLIPPAGE_BPS = 15.0
+CONVICTION_MAX_NAMES = 5
+_CODE = {
+    ARCHETYPE_BREAKOUT: 1,
+    ARCHETYPE_PULLBACK: 2,
+    ARCHETYPE_TURN: 3,
+    ARCHETYPE_RUNNING: 4,
+}
+_NAME = {code: name for name, code in _CODE.items()}
+
+
+@dataclass
+class _Symbol:
+    symbol: str
+    cal_pos: np.ndarray
+    open: np.ndarray
+    high: np.ndarray
+    low: np.ndarray
+    close: np.ndarray
+    volume: np.ndarray
+    dates: np.ndarray
+    atr: np.ndarray
+    adv_excl: np.ndarray
+    vol_avg: np.ndarray
+    sma21: np.ndarray
+    above50: np.ndarray
+    above200: np.ndarray
+    rise50: np.ndarray
+    rise200: np.ndarray
+    off_high: np.ndarray
+    off_close: np.ndarray
+    r21: np.ndarray
+    r63: np.ndarray
+    r126: np.ndarray
+    run: np.ndarray
+    bars: np.ndarray
+    code: np.ndarray
+    base_low: np.ndarray
+    base_high: np.ndarray
+    base_range: np.ndarray
+    sector_id: int
+
+
+@dataclass
+class _Position:
+    symbol: str
+    index: int
+    book: str
+    signal_day: int
+    fill_own: int
+    entry_fill: float
+    signal_close: float
+    stop: float
+    shares: int
+    remaining: int
+    planned: float
+    heat_per_share: float
+    peak: float
+    entry_date: date
+    signal_date: date
+    realized: float
+    partial_shares: int
+    target_1r: float
+    target_2r: float
+    pending_kind: str | None = None
+
+
+def _buy(price: float, bps: float) -> float:
+    return float(price) * (1.0 + float(bps) / 10_000.0)
+
+
+def _sell(price: float, bps: float) -> float:
+    return float(price) * (1.0 - float(bps) / 10_000.0)
+
+
+def _dates(index: pd.DatetimeIndex) -> np.ndarray:
+    return index.to_numpy(dtype="datetime64[D]")
+
+
+def _features(frame: pd.DataFrame) -> dict[str, np.ndarray] | None:
+    bars = normalize_bars(frame)
+    if bars is None:
+        return None
+    close = bars["close"].to_numpy(dtype=np.float64)
+    high = bars["high"].to_numpy(dtype=np.float64)
+    low = bars["low"].to_numpy(dtype=np.float64)
+    volume = bars["volume"].to_numpy(dtype=np.float64)
+    opened = bars["open"].to_numpy(dtype=np.float64)
+    n = int(close.size)
+    dollar = close * volume
+    sma50 = _rolling_mean(close, SMA_FAST)
+    sma200 = _rolling_mean(close, SMA_SLOW)
+    sma21 = _rolling_mean(close, TRAIL_SMA)
+    adv_excl = np.full(n, np.nan)
+    vol_avg = np.full(n, np.nan)
+    if n > ADV_DAYS:
+        rolled_d = _rolling_mean(dollar, ADV_DAYS)
+        rolled_v = _rolling_mean(volume, VOLUME_AVG_DAYS)
+        adv_excl[ADV_DAYS:] = rolled_d[ADV_DAYS - 1 : n - 1]
+        vol_avg[VOLUME_AVG_DAYS:] = rolled_v[VOLUME_AVG_DAYS - 1 : n - 1]
+    high_252 = _rolling_max(high, MIN_BARS, MIN_BARS)
+    close_252 = _rolling_max(close, MIN_BARS, MIN_BARS)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        off_high = close / high_252 - 1.0
+        off_close = close / close_252 - 1.0
+    r21 = np.full(n, np.nan)
+    r63 = np.full(n, np.nan)
+    r126 = np.full(n, np.nan)
+    if n > R21:
+        r21[R21:] = close[R21:] / close[:-R21] - 1.0
+    if n > R63:
+        r63[R63:] = close[R63:] / close[:-R63] - 1.0
+    if n > RS_LOOKBACK:
+        r126[RS_LOOKBACK:] = close[RS_LOOKBACK:] / close[:-RS_LOOKBACK] - 1.0
+    rise50 = np.full(n, np.nan)
+    rise200 = np.full(n, np.nan)
+    lag = int(SMA_SLOPE_BARS)
+    if n > lag:
+        rise50[lag:] = sma50[lag:] - sma50[:-lag]
+        rise200[lag:] = sma200[lag:] - sma200[:-lag]
+    atr = wilder_atr(high, low, close, 14)
+    base_low, base_high, base_range, _base_days = _base_panel(high, low, DEFAULT_BASE_MIN_DAYS, DEFAULT_BASE_MAX_DAYS)
+    above50 = (close > sma50) & np.isfinite(sma50)
+    above200 = (close > sma200) & np.isfinite(sma200)
+    return {
+        "dates": _dates(pd.DatetimeIndex(bars.index)),
+        "open": opened,
+        "high": high,
+        "low": low,
+        "close": close,
+        "volume": volume,
+        "atr": atr,
+        "adv_excl": adv_excl,
+        "vol_avg": vol_avg,
+        "sma21": sma21,
+        "above50": above50,
+        "above200": above200,
+        "rise50": (rise50 > 0.0) & np.isfinite(rise50),
+        "rise200": (rise200 > 0.0) & np.isfinite(rise200),
+        "off_high": off_high,
+        "off_close": off_close,
+        "r21": r21,
+        "r63": r63,
+        "r126": r126,
+        "run": _run_into_high(close),
+        "bars": np.arange(1, n + 1, dtype=np.int32),
+        "base_low": base_low,
+        "base_high": base_high,
+        "base_range": base_range,
+    }
+
+
+def _conviction_codes(feat: Mapping[str, np.ndarray], min_dollar: float) -> np.ndarray:
+    close = feat["close"]
+    n = int(close.size)
+    adv = np.where(np.isfinite(feat["adv_excl"]), feat["adv_excl"], 0.0)
+    ok = (feat["bars"] >= MIN_BARS) & np.isfinite(close) & (close >= DEFAULT_MIN_PRICE) & (adv >= float(min_dollar))
+    parabolic = (
+        np.isfinite(feat["off_close"])
+        & np.isfinite(feat["r21"])
+        & np.isfinite(feat["run"])
+        & (feat["off_close"] <= -BREAKDOWN_OFF_CLOSE)
+        & (feat["r21"] <= BREAKDOWN_MONTH)
+        & (~feat["above50"])
+        & (feat["run"] >= PARABOLIC_RUN)
+    )
+    ok = ok & ~parabolic
+    finite_hr = np.isfinite(feat["off_high"]) & np.isfinite(feat["r21"]) & np.isfinite(feat["r126"])
+    breakout = (
+        finite_hr
+        & (feat["off_high"] >= -BREAKOUT_OFF_HIGH)
+        & feat["above50"]
+        & feat["above200"]
+        & (feat["r126"] >= BREAKOUT_R126)
+        & (feat["r21"] >= 0.0)
+        & (feat["r21"] < BREAKOUT_R21_MAX)
+    )
+    running = (
+        finite_hr
+        & (feat["off_high"] >= -RUNNING_OFF_HIGH)
+        & feat["above50"]
+        & feat["above200"]
+        & (feat["r21"] >= RUNNING_R21)
+        & (feat["r126"] >= RUNNING_R126)
+    )
+    pullback = (
+        np.isfinite(feat["off_close"])
+        & np.isfinite(feat["r21"])
+        & np.isfinite(feat["r126"])
+        & (feat["off_close"] >= -PULLBACK_OFF_MAX)
+        & (feat["off_close"] <= -PULLBACK_OFF_MIN)
+        & (~feat["above50"])
+        & feat["above200"]
+        & (feat["r21"] >= PULLBACK_R21_MIN)
+        & (feat["r21"] < 0.0)
+        & (feat["r126"] >= PULLBACK_R126)
+    )
+    turn = (
+        np.isfinite(feat["off_close"])
+        & np.isfinite(feat["r21"])
+        & np.isfinite(feat["r63"])
+        & (feat["off_close"] <= -TURN_OFF_CLOSE)
+        & (feat["r21"] >= TURN_R21)
+        & (feat["r63"] < 0.0)
+        & feat["above50"]
+        & feat["above200"]
+    )
+    code = np.zeros(n, dtype=np.int8)
+    code[ok & breakout] = _CODE[ARCHETYPE_BREAKOUT]
+    code[ok & (code == 0) & running] = _CODE[ARCHETYPE_RUNNING]
+    code[ok & (code == 0) & pullback] = _CODE[ARCHETYPE_PULLBACK]
+    code[ok & (code == 0) & turn] = _CODE[ARCHETYPE_TURN]
+    return code
+
+
+def _prepare(
+    frames: Mapping[str, pd.DataFrame],
+    calendar: np.ndarray,
+    symbols: Sequence[str],
+    etf_index: Mapping[str, int],
+    sector_of: Mapping[str, str],
+    min_dollar: float,
+) -> list[_Symbol]:
+    loc = {np.datetime64(day, "D"): i for i, day in enumerate(calendar)}
+    prepared: list[_Symbol] = []
+    for symbol in symbols:
+        feat = _features(frames[symbol]) if symbol in frames else None
+        if feat is None:
+            continue
+        pos = np.array([loc.get(np.datetime64(day, "D"), -1) for day in feat["dates"]], dtype=np.int32)
+        keep = pos >= 0
+        if not np.any(keep):
+            continue
+        etf = str(sector_of.get(symbol) or "")
+        prepared.append(
+            _Symbol(
+                symbol=symbol,
+                cal_pos=pos[keep],
+                open=feat["open"][keep],
+                high=feat["high"][keep],
+                low=feat["low"][keep],
+                close=feat["close"][keep],
+                volume=feat["volume"][keep],
+                dates=feat["dates"][keep],
+                atr=feat["atr"][keep],
+                adv_excl=feat["adv_excl"][keep],
+                vol_avg=feat["vol_avg"][keep],
+                sma21=feat["sma21"][keep],
+                above50=feat["above50"][keep],
+                above200=feat["above200"][keep],
+                rise50=feat["rise50"][keep],
+                rise200=feat["rise200"][keep],
+                off_high=feat["off_high"][keep],
+                off_close=feat["off_close"][keep],
+                r21=feat["r21"][keep],
+                r63=feat["r63"][keep],
+                r126=feat["r126"][keep],
+                run=feat["run"][keep],
+                bars=feat["bars"][keep],
+                code=_conviction_codes(feat, min_dollar)[keep],
+                base_low=feat["base_low"][keep],
+                base_high=feat["base_high"][keep],
+                base_range=feat["base_range"][keep],
+                sector_id=int(etf_index.get(etf, -1)),
+            )
+        )
+    return prepared
+
+
+def _etf_returns(frame: pd.DataFrame | None, calendar: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    n = int(calendar.size)
+    r63 = np.full(n, np.nan)
+    r126 = np.full(n, np.nan)
+    feat = _features(frame) if frame is not None else None
+    if feat is None:
+        return r63, r126
+    loc = {np.datetime64(day, "D"): i for i, day in enumerate(calendar)}
+    for own, day in enumerate(feat["dates"]):
+        slot = loc.get(np.datetime64(day, "D"))
+        if slot is None:
+            continue
+        r63[slot] = feat["r63"][own]
+        r126[slot] = feat["r126"][own]
+    return _ffill(r63), _ffill(r126)
+
+
+def _ffill(values: np.ndarray) -> np.ndarray:
+    out = np.array(values, dtype=np.float64, copy=True)
+    last = np.nan
+    seen = False
+    for i, value in enumerate(out):
+        if np.isfinite(value):
+            last = float(value)
+            seen = True
+        elif seen:
+            out[i] = last
+    return out
+
+
+def _regime_flags(
+    frames: Mapping[str, pd.DataFrame],
+    calendar: np.ndarray,
+    settings: RiskEnvelopeSettings,
+) -> np.ndarray:
+    """True when the kill switch blocks that completed session."""
+    blocked = np.ones(calendar.size, dtype=bool)
+    spy = _panel_close(frames.get("SPY"), calendar)
+    qqq = _panel_close(frames.get("QQQ"), calendar)
+    vix = _panel_close(frames.get("VIX"), calendar)
+    window = int(settings.sma_window)
+    vix_window = int(settings.vix_avg_window)
+    for day in range(calendar.size):
+        if day + 1 < window or day + 1 < vix_window:
+            continue
+        spy_win = spy[day - window + 1 : day + 1]
+        qqq_win = qqq[day - window + 1 : day + 1]
+        vix_win = vix[day - vix_window + 1 : day + 1]
+        if not (
+            np.all(np.isfinite(spy_win) & (spy_win > 0.0))
+            and np.all(np.isfinite(qqq_win) & (qqq_win > 0.0))
+            and np.all(np.isfinite(vix_win) & (vix_win > 0.0))
+        ):
+            continue
+        spy_below = float(spy_win[-1]) < float(np.mean(spy_win))
+        qqq_below = float(qqq_win[-1]) < float(np.mean(qqq_win))
+        vix_close = float(vix_win[-1])
+        vix_avg = float(np.mean(vix_win))
+        vix_spike = (
+            vix_close > float(settings.vix_spike_level) or vix_close > float(settings.vix_spike_multiple) * vix_avg
+        )
+        blocked[day] = bool(spy_below or qqq_below or vix_spike)
+    return blocked
+
+
+def _panel_close(frame: pd.DataFrame | None, calendar: np.ndarray) -> np.ndarray:
+    out = np.full(calendar.size, np.nan)
+    feat = _features(frame) if frame is not None else None
+    if feat is None:
+        return out
+    loc = {np.datetime64(day, "D"): i for i, day in enumerate(calendar)}
+    for own, day in enumerate(feat["dates"]):
+        slot = loc.get(np.datetime64(day, "D"))
+        if slot is not None:
+            out[slot] = feat["close"][own]
+    return out
+
+
+def _day_date(day: np.datetime64) -> date:
+    return pd.Timestamp(day).date()
+
+
+def _trade(
+    pos: _Position,
+    *,
+    exit_date: date,
+    exit_fill: float,
+    kind: str,
+) -> dict[str, Any]:
+    rest = int(pos.remaining) * (float(exit_fill) - float(pos.entry_fill))
+    pnl = float(pos.realized) + rest
+    r_value = pnl / float(pos.planned) if float(pos.planned) > 0.0 else float("nan")
+    return {
+        "book": pos.book,
+        "symbol": pos.symbol,
+        "signal_date": pos.signal_date.isoformat(),
+        "entry_date": pos.entry_date.isoformat(),
+        "exit_date": exit_date.isoformat(),
+        "signal_close": pos.signal_close,
+        "entry_fill": pos.entry_fill,
+        "exit_fill": exit_fill,
+        "shares": pos.shares,
+        "pnl": pnl,
+        "r": r_value,
+        "kind": kind,
+    }
+
+
+def _close_position(
+    pos: _Position,
+    *,
+    exit_date: date,
+    raw_price: float,
+    kind: str,
+    bps: float,
+    trades: list[dict[str, Any]],
+    equity: float,
+) -> float:
+    fill = _sell(raw_price, bps)
+    trades.append(_trade(pos, exit_date=exit_date, exit_fill=fill, kind=kind))
+    rest = int(pos.remaining) * (fill - float(pos.entry_fill))
+    return equity + rest
+
+
+def run_clean_replay(
+    frames: Mapping[str, pd.DataFrame],
+    *,
+    slippage_bps: float = DEFAULT_SLIPPAGE_BPS,
+    settings: RiskEnvelopeSettings | None = None,
+    membership: MembershipBook | None = None,
+    sector_of: Mapping[str, str] | None = None,
+    historical_sectors: Mapping[str, Sequence[tuple[date, date, str]]] | None = None,
+    price_basis: str = "unspecified",
+    min_dollar_volume: float = CLEAN_MIN_DOLLAR_VOLUME,
+    etfs: Sequence[str] | None = None,
+    universe_scope: str = "sp500_only",
+) -> dict[str, Any]:
+    """Replay both books. ``settings`` defaults to the envelope on, at the paper defaults."""
+    cfg = settings or RiskEnvelopeSettings(enabled=True)
+    if not cfg.enabled:
+        cfg = replace(cfg, enabled=True)
+    sector_map = {str(k).upper(): str(v).upper() for k, v in (sector_of or {}).items()}
+    etf_names = [str(sym).upper() for sym in (etfs or [])]
+    calendar_frame = frames.get("SPY")
+    spy_feat = _features(calendar_frame) if calendar_frame is not None else None
+    if spy_feat is None or int(spy_feat["close"].size) < 2:
+        raise ValueError("SPY bars are required to build the session calendar")
+    calendar = spy_feat["dates"]
+    etf_index = {sym: i for i, sym in enumerate(etf_names)}
+    skip = set(etf_names) | {"SPY", "QQQ", "VIX"}
+    symbols = [sym for sym in frames if sym not in skip]
+    prepared = _prepare(frames, calendar, symbols, etf_index, sector_map, min_dollar_volume)
+    etf_r63 = []
+    etf_r126 = []
+    for etf in etf_names:
+        a, b = _etf_returns(frames.get(etf), calendar)
+        etf_r63.append(a)
+        etf_r126.append(b)
+    r63 = np.vstack(etf_r63) if etf_r63 else np.zeros((0, calendar.size))
+    r126 = np.vstack(etf_r126) if etf_r126 else np.zeros((0, calendar.size))
+    blocked = _regime_flags(frames, calendar, cfg)
+    weekday = pd.DatetimeIndex(calendar).weekday.to_numpy()
+    books = ("conviction", "swing")
+    positions: dict[str, dict[int, _Position]] = {book: {} for book in books}
+    pending: dict[str, dict[int, dict[str, Any]]] = {book: {} for book in books}
+    cooldown: dict[int, date] = {}
+    trades: dict[str, list[dict[str, Any]]] = {book: [] for book in books}
+    equity = {book: float(cfg.account_equity) for book in books}
+    equity_curve: dict[str, list[float]] = {book: [] for book in books}
+    pointers = np.zeros(len(prepared), dtype=np.int32)
+    bps = float(slippage_bps)
+
+    def _heat(book: str) -> float:
+        total = 0.0
+        for pos in positions[book].values():
+            total += float(pos.heat_per_share) * int(pos.remaining)
+        for item in pending[book].values():
+            total += float(item["heat"])
+        return total
+
+    def _allows(symbol: str, when: date) -> bool:
+        if membership is None:
+            return True
+        return membership.allows(symbol, when)
+
+    def _sector_id(symbol: str, static_id: int, when: date) -> int:
+        if historical_sectors is None:
+            return static_id
+        spans = historical_sectors.get(symbol) or ()
+        for start, end, etf in spans:
+            if start <= when <= end and etf in etf_index:
+                return int(etf_index[etf])
+        return -1
+
+    for day in range(int(calendar.size)):
+        today = _day_date(calendar[day])
+        active: list[tuple[int, int]] = []
+        for index in range(len(prepared)):
+            own = int(pointers[index])
+            series = prepared[index]
+            if own >= int(series.cal_pos.size):
+                continue
+            if int(series.cal_pos[own]) == day:
+                active.append((index, own))
+                pointers[index] = own + 1
+        active_own = {index: own for index, own in active}
+
+        for book in books:
+            done: list[int] = []
+            for index, pos in list(positions[book].items()):
+                own = active_own.get(index)
+                if own is None or own < pos.fill_own:
+                    continue
+                series = prepared[index]
+                opened = float(series.open[own])
+                close = float(series.close[own])
+                if not math.isfinite(opened) or opened <= 0.0 or not math.isfinite(close) or close <= 0.0:
+                    continue
+                if opened <= float(pos.stop):
+                    equity[book] = _close_position(
+                        pos,
+                        exit_date=today,
+                        raw_price=opened,
+                        kind="gap_stop",
+                        bps=bps,
+                        trades=trades[book],
+                        equity=equity[book],
+                    )
+                    if book == "conviction":
+                        cooldown[index] = today + timedelta(days=int(CUT_COOLDOWN_DAYS))
+                    done.append(index)
+                    continue
+                if pos.pending_kind == "partial":
+                    part = int(pos.partial_shares)
+                    if 0 < part < int(pos.remaining):
+                        fill = _sell(opened, bps)
+                        cash = part * (fill - float(pos.entry_fill))
+                        pos.realized += cash
+                        equity[book] += cash
+                        pos.remaining -= part
+                    pos.pending_kind = None
+                    pos.peak = max(float(pos.peak), close)
+                    continue
+                if pos.pending_kind:
+                    equity[book] = _close_position(
+                        pos,
+                        exit_date=today,
+                        raw_price=opened,
+                        kind=str(pos.pending_kind),
+                        bps=bps,
+                        trades=trades[book],
+                        equity=equity[book],
+                    )
+                    if book == "conviction":
+                        cooldown[index] = today + timedelta(days=int(CUT_COOLDOWN_DAYS))
+                    done.append(index)
+                    continue
+                if own == pos.fill_own:
+                    pos.peak = max(float(pos.peak), close)
+                    continue
+                pos.peak = max(float(pos.peak), close)
+                kind = _exit_kind(pos, series, own, today)
+                if kind is None or own + 1 >= int(series.cal_pos.size):
+                    continue
+                pos.pending_kind = kind
+            for index in done:
+                positions[book].pop(index, None)
+
+            filled: list[int] = []
+            for index, item in list(pending[book].items()):
+                own = active_own.get(index)
+                if own is None or own != int(item["fill_own"]):
+                    continue
+                series = prepared[index]
+                opened = float(series.open[own])
+                stop = float(item["stop"])
+                filled.append(index)
+                if not math.isfinite(opened) or opened <= stop or opened <= 0.0:
+                    continue
+                entry_fill = _buy(opened, bps)
+                if entry_fill <= stop:
+                    continue
+                shares = int(item["shares"])
+                planned = (entry_fill - stop) * shares
+                if planned <= 0.0:
+                    continue
+                part = shares // 3
+                positions[book][index] = _Position(
+                    symbol=series.symbol,
+                    index=index,
+                    book=book,
+                    signal_day=int(item["signal_day"]),
+                    fill_own=own,
+                    entry_fill=entry_fill,
+                    signal_close=float(item["signal_close"]),
+                    stop=stop,
+                    shares=shares,
+                    remaining=shares,
+                    planned=planned,
+                    heat_per_share=float(item["heat"]) / shares,
+                    peak=float(series.close[own]),
+                    entry_date=today,
+                    signal_date=item["signal_date"],
+                    realized=0.0,
+                    partial_shares=part,
+                    target_1r=float(item["target_1r"]),
+                    target_2r=float(item["target_2r"]),
+                )
+            for index in filled:
+                pending[book].pop(index, None)
+
+        _schedule(
+            "conviction",
+            day,
+            today,
+            active,
+            prepared,
+            blocked[day],
+            positions,
+            pending,
+            cooldown,
+            equity,
+            cfg,
+            _heat,
+            _allows,
+            weekday,
+        )
+        _schedule_swing(
+            day,
+            today,
+            active,
+            prepared,
+            blocked[day],
+            positions,
+            pending,
+            equity,
+            cfg,
+            _heat,
+            _allows,
+            _sector_id,
+            weekday,
+            r63[:, day] if r63.size else np.array([]),
+            r126[:, day] if r126.size else np.array([]),
+            etf_names,
+            min_dollar_volume,
+        )
+        for book in books:
+            equity_curve[book].append(equity[book])
+
+    for book in books:
+        _liquidate(book, prepared, positions[book], pending[book], trades[book], equity, bps)
+        equity_curve[book].append(equity[book])
+
+    return {
+        "conviction": {"trades": trades["conviction"], "equity": equity_curve["conviction"]},
+        "swing": {"trades": trades["swing"], "equity": equity_curve["swing"]},
+        "meta": _meta(
+            prepared,
+            calendar,
+            membership,
+            historical_sectors,
+            price_basis,
+            min_dollar_volume,
+            bps,
+            cfg,
+            bool(sector_map) or historical_sectors is not None,
+            universe_scope,
+        ),
+    }
+
+
+def _exit_kind(pos: _Position, series: _Symbol, own: int, today: date) -> str | None:
+    close = float(series.close[own])
+    if pos.book == "conviction":
+        if close < float(pos.stop):
+            return "max_pain"
+        held = (today - pos.entry_date).days
+        mfe = float(pos.peak) / float(pos.entry_fill) - 1.0
+        ret = close / float(pos.entry_fill) - 1.0
+        if held >= NEVER_WORKED_DAYS and mfe < NEVER_WORKED_MFE and ret < 0.0:
+            return "never_worked"
+        return None
+    if close <= float(pos.stop):
+        return "stopped"
+    if pos.remaining == pos.shares and pos.partial_shares > 0 and close >= float(pos.target_2r):
+        return "partial"
+    sma = float(series.sma21[own])
+    if pos.remaining < pos.shares and math.isfinite(sma) and close < sma:
+        return "trailed_out"
+    held = (today - pos.entry_date).days
+    if pos.remaining == pos.shares and held >= TIME_STOP_DAYS and float(pos.peak) < float(pos.target_1r):
+        return "time_stop"
+    return None
+
+
+def _schedule(
+    book: str,
+    day: int,
+    today: date,
+    active: list[tuple[int, int]],
+    prepared: list[_Symbol],
+    kill: bool,
+    positions: dict[str, dict[int, _Position]],
+    pending: dict[str, dict[int, dict[str, Any]]],
+    cooldown: dict[int, date],
+    equity: dict[str, float],
+    cfg: RiskEnvelopeSettings,
+    heat_fn: Any,
+    allows: Any,
+    weekday: np.ndarray,
+) -> None:
+    if book != "conviction" or int(weekday[day]) > 4:
+        return
+    groups: dict[str, list[tuple[float, int, int]]] = {name: [] for name in ARCHETYPE_ORDER}
+    for index, own in active:
+        series = prepared[index]
+        if own + 1 >= int(series.cal_pos.size):
+            continue
+        if index in positions[book] or index in pending[book]:
+            continue
+        if not allows(series.symbol, today):
+            continue
+        until = cooldown.get(index)
+        if until is not None and today <= until:
+            continue
+        code = int(series.code[own])
+        name = _NAME.get(code)
+        if name is None or name == ARCHETYPE_RUNNING:
+            continue
+        adv = float(series.adv_excl[own])
+        groups[name].append((adv if math.isfinite(adv) else 0.0, index, own))
+    for rows in groups.values():
+        rows.sort(key=lambda item: (-item[0], prepared[item[1]].symbol))
+    selected: list[tuple[int, int, str]] = []
+    while len(selected) < CONVICTION_MAX_NAMES:
+        added = False
+        for name in ARCHETYPE_ORDER:
+            rows = groups[name]
+            if rows and len(selected) < CONVICTION_MAX_NAMES:
+                _adv, index, own = rows.pop(0)
+                selected.append((index, own, name))
+                added = True
+        if not added:
+            break
+    _size_selected(
+        book,
+        selected,
+        prepared,
+        day,
+        today,
+        kill,
+        positions,
+        pending,
+        equity,
+        cfg,
+        heat_fn,
+        swing=False,
+    )
+
+
+def _schedule_swing(
+    day: int,
+    today: date,
+    active: list[tuple[int, int]],
+    prepared: list[_Symbol],
+    kill: bool,
+    positions: dict[str, dict[int, _Position]],
+    pending: dict[str, dict[int, dict[str, Any]]],
+    equity: dict[str, float],
+    cfg: RiskEnvelopeSettings,
+    heat_fn: Any,
+    allows: Any,
+    sector_id_fn: Any,
+    weekday: np.ndarray,
+    r63: np.ndarray,
+    r126: np.ndarray,
+    etf_names: list[str],
+    min_dollar: float,
+) -> None:
+    if int(weekday[day]) != 4:
+        return
+    top: set[int] = set()
+    scored: set[int] = set()
+    if etf_names:
+        top = top_sector_ids(r63, r126, etf_names, DEFAULT_TOP_SECTORS)
+        for idx in range(len(etf_names)):
+            a = float(r63[idx]) if idx < r63.size else float("nan")
+            b = float(r126[idx]) if idx < r126.size else float("nan")
+            if math.isfinite(a) or math.isfinite(b):
+                scored.add(idx)
+    ranked: list[tuple[float, float, str, int, int, dict[str, Any]]] = []
+    for index, own in active:
+        series = prepared[index]
+        if own + 1 >= int(series.cal_pos.size):
+            continue
+        if index in positions["swing"] or index in pending["swing"]:
+            continue
+        if not allows(series.symbol, today):
+            continue
+        if int(series.bars[own]) < MIN_BARS:
+            continue
+        close = float(series.close[own])
+        if not math.isfinite(close) or close < DEFAULT_MIN_PRICE:
+            continue
+        adv = float(series.adv_excl[own])
+        if not math.isfinite(adv) or adv < float(min_dollar):
+            continue
+        sector = sector_id_fn(series.symbol, series.sector_id, today)
+        if sector < 0 or sector not in scored or sector not in top:
+            continue
+        off_high = float(series.off_high[own])
+        if not math.isfinite(off_high) or off_high < -float(DEFAULT_NEAR_HIGH_PCT) - 1e-12:
+            continue
+        if not (bool(series.above50[own]) and bool(series.above200[own])):
+            continue
+        if not (bool(series.rise50[own]) and bool(series.rise200[own])):
+            continue
+        span = float(series.base_range[own])
+        if not math.isfinite(span) or span > float(DEFAULT_MAX_BASE_RANGE) + 1e-12:
+            continue
+        base_high = float(series.base_high[own])
+        base_low = float(series.base_low[own])
+        if not (math.isfinite(base_high) and close > base_high):
+            continue
+        if not _volume_multiple_ok(series, own):
+            continue
+        relative = float(series.r126[own])
+        if not math.isfinite(relative):
+            continue
+        decision = stop_for_base(
+            close,
+            base_low,
+            stop_min_pct=DEFAULT_STOP_MIN_PCT,
+            stop_max_pct=DEFAULT_STOP_MAX_PCT,
+        )
+        if not decision.get("ok"):
+            continue
+        ranked.append((span, -relative, series.symbol, index, own, decision))
+    ranked.sort(key=lambda item: (item[0], item[1], item[2]))
+    selected = [(item[3], item[4], "swing") for item in ranked[:SWING_MAX_NAMES]]
+    decisions = {item[3]: item[5] for item in ranked[:SWING_MAX_NAMES]}
+    _size_selected(
+        "swing",
+        selected,
+        prepared,
+        day,
+        today,
+        kill,
+        positions,
+        pending,
+        equity,
+        cfg,
+        heat_fn,
+        swing=True,
+        swing_decisions=decisions,
+    )
+
+
+def _volume_multiple_ok(series: _Symbol, own: int) -> bool:
+    """Signal-day volume at least 1.5 times the prior 50-session average."""
+    vol = float(series.volume[own])
+    avg = float(series.vol_avg[own])
+    if not math.isfinite(vol) or not math.isfinite(avg) or avg <= 0.0:
+        return False
+    return vol + 1e-9 >= float(DEFAULT_VOLUME_MULTIPLE) * avg
+
+
+def _size_selected(
+    book: str,
+    selected: list[tuple[int, int, str]],
+    prepared: list[_Symbol],
+    day: int,
+    today: date,
+    kill: bool,
+    positions: dict[str, dict[int, _Position]],
+    pending: dict[str, dict[int, dict[str, Any]]],
+    equity: dict[str, float],
+    cfg: RiskEnvelopeSettings,
+    heat_fn: Any,
+    *,
+    swing: bool,
+    swing_decisions: Mapping[int, Mapping[str, Any]] | None = None,
+) -> None:
+    from core.paper_risk_envelope import KillSwitchState
+
+    state = KillSwitchState(
+        blocked=bool(kill),
+        reason="replay_kill_switch" if kill else "clear",
+        spy_below_sma=None,
+        qqq_below_sma=None,
+        vix_spike=None,
+        vix_close=None,
+        vix_average=None,
+    )
+    heat = float(heat_fn(book))
+    for index, own, archetype in selected:
+        if index in positions[book] or index in pending[book]:
+            continue
+        series = prepared[index]
+        close = float(series.close[own])
+        atr = float(series.atr[own]) if math.isfinite(series.atr[own]) else None
+        if swing:
+            decision_stop = (swing_decisions or {})[index]
+            stop = float(decision_stop["stop_price"])
+            target_1r = float(decision_stop["target_1r"])
+            target_2r = float(decision_stop["target_2r"])
+            reference = float(decision_stop["entry"])
+        else:
+            pain = max_pain_pct_for(series.symbol, archetype)
+            cut = paper_cut_price(close, pain)
+            if cut is None:
+                continue
+            stop = float(cut)
+            reference = close
+            risk = reference - stop
+            target_1r = reference + risk
+            target_2r = reference + PARTIAL_R * risk
+        sized = size_entry(
+            entry=reference,
+            stop=stop,
+            atr=atr,
+            heat_dollars=heat,
+            settings=replace(cfg, account_equity=float(equity[book])),
+            kill=state,
+        )
+        if not sized.accepted:
+            continue
+        pending[book][index] = {
+            "fill_own": own + 1,
+            "signal_day": day,
+            "signal_date": today,
+            "signal_close": close,
+            "stop": stop,
+            "shares": sized.shares,
+            "heat": sized.risk_dollars,
+            "target_1r": target_1r,
+            "target_2r": target_2r,
+        }
+        heat += sized.risk_dollars
+
+
+def _liquidate(
+    book: str,
+    prepared: list[_Symbol],
+    positions: dict[int, _Position],
+    pending: dict[int, dict[str, Any]],
+    trades: list[dict[str, Any]],
+    equity: dict[str, float],
+    bps: float,
+) -> None:
+    pending.clear()
+    for pos in list(positions.values()):
+        series = prepared[pos.index]
+        last = int(series.close.size) - 1
+        if last < 0:
+            continue
+        raw = float(series.close[last])
+        if not math.isfinite(raw) or raw <= 0.0:
+            continue
+        when = _day_date(series.dates[last])
+        equity[book] = _close_position(
+            pos,
+            exit_date=when,
+            raw_price=raw,
+            kind="liquidate_at_end",
+            bps=bps,
+            trades=trades,
+            equity=equity[book],
+        )
+    positions.clear()
+
+
+def _meta(
+    prepared: list[_Symbol],
+    calendar: np.ndarray,
+    membership: MembershipBook | None,
+    historical_sectors: Mapping[str, Sequence[tuple[date, date, str]]] | None,
+    price_basis: str,
+    min_dollar: float,
+    bps: float,
+    cfg: RiskEnvelopeSettings,
+    sector_map_present: bool,
+    universe_scope: str,
+) -> dict[str, Any]:
+    closed = 0 if membership is None else len(membership.closed_symbols)
+    priced = {row.symbol for row in prepared}
+    missing_prices = 0 if membership is None else len(membership.closed_symbols - priced)
+    complete = universe_scope == "sp1500_with_delisted_prices"
+    survivorship = not (
+        complete
+        and membership is not None
+        and closed > 0
+        and missing_prices == 0
+        and price_basis
+        in {
+            "yahoo_split_adjusted",
+            "unadjusted",
+            "split_only",
+        }
+    )
+    return {
+        "symbols": len(prepared),
+        "sessions": int(calendar.size),
+        "calendar_start": str(calendar[0]) if calendar.size else None,
+        "calendar_end": str(calendar[-1]) if calendar.size else None,
+        "price_basis": price_basis,
+        "min_avg_dollar_volume": float(min_dollar),
+        "dollar_volume_excludes_signal_day": True,
+        "fill": "next_open",
+        "gap_stop": "open",
+        "slippage_bps_per_side": bps,
+        "marking": "closed_trades_plus_liquidate_at_end",
+        "universe_scope": universe_scope,
+        "pit_applied": membership is not None,
+        "membership_closed_symbols": closed,
+        "membership_closed_symbols_missing_prices": missing_prices,
+        "survivorship_biased": survivorship,
+        "sector_historical": historical_sectors is not None,
+        "sector_map_present": sector_map_present,
+        "sector_limitation": (
+            "historical"
+            if historical_sectors is not None
+            else "today_gics_static"
+            if sector_map_present
+            else "sector_map_missing"
+        ),
+        "risk_fraction": cfg.risk_fraction,
+        "heat_cap": cfg.heat_cap,
+        "account_equity": cfg.account_equity,
+        "running_names_entered": False,
+    }
