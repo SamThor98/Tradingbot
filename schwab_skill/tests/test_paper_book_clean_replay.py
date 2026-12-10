@@ -201,10 +201,10 @@ def test_swing_fills_the_next_open_and_liquidates() -> None:
 
 
 def _symbol_from_close(close: list[float], sma50: list[float], sma20: list[float] | None = None) -> _Symbol:
-    values = np.asarray(close, dtype=float)
+    values: np.ndarray = np.asarray(close, dtype=float)
     n = int(values.size)
-    zeros = np.zeros(n)
-    slow = values if sma20 is None else np.asarray(sma20, dtype=float)
+    zeros: np.ndarray = np.zeros(n)
+    slow: np.ndarray = values if sma20 is None else np.asarray(sma20, dtype=float)
     return _Symbol(
         symbol="AAA",
         cal_pos=np.arange(n, dtype=np.int32),
