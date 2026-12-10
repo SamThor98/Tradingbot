@@ -8,6 +8,7 @@ import os
 import threading
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -15,16 +16,21 @@ import pytest
 from core.system_tab_agent import BUILTIN_WORDING
 from core.tab_agent_lab import (
     CHICAGO,
+    DECISION_CACHE_VERSION,
     Budget,
     DecisionRecord,
     LabConfig,
     LLMUnavailable,
+    LocalModelError,
     ModelFailureGuard,
     _caching_decide,
     _decision_cache_key,
+    _hooks,
     _model_call,
     baseline_cache_key,
+    baseline_route_identity,
     cached_decision,
+    call_local_chat,
     call_with_backoff,
     combine_today_votes,
     in_lab_window,
@@ -33,8 +39,10 @@ from core.tab_agent_lab import (
     launch_lab_process,
     load_live_texts,
     load_state,
+    local_models_url,
     night_id,
     pid_alive,
+    probe_local_lab,
     run_night,
     scheduler_tick,
     select_baseline_sample,
@@ -1816,6 +1824,11 @@ _ROUTING_ENV_KEYS = (
     "TAB_AGENT_LAB_MODEL",
     "TAB_AGENT_LAB_BASE_URL",
     "TAB_AGENT_LAB_PROVIDER",
+    "TAB_AGENT_LAB_LOCAL_ENABLED",
+    "TAB_AGENT_LAB_LOCAL_BASE_URL",
+    "TAB_AGENT_LAB_LOCAL_MODEL",
+    "TAB_AGENT_LAB_LOCAL_STAGES",
+    "TAB_AGENT_LAB_LOCAL_TIMEOUT_SECONDS",
 )
 
 
@@ -2170,3 +2183,420 @@ def test_rejected_response_format_is_retried_without_it(monkeypatch: pytest.Monk
     assert reply == "ok"
     assert "response_format" not in created[0]
     _reset_llm_circuit()
+
+
+_BOTH = json.dumps(
+    {
+        "decision": "cash",
+        "seats": [
+            {"name": "trend", "score": 40, "claim": "ok"},
+            {"name": "setup", "score": 40, "claim": "ok"},
+            {"name": "risk", "score": 40, "claim": "ok"},
+            {"name": "skeptic", "score": 40, "claim": "ok"},
+            {"name": "business", "score": 40, "claim": "ok"},
+        ],
+    }
+)
+
+
+def _local_ready(tmp_path: Path, *, stages: tuple[str, ...] = ("debate", "research")) -> LabConfig:
+    cfg = _config(tabs=stages)
+    cfg.local_enabled = True
+    cfg.local_available = True
+    cfg.local_stages = stages
+    cfg.local_model = "qwen3-30b-a3b-q4"
+    cfg.local_base_url = "http://127.0.0.1:11434/v1"
+    cfg.local_timeout_sec = 60.0
+    cfg.model = "grok-4.3"
+    cfg.provider = "xai"
+    cfg.base_url = "https://api.x.ai/v1"
+    cfg.baseline_sample = 1
+    cfg.candidates = 2
+    _ = tmp_path
+    return cfg
+
+
+def _hook_pair(tmp_path: Path, cfg: LabConfig, budget: Budget):
+    return _hooks(
+        tmp_path,
+        cfg,
+        use_llm=True,
+        budget=budget,
+        sleeper=lambda _seconds: None,
+        guard=None,
+        clock=None,
+    )
+
+
+def test_local_settings_default_off_and_timeout_clamps(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from config import (
+        get_tab_agent_lab_local_base_url,
+        get_tab_agent_lab_local_enabled,
+        get_tab_agent_lab_local_model,
+        get_tab_agent_lab_local_stages,
+        get_tab_agent_lab_local_timeout_sec,
+    )
+
+    _clear_routing_env(monkeypatch)
+    assert get_tab_agent_lab_local_enabled(tmp_path) is False
+    loaded = LabConfig.load(tmp_path)
+    assert loaded.local_enabled is False
+    assert loaded.local_available is False
+    assert get_tab_agent_lab_local_base_url(tmp_path) == "http://127.0.0.1:11434/v1"
+    assert get_tab_agent_lab_local_model(tmp_path) == "qwen3-30b-a3b-q4"
+    assert get_tab_agent_lab_local_stages(tmp_path) == ("debate", "research")
+    assert get_tab_agent_lab_local_timeout_sec(tmp_path) == 60.0
+    monkeypatch.setenv("TAB_AGENT_LAB_LOCAL_TIMEOUT_SECONDS", "5")
+    assert get_tab_agent_lab_local_timeout_sec(tmp_path) == 15.0
+    monkeypatch.setenv("TAB_AGENT_LAB_LOCAL_TIMEOUT_SECONDS", "999")
+    assert get_tab_agent_lab_local_timeout_sec(tmp_path) == 180.0
+    monkeypatch.setenv("TAB_AGENT_LAB_LOCAL_TIMEOUT_SECONDS", "nope")
+    assert get_tab_agent_lab_local_timeout_sec(tmp_path) == 60.0
+    monkeypatch.setenv("TAB_AGENT_LAB_LOCAL_STAGES", "research")
+    assert get_tab_agent_lab_local_stages(tmp_path) == ("research",)
+    monkeypatch.setenv("TAB_AGENT_LAB_LOCAL_ENABLED", "1")
+    monkeypatch.setenv("TAB_AGENT_LAB_LOCAL_MODEL", "qwen3:custom")
+    enabled = LabConfig.load(tmp_path)
+    assert enabled.local_enabled is True
+    assert enabled.local_model == "qwen3:custom"
+    assert enabled.local_stages == ("research",)
+    assert os.environ.get("LLM_MODEL_NAME") in (None, "")
+    assert os.environ.get("LLM_BASE_URL") in (None, "")
+
+
+def test_local_disabled_keeps_the_grok_route(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _reset_llm_circuit()
+    _clear_routing_env(monkeypatch)
+    _write_env_text(tmp_path, "XAI_API_KEY=xai-lab-key\nTAB_AGENT_LAB_MODEL=grok-4.3\n")
+    opened: list[str] = []
+
+    def _opened(*_args: object, **_kwargs: object) -> object:
+        opened.append("local")
+        raise AssertionError("disabled lab called the local server")
+
+    monkeypatch.setattr("urllib.request.urlopen", _opened)
+    constructed, created = _patch_openai(monkeypatch, content=_BOTH)
+    cfg = LabConfig.load(tmp_path)
+    assert cfg.local_enabled is False
+    budget = _budget()
+    _propose, decide = _hook_pair(tmp_path, cfg, budget)
+    record = decide(tab="research", texts={"verdict_rules": "rules"}, case=synthetic_cases("research")[0])
+    assert record.outcome == "parsed"
+    assert record.decision == "cash"
+    assert record.provider == "grok"
+    assert record.local_fallback is False
+    assert opened == []
+    assert constructed[0]["base_url"] == "https://api.x.ai/v1"
+    assert created[0]["model"] == "grok-4.3"
+    assert "11434" not in str(constructed[0]["base_url"])
+    assert budget.tokens > 0
+    assert os.environ.get("LLM_MODEL_NAME") in (None, "")
+    assert os.environ.get("LLM_BASE_URL") in (None, "")
+    _reset_llm_circuit()
+
+
+def test_local_http_call_sends_no_key_and_ignores_llm_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import io
+    import urllib.error
+    import urllib.request
+    from email.message import Message
+    from types import TracebackType
+
+    _clear_routing_env(monkeypatch)
+    monkeypatch.setenv("LLM_MODEL_NAME", "grok-4.3")
+    monkeypatch.setenv("LLM_BASE_URL", "https://api.x.ai/v1")
+    monkeypatch.setenv("XAI_API_KEY", "xai-should-not-be-sent")
+    seen: list[urllib.request.Request] = []
+
+    class _Body:
+        status = 200
+
+        def read(self) -> bytes:
+            return json.dumps({"choices": [{"message": {"content": _BOTH}}]}).encode()
+
+        def __enter__(self) -> _Body:
+            return self
+
+        def __exit__(
+            self,
+            exc_type: type[BaseException] | None,
+            exc_value: BaseException | None,
+            traceback: TracebackType | None,
+        ) -> None:
+            return None
+
+    def _open(request: urllib.request.Request, timeout: float = 0) -> _Body:
+        seen.append(request)
+        _ = timeout
+        return _Body()
+
+    monkeypatch.setattr("urllib.request.urlopen", _open)
+    cfg = _local_ready(tmp_path)
+    text = call_local_chat(cfg, "system", "user")
+    assert text == _BOTH
+    request = seen[0]
+    assert request.full_url == "http://127.0.0.1:11434/v1/chat/completions"
+    assert not request.has_header("Authorization")
+    raw = request.data
+    assert isinstance(raw, bytes)
+    body = json.loads(raw.decode("utf-8"))
+    assert isinstance(body, dict)
+    assert body["model"] == cfg.local_model
+    assert body["response_format"] == {"type": "json_object"}
+    assert os.environ["LLM_MODEL_NAME"] == "grok-4.3"
+    assert os.environ["LLM_BASE_URL"] == "https://api.x.ai/v1"
+
+    tried = {"value": False}
+
+    def _reject(request: urllib.request.Request, timeout: float = 0) -> _Body:
+        _ = timeout
+        if not tried["value"]:
+            tried["value"] = True
+            raise urllib.error.HTTPError(
+                request.full_url,
+                400,
+                "bad",
+                Message(),
+                io.BytesIO(b'{"error":"response_format is unsupported"}'),
+            )
+        return _Body()
+
+    monkeypatch.setattr("urllib.request.urlopen", _reject)
+    assert call_local_chat(cfg, "system", "user") == _BOTH
+
+
+def test_enabled_local_routes_only_listed_stages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _reset_llm_circuit()
+    _clear_routing_env(monkeypatch)
+    _write_lab_env(tmp_path)
+    counts = {"local": 0, "grok": 0}
+
+    def _local(_config: LabConfig, _system: str, _user: str) -> str:
+        counts["local"] += 1
+        return _BOTH
+
+    def _grok(*_args: object, **_kwargs: object) -> str:
+        counts["grok"] += 1
+        return _BOTH
+
+    monkeypatch.setattr("core.tab_agent_lab.call_local_chat", _local)
+    monkeypatch.setattr("engine_analysis._call_llm", _grok)
+    cfg = _local_ready(tmp_path, stages=("debate",))
+    budget = _budget()
+    propose, decide = _hook_pair(tmp_path, cfg, budget)
+
+    debate = decide(tab="debate", texts=DEBATE, case=synthetic_cases("debate")[0])
+    assert debate.provider == "local"
+    assert debate.local_fallback is False
+    assert debate.decision == "cash"
+    assert counts["local"] >= 1
+    assert counts["grok"] == 0
+    local_after_debate = counts["local"]
+
+    research = decide(tab="research", texts={"verdict_rules": "rules"}, case=synthetic_cases("research")[0])
+    assert research.provider == "grok"
+    assert research.local_fallback is False
+    assert counts["local"] == local_after_debate
+    assert counts["grok"] >= 1
+
+    grok_after_research = counts["grok"]
+    today = decide(tab="today", texts=TODAY, case=synthetic_cases("today")[0])
+    assert today.provider == "grok"
+    assert today.decision == "cash"
+    assert counts["local"] == local_after_debate
+    assert counts["grok"] > grok_after_research
+
+    grok_before_propose = counts["grok"]
+    propose(tab="debate", prompt_key="round1", operator="mutate", parent_text="parent text", history=[])
+    assert counts["local"] == local_after_debate
+    assert counts["grok"] > grok_before_propose
+    _reset_llm_circuit()
+
+
+def test_local_failure_falls_back_and_only_grok_spends_budget(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _reset_llm_circuit()
+    _clear_routing_env(monkeypatch)
+    _write_env_text(tmp_path, "XAI_API_KEY=xai-lab-key\nTAB_AGENT_LAB_MODEL=grok-4.3\n")
+    cfg = _local_ready(tmp_path, stages=("research",))
+    calls = {"local": 0, "grok": 0}
+
+    def _local(_config: LabConfig, _system: str, _user: str) -> str:
+        calls["local"] += 1
+        return '{"decision":"cash"}'
+
+    def _grok_forbidden(*_args: object, **_kwargs: object) -> str:
+        raise AssertionError("grok was called for a local success")
+
+    monkeypatch.setattr("core.tab_agent_lab.call_local_chat", _local)
+    monkeypatch.setattr("engine_analysis._call_llm", _grok_forbidden)
+    budget = Budget(50_000, 0.01)
+    _propose, decide = _hook_pair(tmp_path, cfg, budget)
+    case = synthetic_cases("research")[0]
+    texts = {"verdict_rules": "rules"}
+    parsed = decide(tab="research", texts=texts, case=case)
+    assert parsed.provider == "local"
+    assert parsed.decision == "cash"
+    assert budget.tokens == 0
+    assert budget.spend_usd == 0.0
+    assert calls["grok"] == 0
+
+    def _down(_config: LabConfig, _system: str, _user: str) -> str:
+        calls["local"] += 1
+        raise LocalModelError("timed out")
+
+    def _grok(*_args: object, **_kwargs: object) -> str:
+        calls["grok"] += 1
+        return '{"decision":"long"}'
+
+    monkeypatch.setattr("core.tab_agent_lab.call_local_chat", _down)
+    monkeypatch.setattr("engine_analysis._call_llm", _grok)
+    fallback_budget = Budget(50_000, 0.01)
+    _propose, decide = _hook_pair(tmp_path, cfg, fallback_budget)
+    fallback = decide(tab="research", texts=texts, case=case)
+    assert fallback.provider == "grok"
+    assert fallback.local_fallback is True
+    assert fallback.decision == "long"
+    assert calls["grok"] == 1
+    assert fallback_budget.tokens > 0
+    assert fallback_budget.spend_usd > 0
+
+    cache: dict[str, Any] = {}
+    model = cfg.local_model
+
+    def _route(tab: str) -> tuple[str, str]:
+        return ("local", model) if tab == "research" else ("", "")
+
+    wrapped = _caching_decide(decide, cache, threading.Lock(), route_for=_route)
+    assert wrapped(tab="research", texts=texts, case=case) == "long"
+    local_key = _decision_cache_key("research", texts, case.case_id, provider="local", model=model)
+    grok_key = _decision_cache_key("research", texts, case.case_id)
+    assert local_key != grok_key
+    assert grok_key not in cache
+    stored = cache[local_key]
+    assert isinstance(stored, dict)
+    assert stored["provider"] == "grok"
+    assert stored["local_fallback"] is True
+    assert stored["decision"] == "long"
+    _reset_llm_circuit()
+
+
+def test_local_and_grok_cache_keys_do_not_overwrite(tmp_path: Path) -> None:
+    import hashlib
+
+    texts = {"verdict_rules": "rules"}
+    case = synthetic_cases("research")[0]
+    legacy = json.dumps(
+        {"v": DECISION_CACHE_VERSION, "tab": "research", "texts": texts, "case": case.case_id},
+        sort_keys=True,
+    )
+    assert _decision_cache_key("research", texts, case.case_id) == hashlib.sha256(legacy.encode("utf-8")).hexdigest()
+    local_key = _decision_cache_key(
+        "research",
+        texts,
+        case.case_id,
+        provider="local",
+        model="qwen3-30b-a3b-q4",
+    )
+    grok_key = _decision_cache_key("research", texts, case.case_id)
+    assert local_key != grok_key
+    cache: dict[str, Any] = {grok_key: {"outcome": "parsed", "decision": "long", "raw": "grok", "provider": "grok"}}
+
+    def _inner(**_kwargs: object) -> DecisionRecord:
+        return DecisionRecord(outcome="parsed", decision="cash", raw="from-local", provider="local")
+
+    wrapped = _caching_decide(
+        _inner,
+        cache,
+        threading.Lock(),
+        route_for=lambda _tab: ("local", "qwen3-30b-a3b-q4"),
+    )
+    assert wrapped(tab="research", texts=texts, case=case) == "cash"
+    assert cache[grok_key]["decision"] == "long"
+    assert cache[local_key]["decision"] == "cash"
+    assert cache[local_key]["provider"] == "local"
+    grok_lookup = _caching_decide(_inner, cache, threading.Lock())
+    assert grok_lookup(tab="research", texts=texts, case=case) == "long"
+
+    cfg = _local_ready(tmp_path, stages=("debate",))
+    sample = synthetic_cases("debate")[:2]
+    holdout = synthetic_cases("debate")[2:4]
+    off = _config(tabs=("debate",))
+    off.model = "grok-4.3"
+    off.provider = "xai"
+    off.base_url = "https://api.x.ai/v1"
+    grok_id = baseline_route_identity(off, "debate")
+    local_id = baseline_route_identity(cfg, "debate")
+    assert grok_id != local_id
+    assert baseline_cache_key(
+        "debate", DEBATE, sample, holdout, *grok_id[:1], provider=grok_id[1], base_url=grok_id[2]
+    ) != (
+        baseline_cache_key("debate", DEBATE, sample, holdout, local_id[0], provider=local_id[1], base_url=local_id[2])
+    )
+
+
+def test_unhealthy_local_server_uses_grok_for_the_whole_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    _reset_llm_circuit()
+    _clear_routing_env(monkeypatch)
+    _write_env_text(tmp_path, "XAI_API_KEY=xai-lab-key\nTAB_AGENT_LAB_MODEL=grok-4.3\n")
+    monkeypatch.setattr("config.get_setup_rule_search_enabled", lambda _skill_dir=None: False)
+    probes = {"n": 0}
+    local_calls = {"n": 0}
+
+    def _probe(config: LabConfig, timeout: float = 3.0) -> bool:
+        _ = config, timeout
+        probes["n"] += 1
+        logging.getLogger("core.tab_agent_lab").warning(
+            "Lab local model unreachable at %s; this run uses Grok: down",
+            local_models_url("http://127.0.0.1:11434/v1"),
+        )
+        return False
+
+    def _local(*_args: object, **_kwargs: object) -> str:
+        local_calls["n"] += 1
+        raise AssertionError("local call after a failed health check")
+
+    monkeypatch.setattr("core.tab_agent_lab.probe_local_lab", _probe)
+    monkeypatch.setattr("core.tab_agent_lab.call_local_chat", _local)
+    monkeypatch.setattr("engine_analysis._call_llm", lambda *_a, **_k: _BOTH)
+    cfg = _local_ready(tmp_path, stages=("debate", "research"))
+    cfg.local_available = False
+    cfg.tabs = ("debate",)
+    cfg.max_generations = 1
+    with caplog.at_level(logging.WARNING):
+        report = run_night(
+            tmp_path,
+            config=cfg,
+            clock=_evening_clock(),
+            promote=False,
+            use_llm=True,
+            cases=synthetic_cases("debate"),
+            objective=_objective(),
+        )
+    warnings = [row for row in caplog.records if "this run uses Grok" in row.message]
+    assert probes["n"] == 1
+    assert len(warnings) == 1
+    assert local_calls["n"] == 0
+    assert report["orders_touched"] is False
+    assert report["local_route"]["enabled"] is True
+    assert report["local_route"]["available"] is False
+    state = json.loads((tmp_path / ".tab_agent_lab" / "state.json").read_text(encoding="utf-8"))
+    providers = state.get("decision_providers") or {}
+    assert int(providers.get("local") or 0) == 0
+    assert int(providers.get("grok") or 0) >= 1
+    _reset_llm_circuit()
+
+
+def test_probe_reads_models_and_warns_once(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+    import urllib.error
+
+    def _open(*_args: object, **_kwargs: object) -> object:
+        raise urllib.error.URLError("connection refused")
+
+    monkeypatch.setattr("urllib.request.urlopen", _open)
+    cfg = LabConfig(local_enabled=True, local_base_url="http://127.0.0.1:11434/v1")
+    with caplog.at_level(logging.WARNING):
+        assert probe_local_lab(cfg) is False
+    assert local_models_url(cfg.local_base_url).endswith("/v1/models")
+    assert len([row for row in caplog.records if "this run uses Grok" in row.message]) == 1

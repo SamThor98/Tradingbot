@@ -1388,10 +1388,9 @@ def run_replay(
         )
     if complete is not None:
         caller = complete
-    elif tab_id == "debate":
-        caller = _debate_complete
     else:
-        caller = _default_complete
+        base_caller = _debate_complete if tab_id == "debate" else _default_complete
+        caller = _maybe_local_replay_caller(root, tab_id, base_caller)
     provider = history_provider or _default_history(root)
     state = {"used": 0, "stop": False}
     every = max(0, int(progress_every))
@@ -1434,6 +1433,12 @@ def run_replay(
         if every and index % every == 0:
             _print_progress(report, index, len(cases))
     report["llm_calls"] = state["used"]
+    local_calls = getattr(caller, "local_calls", None)
+    grok_calls = getattr(caller, "grok_calls", None)
+    if local_calls is not None and grok_calls is not None:
+        report["local_calls"] = int(local_calls)
+        report["grok_calls"] = int(grok_calls)
+        report["llm_cost_usd"] = round(int(grok_calls) * price, 4)
     report["truncated"] = bool(state["stop"])
     if every and (not cases or len(cases) % every != 0):
         _print_progress(report, len(cases), len(cases))
@@ -1595,6 +1600,42 @@ def _store_sample(
     report["stored"] += 1
 
 
+def _begin_case(caller: Callable[..., Any]) -> None:
+    begin = getattr(caller, "begin_case", None)
+    if callable(begin):
+        begin()
+
+
+def _route_fields(caller: Callable[..., Any]) -> dict[str, Any]:
+    """Provider that answered this decision. Empty for a caller that does not route."""
+    provider = str(getattr(caller, "provider", "") or "")
+    if not provider:
+        return {}
+    fields: dict[str, Any] = {"llm_provider": provider}
+    if getattr(caller, "local_fallback", False):
+        fields["local_fallback"] = True
+    return fields
+
+
+def _maybe_local_replay_caller(
+    skill_dir: Path,
+    tab: str,
+    fallback: Callable[[str, str], str],
+) -> Callable[[str, str], str]:
+    """Use the lab local route for debate and research when it is enabled.
+
+    Today stays on the existing caller. A failed health check keeps the Grok
+    callable for the whole run. An injected ``complete`` never reaches here.
+    """
+    from core.tab_agent_lab import LabConfig, LocalFallbackCaller, activate_local_route
+
+    config = LabConfig.load(skill_dir)
+    if not config.local_enabled or tab not in config.local_stages:
+        return fallback
+    activate_local_route(config, tab=tab)
+    return LocalFallbackCaller(config, tab, fallback)
+
+
 def _call_model(
     caller: Callable[[str, str], str],
     system: str,
@@ -1703,6 +1744,7 @@ def _run_prompt_case(
             if _sample_key(version, case) in seen:
                 report["skipped_duplicate"] += 1
                 continue
+            _begin_case(caller)
             user = json.dumps(payload, default=str) + "\n" + _contract_for(str(version.get("prompt_key") or ""))
             text = _call_model(caller, str(version.get("text") or ""), user, report=report, state=state, cap=cap)
             if text is None:
@@ -1735,7 +1777,7 @@ def _run_prompt_case(
                 clock=clock,
                 seen=seen,
                 report=report,
-                extra={"raw_reply": raw},
+                extra={"raw_reply": raw, **_route_fields(caller)},
             )
 
 
@@ -1765,6 +1807,7 @@ def _run_debate_case(
             continue
         if state["stop"]:
             return
+        _begin_case(caller)
         by_key = {str(row.get("prompt_key") or ""): row for row in versions}
         system = str((by_key.get("system") or {}).get("text") or _SYSTEM)
         round1 = str((by_key.get("round1") or {}).get("text") or _ROUND1)
@@ -1817,6 +1860,7 @@ def _run_debate_case(
                 seen=seen,
                 report=report,
                 threshold=threshold,
+                route=_route_fields(caller),
             )
             return
         parsed2 = _usable_round(raw2)
@@ -1854,6 +1898,7 @@ def _run_debate_case(
             seen=seen,
             report=report,
             threshold=threshold,
+            route=_route_fields(caller),
         )
 
 
@@ -1869,6 +1914,7 @@ def _store_debate_samples(
     seen: set[tuple[str, str, str, str]],
     report: dict[str, Any],
     threshold: float,
+    route: dict[str, Any] | None = None,
 ) -> None:
     """Store the committee median once, keyed by the set of prompt versions."""
     median = float(statistics.median(scores))
@@ -1892,6 +1938,7 @@ def _store_debate_samples(
         extra={
             "debate_score": round(median, 6),
             "prompt_versions": block.get("prompt_versions") or {},
+            **(route or {}),
         },
     )
 
