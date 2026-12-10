@@ -35,6 +35,8 @@ specs, checklists, and runbooks that are too detailed for top-level READMEs.
 | `CORE_BOUNDARY_PLAN.md` | Codebase boundary and refactor plan |
 | `PARAM_ABLATION_WORKFLOW.md` | Manifest-driven parameter ablation and scoring workflow |
 | `ABLATION_REPORT_SCHEMA.md` | Field-level schema for ablation leaderboard artifacts |
+| `audit-2026-12-09.md` | Read-only bias audit of the conviction and swing paper books |
+| `PAPER_BOOK_FILTER_ABLATION.md` | Historical gate ablation for the locked paper books |
 
 ## Related Entrypoints
 
