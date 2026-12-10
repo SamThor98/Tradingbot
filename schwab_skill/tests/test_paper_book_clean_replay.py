@@ -385,3 +385,31 @@ def test_entry_signals_replace_the_locked_trigger_and_set_the_stop() -> None:
         entry_signals={},
     )
     assert none["conviction"]["trades"] == []
+
+
+def test_entry_signals_second_tranche_adds_at_the_next_open_with_one_stop() -> None:
+    count = 300
+    stock = _ohlc(_trend(count), np.full(count, 2_000_000.0))
+    signal_day = stock.index[270].date()
+    addon_day = stock.index[274].date()
+    stop = float(stock["close"].iloc[270]) * 0.92
+
+    def run(value):
+        return run_clean_replay(
+            {"AAA": stock, **_regime(count)},
+            settings=_settings(),
+            price_basis="split_only",
+            etfs=["XLK"],
+            run_books=("conviction",),
+            entry_signals={"AAA": {signal_day: value}},
+        )["conviction"]["trades"]
+
+    full = run(stop)[0]
+    half = run({"stop": stop, "fraction": 0.5, "addon_date": None})[0]
+    both = run({"stop": stop, "fraction": 0.5, "addon_date": addon_day})[0]
+    assert not half["addon_filled"] and half["shares"] == full["shares"] // 2
+    assert both["addon_filled"] and both["shares"] == full["shares"]
+    a_fill = float(full["entry_fill"])
+    b_fill = float(stock["open"].iloc[275]) * (1.0 + 15.0 / 10_000.0)
+    expected = (a_fill * half["shares"] + b_fill * (full["shares"] - half["shares"])) / full["shares"]
+    assert abs(float(both["entry_fill"]) - expected) < 1e-6

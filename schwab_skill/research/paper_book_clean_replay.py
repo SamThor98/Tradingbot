@@ -194,6 +194,10 @@ class _Position:
     initial_stop: float = 0.0
     trail_armed: bool = False
     risk_per_share: float = 0.0
+    addon_date: date | None = None
+    addon_shares: int = 0
+    addon_pending: bool = False
+    addon_filled: bool = False
 
 
 def _buy(price: float, bps: float) -> float:
@@ -527,6 +531,7 @@ def _trade(
         "kind": kind,
         "hold_days": (exit_date - pos.entry_date).days,
         "had_partial": abs(float(pos.realized)) > 1e-9,
+        "addon_filled": bool(pos.addon_filled),
     }
 
 
@@ -565,7 +570,7 @@ def run_clean_replay(
     simulate_end: date | None = None,
     run_books: tuple[str, ...] = ("conviction", "swing"),
     close_on_last_bar: bool = False,
-    entry_signals: Mapping[str, Mapping[date, float]] | None = None,
+    entry_signals: Mapping[str, Mapping[date, Any]] | None = None,
 ) -> dict[str, Any]:
     """Replay the paper books. ``settings`` defaults to the envelope on.
 
@@ -574,7 +579,10 @@ def run_clean_replay(
     Off by default, so a survivor-only cache replays exactly as before.
 
     ``entry_signals`` replaces the locked conviction trigger with precomputed
-    research signals: symbol -> {signal date: initial stop}. Membership,
+    research signals: symbol -> {signal date: initial stop}, or a dict
+    ``{"stop", "fraction", "addon_date"}``: buy ``fraction`` of the sized
+    shares, and add the rest at the open after ``addon_date`` if the position is
+    still open and has not scaled out (one stop, R on the combined position). Membership,
     cooldown, the daily name cap, sizing, heat, and the exit stay the same.
 
     ``conviction_exit`` None keeps the locked max-pain and never-worked exits.
@@ -734,6 +742,10 @@ def run_clean_replay(
                         cooldown[index] = today + timedelta(days=int(CUT_COOLDOWN_DAYS))
                     done.append(index)
                     continue
+                if pos.addon_pending:
+                    pos.addon_pending = False
+                    if pos.pending_kind is None and opened > float(pos.stop):
+                        _fill_addon(pos, opened, bps)
                 if pos.pending_kind == "partial":
                     part = min(int(pos.partial_shares), int(pos.remaining))
                     fill = _sell(opened, bps)
@@ -770,12 +782,24 @@ def run_clean_replay(
                     continue
                 if own == pos.fill_own:
                     pos.peak = max(float(pos.peak), close)
+                    if pos.addon_date == today and pos.addon_shares > 0 and own + 1 < int(series.cal_pos.size):
+                        pos.addon_pending = True
                     continue
                 pos.peak = max(float(pos.peak), close)
                 if pos.book == "conviction" and conviction_exit is not None:
                     kind = _conviction_v2_kind(pos, series, own, today, conviction_exit)
                 else:
                     kind = _exit_kind(pos, series, own, today)
+                if (
+                    kind is None
+                    and pos.addon_date == today
+                    and not pos.addon_filled
+                    and not pos.trail_armed
+                    and abs(float(pos.realized)) <= 1e-9
+                    and pos.addon_shares > 0
+                    and own + 1 < int(series.cal_pos.size)
+                ):
+                    pos.addon_pending = True
                 if kind is None or own + 1 >= int(series.cal_pos.size):
                     continue
                 if simulate_end is not None and _day_date(series.dates[own + 1]) > simulate_end:
@@ -832,7 +856,16 @@ def run_clean_replay(
                     target_2r=t2,
                     initial_stop=stop,
                     risk_per_share=risk_ps,
+                    addon_date=item.get("addon_date"),
+                    addon_shares=int(item.get("addon_shares") or 0),
                 )
+                if (
+                    item.get("addon_date") == today
+                    and int(item.get("addon_shares") or 0) > 0
+                    and own + 1 < int(series.cal_pos.size)
+                    and float(series.close[own]) > stop
+                ):
+                    positions[book][index].addon_pending = True
             for index in filled:
                 pending[book].pop(index, None)
 
@@ -915,6 +948,29 @@ def run_clean_replay(
             entry_context,
         ),
     }
+
+
+def _fill_addon(pos: _Position, opened: float, bps: float) -> None:
+    """Second tranche at this open. Same stop; R is on the combined position."""
+    fill = _buy(opened, bps)
+    add = int(pos.addon_shares)
+    if add <= 0 or fill <= float(pos.stop):
+        return
+    heat_total = float(pos.heat_per_share) * int(pos.remaining)
+    old_risk = float(pos.entry_fill) - float(pos.initial_stop)
+    k2 = (float(pos.target_2r) - float(pos.entry_fill)) / old_risk if old_risk > 0 else 2.0
+    k1 = (float(pos.target_1r) - float(pos.entry_fill)) / old_risk if old_risk > 0 else 1.0
+    total = int(pos.shares) + add
+    pos.entry_fill = (float(pos.entry_fill) * int(pos.shares) + fill * add) / total
+    pos.planned = float(pos.planned) + (fill - float(pos.stop)) * add
+    pos.shares = total
+    pos.remaining = int(pos.remaining) + add
+    pos.heat_per_share = heat_total / total
+    pos.risk_per_share = float(pos.entry_fill) - float(pos.initial_stop)
+    pos.partial_shares = _scale_out_shares(total)
+    pos.target_1r = float(pos.entry_fill) + k1 * float(pos.risk_per_share)
+    pos.target_2r = float(pos.entry_fill) + k2 * float(pos.risk_per_share)
+    pos.addon_filled = True
 
 
 def _scale_out_shares(shares: int) -> int:
@@ -1010,7 +1066,7 @@ def _schedule(
     entry_start: date | None = None,
     simulate_end: date | None = None,
     entry_context: EntryContext | None = None,
-    entry_signals: Mapping[str, Mapping[date, float]] | None = None,
+    entry_signals: Mapping[str, Mapping[date, Any]] | None = None,
 ) -> None:
     if book != "conviction" or int(weekday[day]) > 4:
         return
@@ -1019,7 +1075,7 @@ def _schedule(
     if simulate_end is not None and today > simulate_end:
         return
     groups: dict[str, list[tuple[float, int, int]]] = {name: [] for name in ARCHETYPE_ORDER}
-    custom_stops: dict[int, float] = {}
+    custom_stops: dict[int, Any] = {}
     for index, own in active:
         series = prepared[index]
         if own + 1 >= int(series.cal_pos.size):
@@ -1037,7 +1093,7 @@ def _schedule(
             stop = (entry_signals.get(series.symbol) or {}).get(today)
             if stop is None:
                 continue
-            custom_stops[index] = float(stop)
+            custom_stops[index] = stop
             adv = float(series.adv_excl[own])
             groups[ARCHETYPE_ORDER[0]].append((adv if math.isfinite(adv) else 0.0, index, own))
             continue
@@ -1209,7 +1265,7 @@ def _size_selected(
     *,
     swing: bool,
     swing_decisions: Mapping[int, Mapping[str, Any]] | None = None,
-    custom_stops: Mapping[int, float] | None = None,
+    custom_stops: Mapping[int, Any] | None = None,
 ) -> None:
     from core.paper_risk_envelope import KillSwitchState
 
@@ -1236,7 +1292,8 @@ def _size_selected(
             target_2r = float(decision_stop["target_2r"])
             reference = float(decision_stop["entry"])
         elif custom_stops is not None:
-            stop = float(custom_stops[index])
+            meta = custom_stops[index]
+            stop = float(meta["stop"]) if isinstance(meta, Mapping) else float(meta)
             reference = close
             risk = reference - stop
             if not risk > 0.0:
@@ -1263,14 +1320,26 @@ def _size_selected(
         )
         if not sized.accepted:
             continue
+        shares_now, addon_date, addon_shares = int(sized.shares), None, 0
+        if custom_stops is not None and isinstance(custom_stops.get(index), Mapping):
+            meta = custom_stops[index]
+            fraction = float(meta.get("fraction", 1.0))
+            if fraction < 1.0:
+                shares_now = max(1, int(sized.shares * fraction))
+                addon_shares = int(sized.shares) - shares_now
+                addon_date = meta.get("addon_date")
+                if addon_date is None:
+                    addon_shares = 0
         pending[book][index] = {
             "fill_own": own + 1,
             "signal_day": day,
             "signal_date": today,
             "signal_close": close,
             "stop": stop,
-            "shares": sized.shares,
+            "shares": shares_now,
             "heat": sized.risk_dollars,
+            "addon_date": addon_date,
+            "addon_shares": addon_shares,
             "target_1r": target_1r,
             "target_2r": target_2r,
         }
