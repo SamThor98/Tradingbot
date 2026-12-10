@@ -565,6 +565,7 @@ def run_clean_replay(
     simulate_end: date | None = None,
     run_books: tuple[str, ...] = ("conviction", "swing"),
     close_on_last_bar: bool = False,
+    entry_signals: Mapping[str, Mapping[date, float]] | None = None,
 ) -> dict[str, Any]:
     """Replay the paper books. ``settings`` defaults to the envelope on.
 
@@ -572,12 +573,20 @@ def run_clean_replay(
     stop before the calendar does (a delisting in a survivorship-free price set).
     Off by default, so a survivor-only cache replays exactly as before.
 
+    ``entry_signals`` replaces the locked conviction trigger with precomputed
+    research signals: symbol -> {signal date: initial stop}. Membership,
+    cooldown, the daily name cap, sizing, heat, and the exit stay the same.
+
     ``conviction_exit`` None keeps the locked max-pain and never-worked exits.
     A spec is a research exit only. ``conviction_entry`` adds the research
     sector, fundamental, and extension filters and does not change the chart
     trigger. ``simulate_end`` liquidates at that date so a development run
     does not use later prices. ``entry_start`` blocks new entries before that date.
     """
+    if entry_signals is not None and conviction_entry is not None:
+        raise ValueError("entry_signals and conviction_entry are separate research entries")
+    if entry_signals is not None and conviction_exit is None:
+        conviction_exit = ConvictionExitSpec("v2")
     if conviction_entry is not None and fundamentals is None:
         raise ValueError("Conviction v3 entry requires a fundamental book")
     if conviction_entry is not None and conviction_exit is None:
@@ -846,6 +855,7 @@ def run_clean_replay(
                 entry_start=entry_start,
                 simulate_end=simulate_end,
                 entry_context=entry_context,
+                entry_signals=entry_signals,
             )
         if "swing" not in books:
             for book_name in books:
@@ -1000,6 +1010,7 @@ def _schedule(
     entry_start: date | None = None,
     simulate_end: date | None = None,
     entry_context: EntryContext | None = None,
+    entry_signals: Mapping[str, Mapping[date, float]] | None = None,
 ) -> None:
     if book != "conviction" or int(weekday[day]) > 4:
         return
@@ -1008,6 +1019,7 @@ def _schedule(
     if simulate_end is not None and today > simulate_end:
         return
     groups: dict[str, list[tuple[float, int, int]]] = {name: [] for name in ARCHETYPE_ORDER}
+    custom_stops: dict[int, float] = {}
     for index, own in active:
         series = prepared[index]
         if own + 1 >= int(series.cal_pos.size):
@@ -1020,6 +1032,14 @@ def _schedule(
             continue
         until = cooldown.get(index)
         if until is not None and today <= until:
+            continue
+        if entry_signals is not None:
+            stop = (entry_signals.get(series.symbol) or {}).get(today)
+            if stop is None:
+                continue
+            custom_stops[index] = float(stop)
+            adv = float(series.adv_excl[own])
+            groups[ARCHETYPE_ORDER[0]].append((adv if math.isfinite(adv) else 0.0, index, own))
             continue
         code = int(series.code[own])
         name = _NAME.get(code)
@@ -1063,6 +1083,7 @@ def _schedule(
         cfg,
         heat_fn,
         swing=False,
+        custom_stops=custom_stops if entry_signals is not None else None,
     )
 
 
@@ -1188,6 +1209,7 @@ def _size_selected(
     *,
     swing: bool,
     swing_decisions: Mapping[int, Mapping[str, Any]] | None = None,
+    custom_stops: Mapping[int, float] | None = None,
 ) -> None:
     from core.paper_risk_envelope import KillSwitchState
 
@@ -1213,6 +1235,14 @@ def _size_selected(
             target_1r = float(decision_stop["target_1r"])
             target_2r = float(decision_stop["target_2r"])
             reference = float(decision_stop["entry"])
+        elif custom_stops is not None:
+            stop = float(custom_stops[index])
+            reference = close
+            risk = reference - stop
+            if not risk > 0.0:
+                continue
+            target_1r = reference + risk
+            target_2r = reference + PARTIAL_R * risk
         else:
             pain = max_pain_pct_for(series.symbol, archetype)
             cut = paper_cut_price(close, pain)
