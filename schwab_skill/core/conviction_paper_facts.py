@@ -5,6 +5,11 @@ A missing source drops that line. No model writes the text.
 
 SEC requests use ``SEC_USER_AGENT`` (or a real ``EDGAR_USER_AGENT``). When that
 contact string is unset, SEC lines are omitted. Nothing here places an order.
+
+Ticker resolution uses the full SEC ``company_tickers.json`` map. A cache entry
+that holds one CIK for every symbol is discarded. Companyfacts and submissions
+are shown only when their CIK, or their entity name when the document has no
+CIK, matches the requested ticker. A mismatch drops those lines.
 """
 
 from __future__ import annotations
@@ -31,7 +36,15 @@ _STI = (
     "AvailableForSaleSecuritiesCurrent",
 )
 _OCF = ("NetCashProvidedByUsedInOperatingActivities",)
-_SHARES = ("CommonStockSharesOutstanding", "CommonStockSharesIssued")
+# Cover-page shares, then the balance-sheet outstanding count. Issued shares
+# are a different number and are not a market-cap input.
+_OUTSTANDING_SHARES = (
+    "EntityCommonStockSharesOutstanding",
+    "CommonStockSharesOutstanding",
+)
+_TICKER_INDEX_VERSION = 2
+_TICKER_INDEX_KEY = "sec-tickers-v2"
+_LEGACY_TICKER_INDEX_KEY = "sec-tickers"
 
 
 def _day(value: str | None) -> date | None:
@@ -42,39 +55,88 @@ def _day(value: str | None) -> date | None:
         return None
 
 
+def _fact_row(item: Any, concept: str) -> dict[str, Any] | None:
+    if not isinstance(item, dict):
+        return None
+    end = str(item.get("end") or "")
+    if not end or item.get("val") is None:
+        return None
+    try:
+        value = float(item["val"])
+    except (TypeError, ValueError):
+        return None
+    start = str(item.get("start") or "")
+    span = None
+    if start and _day(start) and _day(end):
+        span = (_day(end) - _day(start)).days  # type: ignore[operator]
+    return {
+        "end": end,
+        "start": start,
+        "val": value,
+        "filed": str(item.get("filed") or "")[:10],
+        "form": str(item.get("form") or ""),
+        "span": span,
+        "concept": concept,
+    }
+
+
 def _usd_rows(facts: dict[str, Any] | None, concepts: tuple[str, ...]) -> list[dict[str, Any]]:
     gaap = ((facts or {}).get("facts") or {}).get("us-gaap") or {}
     rows: list[dict[str, Any]] = []
     for concept in concepts:
         units = (((gaap.get(concept) or {}).get("units") or {}).get("USD")) or []
-        if concepts == _SHARES:
-            units = (((gaap.get(concept) or {}).get("units") or {}).get("shares")) or units
         for item in units:
-            if not isinstance(item, dict):
-                continue
-            end = str(item.get("end") or "")
-            if not end or item.get("val") is None:
-                continue
-            try:
-                value = float(item["val"])
-            except (TypeError, ValueError):
-                continue
-            start = str(item.get("start") or "")
-            span = None
-            if start and _day(start) and _day(end):
-                span = (_day(end) - _day(start)).days  # type: ignore[operator]
-            rows.append(
-                {
-                    "end": end,
-                    "start": start,
-                    "val": value,
-                    "filed": str(item.get("filed") or "")[:10],
-                    "form": str(item.get("form") or ""),
-                    "span": span,
-                    "concept": concept,
-                }
-            )
+            parsed = _fact_row(item, concept)
+            if parsed is not None:
+                rows.append(parsed)
     return rows
+
+
+def _share_unit_rows(facts: dict[str, Any] | None, concepts: tuple[str, ...]) -> list[dict[str, Any]]:
+    root = (facts or {}).get("facts") if isinstance(facts, dict) else None
+    if not isinstance(root, dict):
+        return []
+    rows: list[dict[str, Any]] = []
+    for namespace in ("dei", "us-gaap"):
+        block = root.get(namespace) or {}
+        if not isinstance(block, dict):
+            continue
+        for concept in concepts:
+            concept_body = block.get(concept) or {}
+            units = concept_body.get("units") if isinstance(concept_body, dict) else None
+            if not isinstance(units, dict):
+                continue
+            raw_units = units.get("shares") or units.get("pure") or []
+            if not isinstance(raw_units, list):
+                continue
+            for item in raw_units:
+                parsed = _fact_row(item, concept)
+                if parsed is not None:
+                    rows.append(parsed)
+    return rows
+
+
+def _shares_series(facts: dict[str, Any]) -> list[dict[str, Any]]:
+    """Outstanding share counts for one concept, cover page first.
+
+    Market cap multiplies this count by the ticker's own close. Issued shares
+    stay out of the series.
+    """
+    best: list[dict[str, Any]] = []
+    for concept in _OUTSTANDING_SHARES:
+        rows = _instant(_share_unit_rows(facts, (concept,)))
+        if len(rows) >= 2:
+            return rows
+        if rows and not best:
+            best = rows
+    return best
+
+
+def _outstanding_shares(facts: dict[str, Any]) -> tuple[float | None, str]:
+    latest = _latest(_shares_series(facts))
+    if latest is None or float(latest["val"]) <= 0:
+        return None, ""
+    return float(latest["val"]), str(latest.get("filed") or latest.get("end") or "")
 
 
 def _latest(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -165,7 +227,7 @@ def _ocf_ttm(facts: dict[str, Any]) -> tuple[str | None, float | None, str]:
 
 
 def _shares_line(facts: dict[str, Any]) -> tuple[str | None, float | None]:
-    rows = _instant(_usd_rows(facts, _SHARES))
+    rows = _shares_series(facts)
     if len(rows) < 2:
         return None, None
     latest = _latest(rows)
@@ -329,6 +391,13 @@ def _market_cap_line(
     shares_as_of: str,
     nasdaq: dict[str, Any] | None,
 ) -> str | None:
+    """Market cap is this ticker's shares outstanding times its own close.
+
+    ``shares`` has to be outstanding shares from a document that already
+    matched the ticker. Issued shares, or another company's share count,
+    times this close is not the market cap. When those shares are missing,
+    the Nasdaq profile figure is the line.
+    """
     if shares and close and shares > 0 and close > 0:
         cap = shares * close
         as_of = shares_as_of or price_as_of
@@ -359,19 +428,36 @@ def build_fact_lines(
     submissions: dict[str, Any] | None = None,
     finra: dict[str, Any] | None = None,
     nasdaq: dict[str, Any] | None = None,
+    expected_cik: str | None = None,
+    expected_title: str = "",
 ) -> dict[str, Any]:
     """One labeled line per fact that the payloads actually contain."""
+    if expected_cik:
+        companyfacts = _reject_mismatched_sec(
+            "companyfacts",
+            companyfacts,
+            symbol=symbol,
+            expected_cik=expected_cik,
+            expected_title=expected_title,
+        )
+        submissions = _reject_mismatched_sec(
+            "submissions",
+            submissions,
+            symbol=symbol,
+            expected_cik=expected_cik,
+            expected_title=expected_title,
+        )
     lines: list[str] = []
     description = _description_line(submissions, nasdaq)
     if description:
         lines.append(description)
-    shares_text, shares = (None, None)
+    shares_text = None
+    cap_shares: float | None = None
     shares_as_of = ""
     if companyfacts:
-        shares_text, shares = _shares_line(companyfacts)
-        latest_shares = _latest(_instant(_usd_rows(companyfacts, _SHARES)))
-        shares_as_of = str((latest_shares or {}).get("filed") or (latest_shares or {}).get("end") or "")
-    cap = _market_cap_line(shares, close, as_of, shares_as_of, nasdaq)
+        shares_text, _reported_shares = _shares_line(companyfacts)
+        cap_shares, shares_as_of = _outstanding_shares(companyfacts)
+    cap = _market_cap_line(cap_shares, close, as_of, shares_as_of, nasdaq)
     if cap:
         lines.append(cap)
     span = _range_line(bars, as_of) if bars is not None else None
@@ -404,7 +490,7 @@ def build_fact_lines(
     shelf = _shelf_line(submissions, as_of)
     if shelf:
         lines.append(shelf)
-    short = _short_line(finra, shares)
+    short = _short_line(finra, cap_shares)
     if short:
         lines.append(short)
     block_lines = list(lines)
@@ -446,6 +532,14 @@ def write_cached(skill_dir: Path | str, key: str, body: dict[str, Any], *, now: 
     tmp.replace(path)
 
 
+def _discard_cached(skill_dir: Path | str, key: str) -> None:
+    path = cache_dir(skill_dir) / f"{key}.json"
+    try:
+        path.unlink(missing_ok=True)
+    except OSError as exc:
+        LOG.warning("Conviction fact cache delete failed for %s: %s", key, exc)
+
+
 def load_source(
     skill_dir: Path | str,
     key: str,
@@ -453,21 +547,28 @@ def load_source(
     *,
     now: float | None = None,
     ttl_hours: float | None = None,
+    accept: Callable[[dict[str, Any]], bool] | None = None,
 ) -> dict[str, Any] | None:
-    """Cache-first. A loader failure drops the source."""
+    """Cache-first. A loader failure or a failed identity check drops the source."""
     import time
 
     stamp = time.time() if now is None else now
     hours = 12.0 if ttl_hours is None else ttl_hours
     cached = read_cached(skill_dir, key, now=stamp, ttl_hours=hours)
-    if cached is not None:
+    if cached is not None and (accept is None or accept(cached)):
         return cached
+    if cached is not None:
+        LOG.warning("Conviction fact cache %s failed validation; refetching", key)
+        _discard_cached(skill_dir, key)
     try:
         body = loader()
     except Exception as exc:
         LOG.warning("Conviction fact source %s failed: %s", key, exc)
         return None
     if not isinstance(body, dict):
+        return None
+    if accept is not None and not accept(body):
+        LOG.warning("Conviction fact source %s failed validation; dropping", key)
         return None
     try:
         write_cached(skill_dir, key, body, now=stamp)
@@ -482,6 +583,9 @@ def lookup_facts_from_payloads(
     as_of: str,
     bars: Any,
     payloads: dict[str, Any],
+    *,
+    expected_cik: str | None = None,
+    expected_title: str = "",
 ) -> dict[str, str]:
     built = build_fact_lines(
         symbol=symbol,
@@ -492,6 +596,8 @@ def lookup_facts_from_payloads(
         submissions=payloads.get("submissions"),
         finra=payloads.get("finra"),
         nasdaq=payloads.get("nasdaq"),
+        expected_cik=expected_cik,
+        expected_title=expected_title,
     )
     return {
         "fact_block": str(built.get("fact_block") or ""),
@@ -509,9 +615,16 @@ def network_fact_lookup(
     hours = get_conviction_paper_fact_cache_hours(root)
     user_agent = get_sec_user_agent(root)
     payloads: dict[str, Any] = {}
+    expected_cik = ""
+    expected_title = ""
     if user_agent:
-        cik = _cached_cik(root, symbol, user_agent, hours)
-        if cik:
+        # The ticker file is one map for every symbol. A shared cache entry
+        # that stores a single CIK makes every later ticker reuse it.
+        identity = _resolve_ticker(root, symbol, user_agent, hours)
+        expected_cik = (identity or {}).get("cik") or ""
+        expected_title = (identity or {}).get("title") or ""
+        if expected_cik:
+            cik = expected_cik
             facts = load_source(
                 root,
                 f"{symbol}-companyfacts",
@@ -520,6 +633,7 @@ def network_fact_lookup(
                     {"User-Agent": user_agent, "Accept": "application/json"},
                 ),
                 ttl_hours=hours,
+                accept=_accept_matching("companyfacts", symbol, cik, expected_title),
             )
             subs = load_source(
                 root,
@@ -529,6 +643,7 @@ def network_fact_lookup(
                     {"User-Agent": user_agent, "Accept": "application/json"},
                 ),
                 ttl_hours=hours,
+                accept=_accept_matching("submissions", symbol, cik, expected_title),
             )
             if isinstance(facts, dict):
                 payloads["companyfacts"] = facts
@@ -552,7 +667,15 @@ def network_fact_lookup(
         payloads["nasdaq"] = nasdaq
     if isinstance(finra, dict):
         payloads["finra"] = finra
-    return lookup_facts_from_payloads(symbol, close, as_of, bars, payloads)
+    return lookup_facts_from_payloads(
+        symbol,
+        close,
+        as_of,
+        bars,
+        payloads,
+        expected_cik=expected_cik or None,
+        expected_title=expected_title,
+    )
 
 
 # Nasdaq's quote API closes or stalls non-browser user-agents (RemoteDisconnected
@@ -616,26 +739,170 @@ def _nasdaq_number(value: Any) -> float | None:
         return None
 
 
-def _cached_cik(skill_dir: Path, symbol: str, user_agent: str, hours: float) -> str | None:
-    def _load() -> dict[str, Any] | None:
-        payload = _http_json(
-            "https://www.sec.gov/files/company_tickers.json",
-            {"User-Agent": user_agent, "Accept": "application/json"},
-        )
-        if not payload:
-            return None
-        found = ""
-        for item in payload.values():
-            if not isinstance(item, dict):
-                continue
-            if str(item.get("ticker") or "").upper() == symbol.upper():
-                found = str(item.get("cik_str") or "").zfill(10)
-                break
-        return {"cik": found} if found else None
+def _normalize_cik(value: Any) -> str:
+    digits = "".join(ch for ch in str(value or "") if ch.isdigit())
+    if not digits or int(digits) == 0:
+        return ""
+    return digits.zfill(10)
 
-    cached = load_source(skill_dir, "sec-tickers", _load, ttl_hours=max(hours, 24.0))
-    cik = str((cached or {}).get("cik") or "")
-    return cik or None
+
+def _compact_name(value: Any) -> str:
+    return "".join(ch for ch in str(value or "").upper() if ch.isalnum())
+
+
+def _names_refer_to_same_company(left: Any, right: Any) -> bool:
+    a = _compact_name(left)
+    b = _compact_name(right)
+    if len(a) < 6 or len(b) < 6:
+        return False
+    shorter, longer = (a, b) if len(a) <= len(b) else (b, a)
+    return longer.startswith(shorter)
+
+
+def sec_document_matches(
+    document: dict[str, Any] | None,
+    *,
+    symbol: str,
+    expected_cik: str,
+    expected_title: str = "",
+) -> bool:
+    """True when this SEC document is the requested ticker.
+
+    A CIK on the document must equal the CIK resolved for ``symbol``. When
+    the document has no CIK, the entity name has to match the ticker-index
+    title. A submissions ticker list that omits ``symbol`` is a mismatch.
+    """
+    if not isinstance(document, dict):
+        return False
+    symbol_name = str(symbol or "").strip().upper()
+    listed = document.get("tickers")
+    if isinstance(listed, list) and any(str(item).strip() for item in listed):
+        names = {str(item).strip().upper() for item in listed if str(item).strip()}
+        if symbol_name not in names:
+            return False
+    expected = _normalize_cik(expected_cik)
+    doc_cik = _normalize_cik(document.get("cik"))
+    if expected and doc_cik:
+        return doc_cik == expected
+    label = document.get("entityName") or document.get("name")
+    return _names_refer_to_same_company(label, expected_title)
+
+
+def _reject_mismatched_sec(
+    kind: str,
+    document: dict[str, Any] | None,
+    *,
+    symbol: str,
+    expected_cik: str,
+    expected_title: str,
+) -> dict[str, Any] | None:
+    if not isinstance(document, dict):
+        return None
+    if sec_document_matches(
+        document,
+        symbol=symbol,
+        expected_cik=expected_cik,
+        expected_title=expected_title,
+    ):
+        return document
+    LOG.warning(
+        "Dropping SEC %s for %s: document cik=%s entity=%s does not match CIK %s",
+        kind,
+        symbol,
+        document.get("cik"),
+        document.get("entityName") or document.get("name"),
+        _normalize_cik(expected_cik),
+    )
+    return None
+
+
+def _accept_matching(
+    kind: str, symbol: str, expected_cik: str, expected_title: str
+) -> Callable[[dict[str, Any]], bool]:
+    def _accept(body: dict[str, Any]) -> bool:
+        return (
+            _reject_mismatched_sec(
+                kind,
+                body,
+                symbol=symbol,
+                expected_cik=expected_cik,
+                expected_title=expected_title,
+            )
+            is not None
+        )
+
+    return _accept
+
+
+def _ticker_index_ok(body: dict[str, Any]) -> bool:
+    if not isinstance(body, dict) or body.get("version") != _TICKER_INDEX_VERSION:
+        return False
+    tickers = body.get("tickers")
+    if not isinstance(tickers, dict) or len(tickers) < 2:
+        return False
+    ciks: set[str] = set()
+    for row in tickers.values():
+        if not isinstance(row, dict):
+            return False
+        cik = _normalize_cik(row.get("cik"))
+        if not cik:
+            return False
+        ciks.add(cik)
+    return len(ciks) >= 2
+
+
+def _accept_ticker_index(body: dict[str, Any]) -> bool:
+    if _ticker_index_ok(body):
+        return True
+    LOG.warning("SEC ticker cache failed the CIK check; it does not map tickers to distinct CIKs")
+    return False
+
+
+def _fetch_ticker_index(user_agent: str) -> dict[str, Any] | None:
+    payload = _http_json(
+        "https://www.sec.gov/files/company_tickers.json",
+        {"User-Agent": user_agent, "Accept": "application/json"},
+    )
+    if not isinstance(payload, dict) or not payload:
+        return None
+    tickers: dict[str, dict[str, str]] = {}
+    for item in payload.values():
+        if not isinstance(item, dict):
+            continue
+        ticker = str(item.get("ticker") or "").strip().upper()
+        cik = _normalize_cik(item.get("cik_str"))
+        if not ticker or not cik:
+            continue
+        tickers[ticker] = {"cik": cik, "title": str(item.get("title") or "").strip()}
+    body = {"version": _TICKER_INDEX_VERSION, "tickers": tickers}
+    if not _ticker_index_ok(body):
+        LOG.warning("SEC company_tickers.json did not yield distinct CIKs; not caching")
+        return None
+    return body
+
+
+def _resolve_ticker(skill_dir: Path, symbol: str, user_agent: str, hours: float) -> dict[str, str] | None:
+    legacy = cache_dir(skill_dir) / f"{_LEGACY_TICKER_INDEX_KEY}.json"
+    if legacy.exists():
+        LOG.warning(
+            "Discarding legacy SEC ticker cache %s; it stored one CIK for every symbol",
+            legacy.name,
+        )
+        _discard_cached(skill_dir, _LEGACY_TICKER_INDEX_KEY)
+    cached = load_source(
+        skill_dir,
+        _TICKER_INDEX_KEY,
+        lambda: _fetch_ticker_index(user_agent),
+        ttl_hours=max(float(hours), 24.0),
+        accept=_accept_ticker_index,
+    )
+    row = ((cached or {}).get("tickers") or {}).get(str(symbol or "").strip().upper())
+    if not isinstance(row, dict):
+        return None
+    cik = _normalize_cik(row.get("cik"))
+    if not cik:
+        return None
+    return {"cik": cik, "title": str(row.get("title") or "").strip()}
 
 
 def _nasdaq_profile(symbol: str) -> dict[str, Any] | None:
