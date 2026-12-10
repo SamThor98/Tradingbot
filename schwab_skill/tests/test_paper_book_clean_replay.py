@@ -336,3 +336,25 @@ def test_gate_rejects_a_thin_losing_book() -> None:
     assert "expectancy_below_0.3R" in numeric_pass_reasons(judged)
     assert judged["monte_carlo"]["n"] == 2
     assert judged["walk_forward"]
+
+
+def test_close_on_last_bar_exits_a_delisted_name_at_its_final_close() -> None:
+    count = 320
+    close = _trend(count)
+    stock = _ohlc(close, np.full(count, 2_000_000.0)).iloc[:270]
+    frames = {"AAA": stock, **_regime(count)}
+    common = dict(
+        settings=_settings(),
+        price_basis="split_only",
+        sector_of={"AAA": "XLK"},
+        etfs=["XLK"],
+        run_books=("conviction",),
+        conviction_exit=ConvictionExitSpec("v2", partial_r=2.0, trail="sma50"),
+    )
+    held = run_clean_replay(frames, **common)["conviction"]["trades"]
+    closed = run_clean_replay(frames, close_on_last_bar=True, **common)["conviction"]["trades"]
+    last_day = stock.index[-1].date().isoformat()
+    assert [row["kind"] for row in held] == ["liquidate_at_end"]
+    assert [row["kind"] for row in closed] == ["delisted_last_close"]
+    assert closed[0]["exit_date"] == last_day
+    assert closed[0]["exit_fill"] < float(stock["close"].iloc[-1])
