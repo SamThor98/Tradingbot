@@ -115,6 +115,7 @@ diag_screens/
 *.lock
 schwab_skill/.*cache*.json
 schwab_skill/research/cache/paper_book_clean/
+schwab_skill/research/cache/sec_fundamentals/
 schwab_skill/.universe_cache_*.json
 schwab_skill/.sec_filing_archive.json
 schwab_skill/.companyfacts/

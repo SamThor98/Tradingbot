@@ -80,6 +80,12 @@ from core.swing_paper import (
 from core.swing_paper import (
     DEFAULT_MAX_NAMES as SWING_MAX_NAMES,
 )
+from research.conviction_entry import (
+    ConvictionEntrySpec,
+    EntryContext,
+    FundamentalBook,
+    v3_allows,
+)
 from research.paper_book_ablation import _base_panel, _rolling_max, _rolling_mean, _run_into_high, top_sector_ids
 from sp1500_membership import MembershipBook
 
@@ -118,6 +124,8 @@ class ConvictionExitSpec:
             bits.append(f"exit if no +1R after {self.time_stop_days} calendar days")
         bits.append(f"heat cap {self.heat_cap:.0%}")
         return "; ".join(bits) + "."
+
+
 _CODE = {
     ARCHETYPE_BREAKOUT: 1,
     ARCHETYPE_PULLBACK: 2,
@@ -412,6 +420,23 @@ def _etf_returns(frame: pd.DataFrame | None, calendar: np.ndarray) -> tuple[np.n
     return _ffill(r63), _ffill(r126)
 
 
+def _align_columns(frame: pd.DataFrame | None, calendar: np.ndarray, keys: Sequence[str]) -> dict[str, np.ndarray]:
+    """Map feature columns onto the SPY calendar and carry the last finite value forward."""
+    n = int(calendar.size)
+    out = {key: np.full(n, np.nan) for key in keys}
+    feat = _features(frame) if frame is not None else None
+    if feat is None:
+        return out
+    loc = {np.datetime64(day, "D"): i for i, day in enumerate(calendar)}
+    for own, day in enumerate(feat["dates"]):
+        slot = loc.get(np.datetime64(day, "D"))
+        if slot is None:
+            continue
+        for key in keys:
+            out[key][slot] = feat[key][own]
+    return {key: _ffill(values) for key, values in out.items()}
+
+
 def _ffill(values: np.ndarray) -> np.ndarray:
     out = np.array(values, dtype=np.float64, copy=True)
     last = np.nan
@@ -534,6 +559,8 @@ def run_clean_replay(
     etfs: Sequence[str] | None = None,
     universe_scope: str = "sp500_only",
     conviction_exit: ConvictionExitSpec | None = None,
+    conviction_entry: ConvictionEntrySpec | None = None,
+    fundamentals: FundamentalBook | None = None,
     entry_start: date | None = None,
     simulate_end: date | None = None,
     run_books: tuple[str, ...] = ("conviction", "swing"),
@@ -541,10 +568,15 @@ def run_clean_replay(
     """Replay the paper books. ``settings`` defaults to the envelope on.
 
     ``conviction_exit`` None keeps the locked max-pain and never-worked exits.
-    A spec is a research exit only. ``simulate_end`` liquidates at that date so
-    a development run does not use later prices. ``entry_start`` blocks new
-    entries before that date.
+    A spec is a research exit only. ``conviction_entry`` adds the research
+    sector, fundamental, and extension filters and does not change the chart
+    trigger. ``simulate_end`` liquidates at that date so a development run
+    does not use later prices. ``entry_start`` blocks new entries before that date.
     """
+    if conviction_entry is not None and fundamentals is None:
+        raise ValueError("Conviction v3 entry requires a fundamental book")
+    if conviction_entry is not None and conviction_exit is None:
+        conviction_exit = ConvictionExitSpec("v2")
     cfg = settings or RiskEnvelopeSettings(enabled=True)
     if not cfg.enabled:
         cfg = replace(cfg, enabled=True)
@@ -569,6 +601,24 @@ def run_clean_replay(
         etf_r126.append(b)
     r63 = np.vstack(etf_r63) if etf_r63 else np.zeros((0, calendar.size))
     r126 = np.vstack(etf_r126) if etf_r126 else np.zeros((0, calendar.size))
+    entry_context: EntryContext | None = None
+    if conviction_entry is not None and fundamentals is not None:
+        above_rows: list[np.ndarray] = []
+        for etf in etf_names:
+            aligned = _align_columns(frames.get(etf), calendar, ("close", "sma50"))
+            close = aligned["close"]
+            slow = aligned["sma50"]
+            above_rows.append(np.isfinite(close) & np.isfinite(slow) & (close > slow))
+        sector_above = np.vstack(above_rows) if above_rows else np.zeros((0, calendar.size), dtype=bool)
+        entry_context = EntryContext(
+            spec=conviction_entry,
+            fundamentals=fundamentals,
+            sector_r63=r63,
+            sector_r126=r126,
+            sector_above=sector_above,
+            spy_r63=_ffill(np.asarray(spy_feat["r63"], dtype=np.float64)),
+            spy_r126=_ffill(np.asarray(spy_feat["r126"], dtype=np.float64)),
+        )
     blocked = _regime_flags(frames, calendar, cfg)
     weekday = pd.DatetimeIndex(calendar).weekday.to_numpy()
     books = tuple(run_books)
@@ -772,6 +822,7 @@ def run_clean_replay(
                 weekday,
                 entry_start=entry_start,
                 simulate_end=simulate_end,
+                entry_context=entry_context,
             )
         if "swing" not in books:
             for book_name in books:
@@ -828,6 +879,7 @@ def run_clean_replay(
             bool(sector_map) or historical_sectors is not None,
             universe_scope,
             exit_name,
+            entry_context,
         ),
     }
 
@@ -924,6 +976,7 @@ def _schedule(
     weekday: np.ndarray,
     entry_start: date | None = None,
     simulate_end: date | None = None,
+    entry_context: EntryContext | None = None,
 ) -> None:
     if book != "conviction" or int(weekday[day]) > 4:
         return
@@ -948,6 +1001,16 @@ def _schedule(
         code = int(series.code[own])
         name = _NAME.get(code)
         if name is None or name == ARCHETYPE_RUNNING:
+            continue
+        if entry_context is not None and not v3_allows(
+            symbol=series.symbol,
+            sector_id=int(series.sector_id),
+            close=float(series.close[own]),
+            sma50=float(series.sma50[own]),
+            day_index=day,
+            as_of=today,
+            ctx=entry_context,
+        ):
             continue
         adv = float(series.adv_excl[own])
         groups[name].append((adv if math.isfinite(adv) else 0.0, index, own))
@@ -1209,6 +1272,7 @@ def _meta(
     sector_map_present: bool,
     universe_scope: str,
     conviction_exit: str | None = None,
+    entry_context: EntryContext | None = None,
 ) -> dict[str, Any]:
     closed = 0 if membership is None else len(membership.closed_symbols)
     priced = {row.symbol for row in prepared}
@@ -1257,4 +1321,16 @@ def _meta(
         "account_equity": cfg.account_equity,
         "running_names_entered": False,
         "conviction_exit": conviction_exit or "v1_locked",
+        "conviction_entry": None if entry_context is None else entry_context.spec.name,
+        "entry_filter_stats": None if entry_context is None else dict(entry_context.stats),
+        "fundamentals_symbols_with_facts": None
+        if entry_context is None
+        else entry_context.fundamentals.symbols_with_facts,
+        "fundamentals_symbols_with_cik": None if entry_context is None else entry_context.fundamentals.symbols_with_cik,
+        "fundamentals_symbols_requested": None
+        if entry_context is None
+        else entry_context.fundamentals.symbols_requested,
+        "fundamentals_symbols_missing": None
+        if entry_context is None
+        else entry_context.fundamentals.symbols_missing_facts,
     }
