@@ -27,6 +27,13 @@ Lab model calls can target xAI through ``TAB_AGENT_LAB_MODEL``,
 applied to an in-memory env copy. ``LLM_MODEL_NAME`` and ``LLM_BASE_URL`` are
 not written to ``.env``. Daytime scan and tab agents do not read them.
 
+When ``TAB_AGENT_LAB_LOCAL_ENABLED`` is on, debate and research decision
+calls go to a local OpenAI-compatible server (Ollama by default). A failed
+health check at the start of the night, or a later timeout or error, uses the
+Grok route for that call. Local replies cost $0 against the nightly token cap.
+Prompt generation, critique, and the other tabs stay on Grok. The local route
+does not read or write ``LLM_MODEL_NAME``, ``LLM_BASE_URL``, or ``DAYTIME_LLM_*``.
+
 The live baseline is scored on ``TAB_AGENT_LAB_BASELINE_SAMPLE`` cases per
 window (default 40), and candidates are scored on that same draw. Completed
 baseline scores live in ``.tab_agent_lab/baseline_cache.json``, keyed by the
@@ -127,6 +134,12 @@ class LabConfig:
     baseline_sample: int = DEFAULT_BASELINE_SAMPLE
     timeout_sec: float = 60.0
     tabs: tuple[str, ...] = TABS
+    local_enabled: bool = False
+    local_base_url: str = "http://127.0.0.1:11434/v1"
+    local_model: str = "qwen3:30b-a3b-instruct-2507-q4_K_M"
+    local_stages: tuple[str, ...] = ("debate", "research")
+    local_timeout_sec: float = 60.0
+    local_available: bool = False
 
     @classmethod
     def load(cls, skill_dir: Path | None = None) -> LabConfig:
@@ -140,6 +153,11 @@ class LabConfig:
             get_tab_agent_lab_enabled,
             get_tab_agent_lab_holdout_days,
             get_tab_agent_lab_holdout_weeks,
+            get_tab_agent_lab_local_base_url,
+            get_tab_agent_lab_local_enabled,
+            get_tab_agent_lab_local_model,
+            get_tab_agent_lab_local_stages,
+            get_tab_agent_lab_local_timeout_sec,
             get_tab_agent_lab_margin,
             get_tab_agent_lab_max_cases,
             get_tab_agent_lab_max_generations,
@@ -190,6 +208,12 @@ class LabConfig:
             baseline_sample=get_tab_agent_lab_baseline_sample(skill_dir),
             timeout_sec=get_tab_agent_lab_timeout_sec(skill_dir),
             tabs=get_tab_agent_lab_tabs(skill_dir),
+            local_enabled=get_tab_agent_lab_local_enabled(skill_dir),
+            local_base_url=get_tab_agent_lab_local_base_url(skill_dir),
+            local_model=get_tab_agent_lab_local_model(skill_dir),
+            local_stages=get_tab_agent_lab_local_stages(skill_dir),
+            local_timeout_sec=get_tab_agent_lab_local_timeout_sec(skill_dir),
+            local_available=False,
         )
 
 
@@ -690,6 +714,8 @@ class DecisionRecord:
     decision: str | None = None
     raw: str = ""
     error: str = ""
+    provider: str = ""
+    local_fallback: bool = False
 
 
 def bound_model_text(text: str, limit: int = RAW_LIMIT) -> str:
@@ -731,11 +757,31 @@ def combine_today_votes(votes: list[str | None]) -> str | None:
     return "cash"
 
 
-def _decision_cache_key(tab: str, texts: dict[str, str], case_id: str) -> str:
-    raw = json.dumps(
-        {"v": DECISION_CACHE_VERSION, "tab": tab, "texts": texts, "case": case_id},
-        sort_keys=True,
-    )
+def _decision_cache_key(
+    tab: str,
+    texts: dict[str, str],
+    case_id: str,
+    *,
+    provider: str = "",
+    model: str = "",
+) -> str:
+    """Hash of the prompt and case. Provider and model are included when set.
+
+    An empty provider keeps the Grok key used by nights before the local route,
+    so a local answer cannot replace that entry.
+    """
+    payload: dict[str, Any] = {
+        "v": DECISION_CACHE_VERSION,
+        "tab": tab,
+        "texts": texts,
+        "case": case_id,
+    }
+    route_provider = (provider or "").strip().lower()
+    route_model = (model or "").strip()
+    if route_provider or route_model:
+        payload["provider"] = route_provider
+        payload["model"] = route_model
+    raw = json.dumps(payload, sort_keys=True)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
@@ -758,21 +804,31 @@ def _note_outcome(state: dict[str, Any], lock: threading.Lock, tab: str, case_id
             counts = {name: 0 for name in DECISION_OUTCOMES}
             state["decision_outcomes"] = counts
         counts[record.outcome] = int(counts.get(record.outcome) or 0) + 1
+        provider = str(record.provider or "")
+        if provider:
+            providers = state.setdefault("decision_providers", {})
+            if not isinstance(providers, dict):
+                providers = {}
+                state["decision_providers"] = providers
+            providers[provider] = int(providers.get(provider) or 0) + 1
         if record.outcome == "parsed":
             return
         rows = state.setdefault("decision_failures", [])
         if not isinstance(rows, list):
             rows = []
             state["decision_failures"] = rows
-        rows.append(
-            {
-                "tab": tab,
-                "case_id": case_id,
-                "outcome": record.outcome,
-                "error": str(record.error or "")[:300],
-                "raw": bound_model_text(record.raw),
-            }
-        )
+        failure = {
+            "tab": tab,
+            "case_id": case_id,
+            "outcome": record.outcome,
+            "error": str(record.error or "")[:300],
+            "raw": bound_model_text(record.raw),
+        }
+        if provider:
+            failure["provider"] = provider
+        if record.local_fallback:
+            failure["local_fallback"] = True
+        rows.append(failure)
         if len(rows) > FAILURE_LOG_LIMIT:
             del rows[:-FAILURE_LOG_LIMIT]
 
@@ -782,11 +838,21 @@ def _caching_decide(
     cache: dict[str, Any],
     lock: threading.Lock,
     on_record: Callable[[str, str, DecisionRecord], None] | None = None,
+    route_for: Callable[[str], tuple[str, str]] | None = None,
 ) -> Callable[..., str | None]:
-    """Return long or cash. Failures stay out of the cache so they can be retried."""
+    """Return long or cash. Failures stay out of the cache so they can be retried.
+
+    ``route_for`` supplies the provider and model that own this cache entry.
+    A local answer is stored under the local key and does not replace a Grok entry.
+    """
 
     def decide(*, tab: str, texts: dict[str, str], case: LabCase) -> str | None:
-        key = _decision_cache_key(tab, texts, case.case_id)
+        route_provider, route_model = ("", "")
+        if route_for is not None:
+            routed = route_for(tab)
+            if routed:
+                route_provider, route_model = routed
+        key = _decision_cache_key(tab, texts, case.case_id, provider=route_provider, model=route_model)
         with lock:
             if key in cache:
                 side = cached_decision(cache[key])
@@ -802,12 +868,17 @@ def _caching_decide(
         if on_record is not None:
             on_record(tab, case.case_id, record)
         if record.outcome == "parsed" and record.decision in {"long", "cash"}:
+            stored: dict[str, Any] = {
+                "outcome": "parsed",
+                "decision": record.decision,
+                "raw": bound_model_text(record.raw),
+            }
+            if record.provider:
+                stored["provider"] = record.provider
+            if record.local_fallback:
+                stored["local_fallback"] = True
             with lock:
-                cache[key] = {
-                    "outcome": "parsed",
-                    "decision": record.decision,
-                    "raw": bound_model_text(record.raw),
-                }
+                cache[key] = stored
             return record.decision
         return None
 
@@ -1226,6 +1297,8 @@ def run_night(
     lock = threading.Lock()
     guard = ModelFailureGuard()
     pause = sleeper if sleeper is not None else time.sleep
+    if hooks is None and use_llm and _night_uses_local(cfg):
+        activate_local_route(cfg)
     if hooks is None:
         propose, decide_inner = _hooks(
             root,
@@ -1325,7 +1398,12 @@ def run_night(
     def _on_decision(tab: str, case_id: str, record: DecisionRecord) -> None:
         _note_outcome(state, state_lock, tab, case_id, record)
 
-    decide = _caching_decide(_metered, cache, lock, _on_decision)
+    def _cache_route(tab: str) -> tuple[str, str]:
+        if local_stage_enabled(cfg, tab):
+            return "local", (cfg.local_model or "").strip()
+        return "", ""
+
+    decide = _caching_decide(_metered, cache, lock, _on_decision, route_for=_cache_route)
     budget.set_on_charge(_on_charge)
     stored_ids = state.get("baseline_sample_ids") if isinstance(state.get("baseline_sample_ids"), dict) else {}
     train_sample = _resolve_sample(train, stored_ids.get("train"), cfg.baseline_sample)
@@ -1376,15 +1454,15 @@ def run_night(
             return
         state.pop(live_key, None)
         _enter("baseline")
-        model_id = lab_model_id(cfg)
+        model_id, route_provider, route_base = baseline_route_identity(cfg, tab)
         key = baseline_cache_key(
             tab,
             texts,
             train_sample,
             holdout_sample,
             model_id,
-            provider=cfg.provider,
-            base_url=cfg.base_url,
+            provider=route_provider,
+            base_url=route_base,
         )
         entries = cache_doc.setdefault("entries", {})
         raw_entry = entries.get(key) if isinstance(entries, dict) else None
@@ -1761,9 +1839,16 @@ def _hooks(
     def decide(*, tab: str, texts: dict[str, str], case: LabCase) -> DecisionRecord:
         from core.tab_agent_lab_plan import decision_payload
 
+        calls: list[str] = []
+
         def ask(system: str, user: str) -> tuple[str, str]:
             if _blocked():
                 return "budget_skip", ""
+            attempt = attempt_local_decision(config, tab, system, user)
+            if attempt.ok:
+                calls.append("local")
+                return "ok", attempt.text
+            calls.append("grok-fallback" if attempt.used else "grok")
             status: dict[str, str] = {}
             text = _model_call(
                 skill_dir,
@@ -1781,7 +1866,8 @@ def _hooks(
             return "ok", text
 
         payload = decision_payload(case, reveal_ticker=config.reveal_live_ticker)
-        return lab_case_decision(ask, tab=tab, texts=texts, payload=payload)
+        record = lab_case_decision(ask, tab=tab, texts=texts, payload=payload)
+        return _stamp_decision_provider(record, calls)
 
     return propose, decide
 
@@ -1791,6 +1877,248 @@ def _record_model_stop(bucket: dict[str, Any], guard: ModelFailureGuard) -> None
     errors = bucket.setdefault("errors", [])
     if reason not in errors:
         errors.append(reason)
+
+
+LOCAL_HEALTH_TIMEOUT_SEC = 3.0
+
+
+class LocalModelError(Exception):
+    """The local OpenAI-compatible server did not return a usable reply."""
+
+
+@dataclass
+class LocalDecisionAttempt:
+    """One try of the local model. ``used`` is false when this stage stays on Grok."""
+
+    used: bool
+    ok: bool = False
+    text: str = ""
+
+
+def local_stage_enabled(config: LabConfig, tab: str) -> bool:
+    """True when this decision tab should call the local server."""
+    if not config.local_enabled or not config.local_available:
+        return False
+    stages = {str(name).strip().lower() for name in config.local_stages}
+    return str(tab or "").strip().lower() in stages
+
+
+def _night_uses_local(config: LabConfig) -> bool:
+    if not config.local_enabled:
+        return False
+    stages = set(config.local_stages)
+    return any(tab in stages for tab in config.tabs)
+
+
+def baseline_route_identity(config: LabConfig, tab: str) -> tuple[str, str, str]:
+    """Model id, provider, and base URL for one baseline cache entry.
+
+    A local stage uses the local model so that score cannot replace a Grok entry.
+    """
+    if local_stage_enabled(config, tab):
+        model = (config.local_model or "").strip() or "local"
+        return model, "local", (config.local_base_url or "").strip()
+    return lab_model_id(config), config.provider, config.base_url
+
+
+def _local_base(base_url: str) -> str:
+    return (base_url or "").strip().rstrip("/")
+
+
+def local_models_url(base_url: str) -> str:
+    return _local_base(base_url) + "/models"
+
+
+def local_chat_url(base_url: str) -> str:
+    return _local_base(base_url) + "/chat/completions"
+
+
+def probe_local_lab(config: LabConfig, *, timeout: float = LOCAL_HEALTH_TIMEOUT_SEC) -> bool:
+    """GET the local ``/v1/models`` endpoint. One warning on failure.
+
+    Does not read ``LLM_MODEL_NAME`` or ``LLM_BASE_URL`` and does not send an API key.
+    """
+    import urllib.request
+
+    url = local_models_url(config.local_base_url)
+    try:
+        request = urllib.request.Request(url, method="GET")
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            status = int(getattr(response, "status", 0) or response.getcode() or 0)
+            if status >= 400:
+                raise LocalModelError(f"HTTP {status}")
+            response.read(1024)
+        return True
+    except Exception as exc:
+        LOG.warning("Lab local model unreachable at %s; this run uses Grok: %s", url, exc)
+        return False
+
+
+def activate_local_route(config: LabConfig, *, tab: str | None = None) -> bool:
+    """Health-check the local server once and remember the result on ``config``.
+
+    A failed check leaves ``local_available`` false. Callers then stay on Grok
+    without probing again.
+    """
+    if not config.local_enabled:
+        config.local_available = False
+        return False
+    if tab is not None and tab not in config.local_stages:
+        return False
+    config.local_available = probe_local_lab(config)
+    return bool(config.local_available)
+
+
+def _stamp_decision_provider(record: DecisionRecord, calls: list[str]) -> DecisionRecord:
+    if not calls:
+        return record
+    if all(item == "local" for item in calls):
+        record.provider = "local"
+        record.local_fallback = False
+    else:
+        record.provider = "grok"
+        record.local_fallback = "grok-fallback" in calls
+    return record
+
+
+def _local_payload(config: LabConfig, system: str, user: str, *, response_format: bool) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "model": (config.local_model or "").strip(),
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ],
+        "max_tokens": LAB_MAX_TOKENS,
+    }
+    if response_format:
+        payload["response_format"] = dict(LAB_RESPONSE_FORMAT)
+    return payload
+
+
+def _post_local_json(url: str, payload: dict[str, Any], timeout: float) -> dict[str, Any]:
+    import urllib.error
+    import urllib.request
+
+    body = json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(
+        url,
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            raw = response.read()
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise LocalModelError(f"HTTP {exc.code}: {detail[:500]}") from exc
+    except Exception as exc:
+        raise LocalModelError(str(exc) or exc.__class__.__name__) from exc
+    try:
+        parsed = json.loads(raw.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise LocalModelError("local reply was not JSON") from exc
+    if not isinstance(parsed, dict):
+        raise LocalModelError("local reply was not a JSON object")
+    return parsed
+
+
+def _local_message_text(payload: dict[str, Any]) -> str:
+    choices = payload.get("choices")
+    if not isinstance(choices, list) or not choices:
+        return ""
+    message = choices[0].get("message") if isinstance(choices[0], dict) else None
+    if not isinstance(message, dict):
+        return ""
+    content = message.get("content")
+    if isinstance(content, list):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, str):
+                parts.append(item)
+            elif isinstance(item, dict):
+                parts.append(str(item.get("text") or ""))
+        content = "".join(parts)
+    text = str(content or "").strip()
+    if text:
+        return text
+    for key in ("reasoning_content", "reasoning"):
+        extra = message.get(key)
+        if extra:
+            return str(extra).strip()
+    return ""
+
+
+def call_local_chat(config: LabConfig, system: str, user: str) -> str:
+    """One local chat completion. No API key. Raises ``LocalModelError`` on failure.
+
+    Does not read or write ``LLM_MODEL_NAME`` or ``LLM_BASE_URL``, and does not
+    charge the nightly token budget.
+    """
+    from engine_analysis import _response_format_rejected
+
+    url = local_chat_url(config.local_base_url)
+    timeout = float(config.local_timeout_sec or 60.0)
+    try:
+        payload = _post_local_json(url, _local_payload(config, system, user, response_format=True), timeout)
+    except LocalModelError as exc:
+        if not _response_format_rejected(exc):
+            raise
+        LOG.info("Lab local response_format rejected, retrying without it: %s", exc)
+        payload = _post_local_json(url, _local_payload(config, system, user, response_format=False), timeout)
+    text = _local_message_text(payload)
+    if not text:
+        raise LocalModelError("empty local reply")
+    return text
+
+
+def attempt_local_decision(config: LabConfig, tab: str, system: str, user: str) -> LocalDecisionAttempt:
+    """Ask the local model when this stage is selected. Failure means use Grok."""
+    if not local_stage_enabled(config, tab):
+        return LocalDecisionAttempt(used=False)
+    try:
+        text = call_local_chat(config, system, user)
+    except LocalModelError as exc:
+        LOG.warning("Lab local call failed for %s, falling back to Grok: %s", tab, exc)
+        return LocalDecisionAttempt(used=True, ok=False)
+    return LocalDecisionAttempt(used=True, ok=True, text=text)
+
+
+class LocalFallbackCaller:
+    """Replay callable: local decision text, then the existing Grok callable."""
+
+    def __init__(self, config: LabConfig, tab: str, fallback: Callable[[str, str], str]) -> None:
+        self.config = config
+        self.tab = tab
+        self.fallback = fallback
+        self.calls: list[str] = []
+        self.local_calls = 0
+        self.grok_calls = 0
+
+    def begin_case(self) -> None:
+        self.calls = []
+
+    def __call__(self, system: str, user: str) -> str:
+        attempt = attempt_local_decision(self.config, self.tab, system, user)
+        if attempt.ok:
+            self.calls.append("local")
+            self.local_calls += 1
+            return attempt.text
+        self.calls.append("grok-fallback" if attempt.used else "grok")
+        self.grok_calls += 1
+        return self.fallback(system, user)
+
+    @property
+    def provider(self) -> str:
+        if not self.calls:
+            return ""
+        if all(item == "local" for item in self.calls):
+            return "local"
+        return "grok"
+
+    @property
+    def local_fallback(self) -> bool:
+        return "grok-fallback" in self.calls
 
 
 def _lab_targets_xai(config: LabConfig) -> bool:
@@ -2019,6 +2347,16 @@ def finalize_night(
         "source_sortino": _primary_source_sortino(tabs_out),
         "usage": _usage_report(state, budget, config),
         "decision_outcomes": state.get("decision_outcomes") if isinstance(state.get("decision_outcomes"), dict) else {},
+        "decision_providers": state.get("decision_providers")
+        if isinstance(state.get("decision_providers"), dict)
+        else {},
+        "local_route": {
+            "enabled": bool(config.local_enabled),
+            "available": bool(config.local_available),
+            "model": config.local_model if config.local_enabled else "",
+            "base_url": config.local_base_url if config.local_enabled else "",
+            "stages": list(config.local_stages) if config.local_enabled else [],
+        },
         "setup_rules": state.get("setup_rules"),
         "note": "Shadow only. Live prompts change later, through the governor, after live samples.",
     }
@@ -2165,6 +2503,13 @@ def render_report_md(report: dict[str, Any]) -> str:
     outcomes = report.get("decision_outcomes") if isinstance(report.get("decision_outcomes"), dict) else {}
     if outcomes:
         lines.append("Decisions: " + " ".join(f"{name}={int(outcomes.get(name) or 0)}" for name in DECISION_OUTCOMES))
+    providers = report.get("decision_providers") if isinstance(report.get("decision_providers"), dict) else {}
+    if providers:
+        lines.append("Providers: " + " ".join(f"{name}={int(providers.get(name) or 0)}" for name in sorted(providers)))
+    route = report.get("local_route") if isinstance(report.get("local_route"), dict) else {}
+    if route.get("enabled"):
+        stage_names = ",".join(str(name) for name in (route.get("stages") or []))
+        lines.append(f"Local model: available={route.get('available')} model={route.get('model')} stages={stage_names}")
     usage = report.get("usage") if isinstance(report.get("usage"), dict) else {}
     if usage:
         lines.append(

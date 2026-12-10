@@ -18,6 +18,12 @@ not start the night and does not trade. The night process is ``--until-window-en
 scheduler launches when ``TAB_AGENT_LAB_ENABLED=1``, and only between
 6:00 PM and 7:00 AM America/Chicago. That night runs the setup-rule search
 first (no model call unless ``SETUP_RULE_SEARCH_LLM=true``).
+
+Debate and research decision calls can use a local Ollama server when
+``TAB_AGENT_LAB_LOCAL_ENABLED=1``. That server must be up from 6:00 PM to
+7:00 AM America/Chicago and must not be running during the 3:25 PM CT scan.
+Today, Backtest, System, and prompt generation stay on the lab Grok route.
+If the local server is down, the night uses Grok.
 """
 
 from __future__ import annotations

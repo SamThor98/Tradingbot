@@ -1127,3 +1127,142 @@ def test_parse_does_not_default_to_long() -> None:
         )
         == "long"
     )
+
+
+def _enable_local(monkeypatch, *, stages: str = "debate,research") -> None:
+    from config import clear_env_cache
+
+    monkeypatch.setenv("TAB_AGENT_LAB_LOCAL_ENABLED", "1")
+    monkeypatch.setenv("TAB_AGENT_LAB_LOCAL_STAGES", stages)
+    monkeypatch.setenv("TAB_AGENT_REPLAY_USD_PER_CALL", "0.02")
+    clear_env_cache()
+
+
+def test_replay_research_local_costs_nothing_and_records_provider(tmp_path, monkeypatch) -> None:
+    _enable_local(monkeypatch)
+    decision_packet.record_scan_packets(
+        tmp_path,
+        [{"ticker": "AAA", "price": 100, "stop_pct": 0.08, "future_return": 4}],
+        created_at=datetime(2026, 6, 1, tzinfo=timezone.utc),
+    )
+    grok = {"n": 0}
+
+    def _local(_config, _system: str, _user: str) -> str:
+        return '{"decision":"cash"}'
+
+    def _grok(*_args, **_kwargs) -> str:
+        grok["n"] += 1
+        return '{"decision":"long"}'
+
+    monkeypatch.setattr("core.tab_agent_lab.call_local_chat", _local)
+    monkeypatch.setattr("core.tab_agent_lab.probe_local_lab", lambda *_a, **_k: True)
+    monkeypatch.setattr("engine_analysis._call_llm", _grok)
+    report = run_replay(
+        tmp_path,
+        tab="research",
+        since="2026-01-01",
+        now=datetime(2026, 11, 3, tzinfo=timezone.utc),
+        db_path=tmp_path / "missing.db",
+        history_provider=lambda _ticker: _frame(),
+        versions=[{"id": "live-r", "prompt_key": "verdict_rules", "text": "rules", "status": "live"}],
+        progress_every=0,
+    )
+    rows = load_samples(tmp_path)
+    assert report["stored"] == 1
+    assert grok["n"] == 0
+    assert report["local_calls"] == 1
+    assert report["grok_calls"] == 0
+    assert report["llm_cost_usd"] == 0
+    assert rows[0]["llm_provider"] == "local"
+    assert rows[0]["decision"] == "cash"
+    assert "local_fallback" not in rows[0]
+
+
+def test_replay_local_failure_falls_back_to_grok(tmp_path, monkeypatch) -> None:
+    from core.tab_agent_lab import LocalModelError
+
+    _enable_local(monkeypatch)
+    decision_packet.record_scan_packets(
+        tmp_path,
+        [{"ticker": "AAA", "price": 100, "stop_pct": 0.08, "future_return": 4}],
+        created_at=datetime(2026, 6, 1, tzinfo=timezone.utc),
+    )
+
+    def _local(_config, _system: str, _user: str) -> str:
+        raise LocalModelError("connection refused")
+
+    monkeypatch.setattr("core.tab_agent_lab.call_local_chat", _local)
+    monkeypatch.setattr("core.tab_agent_lab.probe_local_lab", lambda *_a, **_k: True)
+    monkeypatch.setattr("engine_analysis._call_llm", lambda *_a, **_k: '{"decision":"long"}')
+    report = run_replay(
+        tmp_path,
+        tab="research",
+        since="2026-01-01",
+        now=datetime(2026, 11, 3, tzinfo=timezone.utc),
+        db_path=tmp_path / "missing.db",
+        history_provider=lambda _ticker: _frame(),
+        versions=[{"id": "live-r", "prompt_key": "verdict_rules", "text": "rules", "status": "live"}],
+        progress_every=0,
+    )
+    rows = load_samples(tmp_path)
+    assert rows[0]["llm_provider"] == "grok"
+    assert rows[0]["local_fallback"] is True
+    assert rows[0]["decision"] == "long"
+    assert report["local_calls"] == 0
+    assert report["grok_calls"] == 1
+    assert report["llm_cost_usd"] == 0.02
+
+
+def test_replay_today_and_injected_caller_stay_on_grok(tmp_path, monkeypatch) -> None:
+    _enable_local(monkeypatch)
+    decision_packet.record_scan_packets(
+        tmp_path,
+        [{"ticker": "AAA", "price": 100, "stop_pct": 0.08, "future_return": 4}],
+        created_at=datetime(2026, 6, 1, tzinfo=timezone.utc),
+    )
+    probes = {"n": 0}
+    local = {"n": 0}
+
+    def _probe(*_args, **_kwargs) -> bool:
+        probes["n"] += 1
+        return True
+
+    def _local(*_args, **_kwargs) -> str:
+        local["n"] += 1
+        return '{"decision":"cash"}'
+
+    monkeypatch.setattr("core.tab_agent_lab.probe_local_lab", _probe)
+    monkeypatch.setattr("core.tab_agent_lab.call_local_chat", _local)
+    monkeypatch.setattr("engine_analysis._call_llm", lambda *_a, **_k: "STRONG SETUP")
+    today = run_replay(
+        tmp_path,
+        tab="today",
+        since="2026-01-01",
+        now=datetime(2026, 11, 3, tzinfo=timezone.utc),
+        db_path=tmp_path / "missing.db",
+        history_provider=lambda _ticker: _frame(),
+        versions=[{"id": "live-t", "prompt_key": "verdict", "text": "rules", "status": "live"}],
+        progress_every=0,
+    )
+    assert today["stored"] == 1
+    assert probes["n"] == 0
+    assert local["n"] == 0
+    assert "llm_provider" not in load_samples(tmp_path)[0]
+
+    def _complete(_system: str, _user: str) -> str:
+        return '{"decision":"cash"}'
+
+    injected = run_replay(
+        tmp_path,
+        tab="research",
+        since="2026-01-01",
+        now=datetime(2026, 11, 3, tzinfo=timezone.utc),
+        db_path=tmp_path / "missing.db",
+        history_provider=lambda _ticker: _frame(),
+        complete=_complete,
+        versions=[{"id": "live-r", "prompt_key": "verdict_rules", "text": "rules", "status": "live"}],
+        progress_every=0,
+    )
+    assert injected["stored"] == 1
+    assert local["n"] == 0
+    assert probes["n"] == 0

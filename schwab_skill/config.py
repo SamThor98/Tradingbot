@@ -3345,6 +3345,54 @@ def get_tab_agent_lab_timeout_sec(skill_dir: Path | None = None) -> float:
     return max(15.0, min(180.0, val))
 
 
+_LAB_LOCAL_STAGE_NAMES = ("today", "debate", "research", "backtest", "system")
+DEFAULT_LAB_LOCAL_BASE_URL = "http://127.0.0.1:11434/v1"
+DEFAULT_LAB_LOCAL_MODEL = "qwen3:30b-a3b-instruct-2507-q4_K_M"
+DEFAULT_LAB_LOCAL_STAGES = ("debate", "research")
+
+
+def get_tab_agent_lab_local_enabled(skill_dir: Path | None = None) -> bool:
+    """Route listed lab decision stages to a local OpenAI-compatible server.
+
+    Default off. Prompt generation, critique, Today, Backtest, and System stay
+    on the lab Grok route. This does not read or write ``LLM_MODEL_NAME``,
+    ``LLM_BASE_URL``, ``DAYTIME_LLM_MODEL``, or ``DAYTIME_LLM_BASE_URL``.
+    """
+    return _get_bool("TAB_AGENT_LAB_LOCAL_ENABLED", False, skill_dir)
+
+
+def get_tab_agent_lab_local_base_url(skill_dir: Path | None = None) -> str:
+    """OpenAI-compatible base URL for the local lab model. No API key is sent."""
+    raw = _env_value("TAB_AGENT_LAB_LOCAL_BASE_URL", _load_env(skill_dir)).strip()
+    return raw or DEFAULT_LAB_LOCAL_BASE_URL
+
+
+def get_tab_agent_lab_local_model(skill_dir: Path | None = None) -> str:
+    """Ollama model id for local lab decisions. Empty keeps the Qwen3 default."""
+    raw = _env_value("TAB_AGENT_LAB_LOCAL_MODEL", _load_env(skill_dir)).strip()
+    return raw or DEFAULT_LAB_LOCAL_MODEL
+
+
+def get_tab_agent_lab_local_stages(skill_dir: Path | None = None) -> tuple[str, ...]:
+    """Decision stages that may use the local model. Default is debate and research.
+
+    Unknown names are dropped. An empty or all-unknown value keeps the default.
+    Prompt generation is never a stage.
+    """
+    raw = _env_value("TAB_AGENT_LAB_LOCAL_STAGES", _load_env(skill_dir)).strip()
+    if not raw:
+        return DEFAULT_LAB_LOCAL_STAGES
+    chosen = [part.strip().lower() for part in raw.split(",") if part.strip()]
+    picked = tuple(name for name in _LAB_LOCAL_STAGE_NAMES if name in chosen)
+    return picked or DEFAULT_LAB_LOCAL_STAGES
+
+
+def get_tab_agent_lab_local_timeout_sec(skill_dir: Path | None = None) -> float:
+    """HTTP timeout for one local lab decision call. Same clamp as the Grok lab timeout."""
+    val = _get_float("TAB_AGENT_LAB_LOCAL_TIMEOUT_SECONDS", 60.0, skill_dir)
+    return max(15.0, min(180.0, val))
+
+
 def get_tab_agent_lab_token_cap(skill_dir: Path | None = None) -> int:
     """Approximate token budget for one night. 0 means unlimited."""
     raw = _env_value("TAB_AGENT_LAB_TOKEN_CAP", _load_env(skill_dir)).strip()
