@@ -86,6 +86,38 @@ from sp1500_membership import MembershipBook
 CLEAN_MIN_DOLLAR_VOLUME = 10_000_000.0
 DEFAULT_SLIPPAGE_BPS = 15.0
 CONVICTION_MAX_NAMES = 5
+
+
+@dataclass(frozen=True)
+class ConvictionExitSpec:
+    """Exit and heat variant for the clean replay. Entries stay on the locked rules.
+
+    ``partial_r`` is the open-profit multiple of the fill-to-initial-stop risk that
+    sells one third at the next open. The trail then replaces the initial stop.
+    ``time_stop_days`` cuts a trade that has not reached +1R, before the partial.
+    """
+
+    name: str
+    partial_r: float = 2.0
+    trail: str = "sma50"
+    chandelier_atr: float = 3.0
+    time_stop_days: int | None = None
+    breakeven_after_partial: bool = False
+    heat_cap: float = 0.06
+
+    def describe(self) -> str:
+        trail = self.trail if self.trail != "chandelier" else f"chandelier {self.chandelier_atr:.0f}xATR"
+        bits = [
+            f"sell one third at +{self.partial_r:g}R",
+            f"trail the rest under {trail}",
+            "initial stop until the partial fills",
+        ]
+        if self.breakeven_after_partial:
+            bits.append("breakeven stop after the partial")
+        if self.time_stop_days:
+            bits.append(f"exit if no +1R after {self.time_stop_days} calendar days")
+        bits.append(f"heat cap {self.heat_cap:.0%}")
+        return "; ".join(bits) + "."
 _CODE = {
     ARCHETYPE_BREAKOUT: 1,
     ARCHETYPE_PULLBACK: 2,
@@ -109,6 +141,8 @@ class _Symbol:
     adv_excl: np.ndarray
     vol_avg: np.ndarray
     sma21: np.ndarray
+    sma20: np.ndarray
+    sma50: np.ndarray
     above50: np.ndarray
     above200: np.ndarray
     rise50: np.ndarray
@@ -149,6 +183,9 @@ class _Position:
     target_1r: float
     target_2r: float
     pending_kind: str | None = None
+    initial_stop: float = 0.0
+    trail_armed: bool = False
+    risk_per_share: float = 0.0
 
 
 def _buy(price: float, bps: float) -> float:
@@ -175,6 +212,7 @@ def _features(frame: pd.DataFrame) -> dict[str, np.ndarray] | None:
     n = int(close.size)
     dollar = close * volume
     sma50 = _rolling_mean(close, SMA_FAST)
+    sma20 = _rolling_mean(close, 20)
     sma200 = _rolling_mean(close, SMA_SLOW)
     sma21 = _rolling_mean(close, TRAIL_SMA)
     adv_excl = np.full(n, np.nan)
@@ -219,6 +257,8 @@ def _features(frame: pd.DataFrame) -> dict[str, np.ndarray] | None:
         "adv_excl": adv_excl,
         "vol_avg": vol_avg,
         "sma21": sma21,
+        "sma20": sma20,
+        "sma50": sma50,
         "above50": above50,
         "above200": above200,
         "rise50": (rise50 > 0.0) & np.isfinite(rise50),
@@ -332,6 +372,8 @@ def _prepare(
                 adv_excl=feat["adv_excl"][keep],
                 vol_avg=feat["vol_avg"][keep],
                 sma21=feat["sma21"][keep],
+                sma20=feat["sma20"][keep],
+                sma50=feat["sma50"][keep],
                 above50=feat["above50"][keep],
                 above200=feat["above200"][keep],
                 rise50=feat["rise50"][keep],
@@ -458,6 +500,8 @@ def _trade(
         "pnl": pnl,
         "r": r_value,
         "kind": kind,
+        "hold_days": (exit_date - pos.entry_date).days,
+        "had_partial": abs(float(pos.realized)) > 1e-9,
     }
 
 
@@ -489,11 +533,23 @@ def run_clean_replay(
     min_dollar_volume: float = CLEAN_MIN_DOLLAR_VOLUME,
     etfs: Sequence[str] | None = None,
     universe_scope: str = "sp500_only",
+    conviction_exit: ConvictionExitSpec | None = None,
+    entry_start: date | None = None,
+    simulate_end: date | None = None,
+    run_books: tuple[str, ...] = ("conviction", "swing"),
 ) -> dict[str, Any]:
-    """Replay both books. ``settings`` defaults to the envelope on, at the paper defaults."""
+    """Replay the paper books. ``settings`` defaults to the envelope on.
+
+    ``conviction_exit`` None keeps the locked max-pain and never-worked exits.
+    A spec is a research exit only. ``simulate_end`` liquidates at that date so
+    a development run does not use later prices. ``entry_start`` blocks new
+    entries before that date.
+    """
     cfg = settings or RiskEnvelopeSettings(enabled=True)
     if not cfg.enabled:
         cfg = replace(cfg, enabled=True)
+    if conviction_exit is not None:
+        cfg = replace(cfg, heat_cap=float(conviction_exit.heat_cap))
     sector_map = {str(k).upper(): str(v).upper() for k, v in (sector_of or {}).items()}
     etf_names = [str(sym).upper() for sym in (etfs or [])]
     calendar_frame = frames.get("SPY")
@@ -515,7 +571,7 @@ def run_clean_replay(
     r126 = np.vstack(etf_r126) if etf_r126 else np.zeros((0, calendar.size))
     blocked = _regime_flags(frames, calendar, cfg)
     weekday = pd.DatetimeIndex(calendar).weekday.to_numpy()
-    books = ("conviction", "swing")
+    books = tuple(run_books)
     positions: dict[str, dict[int, _Position]] = {book: {} for book in books}
     pending: dict[str, dict[int, dict[str, Any]]] = {book: {} for book in books}
     cooldown: dict[int, date] = {}
@@ -524,6 +580,7 @@ def run_clean_replay(
     equity_curve: dict[str, list[float]] = {book: [] for book in books}
     pointers = np.zeros(len(prepared), dtype=np.int32)
     bps = float(slippage_bps)
+    last_day = int(calendar.size) - 1
 
     def _heat(book: str) -> float:
         total = 0.0
@@ -549,6 +606,9 @@ def run_clean_replay(
 
     for day in range(int(calendar.size)):
         today = _day_date(calendar[day])
+        if simulate_end is not None and today > simulate_end:
+            break
+        last_day = day
         active: list[tuple[int, int]] = []
         for index in range(len(prepared)):
             own = int(pointers[index])
@@ -571,7 +631,14 @@ def run_clean_replay(
                 close = float(series.close[own])
                 if not math.isfinite(opened) or opened <= 0.0 or not math.isfinite(close) or close <= 0.0:
                     continue
-                if opened <= float(pos.stop):
+                skip_gap = (
+                    conviction_exit is not None
+                    and pos.book == "conviction"
+                    and pos.trail_armed
+                    and conviction_exit.trail in {"sma50", "sma20"}
+                    and not conviction_exit.breakeven_after_partial
+                )
+                if not skip_gap and opened <= float(pos.stop):
                     equity[book] = _close_position(
                         pos,
                         exit_date=today,
@@ -586,14 +653,23 @@ def run_clean_replay(
                     done.append(index)
                     continue
                 if pos.pending_kind == "partial":
-                    part = int(pos.partial_shares)
-                    if 0 < part < int(pos.remaining):
-                        fill = _sell(opened, bps)
+                    part = min(int(pos.partial_shares), int(pos.remaining))
+                    fill = _sell(opened, bps)
+                    if part > 0:
                         cash = part * (fill - float(pos.entry_fill))
                         pos.realized += cash
                         equity[book] += cash
                         pos.remaining -= part
                     pos.pending_kind = None
+                    if pos.remaining <= 0:
+                        trades[book].append(_trade(pos, exit_date=today, exit_fill=fill, kind="scaled_out"))
+                        if book == "conviction":
+                            cooldown[index] = today + timedelta(days=int(CUT_COOLDOWN_DAYS))
+                        done.append(index)
+                        continue
+                    pos.trail_armed = True
+                    if conviction_exit is not None and conviction_exit.breakeven_after_partial:
+                        pos.stop = float(pos.entry_fill)
                     pos.peak = max(float(pos.peak), close)
                     continue
                 if pos.pending_kind:
@@ -614,8 +690,13 @@ def run_clean_replay(
                     pos.peak = max(float(pos.peak), close)
                     continue
                 pos.peak = max(float(pos.peak), close)
-                kind = _exit_kind(pos, series, own, today)
+                if pos.book == "conviction" and conviction_exit is not None:
+                    kind = _conviction_v2_kind(pos, series, own, today, conviction_exit)
+                else:
+                    kind = _exit_kind(pos, series, own, today)
                 if kind is None or own + 1 >= int(series.cal_pos.size):
+                    continue
+                if simulate_end is not None and _day_date(series.dates[own + 1]) > simulate_end:
                     continue
                 pos.pending_kind = kind
             for index in done:
@@ -640,6 +721,13 @@ def run_clean_replay(
                 if planned <= 0.0:
                     continue
                 part = shares // 3
+                risk_ps = entry_fill - stop
+                t1 = entry_fill + risk_ps
+                t2 = float(item["target_2r"])
+                if book == "conviction" and conviction_exit is not None:
+                    part = _scale_out_shares(shares)
+                    t1 = entry_fill + risk_ps
+                    t2 = entry_fill + float(conviction_exit.partial_r) * risk_ps
                 positions[book][index] = _Position(
                     symbol=series.symbol,
                     index=index,
@@ -658,28 +746,37 @@ def run_clean_replay(
                     signal_date=item["signal_date"],
                     realized=0.0,
                     partial_shares=part,
-                    target_1r=float(item["target_1r"]),
-                    target_2r=float(item["target_2r"]),
+                    target_1r=t1 if book == "conviction" and conviction_exit is not None else float(item["target_1r"]),
+                    target_2r=t2,
+                    initial_stop=stop,
+                    risk_per_share=risk_ps,
                 )
             for index in filled:
                 pending[book].pop(index, None)
 
-        _schedule(
-            "conviction",
-            day,
-            today,
-            active,
-            prepared,
-            blocked[day],
-            positions,
-            pending,
-            cooldown,
-            equity,
-            cfg,
-            _heat,
-            _allows,
-            weekday,
-        )
+        if "conviction" in books:
+            _schedule(
+                "conviction",
+                day,
+                today,
+                active,
+                prepared,
+                blocked[day],
+                positions,
+                pending,
+                cooldown,
+                equity,
+                cfg,
+                _heat,
+                _allows,
+                weekday,
+                entry_start=entry_start,
+                simulate_end=simulate_end,
+            )
+        if "swing" not in books:
+            for book_name in books:
+                equity_curve[book_name].append(equity[book_name])
+            continue
         _schedule_swing(
             day,
             today,
@@ -703,12 +800,22 @@ def run_clean_replay(
             equity_curve[book].append(equity[book])
 
     for book in books:
-        _liquidate(book, prepared, positions[book], pending[book], trades[book], equity, bps)
+        _liquidate(
+            book,
+            prepared,
+            positions[book],
+            pending[book],
+            trades[book],
+            equity,
+            bps,
+            as_of_day=last_day,
+        )
         equity_curve[book].append(equity[book])
 
+    exit_name = None if conviction_exit is None else conviction_exit.name
     return {
-        "conviction": {"trades": trades["conviction"], "equity": equity_curve["conviction"]},
-        "swing": {"trades": trades["swing"], "equity": equity_curve["swing"]},
+        "conviction": {"trades": trades.get("conviction", []), "equity": equity_curve.get("conviction", [])},
+        "swing": {"trades": trades.get("swing", []), "equity": equity_curve.get("swing", [])},
         "meta": _meta(
             prepared,
             calendar,
@@ -720,8 +827,60 @@ def run_clean_replay(
             cfg,
             bool(sector_map) or historical_sectors is not None,
             universe_scope,
+            exit_name,
         ),
     }
+
+
+def _scale_out_shares(shares: int) -> int:
+    """One third of the position. A 1-share lot sells the share. Two shares sell one."""
+    if shares <= 1:
+        return max(shares, 0)
+    third = shares // 3
+    return third if third >= 1 else 1
+
+
+def _conviction_v2_kind(
+    pos: _Position,
+    series: _Symbol,
+    own: int,
+    today: date,
+    spec: ConvictionExitSpec,
+) -> str | None:
+    """Research exit. The initial stop applies until the one-third sale fills.
+
+    Open profit uses the fill price and the initial stop, not a moved stop.
+    The partial and the trail fill at the next open. The same close does not
+    both scale out and trail.
+    """
+    close = float(series.close[own])
+    if pos.trail_armed:
+        if spec.trail == "chandelier":
+            atr = float(series.atr[own])
+            if math.isfinite(atr) and atr > 0.0:
+                level = float(pos.peak) - float(spec.chandelier_atr) * atr
+                if spec.breakeven_after_partial:
+                    level = max(level, float(pos.entry_fill))
+                pos.stop = level
+                if close < level:
+                    return "chandelier"
+            return None
+        if spec.breakeven_after_partial and close <= float(pos.entry_fill):
+            return "breakeven"
+        sma = series.sma20 if spec.trail == "sma20" else series.sma50
+        average = float(sma[own])
+        if math.isfinite(average) and close < average:
+            return "trailed_out"
+        return None
+    if close < float(pos.initial_stop):
+        return "max_pain"
+    risk = float(pos.risk_per_share)
+    if risk > 0.0 and close >= float(pos.entry_fill) + float(spec.partial_r) * risk and pos.partial_shares > 0:
+        return "partial"
+    if spec.time_stop_days and (today - pos.entry_date).days >= int(spec.time_stop_days):
+        if risk > 0.0 and float(pos.peak) < float(pos.entry_fill) + risk:
+            return "time_stop"
+    return None
 
 
 def _exit_kind(pos: _Position, series: _Symbol, own: int, today: date) -> str | None:
@@ -763,13 +922,21 @@ def _schedule(
     heat_fn: Any,
     allows: Any,
     weekday: np.ndarray,
+    entry_start: date | None = None,
+    simulate_end: date | None = None,
 ) -> None:
     if book != "conviction" or int(weekday[day]) > 4:
+        return
+    if entry_start is not None and today < entry_start:
+        return
+    if simulate_end is not None and today > simulate_end:
         return
     groups: dict[str, list[tuple[float, int, int]]] = {name: [] for name in ARCHETYPE_ORDER}
     for index, own in active:
         series = prepared[index]
         if own + 1 >= int(series.cal_pos.size):
+            continue
+        if simulate_end is not None and _day_date(series.dates[own + 1]) > simulate_end:
             continue
         if index in positions[book] or index in pending[book]:
             continue
@@ -1002,11 +1169,16 @@ def _liquidate(
     trades: list[dict[str, Any]],
     equity: dict[str, float],
     bps: float,
+    as_of_day: int | None = None,
 ) -> None:
     pending.clear()
     for pos in list(positions.values()):
         series = prepared[pos.index]
-        last = int(series.close.size) - 1
+        if as_of_day is None:
+            last = int(series.close.size) - 1
+        else:
+            eligible = np.flatnonzero(series.cal_pos <= as_of_day)
+            last = int(eligible[-1]) if eligible.size else -1
         if last < 0:
             continue
         raw = float(series.close[last])
@@ -1036,6 +1208,7 @@ def _meta(
     cfg: RiskEnvelopeSettings,
     sector_map_present: bool,
     universe_scope: str,
+    conviction_exit: str | None = None,
 ) -> dict[str, Any]:
     closed = 0 if membership is None else len(membership.closed_symbols)
     priced = {row.symbol for row in prepared}
@@ -1083,4 +1256,5 @@ def _meta(
         "heat_cap": cfg.heat_cap,
         "account_equity": cfg.account_equity,
         "running_names_entered": False,
+        "conviction_exit": conviction_exit or "v1_locked",
     }
