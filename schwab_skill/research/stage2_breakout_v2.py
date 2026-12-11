@@ -50,6 +50,7 @@ STATS_KEYS = (
     "failed_extension",
     "failed_close_range",
     "failed_volume_rising",
+    "failed_catalyst",
     "health_close_only_removed",
     "health_volume_only_removed",
     "no_sector_map",
@@ -81,7 +82,7 @@ class Stage2V2Spec:
     slope_lag: int = 20
     base_days: int = 63
     max_depth: float = 0.35
-    max_daily_move: float = 0.12
+    max_daily_move: float | None = 0.12  # None = no clean-base rule (v4)
     min_high_age: int = 10
     volume_multiple: float = 1.5
     volume_days: int = 50
@@ -94,7 +95,11 @@ class Stage2V2Spec:
     retest_band: float = 0.02
     tranches: str = "both"  # both | a_only | b_only
     tailwind: str = "or"  # or | sector | none
-    max_extension: float = 0.15
+    max_extension: float | None = 0.15  # None = no cap (v3)
+    catalyst_days: int = 0  # 0 = off. v3: sessions before and including the breakout day to look for a catalyst day
+    catalyst_gap: float = 0.05  # open at least this far above the prior close ...
+    catalyst_close: float = 0.08  # ... or close at least this far above the prior close
+    catalyst_volume: float = 3.0  # ... on volume at least this multiple of the prior-50 average
     use_fundamentals: bool = True
     revenue_min: float = 0.0
     dilution_max: float = 0.10
@@ -209,7 +214,10 @@ def stage2_v2_signals(
             continue
         bc = close[b0 - 1 : b1]
         moves = np.abs(bc[1:] / bc[:-1] - 1.0)
-        if not np.all(np.isfinite(moves)) or float(moves.max()) > spec.max_daily_move:
+        if spec.max_daily_move is None:
+            if not np.all(np.isfinite(moves)):
+                continue
+        elif not np.all(np.isfinite(moves)) or float(moves.max()) > spec.max_daily_move:
             continue
         s_start = float(sma_long[b0])
         if not (math.isfinite(s_start) and base_low > s_start):
@@ -225,7 +233,9 @@ def stage2_v2_signals(
             stats["failed_liquidity"] += 1
             continue
         s50 = float(sma50[t])
-        if not (math.isfinite(s50) and s50 > 0 and c / s50 - 1.0 <= spec.max_extension + 1e-12):
+        if spec.max_extension is not None and not (
+            math.isfinite(s50) and s50 > 0 and c / s50 - 1.0 <= spec.max_extension + 1e-12
+        ):
             stats["failed_extension"] += 1
             continue
         h, lo = float(high[t]), float(low[t])
@@ -241,6 +251,19 @@ def stage2_v2_signals(
         if not rising_ok:
             stats["failed_volume_rising"] += 1
             continue
+        if spec.catalyst_days > 0:
+            lo_i = max(1, t - spec.catalyst_days + 1)
+            prev = close[lo_i - 1 : t]
+            gap_up = feat["open"][lo_i : t + 1] / prev - 1.0
+            day_up = close[lo_i : t + 1] / prev - 1.0
+            vavg = vol_avg[lo_i : t + 1]
+            with np.errstate(invalid="ignore"):
+                hit = ((gap_up >= spec.catalyst_gap - 1e-12) | (day_up >= spec.catalyst_close - 1e-12)) & (
+                    volume[lo_i : t + 1] >= spec.catalyst_volume * vavg
+                )
+            if not bool(np.any(hit)):
+                stats["failed_catalyst"] += 1
+                continue
         path = None
         if spec.tailwind != "none":
             sector_ok, group_ok = tailwind(symbol, day) if tailwind else (None, None)
