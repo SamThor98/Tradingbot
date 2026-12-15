@@ -6,7 +6,7 @@ import json
 import logging
 import os
 import tempfile
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -54,6 +54,36 @@ def _parse_day(value: Any) -> date | None:
             return date.fromisoformat(text[:10])
         except Exception:
             return None
+
+
+BOOK_YTD_EXPORT_CATCHUP_MINUTES = 45
+
+
+def book_ytd_export_due(
+    now: datetime,
+    hour: int,
+    minute: int,
+    last_run_day: date | None,
+    *,
+    catchup_minutes: int = BOOK_YTD_EXPORT_CATCHUP_MINUTES,
+) -> bool:
+    """Whether the weekday Book YTD export should run on this scheduler pass.
+
+    Due once per day, from the scheduled minute until ``catchup_minutes`` later.
+    The scheduler loop is single-threaded: it runs every job in turn and then
+    sleeps 60 seconds. A long job that starts before the export minute (the
+    16:25 ET conviction paper scan takes 13-19 minutes) can finish after it, so
+    a check for the exact minute never fires. The window lets the export run on
+    the first pass after that job finishes, and stops a late scheduler start
+    (for example in the evening) from exporting outside the afternoon.
+    ``now`` must be in America/New_York.
+    """
+    if now.weekday() >= 5:
+        return False
+    if last_run_day == now.date():
+        return False
+    start = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    return start <= now < start + timedelta(minutes=catchup_minutes)
 
 
 def resolve_export_path(skill_dir: Path, tax_year: int) -> Path:
