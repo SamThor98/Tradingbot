@@ -114,6 +114,7 @@ from .route_helpers import (
 from .routes.book import router as book_router
 from .routes.catalyst_scorecard import router as catalyst_scorecard_router
 from .routes.event_probability import router as event_probability_router
+from .routes.government_news import router as government_news_router
 from .routes.grok_agent import router as grok_agent_router
 from .routes.learning import router as learning_router
 from .routes.liquid import router as liquid_router
@@ -433,6 +434,7 @@ app.include_router(book_router)
 app.include_router(catalyst_scorecard_router)
 app.include_router(position_intel_router)
 app.include_router(event_probability_router)
+app.include_router(government_news_router)
 app.include_router(grok_agent_router)
 app.include_router(pricing_router)
 app.include_router(sharadar_router)
