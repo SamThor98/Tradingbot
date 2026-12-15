@@ -601,7 +601,10 @@ function renderScanFunnelMark(summary) {
     el.innerHTML = `<p class="scan-funnel-mark-caption">— Universe size was not reported.</p>`;
     return;
   }
-  const keptPct = watchReported ? Math.max(3, Math.min(100, Math.round((finalCount / watch) * 100))) : 0;
+  const keptPct =
+    watchReported && finalCount > 0
+      ? Math.max(3, Math.min(100, Math.round((finalCount / watch) * 100)))
+      : 0;
   const dropLabel = top
     ? `${humanizeKey(top.key)} (${top.value})`
     : "no major drop-off";
@@ -612,7 +615,11 @@ function renderScanFunnelMark(summary) {
   el.setAttribute("role", "img");
   el.setAttribute("aria-label", caption);
   const keyTitle = top?.key ? ` title="${escapeHtml(top.key)}"` : "";
-  el.innerHTML = `<div class="scan-funnel-mark-track" aria-hidden="true"><span class="scan-funnel-mark-kept" style="width:${keptPct}%"></span></div><p class="scan-funnel-mark-caption"${keyTitle}>${escapeHtml(caption)}</p>`;
+  const track =
+    keptPct > 0
+      ? `<div class="scan-funnel-mark-track" aria-hidden="true"><span class="scan-funnel-mark-kept" style="width:${keptPct}%"></span></div>`
+      : "";
+  el.innerHTML = `${track}<p class="scan-funnel-mark-caption"${keyTitle}>${escapeHtml(caption)}</p>`;
 }
 
 export function renderDiagnostics(diag = {}, deps = {}) {

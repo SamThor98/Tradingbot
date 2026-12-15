@@ -194,9 +194,9 @@
             <small id="screenContextHint" class="muted mode-header-hint">Press Ctrl/Cmd + 1..5 to switch tabs.</small>
           </div>
         </div>
-        <div id="screenContextChips" class="tab-landing-chips" aria-label="Live status">
+        <div id="screenContextChips" class="tab-landing-chips" aria-label="Live status" data-resolved="false">
           <span class="tab-landing-chip tab-landing-chip--neutral"><span class="tab-landing-chip-dot" aria-hidden="true"></span>Checking connection</span>
-          <p class="tab-landing-freshness">Loading queue · No scan yet</p>
+          <p class="tab-landing-freshness">Loading queue · Checking last scan</p>
         </div>
         <nav class="mode-header-anchors section-nav tab-landing-anchors" aria-label="In-mode navigation">
               <a href="#scanStudioPanel" data-nav-screens="operations">Scan studio</a>
@@ -271,10 +271,10 @@
       </section>
 
       <div id="dashboardToday" class="dashboard-today-stack">
-      <section id="morningNote" class="morning-note" aria-label="Morning note" aria-live="polite">
-        <p id="morningNoteAllow">Scans are allowed.</p>
+      <section id="morningNote" class="morning-note" aria-label="Morning note" aria-live="polite" data-resolved="false">
+        <p id="morningNoteAllow" data-resolved="false">Checking whether scans are allowed.</p>
         <p id="morningNoteName">No name to open yet.</p>
-        <p id="morningNoteRisk">Run a scan.</p>
+        <p id="morningNoteRisk">Waiting for connection status.</p>
       </section>
       <section id="todaySummaryLanding" class="card today-summary-landing operations-surface today-stack-retired" aria-label="Today at a glance" hidden>
         <div class="today-summary-grid">
@@ -443,6 +443,12 @@
                 </div>
                 </div>
               </div>
+              <div id="scanBootState" class="operator-alert operator-alert--neutral scan-boot-state" data-state="loading" data-resolved="false" role="status">
+                <div class="operator-alert__body">
+                  <strong class="operator-alert__headline">Checking the last scan.</strong>
+                  <p class="operator-alert__detail">Waiting for scan status.</p>
+                </div>
+              </div>
               <div class="table-wrap qualified-table-wrap">
                 <table class="scan-candidates-table scan-candidates-table--triage">
                   <caption class="visually-hidden">Signal candidates table</caption>
@@ -471,7 +477,7 @@
                     </tr>
                   </thead>
                   <tbody id="scanTableBody">
-                    <tr class="scan-row--empty"><td colspan="9" class="muted">Run a scan to load candidates.</td></tr>
+                    <tr class="scan-row--empty"><td colspan="9" class="muted">Checking the last scan.</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -2874,6 +2880,45 @@
     </script>
     <script type="application/json" id="scanCatalogBootstrap">__SCAN_CATALOG_JSON__</script>
     <script src="/static/auth-jwt-utils.js?v=__APP_VERSION__"></script>
+    <script>
+      window.setTimeout(function () {
+        if (window.__todayBootOwned) return;
+        var allow = document.getElementById("morningNoteAllow");
+        if (allow && allow.getAttribute("data-resolved") !== "true") {
+          allow.textContent = "Scan status timed out.";
+        }
+        var risk = document.getElementById("morningNoteRisk");
+        if (risk) risk.textContent = "The dashboard did not finish checking. Reload to retry.";
+        var host = document.getElementById("screenContextChips");
+        if (host && host.getAttribute("data-resolved") !== "true") {
+          host.innerHTML =
+            '<span class="tab-landing-chip tab-landing-chip--blocked"><span class="tab-landing-chip-dot" aria-hidden="true"></span>Connection check timed out</span>' +
+            '<p class="tab-landing-freshness">Queue check timed out · Scan status timed out</p>' +
+            '<button type="button" class="btn small secondary" id="todayBootRetry">Retry</button>';
+          var btn = document.getElementById("todayBootRetry");
+          if (btn) btn.addEventListener("click", function () { window.location.reload(); });
+        }
+        var scan = document.getElementById("scanBootState");
+        if (scan && scan.getAttribute("data-resolved") !== "true") {
+          scan.setAttribute("data-state", "error");
+          var headline = scan.querySelector(".operator-alert__headline");
+          var detail = scan.querySelector(".operator-alert__detail");
+          if (headline) headline.textContent = "Scan status timed out.";
+          if (detail) detail.textContent = "Reload the page to retry.";
+          if (!scan.querySelector("[data-scan-boot-retry]")) {
+            var retry = document.createElement("button");
+            retry.type = "button";
+            retry.className = "btn small secondary";
+            retry.setAttribute("data-scan-boot-retry", "true");
+            retry.textContent = "Retry";
+            retry.addEventListener("click", function () { window.location.reload(); });
+            scan.appendChild(retry);
+          }
+        }
+        var bar = document.getElementById("scanJobProgressWrap");
+        if (bar) bar.classList.add("hidden");
+      }, 20000);
+    </script>
     <script src="/static/app.js?v=__APP_VERSION__" type="module"></script>
   </body>
 </html>

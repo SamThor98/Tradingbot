@@ -6,6 +6,7 @@ from pathlib import Path
 
 STATIC = Path(__file__).resolve().parent.parent / "webapp" / "static"
 LANDING = STATIC / "modules" / "landingTrust.js"
+BOOT = STATIC / "modules" / "todayBoot.js"
 APP = STATIC / "app.js"
 INDEX = STATIC / "index.html"
 INTEL = STATIC / "panels" / "positionIntel.js"
@@ -19,7 +20,10 @@ def test_landing_trust_module_owns_chip_resolution() -> None:
     assert "export function resolveLandingFrameState" in src
     assert "export function dataQualityTone" in src
     assert "export function scanQualityFromDiagnostics" in src
-    assert "Schwab connected" in src
+    assert 'from "./todayBoot.js"' in src
+    boot = BOOT.read_text(encoding="utf-8")
+    assert "Schwab connected" in boot
+    assert "export function connectionSurface" in boot
     assert "Regime / auth OK" not in src
     assert 'mode === "intel"' in src
     assert 'mode === "operations"' in src

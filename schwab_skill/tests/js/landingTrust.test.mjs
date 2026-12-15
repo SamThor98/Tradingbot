@@ -12,9 +12,38 @@ function labels(mode, ctx) {
 
 test("operations chips: loading queue and checking connection before first fetch", () => {
   const chips = labels("operations", { pending: null, health: { authState: "unknown" } });
-  assert.deepEqual(chips, ["Loading queue", "No scan yet", "Checking connection"]);
+  assert.deepEqual(chips, ["Loading queue", "Checking last scan", "Checking connection"]);
   assert.equal(chips.includes("Pending …"), false);
   assert.equal(chips.includes("Auth check"), false);
+  assert.equal(chips.includes("No scan yet"), false);
+});
+
+test("operations chips: timeouts become retryable errors, then a real empty scan", () => {
+  const timedOut = resolveLandingFrameState("operations", {
+    pending: null,
+    queuePhase: "timed_out",
+    scanPhase: "timed_out",
+    connectionPhase: "timed_out",
+    health: { authState: "unknown" },
+  });
+  assert.deepEqual(
+    timedOut.chips.map((chip) => chip.label),
+    ["Queue check timed out", "Scan status timed out", "Connection check timed out"],
+  );
+  assert.equal(timedOut.chips.every((chip) => chip.retry), true);
+
+  const empty = resolveLandingFrameState("operations", {
+    pending: 0,
+    queuePhase: "ready",
+    scanPhase: "ready",
+    connectionPhase: "ready",
+    health: { authState: "disconnected" },
+  });
+  assert.deepEqual(
+    empty.chips.map((chip) => chip.label),
+    ["Queue clear", "No scan yet", "Schwab disconnected"],
+  );
+  assert.equal(empty.chips.some((chip) => chip.retry), false);
 });
 
 test("operations chips: pending error is blocked, not a placeholder", () => {

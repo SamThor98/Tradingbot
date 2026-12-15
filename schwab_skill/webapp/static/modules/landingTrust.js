@@ -14,6 +14,7 @@ import { safeText, safeNum, formatCount } from "./format.js";
 import { humanizeApiSource, humanizeKey } from "./humanize.js";
 import { formatDataQualityReason } from "./filterReasons.js";
 import { getPortfolioSource } from "../panels/portfolioManual.js";
+import { connectionSurface, queueSurface } from "./todayBoot.js";
 
 const VALID_TONES = new Set(["healthy", "attention", "blocked", "neutral"]);
 
@@ -149,9 +150,9 @@ export function relativeAgeLabel(iso) {
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-function chip(label, tone, title = "") {
+function chip(label, tone, title = "", retry = false) {
   const t = VALID_TONES.has(tone) ? tone : "neutral";
-  return { label: safeText(label), tone: t, title: safeText(title) };
+  return { label: safeText(label), tone: t, title: safeText(title), retry: Boolean(retry) };
 }
 
 function sourceTitle(path, extra = "") {
@@ -160,50 +161,53 @@ function sourceTitle(path, extra = "") {
   return label ? `Source: ${label}${tail}` : extra;
 }
 
-function authChip(health = {}) {
+function authChip(health = {}, connectionPhase) {
   const auth = raw(health.authState).toLowerCase();
-  if (health.probeFailed) {
-    return chip(
-      "Health check failed",
-      "blocked",
-      health.probeError || "Connection status did not load. Press Refresh.",
-    );
+  let phase = connectionPhase;
+  if (!phase) {
+    if (health.probeFailed) phase = "error";
+    else if (auth === "connected" || auth === "disconnected" || auth === "unverified") phase = "ready";
+    else phase = "checking";
   }
-  if (auth === "connected") {
-    return chip("Schwab connected", "healthy", sourceTitle("/api/status", "plus quote health"));
-  }
-  if (auth === "disconnected") {
-    return chip("Schwab disconnected", "blocked", "No usable Schwab session — reconnect before staging.");
-  }
-  if (auth === "unverified") {
-    return chip("Schwab verifying", "attention", "Tokens saved but live API has not confirmed yet.");
-  }
-  return chip("Checking connection", "neutral", "Waiting for first health probe.");
+  const surface = connectionSurface({
+    phase,
+    authState: auth || "unknown",
+    probeFailed: Boolean(health.probeFailed),
+    probeError: raw(health.probeError),
+  });
+  return chip(surface.label, surface.tone, surface.detail, surface.retry);
 }
 
 function operationsChips(ctx) {
   const pending = ctx.pending;
   const pendingError = raw(ctx.pendingError);
-  const hasPending = pending !== null && pending > 0;
   const diag = scanQualityFromDiagnostics(ctx.lastScanDiagnostics || {});
   const scanAt = ctx.lastScanAt;
   const age = relativeAgeLabel(scanAt);
-
-  const pendingChip = pendingError
-    ? chip("Queue unavailable", "blocked", pendingError)
-    : pending === null
-      ? chip("Loading queue", "neutral", sourceTitle("/api/pending-trades", "waiting for first load"))
-      : hasPending
-        ? chip(
-            `${formatCount(pending)} pending`,
-            "attention",
-            sourceTitle("/api/pending-trades", "approve or reject on Today"),
-          )
-        : chip("Queue clear", "healthy", sourceTitle("/api/pending-trades", "nothing staged"));
+  const queue = queueSurface({
+    phase: ctx.queuePhase || (pending === null && !pendingError ? "checking" : "ready"),
+    pending,
+    pendingError,
+  });
+  const pendingChip = chip(
+    queue.label,
+    queue.tone,
+    `${queue.detail} — ${sourceTitle("/api/pending-trades")}`,
+    queue.retry,
+  );
 
   let scanChip;
-  if (!scanAt) {
-    scanChip = chip("No scan yet", "neutral", sourceTitle("/api/scan", "run a scan to load candidates"));
+  const scanPhase = ctx.scanPhase || (scanAt ? "ready" : "checking");
+  const scanError = raw(ctx.scanError);
+  if (scanPhase === "timed_out") {
+    scanChip = chip("Scan status timed out", "blocked", "Scan status did not answer in time. Press Retry.", true);
+  } else if (scanPhase === "error" || scanError) {
+    scanChip = chip("Scan status failed", "blocked", scanError || "The last scan could not be loaded. Press Retry.", true);
+  } else if (scanPhase !== "ready" || !scanAt) {
+    scanChip =
+      scanPhase === "ready"
+        ? chip("No scan yet", "neutral", sourceTitle("/api/scan", "run a scan to load candidates"))
+        : chip("Checking last scan", "neutral", "Waiting for scan status.");
   } else if (diag.dq) {
     const fallbackBit = diag.fallback > 0 ? ` · ${diag.fallback} fallback bars` : "";
     let reasonBit = "";
@@ -222,7 +226,7 @@ function operationsChips(ctx) {
     scanChip = chip(`Last scan ${age}`, "neutral", sourceTitle("/api/scan", "data quality not reported"));
   }
 
-  return [pendingChip, scanChip, authChip(ctx.health)];
+  return [pendingChip, scanChip, authChip(ctx.health, ctx.connectionPhase)];
 }
 
 function researchChips(ctx) {
