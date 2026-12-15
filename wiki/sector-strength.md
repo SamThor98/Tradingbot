@@ -21,7 +21,7 @@ tags: [strategy, sector]
 
 ## Dashboard
 
-`GET /api/sectors` returns the sector heatmap data.
+`GET /api/sectors` returns the sector heatmap data. `GET /api/theme-stage2` shows Stage 2 for each of those ETFs without changing the check.
 
 ## Related Pages
 

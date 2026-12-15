@@ -69,6 +69,7 @@ Default landing: `operations` (Today).
 | `workflow` | `workflowPrimary` | operations |
 | `operations` | `operationsWorkspaceIntro` | operations |
 | `sectors` | `sectorsSection` | research |
+| `themes`, `theme-stage2` | `themeStage2Section` | research (read-only Stage 2 for each theme and sector ETF) |
 | `movers` | `moversSection` | research |
 | `research` | `researchWorkspaceIntro` | research |
 | `backtest`, `backtests` | `backtestSection` | backtest |
@@ -119,6 +120,7 @@ compatibility; they are hidden. Prefer canonical section ids in new links.
 - [[event-probability-layer]] — `event-risk` alias target
 - [[companyfacts-pricing]] — `pricing` alias target
 - [[sharadar-bundle]] — `sharadar` / `pit` / `sharadar-compare` alias targets
+- [[theme-baskets]] — `themes` / `theme-stage2` alias target
 
 ---
 

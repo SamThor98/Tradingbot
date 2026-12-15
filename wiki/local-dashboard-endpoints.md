@@ -1,7 +1,7 @@
 ---
 source: Brain/API/Local Dashboard Endpoints.md
 created: 2026-04-13
-updated: 2026-10-15
+updated: 2026-12-15
 tags: [api, local, endpoints]
 ---
 
@@ -70,6 +70,7 @@ Event-probability, pricing, and Sharadar routes are deliberately **not** folded 
 | GET | `/api/book/calendar` | P/L calendar |
 | GET | `/api/book/tax` | ST/LT realized + tax estimate |
 | GET | `/api/sectors` | Sector heatmap |
+| GET | `/api/theme-stage2` | Read-only Stage 2 for each theme basket and sector ETF |
 | POST | `/api/trades/{id}/approve` | Approve + execute (API key if set) |
 | GET | `/api/trades/{id}/preflight` | Pre-trade checklist |
 
@@ -97,6 +98,7 @@ Event-probability, pricing, and Sharadar routes are deliberately **not** folded 
 - [[scan-catalog]] — `/api/scan-catalog` payload
 - [[event-probability-layer]] — `/api/event-probability/*` contract and config
 - [[frontend-route-contract]] — screen / `?section=` contract
+- [[theme-baskets]] — `GET /api/theme-stage2`
 - [[sharadar-bundle]] — `/api/research/sharadar/{ticker}` and compare
 - [[grok-agent-orchestration]] — `/api/agents/grok` handoff contract
 
