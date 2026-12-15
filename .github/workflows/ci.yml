@@ -35,6 +35,14 @@ jobs:
       - name: Pytest
         run: python -m pytest -q --cov=webapp --cov-report=term-missing --cov-fail-under=48
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Dashboard JS tests
+        run: node --test tests/js/*.test.mjs
+
       - name: Mypy
         continue-on-error: true
         run: python -m mypy
