@@ -304,6 +304,7 @@ import {
   renderChartOverlayLegend,
 } from "./modules/chartOverlays.js";
 import { getLightweightChartsProps } from "./modules/chartThemeAdapters.js";
+import { chartRequestPath, smaLineData } from "./modules/weeklyChart.js";
 import {
   renderDecisionDashboard,
   renderDecisionDashboardLoading,
@@ -2310,6 +2311,26 @@ let _scanDetailSignal = null;
 let _scanDetailChartTicker = null;
 let _scanDetailOverlayDispose = null;
 let _scanDetailChartGen = 0;
+let _scanDetailChartInterval = "daily";
+
+function wireScanDetailChartInterval() {
+  const bar = document.getElementById("scanDetailChartInterval");
+  if (!bar || bar.dataset.wired) return;
+  bar.dataset.wired = "1";
+  bar.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-chart-interval]");
+    if (!button || !bar.contains(button)) return;
+    const next = button.getAttribute("data-chart-interval") === "weekly" ? "weekly" : "daily";
+    if (next === _scanDetailChartInterval) return;
+    _scanDetailChartInterval = next;
+    bar.querySelectorAll("[data-chart-interval]").forEach((el) => {
+      const on = el === button;
+      el.classList.toggle("tab-btn-active", on);
+      el.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    if (_scanDetailChartTicker) void renderScanDetailChart(_scanDetailChartTicker);
+  });
+}
 
 function syncScanDetailStageButton(signal) {
   const btn = document.getElementById("scanDetailStageBtn");
@@ -2771,10 +2792,18 @@ async function renderScanDetailChart(ticker) {
   loading.className = "scan-detail-chart-loading muted";
   loading.textContent = "Loading price chart\u2026";
   container.appendChild(loading);
-  const out = await api.get(`/api/chart/${encodeURIComponent(ticker)}`);
+  wireScanDetailChartInterval();
+  const interval = _scanDetailChartInterval === "weekly" ? "weekly" : "daily";
+  const note = document.getElementById("scanDetailChartNote");
+  _scanDetailChartTicker = ticker;
+  const out = await api.get(chartRequestPath(ticker, interval));
   if (gen !== _scanDetailChartGen) return;
   loading.remove();
   if (!out.ok) {
+    if (note) {
+      note.hidden = true;
+      note.textContent = "";
+    }
     renderScanDetailChartMessage(
       out.user_message || out.error || `Could not load the chart for ${ticker}.`,
       out.hint || "The chart request failed. Retry from the row.",
@@ -2783,6 +2812,10 @@ async function renderScanDetailChart(ticker) {
   }
   const candles = toScanDetailCandlestickData(out.data?.candles);
   if (!candles.length) {
+    if (note) {
+      note.hidden = true;
+      note.textContent = "";
+    }
     renderScanDetailChartMessage(`No chart data available for ${ticker}.`);
     return;
   }
@@ -2799,6 +2832,28 @@ async function renderScanDetailChart(ticker) {
     });
     const candleSeries = chart.addCandlestickSeries(chartTheme.candlestick);
     candleSeries.setData(candles);
+    const weeklyLine = out.data?.interval === "weekly" ? smaLineData(out.data?.candles) : [];
+    if (weeklyLine.length && typeof chart.addLineSeries === "function") {
+      const smaSeries = chart.addLineSeries({
+        color: chartTheme.candlestick.upColor,
+        lineWidth: 2,
+        priceLineVisible: false,
+        lastValueVisible: true,
+        title: "10-week SMA",
+      });
+      smaSeries.setData(weeklyLine);
+    }
+    if (note) {
+      if (out.data?.interval === "weekly") {
+        note.hidden = false;
+        note.textContent = weeklyLine.length
+          ? "10-week SMA. Weekly bars are resampled from daily prices."
+          : "Not enough weekly bars for a 10-week SMA.";
+      } else {
+        note.hidden = true;
+        note.textContent = "";
+      }
+    }
     chart.timeScale().fitContent();
     _scanDetailChart = chart;
     _scanDetailChartTicker = ticker;

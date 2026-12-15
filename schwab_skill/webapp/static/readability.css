@@ -10661,6 +10661,12 @@ html body[data-theme="editorial"] .theme-stage2-table td {
   vertical-align: top;
 }
 
+html body[data-theme="editorial"] .scan-detail-chart-interval {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+
 
 
 
