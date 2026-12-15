@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -86,7 +87,9 @@ def test_v4_signal_accepts_a_big_up_day_inside_the_base_and_v3_rejects_it(tmp_pa
 
 class FakeFetcher:
     def __init__(self, frames: dict[str, pd.DataFrame], splits: dict[date, list[dict]] | None = None) -> None:
-        self.frames, self.calls, self._splits = frames, [], splits or {}
+        self.frames = frames
+        self.calls: list[tuple[str, date]] = []
+        self._splits = splits or {}
 
     def bulk(self, day: date) -> list[dict]:
         self.calls.append(("bulk", day))
@@ -126,19 +129,28 @@ def _market(n: int) -> dict[str, pd.DataFrame]:
     return out
 
 
-def _world(tmp_path: Path, path_after: list[tuple[float, float]]):
+def _step_ohlc(step: tuple[float, ...]) -> tuple[float, float, float, float | None]:
+    """Open, close, volume, optional low. Missing volume defaults; missing low stays None."""
+    opened = float(step[0])
+    closed = float(step[1]) if len(step) > 1 else opened
+    volume = float(step[2]) if len(step) > 2 else 4_000_000.0
+    low = float(step[3]) if len(step) > 3 else None
+    return opened, closed, volume, low
+
+
+def _world(tmp_path: Path, path_after: Sequence[tuple[float, ...]]):
     """Stored base through bar N_BASE-1; overlay sessions come from the fake fetcher."""
     n = N_BASE + len(path_after)
     stock = _stock(spike=True).iloc[:n].copy()
     stock = _breakout(stock, N_BASE)
     for k, step in enumerate(path_after[1:], start=1):
-        o, c, vol, low = (tuple(step) + (4_000_000.0, None))[:4] if len(step) < 4 else step
+        opened, closed, volume, low = _step_ohlc(step)
         i = N_BASE + k
-        stock.iloc[i, stock.columns.get_loc("open")] = o
-        stock.iloc[i, stock.columns.get_loc("close")] = c
-        stock.iloc[i, stock.columns.get_loc("high")] = max(o, c) * 1.002
-        stock.iloc[i, stock.columns.get_loc("low")] = low if low is not None else min(o, c) * 0.998
-        stock.iloc[i, stock.columns.get_loc("volume")] = vol
+        stock.iloc[i, stock.columns.get_loc("open")] = opened
+        stock.iloc[i, stock.columns.get_loc("close")] = closed
+        stock.iloc[i, stock.columns.get_loc("high")] = max(opened, closed) * 1.002
+        stock.iloc[i, stock.columns.get_loc("low")] = low if low is not None else min(opened, closed) * 0.998
+        stock.iloc[i, stock.columns.get_loc("volume")] = volume
     mkt = _market(n)
     base = tmp_path / "base"
     base.mkdir()
@@ -289,7 +301,7 @@ def test_split_overlay_and_unready_day(tmp_path: Path) -> None:
 def test_second_system_registers_without_touching_the_first() -> None:
     other = ForwardSystem(
         name="news_strength_stub", spec={"k": 1}, start=date(2027, 1, 4), signal_fn=lambda c, s, w: None
-    )  # type: ignore[arg-type]
+    )
     register_system(other)
     assert {"stage2_v4", "news_strength_stub"} <= set(REGISTRY) and REGISTRY["stage2_v4"].start == FORWARD_START
     with pytest.raises(ValueError):
