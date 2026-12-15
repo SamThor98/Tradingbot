@@ -14,7 +14,7 @@ weekly digest (Sunday 6:00 PM ET). Global try/except fires
 critical error alert on crash.
 """
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -820,7 +820,7 @@ def run_scheduler() -> None:
                 log.warning("Challenger scan failed: %s", e)
 
     _last_book_snapshot_minute: int | None = None
-    _last_book_ytd_export_minute: int | None = None
+    _last_book_ytd_export_day: date | None = None
 
     def _run_book_eod_snapshot_if_scheduled() -> None:
         """Post-close Book MTM snapshot (weekdays ~16:15 ET)."""
@@ -850,12 +850,13 @@ def run_scheduler() -> None:
             log.warning("Book EOD snapshot failed: %s", e)
 
     def _run_book_ytd_export_if_scheduled() -> None:
-        """Post-close Book YTD Excel refresh (weekdays, default 16:30 ET)."""
-        nonlocal _last_book_ytd_export_minute
+        """Post-close Book YTD Excel refresh (weekdays, default 16:30 ET).
+
+        Runs on the first scheduler pass from the scheduled minute until 45
+        minutes later, so a long 16:25 ET job cannot make it miss the minute.
+        """
+        nonlocal _last_book_ytd_export_day
         now = datetime.now(TZ_NY)
-        key = now.day * 10000 + now.hour * 60 + now.minute
-        if now.weekday() >= 5:
-            return
         try:
             from config import get_book_ytd_export_enabled, get_book_ytd_export_hhmm
 
@@ -865,9 +866,11 @@ def run_scheduler() -> None:
         except Exception as e:
             log.warning("Book YTD export schedule config failed: %s", e)
             return
-        if not (now.hour == hour and now.minute == minute and key != _last_book_ytd_export_minute):
+        from core.book_export import book_ytd_export_due
+
+        if not book_ytd_export_due(now, hour, minute, _last_book_ytd_export_day):
             return
-        _last_book_ytd_export_minute = key
+        _last_book_ytd_export_day = now.date()
         try:
             from core.book_export import export_ytd_workbook
 
