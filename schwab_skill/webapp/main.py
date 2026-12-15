@@ -123,6 +123,7 @@ from .routes.pricing import router as pricing_router
 from .routes.research import router as research_router
 from .routes.sharadar import router as sharadar_router
 from .routes.theme_stage2 import router as theme_stage2_router
+from .routes.weekly_holdings import router as weekly_holdings_router
 from .scan_payload import parse_scan_run_body, scan_runtime_kwargs
 from .schemas import (
     ApiResponse,
@@ -436,6 +437,7 @@ app.include_router(pricing_router)
 app.include_router(sharadar_router)
 app.include_router(liquid_router)
 app.include_router(theme_stage2_router)
+app.include_router(weekly_holdings_router)
 
 
 @app.exception_handler(HTTPException)

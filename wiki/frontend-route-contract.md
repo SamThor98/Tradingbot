@@ -79,6 +79,7 @@ Default landing: `operations` (Today).
 | `cockpit` | `cockpitWorkspaceIntro` | research (via alias) |
 | `sec`, `seccompare` | `secCompareSection` | research (opens Quick check → Deep) |
 | `portfolio` | `portfolioSection` | research |
+| `weekly-monitor`, `holdings-monitor` | `weeklyHoldingsSection` | research (read-only 10-week SMA for current holdings) |
 | `risk`, `portfoliorisk` | `portfolioPanelRisk` | research (opens Portfolio → Risk sub-tab) |
 | `book` | `portfolioPanelBook` | research (opens Portfolio → Book sub-tab) |
 | `book-calendar`, `book-tax`, `book-journal` | matching deeplink anchors | research (Book → Calendar / Tax / Journal) |

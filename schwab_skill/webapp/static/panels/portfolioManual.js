@@ -346,6 +346,7 @@ export function wirePortfolioSource(onSourceChange) {
     if (getPortfolioSource() === source) return;
     setPortfolioSource(source);
     applySourceVisibility();
+    window.dispatchEvent(new CustomEvent("portfolio_source_change", { detail: { source } }));
     if (source === "manual") renderManualPositionsPanel();
     if (typeof onSourceChange === "function") onSourceChange(source);
   };
