@@ -112,6 +112,7 @@ from .route_helpers import (
     resolve_schwab_redirect_uri as _shared_resolve_schwab_redirect_uri,
 )
 from .routes.book import router as book_router
+from .routes.catalyst_scorecard import router as catalyst_scorecard_router
 from .routes.event_probability import router as event_probability_router
 from .routes.grok_agent import router as grok_agent_router
 from .routes.learning import router as learning_router
@@ -426,6 +427,7 @@ app.include_router(research_router)
 app.include_router(operator_desk_router)
 app.include_router(learning_router)
 app.include_router(book_router)
+app.include_router(catalyst_scorecard_router)
 app.include_router(position_intel_router)
 app.include_router(event_probability_router)
 app.include_router(grok_agent_router)

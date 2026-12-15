@@ -318,6 +318,7 @@ import { createPositionIntelController } from "./screens/positionIntel.js";
 import { initPositionIntelPanel, primePositionIntelPanel } from "./panels/positionIntel.js";
 import { createBacktestController } from "./screens/backtest.js";
 import { refreshBacktestHub, getSelectedBacktestRun } from "./panels/backtestHub.js";
+import { refreshCatalystScorecard } from "./panels/catalystScorecard.js";
 
 if (typeof window !== "undefined") window.__todayBootOwned = true;
 
@@ -524,6 +525,7 @@ const FEATURE_GUIDE_SEEN_KEY = "tradingbot.ui.feature_guide_seen";
 const SCREEN_SECTIONS = Object.freeze({
   operations: [
     "dashboardToday",
+    "catalystScorecardSection",
     "todaySummaryLanding",
     "settledLessonsSection",
     "scanStudioPanel",
@@ -5640,6 +5642,7 @@ function connectSSE() {
   // downstream init (and leave the page looking dead with no buttons working).
   armTodayBootWatchdog();
   paintTodayBoot();
+  void refreshCatalystScorecard();
   function safeInit(label, fn) {
     try {
       const result = fn();

@@ -10628,6 +10628,24 @@ html body[data-theme="editorial"] .tab-landing-chips #todayBootRetry {
   margin-left: 8px;
 }
 
+html body[data-theme="editorial"] .catalyst-scorecard {
+  margin: 0 0 12px;
+}
+
+html body[data-theme="editorial"] .catalyst-scorecard-table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+}
+
+html body[data-theme="editorial"] .catalyst-scorecard-table th,
+html body[data-theme="editorial"] .catalyst-scorecard-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ol-border);
+  text-align: left;
+  font-size: 0.84rem;
+}
+
 
 
 

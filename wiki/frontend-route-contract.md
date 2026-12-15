@@ -1,7 +1,7 @@
 ---
 source: schwab_skill/webapp/static/modules/router.js, schwab_skill/webapp/static/app.js
 created: 2026-06-10
-updated: 2026-10-15
+updated: 2026-12-15
 tags: [frontend, routing, deep-links, contract]
 ---
 
@@ -64,6 +64,7 @@ Default landing: `operations` (Today).
 | `grok`, `grok-review` | `grokReviewSection` | operations |
 | `peadcanary`, `canary`, `pead-canary` | `peadCanarySection` | operations |
 | `lessons`, `settled-lessons` | `settledLessonsSection` | operations |
+| `scorecard`, `catalyst-scorecard` | `catalystScorecardSection` | operations (read-only catalyst calls; mean excess vs SPY after 24 resolved calls) |
 | `pending`, `queue`, `approvals`, `trades` | `pendingSection` | operations |
 | `workflow` | `workflowPrimary` | operations |
 | `operations` | `operationsWorkspaceIntro` | operations |
