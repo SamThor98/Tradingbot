@@ -189,7 +189,12 @@ function operationsChips(ctx) {
     pending,
     pendingError,
   });
-  const pendingChip = chip(queue.label, queue.tone, queue.detail, queue.retry);
+  const pendingChip = chip(
+    queue.label,
+    queue.tone,
+    `${queue.detail} — ${sourceTitle("/api/pending-trades")}`,
+    queue.retry,
+  );
 
   let scanChip;
   const scanPhase = ctx.scanPhase || (scanAt ? "ready" : "checking");
