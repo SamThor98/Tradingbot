@@ -69,7 +69,7 @@ def test_fixture_tags_subjects_and_drops_untagged(monkeypatch: pytest.MonkeyPatc
     assert payload["source"] == "fixture"
     assert payload["tagging"] == "keyword"
     assert "keyword" in payload["disclaimer"].lower()
-    assert "TODO" in payload["themes_note"]
+    assert "themes.json" in payload["themes_note"] or "TODO" in payload["themes_note"]
     headlines = [item["headline"] for item in payload["items"]]
     assert any("tariff" in line.lower() for line in headlines)
     assert all("farmers market" not in line.lower() for line in headlines)
@@ -115,10 +115,31 @@ def test_themes_file_replaces_matching_sector_etf(tmp_path: Path, monkeypatch: p
     payload = build_government_news(tmp_path, history_loader=lambda _symbol: _rising())
     chips = next(item for item in payload["items"] if "CHIPS" in item["headline"])
     etfs = {row["etf"]: row for row in chips["sectors"]}
-    assert etfs["SOXX"]["etf_source"] == "themes"
+    assert any(row["etf"] == "SOXX" and row["etf_source"] == "themes" for row in chips["sectors"])
     assert etfs["SOXX"]["stage2"] is True
     assert "SMH" not in etfs
     assert etfs["XLK"]["etf_source"] == "default"
+
+
+def test_repo_themes_supply_reference_etfs_and_members(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GOVERNMENT_NEWS_PROVIDER", "fixture")
+    index, path, note = load_theme_etfs(SKILL_DIR)
+    assert path.endswith("data/themes.json")
+    assert index["semicap_equipment"] == ["SMH"]
+    assert index["chips"] == ["SOXX"]
+    assert "COIN" in index["tokenization"]
+    assert "government_news" not in index
+    assert "data/themes.json" in note
+    payload = build_government_news(SKILL_DIR, history_loader=lambda _symbol: _rising())
+    chips = next(item for item in payload["items"] if "CHIPS" in item["headline"])
+    etfs = {row["etf"]: row for row in chips["sectors"]}
+    assert etfs["SMH"]["etf_source"] == "themes"
+    assert etfs["SOXX"]["etf_source"] == "themes"
+    assert etfs["XLK"]["etf_source"] == "default"
+    crypto = next(item for item in payload["items"] if "crypto" in item["headline"].lower())
+    crypto_etfs = {row["etf"] for row in crypto["sectors"]}
+    assert "COIN" in crypto_etfs
+    assert "BITQ" not in crypto_etfs
 
 
 def test_missing_themes_file_keeps_the_todo(tmp_path: Path) -> None:

@@ -18,7 +18,8 @@
       "label": "CHIPS Act and semiconductor policy",
       "keywords": ["chips act", "semiconductor", "chip export", "export control", "foundry"],
       "sectors": [
-        {"id": "semiconductors", "label": "Semiconductors", "etf": "SMH"},
+        {"id": "semiconductors", "label": "Semiconductors", "etf": "SMH", "theme_id": "semicap_equipment"},
+        {"id": "chips", "label": "Chips", "etf": "SOXX", "theme_id": "chips"},
         {"id": "technology", "label": "Technology", "etf": "XLK"}
       ]
     },
@@ -64,7 +65,7 @@
       "label": "Crypto and tokenization regulation",
       "keywords": ["crypto regulation", "stablecoin", "tokenization", "digital asset", "bitcoin etf"],
       "sectors": [
-        {"id": "crypto", "label": "Crypto equities", "etf": "BITQ"},
+        {"id": "crypto", "label": "Crypto and tokenization", "etf": "BITQ", "theme_id": "tokenization"},
         {"id": "financials", "label": "Financials", "etf": "XLF"}
       ]
     }

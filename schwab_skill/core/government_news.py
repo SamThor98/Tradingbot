@@ -279,13 +279,17 @@ def _load_theme_document(path: Path) -> Any:
 
 def _symbols_from_node(node: Any) -> list[str]:
     if isinstance(node, dict):
-        raw = node.get("etfs")
-        if raw is None:
+        raw = node.get("reference_etfs")
+        if not raw:
+            raw = node.get("etfs")
+        if not raw:
             raw = node.get("etf")
-        if raw is None:
+        if not raw:
             raw = node.get("tickers")
-        if raw is None:
+        if not raw:
             raw = node.get("symbols")
+        if not raw:
+            raw = node.get("members")
     else:
         raw = node
     if isinstance(raw, str):
@@ -451,7 +455,19 @@ def _sector_rows(
         sector_id = str(sector.get("id") or "")
         label = str(sector.get("label") or sector_id)
         default_etf = str(sector.get("etf") or "").strip().upper()
-        themed = theme_index.get(_slug(sector_id)) or theme_index.get(_slug(label)) or []
+        keys = [sector_id, label]
+        extra = sector.get("theme_id")
+        if extra is None:
+            extra = sector.get("theme_ids")
+        if isinstance(extra, str):
+            keys.append(extra)
+        elif isinstance(extra, list):
+            keys.extend(str(item) for item in extra)
+        themed: list[str] = []
+        for key in keys:
+            for symbol in theme_index.get(_slug(str(key))) or []:
+                if symbol not in themed:
+                    themed.append(symbol)
         symbols = themed or ([default_etf] if default_etf else [])
         source = "themes" if themed else "default"
         for symbol in symbols:
