@@ -23,6 +23,7 @@ import { setResearchPanelStatus } from "../modules/researchStatus.js";
 import { buildOperatorAlertHtml } from "../modules/asyncState.js";
 import { getPortfolioSource, renderManualPositionsPanel, loadManualBook } from "./portfolioManual.js";
 import { openBookJournalForSymbol } from "./portfolioBook.js";
+import { refreshWeeklyHoldings } from "./weeklyHoldings.js";
 
 function protectionTone(status) {
   if (status === "FULL") return "good";
@@ -124,6 +125,7 @@ export async function refreshPortfolio() {
   const body = document.getElementById("portfolioBody");
   const meta = document.getElementById("portfolioMeta");
   if (!body) return;
+  void refreshWeeklyHoldings();
   // Manual source: the editor grid owns the Positions panel — no Schwab fetch.
   if (getPortfolioSource() === "manual") {
     paintAmbiguityBanner({});

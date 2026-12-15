@@ -135,6 +135,8 @@ export const SECTION_ALIASES = Object.freeze({
   advanced: "statusDetailsPanel",
   status: "statusDetailsPanel",
   portfolio: "portfolioSection",
+  "weekly-monitor": "weeklyHoldingsSection",
+  "holdings-monitor": "weeklyHoldingsSection",
   risk: "portfolioPanelRisk",
   portfoliorisk: "portfolioPanelRisk",
   book: "portfolioPanelBook",

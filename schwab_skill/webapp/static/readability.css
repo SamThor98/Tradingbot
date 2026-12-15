@@ -10667,6 +10667,25 @@ html body[data-theme="editorial"] .scan-detail-chart-interval {
   margin: 0 0 6px;
 }
 
+html body[data-theme="editorial"] .weekly-holdings {
+  margin-top: 14px;
+}
+
+html body[data-theme="editorial"] .weekly-holdings-table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+}
+
+html body[data-theme="editorial"] .weekly-holdings-table th,
+html body[data-theme="editorial"] .weekly-holdings-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ol-border);
+  text-align: left;
+  font-size: 0.84rem;
+  vertical-align: top;
+}
+
 
 
 
