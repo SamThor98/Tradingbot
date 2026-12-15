@@ -1,7 +1,7 @@
 ---
 source: Brain/Strategies/Sector Strength.md
 created: 2026-04-13
-updated: 2026-04-13
+updated: 2026-12-15
 tags: [strategy, sector]
 ---
 
@@ -28,6 +28,7 @@ tags: [strategy, sector]
 - [[signal-scanner]] — sector filter in Stage B
 - [[guardrails]] — sector fraction cap
 - [[scanner-tunables]] — `SECTOR_FILTER_ENABLED`
+- [[theme-baskets]] — theme ticker map, separate from the sector ETF filter
 
 ---
 

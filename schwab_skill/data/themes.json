@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "themes": [
+    {
+      "id": "semicap_equipment",
+      "name": "Semicap equipment",
+      "kind": "basket",
+      "reference_etfs": ["SMH"],
+      "members": [{"symbol": "SMH", "unresolved": false}],
+      "member_source": "reference_etf_only",
+      "note": "No constituent list is in the repo. Seeded with the reference ETF only."
+    },
+    {
+      "id": "chips",
+      "name": "Chips",
+      "kind": "basket",
+      "reference_etfs": ["SOXX"],
+      "members": [{"symbol": "SOXX", "unresolved": false}],
+      "member_source": "reference_etf_only",
+      "note": "No constituent list is in the repo. Seeded with the reference ETF only."
+    },
+    {
+      "id": "cybersecurity",
+      "name": "Cybersecurity",
+      "kind": "basket",
+      "reference_etfs": ["CIBR", "HACK"],
+      "members": [
+        {"symbol": "CIBR", "unresolved": false},
+        {"symbol": "HACK", "unresolved": false}
+      ],
+      "member_source": "reference_etf_only",
+      "note": "No constituent list is in the repo. Seeded with the reference ETFs only."
+    },
+    {
+      "id": "quantum_computing",
+      "name": "Quantum computing",
+      "kind": "basket",
+      "reference_etfs": ["QTUM"],
+      "members": [{"symbol": "QTUM", "unresolved": false}],
+      "member_source": "reference_etf_only",
+      "note": "No constituent list is in the repo. Seeded with the reference ETF only."
+    },
+    {
+      "id": "tokenization",
+      "name": "Tokenization",
+      "kind": "basket",
+      "reference_etfs": [],
+      "members": [
+        {"symbol": "ICE", "unresolved": false},
+        {"symbol": "COIN", "unresolved": false},
+        {"symbol": "CRCL", "unresolved": false},
+        {"symbol": "FIGR", "unresolved": false},
+        {"symbol": "SECZ", "unresolved": false},
+        {"symbol": "TW", "unresolved": false}
+      ],
+      "member_source": "named_members",
+      "note": "No clean reference ETF. Members were checked on the daily price-history path; none were unresolved."
+    },
+    {
+      "id": "government_news",
+      "name": "Government news",
+      "kind": "placeholder",
+      "reference_etfs": [],
+      "members": [],
+      "member_source": "none",
+      "note": "Placeholder. This will be a headline-to-sector tracker, not a ticker basket. Not built."
+    }
+  ]
+}
