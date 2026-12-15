@@ -91,6 +91,8 @@ EXPECTED_ALIASES = {
     "peadcanary": "peadCanarySection",
     "canary": "peadCanarySection",
     "pead-canary": "peadCanarySection",
+    "scorecard": "catalystScorecardSection",
+    "catalyst-scorecard": "catalystScorecardSection",
     "lessons": "settledLessonsSection",
     "settled-lessons": "settledLessonsSection",
     "workflow": "workflowPrimary",

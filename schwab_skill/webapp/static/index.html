@@ -204,6 +204,7 @@
               <a href="#grokReviewSection" data-nav-screens="operations">Grok review</a>
           <a href="#scanDetailPanel" data-nav-screens="operations">Review setup</a>
           <a href="#pendingSection" data-nav-screens="operations">Approve trades</a>
+          <a href="#catalystScorecardSection" data-nav-screens="operations">Scorecard</a>
           <a href="#portfolioSection" data-nav-screens="research">Portfolio</a>
           <a href="#quickCheckSection" data-nav-screens="research">Quick check</a>
           <a href="#backtestSummaryLanding" data-nav-screens="backtest">Home</a>
@@ -275,6 +276,15 @@
         <p id="morningNoteAllow" data-resolved="false">Checking whether scans are allowed.</p>
         <p id="morningNoteName">No name to open yet.</p>
         <p id="morningNoteRisk">Waiting for connection status.</p>
+      </section>
+      <section id="catalystScorecardSection" class="card operations-surface catalyst-scorecard" aria-label="Catalyst scorecard" data-state="loading">
+        <div class="section-title">
+          <h2>Catalyst scorecard</h2>
+          <small class="muted">Read only. Excess return over SPY, 20 sessions after each call.</small>
+        </div>
+        <div id="catalystScorecardBody" role="status">
+          <p class="muted">Checking for a catalyst journal.</p>
+        </div>
       </section>
       <section id="todaySummaryLanding" class="card today-summary-landing operations-surface today-stack-retired" aria-label="Today at a glance" hidden>
         <div class="today-summary-grid">

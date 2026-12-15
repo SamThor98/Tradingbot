@@ -65,6 +65,7 @@ from .route_helpers import (
 from .route_helpers import (
     simple_err as _shared_simple_err,
 )
+from .routes.catalyst_scorecard import router as catalyst_scorecard_router
 from .routes.tenant_book import router as tenant_book_router
 from .routes.tenant_event_probability import router as tenant_event_probability_router
 from .routes.tenant_manual_portfolio import router as tenant_manual_portfolio_router
@@ -225,6 +226,7 @@ app.add_middleware(SecurityHeadersMiddleware)
 app.mount("/static", NoCacheStaticFiles(directory=STATIC_DIR), name="static")
 
 app.include_router(tenant_dashboard_router)
+app.include_router(catalyst_scorecard_router)
 app.include_router(tenant_book_router)
 app.include_router(tenant_position_intel_router)
 app.include_router(tenant_manual_portfolio_router)
