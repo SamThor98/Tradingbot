@@ -578,6 +578,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "systemZoneBlockers",
     "healthRibbon",
     "governmentNewsSection",
+    "jobHeartbeatSection",
     "systemDecisionPanel",
     "decisionDashboardCard",
     "decisionBookWidth",

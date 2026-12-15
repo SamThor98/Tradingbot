@@ -100,6 +100,8 @@ export const SECTION_ALIASES = Object.freeze({
   health: "healthRibbon",
   government: "governmentNewsSection",
   "government-news": "governmentNewsSection",
+  heartbeat: "jobHeartbeatSection",
+  "job-heartbeat": "jobHeartbeatSection",
   operations: "operationsWorkspaceIntro",
   sectors: "sectorsSection",
   themes: "themeStage2Section",

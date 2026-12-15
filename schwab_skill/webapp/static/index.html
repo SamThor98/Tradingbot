@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="/static/overhaul.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/readability.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/government-news.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/job-heartbeat.css?v=__APP_VERSION__" />
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
             integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"
             crossorigin="anonymous"
@@ -218,6 +219,7 @@
           <a href="#intelTickerInput" data-nav-screens="intel">Look up</a>
           <a href="#healthRibbon" data-nav-screens="diagnostics" data-system-lane-jump="ready">Health</a>
           <a href="#governmentNewsSection" data-nav-screens="diagnostics" data-system-lane-jump="ready">Government news</a>
+          <a href="#jobHeartbeatSection" data-nav-screens="diagnostics" data-system-lane-jump="ready">Job heartbeat</a>
           <a href="#statusDetailsPanel" data-nav-screens="diagnostics" data-system-lane-jump="advanced">Status</a>
           <a href="#systemQualityDiagnostics" data-nav-screens="diagnostics" data-system-lane-jump="calibrate">Calibrate</a>
           <a href="#settingsSummaryLanding" data-nav-screens="diagnostics,settings" data-system-lane-jump="connect">Settings</a>
@@ -1628,6 +1630,18 @@
         </div>
       </section>
 
+      <section id="jobHeartbeatSection" class="card diagnostics-surface job-heartbeat-panel" aria-label="Job heartbeat">
+        <div class="section-head">
+          <h2 style="margin: 0">Job heartbeat</h2>
+          <button id="jobHeartbeatRefresh" class="btn small secondary" type="button">Refresh</button>
+        </div>
+        <p class="muted job-heartbeat-note">Read-only. A missed flag means that job's window passed with no success in the logs or status files this app already writes. The computer may have been off.</p>
+        <p id="jobHeartbeatSummary" class="muted job-heartbeat-summary">Reading scheduler logs…</p>
+        <div id="jobHeartbeatBody" data-state="loading" aria-live="polite">
+          <p class="muted">Reading job logs…</p>
+        </div>
+      </section>
+
       <details id="systemDecisionPanel" class="card section-advanced panel-disclosure diagnostics-surface system-decision-disclosure" open>
         <summary class="panel-disclosure-summary">
           <span class="ops-disclosure-title">Decide · promotion &amp; signal edge</span>
@@ -2976,6 +2990,7 @@
       }, 20000);
     </script>
     <script src="/static/panels/governmentNews.js?v=__APP_VERSION__" type="module"></script>
+    <script src="/static/panels/jobHeartbeat.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/app.js?v=__APP_VERSION__" type="module"></script>
   </body>
 </html>

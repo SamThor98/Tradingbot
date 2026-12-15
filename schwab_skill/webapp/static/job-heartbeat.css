@@ -1,0 +1,40 @@
+.job-heartbeat-panel .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.job-heartbeat-panel .job-heartbeat-note,
+.job-heartbeat-panel .job-heartbeat-summary {
+  margin: 0 0 8px;
+}
+
+.job-heartbeat-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.job-heartbeat-table th,
+.job-heartbeat-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ol-border, rgba(26, 26, 26, 0.12));
+}
+
+.job-heartbeat-table td:nth-child(2) {
+  white-space: nowrap;
+}
+
+.job-heartbeat-table td[data-tone="ok"] {
+  color: var(--ol-ok, #2d5a4a);
+}
+
+.job-heartbeat-table td[data-tone="bad"] {
+  color: var(--ol-bad, #c94949);
+}
+
+.job-heartbeat-table td[data-tone="warn"] {
+  color: var(--ol-warn, #8a5c1f);
+}
