@@ -15,6 +15,7 @@ const TAB_SECTIONS = Object.freeze({
     "researchPortfolioPrimary",
     "portfolioSection",
     "researchPortfolioSecondary",
+    "themeStage2Section",
     "performanceSection",
     "cockpitMergedPanel",
     "cockpitSection",

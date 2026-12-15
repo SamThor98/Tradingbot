@@ -143,6 +143,7 @@ import {
   openTradeDrawer,
 } from "./panels/tradeDrawer.js";
 import { refreshSectors } from "./panels/sectors.js";
+import { refreshThemeStage2 } from "./panels/themeStage2.js";
 import { refreshMovers } from "./panels/movers.js";
 import {
   renderQuickCheckCard,
@@ -552,6 +553,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "pricingModelSection",
     "sharadarBundleSection",
     "sectorsSection",
+    "themeStage2Section",
     "moversSection",
     "reportSectionCard",
     "secCompareSection",
@@ -1100,6 +1102,7 @@ async function runLazyApi(key) {
   try {
     if (key === "portfolio") await refreshPortfolio();
     else if (key === "sectors") await refreshSectors();
+    else if (key === "themeStage2") await refreshThemeStage2();
     else if (key === "movers") await refreshMovers();
     else if (key === "performance") await refreshPerformance();
     else if (key === "backtest") await refreshBacktestRuns();

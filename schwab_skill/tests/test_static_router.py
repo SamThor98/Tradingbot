@@ -108,6 +108,8 @@ EXPECTED_ALIASES = {
     "research": "researchWorkspaceIntro",
     "cockpit": "cockpitWorkspaceIntro",
     "sectors": "sectorsSection",
+    "themes": "themeStage2Section",
+    "theme-stage2": "themeStage2Section",
     "movers": "moversSection",
     "sec": "secCompareSection",
     "seccompare": "secCompareSection",

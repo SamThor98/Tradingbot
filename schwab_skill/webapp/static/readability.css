@@ -10646,6 +10646,21 @@ html body[data-theme="editorial"] .catalyst-scorecard-table td {
   font-size: 0.84rem;
 }
 
+html body[data-theme="editorial"] .theme-stage2-table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+}
+
+html body[data-theme="editorial"] .theme-stage2-table th,
+html body[data-theme="editorial"] .theme-stage2-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ol-border);
+  text-align: left;
+  font-size: 0.84rem;
+  vertical-align: top;
+}
+
 
 
 

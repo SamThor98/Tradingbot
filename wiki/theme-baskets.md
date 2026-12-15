@@ -26,7 +26,8 @@ Checked on 2026-12-15 against the daily price-history path (`market_data` yfinan
 
 ## Related Pages
 
-- [[sector-strength]] — SPDR sector ETFs, separate from these theme baskets
+- [[sector-strength]] — SPDR sector ETFs, shown beside these themes on the Stage 2 panel
+- [[local-dashboard-endpoints]] — `GET /api/theme-stage2`
 
 ---
 
