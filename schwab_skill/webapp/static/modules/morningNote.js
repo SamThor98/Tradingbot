@@ -60,12 +60,44 @@ function cleanReason(row = {}, strategyLabel = "") {
 }
 
 export function morningNoteCopy({
+  statusChecked = false,
+  statusTimedOut = false,
+  statusFailed = false,
+  signedOut = false,
   killSwitch = false,
   schwabDisconnected = false,
   scanBlocked = false,
   row = null,
   strategyLabel = "",
 } = {}) {
+  if (statusTimedOut && !statusChecked) {
+    return {
+      allow: "Scan status timed out.",
+      name: "No name to open yet.",
+      risk: "Retry the connection check.",
+    };
+  }
+  if (signedOut) {
+    return {
+      allow: "Scans are blocked: sign in first.",
+      name: "No name to open yet.",
+      risk: "Verify your email session, then retry.",
+    };
+  }
+  if (statusFailed && !statusChecked) {
+    return {
+      allow: "Scan status failed.",
+      name: "No name to open yet.",
+      risk: "Retry the connection check.",
+    };
+  }
+  if (!statusChecked) {
+    return {
+      allow: "Checking whether scans are allowed.",
+      name: "No name to open yet.",
+      risk: "Waiting for connection status.",
+    };
+  }
   const allow = allowance({ killSwitch, schwabDisconnected, scanBlocked });
   const ticker = clean(row?.ticker || row?.symbol).toUpperCase();
   if (!row || !ticker) {

@@ -10610,6 +10610,24 @@ html body.ui-screen-operations .scan-detail-actions {
   position: static;
 }
 
+/* Hidden scan chrome must stay hidden. Later display rules were beating
+   .hidden and the hidden attribute, so an empty integrity banner and an
+   empty funnel mark sat on Today as a stuck progress bar. */
+html body[data-theme="editorial"] #scanIntegrityBanner.hidden,
+html body[data-theme="editorial"] #scanJobProgressWrap.hidden,
+html body[data-theme="editorial"] #scanFunnelMark[hidden] {
+  display: none !important;
+}
+
+html body[data-theme="editorial"] .scan-boot-state {
+  margin: 0 0 10px;
+  align-items: center;
+}
+
+html body[data-theme="editorial"] .tab-landing-chips #todayBootRetry {
+  margin-left: 8px;
+}
+
 
 
 

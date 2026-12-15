@@ -29,6 +29,11 @@ import {
 import { normalizeScanSignal, signalFromScanResultRow } from "./modules/scanSignals.js";
 import { buildLocalScanBrief, glanceLines, materialBriefLines, mergeScanBriefs } from "./modules/scanBrief.js";
 import { morningNoteCopy } from "./modules/morningNote.js";
+import {
+  TODAY_BOOT_TIMEOUT_MS,
+  bootDeadlineReached,
+  scanSurface,
+} from "./modules/todayBoot.js";
 import { tradeHeadlineLines } from "./modules/tradeHeadline.js";
 import { sharadarBriefStripHtml } from "./modules/sharadarBrief.js";
 import {
@@ -314,6 +319,8 @@ import { initPositionIntelPanel, primePositionIntelPanel } from "./panels/positi
 import { createBacktestController } from "./screens/backtest.js";
 import { refreshBacktestHub, getSelectedBacktestRun } from "./panels/backtestHub.js";
 
+if (typeof window !== "undefined") window.__todayBootOwned = true;
+
 // Thin wrappers preserve the call signatures used by `wireEvents`,
 // `connectSSE`, `runLazyApi`, etc. without leaking the panel-module
 // dependency-injection contract into every call site.
@@ -377,15 +384,24 @@ const renderDiagnostics = (diag) => {
   });
   void refreshScanDeltas();
 };
-const refreshPending = () =>
-  _refreshPendingBoardPanel({
-    openApproveDialog,
-    updateHeroInfographic,
-    updateTodaySummaryLanding,
-    trackFunnelMilestoneOnce,
-    FUNNEL_EVENTS,
-    getDisplayMode,
-  });
+const refreshPending = async () => {
+  try {
+    await _refreshPendingBoardPanel({
+      openApproveDialog,
+      updateHeroInfographic,
+      updateTodaySummaryLanding,
+      trackFunnelMilestoneOnce,
+      FUNNEL_EVENTS,
+      getDisplayMode,
+    });
+  } catch (err) {
+    state.lastPendingError = safeText(err?.message || err || "Pending trades did not load.");
+    todayBoot.queuePhase = "error";
+  } finally {
+    todayBoot.queuePhase = state.lastPendingError ? "error" : "ready";
+    paintTodayBoot();
+  }
+};
 
 const lazyLoaded = {
   portfolio: false,
@@ -493,6 +509,15 @@ let lastHealthSnapshot = {
   probeError: "",
   quoteHint: "",
   marketTokenOk: null,
+};
+const todayBoot = {
+  startedAt: Date.now(),
+  generation: 0,
+  connectionPhase: "checking",
+  queuePhase: "checking",
+  scanPhase: "checking",
+  scanError: "",
+  signedOut: false,
 };
 const SCREEN_NUDGE_KEY_PREFIX = "tradingbot.ui.screen_seen.";
 const FEATURE_GUIDE_SEEN_KEY = "tradingbot.ui.feature_guide_seen";
@@ -823,7 +848,14 @@ function renderLandingChips(chips) {
         hintDetail ? `<span class="visually-hidden"> ${escapeHtml(hintDetail)}</span>` : ""
       }</p>`
     : "";
-  host.innerHTML = `<span class="tab-landing-chip tab-landing-chip--${tone}"${titleAttr}><span class="tab-landing-chip-dot" aria-hidden="true"></span>${escapeHtml(primary.label)}</span>${freshness}`;
+  const needsRetry = list.some((chip) => chip.retry);
+  const retryBtn = needsRetry
+    ? `<button type="button" id="todayBootRetry" class="btn small secondary">Retry</button>`
+    : "";
+  host.innerHTML = `<span class="tab-landing-chip tab-landing-chip--${tone}"${titleAttr}><span class="tab-landing-chip-dot" aria-hidden="true"></span>${escapeHtml(primary.label)}</span>${freshness}${retryBtn}`;
+  document.getElementById("todayBootRetry")?.addEventListener("click", () => {
+    void retryTodayBoot();
+  });
 }
 
 function resolveLandingFrameState(mode) {
@@ -836,6 +868,10 @@ function resolveLandingFrameState(mode) {
     cfg,
     pending,
     pendingError: state.lastPendingError,
+    queuePhase: todayBoot.queuePhase,
+    scanPhase: todayBoot.scanPhase,
+    scanError: todayBoot.scanError,
+    connectionPhase: todayBoot.connectionPhase,
     lastScanAt: state.lastScanAt,
     lastScanDiagnostics: state.lastScanDiagnostics,
     health: lastHealthSnapshot,
@@ -1473,6 +1509,135 @@ function firstRenderedScanRow() {
   return raw ? normalizeScanSignal(raw) : { ticker };
 }
 
+function paintScanBootState(surface) {
+  const host = document.getElementById("scanBootState");
+  const emptyRow = document.querySelector("#scanTableBody .scan-row--empty td");
+  if (host) {
+    const show = surface.phase !== "success";
+    host.classList.toggle("hidden", !show);
+    host.hidden = !show;
+    host.setAttribute("data-state", surface.phase === "loading" ? "loading" : surface.phase);
+    host.setAttribute("data-resolved", surface.phase === "loading" ? "false" : "true");
+    const headline = host.querySelector(".operator-alert__headline");
+    const detail = host.querySelector(".operator-alert__detail");
+    if (headline) headline.textContent = surface.headline;
+    if (detail) detail.textContent = surface.detail;
+    let retry = host.querySelector("[data-scan-boot-retry]");
+    if (surface.retry) {
+      if (!retry) {
+        retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "btn small secondary";
+        retry.setAttribute("data-scan-boot-retry", "true");
+        retry.textContent = "Retry";
+        retry.addEventListener("click", () => {
+          void retryTodayBoot();
+        });
+        host.appendChild(retry);
+      }
+      retry.hidden = false;
+    } else if (retry) {
+      retry.hidden = true;
+    }
+  }
+  if (emptyRow && surface.tableMessage) emptyRow.textContent = surface.tableMessage;
+}
+
+function paintTodayBoot() {
+  const surface = scanSurface({
+    phase: todayBoot.scanPhase,
+    scanAt: state.lastScanAt || "",
+    rowCount: Array.isArray(state.latestSignals) ? state.latestSignals.length : 0,
+    error: todayBoot.scanError,
+    running: localScanPollActive,
+  });
+  paintScanBootState(surface);
+  const note = document.getElementById("morningNote");
+  if (note) note.setAttribute("data-resolved", todayBoot.connectionPhase === "checking" ? "false" : "true");
+  const chips = document.getElementById("screenContextChips");
+  if (chips) {
+    const pending =
+      todayBoot.connectionPhase === "checking" ||
+      todayBoot.queuePhase === "checking" ||
+      todayBoot.scanPhase === "checking";
+    chips.setAttribute("data-resolved", pending ? "false" : "true");
+  }
+  updateMorningNote();
+  refreshLandingFrameState();
+}
+
+function armTodayBootWatchdog() {
+  const generation = ++todayBoot.generation;
+  const startedAt = todayBoot.startedAt;
+  window.setTimeout(() => {
+    if (generation !== todayBoot.generation) return;
+    if (!bootDeadlineReached(startedAt, Date.now())) return;
+    let changed = false;
+    if (todayBoot.connectionPhase === "checking") {
+      todayBoot.connectionPhase = "timed_out";
+      changed = true;
+    }
+    if (todayBoot.queuePhase === "checking") {
+      todayBoot.queuePhase = "timed_out";
+      changed = true;
+    }
+    if (todayBoot.scanPhase === "checking") {
+      todayBoot.scanPhase = "timed_out";
+      changed = true;
+    }
+    if (changed) paintTodayBoot();
+  }, TODAY_BOOT_TIMEOUT_MS);
+}
+
+function retryTodayBoot() {
+  todayBoot.startedAt = Date.now();
+  todayBoot.connectionPhase = "checking";
+  todayBoot.queuePhase = "checking";
+  todayBoot.scanPhase = "checking";
+  todayBoot.scanError = "";
+  todayBoot.signedOut = false;
+  state.lastPendingError = "";
+  lastHealthSnapshot = {
+    ...lastHealthSnapshot,
+    authState: "unknown",
+    probeFailed: false,
+    probeError: "",
+  };
+  paintTodayBoot();
+  armTodayBootWatchdog();
+  const tokenPromise = getApiAccessToken();
+  return Promise.resolve(tokenPromise).then((token) => {
+    if (token || state.config?.auth_mode !== "supabase") return refreshAll();
+    todayBoot.signedOut = true;
+    todayBoot.connectionPhase = "error";
+    todayBoot.queuePhase = "error";
+    todayBoot.scanPhase = "ready";
+    lastHealthSnapshot = {
+      ...lastHealthSnapshot,
+      probeFailed: true,
+      probeError: "Sign in to check connection status.",
+    };
+    state.lastPendingError = "Sign in to load the approval queue.";
+    paintTodayBoot();
+    return null;
+  });
+}
+
+function settleTodayBootSignedOut() {
+  todayBoot.signedOut = true;
+  todayBoot.connectionPhase = "error";
+  todayBoot.queuePhase = "error";
+  todayBoot.scanPhase = "ready";
+  todayBoot.scanError = "";
+  lastHealthSnapshot = {
+    ...lastHealthSnapshot,
+    probeFailed: true,
+    probeError: "Sign in to check connection status.",
+  };
+  state.lastPendingError = "Sign in to load the approval queue.";
+  paintTodayBoot();
+}
+
 function updateMorningNote() {
   const allowEl = document.getElementById("morningNoteAllow");
   const nameEl = document.getElementById("morningNoteName");
@@ -1480,7 +1645,12 @@ function updateMorningNote() {
   if (!allowEl || !nameEl || !riskEl) return;
   const row = firstRenderedScanRow();
   const auth = safeText(lastHealthSnapshot.authState).toLowerCase();
+  const statusChecked = todayBoot.connectionPhase === "ready";
   const copy = morningNoteCopy({
+    statusChecked,
+    statusTimedOut: todayBoot.connectionPhase === "timed_out",
+    statusFailed: todayBoot.connectionPhase === "error" && !todayBoot.signedOut,
+    signedOut: todayBoot.signedOut,
     killSwitch: Boolean(
       state.publicConfig?.platform_live_trading_kill_switch || state.accountMe?.trading_halted,
     ),
@@ -1494,6 +1664,7 @@ function updateMorningNote() {
   allowEl.textContent = copy.allow;
   nameEl.textContent = copy.name;
   riskEl.textContent = copy.risk;
+  allowEl.setAttribute("data-resolved", todayBoot.connectionPhase === "checking" ? "false" : "true");
 }
 
 function setScanStatusLoading(title, detail) {
@@ -3387,6 +3558,7 @@ function renderSchwabTokenHealth(health) {
 }
 
 async function refreshStatus() {
+  try {
   const saasMode = !!state.publicConfig?.saas_mode;
   // /api/status is now network-free: it returns token *presence* only and does
   // NOT run a live Schwab quote probe (that probe refreshed per-tenant tokens
@@ -3825,6 +3997,26 @@ async function refreshStatus() {
   updateHeroInfographic();
   refreshLandingFrameState();
   void maybeResumeLocalScanPolling();
+  } catch (err) {
+    const message = safeText(err?.message || err || "Status check failed.");
+    lastHealthSnapshot = {
+      ...lastHealthSnapshot,
+      authState: "unknown",
+      probeFailed: true,
+      probeError: message,
+    };
+    todayBoot.scanError = message;
+    logEvent({ kind: "system", severity: "error", message: `Status check failed: ${message}` });
+  } finally {
+    todayBoot.connectionPhase = lastHealthSnapshot.probeFailed ? "error" : "ready";
+    if (todayBoot.scanPhase === "checking" || todayBoot.scanPhase === "timed_out" || lastHealthSnapshot.probeFailed) {
+      todayBoot.scanPhase = lastHealthSnapshot.probeFailed ? "error" : "ready";
+      todayBoot.scanError = lastHealthSnapshot.probeFailed
+        ? lastHealthSnapshot.probeError || "Scan status did not load."
+        : "";
+    }
+    paintTodayBoot();
+  }
 }
 
 async function maybeResumeLocalScanPolling() {
@@ -5446,6 +5638,8 @@ function connectSSE() {
 (async () => {
   // Wrap each step so a stale/missing element in one area can't kill all the
   // downstream init (and leave the page looking dead with no buttons working).
+  armTodayBootWatchdog();
+  paintTodayBoot();
   function safeInit(label, fn) {
     try {
       const result = fn();
@@ -5620,6 +5814,7 @@ function connectSSE() {
         : "Verify your email once with the link we send to load portfolio, pending trades, and billing-protected actions. You only do this once.",
       severity: "info",
     });
+    settleTodayBootSignedOut();
     safeInit("setupLazySectionLoading", setupLazySectionLoading);
   } else {
     await safeInit("refreshAll", refreshAll);
