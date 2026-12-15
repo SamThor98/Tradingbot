@@ -92,6 +92,7 @@ Default landing: `operations` (Today).
 | `calibration` | `calibrationSection` | diagnostics |
 | `bookwidth`, `book-width` | `decisionBookWidth` | diagnostics (Decide lane, inside the decision dashboard) |
 | `diagnostics`, `health` | `healthRibbon` | diagnostics |
+| `government`, `government-news` | `governmentNewsSection` | diagnostics (Ready lane; keyword-tagged headlines, read-only) |
 | `intel`, `positionintel` | `positionIntelSection` | intel |
 | `connect`, `onboarding`, `setup` | `onboardingSection` | diagnostics (settings merged) |
 | `settings` | `settingsWorkspaceIntro` | diagnostics (settings merged) |

@@ -44,7 +44,7 @@ export const SYSTEM_LANE_ALIASES = Object.freeze({
 
 /** Panels belonging to each lane (command strip / alert stay always-on). */
 export const SYSTEM_LANE_PANELS = Object.freeze({
-  ready: ["healthRibbon", "systemStatusCompact"],
+  ready: ["healthRibbon", "systemStatusCompact", "governmentNewsSection"],
   decide: ["systemDecisionPanel", "decisionDashboardCard", "decisionBookWidth"],
   calibrate: ["systemQualityDiagnostics", "calibrationSection"],
   shadow: ["systemQualityDiagnostics", "shadowScoreboardSection"],

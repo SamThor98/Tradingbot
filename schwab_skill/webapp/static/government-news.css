@@ -1,0 +1,42 @@
+.government-news-panel .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.government-news-panel .gov-news-disclaimer,
+.government-news-panel .gov-news-source {
+  margin: 0 0 8px;
+}
+
+.gov-news-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.gov-news-table th,
+.gov-news-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ol-border, rgba(26, 26, 26, 0.12));
+}
+
+.gov-news-meta,
+.gov-news-sector {
+  margin-top: 4px;
+}
+
+.gov-news-sector[data-tone="ok"] {
+  color: var(--ol-ok, #2d5a4a);
+}
+
+.gov-news-sector[data-tone="bad"] {
+  color: var(--ol-bad, #c94949);
+}
+
+.gov-news-quality {
+  margin: 0 0 8px;
+  color: var(--ol-warn, #8a5c1f);
+}

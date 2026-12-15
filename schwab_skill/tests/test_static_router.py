@@ -106,6 +106,8 @@ EXPECTED_ALIASES = {
     "intel": "positionIntelSection",
     "positionintel": "positionIntelSection",
     "health": "healthRibbon",
+    "government": "governmentNewsSection",
+    "government-news": "governmentNewsSection",
     "operations": "operationsWorkspaceIntro",
     "research": "researchWorkspaceIntro",
     "cockpit": "cockpitWorkspaceIntro",

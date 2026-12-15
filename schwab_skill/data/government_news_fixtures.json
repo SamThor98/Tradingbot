@@ -1,0 +1,70 @@
+{
+  "source": "fixture",
+  "note": "Checked-in headlines for the government-news panel when Finnhub general news is unavailable. Not live prints.",
+  "headlines": [
+    {
+      "id": "fixture-tariff",
+      "headline": "White House expands the tariff list on imported industrial goods",
+      "summary": "A new import duty schedule under Section 301 covers machinery and materials.",
+      "outlet": "Fixture",
+      "url": "",
+      "published_at": "2026-12-14T18:00:00+00:00"
+    },
+    {
+      "id": "fixture-chips",
+      "headline": "Commerce tightens chip export rules tied to the CHIPS Act",
+      "summary": "The semiconductor export control update names advanced foundry equipment.",
+      "outlet": "Fixture",
+      "url": "",
+      "published_at": "2026-12-14T16:30:00+00:00"
+    },
+    {
+      "id": "fixture-defense",
+      "headline": "Pentagon outlines the next defense budget and a large ship contract",
+      "summary": "The NDAA draft lifts military spending and names a multi-year defense contract.",
+      "outlet": "Fixture",
+      "url": "",
+      "published_at": "2026-12-14T15:00:00+00:00"
+    },
+    {
+      "id": "fixture-fed",
+      "headline": "Federal Reserve holds the interest rate and flags a later rate cut",
+      "summary": "The FOMC statement keeps the policy rate unchanged and discusses basis point moves.",
+      "outlet": "Fixture",
+      "url": "",
+      "published_at": "2026-12-13T19:00:00+00:00"
+    },
+    {
+      "id": "fixture-energy",
+      "headline": "Energy policy update pauses a drilling ban and reviews LNG export permits",
+      "summary": "The strategic petroleum reserve is unchanged. Clean energy tax language stays in the draft.",
+      "outlet": "Fixture",
+      "url": "",
+      "published_at": "2026-12-13T14:00:00+00:00"
+    },
+    {
+      "id": "fixture-health",
+      "headline": "CMS rule targets Medicare drug pricing on a widely used prescription drug",
+      "summary": "The proposal follows a recent FDA approval and would reset the payment rate.",
+      "outlet": "Fixture",
+      "url": "",
+      "published_at": "2026-12-12T17:00:00+00:00"
+    },
+    {
+      "id": "fixture-crypto",
+      "headline": "Senate draft sets crypto regulation for stablecoin issuance and tokenization",
+      "summary": "The bill treats a payment stablecoin as a digital asset and mentions a spot bitcoin ETF disclosure.",
+      "outlet": "Fixture",
+      "url": "",
+      "published_at": "2026-12-12T13:00:00+00:00"
+    },
+    {
+      "id": "fixture-untagged",
+      "headline": "City council approves a new park and a Saturday farmers market",
+      "summary": "Local recreation news with no policy keywords from the subject list.",
+      "outlet": "Fixture",
+      "url": "",
+      "published_at": "2026-12-14T12:00:00+00:00"
+    }
+  ]
+}

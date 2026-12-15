@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/static/styles.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/overhaul.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/readability.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/government-news.css?v=__APP_VERSION__" />
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
             integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"
             crossorigin="anonymous"
@@ -216,6 +217,7 @@
           <a href="#positionIntelSection" data-nav-screens="intel">Tables</a>
           <a href="#intelTickerInput" data-nav-screens="intel">Look up</a>
           <a href="#healthRibbon" data-nav-screens="diagnostics" data-system-lane-jump="ready">Health</a>
+          <a href="#governmentNewsSection" data-nav-screens="diagnostics" data-system-lane-jump="ready">Government news</a>
           <a href="#statusDetailsPanel" data-nav-screens="diagnostics" data-system-lane-jump="advanced">Status</a>
           <a href="#systemQualityDiagnostics" data-nav-screens="diagnostics" data-system-lane-jump="calibrate">Calibrate</a>
           <a href="#settingsSummaryLanding" data-nav-screens="diagnostics,settings" data-system-lane-jump="connect">Settings</a>
@@ -1614,6 +1616,18 @@
         </div>
       </section>
 
+      <section id="governmentNewsSection" class="card diagnostics-surface government-news-panel" aria-label="Government news">
+        <div class="section-head">
+          <h2 style="margin: 0">Government news</h2>
+          <button id="governmentNewsRefresh" class="btn small secondary" type="button">Refresh</button>
+        </div>
+        <p class="muted gov-news-disclaimer">Tags are keyword matches on the headline and summary. They are not a model judgment of which sectors will move.</p>
+        <p id="governmentNewsSource" class="muted gov-news-source">Loading the headline source…</p>
+        <div id="governmentNewsBody" data-state="loading" aria-live="polite">
+          <p class="muted">Loading headlines…</p>
+        </div>
+      </section>
+
       <details id="systemDecisionPanel" class="card section-advanced panel-disclosure diagnostics-surface system-decision-disclosure" open>
         <summary class="panel-disclosure-summary">
           <span class="ops-disclosure-title">Decide · promotion &amp; signal edge</span>
@@ -2961,6 +2975,7 @@
         if (bar) bar.classList.add("hidden");
       }, 20000);
     </script>
+    <script src="/static/panels/governmentNews.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/app.js?v=__APP_VERSION__" type="module"></script>
   </body>
 </html>

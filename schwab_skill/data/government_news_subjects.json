@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "tagging": "keyword",
+  "disclaimer": "Tags are keyword matches on the headline and summary. They are not a model judgment of which sectors will move.",
+  "subjects": [
+    {
+      "id": "tariffs_trade",
+      "label": "Tariffs and trade",
+      "keywords": ["tariff", "trade war", "import duty", "section 301", "ustr", "customs duty"],
+      "sectors": [
+        {"id": "industrials", "label": "Industrials", "etf": "XLI"},
+        {"id": "consumer_discretionary", "label": "Consumer discretionary", "etf": "XLY"},
+        {"id": "materials", "label": "Materials", "etf": "XLB"}
+      ]
+    },
+    {
+      "id": "chips_semiconductors",
+      "label": "CHIPS Act and semiconductor policy",
+      "keywords": ["chips act", "semiconductor", "chip export", "export control", "foundry"],
+      "sectors": [
+        {"id": "semiconductors", "label": "Semiconductors", "etf": "SMH", "theme_id": "semicap_equipment"},
+        {"id": "chips", "label": "Chips", "etf": "SOXX", "theme_id": "chips"},
+        {"id": "technology", "label": "Technology", "etf": "XLK"}
+      ]
+    },
+    {
+      "id": "defense_budgets",
+      "label": "Defense budgets and contracts",
+      "keywords": ["defense budget", "pentagon", "defense contract", "ndaa", "military spending"],
+      "sectors": [
+        {"id": "defense", "label": "Defense", "etf": "ITA"},
+        {"id": "industrials", "label": "Industrials", "etf": "XLI"}
+      ]
+    },
+    {
+      "id": "fed_rates",
+      "label": "Fed and rates",
+      "keywords": ["federal reserve", "fomc", "interest rate", "rate cut", "rate hike", "basis point"],
+      "sectors": [
+        {"id": "financials", "label": "Financials", "etf": "XLF"},
+        {"id": "real_estate", "label": "Real estate", "etf": "XLRE"},
+        {"id": "treasuries", "label": "Long Treasuries", "etf": "TLT"}
+      ]
+    },
+    {
+      "id": "energy_policy",
+      "label": "Energy policy",
+      "keywords": ["energy policy", "strategic petroleum", "lng export", "drilling ban", "clean energy"],
+      "sectors": [
+        {"id": "energy", "label": "Energy", "etf": "XLE"},
+        {"id": "clean_energy", "label": "Clean energy", "etf": "ICLN"}
+      ]
+    },
+    {
+      "id": "healthcare_pricing",
+      "label": "Healthcare and drug pricing",
+      "keywords": ["drug pricing", "medicare", "prescription drug", "fda approval", "cms rule"],
+      "sectors": [
+        {"id": "healthcare", "label": "Healthcare", "etf": "XLV"},
+        {"id": "biotech", "label": "Biotech", "etf": "XBI"}
+      ]
+    },
+    {
+      "id": "crypto_regulation",
+      "label": "Crypto and tokenization regulation",
+      "keywords": ["crypto regulation", "stablecoin", "tokenization", "digital asset", "bitcoin etf"],
+      "sectors": [
+        {"id": "crypto", "label": "Crypto and tokenization", "etf": "BITQ", "theme_id": "tokenization"},
+        {"id": "financials", "label": "Financials", "etf": "XLF"}
+      ]
+    }
+  ]
+}
