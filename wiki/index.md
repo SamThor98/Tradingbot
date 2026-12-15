@@ -109,6 +109,7 @@ tags: [wiki, index, catalog]
 - [[scanner-tunables]] — Scanner pipeline env vars
 - [[plugin-modes-config]] — Plugin mode env vars
 - [[feature-flags]] — Boolean toggles and mode switches
+- [[theme-baskets]] — Theme to ticker and reference-ETF map (`data/themes.json`)
 - [[saas-infrastructure]] — Database, Redis, auth, billing env vars
 
 ## APIs & Integrations
