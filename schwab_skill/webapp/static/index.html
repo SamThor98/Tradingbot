@@ -601,6 +601,11 @@
             <p id="scanDetailStrategy" class="muted today-stack-retired" hidden>Select a candidate row — or click Chart / Brief — to load price action and scoring detail.</p>
             <div id="scanDetailTrust" class="scan-detail-trust today-stack-retired" hidden></div>
           </div>
+          <div id="scanDetailChartInterval" class="scan-detail-chart-interval" role="group" aria-label="Chart interval">
+            <button type="button" class="tab-btn tab-btn-active" data-chart-interval="daily" aria-pressed="true">Daily</button>
+            <button type="button" class="tab-btn" data-chart-interval="weekly" aria-pressed="false">Weekly</button>
+          </div>
+          <p id="scanDetailChartNote" class="muted small" hidden></p>
           <div id="scanDetailChartContainer" class="scan-detail-chart"></div>
           <div class="scan-detail-actions" hidden>
             <button id="scanDetailStageBtn" class="btn primary" type="button" disabled>Add to approval queue</button>

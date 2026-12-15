@@ -38,7 +38,7 @@ Auth: optional `WEB_API_KEY` (`X-API-Key`) on mutating routes. Read-only GETs ar
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/api/check/{ticker}` | Quick technical check |
-| GET | `/api/chart/{ticker}` | OHLC for sparkline/chart |
+| GET | `/api/chart/{ticker}` | OHLC for the chart. `interval=daily` stays capped at 365 days. `interval=weekly` resamples one longer daily fetch and adds a 10-week SMA. |
 | GET | `/api/report/{ticker}` | Full multi-section report |
 | GET | `/api/decision-card/{ticker}` | Scan-row decision card (`brief`, rank v2) |
 | GET | `/api/sec/analyze/{ticker}` | Latest filing analysis |

@@ -2210,18 +2210,39 @@ def _chart_payload(
     }
 
 
-@router.get("/api/chart/{ticker}", response_model=ApiResponse)
-def chart_data(ticker: str, days: int = 120) -> ApiResponse:
-    """OHLCV candle data for Lightweight Charts."""
+def _finite_sma(value: Any) -> float | None:
     try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if number != number or number in {float("inf"), float("-inf")}:
+        return None
+    return round(number, 4)
+
+
+@router.get("/api/chart/{ticker}", response_model=ApiResponse)
+def chart_data(ticker: str, days: int = 120, interval: str = "daily") -> ApiResponse:
+    """OHLCV candle data for Lightweight Charts.
+
+    Daily stays capped at 365 days. Weekly resamples one longer daily fetch
+    and includes a 10-week SMA. It does not request weekly bars from the broker.
+    """
+    interval_key = str(interval or "daily").strip().lower()
+    if interval_key not in {"daily", "weekly"}:
+        return ApiResponse(ok=False, error="interval must be daily or weekly.")
+    try:
+        from core.weekly_bars import WEEKLY_HISTORY_CALENDAR_DAYS, WEEKLY_SMA_WEEKS, with_sma
         from market_data import get_daily_history_with_meta
 
         auth = DualSchwabAuth(skill_dir=SKILL_DIR)
+        weekly = interval_key == "weekly"
+        fetch_days = WEEKLY_HISTORY_CALENDAR_DAYS if weekly else min(365, max(30, days))
         df, meta = get_daily_history_with_meta(
             ticker.upper().strip(),
-            days=min(365, max(30, days)),
+            days=fetch_days,
             auth=auth,
             skill_dir=SKILL_DIR,
+            extended_history=weekly,
         )
         if df is None or df.empty:
             return ApiResponse(
@@ -2229,6 +2250,7 @@ def chart_data(ticker: str, days: int = 120) -> ApiResponse:
                 error=f"No price data for {ticker}",
                 data={
                     "ticker": ticker.upper().strip(),
+                    "interval": interval_key,
                     "provider": meta.get("provider"),
                     "used_fallback": meta.get("used_fallback"),
                     "fallback_reason": meta.get("fallback_reason"),
@@ -2237,7 +2259,24 @@ def chart_data(ticker: str, days: int = 120) -> ApiResponse:
                 },
             )
 
-        return _ok(_chart_payload(ticker, df, meta, candles_from_daily_frame(df)))
+        if weekly:
+            weekly_frame = with_sma(df)
+            plot = weekly_frame.drop(columns=["sma_10w"], errors="ignore")
+            candles = candles_from_daily_frame(plot)
+            sma_values = list(weekly_frame["sma_10w"]) if "sma_10w" in weekly_frame.columns else []
+            if len(candles) == len(sma_values):
+                for candle, value in zip(candles, sma_values):
+                    candle["sma_10w"] = _finite_sma(value)
+            payload = _chart_payload(ticker, weekly_frame, meta, candles)
+            payload["interval"] = "weekly"
+            payload["sma_window"] = WEEKLY_SMA_WEEKS
+            payload["history_days"] = fetch_days
+            return _ok(payload)
+
+        payload = _chart_payload(ticker, df, meta, candles_from_daily_frame(df))
+        payload["interval"] = "daily"
+        payload["history_days"] = fetch_days
+        return _ok(payload)
     except Exception as e:
         return _err_response("chart_data", e)
 
