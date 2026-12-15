@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { retestStatusHtml, retestStatusView } from "../../webapp/static/modules/retestStatus.js";
+
+test("bounce, failed retest, and no retest yet keep their labels", () => {
+  const view = retestStatusView({
+    ok: true,
+    data: {
+      read_only: true,
+      band_pct: 0.03,
+      rows: [
+        { symbol: "NVDA", sources: ["scan"], breakout_level: 100, status: "bounce", label: "Bounce (bullish)" },
+        {
+          symbol: "AMD",
+          sources: ["holding"],
+          breakout_level: 80,
+          status: "failed retest",
+          label: "Failed retest (bearish)",
+        },
+        {
+          symbol: "AAPL",
+          sources: ["holding"],
+          breakout_level: null,
+          status: "breakout level unknown",
+          label: "Breakout level unknown",
+        },
+      ],
+    },
+  });
+  assert.equal(view.state, "success");
+  assert.equal(view.bandPct, 0.03);
+  const html = retestStatusHtml(view);
+  assert.match(html, /Bounce \(bullish\)/);
+  assert.match(html, /Failed retest \(bearish\)/);
+  assert.match(html, /Breakout level unknown/);
+  assert.match(html, /within 3%/);
+  assert.doesNotMatch(html, /Sell|Place order|Approve|<input/i);
+});
+
+test("a failed load does not invent a retest", () => {
+  const view = retestStatusView({ ok: false, error: "retest_status failed." });
+  assert.equal(view.state, "error");
+  assert.equal(view.rows.length, 0);
+  assert.match(retestStatusHtml(view), /data-retest-retry/);
+});

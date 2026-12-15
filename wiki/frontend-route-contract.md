@@ -65,6 +65,7 @@ Default landing: `operations` (Today).
 | `peadcanary`, `canary`, `pead-canary` | `peadCanarySection` | operations |
 | `lessons`, `settled-lessons` | `settledLessonsSection` | operations |
 | `scorecard`, `catalyst-scorecard` | `catalystScorecardSection` | operations (read-only catalyst calls; mean excess vs SPY after 24 resolved calls) |
+| `retest`, `retest-status` | `retestStatusSection` | operations (read-only retest status for holdings and scan candidates) |
 | `pending`, `queue`, `approvals`, `trades` | `pendingSection` | operations |
 | `workflow` | `workflowPrimary` | operations |
 | `operations` | `operationsWorkspaceIntro` | operations |

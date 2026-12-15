@@ -121,6 +121,7 @@ from .routes.operator_desk import router as operator_desk_router
 from .routes.position_intel import router as position_intel_router
 from .routes.pricing import router as pricing_router
 from .routes.research import router as research_router
+from .routes.retest_status import router as retest_status_router
 from .routes.sharadar import router as sharadar_router
 from .routes.theme_stage2 import router as theme_stage2_router
 from .routes.weekly_holdings import router as weekly_holdings_router
@@ -438,6 +439,7 @@ app.include_router(sharadar_router)
 app.include_router(liquid_router)
 app.include_router(theme_stage2_router)
 app.include_router(weekly_holdings_router)
+app.include_router(retest_status_router)
 
 
 @app.exception_handler(HTTPException)

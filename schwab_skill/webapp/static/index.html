@@ -205,6 +205,7 @@
           <a href="#scanDetailPanel" data-nav-screens="operations">Review setup</a>
           <a href="#pendingSection" data-nav-screens="operations">Approve trades</a>
           <a href="#catalystScorecardSection" data-nav-screens="operations">Scorecard</a>
+          <a href="#retestStatusSection" data-nav-screens="operations">Retest</a>
           <a href="#portfolioSection" data-nav-screens="research">Portfolio</a>
           <a href="#themeStage2Section" data-nav-screens="research">Themes</a>
           <a href="#quickCheckSection" data-nav-screens="research">Quick check</a>
@@ -285,6 +286,15 @@
         </div>
         <div id="catalystScorecardBody" role="status">
           <p class="muted">Checking for a catalyst journal.</p>
+        </div>
+      </section>
+      <section id="retestStatusSection" class="card operations-surface retest-status" aria-label="Retest status" data-state="loading">
+        <div class="section-title">
+          <h2>Retest status</h2>
+          <small class="muted">Read only. Bounce, failed retest, or no retest yet. Nothing is traded.</small>
+        </div>
+        <div id="retestStatusBody" role="status">
+          <p class="muted">Checking holdings and the latest scan.</p>
         </div>
       </section>
       <section id="todaySummaryLanding" class="card today-summary-landing operations-surface today-stack-retired" aria-label="Today at a glance" hidden>

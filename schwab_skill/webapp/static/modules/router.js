@@ -85,6 +85,8 @@ export const SECTION_ALIASES = Object.freeze({
   "pead-canary": "peadCanarySection",
   scorecard: "catalystScorecardSection",
   "catalyst-scorecard": "catalystScorecardSection",
+  retest: "retestStatusSection",
+  "retest-status": "retestStatusSection",
   lessons: "settledLessonsSection",
   "settled-lessons": "settledLessonsSection",
   workflow: "workflowPrimary",
