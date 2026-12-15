@@ -65,6 +65,7 @@ Event-probability, pricing, and Sharadar routes are deliberately **not** folded 
 |--------|------|-------------|
 | GET | `/api/portfolio` | Account positions with P&L |
 | GET | `/api/weekly-holdings` | Read-only 10-week SMA monitor for those equity holdings, or `?symbols=` for the manual book |
+| GET | `/api/retest-status` | Read-only retest status for holdings and the latest scan where a breakout level is known. The band is `RETEST_BAND_PCT` (3%). |
 | GET | `/api/portfolio/risk-dashboard` | Unified risk pack |
 | POST | `/api/portfolio/manual/positions` | Price a typed-in book (public, compute-only) |
 | POST | `/api/portfolio/risk-dashboard/manual` | Risk pack for a typed-in book |

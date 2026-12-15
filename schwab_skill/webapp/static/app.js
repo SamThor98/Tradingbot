@@ -321,6 +321,7 @@ import { initPositionIntelPanel, primePositionIntelPanel } from "./panels/positi
 import { createBacktestController } from "./screens/backtest.js";
 import { refreshBacktestHub, getSelectedBacktestRun } from "./panels/backtestHub.js";
 import { refreshCatalystScorecard } from "./panels/catalystScorecard.js";
+import { refreshRetestStatus } from "./panels/retestStatus.js";
 
 if (typeof window !== "undefined") window.__todayBootOwned = true;
 
@@ -528,6 +529,7 @@ const SCREEN_SECTIONS = Object.freeze({
   operations: [
     "dashboardToday",
     "catalystScorecardSection",
+    "retestStatusSection",
     "todaySummaryLanding",
     "settledLessonsSection",
     "scanStudioPanel",
@@ -5702,6 +5704,7 @@ function connectSSE() {
   armTodayBootWatchdog();
   paintTodayBoot();
   void refreshCatalystScorecard();
+  void refreshRetestStatus();
   function safeInit(label, fn) {
     try {
       const result = fn();

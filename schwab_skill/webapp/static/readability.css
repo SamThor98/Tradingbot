@@ -10686,6 +10686,24 @@ html body[data-theme="editorial"] .weekly-holdings-table td {
   vertical-align: top;
 }
 
+html body[data-theme="editorial"] .retest-status {
+  margin: 0 0 12px;
+}
+
+html body[data-theme="editorial"] .retest-status-table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+}
+
+html body[data-theme="editorial"] .retest-status-table th,
+html body[data-theme="editorial"] .retest-status-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ol-border);
+  text-align: left;
+  font-size: 0.84rem;
+}
+
 
 
 
