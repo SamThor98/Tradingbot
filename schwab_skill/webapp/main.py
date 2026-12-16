@@ -4654,7 +4654,16 @@ def onboarding_step(
         try:
             auth = get_shared_auth()
             quote = get_current_quote("AAPL", auth=auth, skill_dir=SKILL_DIR)
-            price = extract_schwab_last_price(quote) or 100.0
+            price = extract_schwab_last_price(quote)
+            if price is None:
+                steps["test_paper_order"] = {
+                    "ok": False,
+                    "at": now_iso,
+                    "details": {"error": "Quote unavailable, can't size a shadow order right now"},
+                    "fix_path": "Quote unavailable, can't size a shadow order right now",
+                }
+                _save_state(db, "onboarding", current)
+                return _ok(current)
             result = place_order(
                 ticker="AAPL",
                 qty=1,
