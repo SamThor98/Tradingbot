@@ -4,6 +4,7 @@
  */
 
 import { api } from "../modules/api.js";
+import { applyProvenance } from "../modules/freshness.js";
 import { escapeHtml } from "../modules/format.js";
 import { renderPeadCanaryForward } from "./peadCanary.js";
 
@@ -81,6 +82,15 @@ function renderSettledLessons(data) {
     ? escapeHtml(proposal.summary || "Proposal waiting.")
     : "No proposal waiting.";
   const pocketName = pocket.name ? ` ${escapeHtml(String(pocket.name))}` : "";
+
+  let provenanceHost = document.getElementById("settledLessonsProvenance");
+  if (!provenanceHost) {
+    provenanceHost = document.createElement("div");
+    provenanceHost.id = "settledLessonsProvenance";
+    provenanceHost.className = "provenance-host";
+    body.parentElement?.insertBefore(provenanceHost, body);
+  }
+  applyProvenance(provenanceHost, data.provenance);
 
   body.innerHTML = `
     <ol class="settled-lessons-lines">

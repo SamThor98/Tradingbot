@@ -1997,6 +1997,53 @@ body[data-theme="editorial"] .workflow-primary-heading::before {
   font-style: italic;
 }
 
+.provenance-host {
+  margin: 0.35rem 0 0;
+}
+
+.provenance-badge {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.35));
+  color: var(--paper-mute, #5a5a5a);
+}
+
+.provenance-badge--live,
+.provenance-badge--paper {
+  border-color: var(--ok, #2d5a4a);
+  color: var(--ok, #2d5a4a);
+}
+
+.provenance-badge--delayed,
+.provenance-badge--cached,
+.provenance-badge--vendor,
+.provenance-badge--backtest,
+.provenance-badge--computed,
+.provenance-badge--manual {
+  border-color: var(--warn, #8a5c1f);
+  color: var(--warn, #8a5c1f);
+}
+
+.provenance-badge--synthetic,
+.provenance-badge--example,
+.provenance-badge--missing,
+.provenance-badge--llm {
+  border-color: var(--bad, #c94949);
+  color: var(--bad, #c94949);
+}
+
+.stale-data-warning {
+  margin: 0.35rem 0 0;
+  padding: 0.35rem 0.55rem;
+  border-left: 3px solid var(--warn, #8a5c1f);
+  color: var(--warn, #8a5c1f);
+  font-size: 0.78rem;
+}
+
 /* "Unavailable" treatment for KPI/badge values. Stamps the value
    element so we can spot any silently-zero KPI in DevTools. */
 [data-unavailable="true"] {

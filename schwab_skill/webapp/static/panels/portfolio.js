@@ -18,7 +18,7 @@ import {
 } from "../modules/format.js";
 import { logEvent } from "../modules/logger.js";
 import { state } from "../modules/state.js";
-import { applyFreshness, markUnavailable, clearUnavailable } from "../modules/freshness.js";
+import { applyFreshness, applyProvenance, markUnavailable, clearUnavailable } from "../modules/freshness.js";
 import { setResearchPanelStatus } from "../modules/researchStatus.js";
 import { buildOperatorAlertHtml } from "../modules/asyncState.js";
 import { getPortfolioSource, renderManualPositionsPanel, loadManualBook } from "./portfolioManual.js";
@@ -322,16 +322,28 @@ export async function refreshPortfolio() {
     bindAmbiguityButtons(tr);
     body.appendChild(tr);
   });
-  // Provenance label: portfolio meta gets a freshness chip too.
-  if (meta && !meta.dataset.freshAttached) {
-    meta.dataset.freshAttached = "1";
-    const fresh = document.createElement("small");
-    fresh.style.display = "block";
-    meta.appendChild(fresh);
+  // Provenance comes from the account payload. Do not stamp the page clock.
+  if (meta) {
+    let fresh = meta.querySelector("[data-portfolio-fresh]");
+    if (!fresh) {
+      fresh = document.createElement("small");
+      fresh.dataset.portfolioFresh = "1";
+      fresh.style.display = "block";
+      meta.appendChild(fresh);
+    }
     applyFreshness(fresh, {
-      asOf: new Date().toISOString(),
-      source: "/api/portfolio",
+      asOf: data?.provenance?.as_of || null,
+      source: data?.provenance?.source || "/api/portfolio",
       surface: "portfolio",
+      unavailable: data?.provenance?.note || "quote time not in the Schwab payload",
     });
+    let host = document.getElementById("portfolioProvenance");
+    if (!host) {
+      host = document.createElement("div");
+      host.id = "portfolioProvenance";
+      host.className = "provenance-host";
+      meta.appendChild(host);
+    }
+    applyProvenance(host, data?.provenance);
   }
 }

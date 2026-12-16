@@ -9,6 +9,7 @@
 
 import { api } from "../modules/api.js";
 import { safeText, safeNum, formatDecimal } from "../modules/format.js";
+import { applyProvenance } from "../modules/freshness.js";
 import { logEvent } from "../modules/logger.js";
 import { setResearchStatusStrip } from "../modules/researchStatus.js";
 import {
@@ -87,30 +88,48 @@ export async function refreshSectors() {
   grid.setAttribute("data-async-state", ASYNC_SUCCESS);
   const maxAbsVs = Math.max(1, ...rows.map((r) => Math.abs(safeNum(r.vs_spy, 0))));
   const sortedRows = [...rows].sort((a, b) => safeNum(b.vs_spy, 0) - safeNum(a.vs_spy, 0));
-  const winningCount = sortedRows.filter((row) => Boolean(row.winning)).length;
-  const updatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const spyMissing = out.data?.spy_available === false || out.data?.provenance?.kind === "missing";
+  const winningCount = sortedRows.filter((row) => row.winning === true).length;
+  const unknownCount = sortedRows.filter((row) => row.winning == null).length;
   if (summaryMeta) {
-    summaryMeta.textContent = `${winningCount} winning / ${sortedRows.length - winningCount} lagging · updated ${updatedAt}`;
+    summaryMeta.textContent = spyMissing
+      ? `SPY return missing · ${sortedRows.length} sector returns · winning flags omitted`
+      : `${winningCount} winning / ${sortedRows.length - winningCount - unknownCount} lagging`;
     summaryMeta.classList.remove("hidden");
   }
+  let provenanceHost = document.getElementById("sectorProvenance");
+  if (!provenanceHost && summaryMeta?.parentElement) {
+    provenanceHost = document.createElement("div");
+    provenanceHost.id = "sectorProvenance";
+    provenanceHost.className = "provenance-host";
+    summaryMeta.insertAdjacentElement("afterend", provenanceHost);
+  }
+  applyProvenance(provenanceHost, out.data?.provenance);
   setResearchStatusStrip(
     "sectorsStatusStrip",
-    "success",
-    `${winningCount} winning sector${winningCount === 1 ? "" : "s"}.`,
-    `${sortedRows.length - winningCount} lagging vs SPY across ${sortedRows.length} tracked sectors · updated ${updatedAt}.`,
+    spyMissing ? "empty" : "success",
+    spyMissing ? "SPY return missing." : `${winningCount} winning sector${winningCount === 1 ? "" : "s"}.`,
+    spyMissing
+      ? "Winning flags are omitted. Sector returns are still the last computed daily series."
+      : `${sortedRows.length - winningCount} lagging vs SPY across ${sortedRows.length} tracked sectors.`,
   );
   sortedRows.forEach((row) => {
     const card = document.createElement("div");
-    card.className = `sector-card ${row.winning ? "win" : "loss"}`;
-    const vs = safeNum(row.vs_spy, 0);
-    const barPct = Math.round((Math.abs(vs) / maxAbsVs) * 100);
+    const winClass = row.winning === true ? "win" : row.winning === false ? "loss" : "";
+    card.className = `sector-card ${winClass}`.trim();
+    const vsRaw = row.vs_spy;
+    const vsKnown = vsRaw !== null && vsRaw !== undefined && vsRaw !== "";
+    const vs = vsKnown ? safeNum(vsRaw, 0) : 0;
+    const barPct = vsKnown ? Math.round((Math.abs(vs) / maxAbsVs) * 100) : 0;
+    const tone = row.winning === true ? "sector-winning" : row.winning === false ? "sector-lagging" : "";
+    const vsText = vsKnown ? `vs SPY ${formatDecimal(vs, 2, "—")}%` : "vs SPY —";
     card.innerHTML = `
-      <div class="${row.winning ? "sector-winning" : "sector-lagging"} sector-card-title"><strong>${safeText(row.etf)}</strong> <span>${safeText(row.name || "")}</span></div>
-      <div class="${row.winning ? "sector-winning" : "sector-lagging"} sector-card-metric mono-nums">${formatDecimal(row.return_pct, 2, "—")}% vs SPY ${formatDecimal(vs, 2, "—")}%</div>
+      <div class="${tone} sector-card-title"><strong>${safeText(row.etf)}</strong> <span>${safeText(row.name || "")}</span></div>
+      <div class="${tone} sector-card-metric mono-nums">${formatDecimal(row.return_pct, 2, "—")}% ${vsText}</div>
       <div class="sector-bar-track" aria-hidden="true" title="Relative strength vs SPY (within this grid)">
-        <div class="sector-bar-fill ${row.winning ? "sector-bar-fill--win" : "sector-bar-fill--loss"}" style="width:${barPct}%"></div>
+        <div class="sector-bar-fill ${row.winning === true ? "sector-bar-fill--win" : "sector-bar-fill--loss"}" style="width:${barPct}%"></div>
       </div>
-      <div class="${row.winning ? "pill good" : "pill bad"}">${row.winning ? "Winning" : "Lagging"}</div>
+      <div class="${row.winning === true ? "pill good" : row.winning === false ? "pill bad" : "pill"}">${row.winning === true ? "Winning" : row.winning === false ? "Lagging" : "SPY missing"}</div>
     `;
     grid.appendChild(card);
   });

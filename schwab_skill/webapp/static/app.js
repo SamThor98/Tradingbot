@@ -55,6 +55,7 @@ import {
 import { api, ensureApiKeyOnLoad } from "./modules/api.js";
 import {
   applyFreshness,
+  applyProvenance,
   markUnavailable,
   clearUnavailable,
   FRESHNESS_BUDGETS_SEC,
@@ -3917,8 +3918,12 @@ async function refreshStatus() {
     const qh = deepRes?.data?.quote_health || {};
     if (!deepRes.ok) {
       ribbonQuotesReason.textContent = "Live market-data probe is unreachable.";
+    } else if (quoteOk && qh.price_basis === "prior_close") {
+      ribbonQuotesReason.textContent = "AAPL probe is the prior close, not a live print.";
+    } else if (quoteOk && qh.price_basis === "live") {
+      ribbonQuotesReason.textContent = "Live AAPL quote returned.";
     } else if (quoteOk) {
-      ribbonQuotesReason.textContent = "Live AAPL quote returned successfully.";
+      ribbonQuotesReason.textContent = "AAPL quote returned. Trade time was not on the payload.";
     } else {
       const reason = safeText(qh.operator_hint || qh.reason || "").trim();
       ribbonQuotesReason.textContent = reason
@@ -3926,12 +3931,24 @@ async function refreshStatus() {
         : "Quote check failed. See logs for details.";
     }
   }
+  const quoteProvenance = deepRes?.data?.provenance;
+  const quoteAsOf = isoFromPayload(quoteProvenance?.as_of);
   applyFreshness(document.getElementById("ribbonQuotesFresh"), {
-    asOf: deepRes.ok ? quoteAt : null,
-    source: "/api/health/deep",
+    asOf: deepRes.ok ? quoteAsOf : null,
+    source: quoteProvenance?.source || "/api/health/deep",
     surface: "health_ribbon",
-    unavailable: deepRes.ok ? "status time missing" : "deep health unreachable",
+    budgetSec: quoteProvenance && Number(quoteProvenance.stale_after_sec) > 0 ? Number(quoteProvenance.stale_after_sec) : undefined,
+    unavailable: deepRes.ok ? "quote time not on the probe" : "deep health unreachable",
   });
+  let quoteProvenanceHost = document.getElementById("ribbonQuotesProvenance");
+  const ribbonQuotesFresh = document.getElementById("ribbonQuotesFresh");
+  if (!quoteProvenanceHost && ribbonQuotesFresh?.parentElement) {
+    quoteProvenanceHost = document.createElement("div");
+    quoteProvenanceHost.id = "ribbonQuotesProvenance";
+    quoteProvenanceHost.className = "provenance-host";
+    ribbonQuotesFresh.insertAdjacentElement("afterend", quoteProvenanceHost);
+  }
+  applyProvenance(quoteProvenanceHost, deepRes.ok ? quoteProvenance : null);
   if (ribbonApi) {
     if (deepRes.ok) {
       clearUnavailable(ribbonApi);
@@ -4204,12 +4221,24 @@ async function refreshDecisionDashboard() {
   ].forEach((id) => clearUnavailable(document.getElementById(id)));
   renderDecisionDashboard(out.data || {});
   applyEntryTimingExperimentPreflight(out.data?.scan_preflight || null);
+  const provenance = out.data?.provenance;
+  const provenanceAsOf = provenance && typeof provenance.as_of === "string" ? provenance.as_of : artifactAt;
+  state.lastDecisionDashboardAt = provenanceAsOf;
   applyFreshness(freshEl, {
-    asOf: artifactAt,
-    source: stackArtifact.artifact || "signal_stack_counterfactual",
+    asOf: provenanceAsOf,
+    source: (provenance && provenance.source) || stackArtifact.artifact || "signal_stack_counterfactual",
     surface: "decision_dashboard",
     unavailable: "artifact date missing",
+    budgetSec: provenance && Number(provenance.stale_after_sec) > 0 ? Number(provenance.stale_after_sec) : undefined,
   });
+  let provenanceHost = document.getElementById("decisionDashboardProvenance");
+  if (!provenanceHost && freshEl?.parentElement) {
+    provenanceHost = document.createElement("div");
+    provenanceHost.id = "decisionDashboardProvenance";
+    provenanceHost.className = "provenance-host";
+    freshEl.insertAdjacentElement("beforebegin", provenanceHost);
+  }
+  applyProvenance(provenanceHost, provenance);
 }
 
 function _setAblationStatusUi(statusText, metaText) {

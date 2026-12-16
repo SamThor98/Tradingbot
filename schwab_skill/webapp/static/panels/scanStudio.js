@@ -581,12 +581,18 @@ function renderUniverseOptions(prefs) {
 
 function catalogLoadNote(prefs) {
   const err = safeText(state.scanCatalogError || "");
-  if (err) {
-    return `<p class="scan-studio-note" role="status">Catalog refresh failed (${escapeHtml(err)}). Showing the bundled strategy list — hard-refresh if this stays stale.</p>`;
+  const usingExample = state.scanCatalogSource === "example";
+  if (err || usingExample) {
+    const why = err ? `Catalog refresh failed (${escapeHtml(err)}). ` : "";
+    return `<div class="provenance-host"><span class="provenance-badge provenance-badge--example">Example</span><p class="stale-data-warning" role="status">${why}Showing the bundled strategy list shipped in the page, not the live /api/scan-catalog response. Modes on this list are examples until the catalog loads.</p></div>`;
   }
+  const prov = state.scanCatalogProvenance;
+  const provBadge = prov && prov.kind
+    ? `<div class="provenance-host"><span class="provenance-badge provenance-badge--${escapeHtml(String(prov.kind))}">${escapeHtml(String(prov.kind))}</span>${prov.note ? `<p class="muted small">${escapeHtml(String(prov.note))}</p>` : ""}</div>`
+    : "";
   const total = Array.isArray(catalog().strategies) ? catalog().strategies.length : 0;
   if (total) {
-    return `<p class="muted small scan-studio-tf-desc">${total} ${total === 1 ? "strategy is" : "strategies are"} available. The horizon tab focuses that group; other horizons stay collapsed with a selected count.</p>`;
+    return `${provBadge}<p class="muted small scan-studio-tf-desc">${total} ${total === 1 ? "strategy is" : "strategies are"} available. The horizon tab focuses that group; other horizons stay collapsed with a selected count.</p>`;
   }
   return "";
 }
@@ -790,7 +796,9 @@ export function bindScanStudio() {
   if (!root || root.dataset.bound === "1") return;
   root.dataset.bound = "1";
   if (!catalogHasStrategies(state.scanCatalog)) {
-    state.scanCatalog = catalogFromBootstrap() || FALLBACK_CATALOG;
+    const boot = catalogFromBootstrap();
+    state.scanCatalog = boot || FALLBACK_CATALOG;
+    state.scanCatalogSource = boot ? "bootstrap" : "example";
   }
   if (!state.scanStudioPrefs) state.scanStudioPrefs = loadScanStudioPrefs();
   renderScanStudio();
@@ -816,18 +824,24 @@ export function bindScanStudio() {
 
 export async function loadScanCatalog() {
   if (!catalogHasStrategies(state.scanCatalog)) {
-    adoptCatalog(catalogFromBootstrap() || FALLBACK_CATALOG);
+    const boot = catalogFromBootstrap();
+    adoptCatalog(boot || FALLBACK_CATALOG);
+    state.scanCatalogSource = boot ? "bootstrap" : "example";
   } else {
     adoptCatalog(catalogFromBootstrap());
   }
   const out = await api.get("/api/scan-catalog", { timeoutMs: 15000 });
   if (out.ok && catalogHasStrategies(out.data)) {
     adoptCatalog(out.data);
+    state.scanCatalogSource = "api";
+    state.scanCatalogProvenance = out.data.provenance || null;
     state.scanCatalogError = "";
   } else {
     state.scanCatalogError = safeText(out.error || out.user_message || "Scan catalog unavailable");
+    state.scanCatalogProvenance = null;
     if (!catalogHasStrategies(state.scanCatalog)) {
       adoptCatalog(FALLBACK_CATALOG);
+      state.scanCatalogSource = "example";
     }
   }
   if (!state.scanStudioPrefs) {

@@ -9,6 +9,7 @@
  */
 
 import { api } from "../modules/api.js";
+import { applyProvenance } from "../modules/freshness.js";
 import { getLightweightChartsProps } from "../modules/chartThemeAdapters.js";
 import { humanizeFieldLabel } from "../modules/humanize.js";
 import { YourThemeConfig } from "../modules/YourThemeConfig.js";
@@ -169,6 +170,15 @@ export async function renderTickerChart(ticker, gen = _quickCheckGen) {
     `;
     return;
   }
+
+  let chartProvenance = document.getElementById("tickerChartProvenance");
+  if (!chartProvenance && container.parentElement) {
+    chartProvenance = document.createElement("div");
+    chartProvenance.id = "tickerChartProvenance";
+    chartProvenance.className = "provenance-host";
+    container.insertAdjacentElement("beforebegin", chartProvenance);
+  }
+  applyProvenance(chartProvenance, out.data?.provenance);
 
   const chartTheme = getLightweightChartsProps();
   const chart = LightweightCharts.createChart(container, {

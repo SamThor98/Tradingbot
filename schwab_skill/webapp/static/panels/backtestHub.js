@@ -4,6 +4,7 @@
  */
 
 import { api } from "../modules/api.js";
+import { applyProvenance } from "../modules/freshness.js";
 import { escapeHtml, formatPercentPoints, safeText } from "../modules/format.js";
 import { relatedEvidenceHtml } from "../modules/typedView.js";
 import { setAsyncState, ASYNC_ERROR } from "../modules/asyncState.js";
@@ -506,6 +507,14 @@ function renderLanding(hub) {
   const stats = summarizeMonitor(_monitorRuns);
   const running = stats.running;
   if (frame) frame.dataset.tone = toneClass(outcome.tone) || (running ? "ok" : "neutral");
+  let provenanceHost = document.getElementById("backtestProvenance");
+  if (!provenanceHost && detailEl?.parentElement) {
+    provenanceHost = document.createElement("div");
+    provenanceHost.id = "backtestProvenance";
+    provenanceHost.className = "provenance-host";
+    detailEl.insertAdjacentElement("afterend", provenanceHost);
+  }
+  applyProvenance(provenanceHost, hub?.provenance);
   if (verdictEl) {
     verdictEl.textContent = outcome.headline || (running ? "Worker busy" : stats.queued.length ? `${stats.queued.length} waiting` : "Queue idle");
   }
