@@ -113,9 +113,13 @@ Display and tests only. Order placement, live sizing, Schwab trading calls, SaaS
 
 Badges and stale warnings read `provenance` from the response. The Scan studio example list is the one client-side label, and it says the live catalog was not used.
 
-## Needs a decision from Sam
+## Follow-up after Sam's decisions
 
-- Whether the onboarding shadow step should refuse to run when the AAPL quote is missing, instead of hinting $100. That edit touches `place_order`'s caller and was left alone.
-- Whether paper-book research replays should stop forward-filling ETF features. That changes study numbers.
-- Whether Grok text and the book/journal/tax panels should get the same badge in a follow-up.
-- Which profit-factor story a given card is allowed to show when more than one file is on disk. The decision card now says the files are artifacts. It does not retune gates.
+- The onboarding shadow step refuses when the AAPL quote is missing. It does not hint $100, and it does not call `place_order`.
+- Paper-book research replays carry ETF and SPY feature gaps for at most 3 trading sessions. Older gaps stay missing and the existing finite-value checks skip them. `legacy_ffill=True` or `--legacy-ffill` restores the old unlimited fill.
+- Grok responses are `kind: llm` (badge "AI-generated") with the model name and the generation time. Book calendar, tax, journal, and export status carry the same provenance object.
+
+## Still open
+
+- Which profit-factor story a given card is allowed to show when more than one file is on disk. The decision card says the files are artifacts. It does not retune gates.
+- SaaS onboarding in `tenant_dashboard.py` still has the old $100 hint. That file was left alone because SaaS code is frozen.

@@ -6,6 +6,7 @@
  */
 
 import { api } from "../modules/api.js";
+import { applyProvenance } from "../modules/freshness.js";
 import { safeText, formatMoney, formatCount, formatDecimal } from "../modules/format.js";
 import { definitionListHtml } from "../modules/typedView.js";
 import { humanizeFieldLabel } from "../modules/humanize.js";
@@ -102,6 +103,7 @@ function renderShell() {
         </div>
       </div>
       <div id="bookExportStatus" class="book-export-status" aria-live="polite"></div>
+      <div id="bookExportProvenance" class="provenance-host"></div>
       <div id="bookPanelCalendar" class="book-panel" role="tabpanel">
         <div class="book-toolbar">
           <label class="book-field">
@@ -115,15 +117,18 @@ function renderShell() {
           <button type="button" id="bookCalRefresh" class="btn small secondary">Refresh</button>
           <span id="bookCalMeta" class="book-meta"></span>
         </div>
+        <div id="bookCalProvenance" class="provenance-host"></div>
         <div id="bookCalGrid" class="book-cal-grid" aria-live="polite"></div>
         <div id="bookCalDayDetail" class="book-day-detail">
           <p class="book-empty">Select a day for fills.</p>
         </div>
       </div>
       <div id="bookPanelTax" class="book-panel hidden" role="tabpanel">
+        <div id="bookTaxProvenance" class="provenance-host"></div>
         <div id="bookTaxBody"></div>
       </div>
       <div id="bookPanelJournal" class="book-panel hidden" role="tabpanel">
+        <div id="bookJournalProvenance" class="provenance-host"></div>
         <div class="book-journal-layout">
           <aside id="bookJournalList" class="book-journal-list" aria-label="Tickers"></aside>
           <div id="bookJournalDetail" class="book-journal-detail">
@@ -186,6 +191,7 @@ async function refreshExportStatus() {
     return;
   }
   el.textContent = formatExportStatusLine(out.data);
+  applyProvenance($("bookExportProvenance"), out.data?.provenance);
   el.classList.toggle("book-export-status--ok", out.data?.ok === true);
   el.classList.toggle("book-export-status--fail", out.data?.ok === false);
 }
@@ -262,6 +268,7 @@ async function loadCalendar() {
     return;
   }
   calendarCache = out.data;
+  applyProvenance($("bookCalProvenance"), out.data?.provenance);
   const meta = out.data?.meta || {};
   const metaEl = $("bookCalMeta");
   if (metaEl) {
@@ -370,6 +377,7 @@ async function loadTax() {
     return;
   }
   const d = out.data || {};
+  applyProvenance($("bookTaxProvenance"), d.provenance);
   const prefs = d.prefs || {};
   const meta = d.meta || {};
   const st = d.short_term || {};
@@ -474,6 +482,7 @@ async function loadJournalList() {
     list.innerHTML = `<div class="muted">${safeText(out.user_message || out.error)}</div>`;
     return;
   }
+  applyProvenance($("bookJournalProvenance"), out.data?.provenance);
   const tickers = out.data?.tickers || [];
   if (!tickers.length) {
     list.innerHTML = `<div class="muted">No open positions or notes yet.</div>`;

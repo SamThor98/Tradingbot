@@ -549,15 +549,18 @@ def symbol_feature_frame(bars: pd.DataFrame) -> pd.DataFrame | None:
     return out
 
 
-def _ffill(values: np.ndarray) -> np.ndarray:
-    out = np.array(values, dtype=np.float64, copy=True)
-    last = np.nan
-    for i, value in enumerate(out):
-        if np.isfinite(value):
-            last = float(value)
-        elif np.isfinite(last):
-            out[i] = last
-    return out
+def _ffill(values: np.ndarray, *, legacy: bool = False) -> np.ndarray:
+    """Carry a feature across empty sessions. Default limit is 3 trading sessions."""
+    from research.feature_carry import carry_feature
+
+    filled, _age = carry_feature(values, legacy=legacy)
+    return filled
+
+
+def _ffill_tracked(values: np.ndarray, *, legacy: bool = False) -> tuple[np.ndarray, np.ndarray]:
+    from research.feature_carry import carry_feature
+
+    return carry_feature(values, legacy=legacy)
 
 
 @dataclass
@@ -591,6 +594,8 @@ class StudyData:
     etf_symbols: list[str]
     etf_r63: np.ndarray
     etf_r126: np.ndarray
+    etf_r63_age: np.ndarray
+    etf_r126_age: np.ndarray
     calendar_ord: np.ndarray
     meta: dict[str, Any]
 
@@ -631,6 +636,8 @@ def _empty_study(symbols: list[str], calendar: np.ndarray, etfs: list[str], frid
         etf_symbols=list(etfs),
         etf_r63=np.full((len(etfs), d), np.nan),
         etf_r126=np.full((len(etfs), d), np.nan),
+        etf_r63_age=np.full((len(etfs), d), np.nan),
+        etf_r126_age=np.full((len(etfs), d), np.nan),
         calendar_ord=pd.to_datetime(calendar).to_numpy(dtype="datetime64[D]").astype("int64"),
         meta={},
     )
@@ -654,6 +661,7 @@ def assemble_study(
     sector_of: Mapping[str, str],
     etfs: list[str],
     stock_symbols: list[str] | None = None,
+    legacy_ffill: bool = False,
 ) -> StudyData:
     """Align symbol sessions onto ``calendar``. Missing sessions stay missing."""
     cal = pd.DatetimeIndex(pd.to_datetime(calendar)).tz_localize(None).normalize()
@@ -722,8 +730,23 @@ def assemble_study(
         pos, valid = _align_positions(dates, cal_np)
         study.etf_r63[idx, pos[valid]] = feat["r63"].to_numpy()[valid]
         study.etf_r126[idx, pos[valid]] = feat["r126"].to_numpy()[valid]
-        study.etf_r63[idx] = _ffill(study.etf_r63[idx])
-        study.etf_r126[idx] = _ffill(study.etf_r126[idx])
+        raw63 = study.etf_r63[idx].copy()
+        raw126 = study.etf_r126[idx].copy()
+        filled63, age63 = _ffill_tracked(raw63, legacy=legacy_ffill)
+        filled126, age126 = _ffill_tracked(raw126, legacy=legacy_ffill)
+        study.etf_r63[idx] = filled63
+        study.etf_r126[idx] = filled126
+        study.etf_r63_age[idx] = age63
+        study.etf_r126_age[idx] = age126
+    from research.feature_carry import carry_feature, carry_summary
+
+    raw63 = np.where(study.etf_r63_age == 0.0, study.etf_r63, np.nan)
+    raw126 = np.where(study.etf_r126_age == 0.0, study.etf_r126, np.nan)
+    old63 = np.vstack([carry_feature(row, legacy=True)[0] for row in raw63]) if len(etfs) else raw63
+    old126 = np.vstack([carry_feature(row, legacy=True)[0] for row in raw126]) if len(etfs) else raw126
+    expired = int(np.sum(np.isfinite(old63) & ~np.isfinite(study.etf_r63))) + int(
+        np.sum(np.isfinite(old126) & ~np.isfinite(study.etf_r126))
+    )
     study.meta = {
         "symbols": len(symbols),
         "with_bars": placed,
@@ -732,6 +755,19 @@ def assemble_study(
         "fridays": int(friday_idx.size),
         "calendar_start": str(cal_np[0]) if cal_np.size else None,
         "calendar_end": str(cal_np[-1]) if cal_np.size else None,
+        "etf_feature_fill": {
+            "legacy_ffill": bool(legacy_ffill),
+            "max_carry_sessions": None if legacy_ffill else 3,
+            "expired_feature_cells": expired,
+            "r63": carry_summary(study.etf_r63, study.etf_r63_age, legacy=legacy_ffill),
+            "r126": carry_summary(study.etf_r126, study.etf_r126_age, legacy=legacy_ffill),
+            "note": (
+                "Missing ETF sessions carry at most 3 trading days. "
+                "Beyond that the return stays missing and the existing finite checks skip the sector."
+                if not legacy_ffill
+                else "legacy_ffill=True keeps the old unlimited carry."
+            ),
+        },
     }
     return study
 
@@ -1514,7 +1550,11 @@ def _findings(payload: Mapping[str, Any]) -> list[str]:
         )
         lines.append(
             "Removal rows whose marked-mean interval excludes zero: "
-            + (", ".join(f"{name} ({rows[name].get('reading')})" for name in helpful + harmful) if helpful or harmful else "none.")
+            + (
+                ", ".join(f"{name} ({rows[name].get('reading')})" for name in helpful + harmful)
+                if helpful or harmful
+                else "none."
+            )
         )
         lines.append("Gates that do not change the trade list: " + (", ".join(inert) if inert else "none."))
         lines.append("")

@@ -113,6 +113,11 @@ def main() -> None:
     parser.add_argument("--boot", type=int, default=BOOT_DRAWS)
     parser.add_argument("--seed", type=int, default=BOOT_SEED)
     parser.add_argument("--max-symbols", type=int, default=0, help="Debug cap. 0 uses the full cached universe.")
+    parser.add_argument(
+        "--legacy-ffill",
+        action="store_true",
+        help="Unlimited ETF feature carry-forward. Default carries at most 3 trading sessions.",
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -143,6 +148,7 @@ def main() -> None:
         sector_of=sector,
         etfs=[sym for sym in etfs if sym != "SPY"],
         stock_symbols=stocks,
+        legacy_ffill=bool(args.legacy_ffill),
     )
     del frames
     meta = dict(study.meta)
