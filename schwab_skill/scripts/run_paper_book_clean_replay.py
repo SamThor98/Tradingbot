@@ -250,6 +250,11 @@ def main() -> None:
     parser.add_argument("--start", default="2004-01-01")
     parser.add_argument("--max-symbols", type=int, default=0)
     parser.add_argument("--slippage-bps", type=float, default=DEFAULT_SLIPPAGE_BPS)
+    parser.add_argument(
+        "--legacy-ffill",
+        action="store_true",
+        help="Unlimited feature carry-forward. Default carries at most 3 trading sessions.",
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -294,6 +299,7 @@ def main() -> None:
         min_dollar_volume=CLEAN_MIN_DOLLAR_VOLUME,
         etfs=SECTOR_ETFS,
         universe_scope="sp500_only",
+        legacy_ffill=bool(args.legacy_ffill),
     )
     LOG.info("Replaying %s cached symbols", len(frames))
     base = run_clean_replay(frames, slippage_bps=float(args.slippage_bps), **common)

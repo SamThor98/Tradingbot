@@ -407,13 +407,19 @@ def _prepare(
     return prepared
 
 
-def _etf_returns(frame: pd.DataFrame | None, calendar: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def _etf_returns(
+    frame: pd.DataFrame | None,
+    calendar: np.ndarray,
+    *,
+    legacy_ffill: bool = False,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     n = int(calendar.size)
     r63 = np.full(n, np.nan)
     r126 = np.full(n, np.nan)
     feat = _features(frame) if frame is not None else None
     if feat is None:
-        return r63, r126
+        empty = np.full(n, np.nan)
+        return r63, r126, empty, empty.copy()
     loc = {np.datetime64(day, "D"): i for i, day in enumerate(calendar)}
     for own, day in enumerate(feat["dates"]):
         slot = loc.get(np.datetime64(day, "D"))
@@ -421,11 +427,23 @@ def _etf_returns(frame: pd.DataFrame | None, calendar: np.ndarray) -> tuple[np.n
             continue
         r63[slot] = feat["r63"][own]
         r126[slot] = feat["r126"][own]
-    return _ffill(r63), _ffill(r126)
+    filled63, age63 = _carry(r63, legacy=legacy_ffill)
+    filled126, age126 = _carry(r126, legacy=legacy_ffill)
+    return filled63, filled126, age63, age126
 
 
-def _align_columns(frame: pd.DataFrame | None, calendar: np.ndarray, keys: Sequence[str]) -> dict[str, np.ndarray]:
-    """Map feature columns onto the SPY calendar and carry the last finite value forward."""
+def _align_columns(
+    frame: pd.DataFrame | None,
+    calendar: np.ndarray,
+    keys: Sequence[str],
+    *,
+    legacy_ffill: bool = False,
+) -> dict[str, np.ndarray]:
+    """Map feature columns onto the SPY calendar.
+
+    Empty sessions carry the last finite value for at most three trading
+    sessions unless ``legacy_ffill`` restores the old unlimited fill.
+    """
     n = int(calendar.size)
     out = {key: np.full(n, np.nan) for key in keys}
     feat = _features(frame) if frame is not None else None
@@ -438,20 +456,18 @@ def _align_columns(frame: pd.DataFrame | None, calendar: np.ndarray, keys: Seque
             continue
         for key in keys:
             out[key][slot] = feat[key][own]
-    return {key: _ffill(values) for key, values in out.items()}
+    return {key: _carry(values, legacy=legacy_ffill)[0] for key, values in out.items()}
 
 
-def _ffill(values: np.ndarray) -> np.ndarray:
-    out = np.array(values, dtype=np.float64, copy=True)
-    last = np.nan
-    seen = False
-    for i, value in enumerate(out):
-        if np.isfinite(value):
-            last = float(value)
-            seen = True
-        elif seen:
-            out[i] = last
-    return out
+def _carry(values: np.ndarray, *, legacy: bool) -> tuple[np.ndarray, np.ndarray]:
+    from research.feature_carry import carry_feature
+
+    return carry_feature(values, legacy=legacy)
+
+
+def _ffill(values: np.ndarray, *, legacy: bool = False) -> np.ndarray:
+    """Value-only carry. Default stops after three empty sessions."""
+    return _carry(values, legacy=legacy)[0]
 
 
 def _regime_flags(
@@ -571,6 +587,7 @@ def run_clean_replay(
     run_books: tuple[str, ...] = ("conviction", "swing"),
     close_on_last_bar: bool = False,
     entry_signals: Mapping[str, Mapping[date, Any]] | None = None,
+    legacy_ffill: bool = False,
 ) -> dict[str, Any]:
     """Replay the paper books. ``settings`` defaults to the envelope on.
 
@@ -617,29 +634,55 @@ def run_clean_replay(
     prepared = _prepare(frames, calendar, symbols, etf_index, sector_map, min_dollar_volume)
     etf_r63 = []
     etf_r126 = []
+    etf_age63 = []
+    etf_age126 = []
+    expired_cells = 0
     for etf in etf_names:
-        a, b = _etf_returns(frames.get(etf), calendar)
+        raw63 = np.full(calendar.size, np.nan)
+        raw126 = np.full(calendar.size, np.nan)
+        feat = _features(frames.get(etf))
+        if feat is not None:
+            loc = {np.datetime64(day, "D"): i for i, day in enumerate(calendar)}
+            for own, day in enumerate(feat["dates"]):
+                slot = loc.get(np.datetime64(day, "D"))
+                if slot is None:
+                    continue
+                raw63[slot] = feat["r63"][own]
+                raw126[slot] = feat["r126"][own]
+        a, b, age_a, age_b = _etf_returns(frames.get(etf), calendar, legacy_ffill=legacy_ffill)
+        unlimited63 = _ffill(raw63, legacy=True)
+        unlimited126 = _ffill(raw126, legacy=True)
+        expired_cells += int(np.sum(np.isfinite(unlimited63) & ~np.isfinite(a)))
+        expired_cells += int(np.sum(np.isfinite(unlimited126) & ~np.isfinite(b)))
         etf_r63.append(a)
         etf_r126.append(b)
+        etf_age63.append(age_a)
+        etf_age126.append(age_b)
     r63 = np.vstack(etf_r63) if etf_r63 else np.zeros((0, calendar.size))
     r126 = np.vstack(etf_r126) if etf_r126 else np.zeros((0, calendar.size))
+    age63 = np.vstack(etf_age63) if etf_age63 else np.zeros((0, calendar.size))
+    age126 = np.vstack(etf_age126) if etf_age126 else np.zeros((0, calendar.size))
     entry_context: EntryContext | None = None
     if conviction_entry is not None and fundamentals is not None:
         above_rows: list[np.ndarray] = []
         for etf in etf_names:
-            aligned = _align_columns(frames.get(etf), calendar, ("close", "sma50"))
+            aligned = _align_columns(frames.get(etf), calendar, ("close", "sma50"), legacy_ffill=legacy_ffill)
             close = aligned["close"]
             slow = aligned["sma50"]
             above_rows.append(np.isfinite(close) & np.isfinite(slow) & (close > slow))
         sector_above = np.vstack(above_rows) if above_rows else np.zeros((0, calendar.size), dtype=bool)
+        spy63_raw = np.asarray(spy_feat["r63"], dtype=np.float64)
+        spy126_raw = np.asarray(spy_feat["r126"], dtype=np.float64)
+        spy63, _spy63_age = _carry(spy63_raw, legacy=legacy_ffill)
+        spy126, _spy126_age = _carry(spy126_raw, legacy=legacy_ffill)
         entry_context = EntryContext(
             spec=conviction_entry,
             fundamentals=fundamentals,
             sector_r63=r63,
             sector_r126=r126,
             sector_above=sector_above,
-            spy_r63=_ffill(np.asarray(spy_feat["r63"], dtype=np.float64)),
-            spy_r126=_ffill(np.asarray(spy_feat["r126"], dtype=np.float64)),
+            spy_r63=spy63,
+            spy_r126=spy126,
         )
     blocked = _regime_flags(frames, calendar, cfg)
     weekday = pd.DatetimeIndex(calendar).weekday.to_numpy()
@@ -930,23 +973,39 @@ def run_clean_replay(
         equity_curve[book].append(equity[book])
 
     exit_name = None if conviction_exit is None else conviction_exit.name
+    meta = _meta(
+        prepared,
+        calendar,
+        membership,
+        historical_sectors,
+        price_basis,
+        min_dollar_volume,
+        bps,
+        cfg,
+        bool(sector_map) or historical_sectors is not None,
+        universe_scope,
+        exit_name,
+        entry_context,
+    )
+    from research.feature_carry import carry_summary
+
+    meta["etf_feature_fill"] = {
+        "legacy_ffill": bool(legacy_ffill),
+        "max_carry_sessions": None if legacy_ffill else 3,
+        "expired_feature_cells": int(expired_cells),
+        "r63": carry_summary(r63, age63, legacy=legacy_ffill) if etf_names else {},
+        "r126": carry_summary(r126, age126, legacy=legacy_ffill) if etf_names else {},
+        "note": (
+            "ETF and SPY feature gaps carry at most 3 trading sessions. "
+            "Older gaps stay missing and the existing finite-value checks skip them."
+            if not legacy_ffill
+            else "legacy_ffill=True. Feature gaps carry without a limit, matching the previous studies."
+        ),
+    }
     return {
         "conviction": {"trades": trades.get("conviction", []), "equity": equity_curve.get("conviction", [])},
         "swing": {"trades": trades.get("swing", []), "equity": equity_curve.get("swing", [])},
-        "meta": _meta(
-            prepared,
-            calendar,
-            membership,
-            historical_sectors,
-            price_basis,
-            min_dollar_volume,
-            bps,
-            cfg,
-            bool(sector_map) or historical_sectors is not None,
-            universe_scope,
-            exit_name,
-            entry_context,
-        ),
+        "meta": meta,
     }
 
 
