@@ -173,3 +173,85 @@ export function pendingAsOfFrom(rows) {
   }
   return best;
 }
+
+/** Operator badge labels. The kind string comes from the API `provenance` object. */
+export const PROVENANCE_LABELS = Object.freeze({
+  live: "Live",
+  delayed: "Delayed",
+  cached: "Cached",
+  paper: "Paper",
+  backtest: "Backtest",
+  synthetic: "Synthetic",
+  example: "Example",
+  computed: "Computed",
+  llm: "LLM",
+  vendor: "Vendor",
+  manual: "Manual",
+  missing: "Missing",
+});
+
+/**
+ * Read an API `provenance` object. Returns null when the kind is absent, so
+ * the UI does not invent a Live badge.
+ * @param {object|null|undefined} provenance
+ */
+export function readProvenance(provenance) {
+  if (!provenance || typeof provenance !== "object") return null;
+  const kind = String(provenance.kind || "").trim().toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(PROVENANCE_LABELS, kind)) return null;
+  const asOf = isoFromPayload(provenance.as_of);
+  const budgetRaw = Number(provenance.stale_after_sec);
+  const budgetSec = Number.isFinite(budgetRaw) && budgetRaw > 0 ? budgetRaw : null;
+  const serverStale = provenance.stale === true || provenance.is_stale === true;
+  let stale = serverStale;
+  if (!stale && asOf && budgetSec) {
+    stale = classifyFreshness(asOf, budgetSec).state === FRESHNESS_STALE;
+  }
+  return {
+    kind,
+    label: PROVENANCE_LABELS[kind],
+    asOf,
+    source: safeText(provenance.source || ""),
+    note: safeText(provenance.note || provenance.stale_reason || ""),
+    fallback: safeText(provenance.fallback || ""),
+    stale,
+    budgetSec,
+  };
+}
+
+/**
+ * Paint a provenance badge and a stale warning from backend fields.
+ * @param {HTMLElement|null} el
+ * @param {object|null|undefined} provenance
+ */
+export function applyProvenance(el, provenance) {
+  if (!el) return;
+  const prov = readProvenance(provenance);
+  if (!prov) {
+    el.textContent = "";
+    el.hidden = true;
+    return;
+  }
+  el.hidden = false;
+  const badge = document.createElement("span");
+  badge.className = `provenance-badge provenance-badge--${prov.kind}`;
+  badge.textContent = prov.label;
+  const bits = [];
+  if (prov.asOf) bits.push(prov.asOf);
+  if (prov.source) bits.push(prov.source);
+  if (prov.fallback) bits.push(`fallback: ${prov.fallback}`);
+  if (prov.note) bits.push(prov.note);
+  badge.title = bits.join("\n");
+  el.replaceChildren(badge);
+  if (prov.stale) {
+    const warn = document.createElement("p");
+    warn.className = "stale-data-warning";
+    warn.setAttribute("role", "status");
+    const when = prov.asOf ? `Data as of ${prov.asOf}` : "This panel";
+    const budget = prov.budgetSec ? ` is older than ${prov.budgetSec}s` : " is marked stale";
+    warn.textContent = prov.note ? `${when}${budget}. ${prov.note}` : `${when}${budget}.`;
+    el.appendChild(warn);
+  }
+  el.dataset.provenanceKind = prov.kind;
+  el.dataset.freshness = prov.stale ? FRESHNESS_STALE : prov.asOf ? FRESHNESS_FRESH : FRESHNESS_UNKNOWN;
+}

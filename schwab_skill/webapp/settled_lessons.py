@@ -228,9 +228,7 @@ def _pocket(study: dict[str, Any] | None, *, evidence_ready: bool, gate_passes: 
         detail = "No conviction band or sector has settled samples yet."
     else:
         exp_txt = f"{expectancy:.2f}%" if expectancy is not None else "—"
-        detail = (
-            f"{kind} {chosen_name}: {samples} samples, shrinkage-adjusted expectancy {exp_txt}."
-        )
+        detail = f"{kind} {chosen_name}: {samples} samples, shrinkage-adjusted expectancy {exp_txt}."
         if samples < MIN_BAND_SAMPLES_FOR_THRESHOLD and kind == "conviction":
             detail += f" Needs {MIN_BAND_SAMPLES_FOR_THRESHOLD} samples in a band before a floor is real."
     if label == "Blocked":
@@ -265,9 +263,7 @@ def _proposal_from_strategy_update(raw: Any) -> dict[str, Any] | None:
         target = str(first.get("env_key") or first.get("feature") or "threshold")
         summary = str(first.get("rationale") or "").strip()
         if not summary:
-            summary = (
-                f"Adjust {target} from {first.get('current_value')} to {first.get('suggested_value')}."
-            )
+            summary = f"Adjust {target} from {first.get('current_value')} to {first.get('suggested_value')}."
         identity = {
             "source": "strategy_update",
             "target": target,
@@ -317,8 +313,7 @@ def _proposal_from_review(skill_dir: Path) -> dict[str, Any] | None:
         return None
     target = str(first.get("target") or "review")
     summary = (
-        f"{first.get('direction') or 'review'} {target}"
-        f" ({first.get('scope') or 'book'}). {first.get('evidence') or ''}"
+        f"{first.get('direction') or 'review'} {target} ({first.get('scope') or 'book'}). {first.get('evidence') or ''}"
     ).strip()
     identity = {
         "source": "review_loop",
@@ -350,6 +345,32 @@ def _latest_decision(skill_dir: Path, proposal_id: str | None) -> dict[str, Any]
         "recorded_at": row.get("recorded_at"),
         "summary": row.get("summary") or _ACTION_SUMMARY[action],
     }
+
+
+def _settled_provenance(*, demo: bool, study: dict[str, Any], gate: dict[str, Any]) -> dict[str, Any]:
+    from data_provenance import operator_provenance
+
+    updated = study.get("updated_at") or study.get("last_run")
+    as_of = updated if isinstance(updated, str) else None
+    if demo:
+        return operator_provenance(
+            kind="example",
+            source=".self_study.json demo seed",
+            as_of=as_of,
+            stale=False,
+            note="Calibration demo seed. The headline is not live round-trip evidence.",
+        )
+    gate_at = gate.get("generated_at") if isinstance(gate, dict) else None
+    return operator_provenance(
+        kind="paper" if not gate.get("on_file") else "backtest",
+        source="self-study file and phase-1 signal gate" if gate.get("on_file") else ".self_study.json",
+        as_of=gate_at if isinstance(gate_at, str) else as_of,
+        note=(
+            "Profit factor on this card is the phase-1 gate file, not the capped replay and not a fresh run."
+            if gate.get("on_file")
+            else "Round trips are the self-study file. No phase-1 profit factor is on file."
+        ),
+    )
 
 
 def build_settled_lessons(skill_dir: Path) -> dict[str, Any]:
@@ -389,9 +410,7 @@ def build_settled_lessons(skill_dir: Path) -> dict[str, Any]:
         headline = "Still paper — calibration demo seed is not evidence."
         status = "still_paper"
     elif not evidence_ready:
-        headline = (
-            f"Still paper — {round_trips} of {MIN_ROUND_TRIPS_FOR_LEARNING} round trips."
-        )
+        headline = f"Still paper — {round_trips} of {MIN_ROUND_TRIPS_FOR_LEARNING} round trips."
         status = "still_paper"
     else:
         status = "scored"
@@ -465,6 +484,7 @@ def build_settled_lessons(skill_dir: Path) -> dict[str, Any]:
         "stop_reason": stop_reason,
         "protected": True,
         "note": "Decisions are recorded only. Settings, scanner code, and orders stay unchanged.",
+        "provenance": _settled_provenance(demo=demo, study=study, gate=gate),
     }
 
 

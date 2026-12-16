@@ -233,8 +233,7 @@ def get_winning_sector_etfs(
     failed = [s for s in (SECTOR_ETFS + ["SPY"]) if s not in perf]
     if failed:
         send_alert(
-            f"Sector filter: Failed to fetch data for: {', '.join(failed[:5])}. "
-            "Using available data.",
+            f"Sector filter: Failed to fetch data for: {', '.join(failed[:5])}. Using available data.",
             kind="sector_filter_fallback",
             env_path=skill_dir / ".env",
         )
@@ -322,13 +321,20 @@ def get_sector_heatmap(
                 ret = _fetch_perf_yfinance(sym, LOOKBACK_DAYS)
                 if ret is not None:
                     perf[sym] = ret
-        spy_ret = perf.get("SPY", 0.0)
+        spy_ret = perf.get("SPY")
 
     etf_names = {
-        "XLK": "Technology", "XLF": "Financials", "XLE": "Energy",
-        "XLV": "Healthcare", "XLY": "Consumer Disc", "XLP": "Consumer Staples",
-        "XLB": "Materials", "XLI": "Industrials", "XLU": "Utilities",
-        "XLC": "Communication", "XLRE": "Real Estate",
+        "XLK": "Technology",
+        "XLF": "Financials",
+        "XLE": "Energy",
+        "XLV": "Healthcare",
+        "XLY": "Consumer Disc",
+        "XLP": "Consumer Staples",
+        "XLB": "Materials",
+        "XLI": "Industrials",
+        "XLU": "Utilities",
+        "XLC": "Communication",
+        "XLRE": "Real Estate",
     }
 
     rows: list[dict[str, Any]] = []
@@ -337,22 +343,50 @@ def get_sector_heatmap(
         if ret is None:
             continue
         winning = ret > (spy_ret or 0)
-        rows.append({
-            "etf": etf,
-            "name": etf_names.get(etf, etf),
-            "return_pct": round(ret * 100, 2),
-            "vs_spy": round((ret - (spy_ret or 0)) * 100, 2),
-            "winning": winning,
-        })
+        rows.append(
+            {
+                "etf": etf,
+                "name": etf_names.get(etf, etf),
+                "return_pct": round(ret * 100, 2),
+                "vs_spy": round((ret - (spy_ret or 0)) * 100, 2),
+                "winning": winning,
+            }
+        )
 
     rows.sort(key=lambda r: r["return_pct"], reverse=True)
-    winning_count = sum(1 for r in rows if r["winning"])
+    spy_missing = spy_ret is None
+    if spy_missing:
+        for row in rows:
+            row["winning"] = None
+            row["vs_spy"] = None
+        winning_count = None
+        spy_return = None
+    else:
+        winning_count = sum(1 for r in rows if r["winning"])
+        spy_return = round(float(spy_ret) * 100, 2)
+
+    from data_provenance import operator_provenance
 
     return {
         "rows": rows,
-        "spy_return": round((spy_ret or 0) * 100, 2),
+        "spy_return": spy_return,
+        "spy_available": not spy_missing,
         "winning_count": winning_count,
         "total": len(rows),
+        "provenance": operator_provenance(
+            kind="missing" if spy_missing else "delayed",
+            source="sector heatmap (Schwab daily bars, yfinance fallback)",
+            as_of=None,
+            stale=True if spy_missing else None,
+            note=(
+                "SPY return was missing. Sector rows keep their own returns, and "
+                "winning flags are omitted instead of treating SPY as 0%."
+                if spy_missing
+                else "21-day return versus SPY from daily closes. Not a live tick. "
+                "The route stamps as_of when this payload is served."
+            ),
+            fallback="yfinance" if spy_missing else None,
+        ),
     }
 
 
@@ -559,12 +593,7 @@ def compute_regime_v2_score_from_inputs(
     else:
         dispersion_score = 20.0
 
-    score = (
-        (0.35 * trend_score)
-        + (0.20 * vix_score)
-        + (0.25 * breadth_score)
-        + (0.20 * dispersion_score)
-    )
+    score = (0.35 * trend_score) + (0.20 * vix_score) + (0.25 * breadth_score) + (0.20 * dispersion_score)
     score = max(0.0, min(100.0, score))
     if score >= 70:
         bucket = "high"
@@ -718,7 +747,13 @@ def is_ticker_in_winning_sector(
     """
     etf = get_ticker_sector_etf(ticker, skill_dir=skill_dir)
     if etf is None:
-        return False, f"Sector filter: Could not resolve sector for {ticker}. Blocking (use sector ETFs or known tickers)."
+        return (
+            False,
+            f"Sector filter: Could not resolve sector for {ticker}. Blocking (use sector ETFs or known tickers).",
+        )
     if etf not in winning_etfs:
-        return False, f"Sector filter: {ticker} is in sector {etf} which is underperforming SPY. Only trading winning sectors."
+        return (
+            False,
+            f"Sector filter: {ticker} is in sector {etf} which is underperforming SPY. Only trading winning sectors.",
+        )
     return True, f"{ticker} in winning sector {etf}"

@@ -10,7 +10,9 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+from data_provenance import infer_operator_kind
 
 # "manual" = user-entered data (manual portfolio book), never a vendor feed.
 DataSource = Literal["schwab", "yfinance", "polygon", "cache", "computed", "manual", "unknown"]
@@ -35,6 +37,18 @@ class Provenance(BaseModel):
     stale_reason: str | None = None
     # Free-form lineage breadcrumbs (provider meta keys) kept for debugging.
     notes: dict[str, Any] = Field(default_factory=dict)
+    # Operator badge. Filled from ``source`` when the caller does not set it.
+    kind: str | None = None
+
+    @model_validator(mode="after")
+    def _fill_operator_kind(self) -> Provenance:
+        if not self.kind:
+            self.kind = infer_operator_kind(
+                source=self.source,
+                is_stale=bool(self.is_stale),
+                used_fallback=bool(self.notes.get("fallback_reason") or self.notes.get("used_fallback")),
+            )
+        return self
 
     @classmethod
     def computed(cls, confidence: ConfidenceLevel = "high", **notes: Any) -> Provenance:

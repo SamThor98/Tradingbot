@@ -53,9 +53,7 @@ def _parse_acquired_at(raw: Any, *, ticker: str) -> date:
         try:
             value = date.fromisoformat(str(raw)[:10])
         except ValueError as exc:
-            raise ManualPortfolioError(
-                f"Ownership start date for {ticker} must be YYYY-MM-DD."
-            ) from exc
+            raise ManualPortfolioError(f"Ownership start date for {ticker} must be YYYY-MM-DD.") from exc
     today = datetime.now(timezone.utc).date()
     if value < _ACQUIRED_FLOOR:
         raise ManualPortfolioError(f"Ownership start date for {ticker} must be on or after 1990-01-01.")
@@ -241,12 +239,14 @@ class ManualPortfolioProvider:
                     "symbol": p["symbol"],
                     "qty": int(p["qty"]) if float(p["qty"]).is_integer() else p["qty"],
                     "market_value": p["market_value"],
-                    "day_pl": 0.0,
+                    "day_pl": None,
                     "avg_cost": p["avg_cost"],
                     "last": p["last"],
                     "pl_pct": p["pl_pct"],
                     "unrealized_pnl": p["unrealized_pnl"],
                     "acquired_at": p["acquired_at"].isoformat(),
+                    # Session P&L is not on a manually priced book. Leave it
+                    # null so the table renders an em dash instead of $0.00.
                 }
                 for p in sorted(priced, key=lambda r: r["market_value"], reverse=True)
             ],

@@ -24,6 +24,7 @@ import {
   ASYNC_SUCCESS,
 } from "../modules/asyncState.js";
 import { sharadarBriefStripHtml } from "../modules/sharadarBrief.js";
+import { readProvenance } from "../modules/freshness.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -136,10 +137,23 @@ async function renderCockpitSpyMiniChart(host, data) {
 
 function provBadge(prov) {
   if (!prov) return "";
+  const read = readProvenance(prov);
   const conf = String(prov.confidence || "medium");
-  const stale = prov.is_stale ? ' <span class="stale-dot" title="stale">●</span>' : "";
-  const asOf = prov.as_of ? new Date(prov.as_of).toLocaleTimeString() : "live";
-  return `<span class="prov-badge prov-${conf}" title="source=${safeText(prov.source)} as_of=${safeText(asOf)}">${safeText(prov.source)} · ${conf}${stale}</span>`;
+  const stale = prov.is_stale || prov.stale || (read && read.stale);
+  const staleMark = stale ? ' <span class="stale-dot" title="stale">●</span>' : "";
+  const asOf = prov.as_of ? new Date(prov.as_of).toLocaleString() : "as-of unknown";
+  const label = read ? read.label : safeText(prov.source || "unknown");
+  const title = [
+    prov.source ? `source=${prov.source}` : "",
+    `as_of=${asOf}`,
+    read && read.note ? read.note : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const warn = stale
+    ? `<p class="stale-data-warning">${escapeHtml(read && read.note ? read.note : "This lane is marked stale.")}</p>`
+    : "";
+  return `<span class="provenance-badge provenance-badge--${escapeHtml(read ? read.kind : "missing")}" title="${escapeHtml(title)}">${escapeHtml(label)} · ${escapeHtml(conf)}${staleMark}</span>${warn}`;
 }
 
 function setProv(key, prov) {

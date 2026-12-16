@@ -54,6 +54,11 @@ export function renderCalibrationPanel(panel, data, error) {
   const hypothesisCalibration = _hypothesisCalibration(data);
   const parts = [];
 
+  if (data.demo_seed || data.provenance?.kind === "example") {
+    parts.push(`
+      <p class="stale-data-warning" role="status">Example seed. These calibration numbers are not live round trips.</p>
+    `);
+  }
   if (ss) {
     parts.push(`
       <section class="calibration-block" aria-label="Self-study KPIs">

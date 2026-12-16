@@ -38,6 +38,8 @@ def test_chart_payload_includes_provider_and_as_of() -> None:
     assert payload["used_fallback"] is False
     assert payload["history_price_basis"] == "schwab_vendor_daily"
     assert payload["as_of"] == datetime.fromtimestamp(candles[-1]["time"], tz=UTC).date().isoformat()
+    assert payload["provenance"]["kind"] == "delayed"
+    assert payload["provenance"]["as_of"] == payload["as_of"]
     assert len(payload["candles"]) == 3
 
 
@@ -88,4 +90,7 @@ def test_chart_api_success_includes_provider_and_as_of(client: TestClient) -> No
     assert data["used_fallback"] is True
     assert data["history_price_basis"] == "yfinance_adjusted"
     assert data["as_of"]
+    assert data["provenance"]["kind"] == "vendor"
+    assert data["provenance"]["as_of"] == data["as_of"]
+    assert data["provenance"]["fallback"] == "Timeout"
     assert data["candles"]

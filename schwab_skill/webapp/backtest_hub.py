@@ -129,6 +129,35 @@ def created_at_sort_key(row: Any) -> datetime:
         return ts.replace(tzinfo=None)
 
 
+def sample_split_disclosure(result: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The portfolio replay reports one window. It does not split in-sample and out-of-sample.
+
+    ``core.setup_rule_search.baseline_report`` is the path that keeps discovery
+    and oos slices in separate keys. That report is not this summary.
+    """
+    result = result or {}
+    entry_fill = result.get("entry_fill") or "next_open"
+    return {
+        "separated": False,
+        "in_sample": None,
+        "out_of_sample": None,
+        "window": {
+            "start": result.get("start_date"),
+            "end": result.get("end_date"),
+        },
+        "entry_fill": entry_fill,
+        "stop_fill": "daily_close",
+        "reason": (
+            "This summary is one backtest window. It is not split into in-sample and "
+            "out-of-sample. Entry uses the named fill (default next open). "
+            "Stops and time exits use the daily close. A low that touches the stop "
+            "does not fill in this replay. Maximum favorable and adverse excursion "
+            "still read the high and low. The tab-agent book fills when the low "
+            "touches the stop; that book is not this summary."
+        ),
+    }
+
+
 def result_metrics_summary(result: Any) -> dict[str, Any] | None:
     if not isinstance(result, dict) or "total_trades" not in result:
         return None
@@ -165,6 +194,7 @@ def result_metrics_summary(result: Any) -> dict[str, Any] | None:
     ranks = trade_ranks_for_summary(result)
     if ranks is not None:
         out["trade_ranks"] = ranks
+    out["sample_split"] = sample_split_disclosure(result)
     return out
 
 
@@ -358,14 +388,13 @@ def _phase2_card(skill_dir: Path) -> dict[str, Any]:
         kind="phase2",
         title="Promotion verdict (multi-era)",
         exists=True,
-        generated_at=payload.get("generated_at") or ( _mtime_iso(path) if path else None),
+        generated_at=payload.get("generated_at") or (_mtime_iso(path) if path else None),
         verdict=verdict,
         next_step=next_step,
         artifact_name=name,
         detail={
             "pf_mean": payload.get("pf_mean") or (payload.get("stage2_only") or {}).get("pf_mean"),
-            "worst_era_pf": payload.get("worst_era_pf")
-            or (payload.get("stage2_only") or {}).get("worst_era_pf"),
+            "worst_era_pf": payload.get("worst_era_pf") or (payload.get("stage2_only") or {}).get("worst_era_pf"),
         },
     )
 
@@ -660,6 +689,22 @@ def artifact_detail(skill_dir: Path, name: str) -> dict[str, Any] | None:
     }
 
 
+def _hub_provenance(latest_success: dict[str, Any] | None) -> dict[str, Any]:
+    from data_provenance import operator_provenance
+
+    as_of = None
+    if isinstance(latest_success, dict):
+        finished = latest_success.get("finished_at") or latest_success.get("created_at")
+        as_of = finished if isinstance(finished, str) else None
+    return operator_provenance(
+        kind="backtest",
+        source="local backtest runs and validation artifact cards",
+        as_of=as_of,
+        stale=False,
+        note=sample_split_disclosure(None)["reason"],
+    )
+
+
 def build_hub(
     *,
     skill_dir: Path,
@@ -674,11 +719,7 @@ def build_hub(
     failed = [r for r in runs if r.get("status") == "failed"]
     latest = runs[0] if runs else None
     latest_success = next(
-        (
-            r
-            for r in runs
-            if r.get("status") == "success" and (r.get("has_result") or r.get("result_summary"))
-        ),
+        (r for r in runs if r.get("status") == "success" and (r.get("has_result") or r.get("result_summary"))),
         None,
     )
     decision = None
@@ -707,4 +748,8 @@ def build_hub(
         "related": related_evidence_cards(skill_dir),
         "promotion_readiness": (decision or {}).get("promotion_readiness") if decision else None,
         "leaderboard": rank_backtests(board_source),
+        "sample_split": sample_split_disclosure(
+            (latest_success or {}).get("result_summary") if isinstance(latest_success, dict) else None
+        ),
+        "provenance": _hub_provenance(latest_success if isinstance(latest_success, dict) else None),
     }

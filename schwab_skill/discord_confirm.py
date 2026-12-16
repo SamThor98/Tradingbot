@@ -374,9 +374,10 @@ def _build_sectors_embed(skill_dir: Path) -> dict:
     heatmap = get_sector_heatmap(auth, skill_dir)
 
     rows = heatmap.get("rows", [])
-    spy_ret = heatmap.get("spy_return", 0)
-    winning = heatmap.get("winning_count", 0)
+    spy_ret = heatmap.get("spy_return")
+    winning = heatmap.get("winning_count")
     total = heatmap.get("total", 0)
+    spy_available = heatmap.get("spy_available", spy_ret is not None)
 
     if not rows:
         return _stamp_embed(
@@ -384,9 +385,15 @@ def _build_sectors_embed(skill_dir: Path) -> dict:
             "Use /sectors to refresh",
         )
 
+    if not spy_available or spy_ret is None:
+        description = f"SPY return is missing, so winning flags are omitted. {total} sector returns shown."
+    else:
+        beat = winning if winning is not None else 0
+        description = f"**{beat}/{total}** sectors beating SPY ({float(spy_ret):+.1f}%)"
+
     embed: dict[str, Any] = {
         "title": "Sector Heatmap (21d vs SPY)",
-        "description": f"**{winning}/{total}** sectors beating SPY ({spy_ret:+.1f}%)",
+        "description": description,
         "color": EMBED_COLORS["blue"],
         "fields": [],
     }
@@ -394,7 +401,12 @@ def _build_sectors_embed(skill_dir: Path) -> dict:
     rows = sorted(rows, key=lambda r: float(r.get("return_pct", 0) or 0), reverse=True)
     for r in rows[:MAX_SECTOR_ROWS]:
         pct = r["return_pct"]
-        status = "WINNING" if r["winning"] else "lagging"
+        if r.get("winning") is True:
+            status = "WINNING"
+        elif r.get("winning") is None:
+            status = "SPY missing"
+        else:
+            status = "lagging"
         bar_len = min(8, max(0, int(abs(pct) * 2)))
         bar = chr(0x2588) * bar_len + chr(0x2591) * (8 - bar_len)
         embed["fields"].append(

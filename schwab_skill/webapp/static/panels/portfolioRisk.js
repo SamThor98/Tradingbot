@@ -22,6 +22,7 @@
  */
 
 import { api } from "../modules/api.js";
+import { readProvenance } from "../modules/freshness.js";
 import { safeText, formatMoney, formatDecimal, formatCount } from "../modules/format.js";
 import { state } from "../modules/state.js";
 import { setResearchPanelStatus } from "../modules/researchStatus.js";
@@ -708,8 +709,12 @@ function renderDataQuality(dq, provenance) {
   if (dq?.drawdown_source === "ownership_weight_backfill") warnings.push("Drawdown curve from ownership-period returns (current weights among names held each day)");
   if (dq?.ownership_mode === "per_position_acquired_at") warnings.push("Ownership-period return series active");
   const conf = provenance?.confidence ? ` · confidence: ${safeText(provenance.confidence)}` : "";
-  if (!warnings.length) return `<div class="muted small">Data quality: clean${conf}</div>`;
-  return `<div class="muted small" style="color:var(--warn)">Data quality: ${warnings.join(" · ")}${conf}</div>`;
+  const read = readProvenance(provenance);
+  const badge = read
+    ? `<div class="provenance-host"><span class="provenance-badge provenance-badge--${safeText(read.kind)}">${safeText(read.label)}</span>${read.note ? `<p class="${read.stale || read.kind === "synthetic" ? "stale-data-warning" : "muted small"}" role="status">${safeText(read.note)}</p>` : ""}</div>`
+    : "";
+  if (!warnings.length) return `${badge}<div class="muted small">Data quality: clean${conf}</div>`;
+  return `${badge}<div class="muted small" style="color:var(--warn)">Data quality: ${warnings.join(" · ")}${conf}</div>`;
 }
 
 function renderDashboard(d) {

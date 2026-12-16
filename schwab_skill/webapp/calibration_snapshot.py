@@ -75,8 +75,26 @@ def build_calibration_snapshot(skill_dir: Path) -> dict[str, Any]:
 
     if not out.get("self_study") and not out.get("hypothesis_ledger"):
         out["empty"] = True
-        out["hint"] = (
-            "No calibration snapshot yet. Run self-study or enable hypothesis ledger scoring."
-        )
+        out["hint"] = "No calibration snapshot yet. Run self-study or enable hypothesis ledger scoring."
+
+    from data_provenance import operator_provenance
+    from self_study import is_demo_calibration_seed
+
+    demo = isinstance(ss, dict) and bool(ss) and is_demo_calibration_seed(ss)
+    out["demo_seed"] = demo
+    updated = None
+    if isinstance(ss, dict):
+        raw_updated = ss.get("updated_at") or ss.get("last_run")
+        updated = raw_updated if isinstance(raw_updated, str) else None
+    out["provenance"] = operator_provenance(
+        kind="example" if demo else ("paper" if isinstance(ss, dict) else "missing"),
+        source=".self_study.json",
+        as_of=updated,
+        note=(
+            "These calibration numbers match the demo seed. They are not live round trips."
+            if demo
+            else "Self-study file on disk. Win rate is that file, not a fresh broker pull."
+        ),
+    )
 
     return out

@@ -16,7 +16,7 @@ import { api } from "../modules/api.js";
 import { safeText } from "../modules/format.js";
 import { logEvent } from "../modules/logger.js";
 import { state } from "../modules/state.js";
-import { applyFreshness } from "../modules/freshness.js";
+import { applyFreshness, applyProvenance } from "../modules/freshness.js";
 import { syncResearchTickerRail } from "../modules/researchTickerFlow.js";
 import {
   setAsyncState,
@@ -334,7 +334,7 @@ function stampIntelState(payload, { error = null } = {}) {
   }
 }
 
-function renderMeta(meta) {
+function renderMeta(meta, provenance) {
   const el = document.getElementById("intelMeta");
   const freshEl = document.getElementById("intelFresh");
   const m = meta || {};
@@ -354,6 +354,14 @@ function renderMeta(meta) {
       unavailable: "no intel yet",
       refreshing: false,
     });
+    let provenanceHost = document.getElementById("intelProvenance");
+    if (!provenanceHost && freshEl.parentElement) {
+      provenanceHost = document.createElement("div");
+      provenanceHost.id = "intelProvenance";
+      provenanceHost.className = "provenance-host";
+      freshEl.insertAdjacentElement("afterend", provenanceHost);
+    }
+    applyProvenance(provenanceHost, provenance || null);
     if (m.cache_hit && Number.isFinite(m.cache_age_sec)) {
       const mins = Math.floor(m.cache_age_sec / 60);
       const cacheBit = mins > 0 ? `cache ${mins}m` : "cache <1m";
@@ -404,14 +412,14 @@ function renderPayload(payload) {
       headline: "No open positions",
       message: "Link Schwab and hold at least one equity position to see Intel tables — or look up any ticker above.",
     });
-    renderMeta(payload?.meta);
+    renderMeta(payload?.meta, payload?.provenance);
     renderDataQuality(payload?.data_quality);
     stampIntelState(payload);
     return;
   }
   body.setAttribute("data-async-state", ASYNC_SUCCESS);
   body.innerHTML = renderTablesHtml(payload, { includeSummary: true });
-  renderMeta(payload?.meta);
+  renderMeta(payload?.meta, payload?.provenance);
   renderDataQuality(payload?.data_quality);
   stampIntelState(payload);
 }
