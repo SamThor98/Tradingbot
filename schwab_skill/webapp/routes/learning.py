@@ -237,43 +237,58 @@ def performance() -> ApiResponse:
             live_actions += int(events.get("action_live", 0) or 0)
 
         total_outcomes = len(outcomes) if isinstance(outcomes, list) else 0
-        return _ok({
-            "backtest": {
-                "source": str(BACKTEST_RESULTS_PATH.name),
-                "run_at": backtest.get("run_at") if isinstance(backtest, dict) else None,
-                "total_trades": backtest.get("total_trades") if isinstance(backtest, dict) else None,
-                "win_rate": backtest.get("win_rate_net") if isinstance(backtest, dict) else None,
-                "avg_return_pct": backtest.get("avg_return_net_pct") if isinstance(backtest, dict) else None,
-                "max_drawdown_pct": backtest.get("max_drawdown_net_pct") if isinstance(backtest, dict) else None,
-            },
-            "shadow_paper": {
-                "source": "execution_safety_metrics.json",
-                "shadow_actions": shadow_actions,
-                "notes": "Derived from shadow execution event counters.",
-            },
-            "live": {
-                "source": ".trade_outcomes.json",
-                "live_actions": live_actions,
-                "recorded_outcomes": total_outcomes,
-                "latest_outcomes": (outcomes[-5:] if isinstance(outcomes, list) else []),
-            },
-            "validation": {
-                "status": _get_validation_status(),
-                "artifacts_present": VALIDATION_ARTIFACT_DIR.exists(),
-            },
-            "separation_guard": {
-                "commingled_metric_allowed": False,
-                "message": "Backtest, shadow/paper, and live are reported as separate buckets only.",
-            },
-            "challenger": _get_challenger_summary(),
-        })
+        from data_provenance import operator_provenance
+
+        backtest_at = backtest.get("run_at") if isinstance(backtest, dict) else None
+        return _ok(
+            {
+                "backtest": {
+                    "source": str(BACKTEST_RESULTS_PATH.name),
+                    "run_at": backtest.get("run_at") if isinstance(backtest, dict) else None,
+                    "total_trades": backtest.get("total_trades") if isinstance(backtest, dict) else None,
+                    "win_rate": backtest.get("win_rate_net") if isinstance(backtest, dict) else None,
+                    "avg_return_pct": backtest.get("avg_return_net_pct") if isinstance(backtest, dict) else None,
+                    "max_drawdown_pct": backtest.get("max_drawdown_net_pct") if isinstance(backtest, dict) else None,
+                },
+                "shadow_paper": {
+                    "source": "execution_safety_metrics.json",
+                    "shadow_actions": shadow_actions,
+                    "notes": "Derived from shadow execution event counters.",
+                },
+                "live": {
+                    "source": ".trade_outcomes.json",
+                    "live_actions": live_actions,
+                    "recorded_outcomes": total_outcomes,
+                    "latest_outcomes": (outcomes[-5:] if isinstance(outcomes, list) else []),
+                },
+                "validation": {
+                    "status": _get_validation_status(),
+                    "artifacts_present": VALIDATION_ARTIFACT_DIR.exists(),
+                },
+                "separation_guard": {
+                    "commingled_metric_allowed": False,
+                    "message": "Backtest, shadow/paper, and live are reported as separate buckets only.",
+                },
+                "challenger": _get_challenger_summary(),
+                "provenance": operator_provenance(
+                    kind="backtest" if isinstance(backtest_at, str) else "missing",
+                    source=str(BACKTEST_RESULTS_PATH.name),
+                    as_of=backtest_at if isinstance(backtest_at, str) else None,
+                    note=(
+                        "Backtest, shadow/paper, and live stay in separate buckets. "
+                        "The backtest bucket is the on-disk snapshot file, not a fresh replay."
+                    ),
+                ),
+            }
+        )
     except Exception as exc:
         return _err_response("performance", exc)
 
 
 @router.get("/api/calibration/summary", response_model=ApiResponse)
 def api_calibration_summary() -> ApiResponse:
-    return _ok(build_calibration_snapshot(SKILL_DIR))
+    snapshot = build_calibration_snapshot(SKILL_DIR)
+    return _ok(snapshot)
 
 
 @router.get("/api/settled-lessons", response_model=ApiResponse)
@@ -321,10 +336,12 @@ def challenger_history(n: int = 10) -> ApiResponse:
         from challenger_mode import ChallengerRunner
 
         runner = ChallengerRunner(skill_dir=SKILL_DIR)
-        return _ok({
-            "history": runner.get_comparison_history(n),
-            "win_rate": runner.get_win_rate_summary(),
-        })
+        return _ok(
+            {
+                "history": runner.get_comparison_history(n),
+                "win_rate": runner.get_win_rate_summary(),
+            }
+        )
     except Exception as e:
         return _err_response("challenger_history", e)
 

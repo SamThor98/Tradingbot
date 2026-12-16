@@ -179,6 +179,28 @@ def compute_position_intel_lookup_payload(ticker: str, skill_dir: Path, auth: An
     return payload
 
 
+def _stamp_intel_provenance(payload: dict[str, Any], *, cache_hit: bool) -> dict[str, Any]:
+    from data_provenance import operator_provenance
+
+    meta = payload.get("meta") if isinstance(payload.get("meta"), dict) else {}
+    computed = meta.get("computed_at") if isinstance(meta.get("computed_at"), str) else None
+    held = meta.get("held")
+    if held is False:
+        note = "Not a held position. Spot is the last daily close. A covered-call row is hypothetical."
+    else:
+        note = "Intel uses the last daily close and the option chain from this compute. Not a live tick."
+    if cache_hit:
+        note = f"{note} Served from the short cache."
+    payload["provenance"] = operator_provenance(
+        kind="cached" if cache_hit else "delayed",
+        source="position intel",
+        as_of=computed,
+        stale_after_sec=CACHE_TTL_SEC,
+        note=note,
+    )
+    return payload
+
+
 def _compute_payload() -> dict[str, Any]:
     from schwab_auth import DualSchwabAuth
 
@@ -207,7 +229,7 @@ def position_intel(refresh: int = Query(default=0, ge=0, le=1)) -> ApiResponse:
                         "cache_hit": True,
                         "cache_age_sec": int(now - _cache["at"]),
                     }
-                    return _ok(payload)
+                    return _ok(_stamp_intel_provenance(payload, cache_hit=True))
 
         # Single-flight: only one thread computes; latecomers re-check the cache.
         with _compute_lock:
@@ -221,14 +243,14 @@ def position_intel(refresh: int = Query(default=0, ge=0, le=1)) -> ApiResponse:
                             "cache_hit": True,
                             "cache_age_sec": int(now - _cache["at"]),
                         }
-                        return _ok(payload)
+                        return _ok(_stamp_intel_provenance(payload, cache_hit=True))
             payload = _compute_payload()
             with _cache_lock:
                 _cache["payload"] = payload
                 _cache["at"] = time.time()
         payload = dict(payload)
         payload["meta"] = {**payload.get("meta", {}), "cache_hit": False, "cache_age_sec": 0}
-        return _ok(payload)
+        return _ok(_stamp_intel_provenance(payload, cache_hit=False))
     except Exception as exc:
         return _err_response("position_intel", exc)
 
@@ -258,7 +280,7 @@ def position_intel_lookup(
                         "cache_hit": True,
                         "cache_age_sec": int(now - entry["at"]),
                     }
-                    return _ok(payload)
+                    return _ok(_stamp_intel_provenance(payload, cache_hit=True))
 
         payload = _compute_lookup_payload(symbol)
         with _lookup_lock:
@@ -271,6 +293,6 @@ def position_intel_lookup(
 
         out = dict(payload)
         out["meta"] = {**out.get("meta", {}), "cache_hit": False, "cache_age_sec": 0}
-        return _ok(out)
+        return _ok(_stamp_intel_provenance(out, cache_hit=False))
     except Exception as exc:
         return _err_response("position_intel_lookup", exc)

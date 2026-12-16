@@ -66,6 +66,14 @@ def _quote_epoch_ms(quote: dict[str, Any] | None) -> float | None:
     return None
 
 
+def quote_as_of_iso(quote: dict[str, Any] | None) -> str | None:
+    """ISO timestamp of the quote's own trade/quote clock, when Schwab sent one."""
+    ms = _quote_epoch_ms(quote)
+    if ms is None:
+        return None
+    return datetime.fromtimestamp(ms / 1000.0, tz=timezone.utc).isoformat()
+
+
 def _quote_age_sec(quote: dict[str, Any] | None, now: datetime | None = None) -> float | None:
     ms = _quote_epoch_ms(quote)
     if ms is None:
@@ -290,9 +298,7 @@ def assess_symbol_data_health(
         if sec_ts is None:
             reasons.append("sec_cache_empty_or_missing")
         elif (now - sec_ts) / 3600.0 > edgar_hours:
-            reasons.append(
-                f"sec_cache_stale_age_h_{(now - sec_ts) / 3600.0:.1f}_gt_{edgar_hours:.1f}"
-            )
+            reasons.append(f"sec_cache_stale_age_h_{(now - sec_ts) / 3600.0:.1f}_gt_{edgar_hours:.1f}")
 
     alt_last: float | None = None
     if cross_enabled:
@@ -324,8 +330,7 @@ def assess_symbol_data_health(
     if conflict:
         status = "conflict"
     elif any(
-        r.startswith("quote_stale") or r.startswith("bars_stale") or r == "quote_timestamp_missing"
-        for r in reasons
+        r.startswith("quote_stale") or r.startswith("bars_stale") or r == "quote_timestamp_missing" for r in reasons
     ):
         status = "stale"
     elif reasons:

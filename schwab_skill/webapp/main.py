@@ -35,8 +35,15 @@ from config import bootstrap_dotenv_into_environ
 bootstrap_dotenv_into_environ()
 
 from core.scan_service import run_scan, summarize_live_strategy
+from data_health import quote_as_of_iso, scan_quote_max_age_sec
+from data_provenance import oldest_iso, operator_provenance
 from execution import get_account_status, get_position_size_usd, place_order
-from market_data import extract_schwab_last_price, get_current_quote, get_current_quote_with_status
+from market_data import (
+    extract_schwab_last_price,
+    extract_schwab_live_price,
+    get_current_quote,
+    get_current_quote_with_status,
+)
 from schwab_auth import DualSchwabAuth, write_encrypted_token_file
 from sector_strength import get_sector_heatmap
 
@@ -1356,9 +1363,7 @@ def _build_funnel_stages(diagnostics: dict[str, Any], final_count: int) -> dict[
             "value": n_quality,
             "filtered": quality_filtered_total,
             "mode": quality_gates_mode,
-            "shadow_filtered": (
-                self_study_would_filter if self_study_mode == "shadow" else 0
-            ),
+            "shadow_filtered": (self_study_would_filter if self_study_mode == "shadow" else 0),
             "tooltip": (
                 "Survivors of Stage B exceptions/timeouts, self-study min "
                 "conviction, and quality gates (forensic, weak breakout volume, "
@@ -2102,7 +2107,14 @@ def scan_catalog() -> ApiResponse:
     """Timeframes, strategy descriptions, and scan universe presets for the dashboard studio."""
     from core.scan_catalog import build_scan_catalog_payload
 
-    return _ok(build_scan_catalog_payload())
+    payload = build_scan_catalog_payload()
+    payload["provenance"] = operator_provenance(
+        kind="computed",
+        source="core/scan_catalog.py",
+        as_of=None,
+        note="Compiled strategy list for Scan studio. Not a market-data pull and not a live-mode promotion.",
+    )
+    return _ok(payload)
 
 
 @app.get("/api/runtime-contract", response_model=ApiResponse)
@@ -2310,7 +2322,26 @@ def health_deep(
             str((_token_health.get("account") or {}).get("status") or ""),
         )
         quote, qmeta = get_current_quote_with_status("AAPL", auth=auth, skill_dir=SKILL_DIR)
-        quote_ok = extract_schwab_last_price(quote) is not None
+        live_px = extract_schwab_live_price(quote)
+        last_px = extract_schwab_last_price(quote)
+        quote_ok = last_px is not None
+        if live_px is not None:
+            price_basis = "live"
+        elif last_px is not None:
+            price_basis = "prior_close"
+        else:
+            price_basis = "missing"
+        quote_as_of = quote_as_of_iso(quote)
+        quote_budget = int(scan_quote_max_age_sec(600))
+        if price_basis == "missing":
+            quote_kind = "missing"
+            quote_stale = True
+        elif price_basis == "prior_close":
+            quote_kind = "delayed"
+            quote_stale = None
+        else:
+            quote_kind = "live"
+            quote_stale = None
         with _metrics_lock:
             metrics = json.loads(json.dumps(_request_metrics))
         qh = {
@@ -2321,21 +2352,41 @@ def health_deep(
             "http_status": qmeta.get("http_status"),
             "top_level_keys": qmeta.get("top_level_keys"),
             "quote_keys": qmeta.get("quote_keys"),
+            "price_basis": price_basis,
+            "as_of": quote_as_of,
         }
         if not quote_ok and qmeta.get("error_detail"):
             qh["error_detail"] = str(qmeta["error_detail"])[:400]
+        if price_basis == "prior_close":
+            quote_note = "Probe accepted the prior close because no last or mark print was present."
+        elif price_basis == "live":
+            quote_note = "AAPL quote probe. as_of is the trade clock on the quote, not this request."
+        else:
+            quote_note = "No usable AAPL price on the quote probe."
+        checked_at = datetime.now(timezone.utc).isoformat()
         return _ok(
             {
                 "db_ok": db_ok,
                 "market_token_ok": market_token_ok,
                 "account_token_ok": account_token_ok,
                 "quote_ok": quote_ok,
+                "checked_at": checked_at,
                 # Honest tri-state for the diagnostics ribbon. "connected" only
                 # when the live quote probe actually succeeded (see
                 # rollup_connection_state); otherwise "unverified"/"disconnected".
                 "connection_state": _rollup_connection_state(market_token_ok, account_token_ok, quote_ok),
                 "quote_health": qh,
                 "metrics": metrics,
+                "provenance": operator_provenance(
+                    kind=quote_kind,
+                    source="schwab quote AAPL",
+                    as_of=quote_as_of,
+                    fetched_at=checked_at,
+                    stale=quote_stale,
+                    stale_after_sec=quote_budget if quote_as_of else None,
+                    note=quote_note,
+                    fallback="prior_close" if price_basis == "prior_close" else None,
+                ),
             }
         )
     except Exception as e:
@@ -2443,6 +2494,7 @@ def status(
                 "strategy_summary": None,
             },
         )
+        scan_at = last_scan.get("at") if isinstance(last_scan, dict) else None
         return _ok(
             {
                 "market_token_ok": market_token_ok,
@@ -2453,6 +2505,18 @@ def status(
                 "last_scan": last_scan,
                 "validation_status": _latest_validation_status(SKILL_DIR),
                 "schwab_token_health": schwab_token_health,
+                "provenance": operator_provenance(
+                    kind="cached" if scan_at else "missing",
+                    source="last_scan",
+                    as_of=scan_at if isinstance(scan_at, str) else None,
+                    fetched_at=checked_at,
+                    stale_after_sec=36 * 3600,
+                    note=(
+                        "Connection flags are this request. Scan rows are the stored last scan, not a new market pull."
+                        if scan_at
+                        else "No stored scan yet."
+                    ),
+                ),
             }
         )
     except Exception as e:
@@ -2473,7 +2537,35 @@ def decision_dashboard(
     _auth: dict[str, str] = Depends(require_api_key_if_set),
 ) -> ApiResponse:
     try:
-        return _ok(_decision_dashboard_snapshot(db))
+        snapshot = _decision_dashboard_snapshot(db)
+        edge = snapshot.get("signal_edge") if isinstance(snapshot.get("signal_edge"), dict) else {}
+        stack = (
+            edge.get("signal_stack_counterfactual") if isinstance(edge.get("signal_stack_counterfactual"), dict) else {}
+        )
+        book = edge.get("book_width") if isinstance(edge.get("book_width"), dict) else {}
+        quality = snapshot.get("strategy_quality") if isinstance(snapshot.get("strategy_quality"), dict) else {}
+        as_of = oldest_iso(
+            [
+                stack.get("generated_at") if isinstance(stack, dict) else None,
+                edge.get("shadow_generated_at"),
+                edge.get("early_stop_generated_at"),
+                edge.get("entry_timing_generated_at"),
+                book.get("generated_at"),
+                quality.get("last_scan_at"),
+            ]
+        )
+        snapshot["provenance"] = operator_provenance(
+            kind="backtest" if as_of else "missing",
+            source="validation_artifacts signal-edge files",
+            as_of=as_of,
+            stale_after_sec=14 * 24 * 3600 if as_of else None,
+            note=(
+                "Profit factors on this card are stored backtest artifacts. "
+                "generated_at on the snapshot is when this page was built, not when the book was run. "
+                "The phase-1 gate file, the capped replay, and a single run are different books."
+            ),
+        )
+        return _ok(snapshot)
     except Exception as e:
         return _err("decision_dashboard", e)
 
@@ -2690,9 +2782,7 @@ def _continue_auto_study(db: Session, finished_run_id: str) -> str | None:
         if str(study.get("status") or "") != "active":
             return None
         trials = study.get("trials") or []
-        if not any(
-            isinstance(row, dict) and str(row.get("run_id") or "") == finished_run_id for row in trials
-        ):
+        if not any(isinstance(row, dict) and str(row.get("run_id") or "") == finished_run_id for row in trials):
             return None
         proposal = refresh_proposal(study, _study_runs_by_id(db, study), skill_dir=SKILL_DIR)
         if str(proposal.get("action") or "") != "queue" or not isinstance(proposal.get("spec"), dict):
@@ -2977,11 +3067,7 @@ def _study_runs_by_id(db: Session, study: dict[str, Any] | None) -> dict[str, di
     ids = [str(row.get("run_id")) for row in study.get("trials") or [] if isinstance(row, dict) and row.get("run_id")]
     if not ids:
         return {}
-    found = (
-        db.query(BacktestRun)
-        .filter(BacktestRun.user_id == LOCAL_DASHBOARD_USER_ID, BacktestRun.id.in_(ids))
-        .all()
-    )
+    found = db.query(BacktestRun).filter(BacktestRun.user_id == LOCAL_DASHBOARD_USER_ID, BacktestRun.id.in_(ids)).all()
     payload: dict[str, dict[str, Any]] = {}
     for row in found:
         result = _coerce_json_dict(row.result_json) if row.result_json else {}
@@ -3066,11 +3152,7 @@ def local_backtest_run_detail(
     run_id: str,
     db: Session = Depends(get_db),
 ) -> ApiResponse:
-    row = (
-        db.query(BacktestRun)
-        .filter(BacktestRun.user_id == LOCAL_DASHBOARD_USER_ID, BacktestRun.id == run_id)
-        .first()
-    )
+    row = db.query(BacktestRun).filter(BacktestRun.user_id == LOCAL_DASHBOARD_USER_ID, BacktestRun.id == run_id).first()
     if row is None:
         raise HTTPException(status_code=404, detail="Backtest run not found.")
     older = (
@@ -3103,11 +3185,7 @@ def cancel_local_backtest_run(
     _auth: dict[str, str] = Depends(require_api_key_if_set),
     db: Session = Depends(get_db),
 ) -> ApiResponse:
-    row = (
-        db.query(BacktestRun)
-        .filter(BacktestRun.user_id == LOCAL_DASHBOARD_USER_ID, BacktestRun.id == run_id)
-        .first()
-    )
+    row = db.query(BacktestRun).filter(BacktestRun.user_id == LOCAL_DASHBOARD_USER_ID, BacktestRun.id == run_id).first()
     if row is None:
         raise HTTPException(status_code=404, detail="Backtest run not found.")
     if row.status != "queued":
@@ -3158,6 +3236,16 @@ def portfolio(db: Session = Depends(get_db)) -> ApiResponse:
         from core.protective_orders import annotate_portfolio_protection
 
         annotate_portfolio_protection(summary, SKILL_DIR)
+        summary["provenance"] = operator_provenance(
+            kind="live",
+            source="schwab account positions",
+            as_of=None,
+            note=(
+                "Positions come from this Schwab account pull. The payload has no per-position "
+                "quote timestamp, so the badge does not invent one. Day P&L is the broker figure "
+                "when Schwab sent it."
+            ),
+        )
         return _ok(summary)
     except Exception as e:
         return _err("portfolio", e)
@@ -3241,6 +3329,41 @@ _risk_dashboard_cache: dict[str, Any] = {"key": None, "at": 0.0, "payload": None
 _risk_dashboard_cache_lock = threading.Lock()
 
 
+def _stamp_risk_provenance(payload: dict[str, Any], *, cache_hit: bool) -> dict[str, Any]:
+    """Label a reconstructed drawdown curve so it cannot read as account history."""
+    dq = payload.get("data_quality") if isinstance(payload.get("data_quality"), dict) else {}
+    drawdown_source = str(dq.get("drawdown_source") or "")
+    existing = payload.get("provenance") if isinstance(payload.get("provenance"), dict) else {}
+    if drawdown_source == "current_weight_backfill":
+        kind = "synthetic"
+        note = "Drawdown curve replays today's weights on past returns. It is not the account's historical equity path."
+    elif drawdown_source == "ownership_weight_backfill":
+        kind = "computed"
+        note = "Drawdown uses ownership-period returns, not a stored equity snapshot."
+    elif drawdown_source == "snapshots":
+        kind = "cached"
+        note = "Drawdown uses stored equity snapshots."
+    else:
+        kind = "computed"
+        note = "Risk pack computed from the positions in this request."
+    if cache_hit:
+        note = f"{note} Served from the five-minute cache."
+    as_of = existing.get("as_of")
+    if hasattr(as_of, "isoformat"):
+        as_of = as_of.isoformat()
+    payload["provenance"] = operator_provenance(
+        kind=kind,
+        source=drawdown_source or str(existing.get("source") or "portfolio risk pack"),
+        as_of=None if kind == "synthetic" else (as_of if isinstance(as_of, str) else None),
+        fetched_at=payload.get("cached_at") if isinstance(payload.get("cached_at"), str) else None,
+        stale=True if cache_hit else None,
+        stale_after_sec=300 if cache_hit else None,
+        note=note,
+        fallback=drawdown_source if kind == "synthetic" else None,
+    )
+    return payload
+
+
 @app.get("/api/portfolio/risk-dashboard", response_model=ApiResponse)
 def portfolio_risk_dashboard(
     lookback_days: int | None = Query(default=None, ge=20, le=756),
@@ -3266,7 +3389,7 @@ def portfolio_risk_dashboard(
                 ):
                     payload = dict(cached["payload"])
                     payload["cache_hit"] = True
-                    return _ok(payload)
+                    return _ok(_stamp_risk_provenance(payload, cache_hit=True))
 
         auth = get_shared_auth()
         status_data = get_account_status(auth=auth, skill_dir=SKILL_DIR)
@@ -3295,6 +3418,7 @@ def portfolio_risk_dashboard(
         payload = pack.model_dump(mode="json")
         payload["cached_at"] = datetime.now(timezone.utc).isoformat()
         payload["cache_hit"] = False
+        _stamp_risk_provenance(payload, cache_hit=False)
         with _risk_dashboard_cache_lock:
             _risk_dashboard_cache.update({"key": cache_key, "at": time.time(), "payload": payload})
         return _ok(payload)
@@ -3381,7 +3505,16 @@ def manual_portfolio_positions(body: ManualPortfolioBody) -> ApiResponse:
             {**row, "weight_pct": round(row["market_value"] / state.equity * 100, 2) if state.equity else None}
             for row in summary["positions"]
         ]
-        payload["as_of"] = datetime.now(timezone.utc).isoformat()
+        payload["as_of"] = None
+        payload["provenance"] = operator_provenance(
+            kind="manual",
+            source="operator-entered quantities, last available close",
+            as_of=None,
+            note=(
+                "Quantities are what you typed. Prices are the last close used to mark the book, "
+                "not a live print. Session day P&L is omitted."
+            ),
+        )
         return _ok(payload)
     except Exception as e:
         return _err("manual_portfolio_positions", e)
@@ -3411,7 +3544,7 @@ def portfolio_risk_dashboard_manual(body: ManualPortfolioBody, request: Request)
                 ):
                     payload = dict(cached["payload"])
                     payload["cache_hit"] = True
-                    return _ok(payload)
+                    return _ok(_stamp_risk_provenance(payload, cache_hit=True))
 
         wait = _manual_rate_limited(request)
         if wait > 0:
@@ -3449,6 +3582,7 @@ def portfolio_risk_dashboard_manual(body: ManualPortfolioBody, request: Request)
         payload["source"] = "manual"
         payload["cached_at"] = datetime.now(timezone.utc).isoformat()
         payload["cache_hit"] = False
+        _stamp_risk_provenance(payload, cache_hit=False)
         with _manual_risk_cache_lock:
             _manual_risk_cache.update({"key": cache_key, "at": time.time(), "payload": payload})
         return _ok(payload)
@@ -3468,7 +3602,17 @@ def sectors() -> ApiResponse:
                 _sectors_future = fut
         try:
             data = fut.result(timeout=_SECTORS_TIME_BUDGET_SEC)
-            return _ok(data)
+            payload = dict(data) if isinstance(data, dict) else {"rows": data}
+            prior = payload.get("provenance") if isinstance(payload.get("provenance"), dict) else {}
+            payload["provenance"] = operator_provenance(
+                kind=str(prior.get("kind") or "delayed"),
+                source=str(prior.get("source") or "sector heatmap"),
+                as_of=None,
+                stale=True if prior.get("stale") is True else None,
+                note=prior.get("note"),
+                fallback=prior.get("fallback"),
+            )
+            return _ok(payload)
         except FutureTimeoutError:
             # Don't hang the request. Serve last-good data (flagged stale) if we
             # have it; otherwise return an honest, actionable degraded error.
@@ -3476,10 +3620,20 @@ def sectors() -> ApiResponse:
             if isinstance(cached, dict):
                 payload = dict(cached)
                 payload["stale"] = True
-                payload["as_of"] = _sectors_cache.get("at")
+                cached_at = _sectors_cache.get("at")
+                payload["as_of"] = cached_at if isinstance(cached_at, str) else None
                 payload["degraded_reason"] = (
-                    "Live sector data is slow to refresh (Schwab market data may be "
-                    "degraded). Showing the last known values; it will update automatically."
+                    "Sector data is slow to refresh. Showing the last computed heatmap, "
+                    "not a new pull and not a forward-filled price."
+                )
+                prior = payload.get("provenance") if isinstance(payload.get("provenance"), dict) else {}
+                payload["provenance"] = operator_provenance(
+                    kind="cached",
+                    source=str(prior.get("source") or "sector heatmap cache"),
+                    as_of=payload["as_of"],
+                    stale=True,
+                    note=payload["degraded_reason"],
+                    fallback=prior.get("fallback"),
                 )
                 return _ok(payload)
             return ApiResponse(

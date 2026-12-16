@@ -2199,14 +2199,37 @@ def _chart_payload(
     candles: list[dict[str, Any]],
 ) -> dict[str, Any]:
     meta = meta or {}
+    used_fallback = bool(meta.get("used_fallback"))
+    provider = meta.get("provider")
+    as_of = _history_as_of(df, candles)
+    from data_provenance import operator_provenance
+
+    if not candles:
+        kind = "missing"
+    elif used_fallback:
+        kind = "vendor"
+    else:
+        kind = "delayed"
     return {
         "ticker": str(ticker or "").upper().strip(),
         "candles": candles,
-        "provider": meta.get("provider"),
-        "used_fallback": bool(meta.get("used_fallback")),
+        "provider": provider,
+        "used_fallback": used_fallback,
         "fallback_reason": meta.get("fallback_reason"),
-        "as_of": _history_as_of(df, candles),
+        "as_of": as_of,
         "history_price_basis": meta.get("history_price_basis"),
+        "provenance": operator_provenance(
+            kind=kind,
+            source=str(provider or "daily history"),
+            as_of=as_of,
+            stale_after_sec=7 * 24 * 3600 if as_of else None,
+            note=(
+                "Daily bars. as_of is the last bar, not a live quote. "
+                + (f"Fallback: {meta.get('fallback_reason')}" if used_fallback else "Primary history feed.")
+            ),
+            fallback=str(meta.get("fallback_reason") or "") or None,
+            used_fallback=used_fallback,
+        ),
     }
 
 

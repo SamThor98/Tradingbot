@@ -69,7 +69,10 @@ class TestCleanRows:
             _clean_rows([])
 
     def test_caps_distinct_tickers(self) -> None:
-        rows = [{"ticker": f"T{i}", "qty": 1, "acquired_at": ACQUIRED, "avg_cost": 10.0} for i in range(MAX_MANUAL_POSITIONS + 1)]
+        rows = [
+            {"ticker": f"T{i}", "qty": 1, "acquired_at": ACQUIRED, "avg_cost": 10.0}
+            for i in range(MAX_MANUAL_POSITIONS + 1)
+        ]
         with pytest.raises(ManualPortfolioError, match="capped"):
             _clean_rows(rows)
 
@@ -97,7 +100,11 @@ class TestPriceRows:
         assert priced[0]["acquired_at"] == date(2024, 6, 1)
 
     def test_fail_closed_lists_all_unpriced(self) -> None:
-        rows = [_row("AAPL", 1), {"ticker": "ZZZFAKE", "qty": 1, "acquired_at": ACQUIRED, "avg_cost": 10.0}, {"ticker": "QQFAKE", "qty": 1, "acquired_at": ACQUIRED, "avg_cost": 10.0}]
+        rows = [
+            _row("AAPL", 1),
+            {"ticker": "ZZZFAKE", "qty": 1, "acquired_at": ACQUIRED, "avg_cost": 10.0},
+            {"ticker": "QQFAKE", "qty": 1, "acquired_at": ACQUIRED, "avg_cost": 10.0},
+        ]
         with pytest.raises(ManualPortfolioError) as exc_info:
             ManualPortfolioProvider.price_rows(rows)
         assert exc_info.value.unpriced == ["ZZZFAKE", "QQFAKE"]
@@ -121,7 +128,7 @@ class TestBuild:
         assert aapl.unrealized_pnl == pytest.approx(500.0)
         top = summary["positions"][0]
         assert "acquired_at" in top
-        assert top["day_pl"] == 0.0
+        assert top["day_pl"] is None
         assert top["pl_pct"] != 0.0
         assert summary["source"] == "manual"
 
