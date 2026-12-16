@@ -28,6 +28,26 @@ def _ok(data: Any = None) -> ApiResponse:
     return ApiResponse(ok=True, data=data)
 
 
+def _stamp_book(
+    payload: dict[str, Any],
+    *,
+    kind: str,
+    source: str,
+    as_of: str | None,
+    note: str,
+) -> dict[str, Any]:
+    from data_provenance import operator_provenance
+
+    out = dict(payload)
+    out["provenance"] = operator_provenance(
+        kind=kind,
+        source=source,
+        as_of=as_of,
+        note=note,
+    )
+    return out
+
+
 def _err(endpoint: str, exc: Exception) -> ApiResponse:
     mapped = _map_failure(str(exc), source=endpoint)
     headline = f"{mapped.get('title', 'Error')}: {mapped.get('summary', 'Something went wrong.')}"
@@ -72,9 +92,21 @@ def book_calendar(
         now = datetime.now(timezone.utc)
         y = int(year or now.year)
         m = int(month or now.month)
+        payload = build_calendar_payload(db, skill_dir=SKILL_DIR, user_id=LOCAL_USER, year=y, month=m)
+        meta = payload.get("meta") if isinstance(payload.get("meta"), dict) else {}
+        as_of = meta.get("fetch_end") if isinstance(meta.get("fetch_end"), str) else None
+        kind = "missing" if meta.get("error") else "delayed"
         return _ok(
-            build_calendar_payload(
-                db, skill_dir=SKILL_DIR, user_id=LOCAL_USER, year=y, month=m
+            _stamp_book(
+                payload,
+                kind=kind,
+                source="Schwab trade history",
+                as_of=as_of,
+                note=(
+                    str(meta.get("error"))
+                    if meta.get("error")
+                    else "Realized P/L from Schwab TRADE rows through this date. Not a live quote."
+                ),
             )
         )
     except Exception as exc:
@@ -89,9 +121,21 @@ def book_tax(
     try:
         from core.book_service import build_tax_payload
 
+        payload = build_tax_payload(db, skill_dir=SKILL_DIR, user_id=LOCAL_USER, tax_year=tax_year)
+        meta = payload.get("meta") if isinstance(payload.get("meta"), dict) else {}
+        as_of = meta.get("end") if isinstance(meta.get("end"), str) else None
+        kind = "missing" if meta.get("error") else "delayed"
         return _ok(
-            build_tax_payload(
-                db, skill_dir=SKILL_DIR, user_id=LOCAL_USER, tax_year=tax_year
+            _stamp_book(
+                payload,
+                kind=kind,
+                source="Schwab trade history",
+                as_of=as_of,
+                note=(
+                    str(meta.get("error"))
+                    if meta.get("error")
+                    else "Tax estimate from the same Schwab TRADE ledger. Not a broker tax form."
+                ),
             )
         )
     except Exception as exc:
@@ -152,7 +196,17 @@ def book_export_status() -> ApiResponse:
     try:
         from core.book_export import read_export_status
 
-        return _ok(read_export_status(SKILL_DIR))
+        payload = read_export_status(SKILL_DIR)
+        finished = payload.get("finished_at") if isinstance(payload.get("finished_at"), str) else None
+        return _ok(
+            _stamp_book(
+                payload,
+                kind="paper" if finished else "missing",
+                source="book export status",
+                as_of=finished,
+                note="Last YTD workbook write. Not a live account mark.",
+            )
+        )
     except Exception as exc:
         return _err("book_export_status", exc)
 
@@ -167,9 +221,7 @@ def book_export(
         from core.book_export import export_ytd_workbook
 
         year = int(tax_year or datetime.now(timezone.utc).year)
-        result = export_ytd_workbook(
-            skill_dir=SKILL_DIR, tax_year=year, source="button"
-        )
+        result = export_ytd_workbook(skill_dir=SKILL_DIR, tax_year=year, source="button")
         if not result.get("ok"):
             err = _err("book_export", RuntimeError(result.get("error") or "export_failed"))
             return Response(
@@ -204,7 +256,22 @@ def book_journal_list(db: Session = Depends(get_db)) -> ApiResponse:
         status = get_account_status(skill_dir=SKILL_DIR)
         if isinstance(status, dict):
             open_syms = open_position_symbols(status, skill_dir=SKILL_DIR)
-        return _ok(list_journal(db, user_id=LOCAL_USER, open_symbols=open_syms))
+        payload = list_journal(db, user_id=LOCAL_USER, open_symbols=open_syms)
+        stamps = [
+            row.get("updated_at")
+            for row in payload.get("tickers") or []
+            if isinstance(row, dict) and isinstance(row.get("updated_at"), str)
+        ]
+        as_of = max(stamps) if stamps else None
+        return _ok(
+            _stamp_book(
+                payload,
+                kind="paper",
+                source="book journal",
+                as_of=as_of,
+                note="Operator theses and notes. Not a market price.",
+            )
+        )
     except Exception as exc:
         return _err("book_journal_list", exc)
 
@@ -214,7 +281,23 @@ def book_journal_get(symbol: str, db: Session = Depends(get_db)) -> ApiResponse:
     try:
         from core.book_service import get_journal_ticker
 
-        return _ok(get_journal_ticker(db, user_id=LOCAL_USER, symbol=symbol))
+        payload = get_journal_ticker(db, user_id=LOCAL_USER, symbol=symbol)
+        stamps = [
+            row.get("created_at") or row.get("note_date") for row in payload.get("notes") or [] if isinstance(row, dict)
+        ]
+        as_of = None
+        for raw in stamps:
+            if isinstance(raw, str) and (as_of is None or raw > as_of):
+                as_of = raw
+        return _ok(
+            _stamp_book(
+                payload,
+                kind="paper",
+                source="book journal",
+                as_of=as_of,
+                note="Operator notes for this ticker. Not a market price.",
+            )
+        )
     except Exception as exc:
         return _err("book_journal_get", exc)
 

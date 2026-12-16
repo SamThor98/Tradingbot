@@ -184,7 +184,7 @@ export const PROVENANCE_LABELS = Object.freeze({
   synthetic: "Synthetic",
   example: "Example",
   computed: "Computed",
-  llm: "LLM",
+  llm: "AI-generated",
   vendor: "Vendor",
   manual: "Manual",
   missing: "Missing",

@@ -10,6 +10,7 @@ The route does not place orders.
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends
@@ -56,7 +57,16 @@ def _err(endpoint: str, exc: Exception) -> ApiResponse:
 
 @router.get("/api/agents/grok/capabilities", response_model=ApiResponse)
 def grok_capabilities() -> ApiResponse:
-    return _ok(public_capabilities())
+    payload = public_capabilities()
+    from data_provenance import operator_provenance
+
+    payload["provenance"] = operator_provenance(
+        kind="llm",
+        source=str(payload.get("model") or "grok"),
+        as_of=None,
+        note="Model card for the Grok adapter. No generation in this response.",
+    )
+    return _ok(payload)
 
 
 @router.post("/api/agents/grok", response_model=ApiResponse, dependencies=[Depends(_require_api_key_if_set)])
@@ -75,6 +85,22 @@ def grok_consult(body: GrokConsultBody) -> ApiResponse:
             agent=GrokAgent(),
             deferred=body.execution == "deferred",
             reasoning_effort=body.reasoning_effort or None,
+        )
+        model = ""
+        for stage in envelope.get("stages") or []:
+            if isinstance(stage, dict) and stage.get("stage") == "grok":
+                result = stage.get("result") if isinstance(stage.get("result"), dict) else {}
+                model = str(result.get("model") or "")
+                break
+        generated = datetime.now(timezone.utc).isoformat()
+        from data_provenance import operator_provenance
+
+        envelope["provenance"] = operator_provenance(
+            kind="llm",
+            source=model or "grok",
+            as_of=generated,
+            fetched_at=generated,
+            note="AI-generated text. Not a market price, filing, or order.",
         )
         return _ok(envelope)
     except Exception as exc:

@@ -5,6 +5,7 @@
 
 import { state } from "../modules/state.js";
 import { api } from "../modules/api.js";
+import { applyProvenance } from "../modules/freshness.js";
 
 const CONTEXT_KEYS = [
   "ticker",
@@ -194,6 +195,10 @@ function renderResult(data) {
   advisory.textContent = "Advisory. Not an order.";
   head.appendChild(advisory);
   host.appendChild(head);
+  const provenance = document.createElement("div");
+  provenance.className = "provenance-host";
+  host.appendChild(provenance);
+  applyProvenance(provenance, data?.provenance);
 
   const reason = sentences(plainLanguage(review?.summary))
     .filter((line) => !isBoilerplate(line))
@@ -327,6 +332,14 @@ async function loadCapabilities() {
     const gate = data.mode === "off" ? " Off does not call xAI." : " Ask Grok writes the answer in Output.";
     mode.textContent = `Mode ${data.mode || "off"} · ${data.model || "grok-4.7"} · ${key}.${gate}`;
   }
+  let host = document.getElementById("grokReviewProvenance");
+  if (!host && mode?.parentElement) {
+    host = document.createElement("div");
+    host.id = "grokReviewProvenance";
+    host.className = "provenance-host";
+    mode.insertAdjacentElement("afterend", host);
+  }
+  applyProvenance(host, data.provenance);
 }
 
 function selectedRole() {
