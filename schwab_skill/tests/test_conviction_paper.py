@@ -633,17 +633,17 @@ def test_fact_block_uses_only_fixture_payloads_and_labels_sources():
         nasdaq=payload["nasdaq"],
     )
     block = built["fact_block"]
-    assert (
-        "What it does: Fixture: private wireless spectrum for utilities. · Nasdaq profile · as of 2026-04-17" in block
-    )
-    assert "Revenue y/y:" in block and "SEC companyfacts" in block
-    assert "Cash + short-term investments: $50.0M" in block
-    assert "TTM operating cash flow: -$12.0M" in block
-    assert "Runway months:" in block
-    assert "Share count change 1y:" in block
+    assert block.splitlines()[0] == "**ATEX** · Fixture Anterix · Radiotelephone Communications"
+    assert "Revenue −18% y/y" in block
+    assert "Cash $50M" in block
+    assert "op cash flow −$12M/yr" in block
+    assert "runway ~50 months" in block
+    assert "shares +5.6% (1y)" in block
     assert "S-3 filed 2026-01-15" in block
-    assert "FINRA short interest" in block
-    assert "52w range:" in block and "daily bars" in block
+    assert "Short interest 5.0% of shares" in block
+    assert "52w high" in block
+    assert "as of" not in block
+    assert block.splitlines()[-1].startswith("_") and "SEC filings" in block.splitlines()[-1]
     assert "Days to next earnings: 25 · Nasdaq earnings date · as of 2026-04-17" in built["earnings_line"]
     assert "Reply ✅ story holds · ❌ pass · ✏️ one-line story" in block
     read = evaluate_symbol("ATEX", bars, "2026-04-17")

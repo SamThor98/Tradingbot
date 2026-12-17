@@ -116,10 +116,10 @@ def test_each_ticker_resolves_to_its_own_cik(tmp_path, monkeypatch):
     crl = _lookup(tmp_path, "CRL")
     vlo = _lookup(tmp_path, "VLO")
 
-    assert "$800.0M" in payc and "+50%" in payc and "$12.00B" in payc
-    assert "$2.50B" in crl and "+10%" in crl and "$16.40B" in crl
-    assert "$4.00B" in vlo and "+20%" in vlo and "$60.00B" in vlo
-    assert "$487.8M" not in payc + crl + vlo
+    assert "Cash $800M" in payc and "+50%" in payc and "mkt cap $12.0B" in payc
+    assert "Cash $2.5B" in crl and "+10%" in crl and "mkt cap $16.4B" in crl
+    assert "Cash $4.0B" in vlo and "+20%" in vlo and "mkt cap $60.0B" in vlo
+    assert "$488M" not in payc + crl + vlo
     assert "+60%" not in payc + crl + vlo
 
     ticker_calls = [url for url, _headers in calls if url.endswith("/company_tickers.json")]
@@ -150,10 +150,10 @@ def test_mismatched_companyfacts_drop_the_fact_line(tmp_path, monkeypatch, caplo
 
     assert "does not match CIK 0001100682" in caplog.text
     assert "SEC companyfacts" not in block
-    assert "$487.8M" not in block
+    assert "$488M" not in block
     assert "$51.50B" not in block
     assert "shares × close" not in block
-    assert "Market cap: $16.40B · Nasdaq profile · as of 2026-12-09" in block
+    assert "mkt cap $16.4B" in block and "Nasdaq Dec 9" in block
     assert not (tmp_path / ".conviction_paper_facts" / "CRL-companyfacts.json").exists()
 
     direct = facts.build_fact_lines(
@@ -167,7 +167,7 @@ def test_mismatched_companyfacts_drop_the_fact_line(tmp_path, monkeypatch, caplo
     )
     assert "SEC companyfacts" not in direct["fact_block"]
     assert "$51.50B" not in direct["fact_block"]
-    assert "$16.40B" in direct["fact_block"]
+    assert "mkt cap $16.4B" in direct["fact_block"]
 
 
 def test_poisoned_single_cik_cache_is_rebuilt(tmp_path, monkeypatch, caplog):
@@ -199,9 +199,9 @@ def test_poisoned_single_cik_cache_is_rebuilt(tmp_path, monkeypatch, caplog):
     assert "one CIK for every symbol" in caplog.text
     assert "does not map tickers to distinct CIKs" in caplog.text
     assert "does not match CIK" in caplog.text
-    assert "$800.0M" in payc and "$2.50B" in crl and "$4.00B" in vlo
-    assert "$487.8M" not in payc + crl + vlo
-    assert "$16.40B" in crl and "$51.50B" not in crl
+    assert "Cash $800M" in payc and "Cash $2.5B" in crl and "Cash $4.0B" in vlo
+    assert "$488M" not in payc + crl + vlo
+    assert "mkt cap $16.4B" in crl and "$51.50B" not in crl
     assert not (tmp_path / ".conviction_paper_facts" / "sec-tickers.json").exists()
 
     saved = json.loads((tmp_path / ".conviction_paper_facts" / "sec-tickers-v2.json").read_text())
@@ -226,7 +226,7 @@ def test_market_cap_ignores_issued_shares_and_uses_outstanding():
         }
     }
     built = facts.build_fact_lines(symbol="CRL", close=200.0, as_of="2026-12-09", companyfacts=doc)
-    assert "Market cap: $16.40B (shares × close 200.00) · SEC companyfacts shares × daily close" in built["fact_block"]
+    assert "mkt cap $16.4B" in built["fact_block"] and "SEC filings" in built["fact_block"]
     assert "$51.50B" not in built["fact_block"]
 
     issued_only = {
@@ -248,7 +248,7 @@ def test_market_cap_ignores_issued_shares_and_uses_outstanding():
         nasdaq={"market_cap": 16_400_000_000, "as_of": "2026-12-09"},
     )
     assert "shares × close" not in fallback["fact_block"]
-    assert "Market cap: $16.40B · Nasdaq profile · as of 2026-12-09" in fallback["fact_block"]
+    assert "mkt cap $16.4B" in fallback["fact_block"] and "Nasdaq Dec 9" in fallback["fact_block"]
 
 
 def test_document_match_accepts_cik_or_entity_name():
