@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable
@@ -161,103 +163,6 @@ def _instant(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [row for row in rows if row.get("span") in (None, 0)]
 
 
-def _money(value: float) -> str:
-    sign = "-" if value < 0 else ""
-    amount = abs(value)
-    if amount >= 1_000_000_000:
-        return f"{sign}${amount / 1_000_000_000:.2f}B"
-    if amount >= 1_000_000:
-        return f"{sign}${amount / 1_000_000:.1f}M"
-    return f"{sign}${amount:,.0f}"
-
-
-def _line(label: str, value: str, source: str, as_of: str) -> str:
-    return f"{label}: {value} · {source} · as of {as_of}"
-
-
-def _yoy_line(facts: dict[str, Any]) -> str | None:
-    quarters = _quarterly(_usd_rows(facts, _REVENUE))
-    if len(quarters) < 2:
-        return None
-    parts: list[str] = []
-    as_of = ""
-    for row in quarters[-4:]:
-        end = _day(row["end"])
-        if end is None:
-            continue
-        target = end - timedelta(days=365)
-        match = None
-        for prior in quarters:
-            prior_end = _day(prior["end"])
-            if prior_end is None or prior["end"] == row["end"]:
-                continue
-            if abs((prior_end - target).days) <= 20:
-                match = prior
-                break
-        if match is None or match["val"] == 0:
-            continue
-        change = row["val"] / match["val"] - 1.0
-        parts.append(f"{row['end']} {change:+.0%}")
-        as_of = row["filed"] or row["end"]
-    if len(parts) < 1:
-        return None
-    filed = as_of or quarters[-1]["filed"] or quarters[-1]["end"]
-    return _line("Revenue y/y", "; ".join(parts[-4:]), "SEC companyfacts", filed)
-
-
-def _cash_line(facts: dict[str, Any]) -> tuple[str | None, float | None, str]:
-    cash = _latest(_instant(_usd_rows(facts, _CASH)))
-    sti = _latest(_instant(_usd_rows(facts, _STI)))
-    if cash is None and sti is None:
-        return None, None, ""
-    total = float(cash["val"] if cash else 0.0) + float(sti["val"] if sti else 0.0)
-    as_of = max((cash or {}).get("end") or "", (sti or {}).get("end") or "")
-    filed = max((cash or {}).get("filed") or "", (sti or {}).get("filed") or "") or as_of
-    return _line("Cash + short-term investments", _money(total), "SEC companyfacts", filed), total, as_of
-
-
-def _ocf_ttm(facts: dict[str, Any]) -> tuple[str | None, float | None, str]:
-    quarters = _quarterly(_usd_rows(facts, _OCF))
-    if len(quarters) < 4:
-        return None, None, ""
-    last = quarters[-4:]
-    total = sum(float(row["val"]) for row in last)
-    filed = last[-1]["filed"] or last[-1]["end"]
-    return _line("TTM operating cash flow", _money(total), "SEC companyfacts", filed), total, filed
-
-
-def _shares_line(facts: dict[str, Any]) -> tuple[str | None, float | None]:
-    rows = _shares_series(facts)
-    if len(rows) < 2:
-        return None, None
-    latest = _latest(rows)
-    if latest is None:
-        return None, None
-    end = _day(latest["end"])
-    if end is None or latest["val"] == 0:
-        return None, None
-    target = end - timedelta(days=365)
-    prior = None
-    for row in rows:
-        row_end = _day(row["end"])
-        if row_end is None or row["end"] == latest["end"]:
-            continue
-        if abs((row_end - target).days) <= 45:
-            prior = row
-            break
-    if prior is None or prior["val"] == 0:
-        return None, float(latest["val"])
-    change = latest["val"] / prior["val"] - 1.0
-    filed = latest["filed"] or latest["end"]
-    text = _line(
-        "Share count change 1y",
-        f"{change:+.1%} ({prior['end']} to {latest['end']})",
-        "SEC companyfacts",
-        filed,
-    )
-    return text, float(latest["val"])
-
-
 def _recent_forms(submissions: dict[str, Any] | None) -> list[tuple[str, str]]:
     recent = ((submissions or {}).get("filings") or {}).get("recent") or {}
     forms = recent.get("form") or []
@@ -266,38 +171,6 @@ def _recent_forms(submissions: dict[str, Any] | None) -> list[tuple[str, str]]:
     for form, filed in zip(forms, dates, strict=False):
         out.append((str(form), str(filed)[:10]))
     return out
-
-
-def _shelf_line(submissions: dict[str, Any] | None, as_of: str) -> str | None:
-    forms = _recent_forms(submissions)
-    if not forms:
-        return None
-    anchor = _day(as_of) or date.today()
-    hits = []
-    for form, filed in forms:
-        filed_day = _day(filed)
-        if filed_day is None:
-            continue
-        if (anchor - filed_day).days > 365 or (anchor - filed_day).days < 0:
-            continue
-        upper = form.upper()
-        if upper.startswith("S-3") or upper.startswith("424B"):
-            hits.append(f"{upper} filed {filed}")
-    if not hits:
-        return None
-    return _line("Recent shelf or prospectus", "; ".join(hits[:3]), "SEC submissions", as_of)
-
-
-def _description_line(submissions: dict[str, Any] | None, nasdaq: dict[str, Any] | None) -> str | None:
-    description = str((nasdaq or {}).get("description") or "").strip()
-    if description:
-        as_of = str((nasdaq or {}).get("as_of") or "")[:10] or "unknown"
-        return _line("What it does", description, "Nasdaq profile", as_of)
-    sic = str((submissions or {}).get("sicDescription") or "").strip()
-    if sic:
-        as_of = str((submissions or {}).get("as_of") or "")[:10] or "unknown"
-        return _line("What it does", f"SIC: {sic}", "SEC submissions", as_of)
-    return None
 
 
 def _earnings_from_cadence(submissions: dict[str, Any] | None, alert_day: date) -> tuple[int, str] | None:
@@ -324,6 +197,10 @@ def _earnings_from_cadence(submissions: dict[str, Any] | None, alert_day: date) 
     return (nxt - alert_day).days, str((submissions or {}).get("as_of") or ends[-1].isoformat())[:10]
 
 
+def _line(label: str, value: str, source: str, as_of: str) -> str:
+    return f"{label}: {value} · {source} · as of {as_of}"
+
+
 def _earnings_line(
     nasdaq: dict[str, Any] | None,
     submissions: dict[str, Any] | None,
@@ -341,31 +218,202 @@ def _earnings_line(
     return _line("Days to next earnings", f"{days} (estimate)", "SEC submissions filing cadence", as_of)
 
 
-def _short_line(finra: dict[str, Any] | None, shares: float | None) -> str | None:
-    if not finra:
-        return None
-    as_of = str(finra.get("as_of") or finra.get("settlement_date") or "")[:10]
-    if not as_of:
-        return None
-    days = finra.get("days_to_cover")
-    short_shares = finra.get("short_interest_shares")
-    parts: list[str] = []
-    if short_shares is not None and shares and shares > 0:
-        try:
-            parts.append(f"short interest {float(short_shares) / float(shares):.1%} of shares")
-        except (TypeError, ValueError):
-            pass
-    if days is not None:
-        try:
-            parts.append(f"days to cover {float(days):.1f}")
-        except (TypeError, ValueError):
-            pass
-    if not parts:
-        return None
-    return _line("Short interest", "; ".join(parts), "FINRA short interest", as_of)
+# ---- card formatting (display only) -------------------------------------
+
+DEFAULT_STALE_DAYS = 120
+EMBED_FIELD_LIMIT = 1024
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+_MINUS = "\u2212"
+
+# Trailing security-type words on a Nasdaq/SEC listing name.
+_SECURITY_SUFFIX = re.compile(
+    r"[\s,\-]+(?:class\s+[a-z]\s+)?(?:common\s+stock|ordinary\s+shares|common\s+shares|"
+    r"capital\s+stock|american\s+depositary\s+shares|registered\s+shares)\s*$",
+    re.IGNORECASE,
+)
+_CORP_SUFFIX = re.compile(
+    r"[\s,]+(?:incorporated|inc|corporation|corp|company|co|ltd|limited|plc|holdings?|group|n\.v|s\.a|se|ag)\.?$",
+    re.IGNORECASE,
+)
 
 
-def _range_line(bars: Any, as_of: str) -> str | None:
+def _stale_days_default() -> int:
+    """Stale threshold in days. Override with CONVICTION_PAPER_FACT_STALE_DAYS."""
+    raw = os.environ.get("CONVICTION_PAPER_FACT_STALE_DAYS", "").strip()
+    try:
+        value = int(raw) if raw else DEFAULT_STALE_DAYS
+    except ValueError:
+        return DEFAULT_STALE_DAYS
+    return value if value > 0 else DEFAULT_STALE_DAYS
+
+
+def _money(value: float) -> str:
+    """Compact money: $8.1B, $555M, $4.2M under $10M, $850K."""
+    sign = _MINUS if value < 0 else ""
+    amount = abs(value)
+    if amount >= 1_000_000_000:
+        return f"{sign}${amount / 1_000_000_000:.1f}B"
+    if amount >= 10_000_000:
+        return f"{sign}${amount / 1_000_000:.0f}M"
+    if amount >= 1_000_000:
+        return f"{sign}${amount / 1_000_000:.1f}M"
+    if amount >= 1_000:
+        return f"{sign}${amount / 1_000:.0f}K"
+    return f"{sign}${amount:,.0f}"
+
+
+def _pct(value: float, decimals: int = 0) -> str:
+    text = f"{abs(value) * 100:.{decimals}f}%"
+    return (_MINUS + text) if value < 0 else ("+" + text)
+
+
+def _short_date(value: str, block_day: date) -> str:
+    day = _day(value)
+    if day is None:
+        return ""
+    text = f"{_MONTHS[day.month - 1]} {day.day}"
+    if day.year != block_day.year:
+        text += f", {day.year}"
+    return text
+
+
+def _stale_mark(as_of: str, block_day: date, stale_days: int) -> str:
+    day = _day(as_of)
+    if day is None or (block_day - day).days <= stale_days:
+        return ""
+    month = _MONTHS[day.month - 1]
+    if day.year != block_day.year:
+        month += f" {day.year}"
+    return f" ⚠️ {month} data"
+
+
+def _clean_company_name(raw: Any) -> str:
+    text = str(raw or "").strip()
+    if not text:
+        return ""
+    text = _SECURITY_SUFFIX.sub("", text).strip(" ,-")
+    prev = None
+    while prev != text:
+        prev = text
+        text = _CORP_SUFFIX.sub("", text).strip(" ,")
+    if text.isupper() and len(text) > 4:
+        text = text.title()
+    return text
+
+
+def _looks_like_security_name(description: str, company_name: str) -> bool:
+    if not description:
+        return True
+    if _SECURITY_SUFFIX.search(description):
+        return True
+    left = _compact_name(description)
+    right = _compact_name(company_name)
+    return bool(left and right and left == right)
+
+
+def _company_header(
+    symbol: str,
+    companyfacts: dict[str, Any] | None,
+    submissions: dict[str, Any] | None,
+    nasdaq: dict[str, Any] | None,
+) -> tuple[str, list[tuple[str, str]]]:
+    """Ticker, company name and a real business description, plus the sources used."""
+    used: list[tuple[str, str]] = []
+    nasdaq_name = str((nasdaq or {}).get("companyName") or (nasdaq or {}).get("description") or "").strip()
+    name = ""
+    for source, raw in (
+        ("sec", (submissions or {}).get("name")),
+        ("sec", (companyfacts or {}).get("entityName")),
+        ("nasdaq", nasdaq_name),
+    ):
+        name = _clean_company_name(raw)
+        if name:
+            used.append((source, ""))
+            break
+    business = ""
+    sic = str((submissions or {}).get("sicDescription") or "").strip()
+    profile = str((nasdaq or {}).get("description") or "").strip()
+    if sic:
+        business = sic
+        used.append(("sec", _latest_filing_date(submissions)))
+    elif profile and not _looks_like_security_name(profile, nasdaq_name):
+        business = profile
+        used.append(("nasdaq", str((nasdaq or {}).get("as_of") or "")[:10]))
+    parts = [f"**{symbol}**"]
+    if name:
+        parts.append(name)
+    if business and business.lower() != name.lower():
+        parts.append(business)
+    return " · ".join(parts), used
+
+
+def _revenue_changes(facts: dict[str, Any]) -> tuple[list[float], str]:
+    quarters = _quarterly(_usd_rows(facts, _REVENUE))
+    changes: list[float] = []
+    as_of = ""
+    for row in quarters[-4:]:
+        end = _day(row["end"])
+        if end is None:
+            continue
+        target = end - timedelta(days=365)
+        match = None
+        for prior in quarters:
+            prior_end = _day(prior["end"])
+            if prior_end is None or prior["end"] == row["end"]:
+                continue
+            if abs((prior_end - target).days) <= 20:
+                match = prior
+                break
+        if match is None or match["val"] == 0:
+            continue
+        changes.append(row["val"] / match["val"] - 1.0)
+        as_of = row["filed"] or row["end"]
+    if changes and not as_of:
+        as_of = quarters[-1]["filed"] or quarters[-1]["end"]
+    return changes, as_of
+
+
+def _cash_value(facts: dict[str, Any]) -> tuple[float | None, str]:
+    cash = _latest(_instant(_usd_rows(facts, _CASH)))
+    sti = _latest(_instant(_usd_rows(facts, _STI)))
+    if cash is None and sti is None:
+        return None, ""
+    total = float(cash["val"] if cash else 0.0) + float(sti["val"] if sti else 0.0)
+    as_of = max((cash or {}).get("end") or "", (sti or {}).get("end") or "")
+    filed = max((cash or {}).get("filed") or "", (sti or {}).get("filed") or "") or as_of
+    return total, filed
+
+
+def _ocf_value(facts: dict[str, Any]) -> tuple[float | None, str]:
+    quarters = _quarterly(_usd_rows(facts, _OCF))
+    if len(quarters) < 4:
+        return None, ""
+    last = quarters[-4:]
+    total = sum(float(row["val"]) for row in last)
+    return total, str(last[-1]["filed"] or last[-1]["end"])
+
+
+def _share_change(facts: dict[str, Any]) -> tuple[float | None, str]:
+    rows = _shares_series(facts)
+    if len(rows) < 2:
+        return None, ""
+    latest = _latest(rows)
+    if latest is None:
+        return None, ""
+    end = _day(latest["end"])
+    if end is None or latest["val"] == 0:
+        return None, ""
+    target = end - timedelta(days=365)
+    for row in rows:
+        row_end = _day(row["end"])
+        if row_end is None or row["end"] == latest["end"] or row["val"] == 0:
+            continue
+        if abs((row_end - target).days) <= 45:
+            return latest["val"] / row["val"] - 1.0, str(latest["filed"] or latest["end"])
+    return None, ""
+
+
+def _range_values(bars: Any, as_of: str) -> tuple[float, float] | None:
     import pandas as pd
 
     from core.conviction_paper import normalize_bars
@@ -379,43 +427,119 @@ def _range_line(bars: Any, as_of: str) -> str | None:
     window = frame.loc[: stamp.normalize()]
     if len(window) < 252:
         return None
-    high = float(window["high"].tail(252).max())
-    low = float(window["low"].tail(252).min())
-    return _line("52w range", f"{low:.2f}–{high:.2f}", "daily bars", as_of)
+    return float(window["low"].tail(252).min()), float(window["high"].tail(252).max())
 
 
-def _market_cap_line(
+def _market_cap_value(
     shares: float | None,
     close: float | None,
-    price_as_of: str,
     shares_as_of: str,
     nasdaq: dict[str, Any] | None,
-) -> str | None:
-    """Market cap is this ticker's shares outstanding times its own close.
-
-    ``shares`` has to be outstanding shares from a document that already
-    matched the ticker. Issued shares, or another company's share count,
-    times this close is not the market cap. When those shares are missing,
-    the Nasdaq profile figure is the line.
-    """
+) -> tuple[float | None, str, str]:
+    """Same inputs as before: outstanding shares times this ticker's close, else Nasdaq."""
     if shares and close and shares > 0 and close > 0:
-        cap = shares * close
-        as_of = shares_as_of or price_as_of
-        return _line(
-            "Market cap",
-            f"{_money(cap)} (shares × close {close:.2f})",
-            "SEC companyfacts shares × daily close",
-            as_of,
-        )
+        return shares * close, "sec", shares_as_of
     cap = (nasdaq or {}).get("market_cap")
     if cap is None:
-        return None
+        return None, "", ""
     try:
         value = float(cap)
     except (TypeError, ValueError):
+        return None, "", ""
+    return value, "nasdaq", str((nasdaq or {}).get("as_of") or "")[:10]
+
+
+def _earnings_value(
+    nasdaq: dict[str, Any] | None,
+    submissions: dict[str, Any] | None,
+    alert_day: date,
+) -> tuple[int, bool, str, str] | None:
+    """(days, estimated, source, as_of)."""
+    raw = str((nasdaq or {}).get("next_earnings_date") or "")[:10]
+    nxt = _day(raw)
+    if nxt is not None:
+        return (nxt - alert_day).days, False, "nasdaq", str((nasdaq or {}).get("as_of") or raw)[:10]
+    guessed = _earnings_from_cadence(submissions, alert_day)
+    if guessed is None:
         return None
-    as_of = str((nasdaq or {}).get("as_of") or "")[:10] or "unknown"
-    return _line("Market cap", _money(value), "Nasdaq profile", as_of)
+    days, _as_of = guessed
+    return days, True, "sec", _latest_filing_date(submissions, forms={"10-Q", "10-K"})
+
+
+def _latest_filing_date(submissions: dict[str, Any] | None, forms: set[str] | None = None) -> str:
+    """Latest filing date in submissions, so the footer dates SEC by filings, not fetch time."""
+    dates = [
+        filed
+        for form, filed in _recent_forms(submissions)
+        if _day(filed) is not None and (forms is None or form.upper() in forms)
+    ]
+    return max(dates) if dates else ""
+
+
+def _shelf_hits(submissions: dict[str, Any] | None, as_of: str) -> list[str]:
+    anchor = _day(as_of) or date.today()
+    hits = []
+    for form, filed in _recent_forms(submissions):
+        filed_day = _day(filed)
+        if filed_day is None:
+            continue
+        if (anchor - filed_day).days > 365 or (anchor - filed_day).days < 0:
+            continue
+        upper = form.upper()
+        if upper.startswith("S-3") or upper.startswith("424B"):
+            hits.append(f"{upper} filed {filed}")
+    return hits[:3]
+
+
+def _short_parts(finra: dict[str, Any] | None, shares: float | None) -> tuple[list[str], str]:
+    if not finra:
+        return [], ""
+    as_of = str(finra.get("as_of") or finra.get("settlement_date") or "")[:10]
+    if not as_of:
+        return [], ""
+    parts: list[str] = []
+    short_shares = finra.get("short_interest_shares")
+    if short_shares is not None and shares and shares > 0:
+        try:
+            parts.append(f"short interest {float(short_shares) / float(shares):.1%} of shares")
+        except (TypeError, ValueError):
+            pass
+    days = finra.get("days_to_cover")
+    if days is not None:
+        try:
+            parts.append(f"days to cover {float(days):.1f}")
+        except (TypeError, ValueError):
+            pass
+    return parts, as_of
+
+
+_SOURCE_LABELS = {"sec": "SEC filings", "nasdaq": "Nasdaq", "prices": "prices", "finra": "FINRA"}
+
+
+def _footer(used: list[tuple[str, str]], block_day: date, *, italic: bool) -> str:
+    latest: dict[str, str] = {}
+    for source, as_of in used:
+        if source not in _SOURCE_LABELS:
+            continue
+        stamp = as_of if _day(as_of) else ""
+        if source not in latest or stamp > latest[source]:
+            latest[source] = stamp
+    if not latest:
+        return ""
+    bits = []
+    for source in ("sec", "nasdaq", "prices", "finra"):
+        if source not in latest:
+            continue
+        label = _SOURCE_LABELS[source]
+        when = _short_date(latest[source], block_day)
+        if when:
+            label += f" to {when}" if source == "sec" else f" {when}"
+        bits.append(label)
+    text = " · ".join(bits)
+    # The card is posted inside an embed field, where Discord shows "-#"
+    # literally (headings and subtext are disabled in field values), so the
+    # small footer is italics there.
+    return f"_{text}_" if italic else f"-# {text}"
 
 
 def build_fact_lines(
@@ -430,8 +554,14 @@ def build_fact_lines(
     nasdaq: dict[str, Any] | None = None,
     expected_cik: str | None = None,
     expected_title: str = "",
+    stale_days: int | None = None,
+    embed_field: bool = True,
 ) -> dict[str, Any]:
-    """One labeled line per fact that the payloads actually contain."""
+    """A short card of the facts the payloads actually contain.
+
+    Sources and as-of dates are collapsed into one footer line. A figure whose
+    as-of is more than ``stale_days`` before the block date gets a ⚠️ marker.
+    """
     if expected_cik:
         companyfacts = _reject_mismatched_sec(
             "companyfacts",
@@ -447,60 +577,119 @@ def build_fact_lines(
             expected_cik=expected_cik,
             expected_title=expected_title,
         )
-    lines: list[str] = []
-    description = _description_line(submissions, nasdaq)
-    if description:
-        lines.append(description)
-    shares_text = None
+    limit = int(stale_days) if stale_days else _stale_days_default()
+    alert_day = _day(as_of) or date.today()
+    symbol = str(symbol or "").strip().upper()
+    used: list[tuple[str, str]] = []
+
+    header, header_used = _company_header(symbol, companyfacts, submissions, nasdaq)
+    used.extend(header_used)
+
+    price_bits: list[str] = []
+    if close:
+        try:
+            price_bits.append(f"${float(close):.2f}")
+            used.append(("prices", as_of))
+        except (TypeError, ValueError):
+            pass
     cap_shares: float | None = None
     shares_as_of = ""
     if companyfacts:
-        shares_text, _reported_shares = _shares_line(companyfacts)
         cap_shares, shares_as_of = _outstanding_shares(companyfacts)
-    cap = _market_cap_line(cap_shares, close, as_of, shares_as_of, nasdaq)
-    if cap:
-        lines.append(cap)
-    span = _range_line(bars, as_of) if bars is not None else None
+    cap, cap_source, cap_as_of = _market_cap_value(cap_shares, close, shares_as_of, nasdaq)
+    if cap is not None:
+        price_bits.append(f"mkt cap {_money(cap)}{_stale_mark(cap_as_of, alert_day, limit)}")
+        used.append((cap_source, cap_as_of))
+    span = _range_values(bars, as_of) if bars is not None else None
     if span:
-        lines.append(span)
-    alert_day = _day(as_of) or date.today()
-    earnings = _earnings_line(nasdaq, submissions, alert_day)
+        low, high = span
+        text = f"52w range {low:.2f}\u2013{high:.2f}"
+        if close and high > 0:
+            try:
+                below = 1.0 - float(close) / high
+                if below <= 0.0005:
+                    text = f"at 52w high ({low:.2f}\u2013{high:.2f})"
+                else:
+                    text = f"{below * 100:.0f}% below 52w high ({low:.2f}\u2013{high:.2f})"
+            except (TypeError, ValueError):
+                pass
+        price_bits.append(text)
+        used.append(("prices", as_of))
+
+    revenue_line = ""
+    money_bits: list[str] = []
     if companyfacts:
-        revenue = _yoy_line(companyfacts)
-        if revenue:
-            lines.append(revenue)
-        cash_text, cash_total, _cash_as_of = _cash_line(companyfacts)
-        ocf_text, ocf_total, ocf_as_of = _ocf_ttm(companyfacts)
-        if cash_text:
-            lines.append(cash_text)
-        if ocf_text:
-            lines.append(ocf_text)
+        changes, rev_as_of = _revenue_changes(companyfacts)
+        if changes:
+            revenue_line = f"Revenue {_pct(changes[-1])} y/y"
+            if len(changes) > 1:
+                trail = " / ".join((f"{_MINUS}{abs(c) * 100:.0f}" if c < 0 else f"+{c * 100:.0f}") for c in changes)
+                revenue_line += f" · last {len(changes)}q {trail}"
+            revenue_line += _stale_mark(rev_as_of, alert_day, limit)
+            used.append(("sec", rev_as_of))
+        cash_total, cash_as_of = _cash_value(companyfacts)
+        ocf_total, ocf_as_of = _ocf_value(companyfacts)
+        if cash_total is not None:
+            money_bits.append(f"Cash {_money(cash_total)}{_stale_mark(cash_as_of, alert_day, limit)}")
+            used.append(("sec", cash_as_of))
+        if ocf_total is not None:
+            money_bits.append(f"op cash flow {_money(ocf_total)}/yr{_stale_mark(ocf_as_of, alert_day, limit)}")
+            used.append(("sec", ocf_as_of))
         if cash_total is not None and ocf_total is not None and ocf_total < 0 and cash_total > 0:
             months = cash_total / (-ocf_total / 12.0)
-            lines.append(
-                _line(
-                    "Runway months",
-                    f"{months:.1f} (cash ÷ monthly TTM operating cash burn)",
-                    "SEC companyfacts",
-                    ocf_as_of,
-                )
-            )
-        if shares_text:
-            lines.append(shares_text)
-    shelf = _shelf_line(submissions, as_of)
-    if shelf:
-        lines.append(shelf)
-    short = _short_line(finra, cap_shares)
-    if short:
-        lines.append(short)
-    block_lines = list(lines)
-    if earnings:
-        block_lines.append(earnings)
-    block_lines.append(REPLY_PROMPT)
+            runway = f"runway ~{months:.0f} months"
+            if ocf_total is None:
+                runway += _stale_mark(ocf_as_of, alert_day, limit)
+            money_bits.append(runway)
+        share_change, share_as_of = _share_change(companyfacts)
+        if share_change is not None:
+            money_bits.append(f"shares {_pct(share_change, 1)} (1y){_stale_mark(share_as_of, alert_day, limit)}")
+            used.append(("sec", share_as_of))
+
+    other_bits: list[str] = []
+    shelves = _shelf_hits(submissions, as_of)
+    if shelves:
+        other_bits.append("Shelf/prospectus: " + "; ".join(shelves))
+        used.append(("sec", max(hit.rsplit(" filed ", 1)[-1] for hit in shelves)))
+    short_parts, short_as_of = _short_parts(finra, cap_shares)
+    if short_parts:
+        other_bits.append(" · ".join(short_parts).capitalize() + _stale_mark(short_as_of, alert_day, limit))
+        used.append(("finra", short_as_of))
+
+    earnings_text = ""
+    earnings = _earnings_value(nasdaq, submissions, alert_day)
+    earnings_line = _earnings_line(nasdaq, submissions, alert_day)
+    if earnings is not None:
+        days, estimated, source, earn_as_of = earnings
+        tilde = "~" if estimated else ""
+        if days == 0:
+            earnings_text = "Earnings today"
+        elif days > 0:
+            earnings_text = f"Earnings in {tilde}{days} days"
+        else:
+            earnings_text = f"Earnings {tilde}{-days} days ago"
+        used.append((source, earn_as_of))
+
+    body = [header]
+    if price_bits:
+        body.append(" · ".join(price_bits))
+    if revenue_line:
+        body.append(revenue_line)
+    if money_bits:
+        body.append(" · ".join(money_bits))
+    if other_bits:
+        body.append(" · ".join(other_bits))
+    if earnings_text:
+        body.append(earnings_text)
+    body = [line for line in body if line.strip()]
+    footer = _footer(used, alert_day, italic=embed_field)
+    block = "\n".join(body + [REPLY_PROMPT] + ([footer] if footer else []))
+    if embed_field and len(block) > EMBED_FIELD_LIMIT:
+        block = "\n".join(body + [REPLY_PROMPT])[:EMBED_FIELD_LIMIT]
     return {
         "symbol": symbol,
-        "earnings_line": earnings or "",
-        "fact_block": "\n".join(block_lines),
+        "earnings_line": earnings_line or "",
+        "fact_block": block,
     }
 
 
