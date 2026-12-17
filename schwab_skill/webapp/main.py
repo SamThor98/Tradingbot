@@ -1649,6 +1649,9 @@ def _record_scan_outcomes(signals: list[dict[str, Any]] | None, diagnostics: Any
 
 
 def _scan_worker(job_id: str, scan_kwargs: dict[str, Any] | None = None) -> None:
+    from core.process_memory import read_rss_mb, release_process_memory
+
+    LOG.info("Scan %s starting rss_mb=%s", job_id, read_rss_mb())
     try:
         _sse_publish("scan_started", {"job_id": job_id})
         skw = scan_kwargs or {}
@@ -1742,6 +1745,9 @@ def _scan_worker(job_id: str, scan_kwargs: dict[str, Any] | None = None) -> None
                 )
         _sse_publish("scan_failed", {"job_id": job_id, "error": str(e)})
         _record_endpoint_error("scan_worker")
+    finally:
+        release_process_memory()
+        LOG.info("Scan %s released scan memory rss_mb=%s", job_id, read_rss_mb())
 
 
 def _safe_telemetry_float(value: Any, default: float = 0.0) -> float:
@@ -1988,6 +1994,8 @@ _STARTUP_TIME = datetime.now(timezone.utc)
 
 @app.get("/api/health", response_model=ApiResponse)
 def health() -> ApiResponse:
+    from core.process_memory import read_rss_mb
+
     now = datetime.now(timezone.utc)
     uptime_seconds = int((now - _STARTUP_TIME).total_seconds())
     return _ok(
@@ -1996,6 +2004,9 @@ def health() -> ApiResponse:
             "time": now.isoformat(),
             "uptime_seconds": uptime_seconds,
             "version": app.version,
+            # Resident set after the last scan. A weekly universe that does not
+            # come back down here is still holding price history.
+            "memory_rss_mb": read_rss_mb(),
         }
     )
 
