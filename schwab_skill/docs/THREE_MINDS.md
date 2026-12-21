@@ -117,17 +117,39 @@ and it beats each method alone. At 0.75% risk and about 17 trades a year that is
 3% a year before costs of capital: not a deployable edge on the S&P 1500. The holdout is
 now spent; further tuning on 2020+ data would be curve fitting.
 
-## All-US re-test (runner locked in e22076c, data pending)
+## All-US results (2026-12-21, `research/out/three_minds_us_all.json`)
 
-`scripts/run_three_minds_us_all.py` replays the same five books, unchanged, on every US common
-stock with daily bars (delisted included), and reports the trades outside the point-in-time
-S&P 1500 separately: those names were never seen in development, so that slice is a clean test.
-Needs the `build_us_all.py` output (compact bars, `cik_map.csv`, `build_summary.json`,
-`sec/sic.jsonl`, optional `distribution_events.json`) under `data/eodhd/us_all`.
+Same five books, unchanged. Data rebuilt locally from EODHD (`scripts/eodhd_us_all/rebuild_local.py`):
+22,596 listed common-stock candidates, 17,543 with bars from 2009, 16,129 after dropping duplicate
+price histories, 14,476 after dropping same-CIK overlaps. 6,263 names ever pass the entry liquidity
+rule. Delisted CIK match is incomplete (about 47% of delisted names), so the earnings rule cannot
+see every delisted company. 28 liquidating-distribution events were excluded.
+
+| Book | Window | Trades | Avg R | PF | Net R | 2x slip | Max DD | Pass |
+|---|---|---|---|---|---|---|---|---|
+| `three_minds` | development | 125 | 0.400 | 1.56 | 50.0 | 0.350 | 12.6% | yes |
+| `three_minds` | holdout | 122 | 0.235 | 1.29 | 28.7 | 0.156 | 23.1% | no |
+| `three_minds_no_fundamentals` | development | 170 | 0.170 | 1.33 | 29.0 | 0.129 | 12.3% | no |
+| `three_minds_no_fundamentals` | holdout | 188 | 0.189 | 1.22 | 35.4 | 0.092 | 18.4% | no |
+| `weinstein_only` | development | 196 | 0.019 | 1.01 | 3.8 | 0.087 | 12.2% | no |
+| `weinstein_only` | holdout | 244 | 0.125 | 1.05 | 30.5 | 0.076 | 20.7% | no |
+| `minervini_only` | development | 196 | 0.216 | 1.36 | 42.4 | 0.137 | 12.6% | no |
+| `minervini_only` | holdout | 205 | -0.013 | 0.95 | -2.7 | -0.053 | 28.5% | no |
+| `oneil_only` | development | 168 | 0.313 | 1.44 | 52.6 | 0.347 | 7.8% | yes |
+| `oneil_only` | holdout | 208 | -0.175 | 0.78 | -36.4 | -0.163 | 27.0% | no |
+
+Outside the point-in-time S&P 1500, the combined book made 42 trades at +0.736R in development
+and 21 trades at -0.171R in the holdout. No book passes both windows. The combined book is still
+the only one positive in both windows, and the holdout miss is the same shape as the S&P 1500
+test: about +0.23R, profit factor about 1.3, below the 0.3R / 1.4 bar.
+
+Combined-book years, development: 2012 +0.98, 2013 +0.78, 2014 +0.52, 2015 -0.11, 2016 +0.42,
+2017 +0.32, 2018 -0.14, 2019 -0.34. Holdout: 2020 -0.45, 2021 -0.38, 2023 +0.20, 2024 -0.19,
+2025 +1.58, 2026 +0.89. Holdout top five (WDC +16.3R, EME, BTSG, PGTI, AXON) are 134% of net R.
 
 ## Known limits
 
-- Universe is the S&P 1500, not all US stocks. Many O'Neil/Minervini leaders are smaller or
-  newer names outside the index; this test cannot see them.
+- The all-US rebuild matches delisted tickers to SEC companies by name, and only about half of
+  delisted names matched. Names without a CIK cannot pass the earnings rule.
 - Sector map is not point-in-time. Institutional sponsorship (O'Neil's I) has no data and is not used.
 - Derived Q4 EPS is approximate when the share count moved during the year.

@@ -16,7 +16,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import pandas as pd
 
-ROOT = "/workspace/eodhd-data/us_all"
+ROOT = os.environ.get("US_ALL_ROOT", "/workspace/eodhd-data/us_all")
 OUT = f"{ROOT}/compact"
 
 
