@@ -32,6 +32,7 @@ if str(SKILL_DIR) not in sys.path:
 from research.paper_book_clean_replay import (  # noqa: E402
     CLEAN_MIN_DOLLAR_VOLUME,
     DEFAULT_SLIPPAGE_BPS,
+    ConvictionExitSpec,
     run_clean_replay,
 )
 from research.sec_eps_book import build_eps_book, extract_eps_facts  # noqa: E402
@@ -110,8 +111,7 @@ def load_eps(data_dir: Path, sec_zip: Path, cache: Path, tickers: list[str]):
     }
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
+def add_data_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--universe", default="sp1500", choices=["sp400_sp600", "sp500", "sp1500"])
     parser.add_argument("--etf-cache", type=Path, default=None, help="Defaults to <data-dir>/eod_extra")
@@ -120,12 +120,10 @@ def main() -> None:
     parser.add_argument("--dev-start", default="2012-04-01")
     parser.add_argument("--dev-end", default="2019-12-31")
     parser.add_argument("--hold-start", default="2020-01-01")
-    parser.add_argument("--windows", default="development,holdout")
-    parser.add_argument("--variants", default="all", help="'main' or 'all'")
-    parser.add_argument("--out", type=Path, required=True)
-    args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
+
+def prepare(args: argparse.Namespace) -> dict[str, Any]:
+    """Load prices, membership, RS ranks, tailwind and the EPS book once."""
     membership_path = args.data_dir / f"membership_{args.universe}.csv"
     membership = load_membership_book(membership_path)
     if membership is None:
@@ -164,91 +162,136 @@ def main() -> None:
     }
     LOG.info("Universe %s: %s tickers (%s later delisted)", args.universe, len(tickers), len(set(tickers) & delisted))
 
-    windows = {
-        "development": (date.fromisoformat(args.dev_start), date.fromisoformat(args.dev_end)),
-        "holdout": (date.fromisoformat(args.hold_start), None),
+    return {
+        "args": args,
+        "frames": frames,
+        "membership": membership,
+        "delisted": delisted,
+        "flagged": flagged,
+        "tickers": tickers,
+        "events": events,
+        "tailwind": tailwind,
+        "tail_meta": tail_meta,
+        "eps": eps,
+        "eps_cov": eps_cov,
+        "market_ok": market_ok,
+        "arrays": arrays,
+        "rank_of": rank_of,
+        "windows": {
+            "development": (date.fromisoformat(args.dev_start), date.fromisoformat(args.dev_end)),
+            "holdout": (date.fromisoformat(args.hold_start), None),
+        },
     }
+
+
+def build_signals(ctx: dict[str, Any], spec: ThreeMindsSpec, wname: str):
+    start, end = ctx["windows"][wname]
+    stats = new_stats()
+    details: list[dict[str, Any]] = []
+    signals = {}
+    for sym in ctx["tickers"]:
+        sig = three_minds_signals(
+            ctx["arrays"][sym],
+            spec,
+            symbol=sym,
+            window=(start, end),
+            allows=ctx["membership"].allows,
+            rs_rank=ctx["rank_of"][sym],
+            market_ok=ctx["market_ok"],
+            tailwind=ctx["tailwind"],
+            eps=ctx["eps"],
+            stats=stats,
+            details=details,
+        )
+        if sig:
+            signals[sym] = sig
+    return signals, stats, details
+
+
+def score(
+    ctx: dict[str, Any],
+    spec: ThreeMindsSpec,
+    wname: str,
+    exit_spec: ConvictionExitSpec = V2_EXIT,
+    built: tuple[dict, dict, list] | None = None,
+) -> dict[str, Any]:
+    start, end = ctx["windows"][wname]
+    signals, stats, details = built or build_signals(ctx, spec, wname)
+    events = ctx["events"]
+
+    def run(slip: float) -> dict[str, Any]:
+        return run_clean_replay(
+            ctx["frames"],
+            slippage_bps=slip,
+            membership=ctx["membership"],
+            price_basis="split_only",
+            min_dollar_volume=CLEAN_MIN_DOLLAR_VOLUME,
+            etfs=SECTOR_ETFS,
+            universe_scope="sp1500_with_delisted_prices",
+            conviction_exit=exit_spec,
+            entry_signals=signals,
+            simulate_end=end,
+            entry_start=start,
+            run_books=("conviction",),
+            close_on_last_bar=True,
+        )
+
+    base, stress = run(DEFAULT_SLIPPAGE_BPS), run(DEFAULT_SLIPPAGE_BPS * 2.0)
+    base["conviction"]["trades"], cut = drop_spanning(base["conviction"]["trades"], events)
+    stress["conviction"]["trades"], _ = drop_spanning(stress["conviction"]["trades"], events)
+    res = summarize(base, stress, ctx["delisted"], ctx["flagged"])
+    res["signal_stats"] = stats
+    res["signals"] = len(details)
+    res["excluded_distribution_trades"] = cut
+    by_key = {(d["symbol"], d["signal_date"]): d for d in details}
+    for t in res["trades"]:
+        d = by_key.get((t["symbol"], t["signal_date"]))
+        if d:
+            t["setup"] = d
+    LOG.info(
+        "%s %s [%s] signals=%s n=%s exp=%.3f pf=%.3f top5=%.3f ddR=%.2f hold=%s stress=%s pass=%s",
+        spec.name,
+        wname,
+        exit_spec.name,
+        len(details),
+        res["n_closed"],
+        res["expectancy_r"] or 0,
+        res["profit_factor"] or 0,
+        res["top5_r_share"] or 0,
+        res["max_drawdown_r"],
+        res["median_hold_days"],
+        res["stress_2x_expectancy_r"],
+        res["numeric_pass"],
+    )
+    return res
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    add_data_args(parser)
+    parser.add_argument("--windows", default="development,holdout")
+    parser.add_argument("--variants", default="all", help="'main' or 'all'")
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    ctx = prepare(args)
     wanted = [w for w in args.windows.split(",") if w]
     specs = (MAIN,) + (COMPARISONS if args.variants == "all" else ())
     out: dict[str, Any] = {
         "universe": args.universe,
         "universe_scope": "point-in-time S&P index members, delisted names included",
-        "tickers": len(tickers),
-        "eps": eps_cov,
-        "tailwind": tail_meta,
-        "distribution_drops": events,
+        "tickers": len(ctx["tickers"]),
+        "eps": ctx["eps_cov"],
+        "tailwind": ctx["tail_meta"],
+        "distribution_drops": ctx["events"],
         "exit": V2_EXIT.describe(),
         "variants": {},
     }
     for spec in specs:
         row: dict[str, Any] = {"spec": asdict(spec)}
         for wname in wanted:
-            start, end = windows[wname]
-            stats = new_stats()
-            details: list[dict[str, Any]] = []
-            signals = {}
-            for sym in tickers:
-                sig = three_minds_signals(
-                    arrays[sym],
-                    spec,
-                    symbol=sym,
-                    window=(start, end),
-                    allows=membership.allows,
-                    rs_rank=rank_of[sym],
-                    market_ok=market_ok,
-                    tailwind=tailwind,
-                    eps=eps,
-                    stats=stats,
-                    details=details,
-                )
-                if sig:
-                    signals[sym] = sig
-
-            def run(slip: float) -> dict[str, Any]:
-                return run_clean_replay(
-                    frames,
-                    slippage_bps=slip,
-                    membership=membership,
-                    price_basis="split_only",
-                    min_dollar_volume=CLEAN_MIN_DOLLAR_VOLUME,
-                    etfs=SECTOR_ETFS,
-                    universe_scope="sp1500_with_delisted_prices",
-                    conviction_exit=V2_EXIT,
-                    entry_signals=signals,
-                    simulate_end=end,
-                    entry_start=start,
-                    run_books=("conviction",),
-                    close_on_last_bar=True,
-                )
-
-            base, stress = run(DEFAULT_SLIPPAGE_BPS), run(DEFAULT_SLIPPAGE_BPS * 2.0)
-            base["conviction"]["trades"], cut = drop_spanning(base["conviction"]["trades"], events)
-            stress["conviction"]["trades"], _ = drop_spanning(stress["conviction"]["trades"], events)
-            res = summarize(base, stress, delisted, flagged)
-            res["signal_stats"] = stats
-            res["signals"] = len(details)
-            res["excluded_distribution_trades"] = cut
-            by_key = {(d["symbol"], d["signal_date"]): d for d in details}
-            for t in res["trades"]:
-                d = by_key.get((t["symbol"], t["signal_date"]))
-                if d:
-                    t["setup"] = d
-            row[wname] = res
-            LOG.info(
-                "%s %s signals=%s n=%s exp=%.3f pf=%.3f top5=%.3f ddR=%.2f hold=%s stress=%s pass=%s",
-                spec.name,
-                wname,
-                len(details),
-                res["n_closed"],
-                res["expectancy_r"] or 0,
-                res["profit_factor"] or 0,
-                res["top5_r_share"] or 0,
-                res["max_drawdown_r"],
-                res["median_hold_days"],
-                res["stress_2x_expectancy_r"],
-                res["numeric_pass"],
-            )
-            LOG.info("%s %s funnel %s", spec.name, wname, stats)
+            row[wname] = score(ctx, spec, wname)
+            LOG.info("%s %s funnel %s", spec.name, wname, row[wname]["signal_stats"])
         out["variants"][spec.name] = row
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(out, indent=2, default=str))
