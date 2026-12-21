@@ -599,8 +599,10 @@ def run_clean_replay(
     research signals: symbol -> {signal date: initial stop}, or a dict
     ``{"stop", "fraction", "addon_date"}``: buy ``fraction`` of the sized
     shares, and add the rest at the open after ``addon_date`` if the position is
-    still open and has not scaled out (one stop, R on the combined position). Membership,
-    cooldown, the daily name cap, sizing, heat, and the exit stay the same.
+    still open and has not scaled out (one stop, R on the combined position). An
+    optional ``"priority"`` replaces dollar volume when same-day signals compete
+    for the daily name cap (higher first). Membership, cooldown, the daily name
+    cap, sizing, heat, and the exit stay the same.
 
     ``conviction_exit`` None keeps the locked max-pain and never-worked exits.
     A spec is a research exit only. ``conviction_entry`` adds the research
@@ -1153,8 +1155,9 @@ def _schedule(
             if stop is None:
                 continue
             custom_stops[index] = stop
-            adv = float(series.adv_excl[own])
-            groups[ARCHETYPE_ORDER[0]].append((adv if math.isfinite(adv) else 0.0, index, own))
+            priority = stop.get("priority") if isinstance(stop, Mapping) else None
+            score = float(priority) if priority is not None else float(series.adv_excl[own])
+            groups[ARCHETYPE_ORDER[0]].append((score if math.isfinite(score) else 0.0, index, own))
             continue
         code = int(series.code[own])
         name = _NAME.get(code)
