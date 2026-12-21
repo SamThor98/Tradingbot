@@ -218,16 +218,19 @@ def score(
     start, end = ctx["windows"][wname]
     signals, stats, details = built or build_signals(ctx, spec, wname)
     events = ctx["events"]
+    frames = ctx["frames"]
+    if ctx.get("replay_signal_names_only"):
+        frames = {c: frames[c] for c in [*signals, *BENCHMARKS, *SECTOR_ETFS]}
 
     def run(slip: float) -> dict[str, Any]:
         return run_clean_replay(
-            ctx["frames"],
+            frames,
             slippage_bps=slip,
             membership=ctx["membership"],
             price_basis="split_only",
             min_dollar_volume=CLEAN_MIN_DOLLAR_VOLUME,
             etfs=SECTOR_ETFS,
-            universe_scope="sp1500_with_delisted_prices",
+            universe_scope=ctx.get("universe_scope", "sp1500_with_delisted_prices"),
             conviction_exit=exit_spec,
             entry_signals=signals,
             simulate_end=end,
