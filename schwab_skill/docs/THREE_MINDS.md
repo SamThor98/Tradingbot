@@ -117,6 +117,14 @@ and it beats each method alone. At 0.75% risk and about 17 trades a year that is
 3% a year before costs of capital: not a deployable edge on the S&P 1500. The holdout is
 now spent; further tuning on 2020+ data would be curve fitting.
 
+## All-US re-test (runner locked in e22076c, data pending)
+
+`scripts/run_three_minds_us_all.py` replays the same five books, unchanged, on every US common
+stock with daily bars (delisted included), and reports the trades outside the point-in-time
+S&P 1500 separately: those names were never seen in development, so that slice is a clean test.
+Needs the `build_us_all.py` output (compact bars, `cik_map.csv`, `build_summary.json`,
+`sec/sic.jsonl`, optional `distribution_events.json`) under `data/eodhd/us_all`.
+
 ## Known limits
 
 - Universe is the S&P 1500, not all US stocks. Many O'Neil/Minervini leaders are smaller or
