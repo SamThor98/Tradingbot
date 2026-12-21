@@ -48,6 +48,42 @@ Development entries 2012-04-01 to 2019-12-31 (open names liquidated at that clos
 entries 2020-01-01 to the last bar. Pass (both windows): average R >= 0.3, profit factor >= 1.4,
 >= 100 closed trades, average R at 2x slippage not negative.
 
+## Locked results (2026-12-21, `research/out/three_minds.json`)
+
+2,727 point-in-time tickers (831 later delisted); 2,595 with filed-date EPS history.
+Average R and profit factor at 15 bps; "2x slip" is average R at 30 bps.
+
+| Book | Window | Trades | Avg R | PF | Net R | 2x slip | Max DD | Pass |
+|---|---|---|---|---|---|---|---|---|
+| `three_minds` | development | 125 | 0.207 | 1.26 | 25.9 | 0.181 | 11.4% | no |
+| `three_minds` | holdout | 121 | 0.229 | 1.33 | 27.8 | 0.149 | 16.9% | no |
+| `three_minds_no_fundamentals` | development | 165 | 0.164 | 1.25 | 27.1 | 0.094 | 12.7% | no |
+| `three_minds_no_fundamentals` | holdout | 171 | -0.008 | 0.96 | -1.4 | -0.184 | 26.3% | no |
+| `weinstein_only` | development | 147 | 0.124 | 1.22 | 18.2 | 0.395 | 10.7% | no |
+| `weinstein_only` | holdout | 198 | 0.110 | 1.11 | 21.7 | 0.186 | 10.1% | no |
+| `minervini_only` | development | 180 | 0.022 | 1.05 | 4.0 | 0.045 | 17.5% | no |
+| `minervini_only` | holdout | 187 | -0.374 | 0.52 | -70.0 | -0.265 | 43.6% | no |
+| `oneil_only` | development | 161 | 0.141 | 1.18 | 22.6 | 0.162 | 8.6% | no |
+| `oneil_only` | holdout | 187 | 0.048 | 1.09 | 9.0 | -0.009 | 12.1% | no |
+
+Nothing clears the bar. What the measurement says:
+
+- The combination is the best book in both windows and the only one positive in every
+  window by a margin; each single method is weaker, and the pieces are not interchangeable.
+- The earnings rule (O'Neil C/A) is what holds the combination up out of sample:
+  removing it takes the holdout from +0.229R to -0.008R.
+- Minervini's template + VCP without a market or Stage 2 filter loses badly in 2020+
+  (-70R). The market and stage filters are doing real work.
+- Main book exits: about half leave at the initial stop (`gap_stop` = the next open was at
+  or under the stop after a close under it), a third trail out under the 50-day.
+- Year by year (development 2012-2019): +0.39, +1.06, +0.27, -0.64, +1.10, -0.32, +0.16, -0.60.
+  Holdout 2020-2026: -0.70, -0.04, (no 2022 entries: the bear market failed the filters), +0.62, +0.10, +0.58, +1.17.
+  Edge is lumpy and regime-dependent, as expected for breakout trend-following.
+- Concentration: in development the top 5 trades are 125% of net R (UTHR +9.5R, JAH +7.4R,
+  CNC +6.8R, IRBT +4.6R, FCN +4.2R); in the holdout 96% (EME +6.8R, BTSG, PGTI, AXON, NVDA).
+- Trades taken are well under signals (296 signals, 125 trades in development): the 6% heat
+  cap with a 64-day median hold binds.
+
 ## Known limits
 
 - Universe is the S&P 1500, not all US stocks. Many O'Neil/Minervini leaders are smaller or

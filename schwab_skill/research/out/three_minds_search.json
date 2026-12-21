@@ -1,0 +1,2812 @@
+{
+  "locked_exit": {
+    "name": "v2",
+    "partial_r": 2.0,
+    "trail": "sma50",
+    "chandelier_atr": 3.0,
+    "time_stop_days": null,
+    "breakeven_after_partial": false,
+    "heat_cap": 0.06
+  },
+  "stages": {
+    "exits": [
+      {
+        "entry": {
+          "name": "three_minds",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 80.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p2_sma50",
+          "partial_r": 2.0,
+          "trail": "sma50",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 125,
+          "expectancy_r": 0.20748660704606292,
+          "profit_factor": 1.2571564778714188,
+          "net_r": 25.935825880757854,
+          "top5_r_share": 1.2528594723765074,
+          "max_drawdown_r": 14.857951508205282,
+          "median_hold_days": 82.0,
+          "stress_2x_expectancy_r": 0.18128201911400682,
+          "stress_2x_profit_factor": 1.2449470165583714,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 15,
+              "expectancy_r": 0.39135757355313266
+            },
+            {
+              "year": 2013,
+              "n": 20,
+              "expectancy_r": 1.0585631901353882
+            },
+            {
+              "year": 2014,
+              "n": 18,
+              "expectancy_r": 0.2700745698495746
+            },
+            {
+              "year": 2015,
+              "n": 9,
+              "expectancy_r": -0.6441121004653212
+            },
+            {
+              "year": 2016,
+              "n": 12,
+              "expectancy_r": 1.095877850074203
+            },
+            {
+              "year": 2017,
+              "n": 26,
+              "expectancy_r": -0.3171484471979261
+            },
+            {
+              "year": 2018,
+              "n": 13,
+              "expectancy_r": 0.1595897853783418
+            },
+            {
+              "year": 2019,
+              "n": 12,
+              "expectancy_r": -0.5957897218345131
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 11,
+            "gap_stop": 62,
+            "trailed_out": 46,
+            "delisted_last_close": 1,
+            "liquidate_at_end": 5
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R",
+            "profit_factor_below_1.4"
+          ],
+          "signals": 296
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 80.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p2_sma50_t42",
+          "partial_r": 2.0,
+          "trail": "sma50",
+          "chandelier_atr": 3.0,
+          "time_stop_days": 42,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 174,
+          "expectancy_r": 0.10787565459216929,
+          "profit_factor": 1.200301420856603,
+          "net_r": 18.770363899037452,
+          "top5_r_share": 1.5048637527139568,
+          "max_drawdown_r": 11.524800494190465,
+          "median_hold_days": 43.0,
+          "stress_2x_expectancy_r": 0.00925818745112446,
+          "stress_2x_profit_factor": 1.0061869906032472,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 15,
+              "expectancy_r": -0.17753665212446895
+            },
+            {
+              "year": 2013,
+              "n": 37,
+              "expectancy_r": 0.42150535212096646
+            },
+            {
+              "year": 2014,
+              "n": 25,
+              "expectancy_r": 0.2928877154422464
+            },
+            {
+              "year": 2015,
+              "n": 17,
+              "expectancy_r": -0.24080345916830617
+            },
+            {
+              "year": 2016,
+              "n": 12,
+              "expectancy_r": 0.28118980718473224
+            },
+            {
+              "year": 2017,
+              "n": 40,
+              "expectancy_r": -0.08638806867132612
+            },
+            {
+              "year": 2018,
+              "n": 16,
+              "expectancy_r": 0.3910498068684864
+            },
+            {
+              "year": 2019,
+              "n": 12,
+              "expectancy_r": -0.29719752308547914
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 6,
+            "gap_stop": 51,
+            "time_stop": 79,
+            "trailed_out": 36,
+            "liquidate_at_end": 2
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R",
+            "profit_factor_below_1.4"
+          ],
+          "signals": 296
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 80.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p2_sma20",
+          "partial_r": 2.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 130,
+          "expectancy_r": 0.27995313403739,
+          "profit_factor": 1.252935549797783,
+          "net_r": 36.393907424860686,
+          "top5_r_share": 1.0346197256288512,
+          "max_drawdown_r": 14.85795150820529,
+          "median_hold_days": 77.5,
+          "stress_2x_expectancy_r": 0.21900412293888313,
+          "stress_2x_profit_factor": 1.2082028436323338,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 15,
+              "expectancy_r": 0.38852997308268244
+            },
+            {
+              "year": 2013,
+              "n": 24,
+              "expectancy_r": 0.8330096128550721
+            },
+            {
+              "year": 2014,
+              "n": 18,
+              "expectancy_r": 0.12373786046967163
+            },
+            {
+              "year": 2015,
+              "n": 9,
+              "expectancy_r": -0.8994330130474218
+            },
+            {
+              "year": 2016,
+              "n": 12,
+              "expectancy_r": 1.1130288376952782
+            },
+            {
+              "year": 2017,
+              "n": 27,
+              "expectancy_r": 0.13327771261230298
+            },
+            {
+              "year": 2018,
+              "n": 13,
+              "expectancy_r": 0.5104596244776973
+            },
+            {
+              "year": 2019,
+              "n": 12,
+              "expectancy_r": -0.5957897218345131
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 11,
+            "gap_stop": 64,
+            "trailed_out": 49,
+            "delisted_last_close": 1,
+            "liquidate_at_end": 5
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R",
+            "profit_factor_below_1.4"
+          ],
+          "signals": 296
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 80.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p2_sma20_t42",
+          "partial_r": 2.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": 42,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 180,
+          "expectancy_r": 0.13393615842582388,
+          "profit_factor": 1.1705237637734425,
+          "net_r": 24.108508516648303,
+          "top5_r_share": 1.230522931760294,
+          "max_drawdown_r": 14.679893423822051,
+          "median_hold_days": 43.0,
+          "stress_2x_expectancy_r": 0.07023205064462683,
+          "stress_2x_profit_factor": 1.0740268487637241,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 15,
+              "expectancy_r": -0.1094111283943729
+            },
+            {
+              "year": 2013,
+              "n": 38,
+              "expectancy_r": 0.6152601559632436
+            },
+            {
+              "year": 2014,
+              "n": 27,
+              "expectancy_r": 0.08493643387978439
+            },
+            {
+              "year": 2015,
+              "n": 18,
+              "expectancy_r": -0.17544538083637495
+            },
+            {
+              "year": 2016,
+              "n": 12,
+              "expectancy_r": 0.1304960674834825
+            },
+            {
+              "year": 2017,
+              "n": 42,
+              "expectancy_r": -0.04972009886731973
+            },
+            {
+              "year": 2018,
+              "n": 16,
+              "expectancy_r": 0.4576990172445375
+            },
+            {
+              "year": 2019,
+              "n": 12,
+              "expectancy_r": -0.29719752308547903
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 6,
+            "gap_stop": 52,
+            "time_stop": 81,
+            "trailed_out": 39,
+            "liquidate_at_end": 2
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R",
+            "profit_factor_below_1.4"
+          ],
+          "signals": 296
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 80.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p2_chandelier",
+          "partial_r": 2.0,
+          "trail": "chandelier",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 123,
+          "expectancy_r": 0.19640732232940097,
+          "profit_factor": 1.2109793088056682,
+          "net_r": 24.158100646516314,
+          "top5_r_share": 1.4158707036413145,
+          "max_drawdown_r": 14.857951508205286,
+          "median_hold_days": 75.0,
+          "stress_2x_expectancy_r": 0.12144558058431337,
+          "stress_2x_profit_factor": 1.1356758383774481,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 15,
+              "expectancy_r": 0.46326942609882327
+            },
+            {
+              "year": 2013,
+              "n": 21,
+              "expectancy_r": 0.9421680736224386
+            },
+            {
+              "year": 2014,
+              "n": 15,
+              "expectancy_r": 0.6592858318075455
+            },
+            {
+              "year": 2015,
+              "n": 8,
+              "expectancy_r": -0.7915733647371581
+            },
+            {
+              "year": 2016,
+              "n": 12,
+              "expectancy_r": 0.9332798554882046
+            },
+            {
+              "year": 2017,
+              "n": 27,
+              "expectancy_r": -0.36552480683693606
+            },
+            {
+              "year": 2018,
+              "n": 13,
+              "expectancy_r": -0.024144820730783962
+            },
+            {
+              "year": 2019,
+              "n": 12,
+              "expectancy_r": -0.5957897218345131
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 11,
+            "gap_stop": 101,
+            "delisted_last_close": 1,
+            "chandelier": 5,
+            "liquidate_at_end": 5
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R",
+            "profit_factor_below_1.4"
+          ],
+          "signals": 296
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 80.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p2_chandelier_t42",
+          "partial_r": 2.0,
+          "trail": "chandelier",
+          "chandelier_atr": 3.0,
+          "time_stop_days": 42,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 173,
+          "expectancy_r": 0.10039063748251129,
+          "profit_factor": 1.1407065996107335,
+          "net_r": 17.367580284474457,
+          "top5_r_share": 1.6543279228665022,
+          "max_drawdown_r": 12.742899799752957,
+          "median_hold_days": 43.0,
+          "stress_2x_expectancy_r": 0.04579289361036996,
+          "stress_2x_profit_factor": 1.0809609028156952,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 15,
+              "expectancy_r": -0.09869874522066718
+            },
+            {
+              "year": 2013,
+              "n": 38,
+              "expectancy_r": 0.473138832529228
+            },
+            {
+              "year": 2014,
+              "n": 25,
+              "expectancy_r": 0.17124601605620618
+            },
+            {
+              "year": 2015,
+              "n": 16,
+              "expectancy_r": -0.3242610697164723
+            },
+            {
+              "year": 2016,
+              "n": 12,
+              "expectancy_r": 0.13282746579576474
+            },
+            {
+              "year": 2017,
+              "n": 40,
+              "expectancy_r": -0.04216302438511917
+            },
+            {
+              "year": 2018,
+              "n": 15,
+              "expectancy_r": 0.36231828024090296
+            },
+            {
+              "year": 2019,
+              "n": 12,
+              "expectancy_r": -0.29719752308547914
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 5,
+            "gap_stop": 83,
+            "time_stop": 78,
+            "chandelier": 5,
+            "liquidate_at_end": 2
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R",
+            "profit_factor_below_1.4"
+          ],
+          "signals": 296
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 80.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma50",
+          "partial_r": 3.0,
+          "trail": "sma50",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 112,
+          "expectancy_r": 0.2716121752562531,
+          "profit_factor": 1.3046619792971959,
+          "net_r": 30.42056362870034,
+          "top5_r_share": 1.196721687026242,
+          "max_drawdown_r": 17.130540878696735,
+          "median_hold_days": 89.5,
+          "stress_2x_expectancy_r": 0.3572928810595393,
+          "stress_2x_profit_factor": 1.4240273752580948,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 15,
+              "expectancy_r": 0.5892470706784108
+            },
+            {
+              "year": 2013,
+              "n": 18,
+              "expectancy_r": 1.4321850480257454
+            },
+            {
+              "year": 2014,
+              "n": 16,
+              "expectancy_r": 0.18855842962403252
+            },
+            {
+              "year": 2015,
+              "n": 8,
+              "expectancy_r": -0.5520040891363975
+            },
+            {
+              "year": 2016,
+              "n": 11,
+              "expectancy_r": 1.1867376634558655
+            },
+            {
+              "year": 2017,
+              "n": 19,
+              "expectancy_r": -0.1471098742976817
+            },
+            {
+              "year": 2018,
+              "n": 13,
+              "expectancy_r": -0.45445580624438403
+            },
+            {
+              "year": 2019,
+              "n": 12,
+              "expectancy_r": -0.5957897218345131
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 10,
+            "gap_stop": 62,
+            "trailed_out": 34,
+            "delisted_last_close": 1,
+            "liquidate_at_end": 5
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R",
+            "profit_factor_below_1.4"
+          ],
+          "signals": 296
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 80.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma50_t42",
+          "partial_r": 3.0,
+          "trail": "sma50",
+          "chandelier_atr": 3.0,
+          "time_stop_days": 42,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 155,
+          "expectancy_r": 0.2185676137837071,
+          "profit_factor": 1.4150340536892116,
+          "net_r": 33.87798013647459,
+          "top5_r_share": 0.912223303581004,
+          "max_drawdown_r": 10.322132231011134,
+          "median_hold_days": 43.0,
+          "stress_2x_expectancy_r": 0.1492381734142836,
+          "stress_2x_profit_factor": 1.2877422715996463,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 15,
+              "expectancy_r": 0.08900122096991696
+            },
+            {
+              "year": 2013,
+              "n": 32,
+              "expectancy_r": 0.5034495608389588
+            },
+            {
+              "year": 2014,
+              "n": 23,
+              "expectancy_r": 0.23688930574345304
+            },
+            {
+              "year": 2015,
+              "n": 17,
+              "expectancy_r": -0.23616980108721297
+            },
+            {
+              "year": 2016,
+              "n": 12,
+              "expectancy_r": 0.6026708558423165
+            },
+            {
+              "year": 2017,
+              "n": 30,
+              "expectancy_r": 0.07514812439490216
+            },
+            {
+              "year": 2018,
+              "n": 14,
+              "expectancy_r": 0.6484917668952317
+            },
+            {
+              "year": 2019,
+              "n": 12,
+              "expectancy_r": -0.2971975230854791
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 6,
+            "gap_stop": 48,
+            "time_stop": 70,
+            "trailed_out": 29,
+            "liquidate_at_end": 2
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R"
+          ],
+          "signals": 296
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 80.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma20",
+          "partial_r": 3.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 123,
+          "expectancy_r": 0.44234869909695174,
+          "profit_factor": 1.4498895945182084,
+          "net_r": 54.40888998892505,
+          "top5_r_share": 0.7401169344998283,
+          "max_drawdown_r": 15.938652318291886,
+          "median_hold_days": 77.0,
+          "stress_2x_expectancy_r": 0.36859587572501556,
+          "stress_2x_profit_factor": 1.345500067760998,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 15,
+              "expectancy_r": 0.589148581665628
+            },
+            {
+              "year": 2013,
+              "n": 21,
+              "expectancy_r": 1.258865956152043
+            },
+            {
+              "year": 2014,
+              "n": 18,
+              "expectancy_r": 0.07192647589441209
+            },
+            {
+              "year": 2015,
+              "n": 12,
+              "expectancy_r": -0.05275804865579648
+            },
+            {
+              "year": 2016,
+              "n": 12,
+              "expectancy_r": 1.4591955797303553
+            },
+            {
+              "year": 2017,
+              "n": 19,
+              "expectancy_r": 0.35435686633492436
+            },
+            {
+              "year": 2018,
+              "n": 14,
+              "expectancy_r": 0.09858896052887105
+            },
+            {
+              "year": 2019,
+              "n": 12,
+              "expectancy_r": -0.5957897218345128
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 12,
+            "gap_stop": 64,
+            "trailed_out": 41,
+            "delisted_last_close": 1,
+            "liquidate_at_end": 5
+          },
+          "numeric_pass": true,
+          "stated_fail_reasons": [],
+          "signals": 296
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 80.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma20_t42",
+          "partial_r": 3.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": 42,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 161,
+          "expectancy_r": 0.26406329473945955,
+          "profit_factor": 1.4356206939015432,
+          "net_r": 42.51419045305298,
+          "top5_r_share": 0.7788045429549305,
+          "max_drawdown_r": 10.465551096924365,
+          "median_hold_days": 43.0,
+          "stress_2x_expectancy_r": 0.13422957682775405,
+          "stress_2x_profit_factor": 1.1675839155064538,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 15,
+              "expectancy_r": 0.13106354998683561
+            },
+            {
+              "year": 2013,
+              "n": 33,
+              "expectancy_r": 0.8083676754425921
+            },
+            {
+              "year": 2014,
+              "n": 26,
+              "expectancy_r": -0.05941458330262527
+            },
+            {
+              "year": 2015,
+              "n": 19,
+              "expectancy_r": 0.031018728369750795
+            },
+            {
+              "year": 2016,
+              "n": 12,
+              "expectancy_r": 0.5806973382893921
+            },
+            {
+              "year": 2017,
+              "n": 30,
+              "expectancy_r": 0.11891347434784155
+            },
+            {
+              "year": 2018,
+              "n": 14,
+              "expectancy_r": 0.5612946591146927
+            },
+            {
+              "year": 2019,
+              "n": 12,
+              "expectancy_r": -0.29719752308547903
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 5,
+            "gap_stop": 50,
+            "time_stop": 73,
+            "trailed_out": 31,
+            "liquidate_at_end": 2
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R"
+          ],
+          "signals": 296
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 80.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_chandelier",
+          "partial_r": 3.0,
+          "trail": "chandelier",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 117,
+          "expectancy_r": 0.3070498253259659,
+          "profit_factor": 1.3250973367252774,
+          "net_r": 35.92482956313802,
+          "top5_r_share": 1.045806843610201,
+          "max_drawdown_r": 15.938652318291872,
+          "median_hold_days": 77.0,
+          "stress_2x_expectancy_r": 0.25906072596200774,
+          "stress_2x_profit_factor": 1.2527950746347198,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 15,
+              "expectancy_r": 0.6921720217592935
+            },
+            {
+              "year": 2013,
+              "n": 19,
+              "expectancy_r": 0.9603254746580356
+            },
+            {
+              "year": 2014,
+              "n": 17,
+              "expectancy_r": 0.2245962893314624
+            },
+            {
+              "year": 2015,
+              "n": 10,
+              "expectancy_r": -0.24665149170988948
+            },
+            {
+              "year": 2016,
+              "n": 12,
+              "expectancy_r": 1.2915651239117858
+            },
+            {
+              "year": 2017,
+              "n": 19,
+              "expectancy_r": 0.0739052089118718
+            },
+            {
+              "year": 2018,
+              "n": 13,
+              "expectancy_r": -0.29300465981098933
+            },
+            {
+              "year": 2019,
+              "n": 12,
+              "expectancy_r": -0.5957897218345131
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 11,
+            "gap_stop": 96,
+            "delisted_last_close": 1,
+            "chandelier": 4,
+            "liquidate_at_end": 5
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "profit_factor_below_1.4"
+          ],
+          "signals": 296
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 80.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_chandelier_t42",
+          "partial_r": 3.0,
+          "trail": "chandelier",
+          "chandelier_atr": 3.0,
+          "time_stop_days": 42,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 157,
+          "expectancy_r": 0.20783874717374445,
+          "profit_factor": 1.3748050609374753,
+          "net_r": 32.63068330627788,
+          "top5_r_share": 0.9454391251865227,
+          "max_drawdown_r": 12.03851396498274,
+          "median_hold_days": 43.0,
+          "stress_2x_expectancy_r": 0.13251558850288245,
+          "stress_2x_profit_factor": 1.2669269255454467,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 15,
+              "expectancy_r": 0.1625758298613058
+            },
+            {
+              "year": 2013,
+              "n": 32,
+              "expectancy_r": 0.5411104490842458
+            },
+            {
+              "year": 2014,
+              "n": 26,
+              "expectancy_r": 0.14533936093566263
+            },
+            {
+              "year": 2015,
+              "n": 16,
+              "expectancy_r": -0.2388954412912357
+            },
+            {
+              "year": 2016,
+              "n": 12,
+              "expectancy_r": 0.5566353688226573
+            },
+            {
+              "year": 2017,
+              "n": 30,
+              "expectancy_r": 0.09637763174777766
+            },
+            {
+              "year": 2018,
+              "n": 14,
+              "expectancy_r": 0.4939594330511072
+            },
+            {
+              "year": 2019,
+              "n": 12,
+              "expectancy_r": -0.2971975230854791
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 6,
+            "gap_stop": 77,
+            "time_stop": 70,
+            "chandelier": 2,
+            "liquidate_at_end": 2
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R",
+            "profit_factor_below_1.4"
+          ],
+          "signals": 296
+        }
+      }
+    ],
+    "entries": [
+      {
+        "entry": {
+          "name": "three_minds_rs70_stop0.06_vol1.5",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 70.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.06,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma20",
+          "partial_r": 3.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 149,
+          "expectancy_r": -0.012713757915080271,
+          "profit_factor": 1.0396355544594693,
+          "net_r": -1.8943499293469648,
+          "top5_r_share": -12.544657404148841,
+          "max_drawdown_r": 16.81409959914211,
+          "median_hold_days": 57.0,
+          "stress_2x_expectancy_r": 0.08618255081813443,
+          "stress_2x_profit_factor": 1.1472316908733768,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 18,
+              "expectancy_r": 0.03620622960737049
+            },
+            {
+              "year": 2013,
+              "n": 31,
+              "expectancy_r": 0.17633216314488806
+            },
+            {
+              "year": 2014,
+              "n": 19,
+              "expectancy_r": 0.1765126479615927
+            },
+            {
+              "year": 2015,
+              "n": 11,
+              "expectancy_r": 0.08127946660480533
+            },
+            {
+              "year": 2016,
+              "n": 12,
+              "expectancy_r": 0.3417434569875386
+            },
+            {
+              "year": 2017,
+              "n": 30,
+              "expectancy_r": -0.3574969123881885
+            },
+            {
+              "year": 2018,
+              "n": 15,
+              "expectancy_r": -0.021300034757204635
+            },
+            {
+              "year": 2019,
+              "n": 13,
+              "expectancy_r": -0.408975934964694
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 21,
+            "gap_stop": 82,
+            "trailed_out": 40,
+            "delisted_last_close": 2,
+            "liquidate_at_end": 4
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R",
+            "profit_factor_below_1.4",
+            "walk_forward_median_oos_expectancy_negative_or_thin"
+          ],
+          "signals": 361
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds_rs70_stop0.06_vol2",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 70.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 2.0,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.06,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma20",
+          "partial_r": 3.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 90,
+          "expectancy_r": 0.11180269715862319,
+          "profit_factor": 1.3087372987626629,
+          "net_r": 10.062242744276084,
+          "top5_r_share": 2.289115696275983,
+          "max_drawdown_r": 14.58313440976925,
+          "median_hold_days": 64.5,
+          "stress_2x_expectancy_r": 0.06453096274812399,
+          "stress_2x_profit_factor": 1.2363875517903269,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 5,
+              "expectancy_r": -0.13736460960210853
+            },
+            {
+              "year": 2013,
+              "n": 22,
+              "expectancy_r": -0.01030311153375164
+            },
+            {
+              "year": 2014,
+              "n": 12,
+              "expectancy_r": 0.18509165957253693
+            },
+            {
+              "year": 2015,
+              "n": 6,
+              "expectancy_r": -0.07821065110509255
+            },
+            {
+              "year": 2016,
+              "n": 6,
+              "expectancy_r": 0.39466286752348295
+            },
+            {
+              "year": 2017,
+              "n": 24,
+              "expectancy_r": 0.42942523097657964
+            },
+            {
+              "year": 2018,
+              "n": 7,
+              "expectancy_r": -0.7406104177264552
+            },
+            {
+              "year": 2019,
+              "n": 8,
+              "expectancy_r": 0.21674855166195628
+            }
+          ],
+          "exit_kinds": {
+            "trailed_out": 25,
+            "gap_stop": 53,
+            "delisted_last_close": 1,
+            "max_pain": 8,
+            "liquidate_at_end": 3
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R",
+            "profit_factor_below_1.4",
+            "fewer_than_100_closed_trades"
+          ],
+          "signals": 147
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds_rs70_stop0.08_vol1.5",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 70.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma20",
+          "partial_r": 3.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 117,
+          "expectancy_r": 0.481602808505034,
+          "profit_factor": 1.5722926193215816,
+          "net_r": 56.34752859508898,
+          "top5_r_share": 0.7141341067281262,
+          "max_drawdown_r": 15.891672156591412,
+          "median_hold_days": 77.0,
+          "stress_2x_expectancy_r": 0.3351659688255576,
+          "stress_2x_profit_factor": 1.3458330834904915,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 15,
+              "expectancy_r": 0.3168158856214431
+            },
+            {
+              "year": 2013,
+              "n": 22,
+              "expectancy_r": 1.461701587923693
+            },
+            {
+              "year": 2014,
+              "n": 16,
+              "expectancy_r": 0.19082567393773492
+            },
+            {
+              "year": 2015,
+              "n": 10,
+              "expectancy_r": -0.622024738519095
+            },
+            {
+              "year": 2016,
+              "n": 12,
+              "expectancy_r": 1.4583414493440723
+            },
+            {
+              "year": 2017,
+              "n": 15,
+              "expectancy_r": 0.5949067298969168
+            },
+            {
+              "year": 2018,
+              "n": 14,
+              "expectancy_r": 0.08341305583210887
+            },
+            {
+              "year": 2019,
+              "n": 13,
+              "expectancy_r": -0.3835837802768356
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 11,
+            "gap_stop": 61,
+            "trailed_out": 38,
+            "delisted_last_close": 2,
+            "liquidate_at_end": 5
+          },
+          "numeric_pass": true,
+          "stated_fail_reasons": [],
+          "signals": 361
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds_rs70_stop0.08_vol2",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 70.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 2.0,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma20",
+          "partial_r": 3.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 75,
+          "expectancy_r": 0.5983344192889597,
+          "profit_factor": 2.030196093118569,
+          "net_r": 44.875081446671985,
+          "top5_r_share": 0.6575192622134552,
+          "max_drawdown_r": 9.57615246625597,
+          "median_hold_days": 111.0,
+          "stress_2x_expectancy_r": 0.6309179247157656,
+          "stress_2x_profit_factor": 2.064113322515596,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 5,
+              "expectancy_r": 1.9984904297830197
+            },
+            {
+              "year": 2013,
+              "n": 18,
+              "expectancy_r": 0.5700724703580232
+            },
+            {
+              "year": 2014,
+              "n": 10,
+              "expectancy_r": 0.7544220133822666
+            },
+            {
+              "year": 2015,
+              "n": 6,
+              "expectancy_r": -0.15599916010813045
+            },
+            {
+              "year": 2016,
+              "n": 6,
+              "expectancy_r": 1.6597396894086305
+            },
+            {
+              "year": 2017,
+              "n": 16,
+              "expectancy_r": 0.8612551362584121
+            },
+            {
+              "year": 2018,
+              "n": 6,
+              "expectancy_r": -1.3301725021151878
+            },
+            {
+              "year": 2019,
+              "n": 8,
+              "expectancy_r": 0.2819517942804172
+            }
+          ],
+          "exit_kinds": {
+            "trailed_out": 26,
+            "delisted_last_close": 1,
+            "gap_stop": 36,
+            "max_pain": 8,
+            "liquidate_at_end": 4
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "fewer_than_100_closed_trades"
+          ],
+          "signals": 147
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds_rs80_stop0.06_vol1.5",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 80.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.06,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma20",
+          "partial_r": 3.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 137,
+          "expectancy_r": 0.0776532913994981,
+          "profit_factor": 1.1365628538806865,
+          "net_r": 10.638500921731241,
+          "top5_r_share": 2.3806520040331094,
+          "max_drawdown_r": 15.024475080692454,
+          "median_hold_days": 62.0,
+          "stress_2x_expectancy_r": 0.03954113774301234,
+          "stress_2x_profit_factor": 1.0883249297140298,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 15,
+              "expectancy_r": -0.008253090264598839
+            },
+            {
+              "year": 2013,
+              "n": 27,
+              "expectancy_r": 0.6103772593909115
+            },
+            {
+              "year": 2014,
+              "n": 18,
+              "expectancy_r": 0.029448869340656565
+            },
+            {
+              "year": 2015,
+              "n": 11,
+              "expectancy_r": -0.8667859180510138
+            },
+            {
+              "year": 2016,
+              "n": 12,
+              "expectancy_r": 0.34170187729581575
+            },
+            {
+              "year": 2017,
+              "n": 27,
+              "expectancy_r": -0.004950100367324289
+            },
+            {
+              "year": 2018,
+              "n": 15,
+              "expectancy_r": 0.45329877185994827
+            },
+            {
+              "year": 2019,
+              "n": 12,
+              "expectancy_r": -0.6232978894130262
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 18,
+            "gap_stop": 75,
+            "trailed_out": 39,
+            "delisted_last_close": 1,
+            "liquidate_at_end": 4
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R",
+            "profit_factor_below_1.4"
+          ],
+          "signals": 296
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds_rs80_stop0.06_vol2",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 80.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 2.0,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.06,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma20",
+          "partial_r": 3.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 85,
+          "expectancy_r": 0.02045385692911396,
+          "profit_factor": 1.1983332388571921,
+          "net_r": 1.7385778389746858,
+          "top5_r_share": 13.247288433907933,
+          "max_drawdown_r": 21.519785734828297,
+          "median_hold_days": 56.0,
+          "stress_2x_expectancy_r": -0.017403523126220538,
+          "stress_2x_profit_factor": 1.1478358723035091,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 5,
+              "expectancy_r": -0.13736460960210853
+            },
+            {
+              "year": 2013,
+              "n": 22,
+              "expectancy_r": -0.01030311153375164
+            },
+            {
+              "year": 2014,
+              "n": 11,
+              "expectancy_r": -0.06789592653253647
+            },
+            {
+              "year": 2015,
+              "n": 7,
+              "expectancy_r": -0.4634800476639781
+            },
+            {
+              "year": 2016,
+              "n": 5,
+              "expectancy_r": -0.17315786208425124
+            },
+            {
+              "year": 2017,
+              "n": 21,
+              "expectancy_r": 0.4414165369366706
+            },
+            {
+              "year": 2018,
+              "n": 6,
+              "expectancy_r": -0.5824539442331608
+            },
+            {
+              "year": 2019,
+              "n": 8,
+              "expectancy_r": 0.21675632079795604
+            }
+          ],
+          "exit_kinds": {
+            "trailed_out": 22,
+            "gap_stop": 51,
+            "delisted_last_close": 1,
+            "max_pain": 8,
+            "liquidate_at_end": 3
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R",
+            "profit_factor_below_1.4",
+            "fewer_than_100_closed_trades",
+            "slippage_2x_expectancy_negative"
+          ],
+          "signals": 129
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds_rs80_stop0.08_vol1.5",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 80.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma20",
+          "partial_r": 3.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 123,
+          "expectancy_r": 0.44234869909695174,
+          "profit_factor": 1.4498895945182084,
+          "net_r": 54.40888998892505,
+          "top5_r_share": 0.7401169344998283,
+          "max_drawdown_r": 15.938652318291886,
+          "median_hold_days": 77.0,
+          "stress_2x_expectancy_r": 0.36859587572501556,
+          "stress_2x_profit_factor": 1.345500067760998,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 15,
+              "expectancy_r": 0.589148581665628
+            },
+            {
+              "year": 2013,
+              "n": 21,
+              "expectancy_r": 1.258865956152043
+            },
+            {
+              "year": 2014,
+              "n": 18,
+              "expectancy_r": 0.07192647589441209
+            },
+            {
+              "year": 2015,
+              "n": 12,
+              "expectancy_r": -0.05275804865579648
+            },
+            {
+              "year": 2016,
+              "n": 12,
+              "expectancy_r": 1.4591955797303553
+            },
+            {
+              "year": 2017,
+              "n": 19,
+              "expectancy_r": 0.35435686633492436
+            },
+            {
+              "year": 2018,
+              "n": 14,
+              "expectancy_r": 0.09858896052887105
+            },
+            {
+              "year": 2019,
+              "n": 12,
+              "expectancy_r": -0.5957897218345128
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 12,
+            "gap_stop": 64,
+            "trailed_out": 41,
+            "delisted_last_close": 1,
+            "liquidate_at_end": 5
+          },
+          "numeric_pass": true,
+          "stated_fail_reasons": [],
+          "signals": 296
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds_rs80_stop0.08_vol2",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 80.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 2.0,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma20",
+          "partial_r": 3.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 74,
+          "expectancy_r": 0.4387741160579046,
+          "profit_factor": 1.7892899430253468,
+          "net_r": 32.46928458828494,
+          "top5_r_share": 0.9085074686229775,
+          "max_drawdown_r": 8.606011111917912,
+          "median_hold_days": 86.0,
+          "stress_2x_expectancy_r": 0.36063318101536224,
+          "stress_2x_profit_factor": 1.6405692461811339,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 5,
+              "expectancy_r": 1.9984904297830197
+            },
+            {
+              "year": 2013,
+              "n": 18,
+              "expectancy_r": 0.5700724703580232
+            },
+            {
+              "year": 2014,
+              "n": 10,
+              "expectancy_r": 0.32769204658642903
+            },
+            {
+              "year": 2015,
+              "n": 6,
+              "expectancy_r": -0.15597648300760655
+            },
+            {
+              "year": 2016,
+              "n": 5,
+              "expectancy_r": 1.4082785881270954
+            },
+            {
+              "year": 2017,
+              "n": 16,
+              "expectancy_r": 0.5252362118433604
+            },
+            {
+              "year": 2018,
+              "n": 6,
+              "expectancy_r": -1.304386713210967
+            },
+            {
+              "year": 2019,
+              "n": 8,
+              "expectancy_r": 0.28195179428041706
+            }
+          ],
+          "exit_kinds": {
+            "trailed_out": 23,
+            "delisted_last_close": 1,
+            "gap_stop": 40,
+            "max_pain": 6,
+            "liquidate_at_end": 4
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "fewer_than_100_closed_trades"
+          ],
+          "signals": 129
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds_rs90_stop0.06_vol1.5",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 90.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.06,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma20",
+          "partial_r": 3.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 108,
+          "expectancy_r": -0.20934714422088174,
+          "profit_factor": 0.8133683298385814,
+          "net_r": -22.609491575855227,
+          "top5_r_share": -1.0304620041863102,
+          "max_drawdown_r": 32.33056675688996,
+          "median_hold_days": 56.0,
+          "stress_2x_expectancy_r": -0.16973032582468292,
+          "stress_2x_profit_factor": 0.8410102139502927,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 12,
+              "expectancy_r": -0.17498004848076487
+            },
+            {
+              "year": 2013,
+              "n": 21,
+              "expectancy_r": 0.4903617295967409
+            },
+            {
+              "year": 2014,
+              "n": 13,
+              "expectancy_r": -0.45057165702065494
+            },
+            {
+              "year": 2015,
+              "n": 13,
+              "expectancy_r": -0.2124158018185071
+            },
+            {
+              "year": 2016,
+              "n": 8,
+              "expectancy_r": -0.09534834983711557
+            },
+            {
+              "year": 2017,
+              "n": 27,
+              "expectancy_r": -0.6228379551742608
+            },
+            {
+              "year": 2018,
+              "n": 4,
+              "expectancy_r": 0.8242264991789605
+            },
+            {
+              "year": 2019,
+              "n": 10,
+              "expectancy_r": -0.790598475902238
+            }
+          ],
+          "exit_kinds": {
+            "gap_stop": 65,
+            "trailed_out": 26,
+            "max_pain": 13,
+            "delisted_last_close": 1,
+            "liquidate_at_end": 3
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R",
+            "profit_factor_below_1.4",
+            "slippage_2x_expectancy_negative",
+            "walk_forward_median_oos_expectancy_negative_or_thin"
+          ],
+          "signals": 179
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds_rs90_stop0.06_vol2",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 90.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 2.0,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.06,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma20",
+          "partial_r": 3.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 55,
+          "expectancy_r": 0.05976643208691483,
+          "profit_factor": 1.1368482145359606,
+          "net_r": 3.2871537647803133,
+          "top5_r_share": 6.738278475518355,
+          "max_drawdown_r": 20.879934918376623,
+          "median_hold_days": 60.0,
+          "stress_2x_expectancy_r": 0.010669263457158615,
+          "stress_2x_profit_factor": 1.0831253135790213,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 5,
+              "expectancy_r": -0.13736460960210853
+            },
+            {
+              "year": 2013,
+              "n": 11,
+              "expectancy_r": 0.42387805638547976
+            },
+            {
+              "year": 2014,
+              "n": 5,
+              "expectancy_r": 0.7913518916425579
+            },
+            {
+              "year": 2015,
+              "n": 6,
+              "expectancy_r": -0.4020409929660151
+            },
+            {
+              "year": 2016,
+              "n": 4,
+              "expectancy_r": -1.2193636378813788
+            },
+            {
+              "year": 2017,
+              "n": 15,
+              "expectancy_r": 0.5628776732271054
+            },
+            {
+              "year": 2018,
+              "n": 4,
+              "expectancy_r": -0.25359389274860666
+            },
+            {
+              "year": 2019,
+              "n": 5,
+              "expectancy_r": -0.9569060567505524
+            }
+          ],
+          "exit_kinds": {
+            "trailed_out": 16,
+            "gap_stop": 33,
+            "delisted_last_close": 1,
+            "max_pain": 4,
+            "liquidate_at_end": 1
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R",
+            "profit_factor_below_1.4",
+            "fewer_than_100_closed_trades"
+          ],
+          "signals": 77
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds_rs90_stop0.08_vol1.5",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 90.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma20",
+          "partial_r": 3.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 103,
+          "expectancy_r": 0.05512588018825444,
+          "profit_factor": 1.0993275240883809,
+          "net_r": 5.677965659390208,
+          "top5_r_share": 5.195081093435431,
+          "max_drawdown_r": 12.185983373274162,
+          "median_hold_days": 70.0,
+          "stress_2x_expectancy_r": 0.06444431065636874,
+          "stress_2x_profit_factor": 1.1047489957276813,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 12,
+              "expectancy_r": 0.5578322504466602
+            },
+            {
+              "year": 2013,
+              "n": 19,
+              "expectancy_r": 0.4489916959921345
+            },
+            {
+              "year": 2014,
+              "n": 13,
+              "expectancy_r": -0.5268125146104142
+            },
+            {
+              "year": 2015,
+              "n": 13,
+              "expectancy_r": -0.1624241277127744
+            },
+            {
+              "year": 2016,
+              "n": 8,
+              "expectancy_r": 1.1436825115744054
+            },
+            {
+              "year": 2017,
+              "n": 23,
+              "expectancy_r": 0.017656087520685655
+            },
+            {
+              "year": 2018,
+              "n": 5,
+              "expectancy_r": -0.6050667654532844
+            },
+            {
+              "year": 2019,
+              "n": 10,
+              "expectancy_r": -0.7117003497923412
+            }
+          ],
+          "exit_kinds": {
+            "gap_stop": 62,
+            "trailed_out": 29,
+            "delisted_last_close": 1,
+            "max_pain": 7,
+            "liquidate_at_end": 4
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "expectancy_below_0.3R",
+            "profit_factor_below_1.4"
+          ],
+          "signals": 179
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds_rs90_stop0.08_vol2",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 90.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 2.0,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma20",
+          "partial_r": 3.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 54,
+          "expectancy_r": 0.38353671606118395,
+          "profit_factor": 1.5161010867088534,
+          "net_r": 20.71098266730393,
+          "top5_r_share": 1.4882384046318953,
+          "max_drawdown_r": 12.727470900376298,
+          "median_hold_days": 91.0,
+          "stress_2x_expectancy_r": 0.2965445539706157,
+          "stress_2x_profit_factor": 1.404193253874509,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 5,
+              "expectancy_r": 1.9984904297830197
+            },
+            {
+              "year": 2013,
+              "n": 11,
+              "expectancy_r": 0.5365847518098753
+            },
+            {
+              "year": 2014,
+              "n": 5,
+              "expectancy_r": 0.5349799817391582
+            },
+            {
+              "year": 2015,
+              "n": 6,
+              "expectancy_r": -0.47945738670160526
+            },
+            {
+              "year": 2016,
+              "n": 4,
+              "expectancy_r": 0.9022261089344539
+            },
+            {
+              "year": 2017,
+              "n": 15,
+              "expectancy_r": 0.5911478130248742
+            },
+            {
+              "year": 2018,
+              "n": 3,
+              "expectancy_r": -1.3911183552146291
+            },
+            {
+              "year": 2019,
+              "n": 5,
+              "expectancy_r": -0.6569647810945991
+            }
+          ],
+          "exit_kinds": {
+            "trailed_out": 16,
+            "delisted_last_close": 1,
+            "gap_stop": 31,
+            "max_pain": 4,
+            "liquidate_at_end": 2
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "fewer_than_100_closed_trades"
+          ],
+          "signals": 77
+        }
+      }
+    ],
+    "heat": [
+      {
+        "entry": {
+          "name": "three_minds_rs70_stop0.08_vol1.5",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 70.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma20_heat0.06",
+          "partial_r": 3.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.06
+        },
+        "dev": {
+          "n_closed": 117,
+          "expectancy_r": 0.481602808505034,
+          "profit_factor": 1.5722926193215816,
+          "net_r": 56.34752859508898,
+          "top5_r_share": 0.7141341067281262,
+          "max_drawdown_r": 15.891672156591412,
+          "median_hold_days": 77.0,
+          "stress_2x_expectancy_r": 0.3351659688255576,
+          "stress_2x_profit_factor": 1.3458330834904915,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 15,
+              "expectancy_r": 0.3168158856214431
+            },
+            {
+              "year": 2013,
+              "n": 22,
+              "expectancy_r": 1.461701587923693
+            },
+            {
+              "year": 2014,
+              "n": 16,
+              "expectancy_r": 0.19082567393773492
+            },
+            {
+              "year": 2015,
+              "n": 10,
+              "expectancy_r": -0.622024738519095
+            },
+            {
+              "year": 2016,
+              "n": 12,
+              "expectancy_r": 1.4583414493440723
+            },
+            {
+              "year": 2017,
+              "n": 15,
+              "expectancy_r": 0.5949067298969168
+            },
+            {
+              "year": 2018,
+              "n": 14,
+              "expectancy_r": 0.08341305583210887
+            },
+            {
+              "year": 2019,
+              "n": 13,
+              "expectancy_r": -0.3835837802768356
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 11,
+            "gap_stop": 61,
+            "trailed_out": 38,
+            "delisted_last_close": 2,
+            "liquidate_at_end": 5
+          },
+          "numeric_pass": true,
+          "stated_fail_reasons": [],
+          "signals": 361
+        }
+      },
+      {
+        "entry": {
+          "name": "three_minds_rs70_stop0.08_vol1.5",
+          "market_filter": true,
+          "weinstein_stage2": true,
+          "trend_template": true,
+          "rs_min": 70.0,
+          "tailwind": true,
+          "vcp": true,
+          "fundamentals": true,
+          "c_min": 0.25,
+          "base_days": 50,
+          "max_base_depth": 0.35,
+          "tight_days": 15,
+          "max_tight_depth": 0.12,
+          "tight_ratio": 0.5,
+          "dryup_days": 10,
+          "pivot_near_high": 0.95,
+          "max_past_pivot": 0.05,
+          "volume_multiple": 1.5,
+          "volume_days": 50,
+          "close_range_min": 0.5,
+          "max_stop_pct": 0.08,
+          "stop_buffer": 0.005,
+          "min_price": 10.0,
+          "min_dollar_volume": 10000000.0,
+          "min_bars": 252
+        },
+        "exit": {
+          "name": "p3_sma20_heat0.1",
+          "partial_r": 3.0,
+          "trail": "sma20",
+          "chandelier_atr": 3.0,
+          "time_stop_days": null,
+          "breakeven_after_partial": false,
+          "heat_cap": 0.1
+        },
+        "dev": {
+          "n_closed": 179,
+          "expectancy_r": 0.37349906130536686,
+          "profit_factor": 1.4069681751012282,
+          "net_r": 66.85633197366067,
+          "top5_r_share": 0.6018812574945815,
+          "max_drawdown_r": 19.431419031736993,
+          "median_hold_days": 82.0,
+          "stress_2x_expectancy_r": 0.3227891654117661,
+          "stress_2x_profit_factor": 1.3602807638782244,
+          "walk_forward": [
+            {
+              "year": 2012,
+              "n": 18,
+              "expectancy_r": 0.5307151052213182
+            },
+            {
+              "year": 2013,
+              "n": 38,
+              "expectancy_r": 1.0709944671944458
+            },
+            {
+              "year": 2014,
+              "n": 23,
+              "expectancy_r": -0.21384172931145692
+            },
+            {
+              "year": 2015,
+              "n": 18,
+              "expectancy_r": 0.008700629978743608
+            },
+            {
+              "year": 2016,
+              "n": 13,
+              "expectancy_r": 1.5699916043564635
+            },
+            {
+              "year": 2017,
+              "n": 33,
+              "expectancy_r": 0.13714622515214314
+            },
+            {
+              "year": 2018,
+              "n": 21,
+              "expectancy_r": -0.14443942290498096
+            },
+            {
+              "year": 2019,
+              "n": 15,
+              "expectancy_r": -0.035671309654400914
+            }
+          ],
+          "exit_kinds": {
+            "max_pain": 15,
+            "gap_stop": 98,
+            "trailed_out": 58,
+            "delisted_last_close": 2,
+            "liquidate_at_end": 6
+          },
+          "numeric_pass": false,
+          "stated_fail_reasons": [
+            "walk_forward_median_oos_expectancy_negative_or_thin"
+          ],
+          "signals": 361
+        }
+      }
+    ]
+  },
+  "selected": {
+    "entry": {
+      "name": "three_minds_rs70_stop0.08_vol1.5",
+      "market_filter": true,
+      "weinstein_stage2": true,
+      "trend_template": true,
+      "rs_min": 70.0,
+      "tailwind": true,
+      "vcp": true,
+      "fundamentals": true,
+      "c_min": 0.25,
+      "base_days": 50,
+      "max_base_depth": 0.35,
+      "tight_days": 15,
+      "max_tight_depth": 0.12,
+      "tight_ratio": 0.5,
+      "dryup_days": 10,
+      "pivot_near_high": 0.95,
+      "max_past_pivot": 0.05,
+      "volume_multiple": 1.5,
+      "volume_days": 50,
+      "close_range_min": 0.5,
+      "max_stop_pct": 0.08,
+      "stop_buffer": 0.005,
+      "min_price": 10.0,
+      "min_dollar_volume": 10000000.0,
+      "min_bars": 252
+    },
+    "exit": {
+      "name": "p3_sma20_heat0.06",
+      "partial_r": 3.0,
+      "trail": "sma20",
+      "chandelier_atr": 3.0,
+      "time_stop_days": null,
+      "breakeven_after_partial": false,
+      "heat_cap": 0.06
+    },
+    "dev": {
+      "n_closed": 117,
+      "expectancy_r": 0.481602808505034,
+      "profit_factor": 1.5722926193215816,
+      "net_r": 56.34752859508898,
+      "top5_r_share": 0.7141341067281262,
+      "max_drawdown_r": 15.891672156591412,
+      "median_hold_days": 77.0,
+      "stress_2x_expectancy_r": 0.3351659688255576,
+      "stress_2x_profit_factor": 1.3458330834904915,
+      "walk_forward": [
+        {
+          "year": 2012,
+          "n": 15,
+          "expectancy_r": 0.3168158856214431
+        },
+        {
+          "year": 2013,
+          "n": 22,
+          "expectancy_r": 1.461701587923693
+        },
+        {
+          "year": 2014,
+          "n": 16,
+          "expectancy_r": 0.19082567393773492
+        },
+        {
+          "year": 2015,
+          "n": 10,
+          "expectancy_r": -0.622024738519095
+        },
+        {
+          "year": 2016,
+          "n": 12,
+          "expectancy_r": 1.4583414493440723
+        },
+        {
+          "year": 2017,
+          "n": 15,
+          "expectancy_r": 0.5949067298969168
+        },
+        {
+          "year": 2018,
+          "n": 14,
+          "expectancy_r": 0.08341305583210887
+        },
+        {
+          "year": 2019,
+          "n": 13,
+          "expectancy_r": -0.3835837802768356
+        }
+      ],
+      "exit_kinds": {
+        "max_pain": 11,
+        "gap_stop": 61,
+        "trailed_out": 38,
+        "delisted_last_close": 2,
+        "liquidate_at_end": 5
+      },
+      "numeric_pass": true,
+      "stated_fail_reasons": [],
+      "signals": 361
+    }
+  }
+}
