@@ -10,6 +10,7 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.pool import NullPool
 
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_SQLITE_PATH = BASE_DIR / "webapp.db"
@@ -189,8 +190,36 @@ def configure_sqlite_connection(dbapi_conn: Any) -> None:
         cursor.close()
 
 
+def _sqlite_file_database(url: str) -> bool:
+    """True for a file-backed SQLite URL, false for the default memory database."""
+    if not url.startswith("sqlite"):
+        return False
+    tail = url.split("://", 1)[-1]
+    return bool(tail) and ":memory:" not in tail
+
+
+def _sqlite_disk_io_is_disconnect(context: Any) -> None:
+    """Drop a SQLite connection after a disk I/O error instead of reusing it.
+
+    SQLAlchemy does not treat ``disk I/O error`` as a disconnect, so a pooled
+    connection that has already failed is handed out again and every later
+    read fails the same way. Marking it as a disconnect invalidates that
+    connection. File databases also use ``NullPool`` so a connection is never
+    shared across the dashboard's worker threads.
+    """
+    original = getattr(context, "original_exception", None)
+    if original is not None and "disk i/o error" in str(original).lower():
+        context.is_disconnect = True
+
+
 engine_kwargs: dict[str, object] = {}
-if DATABASE_URL.startswith("sqlite"):
+if _sqlite_file_database(DATABASE_URL):
+    # QueuePool shares pysqlite connections across FastAPI worker threads.
+    # On this process that sharing left the pool returning dead connections
+    # (sqlite3 disk I/O error) while a new process could still read the file.
+    engine_kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30}
+    engine_kwargs["poolclass"] = NullPool
+elif DATABASE_URL.startswith("sqlite"):
     engine_kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30}
 else:
     engine_kwargs.update(
@@ -206,6 +235,10 @@ if DATABASE_URL.startswith("sqlite"):
     @event.listens_for(engine, "connect")
     def _on_sqlite_connect(dbapi_conn: Any, _connection_record: Any) -> None:
         configure_sqlite_connection(dbapi_conn)
+
+    @event.listens_for(engine, "handle_error")
+    def _on_sqlite_error(context: Any) -> None:
+        _sqlite_disk_io_is_disconnect(context)
 
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

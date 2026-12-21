@@ -2,12 +2,17 @@ from __future__ import annotations
 
 import pytest
 from sqlalchemy import create_engine, event, text
+from sqlalchemy.pool import NullPool
 
 from webapp.db import (
+    DATABASE_URL,
     _normalize_database_url,
+    _sqlite_disk_io_is_disconnect,
+    _sqlite_file_database,
     _strip_invalid_host_brackets,
     _validate_database_url,
     configure_sqlite_connection,
+    engine,
 )
 
 
@@ -66,6 +71,31 @@ def test_validate_accepts_sanitized_bracketed_hostname() -> None:
 def test_validate_accepts_bracketed_hostname_without_userinfo() -> None:
     raw = "postgresql://[db.blfzgeamkovnwlxqbruo.supabase.co]:5432/postgres"
     assert _validate_database_url(raw) == "postgresql://db.blfzgeamkovnwlxqbruo.supabase.co:5432/postgres"
+
+
+def test_file_sqlite_uses_null_pool() -> None:
+    assert _sqlite_file_database("sqlite:///D:/TradingBot/schwab_skill/webapp/webapp.db")
+    assert not _sqlite_file_database("sqlite://")
+    assert not _sqlite_file_database("sqlite:///:memory:")
+    assert not _sqlite_file_database("postgresql://db.example.com/app")
+    if _sqlite_file_database(DATABASE_URL):
+        assert isinstance(engine.pool, NullPool)
+
+
+def test_sqlite_disk_io_error_marks_connection_dead() -> None:
+    class _Context:
+        def __init__(self) -> None:
+            self.original_exception = Exception("disk I/O error")
+            self.is_disconnect = False
+
+    context = _Context()
+    _sqlite_disk_io_is_disconnect(context)
+    assert context.is_disconnect is True
+
+    healthy = _Context()
+    healthy.original_exception = Exception("database is locked")
+    _sqlite_disk_io_is_disconnect(healthy)
+    assert healthy.is_disconnect is False
 
 
 def test_file_sqlite_uses_wal_and_busy_timeout(tmp_path) -> None:
