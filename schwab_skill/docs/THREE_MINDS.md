@@ -82,7 +82,40 @@ Nothing clears the bar. What the measurement says:
 - Concentration: in development the top 5 trades are 125% of net R (UTHR +9.5R, JAH +7.4R,
   CNC +6.8R, IRBT +4.6R, FCN +4.2R); in the holdout 96% (EME +6.8R, BTSG, PGTI, AXON, NVDA).
 - Trades taken are well under signals (296 signals, 125 trades in development): the 6% heat
-  cap with a 64-day median hold binds.
+  cap with an 82-day median hold (64 in the holdout) binds.
+- An EPS filing dated on the signal day counts for that signal; the fill is the next open.
+
+## Development-only search and the single holdout score
+
+Grid and selection rule were committed (`scripts/run_three_minds_search.py`, commit 0ab7dc7)
+before any search score; the selection was committed (581f5fb) before the holdout was run.
+All 26 configs: `research/out/three_minds_search.json`.
+
+- Exits (locked entry, development): selling a third at +3R beat +2R in every pairing; trailing
+  under the 20-day beat the 50-day and the 3xATR chandelier; the 42-day time stop always
+  lowered average R. Best: +3R / 20-day, 123 trades, 0.442R, PF 1.45.
+- Entries (with that exit, development): every 6% max-stop variant failed (-0.21R to +0.11R).
+  The 8% stop is load-bearing. RS 70 and 80 were close (0.482R / 0.442R at 1.5x volume);
+  RS 90 thinned and weakened the book.
+- Heat 10% took 179 trades at 0.373R; 6% kept 0.482R.
+
+Selected (development): RS >= 70, 8% max stop, 1.5x volume, a third at +3R, trail under the
+20-day, 6% heat. 117 trades, 0.482R, PF 1.57, 2x slip 0.335R. Passed the development bar.
+
+Holdout, scored once: 120 trades, **0.152R, PF 1.16**, net 18.3R, 2x slip 0.227R, max DD 37.5R
+(26.0%), top 5 = 173% of net R. Fails (`expectancy_below_0.3R`, `profit_factor_below_1.4`).
+By year: 2020 -0.75, 2021 -0.54, 2022 (1 trade) -1.04, 2023 +0.69, 2024 +0.29, 2025 +0.84, 2026 +0.56.
+The search overfit the development window: the locked book held up better out of sample
+(0.229R vs 0.152R). The 2x-slippage run beating the base run is path dependence (different
+fills change which signals fit under the heat cap), another sign the edge is thin.
+
+## Verdict
+
+No three-minds variant passes. The locked combination has a small positive edge that
+showed up in both windows (about +0.2R per trade, PF about 1.3, positive at 2x slippage),
+and it beats each method alone. At 0.75% risk and about 17 trades a year that is about
+3% a year before costs of capital: not a deployable edge on the S&P 1500. The holdout is
+now spent; further tuning on 2020+ data would be curve fitting.
 
 ## Known limits
 
