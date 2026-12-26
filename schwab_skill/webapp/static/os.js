@@ -38,11 +38,14 @@ function drawCurve(el, curve) {
 function metricList(metrics, summary) {
   const rows = [
     ["Win rate", fmt(metrics.win_rate_pct, "%")],
+    ["Average R", fmt(metrics.avg_r)],
     ["Expectancy", fmt(metrics.expectancy_pct, "%")],
     ["Max drawdown", `${fmt(metrics.max_drawdown_pct, "%")} vs ${fmt(summary.drawdown_limit_pct, "%")} limit`],
+    ["Bootstrap p95 DD", `${fmt(metrics.bootstrap_p95_drawdown_pct, "%")} vs ${fmt(summary.drawdown_limit_pct, "%")} limit`],
     ["Profit factor", metrics.no_losing_trades ? "no losing trades" : fmt(metrics.profit_factor)],
     ["Trades", metrics.n_trades ?? "—"],
     ["Passed bar", summary.passed ? "yes" : "no"],
+    ["Ready for small live", summary.ready_for_small_live ? "yes" : "no"],
   ];
   return rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
 }

@@ -28,6 +28,47 @@ def max_drawdown_pct(equity: list[float]) -> float:
     return round(worst, 4)
 
 
+def trade_r_multiple(trade: dict[str, Any]) -> float | None:
+    direct = _finite(trade.get("r_multiple") if trade.get("r_multiple") is not None else trade.get("r"))
+    if direct is not None:
+        return direct
+    entry = _finite(trade.get("entry_price"))
+    exit_px = _finite(trade.get("exit_price"))
+    stop = _finite(trade.get("stop_price") if trade.get("stop_price") is not None else trade.get("stop"))
+    if entry is None or exit_px is None or stop is None:
+        return None
+    risk = entry - stop
+    if risk <= 0:
+        return None
+    return (exit_px - entry) / risk
+
+
+def bootstrap_p95_drawdown_pct(
+    returns_pct: list[float],
+    *,
+    samples: int,
+    percentile: float,
+    seed: int,
+    starting_equity: float = 100_000.0,
+) -> float | None:
+    if len(returns_pct) < 2 or samples <= 0:
+        return None
+    import random
+
+    rng = random.Random(seed)
+    drawdowns: list[float] = []
+    for _ in range(samples):
+        equity = starting_equity
+        path = [equity]
+        for _ in returns_pct:
+            equity *= 1.0 + (rng.choice(returns_pct) / 100.0)
+            path.append(equity)
+        drawdowns.append(max_drawdown_pct(path))
+    drawdowns.sort()
+    rank = min(len(drawdowns) - 1, max(0, int(round((percentile / 100.0) * (len(drawdowns) - 1)))))
+    return round(drawdowns[rank], 4)
+
+
 def metrics_from_trades(
     trades: list[dict[str, Any]],
     equity_curve: list[dict[str, Any]] | None = None,
@@ -65,14 +106,28 @@ def metrics_from_trades(
         if eq is not None:
             equity_vals.append(eq)
     dd = max_drawdown_pct(equity_vals) if equity_vals else None
+    r_values = [r for r in (trade_r_multiple(trade) for trade in trades) if r is not None]
+    avg_r = (sum(r_values) / len(r_values)) if r_values else None
+    from core.trading_os.bar import load_bar
+
+    bar = load_bar()
+    boot = bootstrap_p95_drawdown_pct(
+        returns,
+        samples=int(bar.get("bootstrap_samples") or 400),
+        percentile=float(bar.get("bootstrap_percentile") or 95),
+        seed=int(bar.get("bootstrap_seed") or 7),
+        starting_equity=equity_vals[0] if equity_vals else 100_000.0,
+    )
 
     return {
         "n_trades": n,
         "win_rate_pct": None if win_rate is None else round(win_rate, 2),
         "expectancy_pct": None if expectancy is None else round(expectancy, 4),
+        "avg_r": None if avg_r is None else round(avg_r, 4),
         "profit_factor": None if profit_factor is None else round(float(profit_factor), 4),
         "no_losing_trades": no_losing_trades,
         "max_drawdown_pct": dd if equity_vals else None,
+        "bootstrap_p95_drawdown_pct": boot,
         "book_slots": book_slots,
         "ending_equity": equity_vals[-1] if equity_vals else None,
         "starting_equity": equity_vals[0] if equity_vals else None,

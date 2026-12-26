@@ -239,13 +239,20 @@ def replay_universe(
             px = float(frame.loc[day, "open"]) if day in frame.index else float(pos["last_price"])
             cash += pos["shares"] * px
             ret = ((px * pos["shares"]) - pos["cost"]) / pos["cost"] * 100.0 if pos["cost"] else 0.0
+            entry_px = (pos["cost"] / pos["shares"]) if pos["shares"] else None
+            stop_px = pos.get("stop")
+            r_mult = None
+            if entry_px and stop_px is not None and entry_px > float(stop_px):
+                r_mult = (px - entry_px) / (entry_px - float(stop_px))
             trades.append(
                 {
                     "ticker": ticker,
                     "entry_date": pos["entry_date"],
                     "exit_date": str(day.date()),
-                    "entry_price": round(pos["cost"] / pos["shares"], 4) if pos["shares"] else None,
+                    "entry_price": round(entry_px, 4) if entry_px else None,
                     "exit_price": round(px, 4),
+                    "stop_price": round(float(stop_px), 4) if stop_px is not None else None,
+                    "r_multiple": None if r_mult is None else round(r_mult, 4),
                     "return_pct": round(ret, 4),
                     "tranche": "both" if pos.get("filled_retest") else "breakout",
                     "exit_reason": spec.exit_mode,
@@ -362,13 +369,20 @@ def replay_universe(
             px = float(pos["last_price"])
             cash += pos["shares"] * px
             ret = ((px * pos["shares"]) - pos["cost"]) / pos["cost"] * 100.0 if pos["cost"] else 0.0
+            entry_px = (pos["cost"] / pos["shares"]) if pos["shares"] else None
+            stop_px = pos.get("stop")
+            r_mult = None
+            if entry_px and stop_px is not None and entry_px > float(stop_px):
+                r_mult = (px - entry_px) / (entry_px - float(stop_px))
             trades.append(
                 {
                     "ticker": ticker,
                     "entry_date": pos["entry_date"],
                     "exit_date": str(last_day.date()),
-                    "entry_price": round(pos["cost"] / pos["shares"], 4) if pos["shares"] else None,
+                    "entry_price": round(entry_px, 4) if entry_px else None,
                     "exit_price": round(px, 4),
+                    "stop_price": round(float(stop_px), 4) if stop_px is not None else None,
+                    "r_multiple": None if r_mult is None else round(r_mult, 4),
                     "return_pct": round(ret, 4),
                     "tranche": "both" if pos.get("filled_retest") else "breakout",
                     "exit_reason": "end_of_sample",

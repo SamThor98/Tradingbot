@@ -137,7 +137,7 @@ def _best_rank(db: Session, strategy: str) -> float | None:
     scores = []
     for row in rows:
         value = rank_score(row.metrics_json or {})
-        if value is not None and row.passed_bar:
+        if value is not None and (row.metrics_json or {}).get("ready_for_small_live"):
             scores.append(value)
     return max(scores) if scores else None
 
@@ -148,7 +148,7 @@ def _beats_legacy(db: Session, strategy: str, recorded: dict[str, Any]) -> bool:
     legacy = str(bar.get("legacy_strategy") or "sam_breakout_retest")
     if strategy == legacy:
         return False
-    if not recorded.get("score", {}).get("passed"):
+    if not (recorded.get("metrics") or {}).get("ready_for_small_live"):
         return False
     challenger = rank_score(recorded.get("metrics") or {})
     winner = _best_rank(db, legacy)

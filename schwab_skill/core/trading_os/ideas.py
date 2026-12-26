@@ -49,6 +49,7 @@ IDEA_FAMILIES: tuple[dict[str, Any], ...] = (
         "exit_mode": "pivot_fail",
         "entry_filter": "weekly_above_30w",
         "hypothesis": "Exit when price closes back under the breakout pivot.",
+        "strategy_kind": "event",
     },
     {
         "strategy": "idea_stage_filter_cyber",

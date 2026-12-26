@@ -37,12 +37,14 @@ def small_live_size_pct(config: dict[str, Any] | None = None) -> float:
 
 
 def next_step_for(score: dict[str, Any], metrics: dict[str, Any], strategy: str) -> str:
-    if score.get("passed"):
+    if metrics.get("ready_for_small_live"):
         size = small_live_size_pct()
         return (
             f"Ready for small live size: start at {size:.2f}% of equity in one name. "
             "You place the order. There is no paper-trading stage."
         )
+    if score.get("passed"):
+        return "Kept in the catalog. Not ready for small live size until the live flag clears."
     reasons = score.get("reasons") or []
     dd = metrics.get("max_drawdown_pct")
     limit = score.get("drawdown_limit_pct")
@@ -82,19 +84,19 @@ def build_summary(
         "why": why_for(score, metrics),
         "data_years": metrics.get("data_years") or score.get("data_years"),
         "regime_bonus": bool(metrics.get("bull_and_bear_ok")),
-        "ready_for_small_live": bool(score.get("passed")),
-        "small_live_size_pct": small_live_size_pct(config) if score.get("passed") else None,
+        "avg_r": metrics.get("avg_r"),
+        "bootstrap_p95_drawdown_pct": metrics.get("bootstrap_p95_drawdown_pct"),
+        "ready_for_small_live": bool(metrics.get("ready_for_small_live")),
+        "small_live_size_pct": small_live_size_pct(config) if metrics.get("ready_for_small_live") else None,
         "promote": False,
     }
 
 
 def why_for(score: dict[str, Any], metrics: dict[str, Any]) -> str:
+    if metrics.get("ready_for_small_live"):
+        return "This run cleared the proposed live flag: in-sample R, profit factor, trade count, slippage, year stability, and the 2020-present check."
     if score.get("passed"):
-        bonus = " It also made money in both up years and down years." if metrics.get("bull_and_bear_ok") else ""
-        return (
-            "This run cleared the risk floors and the trust floors, and its expectancy is close to "
-            f"the best run for this strategy.{bonus}"
-        )
+        return "This run is within 10% of the best earlier average R for this strategy. It is not a live pick."
     reasons = score.get("reasons") or []
     if reasons:
         return "This run is not ready: " + "; ".join(str(r) for r in reasons[:3])

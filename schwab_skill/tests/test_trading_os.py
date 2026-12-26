@@ -44,7 +44,11 @@ def test_bar_defaults_match_sam_rules() -> None:
     assert bar["max_risk_wide_gap_pct"] == 2.0
     assert bar["purge_retention_days"] == 14
     assert bar["keep_within_best_pct"] == 10.0
-    assert bar["keep_metric"] == "expectancy_pct"
+    assert bar["keep_metric"] == "avg_r"
+    assert bar["live_min_trades"] == 100
+    assert bar["live_min_avg_r"] == 0.30
+    assert bar["book_slots"] == 5
+    assert bar["max_risk_wide_gap_pct"] == 2.0
 
 
 def test_score_run_fails_closed_on_missing_metrics() -> None:
@@ -58,8 +62,10 @@ def test_score_run_passes_when_bar_clears() -> None:
         "n_trades": 40,
         "win_rate_pct": 50.0,
         "expectancy_pct": 1.2,
+        "avg_r": 0.40,
         "profit_factor": 1.4,
         "max_drawdown_pct": 12.0,
+        "bootstrap_p95_drawdown_pct": 14.0,
         "book_slots": 5,
     }
     config = {
@@ -72,7 +78,10 @@ def test_score_run_passes_when_bar_clears() -> None:
         "end": "2024-01-01",
     }
     provenance = {"code_version": "abc123", "data_start": "2020-01-01", "data_end": "2024-01-01"}
-    score = score_run(metrics, config=config, provenance=provenance)
+    first = score_run(metrics, config=config, provenance=provenance)
+    assert first["passed"] is False
+    assert first["safety_ok"] is True
+    score = score_run(metrics, config=config, provenance=provenance, best_score=0.40)
     assert score["passed"] is True
     assert score["drawdown_ok"] is True
     assert score["safety_ok"] is True
@@ -83,8 +92,10 @@ def test_drawdown_floor_never_kept_even_if_expectancy_is_best() -> None:
         "n_trades": 40,
         "win_rate_pct": 60.0,
         "expectancy_pct": 9.0,
+        "avg_r": 1.2,
         "profit_factor": 2.0,
         "max_drawdown_pct": 31.0,
+        "bootstrap_p95_drawdown_pct": 20.0,
         "book_slots": 5,
     }
     config = {
@@ -107,8 +118,10 @@ def test_relative_keep_uses_expectancy_within_ten_percent() -> None:
         "n_trades": 40,
         "win_rate_pct": 50.0,
         "expectancy_pct": 0.89,
+        "avg_r": 0.89,
         "profit_factor": 1.4,
         "max_drawdown_pct": 12.0,
+        "bootstrap_p95_drawdown_pct": 13.0,
         "book_slots": 5,
     }
     config = {
@@ -121,10 +134,10 @@ def test_relative_keep_uses_expectancy_within_ten_percent() -> None:
         "end": "2024-01-01",
     }
     provenance = {"code_version": "abc123", "data_start": "2020-01-01", "data_end": "2024-01-01"}
-    behind = score_run(metrics, config=config, provenance=provenance, best_expectancy=1.0)
+    behind = score_run(metrics, config=config, provenance=provenance, best_score=1.0)
     assert behind["passed"] is False
-    metrics["expectancy_pct"] = 0.90
-    close = score_run(metrics, config=config, provenance=provenance, best_expectancy=1.0)
+    metrics["avg_r"] = 0.90
+    close = score_run(metrics, config=config, provenance=provenance, best_score=1.0)
     assert close["passed"] is True
 
 
@@ -163,8 +176,10 @@ def test_record_writes_folder_and_catalog(db, tmp_path: Path) -> None:
             "n_trades": 40,
             "win_rate_pct": 55.0,
             "expectancy_pct": 0.8,
+            "avg_r": 0.30,
             "profit_factor": 1.5,
             "max_drawdown_pct": 10.0,
+            "bootstrap_p95_drawdown_pct": 12.0,
             "book_slots": 5,
         },
     )
@@ -266,8 +281,10 @@ def test_relative_keep_purges_runs_behind_the_best(db, tmp_path: Path) -> None:
                 "n_trades": 40,
                 "win_rate_pct": 55.0,
                 "expectancy_pct": expectancy,
+                "avg_r": expectancy,
                 "profit_factor": 1.5,
                 "max_drawdown_pct": 10.0,
+                "bootstrap_p95_drawdown_pct": 12.0,
                 "book_slots": 5,
             },
         )
@@ -281,6 +298,7 @@ def test_relative_keep_purges_runs_behind_the_best(db, tmp_path: Path) -> None:
     assert best is not None and best.status == "kept"
     assert close is not None and close.status == "kept"
     assert behind is not None and behind.status == "purged"
+    assert best.metrics_json.get("ready_for_small_live") is False
 
 
 def test_replay_produces_trades_and_equity() -> None:
@@ -347,6 +365,57 @@ def test_seed_jobs_are_new_ideas_not_tweaks() -> None:
     assert "breakout_only" in modes
     assert "retest_only" in modes
     assert "sma10_pullback" in modes
+
+
+def test_live_flag_needs_in_sample_and_out_of_sample() -> None:
+    from core.trading_os.live_gate import evaluate_live
+
+    trades = []
+    for year in range(2012, 2020):
+        for i in range(15):
+            trades.append(
+                {
+                    "entry_date": f"{year}-03-01",
+                    "exit_date": f"{year}-06-01",
+                    "r_multiple": 0.70 if i < 10 else -0.15,
+                }
+            )
+    for i in range(20):
+        trades.append(
+            {
+                "entry_date": "2021-03-01",
+                "exit_date": "2021-06-01",
+                "r_multiple": 0.40 if i < 14 else -0.20,
+            }
+        )
+    live = evaluate_live(trades)
+    assert live["ready_for_small_live"] is True
+    weak = evaluate_live(trades[:10])
+    assert weak["ready_for_small_live"] is False
+
+
+def test_event_strategy_is_not_forced_into_fifty_fifty() -> None:
+    metrics = {
+        "n_trades": 40,
+        "avg_r": 0.4,
+        "expectancy_pct": 1.0,
+        "max_drawdown_pct": 10.0,
+        "bootstrap_p95_drawdown_pct": 11.0,
+    }
+    config = {
+        "strategy_kind": "event",
+        "book_slots": 5,
+        "entry_breakout_weight": 1.0,
+        "entry_retest_weight": 0.0,
+        "max_risk_wide_gap_pct": 2.0,
+        "start": "2012-01-01",
+        "end": "2024-01-01",
+    }
+    provenance = {"code_version": "abc", "data_start": "2012-01-01", "data_end": "2024-01-01"}
+    bar = load_bar()
+    bar["force_entry_split"] = True
+    score = score_run(metrics, config=config, provenance=provenance, bar=bar, best_score=0.4)
+    assert score["safety_ok"] is True
 
 
 def test_expire_purged_dry_run(db) -> None:

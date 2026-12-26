@@ -51,6 +51,15 @@ def record_finished_run(
     from core.trading_os.metrics import regime_split
 
     computed = dict(computed)
+    if computed.get("avg_r") is None or computed.get("bootstrap_p95_drawdown_pct") is None:
+        filled = metrics_from_trades(
+            trades,
+            equity_curve,
+            book_slots=int(config.get("book_slots") or bar["book_slots"]),
+        )
+        for key in ("avg_r", "bootstrap_p95_drawdown_pct", "profit_factor", "max_drawdown_pct"):
+            if computed.get(key) is None and filled.get(key) is not None:
+                computed[key] = filled[key]
     computed.update(regime_split(trades))
     years = data_years({"data_start": data_start, "data_end": data_end}, config)
     if years is not None:
@@ -104,7 +113,7 @@ def record_finished_run(
         score["reasons"] = list((row.summary_json or {}).get("reasons") or score.get("reasons") or [])
         summary = dict(row.summary_json or summary)
         folder = Path(row.folder) if row.folder else folder
-    if alert and score["passed"]:
+    if alert and summary.get("ready_for_small_live"):
         send_os_alert(
             "pass",
             {
