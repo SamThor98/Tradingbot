@@ -527,6 +527,122 @@ Install dependencies:
 pip install -r requirements-dev.txt
 ```
 
+## How the new TradingBot OS works and how to run it on my PC
+
+This is the plain-language guide. You do not need to be an engineer to use it.
+
+### What changed
+
+Your backtests used to land in lots of places: dashboard history, CSV files, and folders of JSON. The OS now keeps **one catalog** and **one folder per run**.
+
+- **Catalog (the source of truth):** the same database the dashboard already uses. On this PC that is usually the local file `webapp/webapp.db`. If `DATABASE_URL` points at your Supabase Postgres, the catalog lives there instead. Same tables either way. Supabase is the better home once you paste the Postgres connection string, because the catalog then survives a disk move and the dashboard can filter it. The run folders stay on disk either way, because trades and equity curves are files you can open.
+- **Folders:** `schwab_skill/strategies/<strategy>/<YYYY-MM-DD>_<run-id>/` holds `config.json`, `metrics.json`, `trades.csv`, `equity.csv`, `provenance.json` (code version and date range), and a short `summary.md`.
+- **The bar:** `schwab_skill/os_bar.json`. A run is kept only if it clears that file. Defaults: 30% max drawdown, 4–6 equal slots (5), 50/50 breakout-plus-retest entry, 2.0% max risk on a wide-gap entry, profit factor at least 1.20. You can edit the file. Nothing is hard-deleted on day one.
+- **Dashboard:** open `https://127.0.0.1:8182/os` after the usual dashboard start. Home shows Trading first, plus Job hunt and Errands placeholders. The library filters by strategy and date and draws the equity curve.
+
+The live scanner, Discord slash commands, and the Today scan table are unchanged. The OS never places orders and never promotes a plugin.
+
+### One-time setup on DESKTOP-B7O4H9H
+
+1. Open PowerShell.
+2. Go to the skill folder. If the repo is on the external drive:
+
+```
+cd D:\TradingBot\schwab_skill
+```
+
+If you later move the live tree to the internal disk, use that path instead. Do not point the running bot at a sleeping USB disk if you can avoid it.
+
+3. Optional: keep run folders on D: even if the code lives elsewhere:
+
+```
+$env:OS_STRATEGIES_DIR = "D:\TradingBot\schwab_skill\strategies"
+```
+
+4. Start the dashboard the usual way:
+
+```
+python scripts/start_local_dashboard.py
+```
+
+5. In the browser open `https://127.0.0.1:8182/os`.
+
+### Bring old files into the catalog
+
+Dry run first. This only prints what it would copy:
+
+```
+python scripts/migrate_backtest_runs.py
+```
+
+If your old CSVs live outside the repo, add that folder (repeat `--scan-root` if needed):
+
+```
+python scripts/migrate_backtest_runs.py --scan-root D:\TradingBot
+```
+
+When the list looks right:
+
+```
+python scripts/migrate_backtest_runs.py --apply --scan-root D:\TradingBot
+```
+
+### Keep only runs that clear the bar
+
+Dry run:
+
+```
+python scripts/purge_trading_os_runs.py
+```
+
+Move misses into `strategies/_purge` (you can still restore them for 14 days):
+
+```
+python scripts/purge_trading_os_runs.py --apply
+```
+
+Restore one run:
+
+```
+python scripts/purge_trading_os_runs.py --restore RUN_ID --apply
+```
+
+After 14 days, permanently delete expired purge folders:
+
+```
+python scripts/purge_trading_os_runs.py --expire --apply
+```
+
+### Leave the research loop running
+
+The loop queues theme variants (tokenization, cybersecurity, defense, government-news), backtests them with your breakout/retest rules, scores them against the bar, writes the next one-change variants, and posts a short Discord update every few hours. It does not trade.
+
+Smoke test with fake prices (safe, no Schwab):
+
+```
+python scripts/run_trading_os_loop.py --smoke --once
+```
+
+Real run, using cached prices or Yahoo if a cache file is missing:
+
+```
+python scripts/run_trading_os_loop.py
+```
+
+Stop it from another PowerShell window:
+
+```
+python scripts/run_trading_os_loop.py --stop
+```
+
+If the PC reboots, start the same command again. Finished jobs are not re-run. A job that was mid-flight is put back on the queue.
+
+Discord only pings for a pass, a crash, a decision, or the periodic progress card. The webhook stays in `.env` as `DISCORD_WEBHOOK_URL`. Do not paste that URL into chat or git.
+
+### What you still need to confirm
+
+The numbers in `os_bar.json` are proposed defaults, not a signed promotion. Clearing the bar keeps a research run. It does not make the strategy live.
+
 ## Agent Execution Loop
 
 Use this repeatable loop for safe autonomous changes:

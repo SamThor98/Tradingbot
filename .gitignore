@@ -74,6 +74,7 @@ schwab_skill/.mypy_cache/
 artifacts/
 schwab_skill/artifacts/
 schwab_skill/validation_artifacts/
+schwab_skill/strategies/
 schwab_skill/experiments/
 schwab_skill/phase1_progress*.json
 schwab_skill/validate_all_output.txt

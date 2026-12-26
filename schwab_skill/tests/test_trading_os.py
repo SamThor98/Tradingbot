@@ -1,0 +1,235 @@
+"""TradingBot OS: bar, folders, migration dry-run, replay, loop smoke, Discord cards."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from core.trading_os.bar import load_bar, score_run
+from core.trading_os.discord_os import build_os_embed, should_alert
+from core.trading_os.metrics import metrics_from_trades
+from core.trading_os.migrate import migrate
+from core.trading_os.paths import run_folder
+from core.trading_os.purge import expire_purged, purge_below_bar
+from core.trading_os.record import record_finished_run, restore_run
+from core.trading_os.sam_replay import SamReplaySpec, replay_universe, synthetic_bars
+from core.trading_os.summary import build_summary
+from webapp.db import Base
+from webapp.models import OsStrategyRun, User
+
+
+@pytest.fixture
+def db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("OS_STRATEGIES_DIR", str(tmp_path / "strategies"))
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    Session = sessionmaker(bind=engine)
+    session = Session()
+    session.add(User(id="local", email=None, auth_provider="local_dashboard"))
+    session.commit()
+    yield session
+    session.close()
+
+
+def test_bar_defaults_match_sam_rules() -> None:
+    bar = load_bar()
+    assert bar["max_drawdown_pct"] == 30.0
+    assert bar["book_slots"] == 5
+    assert bar["entry_breakout_weight"] == 0.5
+    assert bar["max_risk_wide_gap_pct"] == 2.0
+    assert bar["purge_retention_days"] == 14
+
+
+def test_score_run_fails_closed_on_missing_metrics() -> None:
+    score = score_run({}, config={}, provenance={})
+    assert score["passed"] is False
+    assert score["reasons"]
+
+
+def test_score_run_passes_when_bar_clears() -> None:
+    metrics = {
+        "n_trades": 20,
+        "win_rate_pct": 50.0,
+        "expectancy_pct": 1.2,
+        "profit_factor": 1.4,
+        "max_drawdown_pct": 12.0,
+        "book_slots": 5,
+    }
+    config = {
+        "book_slots": 5,
+        "equal_weight": True,
+        "entry_breakout_weight": 0.5,
+        "entry_retest_weight": 0.5,
+        "max_risk_wide_gap_pct": 2.0,
+        "start": "2020-01-01",
+        "end": "2024-01-01",
+    }
+    provenance = {"code_version": "abc123", "data_start": "2020-01-01", "data_end": "2024-01-01"}
+    score = score_run(metrics, config=config, provenance=provenance)
+    assert score["passed"] is True
+    assert score["drawdown_ok"] is True
+
+
+def test_folder_layout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OS_STRATEGIES_DIR", str(tmp_path / "strategies"))
+    folder = run_folder("sam_breakout_retest", "2026-12-26", "abc123")
+    assert folder.as_posix().endswith("strategies/sam_breakout_retest/2026-12-26_abc123")
+
+
+def test_record_writes_folder_and_catalog(db, tmp_path: Path) -> None:
+    trades = [{"ticker": "ICE", "return_pct": 2.0}, {"ticker": "COIN", "return_pct": -1.0}]
+    equity = [{"date": "2024-01-02", "equity": 100000}, {"date": "2024-01-03", "equity": 101000}]
+    config = {
+        "book_slots": 5,
+        "equal_weight": True,
+        "entry_breakout_weight": 0.5,
+        "entry_retest_weight": 0.5,
+        "max_risk_wide_gap_pct": 2.0,
+        "start": "2024-01-01",
+        "end": "2024-06-01",
+    }
+    recorded = record_finished_run(
+        db,
+        strategy="sam_breakout_retest",
+        config=config,
+        trades=trades,
+        equity_curve=equity,
+        data_start="2024-01-01",
+        data_end="2024-06-01",
+        source="test",
+        skill_dir=tmp_path,
+        run_id="testrun0001",
+        run_date="2026-12-26",
+        alert=False,
+        metrics={
+            "n_trades": 20,
+            "win_rate_pct": 55.0,
+            "expectancy_pct": 0.8,
+            "profit_factor": 1.5,
+            "max_drawdown_pct": 10.0,
+            "book_slots": 5,
+        },
+    )
+    folder = Path(recorded["folder"])
+    assert (folder / "config.json").is_file()
+    assert (folder / "metrics.json").is_file()
+    assert (folder / "trades.csv").is_file()
+    assert (folder / "equity.csv").is_file()
+    row = db.get(OsStrategyRun, "testrun0001")
+    assert row is not None
+    assert row.provenance_json.get("code_version")
+
+
+def test_migration_dry_run_does_not_write(db, tmp_path: Path) -> None:
+    skill = tmp_path / "skill"
+    skill.mkdir()
+    artifact = skill / "validation_artifacts"
+    artifact.mkdir()
+    payload = {
+        "strategy": "legacy_csv_book",
+        "win_rate": 40,
+        "profit_factor": 1.1,
+        "trades": [{"ticker": "NET", "return_pct": 1.0}],
+        "equity_curve": [{"date": "2024-01-01", "equity": 100}, {"date": "2024-02-01", "equity": 101}],
+        "start": "2024-01-01",
+        "end": "2024-02-01",
+    }
+    (artifact / "old_backtest.json").write_text(json.dumps(payload), encoding="utf-8")
+    (skill / "os_bar.json").write_text('{"max_drawdown_pct": 30}', encoding="utf-8")
+    result = migrate(db, skill_dir=skill, dry_run=True, include_dashboard_db=False)
+    assert result["dry_run"] is True
+    assert result["found"] >= 1
+    assert all("os_bar.json" not in str(item.get("path")) for item in result["planned"])
+    assert result["written"] == []
+    assert db.query(OsStrategyRun).count() == 0
+
+
+def test_migration_apply_and_purge_restore(db, tmp_path: Path) -> None:
+    skill = tmp_path / "skill"
+    skill.mkdir()
+    artifact = skill / "validation_artifacts"
+    artifact.mkdir()
+    payload = {
+        "strategy": "legacy_csv_book",
+        "trades": [{"ticker": "NET", "return_pct": -5.0}],
+        "equity_curve": [{"date": "2024-01-01", "equity": 100}, {"date": "2024-02-01", "equity": 90}],
+        "start": "2024-01-01",
+        "end": "2024-02-01",
+        "win_rate": 0,
+        "profit_factor": 0.2,
+        "max_drawdown_pct": 40,
+        "n_trades": 1,
+    }
+    (artifact / "weak_backtest.json").write_text(json.dumps(payload), encoding="utf-8")
+    applied = migrate(db, skill_dir=skill, dry_run=False, include_dashboard_db=False)
+    assert applied["written"]
+    run_id = applied["written"][0]
+    dry = purge_below_bar(db, dry_run=True, skill_dir=skill)
+    assert run_id in dry["planned"]
+    moved = purge_below_bar(db, dry_run=False, skill_dir=skill)
+    assert run_id in moved["moved"]
+    row = db.get(OsStrategyRun, run_id)
+    assert row is not None and row.status == "purged"
+    restored = restore_run(db, run_id, skill_dir=skill)
+    assert restored["status"] != "purged"
+
+
+def test_replay_produces_trades_and_equity() -> None:
+    bars = {"AAA": synthetic_bars("AAA"), "BBB": synthetic_bars("BBB", seed=9)}
+    result = replay_universe(bars, SamReplaySpec())
+    assert result["equity_curve"]
+    metrics = metrics_from_trades(result["trades"], result["equity_curve"], book_slots=5)
+    assert metrics["n_trades"] >= 1
+    assert metrics["max_drawdown_pct"] is not None
+    summary = build_summary(
+        strategy="sam_breakout_retest",
+        metrics=metrics,
+        score={"passed": False, "reasons": ["demo"], "drawdown_limit_pct": 30, "drawdown_ok": True},
+        config=SamReplaySpec().to_config(),
+    )
+    assert summary["promote"] is False
+    assert summary["next_step"]
+
+
+def test_discord_cards_are_short_and_selective() -> None:
+    assert should_alert("pass") is True
+    assert should_alert("fail") is False
+    assert should_alert("crash") is True
+    embed = build_os_embed(
+        "pass",
+        {
+            "strategy": "sam_breakout_retest",
+            "run_id": "abc",
+            "win_rate_pct": 51.2,
+            "expectancy_pct": 0.8,
+            "max_drawdown_pct": 11.0,
+            "drawdown_limit_pct": 30,
+            "next_step": "Re-check on a later window.",
+        },
+    )
+    assert "webhook" not in json.dumps(embed).lower()
+    assert len(embed["fields"]) <= 6
+    blob = json.dumps(embed)
+    assert "DISCORD_WEBHOOK" not in blob
+
+
+def test_loop_smoke_once(db, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OS_STRATEGIES_DIR", str(tmp_path / "strategies"))
+    from core.trading_os.loop import run_loop
+
+    Session = sessionmaker(bind=db.get_bind())
+    result = run_loop(Session, skill_dir=tmp_path, smoke=True, once=True, idle_seconds=0)
+    assert result["ok"] is True
+    assert result["ran"] >= 1
+    assert db.query(OsStrategyRun).count() >= 1
+
+
+def test_expire_purged_dry_run(db) -> None:
+    result = expire_purged(db, dry_run=True)
+    assert result["dry_run"] is True
+    assert result["deleted"] == []

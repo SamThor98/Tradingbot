@@ -35,6 +35,7 @@ Signals with conviction >= `ALERT_PING_CONVICTION` AND score >= `ALERT_PING_SCOR
 - [[operator-desk]] — advisory scan and grade brief
 - [[feature-flags]] — alert threshold config
 - [[system-overview]] — where Discord fits
+- [[tradingbot-os]] — OS alerts for a passing run, a crash, a decision, or a progress card
 
 ---
 

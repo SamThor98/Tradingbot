@@ -294,6 +294,7 @@ This is not a promotion sweep and does not flip plugins to LIVE.
 - [[frontend-route-contract]] — Frozen `?screen=backtest` / `?section=lab|leaderboard|backtest` aliases; optional `?run=`
 - [[scan-catalog]] — Indexes and strategy ids the Queue composer and weekend campaign share
 - [[hypothesis-cards]] — One-change cards the weekend supervisor prepends when status is ready
+- [[tradingbot-os]] — Catalog and run folders that index finished backtests
 
 ---
 

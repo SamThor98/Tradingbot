@@ -18,7 +18,10 @@ tags: [architecture, database, schema]
 | `pending_trades` | Trades awaiting approval | Both |
 | `scan_results` | Stored scan outputs and diagnostics | Both |
 | `user_credentials` | Encrypted Schwab OAuth tokens | SaaS |
-| `backtest_runs` | Async backtest job results | SaaS |
+| `backtest_runs` | Async backtest job results | Both |
+| `os_strategy_runs` | TradingBot OS catalog of scored backtests | Both |
+| `os_research_jobs` | Autonomous research-loop queue | Both |
+| `os_loop_state` | Research-loop heartbeat | Both |
 | `event_probability_events` | Current normalized state of a prediction-market event (global, not user-scoped) | Both |
 | `event_probability_history` | Append-only observation log behind point-in-time reads; unique on `(event_id, timestamp)` | Both |
 
@@ -45,6 +48,7 @@ historical replay reproducible.
 - [[event-probability-layer]] — Owner of the `event_probability_*` tables
 - [[system-overview]] — where DB fits in architecture
 - [[webapp-dashboard]] — routes that query these tables
+- [[tradingbot-os]] — `os_strategy_runs`, `os_research_jobs`, and `os_loop_state`
 
 ---
 

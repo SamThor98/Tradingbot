@@ -64,6 +64,7 @@ All API routes return `ApiResponse(ok, data, error)` via `_ok()` / `_err()` help
 - [[scan-catalog]] — Scan studio timeframes, descriptions, universes
 - [[tenant-dashboard-endpoints]] — SaaS per-tenant routes (same dashboard, JWT + Celery)
 - [[system-overview]] — architecture context
+- [[tradingbot-os]] — `/os` home and backtest library
 
 ---
 
