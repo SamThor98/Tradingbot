@@ -1,7 +1,7 @@
 ---
 source: Brain/Architecture/WebApp Dashboard.md
 created: 2026-04-13
-updated: 2026-09-14
+updated: 2026-12-26
 tags: [architecture, webapp, dashboard, ux]
 ---
 
@@ -64,7 +64,7 @@ All API routes return `ApiResponse(ok, data, error)` via `_ok()` / `_err()` help
 - [[scan-catalog]] — Scan studio timeframes, descriptions, universes
 - [[tenant-dashboard-endpoints]] — SaaS per-tenant routes (same dashboard, JWT + Celery)
 - [[system-overview]] — architecture context
-- [[tradingbot-os]] — `/os` home and backtest library
+- [[tradingbot-os]] — OS home and backtest library on the Backtest tab
 
 ---
 

@@ -26,6 +26,7 @@ export function createBacktestController(ctx) {
     collectBacktestSpecFromForm,
     mountBacktestComposerCatalog,
     refreshBacktestComposerCatalog,
+    refreshOsLibrary,
   } = ctx;
 
   function handleCta(cta) {
@@ -104,7 +105,10 @@ export function createBacktestController(ctx) {
     });
     document.getElementById("btResetFormBtn")?.addEventListener("click", resetBacktestFormToDefaults);
     document.getElementById("scSendBtn")?.addEventListener("click", sendStrategyChat);
-    document.getElementById("backtestHubRefreshBtn")?.addEventListener("click", () => void refreshBacktestHub?.());
+    document.getElementById("backtestHubRefreshBtn")?.addEventListener("click", () => {
+      void refreshBacktestHub?.();
+      void refreshOsLibrary?.();
+    });
     document.getElementById("btOpenFormBtn")?.addEventListener("click", () => {
       openBacktestComposer?.();
       document.getElementById("btQueueBtn")?.focus();
@@ -119,6 +123,7 @@ export function createBacktestController(ctx) {
 
   function prime() {
     void refreshBacktestHub?.();
+    void refreshOsLibrary?.();
     void refreshBacktestRuns?.();
     renderBacktestQueueNowSummary?.();
     adaptLocalBacktestChatUi?.();

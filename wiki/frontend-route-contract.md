@@ -1,7 +1,7 @@
 ---
 source: schwab_skill/webapp/static/modules/router.js, schwab_skill/webapp/static/app.js
 created: 2026-06-10
-updated: 2026-12-15
+updated: 2026-12-26
 tags: [frontend, routing, deep-links, contract]
 ---
 
@@ -50,7 +50,7 @@ top-level tab via `SCREEN_ALIASES` in `app.js` (e.g. `cockpit` → `research`,
 | 2 | `research` | Research | Sub-tabs: Portfolio → Quick check. Default Portfolio. Brief = one ticker; Deep = dossier + SEC. Sectors/movers/recovery stay reachable via `?section=` aliases but are parked off the default workspace. |
 | 3 | `intel` | Intel | Position Intelligence: conviction scorecard, GARCH volatility signals, long-call and covered-call tables (`/api/position-intel`) |
 | 4 | `diagnostics` | System | Summary + health ribbon; collapsed status/decision/quality panels; settings sections re-homed below (overview, connect, presets, account security) |
-| 5 | `backtest` | Backtest | Leaderboard + compact worker + queue + briefing (`#backtestLeaderboard`, `#backtestLiveMonitor`, `#backtestWorkspace`). Edit settings reuses Scan studio indexes/strategies/variables. Optional `?run=<id>` loads a job. |
+| 5 | `backtest` | Backtest | OS home and library (`#osHome`, `#osLibrary`), then leaderboard + compact worker + queue + briefing (`#backtestLeaderboard`, `#backtestLiveMonitor`, `#backtestWorkspace`). Edit settings reuses Scan studio indexes/strategies/variables. Optional `?run=<id>` loads a job. `/os` redirects to `?screen=backtest&section=os`. |
 
 Default landing: `operations` (Today).
 
@@ -75,6 +75,8 @@ Default landing: `operations` (Today).
 | `research` | `researchWorkspaceIntro` | research |
 | `backtest`, `backtests` | `backtestSection` | backtest |
 | `lab` | `backtestSummaryLanding` | backtest |
+| `os` | `osHome` | backtest |
+| `os-library`, `library` | `osLibrary` | backtest |
 | `leaderboard` | `backtestLeaderboard` | backtest |
 | `btmonitor`, `backtest-monitor` | `backtestLiveMonitor` | backtest |
 | `cockpit` | `cockpitWorkspaceIntro` | research (via alias) |
@@ -118,6 +120,7 @@ compatibility; they are hidden. Prefer canonical section ids in new links.
 - [[static-module-layout]] — frontend module map including `router.js`
 - [[webapp-dashboard]] — dashboard overview
 - [[backtest]] — Backtest tab leaderboard, queue, briefing, and frozen aliases
+- [[tradingbot-os]] — OS home and library on the Backtest tab
 - [[scan-catalog]] — `?section=scanstudio` Scan studio
 - [[operator-desk]] — `?section=desk` operator desk
 - [[grok-agent-orchestration]] — `?section=grok` review on Today
@@ -128,4 +131,4 @@ compatibility; they are hidden. Prefer canonical section ids in new links.
 
 ---
 
-*Last compiled: 2026-10-07*
+*Last compiled: 2026-12-26*

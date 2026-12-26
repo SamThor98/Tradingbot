@@ -21,7 +21,7 @@ from typing import Any
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from starlette.responses import StreamingResponse
@@ -146,7 +146,7 @@ from .schemas import (
     QueueUserBacktestRequest,
 )
 from .security_headers import SecurityHeadersMiddleware
-from .static_assets import NoCacheStaticFiles, render_dashboard_html, render_versioned_html
+from .static_assets import NoCacheStaticFiles, render_dashboard_html
 
 LOCAL_DASHBOARD_USER_ID = (os.getenv("WEB_LOCAL_USER_ID", "local") or "local").strip() or "local"
 
@@ -1970,9 +1970,9 @@ def index(
 @app.get("/os", response_model=None)
 @app.get("/os/", response_model=None)
 @app.get("/OS", response_model=None)
-def trading_os_home() -> HTMLResponse:
-    """Minimal TradingBot OS home and backtest library."""
-    return render_versioned_html(STATIC_DIR / "os.html")
+def trading_os_home() -> RedirectResponse:
+    """Old /os bookmarks open the OS home on the Backtest tab."""
+    return RedirectResponse("/?screen=backtest&section=os", status_code=302)
 
 
 @app.get("/legal.html", include_in_schema=False)

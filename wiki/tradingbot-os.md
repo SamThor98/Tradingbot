@@ -7,7 +7,7 @@ tags: [os, backtest, catalog, dashboard, research-loop]
 
 # TradingBot OS
 
-> One catalog and one folder per backtest, a keep/purge bar, a research loop that can run unattended, and a minimal home at `/os`.
+> One catalog and one folder per backtest, a keep/purge bar, a research loop that can run unattended, and an OS home on the Backtest tab.
 
 ## Source of truth
 
@@ -25,7 +25,7 @@ See [[database-schema]], [[backtest]], [[webapp-dashboard]].
 
 ## Dashboard
 
-`https://127.0.0.1:8182/os` is the OS home and library. Use https, not http. Restart the dashboard after pulling this branch; a process started from `main` does not serve `/os`. The five-tab operator dashboard is unchanged. See [[frontend-route-contract]].
+The OS home (`#osHome`) and library (`#osLibrary`) sit at the top of the Backtest tab on `https://127.0.0.1:8182/`. Use https, not http. `https://127.0.0.1:8182/os` redirects to `/?screen=backtest&section=os`. Restart the dashboard after pulling this branch; a process started from `main` does not serve the OS panels. The five top-level tabs stay Today / Research / Intel / System / Backtest. See [[frontend-route-contract]], [[backtest]].
 
 ## Related Pages
 

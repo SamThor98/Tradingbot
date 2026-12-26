@@ -43,12 +43,16 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
 
 
 def test_os_page_and_home(client: TestClient) -> None:
+    redirect = client.get("/os", follow_redirects=False)
+    assert redirect.status_code == 302
+    assert redirect.headers["location"] == "/?screen=backtest&section=os"
+    slash = client.get("/os/", follow_redirects=False)
+    assert slash.status_code == 302
     page = client.get("/os")
     assert page.status_code == 200
+    assert 'id="osHome"' in page.text
+    assert 'id="osLibrary"' in page.text
     assert "TradingBot OS" in page.text
-    slash = client.get("/os/")
-    assert slash.status_code == 200
-    assert "TradingBot OS" in slash.text
     home = client.get("/api/os/home")
     assert home.status_code == 200
     body = home.json()

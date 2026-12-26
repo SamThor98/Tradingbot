@@ -538,7 +538,7 @@ Your backtests used to land in lots of places: dashboard history, CSV files, and
 - **Catalog (the source of truth):** local SQLite at `schwab_skill/webapp/webapp.db`. You do not need Supabase or `DATABASE_URL` for the OS. A later move to Postgres is optional and is not required to run this on the PC. The run folders stay on disk either way, because trades and equity curves are files you can open.
 - **Folders:** `schwab_skill/strategies/<strategy>/<YYYY-MM-DD>_<run-id>/` holds `config.json`, `metrics.json`, `trades.csv`, `equity.csv`, `provenance.json` (code version and date range), and a short `summary.md`.
 - **The bar:** `schwab_skill/os_bar.json`. A run is kept when it clears the safety and trust floors and its **expectancy** is within 10% of the best run so far for that strategy. Trust means at least `min_trades` (default 30) and `min_years` (default 3). Ranking uses average R. A separate ready-for-small-live flag is stricter and is what Discord uses for a live recommendation. Making money in both up years and down years is a bonus, not a requirement. A drawdown worse than 30% is never kept. A wide-gap fill is shrunk so account risk stays at or under 2%. Misses move to `strategies/_purge` and can be restored for 14 days.
-- **Dashboard:** open `https://127.0.0.1:8182/os` after the usual dashboard start. Home shows Trading first, plus Job hunt and Errands placeholders. The library filters by strategy and date and draws the equity curve.
+- **Dashboard:** open the Backtest tab after the usual dashboard start. The OS home sits at the top of that tab: Trading first, plus Job hunt and Errands placeholders. The library filters by strategy and date and draws the equity curve. `https://127.0.0.1:8182/os` still works and opens that same Backtest section.
 
 The live scanner, Discord slash commands, and the Today scan table are unchanged. The OS never places orders and never promotes a plugin.
 
@@ -565,15 +565,15 @@ $env:OS_STRATEGIES_DIR = "D:\TradingBot\schwab_skill\strategies"
 python scripts/start_local_dashboard.py
 ```
 
-5. In the browser open `https://127.0.0.1:8182/os`.
+5. In the browser open `https://127.0.0.1:8182/?screen=backtest&section=os`, or click **Backtest**, then **OS**.
 
-If that page is missing or blank:
+If that section is missing or blank:
 
-- Use **https**, not http. `http://127.0.0.1:8182/os` fails because this dashboard is HTTPS-only.
+- Use **https**, not http. `http://127.0.0.1:8182/` fails because this dashboard is HTTPS-only.
 - Accept the certificate warning once. The localhost certificate is self-signed.
-- Restart the dashboard after pulling this branch: `python scripts/start_local_dashboard.py`. An old process started from `main` does not have `/os`.
-- Confirm the terminal printed `OS home : https://127.0.0.1:8182/os`.
-- The main dashboard header also has an **OS** button.
+- Restart the dashboard after pulling this branch: `python scripts/start_local_dashboard.py`. An old process started from `main` does not have the OS panels.
+- Confirm the terminal printed `OS home : https://127.0.0.1:8182/?screen=backtest&section=os`.
+- The main dashboard header also has an **OS** button. `/os` redirects to the Backtest tab.
 
 ### Bring old files into the catalog
 
