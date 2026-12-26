@@ -5,7 +5,16 @@
   gap: 1rem;
 }
 #osHome .os-streams {
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: 1fr 1fr;
+}
+#osHome .os-card-primary {
+  grid-column: 1 / -1;
+}
+#osHome .os-home-jump {
+  margin: 0 0 0.8rem;
+}
+#osHome .os-home-jump a {
+  color: var(--accent, #1a3a2e);
 }
 #osHome .os-card,
 #osLibrary .os-run {
@@ -14,7 +23,7 @@
   border-radius: 12px;
   padding: 1rem;
 }
-#osHome .os-card-primary { min-height: 220px; }
+#osHome .os-card-primary { min-height: 0; }
 #osHome .os-muted,
 #osLibrary .os-muted { color: var(--muted, #5a5a5a); }
 #osHome .os-metrics,
@@ -22,6 +31,10 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.4rem 1rem;
+}
+#osHome .os-metrics dt,
+#osLibrary .os-metrics dt {
+  white-space: nowrap;
 }
 #osHome .os-metrics div,
 #osLibrary .os-metrics div {
@@ -67,6 +80,8 @@
 #osLibrary .os-run h3 { margin: 0 0 0.4rem; font-size: 1rem; }
 @media (max-width: 860px) {
   #osHome .os-streams { grid-template-columns: 1fr; }
+  #osHome .os-metrics dt,
+  #osLibrary .os-metrics dt { white-space: normal; }
   #osHome .os-metrics,
   #osLibrary .os-metrics { grid-template-columns: 1fr; }
   #osHome .os-metrics div,
