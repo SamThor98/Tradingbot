@@ -11,7 +11,7 @@
   grid-column: 1 / -1;
 }
 #osHome .os-home-jump {
-  margin: 0 0 0.8rem;
+  margin: 0 14px 0.8rem;
 }
 #osHome .os-home-jump a {
   color: var(--accent, #1a3a2e);
@@ -49,9 +49,14 @@
 #osHome .os-metrics dd,
 #osLibrary .os-metrics dd { margin: 0; text-align: right; }
 #osHome .os-chart,
-#osLibrary .os-chart { height: 140px; margin: 0.8rem 0; }
+#osLibrary .os-chart { width: 100%; height: 140px; margin: 0.8rem 0; }
 #osHome .os-chart svg,
-#osLibrary .os-chart svg { width: 100%; height: 100%; }
+#osLibrary .os-chart svg {
+  display: block;
+  width: 100%;
+  height: 140px;
+  max-width: none;
+}
 #osLibrary { margin-top: 1rem; }
 #osLibrary .os-library-head {
   display: flex;

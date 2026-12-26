@@ -40,7 +40,7 @@ function drawCurve(el, curve) {
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(" ");
-  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Equity curve"><polyline fill="none" stroke="#1a3a2e" stroke-width="2" points="${pts}" /></svg>`;
+  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="140" preserveAspectRatio="none" role="img" aria-label="Equity curve"><polyline fill="none" stroke="#1a3a2e" stroke-width="2" points="${pts}" /></svg>`;
 }
 
 function metricList(metrics, summary) {
