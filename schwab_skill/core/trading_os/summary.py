@@ -40,6 +40,8 @@ def next_step_for(score: dict[str, Any], metrics: dict[str, Any], strategy: str)
         return "Re-run with Sam's book: 5 equal slots and a 50/50 breakout-plus-retest entry."
     if any("trade" in str(r) for r in reasons):
         return "Too few trades to trust. Widen the date range or the theme universe, then re-run."
+    if any("behind the best" in str(r) for r in reasons):
+        return "This run's expectancy is more than 10% behind the best run for this strategy. Try one tighter variant."
     if any("expectancy" in str(r) or "profit factor" in str(r) for r in reasons):
         return "The average trade is not paying. Next variant: stricter retest (closer to the pivot) or skip extended names."
     return f"Review {strategy} against the bar, then queue one change only."

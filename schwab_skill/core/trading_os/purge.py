@@ -10,11 +10,15 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from core.trading_os.bar import load_bar
+from core.trading_os.rank import rescore_strategy
 from core.trading_os.record import restore_run, soft_purge_run
 from webapp.models import OsStrategyRun
 
 
 def purge_below_bar(db: Session, *, dry_run: bool = True, skill_dir: Path | None = None) -> dict[str, Any]:
+    strategies = {row.strategy for row in db.query(OsStrategyRun).filter(OsStrategyRun.status != "purged").all()}
+    for strategy in strategies:
+        rescore_strategy(db, strategy, skill_dir=skill_dir, purge=False)
     rows = db.query(OsStrategyRun).filter(OsStrategyRun.status != "purged").all()
     planned = [row.id for row in rows if not row.passed_bar]
     moved: list[str] = []

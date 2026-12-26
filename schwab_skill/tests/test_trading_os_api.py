@@ -24,6 +24,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     db.commit()
     db.close()
 
+    from core.trading_os.local_db import get_os_db
     from webapp import main as webapp_main
     from webapp.db import get_db
 
@@ -35,6 +36,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
             session.close()
 
     webapp_main.app.dependency_overrides[get_db] = override_db
+    webapp_main.app.dependency_overrides[get_os_db] = override_db
     with TestClient(webapp_main.app) as test_client:
         yield test_client
     webapp_main.app.dependency_overrides.clear()

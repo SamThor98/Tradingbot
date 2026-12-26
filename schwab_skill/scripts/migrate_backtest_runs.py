@@ -20,8 +20,8 @@ from config import bootstrap_dotenv_into_environ  # noqa: E402
 bootstrap_dotenv_into_environ()
 
 import webapp.models  # noqa: E402, F401
+from core.trading_os.local_db import SessionLocal, ensure_os_schema  # noqa: E402
 from core.trading_os.migrate import migrate  # noqa: E402
-from webapp.db import Base, SessionLocal, engine  # noqa: E402
 
 
 def main() -> int:
@@ -31,7 +31,7 @@ def main() -> int:
     parser.add_argument("--skip-dashboard-db", action="store_true", help="Do not import dashboard backtest_runs.")
     args = parser.parse_args()
 
-    Base.metadata.create_all(bind=engine)
+    ensure_os_schema()
     db = SessionLocal()
     try:
         result = migrate(

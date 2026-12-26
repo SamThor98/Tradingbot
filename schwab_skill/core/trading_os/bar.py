@@ -1,4 +1,11 @@
-"""Load the keep/purge bar and score one run against it."""
+"""Load the keep/purge bar and score one run against it.
+
+Keep rule (Sam, 2026-12-26):
+- Safety floors always apply. Drawdown worse than the 30% limit is never kept.
+- Among runs that clear those floors, keep a run when its expectancy is within
+  ``keep_within_best_pct`` of the best expectancy so far for that strategy.
+- Expectancy is the keep metric. A composite score would mix unsigned weights.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +18,9 @@ from core.trading_os.paths import SKILL_DIR
 BAR_PATH = SKILL_DIR / "os_bar.json"
 
 _DEFAULTS: dict[str, Any] = {
-    "version": 1,
+    "version": 2,
+    "keep_metric": "expectancy_pct",
+    "keep_within_best_pct": 10.0,
     "max_drawdown_pct": 30.0,
     "book_slots": 5,
     "book_slots_min": 4,
@@ -22,9 +31,6 @@ _DEFAULTS: dict[str, Any] = {
     "retest_band_pct": 3.0,
     "max_risk_wide_gap_pct": 2.0,
     "min_trades": 12,
-    "min_profit_factor": 1.2,
-    "min_expectancy_pct": 0.0,
-    "min_win_rate_pct": 35.0,
     "require_config_recorded": True,
     "require_data_range_recorded": True,
     "require_code_version_recorded": True,
@@ -55,14 +61,22 @@ def _num(value: Any) -> float | None:
     return number
 
 
-def score_run(
+def keep_threshold(best: float, pct: float) -> float:
+    """Lowest expectancy that is still within ``pct`` of ``best``.
+
+    Works for a negative best: 10% worse than -2.0 is -2.2.
+    """
+    return float(best) - (float(pct) / 100.0) * abs(float(best))
+
+
+def safety_reasons(
     metrics: dict[str, Any],
     *,
     config: dict[str, Any] | None = None,
     provenance: dict[str, Any] | None = None,
     bar: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    """Return pass/fail plus the reasons. Missing metrics fail closed."""
+) -> list[str]:
+    """Absolute floors. A miss here is never kept, even if expectancy is the best."""
     rules = bar or load_bar()
     config = config or {}
     provenance = provenance or {}
@@ -82,28 +96,8 @@ def score_run(
     elif trades < min_trades:
         reasons.append(f"only {int(trades)} trades; need at least {min_trades}")
 
-    pf = _num(metrics.get("profit_factor"))
-    min_pf = float(rules["min_profit_factor"])
-    if metrics.get("no_losing_trades") and _num(metrics.get("n_trades")):
-        pass
-    elif pf is None:
-        reasons.append("profit factor is missing")
-    elif pf < min_pf:
-        reasons.append(f"profit factor {pf:.2f} is below {min_pf:.2f}")
-
-    exp = _num(metrics.get("expectancy_pct"))
-    min_exp = float(rules["min_expectancy_pct"])
-    if exp is None:
+    if _num(metrics.get("expectancy_pct")) is None:
         reasons.append("expectancy is missing")
-    elif exp < min_exp:
-        reasons.append(f"expectancy {exp:.2f}% is below {min_exp:.2f}%")
-
-    win = _num(metrics.get("win_rate_pct"))
-    min_win = float(rules["min_win_rate_pct"])
-    if win is None:
-        reasons.append("win rate is missing")
-    elif win < min_win:
-        reasons.append(f"win rate {win:.1f}% is below {min_win:.1f}%")
 
     if rules.get("require_config_recorded") and not config:
         reasons.append("config was not recorded")
@@ -136,11 +130,44 @@ def score_run(
         if risk is not None and risk > cap + 1e-9:
             reasons.append(f"wide-gap risk cap {risk:.2f}% is looser than {cap:.2f}%")
 
+    return reasons
+
+
+def score_run(
+    metrics: dict[str, Any],
+    *,
+    config: dict[str, Any] | None = None,
+    provenance: dict[str, Any] | None = None,
+    bar: dict[str, Any] | None = None,
+    best_expectancy: float | None = None,
+) -> dict[str, Any]:
+    """Return keep/fail plus the reasons. Missing metrics fail closed."""
+    rules = bar or load_bar()
+    reasons = safety_reasons(metrics, config=config, provenance=provenance, bar=rules)
+    dd = _num(metrics.get("max_drawdown_pct"))
+    max_dd = float(rules["max_drawdown_pct"])
+    exp = _num(metrics.get("expectancy_pct"))
+    pct = float(rules.get("keep_within_best_pct") or 10.0)
+    metric_name = str(rules.get("keep_metric") or "expectancy_pct")
+
+    if not reasons and best_expectancy is not None and exp is not None:
+        threshold = keep_threshold(best_expectancy, pct)
+        if exp + 1e-12 < threshold:
+            reasons.append(
+                f"expectancy {exp:.2f}% is more than {pct:.0f}% behind the best "
+                f"{best_expectancy:.2f}% for this strategy"
+            )
+
     passed = not reasons
     return {
         "passed": passed,
+        "safety_ok": not safety_reasons(metrics, config=config, provenance=provenance, bar=rules),
         "reasons": reasons,
         "bar_version": rules.get("version"),
+        "keep_metric": metric_name,
+        "keep_within_best_pct": pct,
+        "best_expectancy": best_expectancy,
+        "expectancy_pct": exp,
         "max_drawdown_pct": dd,
         "drawdown_limit_pct": max_dd,
         "drawdown_ok": dd is not None and dd <= max_dd,

@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 
 from core.trading_os.bar import load_bar
 from core.trading_os.catalog import list_runs, loop_snapshot, run_to_dict
+from core.trading_os.local_db import get_os_db
 from core.trading_os.record import restore_run
-from webapp.db import get_db
 from webapp.models import OsStrategyRun
 from webapp.route_helpers import require_api_key_if_set
 from webapp.schemas import ApiResponse
@@ -31,7 +31,7 @@ def _err(endpoint: str, exc: Exception) -> ApiResponse:
 
 
 @router.get("/api/os/home", response_model=ApiResponse)
-def os_home(db: Session = Depends(get_db)) -> ApiResponse:
+def os_home(db: Session = Depends(get_os_db)) -> ApiResponse:
     try:
         runs = list_runs(db, limit=20)
         latest = run_to_dict(runs[0], include_equity=True) if runs else None
@@ -46,7 +46,8 @@ def os_home(db: Session = Depends(get_db)) -> ApiResponse:
                 "bar": {
                     "max_drawdown_pct": bar["max_drawdown_pct"],
                     "book_slots": bar["book_slots"],
-                    "min_profit_factor": bar["min_profit_factor"],
+                    "keep_metric": bar.get("keep_metric"),
+                    "keep_within_best_pct": bar.get("keep_within_best_pct"),
                 },
                 "loop": loop,
                 "streams": {
@@ -89,7 +90,7 @@ def os_runs(
     run_date: str | None = Query(default=None),
     passed_only: bool = Query(default=False),
     include_purged: bool = Query(default=False),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_os_db),
 ) -> ApiResponse:
     try:
         rows = list_runs(
@@ -107,7 +108,7 @@ def os_runs(
 
 
 @router.get("/api/os/runs/{run_id}", response_model=ApiResponse)
-def os_run_detail(run_id: str, db: Session = Depends(get_db)) -> ApiResponse:
+def os_run_detail(run_id: str, db: Session = Depends(get_os_db)) -> ApiResponse:
     try:
         row = db.get(OsStrategyRun, run_id)
         if row is None:
@@ -120,7 +121,7 @@ def os_run_detail(run_id: str, db: Session = Depends(get_db)) -> ApiResponse:
 @router.post("/api/os/runs/{run_id}/restore", response_model=ApiResponse)
 def os_restore(
     run_id: str,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_os_db),
     _auth: dict[str, str] = Depends(require_api_key_if_set),
 ) -> ApiResponse:
     try:

@@ -11,13 +11,13 @@ tags: [os, backtest, catalog, dashboard, research-loop]
 
 ## Source of truth
 
-The queryable catalog is the dashboard database (`os_strategy_runs`, `os_research_jobs`, `os_loop_state`). Locally that is SQLite. If `DATABASE_URL` is Supabase Postgres, the catalog lives there. Run folders under `strategies/<strategy>/<YYYY-MM-DD>_<run-id>/` are the reproducible artifact copy: config, metrics, trades, equity, provenance.
+The queryable catalog is local SQLite (`os_strategy_runs`, `os_research_jobs`, `os_loop_state` in `webapp/webapp.db`). Supabase / `DATABASE_URL` is optional and not required. Run folders under `strategies/<strategy>/<YYYY-MM-DD>_<run-id>/` are the reproducible artifact copy: config, metrics, trades, equity, provenance.
 
 See [[database-schema]], [[backtest]], [[webapp-dashboard]].
 
 ## Bar
 
-`schwab_skill/os_bar.json` holds the keep rules. Defaults follow Sam's 30% drawdown limit, 5-slot equal-weight book, 50/50 breakout-plus-retest entry, and 2.0% wide-gap risk cap. Misses move to `strategies/_purge` for `purge_retention_days` before a hard delete.
+`schwab_skill/os_bar.json` holds the keep rules. A run is kept when it clears the safety floors and its expectancy is within `keep_within_best_pct` (default 10) of the best expectancy so far for that strategy. Expectancy is the keep metric. Drawdown worse than 30% is never kept. The 2.0% wide-gap cap is account risk (slot weight times stop distance). Story intact means the weekly close is still above the 30-week SMA. Misses move to `strategies/_purge` for `purge_retention_days` before a hard delete.
 
 ## Loop
 

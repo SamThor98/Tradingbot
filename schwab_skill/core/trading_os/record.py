@@ -85,6 +85,17 @@ def record_finished_run(
             "source": source,
         },
     )
+    from core.trading_os.rank import rescore_strategy
+    from webapp.models import OsStrategyRun
+
+    ranked = rescore_strategy(db, strategy, skill_dir=skill_dir, purge=True)
+    row = db.get(OsStrategyRun, run_id)
+    if row is not None:
+        score["passed"] = bool(row.passed_bar)
+        score["best_expectancy"] = ranked.get("best_expectancy")
+        score["reasons"] = list((row.summary_json or {}).get("reasons") or score.get("reasons") or [])
+        summary = dict(row.summary_json or summary)
+        folder = Path(row.folder) if row.folder else folder
     if alert and score["passed"]:
         send_os_alert(
             "pass",
@@ -105,7 +116,7 @@ def record_finished_run(
         "score": score,
         "summary": summary,
         "provenance": provenance,
-        "status": status,
+        "status": "kept" if score["passed"] else "purged",
     }
 
 
@@ -136,20 +147,28 @@ def register_dashboard_backtest(
         }
         if metrics["expectancy_pct"] is None and trades:
             metrics = None  # type: ignore[assignment]
-        return record_finished_run(
-            db,
-            strategy=strategy,
-            config=config,
-            trades=trades,
-            equity_curve=equity,
-            data_start=str(start) if start else None,
-            data_end=str(end) if end else None,
-            source="dashboard_backtest",
-            skill_dir=skill_dir,
-            run_id=str(dashboard_run_id)[:12],
-            alert=True,
-            metrics=metrics,
-        )
+        from core.trading_os.local_db import SessionLocal as OsSession
+        from core.trading_os.local_db import ensure_os_schema
+
+        ensure_os_schema()
+        os_db = OsSession()
+        try:
+            return record_finished_run(
+                os_db,
+                strategy=strategy,
+                config=config,
+                trades=trades,
+                equity_curve=equity,
+                data_start=str(start) if start else None,
+                data_end=str(end) if end else None,
+                source="dashboard_backtest",
+                skill_dir=skill_dir,
+                run_id=str(dashboard_run_id)[:12],
+                alert=True,
+                metrics=metrics,
+            )
+        finally:
+            os_db.close()
     except Exception:
         return None
 
@@ -193,4 +212,9 @@ def restore_run(db: Session, run_id: str, skill_dir: Path | None = None) -> dict
     row.deleted_at = None
     row.purge_after = None
     db.commit()
+    from core.trading_os.rank import rescore_strategy
+
+    # Restore puts the run back. The next purge pass decides whether it still misses the bar.
+    rescore_strategy(db, row.strategy, skill_dir=skill_dir, purge=False)
+    db.refresh(row)
     return run_to_dict(row)

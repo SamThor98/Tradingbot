@@ -535,9 +535,9 @@ This is the plain-language guide. You do not need to be an engineer to use it.
 
 Your backtests used to land in lots of places: dashboard history, CSV files, and folders of JSON. The OS now keeps **one catalog** and **one folder per run**.
 
-- **Catalog (the source of truth):** the same database the dashboard already uses. On this PC that is usually the local file `webapp/webapp.db`. If `DATABASE_URL` points at your Supabase Postgres, the catalog lives there instead. Same tables either way. Supabase is the better home once you paste the Postgres connection string, because the catalog then survives a disk move and the dashboard can filter it. The run folders stay on disk either way, because trades and equity curves are files you can open.
+- **Catalog (the source of truth):** local SQLite at `schwab_skill/webapp/webapp.db`. You do not need Supabase or `DATABASE_URL` for the OS. A later move to Postgres is optional and is not required to run this on the PC. The run folders stay on disk either way, because trades and equity curves are files you can open.
 - **Folders:** `schwab_skill/strategies/<strategy>/<YYYY-MM-DD>_<run-id>/` holds `config.json`, `metrics.json`, `trades.csv`, `equity.csv`, `provenance.json` (code version and date range), and a short `summary.md`.
-- **The bar:** `schwab_skill/os_bar.json`. A run is kept only if it clears that file. Defaults: 30% max drawdown, 4–6 equal slots (5), 50/50 breakout-plus-retest entry, 2.0% max risk on a wide-gap entry, profit factor at least 1.20. You can edit the file. Nothing is hard-deleted on day one.
+- **The bar:** `schwab_skill/os_bar.json`. A run is kept when it clears the safety floors and its **expectancy** is within 10% of the best run so far for that strategy. Expectancy is the keep metric because it is the average net result per trade. A composite score would mix weights you have not signed. Safety floors still apply: a drawdown worse than 30% is never kept, and the book still has to be 4–6 equal slots with the 50/50 entry and the 2.0% account-risk cap on a wide gap. Misses move to `strategies/_purge` and can be restored for 14 days.
 - **Dashboard:** open `https://127.0.0.1:8182/os` after the usual dashboard start. Home shows Trading first, plus Job hunt and Errands placeholders. The library filters by strategy and date and draws the equity curve.
 
 The live scanner, Discord slash commands, and the Today scan table are unchanged. The OS never places orders and never promotes a plugin.
@@ -641,7 +641,7 @@ Discord only pings for a pass, a crash, a decision, or the periodic progress car
 
 ### What you still need to confirm
 
-The numbers in `os_bar.json` are proposed defaults, not a signed promotion. Clearing the bar keeps a research run. It does not make the strategy live.
+Clearing the bar keeps a research run. It does not make the strategy live. Change `keep_within_best_pct` in `os_bar.json` if you want a band other than 10%.
 
 ## Agent Execution Loop
 

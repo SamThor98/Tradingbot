@@ -43,6 +43,8 @@ def test_bar_defaults_match_sam_rules() -> None:
     assert bar["entry_breakout_weight"] == 0.5
     assert bar["max_risk_wide_gap_pct"] == 2.0
     assert bar["purge_retention_days"] == 14
+    assert bar["keep_within_best_pct"] == 10.0
+    assert bar["keep_metric"] == "expectancy_pct"
 
 
 def test_score_run_fails_closed_on_missing_metrics() -> None:
@@ -73,6 +75,57 @@ def test_score_run_passes_when_bar_clears() -> None:
     score = score_run(metrics, config=config, provenance=provenance)
     assert score["passed"] is True
     assert score["drawdown_ok"] is True
+    assert score["safety_ok"] is True
+
+
+def test_drawdown_floor_never_kept_even_if_expectancy_is_best() -> None:
+    metrics = {
+        "n_trades": 20,
+        "win_rate_pct": 60.0,
+        "expectancy_pct": 9.0,
+        "profit_factor": 2.0,
+        "max_drawdown_pct": 31.0,
+        "book_slots": 5,
+    }
+    config = {
+        "book_slots": 5,
+        "equal_weight": True,
+        "entry_breakout_weight": 0.5,
+        "entry_retest_weight": 0.5,
+        "max_risk_wide_gap_pct": 2.0,
+        "start": "2020-01-01",
+        "end": "2024-01-01",
+    }
+    provenance = {"code_version": "abc123", "data_start": "2020-01-01", "data_end": "2024-01-01"}
+    score = score_run(metrics, config=config, provenance=provenance, best_expectancy=9.0)
+    assert score["passed"] is False
+    assert score["drawdown_ok"] is False
+
+
+def test_relative_keep_uses_expectancy_within_ten_percent() -> None:
+    metrics = {
+        "n_trades": 20,
+        "win_rate_pct": 50.0,
+        "expectancy_pct": 0.89,
+        "profit_factor": 1.4,
+        "max_drawdown_pct": 12.0,
+        "book_slots": 5,
+    }
+    config = {
+        "book_slots": 5,
+        "equal_weight": True,
+        "entry_breakout_weight": 0.5,
+        "entry_retest_weight": 0.5,
+        "max_risk_wide_gap_pct": 2.0,
+        "start": "2020-01-01",
+        "end": "2024-01-01",
+    }
+    provenance = {"code_version": "abc123", "data_start": "2020-01-01", "data_end": "2024-01-01"}
+    behind = score_run(metrics, config=config, provenance=provenance, best_expectancy=1.0)
+    assert behind["passed"] is False
+    metrics["expectancy_pct"] = 0.90
+    close = score_run(metrics, config=config, provenance=provenance, best_expectancy=1.0)
+    assert close["passed"] is True
 
 
 def test_folder_layout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -169,14 +222,65 @@ def test_migration_apply_and_purge_restore(db, tmp_path: Path) -> None:
     applied = migrate(db, skill_dir=skill, dry_run=False, include_dashboard_db=False)
     assert applied["written"]
     run_id = applied["written"][0]
-    dry = purge_below_bar(db, dry_run=True, skill_dir=skill)
-    assert run_id in dry["planned"]
-    moved = purge_below_bar(db, dry_run=False, skill_dir=skill)
-    assert run_id in moved["moved"]
     row = db.get(OsStrategyRun, run_id)
+    assert row is not None
+    if row.status != "purged":
+        dry = purge_below_bar(db, dry_run=True, skill_dir=skill)
+        assert run_id in dry["planned"]
+        moved = purge_below_bar(db, dry_run=False, skill_dir=skill)
+        assert run_id in moved["moved"]
+        row = db.get(OsStrategyRun, run_id)
     assert row is not None and row.status == "purged"
     restored = restore_run(db, run_id, skill_dir=skill)
+    assert restored["id"] == run_id
     assert restored["status"] != "purged"
+
+
+def test_relative_keep_purges_runs_behind_the_best(db, tmp_path: Path) -> None:
+    config = {
+        "book_slots": 5,
+        "equal_weight": True,
+        "entry_breakout_weight": 0.5,
+        "entry_retest_weight": 0.5,
+        "max_risk_wide_gap_pct": 2.0,
+        "start": "2024-01-01",
+        "end": "2024-06-01",
+    }
+    equity = [{"date": "2024-01-02", "equity": 100000}, {"date": "2024-06-01", "equity": 110000}]
+
+    def _record(run_id: str, expectancy: float) -> None:
+        record_finished_run(
+            db,
+            strategy="sam_breakout_retest",
+            config=config,
+            trades=[{"ticker": "ICE", "return_pct": expectancy}],
+            equity_curve=equity,
+            data_start="2024-01-01",
+            data_end="2024-06-01",
+            source="test",
+            skill_dir=tmp_path,
+            run_id=run_id,
+            run_date="2026-12-26",
+            alert=False,
+            metrics={
+                "n_trades": 20,
+                "win_rate_pct": 55.0,
+                "expectancy_pct": expectancy,
+                "profit_factor": 1.5,
+                "max_drawdown_pct": 10.0,
+                "book_slots": 5,
+            },
+        )
+
+    _record("best00000001", 2.0)
+    _record("close0000002", 1.85)
+    _record("behind000003", 1.50)
+    best = db.get(OsStrategyRun, "best00000001")
+    close = db.get(OsStrategyRun, "close0000002")
+    behind = db.get(OsStrategyRun, "behind000003")
+    assert best is not None and best.status == "kept"
+    assert close is not None and close.status == "kept"
+    assert behind is not None and behind.status == "purged"
 
 
 def test_replay_produces_trades_and_equity() -> None:
