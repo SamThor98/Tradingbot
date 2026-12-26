@@ -1,7 +1,7 @@
 ---
 source: schwab_skill/webapp/static/app.js
 created: 2026-04-17
-updated: 2026-09-21
+updated: 2026-12-26
 tags: [frontend, refactor, modules, dashboard]
 ---
 
@@ -79,7 +79,8 @@ webapp/static/
    ├─ sharadarFundamentals.js     Sharadar Bundle PIT snapshot (ART sparkline on datekey)
    ├─ sharadarCompare.js          Ticker vs ticker Bundle compare (Deep)
    ├─ decisionDashboard.js        executive reliability/quality/readiness render card
-   └─ backtest.js                 form persistence, queue, polling, results, hub tabs
+   ├─ backtest.js                 form persistence, queue, polling, results, hub tabs
+   └─ osLibrary.js                TradingBot OS home and catalog library on the Backtest tab
 ```
 
 ## Module contracts

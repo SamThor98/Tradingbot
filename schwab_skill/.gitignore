@@ -92,6 +92,7 @@ tokens_*.json
 # Generated/model artifacts
 artifacts/
 validation_artifacts/
+strategies/
 mirofish_sims/
 exports/
 

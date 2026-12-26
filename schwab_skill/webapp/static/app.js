@@ -321,6 +321,7 @@ import { createPositionIntelController } from "./screens/positionIntel.js";
 import { initPositionIntelPanel, primePositionIntelPanel } from "./panels/positionIntel.js";
 import { createBacktestController } from "./screens/backtest.js";
 import { refreshBacktestHub, getSelectedBacktestRun } from "./panels/backtestHub.js";
+import { refreshOsLibrary } from "./panels/osLibrary.js";
 import { refreshCatalystScorecard } from "./panels/catalystScorecard.js";
 import { refreshRetestStatus } from "./panels/retestStatus.js";
 
@@ -595,6 +596,8 @@ const SCREEN_SECTIONS = Object.freeze({
     "settingsAccountPanel",
   ],
   backtest: [
+    "osHome",
+    "osLibrary",
     "backtestSummaryLanding",
     "backtestLeaderboard",
     "backtestLiveMonitor",
@@ -1022,6 +1025,7 @@ function applyScreenMode(mode, { updateUrl = false, resetHash = false } = {}) {
   }
   if (m === "backtest") {
     void refreshBacktestHub();
+    void refreshOsLibrary();
   }
   if (m === "diagnostics") {
     updateSystemSummaryLanding();
@@ -5147,7 +5151,10 @@ async function submitManualPendingTrade() {
 const SCREEN_REFRESH_JOBS = Object.freeze({
   operations: [["settled_lessons", () => refreshSettledLessons()]],
   research: [],
-  backtest: [["backtest_hub", () => refreshBacktestHub()]],
+  backtest: [
+    ["backtest_hub", () => refreshBacktestHub()],
+    ["os_library", () => refreshOsLibrary()],
+  ],
   diagnostics: [
     ["decision_dashboard", () => refreshDecisionDashboard()],
     ["ablation_cycle", () => refreshAblationCycleStatus({ quiet: true })],
@@ -5424,6 +5431,7 @@ function buildScreenControllers() {
     openResearchForTicker,
     openIntelForTicker,
     refreshBacktestHub,
+    refreshOsLibrary,
   };
   return {
     research: createResearchController(ctx),

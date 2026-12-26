@@ -305,6 +305,64 @@ class EventProbabilityHistory(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 
+class OsStrategyRun(Base):
+    """Catalog row for one TradingBot OS backtest. Folders on disk are the artifact copy."""
+
+    __tablename__ = "os_strategy_runs"
+    __table_args__ = (
+        Index("ix_os_strategy_runs_strategy_date", "strategy", "run_date"),
+        Index("ix_os_strategy_runs_passed", "passed_bar"),
+    )
+
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    strategy: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    run_date: Mapped[str] = mapped_column(String(10), nullable=False, index=True)
+    folder: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="kept", index=True)
+    passed_bar: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    metrics_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False, default=dict)
+    config_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False, default=dict)
+    provenance_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False, default=dict)
+    summary_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False, default=dict)
+    equity_json: Mapped[list[Any]] = mapped_column(JSON_VARIANT, nullable=False, default=list)
+    source: Mapped[str] = mapped_column(String(40), nullable=False, default="os")
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    purge_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class OsResearchJob(Base):
+    """One queued hypothesis or strategy variant for the autonomous loop."""
+
+    __tablename__ = "os_research_jobs"
+    __table_args__ = (UniqueConstraint("fingerprint", name="uq_os_research_jobs_fingerprint"),)
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    strategy: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    spec_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False, default=dict)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="queued", index=True)
+    run_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class OsLoopState(Base):
+    """Single-row heartbeat for the research loop so a crash can resume."""
+
+    __tablename__ = "os_loop_state"
+
+    id: Mapped[str] = mapped_column(String(16), primary_key=True, default="local")
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="stopped")
+    current_job_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    last_heartbeat: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_report_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    stats_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
 class PendingTrade(Base):
     """Compatibility table kept for legacy UI flows."""
 

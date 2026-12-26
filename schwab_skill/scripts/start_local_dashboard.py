@@ -328,6 +328,9 @@ def main() -> int:
     _run_alembic_once()
 
     print(f"Dashboard URL : https://{args.host}:{args.port}/")
+    print(f"OS home       : https://{args.host}:{args.port}/?screen=backtest&section=os")
+    print(f"OS shortcut   : https://{args.host}:{args.port}/os")
+    print("Use https, not http. Plain http on this port returns an empty reply.")
     print("This is the operator UI (not uvicorn :8000).")
     print(f"Schwab callback: {callback}")
     print("Register that callback URL on BOTH Schwab Developer Portal apps.")

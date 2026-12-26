@@ -527,6 +527,130 @@ Install dependencies:
 pip install -r requirements-dev.txt
 ```
 
+## How the new TradingBot OS works and how to run it on my PC
+
+This is the plain-language guide. You do not need to be an engineer to use it.
+
+### What changed
+
+Your backtests used to land in lots of places: dashboard history, CSV files, and folders of JSON. The OS now keeps **one catalog** and **one folder per run**.
+
+- **Catalog (the source of truth):** local SQLite at `schwab_skill/webapp/webapp.db`. You do not need Supabase or `DATABASE_URL` for the OS. A later move to Postgres is optional and is not required to run this on the PC. The run folders stay on disk either way, because trades and equity curves are files you can open.
+- **Folders:** `schwab_skill/strategies/<strategy>/<YYYY-MM-DD>_<run-id>/` holds `config.json`, `metrics.json`, `trades.csv`, `equity.csv`, `provenance.json` (code version and date range), and a short `summary.md`.
+- **The bar:** `schwab_skill/os_bar.json`. A run is kept when it clears the safety and trust floors and its **expectancy** is within 10% of the best run so far for that strategy. Trust means at least `min_trades` (default 30) and `min_years` (default 3). Ranking uses average R. A separate ready-for-small-live flag is stricter and is what Discord uses for a live recommendation. Making money in both up years and down years is a bonus, not a requirement. A drawdown worse than 30% is never kept. A wide-gap fill is shrunk so account risk stays at or under 2%. Misses move to `strategies/_purge` and can be restored for 14 days.
+- **Dashboard:** open the Backtest tab after the usual dashboard start. The OS home sits at the top of that tab: Trading first, plus Job hunt and Errands placeholders. The library filters by strategy and date and draws the equity curve. `https://127.0.0.1:8182/os` still works and opens that same Backtest section.
+
+The live scanner, Discord slash commands, and the Today scan table are unchanged. The OS never places orders and never promotes a plugin.
+
+### One-time setup on DESKTOP-B7O4H9H
+
+1. Open PowerShell.
+2. Go to the skill folder. If the repo is on the external drive:
+
+```
+cd D:\TradingBot\schwab_skill
+```
+
+If you later move the live tree to the internal disk, use that path instead. Do not point the running bot at a sleeping USB disk if you can avoid it.
+
+3. Optional: keep run folders on D: even if the code lives elsewhere:
+
+```
+$env:OS_STRATEGIES_DIR = "D:\TradingBot\schwab_skill\strategies"
+```
+
+4. Start the dashboard the usual way:
+
+```
+python scripts/start_local_dashboard.py
+```
+
+5. In the browser open `https://127.0.0.1:8182/?screen=backtest&section=os`, or click **Backtest**, then **OS**.
+
+If that section is missing or blank:
+
+- Use **https**, not http. `http://127.0.0.1:8182/` fails because this dashboard is HTTPS-only.
+- Accept the certificate warning once. The localhost certificate is self-signed.
+- Restart the dashboard after pulling this branch: `python scripts/start_local_dashboard.py`. An old process started from `main` does not have the OS panels.
+- Confirm the terminal printed `OS home : https://127.0.0.1:8182/?screen=backtest&section=os`.
+- The main dashboard header also has an **OS** button. `/os` redirects to the Backtest tab.
+
+### Bring old files into the catalog
+
+Dry run first. This only prints what it would copy:
+
+```
+python scripts/migrate_backtest_runs.py
+```
+
+If your old CSVs live outside the repo, add that folder (repeat `--scan-root` if needed):
+
+```
+python scripts/migrate_backtest_runs.py --scan-root D:\TradingBot
+```
+
+When the list looks right:
+
+```
+python scripts/migrate_backtest_runs.py --apply --scan-root D:\TradingBot
+```
+
+### Keep only runs that clear the bar
+
+Dry run:
+
+```
+python scripts/purge_trading_os_runs.py
+```
+
+Move misses into `strategies/_purge` (you can still restore them for 14 days):
+
+```
+python scripts/purge_trading_os_runs.py --apply
+```
+
+Restore one run:
+
+```
+python scripts/purge_trading_os_runs.py --restore RUN_ID --apply
+```
+
+After 14 days, permanently delete expired purge folders:
+
+```
+python scripts/purge_trading_os_runs.py --expire --apply
+```
+
+### Leave the research loop running
+
+The loop first tests new ideas: different entries, exits, universes, and filters. It fine-tunes an idea only after that idea beats the legacy breakout-plus-retest winner. A trustworthy pass is marked ready for small live size. You place the order. There is no paper-trading stage. The loop does not trade.
+
+Smoke test with fake prices (safe, no Schwab):
+
+```
+python scripts/run_trading_os_loop.py --smoke --once
+```
+
+Real run, using cached prices or Yahoo if a cache file is missing:
+
+```
+python scripts/run_trading_os_loop.py
+```
+
+Stop it from another PowerShell window:
+
+```
+python scripts/run_trading_os_loop.py --stop
+```
+
+If the PC reboots, start the same command again. Finished jobs are not re-run. A job that was mid-flight is put back on the queue.
+
+Discord only pings for a pass, a crash, a decision, or the periodic progress card. The webhook stays in `.env` as `DISCORD_WEBHOOK_URL`. Do not paste that URL into chat or git.
+
+### What you still need to confirm
+
+Clearing the bar keeps a research run. It does not make the strategy live. Change `keep_within_best_pct` in `os_bar.json` if you want a band other than 10%.
+
 ## Agent Execution Loop
 
 Use this repeatable loop for safe autonomous changes:

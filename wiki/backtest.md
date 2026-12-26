@@ -1,7 +1,7 @@
 ---
 source: schwab_skill/backtest.py
 created: 2026-04-17
-updated: 2026-11-17
+updated: 2026-12-26
 tags: [backtest, validation, scanner, portfolio-sim]
 ---
 
@@ -291,10 +291,11 @@ This is not a promotion sweep and does not flip plugins to LIVE.
 - [[validation]] — Where backtest fits into the broader gate matrix
 - [[promotion-playbook]] — Promotion gates that consume backtest PF
 - [[signal-quality-rollout]] — Live stack rollout that consumes these results
-- [[frontend-route-contract]] — Frozen `?screen=backtest` / `?section=lab|leaderboard|backtest` aliases; optional `?run=`
+- [[frontend-route-contract]] — Frozen `?screen=backtest` / `?section=lab|leaderboard|backtest|os|library` aliases; optional `?run=`
+- [[tradingbot-os]] — OS catalog home and library at the top of this tab
 - [[scan-catalog]] — Indexes and strategy ids the Queue composer and weekend campaign share
 - [[hypothesis-cards]] — One-change cards the weekend supervisor prepends when status is ready
 
 ---
 
-*Last compiled: 2026-09-25*
+*Last compiled: 2026-12-26*

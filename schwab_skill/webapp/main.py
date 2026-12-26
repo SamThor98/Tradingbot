@@ -133,6 +133,7 @@ from .routes.research import router as research_router
 from .routes.retest_status import router as retest_status_router
 from .routes.sharadar import router as sharadar_router
 from .routes.theme_stage2 import router as theme_stage2_router
+from .routes.trading_os import router as trading_os_router
 from .routes.weekly_holdings import router as weekly_holdings_router
 from .scan_payload import parse_scan_run_body, scan_runtime_kwargs
 from .schemas import (
@@ -451,6 +452,7 @@ app.include_router(liquid_router)
 app.include_router(theme_stage2_router)
 app.include_router(weekly_holdings_router)
 app.include_router(retest_status_router)
+app.include_router(trading_os_router)
 
 
 @app.exception_handler(HTTPException)
@@ -1965,6 +1967,14 @@ def index(
     return render_dashboard_html(STATIC_DIR / "index.html")
 
 
+@app.get("/os", response_model=None)
+@app.get("/os/", response_model=None)
+@app.get("/OS", response_model=None)
+def trading_os_home() -> RedirectResponse:
+    """Old /os bookmarks open the OS home on the Backtest tab."""
+    return RedirectResponse("/?screen=backtest&section=os", status_code=302)
+
+
 @app.get("/legal.html", include_in_schema=False)
 def legal_page() -> RedirectResponse:
     """Bare /legal.html 404s; the page lives under the static mount."""
@@ -2836,6 +2846,19 @@ def _local_backtest_worker(run_id: str) -> None:
             row.result_json = json.dumps(result, default=_json_default)
             row.error_message = None
             db.commit()
+            try:
+                from core.trading_os.record import register_dashboard_backtest
+
+                spec_payload = spec.model_dump(exclude_none=True) if hasattr(spec, "model_dump") else dict(spec)
+                register_dashboard_backtest(
+                    db,
+                    dashboard_run_id=run_id,
+                    spec=spec_payload if isinstance(spec_payload, dict) else {},
+                    result=result if isinstance(result, dict) else {},
+                    skill_dir=SKILL_DIR,
+                )
+            except Exception as os_exc:
+                LOG.warning("TradingBot OS catalog mirror failed for %s: %s", run_id, os_exc)
         except Exception as exc:
             LOG.warning("Local backtest %s failed: %s", run_id, exc)
             row.status = "failed"
