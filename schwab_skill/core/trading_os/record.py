@@ -47,6 +47,14 @@ def record_finished_run(
         equity_curve,
         book_slots=int(config.get("book_slots") or bar["book_slots"]),
     )
+    from core.trading_os.bar import data_years
+    from core.trading_os.metrics import regime_split
+
+    computed = dict(computed)
+    computed.update(regime_split(trades))
+    years = data_years({"data_start": data_start, "data_end": data_end}, config)
+    if years is not None:
+        computed["data_years"] = years
     provenance = build_provenance(
         data_start=data_start,
         data_end=data_end,
@@ -107,6 +115,11 @@ def record_finished_run(
                 "max_drawdown_pct": computed.get("max_drawdown_pct"),
                 "drawdown_limit_pct": bar["max_drawdown_pct"],
                 "next_step": summary.get("next_step"),
+                "why": summary.get("why"),
+                "n_trades": computed.get("n_trades"),
+                "data_years": computed.get("data_years"),
+                "ready_for_small_live": summary.get("ready_for_small_live"),
+                "small_live_size_pct": summary.get("small_live_size_pct"),
             },
         )
     return {

@@ -25,11 +25,23 @@ def relevance_for(strategy: str, config: dict[str, Any] | None = None) -> str:
     return "This run is research. It does not change the live scanner by itself."
 
 
+def small_live_size_pct(config: dict[str, Any] | None = None) -> float:
+    from core.trading_os.bar import load_bar
+
+    bar = load_bar()
+    slots = float((config or {}).get("book_slots") or bar.get("book_slots") or 5)
+    fraction = float(bar.get("small_live_slot_fraction") or 0.25)
+    if slots <= 0:
+        slots = 5.0
+    return round((100.0 / slots) * fraction, 2)
+
+
 def next_step_for(score: dict[str, Any], metrics: dict[str, Any], strategy: str) -> str:
     if score.get("passed"):
+        size = small_live_size_pct()
         return (
-            "Keep this run. Re-check it on a later date range before treating it as the strategy "
-            "you will execute. Promotion still needs your signature."
+            f"Ready for small live size: start at {size:.2f}% of equity in one name. "
+            "You place the order. There is no paper-trading stage."
         )
     reasons = score.get("reasons") or []
     dd = metrics.get("max_drawdown_pct")
@@ -67,5 +79,23 @@ def build_summary(
         "n_trades": metrics.get("n_trades"),
         "relevance": relevance_for(strategy, config),
         "next_step": next_step_for(score, metrics, strategy),
+        "why": why_for(score, metrics),
+        "data_years": metrics.get("data_years") or score.get("data_years"),
+        "regime_bonus": bool(metrics.get("bull_and_bear_ok")),
+        "ready_for_small_live": bool(score.get("passed")),
+        "small_live_size_pct": small_live_size_pct(config) if score.get("passed") else None,
         "promote": False,
     }
+
+
+def why_for(score: dict[str, Any], metrics: dict[str, Any]) -> str:
+    if score.get("passed"):
+        bonus = " It also made money in both up years and down years." if metrics.get("bull_and_bear_ok") else ""
+        return (
+            "This run cleared the risk floors and the trust floors, and its expectancy is close to "
+            f"the best run for this strategy.{bonus}"
+        )
+    reasons = score.get("reasons") or []
+    if reasons:
+        return "This run is not ready: " + "; ".join(str(r) for r in reasons[:3])
+    return "This run did not clear the keep bar."

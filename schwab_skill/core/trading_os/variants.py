@@ -14,13 +14,6 @@ def baseline_spec(theme: str = "tokenization") -> dict[str, Any]:
     return spec.to_config()
 
 
-def seed_jobs() -> list[dict[str, Any]]:
-    jobs = []
-    for theme in THEMES:
-        jobs.append({"strategy": "sam_breakout_retest", "spec": baseline_spec(theme)})
-    return jobs
-
-
 def next_variants(parent: dict[str, Any], score: dict[str, Any]) -> list[dict[str, Any]]:
     """Propose a few one-factor children. Never mutates live trading config."""
     base = dict(parent)
@@ -77,6 +70,10 @@ def fingerprint_key(spec: dict[str, Any]) -> str:
         "max_risk_wide_gap_pct",
         "entry_breakout_weight",
         "entry_retest_weight",
+        "entry_mode",
+        "exit_mode",
+        "entry_filter",
+        "idea_id",
     )
     return "|".join(str(spec.get(k)) for k in keys)
 

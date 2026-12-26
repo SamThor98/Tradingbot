@@ -46,6 +46,9 @@ def test_os_page_and_home(client: TestClient) -> None:
     page = client.get("/os")
     assert page.status_code == 200
     assert "TradingBot OS" in page.text
+    slash = client.get("/os/")
+    assert slash.status_code == 200
+    assert "TradingBot OS" in slash.text
     home = client.get("/api/os/home")
     assert home.status_code == 200
     body = home.json()

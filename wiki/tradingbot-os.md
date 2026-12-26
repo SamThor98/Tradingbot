@@ -21,11 +21,11 @@ See [[database-schema]], [[backtest]], [[webapp-dashboard]].
 
 ## Loop
 
-`python scripts/run_trading_os_loop.py` is research only. It does not place orders and it does not sign [[signal-edge-ledger]] promotions. Stop with `--stop`. Resume is idempotent on job fingerprints.
+`python scripts/run_trading_os_loop.py` is research only. It tests new entry, exit, universe, and filter ideas first, and fine-tunes only after an idea beats the legacy winner. A trustworthy pass is ready for small live size; Sam places the order. It does not place orders and it does not sign [[signal-edge-ledger]] promotions. Stop with `--stop`. Resume is idempotent on job fingerprints.
 
 ## Dashboard
 
-`https://127.0.0.1:8182/os` is the OS home and library. The five-tab operator dashboard is unchanged. See [[frontend-route-contract]].
+`https://127.0.0.1:8182/os` is the OS home and library. Use https, not http. Restart the dashboard after pulling this branch; a process started from `main` does not serve `/os`. The five-tab operator dashboard is unchanged. See [[frontend-route-contract]].
 
 ## Related Pages
 

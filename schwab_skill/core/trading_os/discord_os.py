@@ -17,11 +17,11 @@ def _fmt(value: Any, suffix: str = "") -> str:
 
 
 def build_os_embed(kind: str, payload: dict[str, Any]) -> dict[str, Any]:
-    """Short embed Sam can read on a phone. Four to six fields, no essay."""
+    """Phone-readable recommendation: the numbers, why it matters, and the next step."""
     titles = {
-        "pass": ("✅ Run passed the bar", 0x2ECC71),
+        "pass": ("Ready for small live size", 0x2ECC71),
         "fail": ("Run missed the bar", 0x95A5A6),
-        "crash": ("🚨 Research loop crashed", 0xE74C3C),
+        "crash": ("Research loop crashed", 0xE74C3C),
         "decision": ("Needs your decision", 0xF39C12),
         "progress": ("Research loop update", 0x3498DB),
     }
@@ -37,7 +37,18 @@ def build_os_embed(kind: str, payload: dict[str, Any]) -> dict[str, Any]:
             "value": f"{_fmt(payload.get('max_drawdown_pct'), '%')} / {_fmt(payload.get('drawdown_limit_pct'), '%')} limit",
             "inline": True,
         },
-        {"name": "Next", "value": str(payload.get("next_step") or payload.get("detail") or "—")[:200], "inline": False},
+        {"name": "Trades / years", "value": f"{payload.get('n_trades') or '—'} / {_fmt(payload.get('data_years'))}", "inline": True},
+        {
+            "name": "Live size",
+            "value": (
+                f"{_fmt(payload.get('small_live_size_pct'), '%')} of equity"
+                if payload.get("ready_for_small_live")
+                else "Not ready"
+            ),
+            "inline": True,
+        },
+        {"name": "Why it matters", "value": str(payload.get("why") or "—")[:300], "inline": False},
+        {"name": "Next", "value": str(payload.get("next_step") or payload.get("detail") or "—")[:300], "inline": False},
     ]
     if kind == "progress":
         fields = [
@@ -45,12 +56,14 @@ def build_os_embed(kind: str, payload: dict[str, Any]) -> dict[str, Any]:
             {"name": "Passed", "value": str(payload.get("passed") or 0), "inline": True},
             {"name": "Waiting", "value": str(payload.get("queued") or 0), "inline": True},
             {"name": "Best", "value": str(payload.get("best") or "—")[:80], "inline": False},
-            {"name": "Next", "value": str(payload.get("next_step") or "Leave it running.")[:200], "inline": False},
+            {"name": "Why it matters", "value": str(payload.get("why") or "The loop is still searching for a trustworthy idea.")[:300], "inline": False},
+            {"name": "Next", "value": str(payload.get("next_step") or "Leave it running.")[:300], "inline": False},
         ]
     if kind == "crash":
         fields = [
             {"name": "Where", "value": str(payload.get("where") or "research loop")[:80], "inline": True},
             {"name": "Error", "value": str(payload.get("error") or "unknown")[:180], "inline": False},
+            {"name": "Why it matters", "value": "A crash stops new research until the loop resumes.", "inline": False},
             {"name": "What to do", "value": "The loop will resume from the last finished job. Check the PC if this repeats.", "inline": False},
         ]
     return {

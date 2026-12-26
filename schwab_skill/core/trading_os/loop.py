@@ -11,15 +11,16 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from core.trading_os.bar import load_bar
+from core.trading_os.bar import load_bar, rank_score
 from core.trading_os.bars import load_theme_bars
 from core.trading_os.catalog import enqueue_job, heartbeat, loop_snapshot, mark_job, next_queued_job
 from core.trading_os.discord_os import send_os_alert
+from core.trading_os.ideas import seed_jobs
 from core.trading_os.paths import SKILL_DIR, loop_dir
 from core.trading_os.record import record_finished_run
 from core.trading_os.sam_replay import replay_universe
-from core.trading_os.variants import next_variants, seed_jobs, spec_from_dict
-from webapp.models import OsLoopState, OsResearchJob
+from core.trading_os.variants import next_variants, spec_from_dict
+from webapp.models import OsLoopState, OsResearchJob, OsStrategyRun
 
 LOG = logging.getLogger(__name__)
 
@@ -116,10 +117,44 @@ def run_one_job(db: Session, job: OsResearchJob, *, skill_dir: Path, smoke: bool
         skill_dir=skill_dir,
         alert=True,
     )
-    for child in next_variants(spec.to_config(), recorded["score"]):
-        child["theme"] = spec.theme
-        enqueue_job(db, job.strategy, child)
+    if _beats_legacy(db, job.strategy, recorded):
+        for child in next_variants(spec.to_config(), recorded["score"]):
+            child["theme"] = spec.theme
+            child["idea_kind"] = "tune"
+            child["entry_mode"] = spec.entry_mode
+            child["exit_mode"] = spec.exit_mode
+            child["entry_filter"] = spec.entry_filter
+            enqueue_job(db, job.strategy, child)
     return recorded
+
+
+def _best_rank(db: Session, strategy: str) -> float | None:
+    rows = (
+        db.query(OsStrategyRun)
+        .filter(OsStrategyRun.strategy == strategy, OsStrategyRun.status != "purged")
+        .all()
+    )
+    scores = []
+    for row in rows:
+        value = rank_score(row.metrics_json or {})
+        if value is not None and row.passed_bar:
+            scores.append(value)
+    return max(scores) if scores else None
+
+
+def _beats_legacy(db: Session, strategy: str, recorded: dict[str, Any]) -> bool:
+    """Fine-tune only after a new idea beats the legacy winner. Never places orders."""
+    bar = load_bar()
+    legacy = str(bar.get("legacy_strategy") or "sam_breakout_retest")
+    if strategy == legacy:
+        return False
+    if not recorded.get("score", {}).get("passed"):
+        return False
+    challenger = rank_score(recorded.get("metrics") or {})
+    winner = _best_rank(db, legacy)
+    if challenger is None or winner is None:
+        return False
+    return challenger > winner
 
 
 def maybe_progress_report(db: Session, bar: dict[str, Any]) -> None:

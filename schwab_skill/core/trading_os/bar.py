@@ -18,10 +18,16 @@ from core.trading_os.paths import SKILL_DIR
 BAR_PATH = SKILL_DIR / "os_bar.json"
 
 _DEFAULTS: dict[str, Any] = {
-    "version": 2,
+    "version": 3,
     "keep_metric": "expectancy_pct",
     "keep_within_best_pct": 10.0,
     "max_drawdown_pct": 30.0,
+    "max_risk_wide_gap_pct": 2.0,
+    "min_trades": 30,
+    "min_years": 3.0,
+    "regime_bonus_expectancy_pct": 0.10,
+    "small_live_slot_fraction": 0.25,
+    "legacy_strategy": "sam_breakout_retest",
     "book_slots": 5,
     "book_slots_min": 4,
     "book_slots_max": 6,
@@ -29,12 +35,10 @@ _DEFAULTS: dict[str, Any] = {
     "entry_breakout_weight": 0.5,
     "entry_retest_weight": 0.5,
     "retest_band_pct": 3.0,
-    "max_risk_wide_gap_pct": 2.0,
-    "min_trades": 12,
     "require_config_recorded": True,
     "require_data_range_recorded": True,
     "require_code_version_recorded": True,
-    "require_book_match": True,
+    "require_book_match": False,
     "purge_retention_days": 14,
     "progress_report_hours": 6,
     "max_jobs_per_day": 24,
@@ -69,6 +73,38 @@ def keep_threshold(best: float, pct: float) -> float:
     return float(best) - (float(pct) / 100.0) * abs(float(best))
 
 
+def data_years(provenance: dict[str, Any] | None, config: dict[str, Any] | None = None) -> float | None:
+    provenance = provenance or {}
+    config = config or {}
+    start = provenance.get("data_start") or config.get("start")
+    end = provenance.get("data_end") or config.get("end")
+    if not start or not end:
+        return None
+    try:
+        from datetime import date
+
+        start_d = date.fromisoformat(str(start)[:10])
+        end_d = date.fromisoformat(str(end)[:10])
+    except ValueError:
+        return None
+    days = (end_d - start_d).days
+    if days < 0:
+        return None
+    return round(days / 365.25, 2)
+
+
+def rank_score(metrics: dict[str, Any], bar: dict[str, Any] | None = None) -> float | None:
+    """Expectancy plus a regime bonus. The bonus never gates a keep."""
+    rules = bar or load_bar()
+    exp = _num(metrics.get("expectancy_pct"))
+    if exp is None:
+        return None
+    bonus = 0.0
+    if metrics.get("bull_and_bear_ok"):
+        bonus = float(rules.get("regime_bonus_expectancy_pct") or 0.0)
+    return exp + bonus
+
+
 def safety_reasons(
     metrics: dict[str, Any],
     *,
@@ -99,6 +135,20 @@ def safety_reasons(
     if _num(metrics.get("expectancy_pct")) is None:
         reasons.append("expectancy is missing")
 
+    years = _num(metrics.get("data_years"))
+    if years is None:
+        years = data_years(provenance, config)
+    min_years = float(rules.get("min_years") or 0.0)
+    if years is None:
+        reasons.append("data length in years is missing")
+    elif years + 1e-9 < min_years:
+        reasons.append(f"only {years:.2f} years of data; need at least {min_years:.1f}")
+
+    risk = _num(config.get("max_risk_wide_gap_pct"))
+    cap = float(rules["max_risk_wide_gap_pct"])
+    if risk is not None and risk > cap + 1e-9:
+        reasons.append(f"wide-gap risk cap {risk:.2f}% is looser than {cap:.2f}%")
+
     if rules.get("require_config_recorded") and not config:
         reasons.append("config was not recorded")
     if rules.get("require_data_range_recorded"):
@@ -125,11 +175,6 @@ def safety_reasons(
             reasons.append("entry is not the 50/50 breakout-plus-retest split")
         if rw is not None and abs(rw - float(rules["entry_retest_weight"])) > 1e-6:
             reasons.append("entry is not the 50/50 breakout-plus-retest split")
-        risk = _num(config.get("max_risk_wide_gap_pct"))
-        cap = float(rules["max_risk_wide_gap_pct"])
-        if risk is not None and risk > cap + 1e-9:
-            reasons.append(f"wide-gap risk cap {risk:.2f}% is looser than {cap:.2f}%")
-
     return reasons
 
 
@@ -171,4 +216,7 @@ def score_run(
         "max_drawdown_pct": dd,
         "drawdown_limit_pct": max_dd,
         "drawdown_ok": dd is not None and dd <= max_dd,
+        "data_years": data_years(provenance, config),
+        "rank_score": rank_score(metrics, rules),
+        "regime_bonus": bool(metrics.get("bull_and_bear_ok")),
     }

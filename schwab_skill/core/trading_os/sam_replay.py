@@ -38,6 +38,10 @@ class SamReplaySpec:
     stop_pct: float = 0.08
     starting_equity: float = 100_000.0
     min_price: float = 5.0
+    entry_mode: str = "breakout_retest"  # breakout_retest | breakout_only | retest_only | sma10_pullback
+    exit_mode: str = "weekly_10w"  # weekly_10w | weekly_30w | pivot_fail
+    entry_filter: str = "none"  # none | weekly_above_30w
+    idea_id: str = "legacy_breakout_retest"
 
     def to_config(self) -> dict[str, Any]:
         payload = asdict(self)
@@ -111,6 +115,7 @@ def replay_universe(
     slot_value = spec.starting_equity / float(spec.book_slots)
     positions: dict[str, dict[str, Any]] = {}
     pending: list[dict[str, Any]] = []
+    watches: dict[str, dict[str, Any]] = {}
     trades: list[dict[str, Any]] = []
     equity_curve: list[dict[str, Any]] = []
 
@@ -142,14 +147,18 @@ def replay_universe(
             stop = float(order["stop"])
             if open_px <= 0 or not pd.notna(open_px):
                 continue
+            if float(order.get("weight") or 0) <= 0:
+                continue
             stop_pct = ((open_px - stop) / open_px) if open_px > stop else 9.99
-            # Equal-weight slot, then the 50/50 tranche. Account risk is slot size times stop distance.
-            account_risk_pct = (100.0 / float(spec.book_slots)) * float(order["weight"]) * stop_pct
-            if account_risk_pct > spec.max_risk_wide_gap_pct:
+            if stop_pct <= 0:
                 continue
             if ticker not in positions and len(positions) >= spec.book_slots:
                 continue
             dollars = slot_value * float(order["weight"])
+            # Keep account risk at or under the 2% floor by shrinking the fill, not by ignoring the cap.
+            max_dollars = spec.starting_equity * (spec.max_risk_wide_gap_pct / 100.0) / stop_pct
+            if dollars > max_dollars:
+                dollars = max_dollars
             if dollars > cash:
                 dollars = cash
             if dollars <= 0:
@@ -193,6 +202,24 @@ def replay_universe(
             close = last.get("close")
             if pd.isna(sma) or pd.isna(close):
                 continue
+            exit_level = sma
+            if spec.exit_mode == "weekly_30w":
+                exit_level = last.get("sma_30w")
+            if spec.exit_mode == "pivot_fail":
+                pivot_px = pos.get("pivot")
+                prior_days = frame.index[frame.index < day]
+                if pivot_px is None or len(prior_days) == 0:
+                    continue
+                prior_close = float(frame.loc[prior_days[-1], "close"])
+                if prior_close >= float(pivot_px):
+                    continue
+                to_close.append(ticker)
+                continue
+            if exit_level is None or pd.isna(exit_level) or float(close) >= float(exit_level):
+                continue
+            if spec.exit_mode != "weekly_10w":
+                to_close.append(ticker)
+                continue
             if float(close) >= float(sma):
                 continue
             vol = float(last.get("volume") or 0)
@@ -221,7 +248,7 @@ def replay_universe(
                     "exit_price": round(px, 4),
                     "return_pct": round(ret, 4),
                     "tranche": "both" if pos.get("filled_retest") else "breakout",
-                    "exit_reason": "weekly_close_below_10w_sma",
+                    "exit_reason": spec.exit_mode,
                 }
             )
 
@@ -252,21 +279,64 @@ def replay_universe(
                     prior_weeks = weekly[weekly.index < day]
                     if not prior_weeks.empty and pd.notna(prior_weeks.iloc[-1].get("sma_10w")):
                         week_ok = float(prior_weeks.iloc[-1]["close"]) >= float(prior_weeks.iloc[-1]["sma_10w"])
-                if close > pivot and not held and not already_pending and week_ok:
-                    pending.append(
-                        {
-                            "ticker": ticker,
-                            "tranche": "breakout",
-                            "weight": spec.entry_breakout_weight,
-                            "fill_on": next_day,
-                            "stop": stop,
-                            "pivot": pivot,
-                            "break_week": str(day.date()),
-                        }
-                    )
+                    if spec.entry_filter == "weekly_above_30w" and not prior_weeks.empty:
+                        sma30 = prior_weeks.iloc[-1].get("sma_30w")
+                        if pd.notna(sma30):
+                            week_ok = week_ok and float(prior_weeks.iloc[-1]["close"]) >= float(sma30)
+                breakout_weight = 1.0 if spec.entry_mode == "breakout_only" else spec.entry_breakout_weight
+                allow_breakout = spec.entry_mode in {"breakout_retest", "breakout_only", "retest_only"}
+                if spec.entry_mode == "retest_only":
+                    breakout_weight = 0.0
+                if spec.entry_mode == "sma10_pullback" and weekly is not None and not weekly.empty:
+                    prior_weeks = weekly[weekly.index < day]
+                    if not prior_weeks.empty and pd.notna(prior_weeks.iloc[-1].get("sma_10w")):
+                        sma10 = float(prior_weeks.iloc[-1]["sma_10w"])
+                        near = abs(close - sma10) / sma10 <= spec.retest_band if sma10 else False
+                        if near and close >= sma10 and not held and not already_pending and week_ok:
+                            pending.append(
+                                {
+                                    "ticker": ticker,
+                                    "tranche": "breakout",
+                                    "weight": 1.0,
+                                    "fill_on": next_day,
+                                    "stop": stop,
+                                    "pivot": sma10,
+                                    "break_week": str(day.date()),
+                                }
+                            )
+                elif allow_breakout and close > pivot and not held and not already_pending and week_ok:
+                    if spec.entry_mode == "retest_only":
+                        watches[ticker] = {"pivot": pivot, "stop": stop}
+                    else:
+                        pending.append(
+                            {
+                                "ticker": ticker,
+                                "tranche": "breakout",
+                                "weight": breakout_weight,
+                                "fill_on": next_day,
+                                "stop": stop,
+                                "pivot": pivot,
+                                "break_week": str(day.date()),
+                            }
+                        )
                 # Retest tranche: after a breakout, pullback within band and close back above.
                 pos = positions.get(ticker)
-                if pos and not pos.get("filled_retest"):
+                watch = watches.get(ticker)
+                if spec.entry_mode == "retest_only" and watch and not held and not already_pending:
+                    band = float(watch["pivot"]) * (1.0 + spec.retest_band)
+                    if low <= band and close > float(watch["pivot"]):
+                        pending.append(
+                            {
+                                "ticker": ticker,
+                                "tranche": "retest",
+                                "weight": 1.0,
+                                "fill_on": next_day,
+                                "stop": watch["stop"],
+                                "pivot": watch["pivot"],
+                            }
+                        )
+                        watches.pop(ticker, None)
+                if pos and not pos.get("filled_retest") and spec.entry_mode == "breakout_retest":
                     band = float(pos["pivot"]) * (1.0 + spec.retest_band)
                     if low <= band and close > float(pos["pivot"]):
                         pending.append(

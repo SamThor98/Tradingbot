@@ -1968,6 +1968,8 @@ def index(
 
 
 @app.get("/os", response_model=None)
+@app.get("/os/", response_model=None)
+@app.get("/OS", response_model=None)
 def trading_os_home() -> HTMLResponse:
     """Minimal TradingBot OS home and backtest library."""
     return render_versioned_html(STATIC_DIR / "os.html")

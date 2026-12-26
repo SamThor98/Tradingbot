@@ -55,7 +55,7 @@ def test_score_run_fails_closed_on_missing_metrics() -> None:
 
 def test_score_run_passes_when_bar_clears() -> None:
     metrics = {
-        "n_trades": 20,
+        "n_trades": 40,
         "win_rate_pct": 50.0,
         "expectancy_pct": 1.2,
         "profit_factor": 1.4,
@@ -80,7 +80,7 @@ def test_score_run_passes_when_bar_clears() -> None:
 
 def test_drawdown_floor_never_kept_even_if_expectancy_is_best() -> None:
     metrics = {
-        "n_trades": 20,
+        "n_trades": 40,
         "win_rate_pct": 60.0,
         "expectancy_pct": 9.0,
         "profit_factor": 2.0,
@@ -104,7 +104,7 @@ def test_drawdown_floor_never_kept_even_if_expectancy_is_best() -> None:
 
 def test_relative_keep_uses_expectancy_within_ten_percent() -> None:
     metrics = {
-        "n_trades": 20,
+        "n_trades": 40,
         "win_rate_pct": 50.0,
         "expectancy_pct": 0.89,
         "profit_factor": 1.4,
@@ -143,7 +143,7 @@ def test_record_writes_folder_and_catalog(db, tmp_path: Path) -> None:
         "entry_breakout_weight": 0.5,
         "entry_retest_weight": 0.5,
         "max_risk_wide_gap_pct": 2.0,
-        "start": "2024-01-01",
+        "start": "2020-01-01",
         "end": "2024-06-01",
     }
     recorded = record_finished_run(
@@ -152,7 +152,7 @@ def test_record_writes_folder_and_catalog(db, tmp_path: Path) -> None:
         config=config,
         trades=trades,
         equity_curve=equity,
-        data_start="2024-01-01",
+        data_start="2020-01-01",
         data_end="2024-06-01",
         source="test",
         skill_dir=tmp_path,
@@ -160,7 +160,7 @@ def test_record_writes_folder_and_catalog(db, tmp_path: Path) -> None:
         run_date="2026-12-26",
         alert=False,
         metrics={
-            "n_trades": 20,
+            "n_trades": 40,
             "win_rate_pct": 55.0,
             "expectancy_pct": 0.8,
             "profit_factor": 1.5,
@@ -243,10 +243,10 @@ def test_relative_keep_purges_runs_behind_the_best(db, tmp_path: Path) -> None:
         "entry_breakout_weight": 0.5,
         "entry_retest_weight": 0.5,
         "max_risk_wide_gap_pct": 2.0,
-        "start": "2024-01-01",
+        "start": "2020-01-01",
         "end": "2024-06-01",
     }
-    equity = [{"date": "2024-01-02", "equity": 100000}, {"date": "2024-06-01", "equity": 110000}]
+    equity = [{"date": "2020-01-02", "equity": 100000}, {"date": "2024-06-01", "equity": 110000}]
 
     def _record(run_id: str, expectancy: float) -> None:
         record_finished_run(
@@ -255,7 +255,7 @@ def test_relative_keep_purges_runs_behind_the_best(db, tmp_path: Path) -> None:
             config=config,
             trades=[{"ticker": "ICE", "return_pct": expectancy}],
             equity_curve=equity,
-            data_start="2024-01-01",
+            data_start="2020-01-01",
             data_end="2024-06-01",
             source="test",
             skill_dir=tmp_path,
@@ -263,7 +263,7 @@ def test_relative_keep_purges_runs_behind_the_best(db, tmp_path: Path) -> None:
             run_date="2026-12-26",
             alert=False,
             metrics={
-                "n_trades": 20,
+                "n_trades": 40,
                 "win_rate_pct": 55.0,
                 "expectancy_pct": expectancy,
                 "profit_factor": 1.5,
@@ -317,7 +317,9 @@ def test_discord_cards_are_short_and_selective() -> None:
         },
     )
     assert "webhook" not in json.dumps(embed).lower()
-    assert len(embed["fields"]) <= 6
+    assert len(embed["fields"]) <= 10
+    assert any(field["name"] == "Why it matters" for field in embed["fields"])
+    assert any(field["name"] == "Next" for field in embed["fields"])
     blob = json.dumps(embed)
     assert "DISCORD_WEBHOOK" not in blob
 
@@ -331,6 +333,20 @@ def test_loop_smoke_once(db, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     assert result["ok"] is True
     assert result["ran"] >= 1
     assert db.query(OsStrategyRun).count() >= 1
+
+
+def test_seed_jobs_are_new_ideas_not_tweaks() -> None:
+    from core.trading_os.ideas import seed_jobs
+
+    jobs = seed_jobs()
+    kinds = {job["spec"].get("idea_kind") for job in jobs}
+    assert "legacy" in kinds
+    assert "new" in kinds
+    assert all(job["spec"].get("idea_kind") != "tune" for job in jobs)
+    modes = {job["spec"].get("entry_mode") for job in jobs}
+    assert "breakout_only" in modes
+    assert "retest_only" in modes
+    assert "sma10_pullback" in modes
 
 
 def test_expire_purged_dry_run(db) -> None:

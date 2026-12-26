@@ -79,6 +79,38 @@ def metrics_from_trades(
     }
 
 
+def regime_split(trades: list[dict[str, Any]]) -> dict[str, Any]:
+    """Bonus input: did the book make money in both up years and down years?
+
+    A year is bull if the median trade return that year is >= 0, else bear.
+    Missing years stay unknown. This never fails a run by itself.
+    """
+    by_year: dict[str, list[float]] = {}
+    for trade in trades:
+        ret = _finite(trade.get("return_pct") if trade.get("return_pct") is not None else trade.get("net_return"))
+        stamp = str(trade.get("exit_date") or trade.get("entry_date") or "")
+        if ret is None or len(stamp) < 4:
+            continue
+        by_year.setdefault(stamp[:4], []).append(ret)
+    bull: list[float] = []
+    bear: list[float] = []
+    for values in by_year.values():
+        ordered = sorted(values)
+        mid = ordered[len(ordered) // 2]
+        if mid >= 0:
+            bull.extend(values)
+        else:
+            bear.extend(values)
+    bull_exp = (sum(bull) / len(bull)) if bull else None
+    bear_exp = (sum(bear) / len(bear)) if bear else None
+    both = bull_exp is not None and bear_exp is not None and bull_exp > 0 and bear_exp > 0
+    return {
+        "bull_expectancy_pct": None if bull_exp is None else round(bull_exp, 4),
+        "bear_expectancy_pct": None if bear_exp is None else round(bear_exp, 4),
+        "bull_and_bear_ok": both,
+    }
+
+
 def downsample_equity(curve: list[dict[str, Any]], limit: int = 240) -> list[dict[str, Any]]:
     if len(curve) <= limit:
         return curve

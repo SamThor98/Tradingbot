@@ -537,7 +537,7 @@ Your backtests used to land in lots of places: dashboard history, CSV files, and
 
 - **Catalog (the source of truth):** local SQLite at `schwab_skill/webapp/webapp.db`. You do not need Supabase or `DATABASE_URL` for the OS. A later move to Postgres is optional and is not required to run this on the PC. The run folders stay on disk either way, because trades and equity curves are files you can open.
 - **Folders:** `schwab_skill/strategies/<strategy>/<YYYY-MM-DD>_<run-id>/` holds `config.json`, `metrics.json`, `trades.csv`, `equity.csv`, `provenance.json` (code version and date range), and a short `summary.md`.
-- **The bar:** `schwab_skill/os_bar.json`. A run is kept when it clears the safety floors and its **expectancy** is within 10% of the best run so far for that strategy. Expectancy is the keep metric because it is the average net result per trade. A composite score would mix weights you have not signed. Safety floors still apply: a drawdown worse than 30% is never kept, and the book still has to be 4–6 equal slots with the 50/50 entry and the 2.0% account-risk cap on a wide gap. Misses move to `strategies/_purge` and can be restored for 14 days.
+- **The bar:** `schwab_skill/os_bar.json`. A run is kept when it clears the safety and trust floors and its **expectancy** is within 10% of the best run so far for that strategy. Trust means at least `min_trades` (default 30) and `min_years` (default 3). Making money in both up years and down years is a bonus, not a requirement. A drawdown worse than 30% is never kept. A wide-gap fill is shrunk so account risk stays at or under 2%. Misses move to `strategies/_purge` and can be restored for 14 days.
 - **Dashboard:** open `https://127.0.0.1:8182/os` after the usual dashboard start. Home shows Trading first, plus Job hunt and Errands placeholders. The library filters by strategy and date and draws the equity curve.
 
 The live scanner, Discord slash commands, and the Today scan table are unchanged. The OS never places orders and never promotes a plugin.
@@ -566,6 +566,14 @@ python scripts/start_local_dashboard.py
 ```
 
 5. In the browser open `https://127.0.0.1:8182/os`.
+
+If that page is missing or blank:
+
+- Use **https**, not http. `http://127.0.0.1:8182/os` fails because this dashboard is HTTPS-only.
+- Accept the certificate warning once. The localhost certificate is self-signed.
+- Restart the dashboard after pulling this branch: `python scripts/start_local_dashboard.py`. An old process started from `main` does not have `/os`.
+- Confirm the terminal printed `OS home : https://127.0.0.1:8182/os`.
+- The main dashboard header also has an **OS** button.
 
 ### Bring old files into the catalog
 
@@ -615,7 +623,7 @@ python scripts/purge_trading_os_runs.py --expire --apply
 
 ### Leave the research loop running
 
-The loop queues theme variants (tokenization, cybersecurity, defense, government-news), backtests them with your breakout/retest rules, scores them against the bar, writes the next one-change variants, and posts a short Discord update every few hours. It does not trade.
+The loop first tests new ideas: different entries, exits, universes, and filters. It fine-tunes an idea only after that idea beats the legacy breakout-plus-retest winner. A trustworthy pass is marked ready for small live size. You place the order. There is no paper-trading stage. The loop does not trade.
 
 Smoke test with fake prices (safe, no Schwab):
 
