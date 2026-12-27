@@ -8,7 +8,7 @@ from typing import Any
 
 import pandas as pd
 
-from core.trading_os.bars import load_cached
+from core.trading_os.bars import load_cached, load_compact
 
 
 def _as_date(value: Any) -> date | None:
@@ -72,6 +72,24 @@ def normalize_daily(frame: pd.DataFrame | None) -> pd.DataFrame | None:
 def load_local_bars(ticker: str, skill_dir: Path | None = None) -> pd.DataFrame | None:
     """Read cached daily bars only. Missing cache returns None."""
     return normalize_daily(load_cached(ticker, skill_dir))
+
+
+def freshest_bar_stamp(ticker: str, skill_dir: Path | None = None) -> tuple[date | None, str | None]:
+    """Latest local bar date across price_cache and compact stores.
+
+    Journal scoring still reads ``price_cache`` only. Freshness uses the newer
+    of the two stores so a compact nightly refresh is visible even before sync.
+    """
+    best_stamp: date | None = None
+    best_source: str | None = None
+    for source, loader in (("price_cache", load_cached), ("eodhd_compact", load_compact)):
+        stamp = last_bar_date(loader(ticker, skill_dir))
+        if stamp is None:
+            continue
+        if best_stamp is None or stamp > best_stamp:
+            best_stamp = stamp
+            best_source = source
+    return best_stamp, best_source
 
 
 def last_bar_date(frame: pd.DataFrame | None) -> date | None:

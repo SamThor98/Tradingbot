@@ -20,9 +20,30 @@ THEME_TICKERS = {
 }
 
 
+def _unique_dirs(paths: list[Path]) -> list[Path]:
+    seen: set[str] = set()
+    out: list[Path] = []
+    for path in paths:
+        key = str(path)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(path)
+    return out
+
+
+def _using_default_skill_dir(skill_dir: Path | None) -> bool:
+    if skill_dir is None:
+        return True
+    try:
+        return Path(skill_dir).resolve() == SKILL_DIR.resolve()
+    except OSError:
+        return Path(skill_dir) == SKILL_DIR
+
+
 def cache_dirs(skill_dir: Path | None = None) -> list[Path]:
     root = skill_dir or SKILL_DIR
-    dirs = []
+    dirs: list[Path] = []
     env = (os.getenv("BACKTEST_PRICE_CACHE_DIR") or "").strip()
     if env:
         dirs.append(Path(env))
@@ -31,9 +52,38 @@ def cache_dirs(skill_dir: Path | None = None) -> list[Path]:
             root / "validation_artifacts" / "price_cache",
             root / "research" / "cache",
             root / ".price_cache",
+            root / "price_cache",
         ]
     )
-    return dirs
+    if _using_default_skill_dir(skill_dir):
+        dirs.append(SKILL_DIR.parent / "price_cache")
+    return _unique_dirs(dirs)
+
+
+def compact_dirs(skill_dir: Path | None = None) -> list[Path]:
+    """EODHD/Schwab compact daily-bar folders written by the nightly refresh."""
+    root = skill_dir or SKILL_DIR
+    dirs: list[Path] = []
+    env = (os.getenv("EODHD_COMPACT_DIR") or "").strip()
+    if env:
+        dirs.append(Path(env))
+    dirs.append(root / "data" / "eodhd" / "compact")
+    if _using_default_skill_dir(skill_dir):
+        dirs.append(SKILL_DIR.parent / "data" / "eodhd" / "compact")
+    return _unique_dirs(dirs)
+
+
+def _read_bar_file(path: Path) -> pd.DataFrame | None:
+    try:
+        if path.suffix.lower() == ".parquet":
+            frame = pd.read_parquet(path)
+        else:
+            frame = pd.read_csv(path)
+        if frame is not None and not frame.empty:
+            return frame
+    except Exception as exc:
+        LOG.warning("Could not read %s: %s", path, exc)
+    return None
 
 
 def load_cached(ticker: str, skill_dir: Path | None = None) -> pd.DataFrame | None:
@@ -43,15 +93,29 @@ def load_cached(ticker: str, skill_dir: Path | None = None) -> pd.DataFrame | No
             path = folder / name
             if not path.is_file():
                 continue
-            try:
-                if path.suffix == ".parquet":
-                    frame = pd.read_parquet(path)
-                else:
-                    frame = pd.read_csv(path)
-                if not frame.empty:
-                    return frame
-            except Exception as exc:
-                LOG.warning("Could not read %s: %s", path, exc)
+            frame = _read_bar_file(path)
+            if frame is not None:
+                return frame
+    return None
+
+
+def load_compact(ticker: str, skill_dir: Path | None = None) -> pd.DataFrame | None:
+    """Read compact daily bars. Missing files return None. Never fetches."""
+    symbol = ticker.upper()
+    names = (
+        f"{symbol}.parquet",
+        f"{symbol}.csv",
+        f"{symbol}.US.parquet",
+        f"{symbol}.US.csv",
+    )
+    for folder in compact_dirs(skill_dir):
+        for name in names:
+            path = folder / name
+            if not path.is_file():
+                continue
+            frame = _read_bar_file(path)
+            if frame is not None:
+                return frame
     return None
 
 
