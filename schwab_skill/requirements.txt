@@ -18,6 +18,8 @@ stripe>=10.0.0
 scikit-learn>=1.4.0
 # GARCH(1,1) volatility forecasts for the Position Intel tables
 arch>=6.0.0
+# CVE-2026-92786 affects lightgbm through 4.7.0; no patched PyPI release yet.
+# CI pip-audit temporarily ignores this ID. Bump when a patched wheel ships.
 lightgbm>=4.0.0
 shap>=0.44.0
 # Required by pandas.read_html() in watchlist_loader to parse Wikipedia
