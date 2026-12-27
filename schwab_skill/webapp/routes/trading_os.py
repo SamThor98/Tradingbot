@@ -5,13 +5,17 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Body, Depends, Query
 from sqlalchemy.orm import Session
 
 from core.trading_os.bar import load_bar
 from core.trading_os.catalog import list_runs, loop_snapshot, run_to_dict
+from core.trading_os.data_watch import assess_data_health
+from core.trading_os.drift import assess_drift
+from core.trading_os.journal import create_entry, list_journal, patch_entry
 from core.trading_os.local_db import get_os_db
 from core.trading_os.record import restore_run
+from core.trading_os.risk_check import run_risk_check
 from webapp.models import OsStrategyRun
 from webapp.route_helpers import require_api_key_if_set
 from webapp.schemas import ApiResponse
@@ -130,3 +134,75 @@ def os_restore(
         return ApiResponse(ok=False, error="run not found")
     except Exception as exc:
         return _err("os_restore", exc)
+
+
+@router.get("/api/os/journal", response_model=ApiResponse)
+def os_journal_list(db: Session = Depends(get_os_db)) -> ApiResponse:
+    try:
+        return _ok({"entries": list_journal(db)})
+    except Exception as exc:
+        return _err("os_journal_list", exc)
+
+
+@router.post("/api/os/journal", response_model=ApiResponse)
+def os_journal_create(
+    body: dict[str, Any] = Body(...),
+    db: Session = Depends(get_os_db),
+    _auth: dict[str, str] = Depends(require_api_key_if_set),
+) -> ApiResponse:
+    try:
+        return _ok(create_entry(db, body))
+    except ValueError as exc:
+        return ApiResponse(ok=False, error=str(exc))
+    except Exception as exc:
+        return _err("os_journal_create", exc)
+
+
+@router.patch("/api/os/journal", response_model=ApiResponse)
+def os_journal_patch(
+    body: dict[str, Any] = Body(...),
+    db: Session = Depends(get_os_db),
+    _auth: dict[str, str] = Depends(require_api_key_if_set),
+) -> ApiResponse:
+    try:
+        entry_id = str(body.get("id") or "").strip()
+        if not entry_id:
+            return ApiResponse(ok=False, error="id is required")
+        return _ok(patch_entry(db, entry_id, body))
+    except KeyError:
+        return ApiResponse(ok=False, error="journal entry not found")
+    except ValueError as exc:
+        return ApiResponse(ok=False, error=str(exc))
+    except Exception as exc:
+        return _err("os_journal_patch", exc)
+
+
+@router.get("/api/os/risk-check", response_model=ApiResponse)
+def os_risk_check(
+    ticker: str = Query(...),
+    slots: int = Query(default=5),
+    gap_pct: float | None = Query(default=None),
+    db: Session = Depends(get_os_db),
+) -> ApiResponse:
+    try:
+        return _ok(run_risk_check(db, ticker=ticker, slots=slots, gap_pct=gap_pct))
+    except ValueError as exc:
+        return ApiResponse(ok=False, error=str(exc))
+    except Exception as exc:
+        return _err("os_risk_check", exc)
+
+
+@router.get("/api/os/data-health", response_model=ApiResponse)
+def os_data_health(db: Session = Depends(get_os_db)) -> ApiResponse:
+    try:
+        return _ok(assess_data_health(db))
+    except Exception as exc:
+        return _err("os_data_health", exc)
+
+
+@router.get("/api/os/drift", response_model=ApiResponse)
+def os_drift(db: Session = Depends(get_os_db)) -> ApiResponse:
+    try:
+        return _ok(assess_drift(db))
+    except Exception as exc:
+        return _err("os_drift", exc)

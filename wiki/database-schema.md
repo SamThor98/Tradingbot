@@ -22,6 +22,8 @@ tags: [architecture, database, schema]
 | `os_strategy_runs` | TradingBot OS catalog of scored backtests | Both |
 | `os_research_jobs` | Autonomous research-loop queue | Both |
 | `os_loop_state` | Research-loop heartbeat | Both |
+| `os_catalyst_journal` | Operator Took / Passed catalyst decisions and local-bar outcomes | Local |
+| `os_alert_state` | Deduped OS watchdog and drift Discord alert state | Local |
 | `event_probability_events` | Current normalized state of a prediction-market event (global, not user-scoped) | Both |
 | `event_probability_history` | Append-only observation log behind point-in-time reads; unique on `(event_id, timestamp)` | Both |
 
@@ -48,7 +50,7 @@ historical replay reproducible.
 - [[event-probability-layer]] — Owner of the `event_probability_*` tables
 - [[system-overview]] — where DB fits in architecture
 - [[webapp-dashboard]] — routes that query these tables
-- [[tradingbot-os]] — `os_strategy_runs`, `os_research_jobs`, and `os_loop_state`
+- [[tradingbot-os]] — `os_strategy_runs`, `os_research_jobs`, `os_loop_state`, `os_catalyst_journal`, and `os_alert_state`
 
 ---
 

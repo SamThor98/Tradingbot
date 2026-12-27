@@ -77,6 +77,10 @@ Default landing: `operations` (Today).
 | `lab` | `backtestSummaryLanding` | backtest |
 | `os` | `osHome` | backtest |
 | `os-library`, `library` | `osLibrary` | backtest |
+| `os-journal` | `osJournal` | backtest (Took / Passed catalyst journal) |
+| `os-risk` | `osRiskCheck` | backtest (pre-trade risk and overlap check) |
+| `os-health` | `osDataHealth` | backtest (Schwab market auth and bar freshness) |
+| `os-drift` | `osDrift` | backtest (live / forward edge drift) |
 | `leaderboard` | `backtestLeaderboard` | backtest |
 | `btmonitor`, `backtest-monitor` | `backtestLiveMonitor` | backtest |
 | `cockpit` | `cockpitWorkspaceIntro` | research (via alias) |

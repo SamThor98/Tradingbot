@@ -2033,7 +2033,53 @@
           <h2>TradingBot OS</h2>
           <small class="muted">Catalog keep, small-live flag, and the research loop. This never places an order.</small>
         </div>
+        <div id="osDataHealth" class="os-health-banner" data-level="unknown" aria-live="polite">
+          <strong id="osHealthLevel">Data health</strong>
+          <span id="osHealthDetail">Checking Schwab market auth and local bars…</span>
+        </div>
         <p class="os-home-jump"><a href="#osLibrary">Open the backtest library</a></p>
+        <div class="os-tools">
+          <article class="os-card" id="osJournal">
+            <h3>Catalyst journal</h3>
+            <p class="os-muted">One click: Took or Passed, plus why. Outcomes stay Pending until local bars exist.</p>
+            <form id="osJournalForm" class="os-tool-form">
+              <label>Ticker <input id="osJournalTicker" maxlength="16" required /></label>
+              <label>Catalyst <input id="osJournalCatalyst" maxlength="80" placeholder="earnings, FDA…" /></label>
+              <label>Why <input id="osJournalReason" maxlength="240" required /></label>
+              <label>Entry <input id="osJournalEntry" type="number" step="0.01" min="0" placeholder="optional" /></label>
+              <div class="os-tool-actions">
+                <button type="submit" class="btn small primary" data-decision="took">Took</button>
+                <button type="button" class="btn small secondary" id="osJournalPassed">Passed</button>
+              </div>
+            </form>
+            <p class="os-muted" id="osJournalStatus">Loading journal…</p>
+            <div id="osJournalList" class="os-journal-list"></div>
+          </article>
+          <article class="os-card" id="osRiskCheck">
+            <h3>Pre-trade risk check</h3>
+            <p class="os-muted">Slot overlap, 2.0% wide-gap cap, and gap-down vs the 30% pain limit. No orders.</p>
+            <form id="osRiskForm" class="os-tool-form">
+              <label>Candidate <input id="osRiskTicker" maxlength="16" required /></label>
+              <label>Slots
+                <select id="osRiskSlots">
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5" selected>5</option>
+                </select>
+              </label>
+              <label>Stop / gap % <input id="osRiskGap" type="number" step="0.1" min="0" placeholder="optional" /></label>
+              <button type="submit" class="btn small secondary">Check</button>
+            </form>
+            <p class="os-muted" id="osRiskStatus">Enter a ticker to check the book.</p>
+            <dl class="os-metrics" id="osRiskMetrics"></dl>
+          </article>
+          <article class="os-card os-card-primary" id="osDrift">
+            <h3>Live edge / drift</h3>
+            <p class="os-muted" id="osDriftWhy">Loading forward sample…</p>
+            <dl class="os-metrics" id="osDriftMetrics"></dl>
+            <p><strong>Next:</strong> <span id="osDriftNext">—</span></p>
+          </article>
+        </div>
         <div class="os-streams">
           <article class="os-card os-card-primary" id="streamTrading">
             <h3>Trading</h3>

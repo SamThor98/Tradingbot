@@ -5,6 +5,7 @@
 
 import { api } from "../modules/api.js";
 import { escapeHtml } from "../modules/format.js";
+import { refreshOsTools } from "./osTools.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -172,5 +173,5 @@ export function bindOsLibrary() {
 export async function refreshOsLibrary() {
   if (!$("osHome") && !$("osLibrary")) return;
   bindOsLibrary();
-  await Promise.all([loadHome(), loadLibrary()]);
+  await Promise.all([loadHome(), loadLibrary(), refreshOsTools()]);
 }
