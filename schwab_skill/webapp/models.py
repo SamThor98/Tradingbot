@@ -249,9 +249,7 @@ class EventProbabilityEvent(Base):
     """
 
     __tablename__ = "event_probability_events"
-    __table_args__ = (
-        Index("ix_event_probability_events_source_market", "source", "source_market_id"),
-    )
+    __table_args__ = (Index("ix_event_probability_events_source_market", "source", "source_market_id"),)
 
     event_id: Mapped[str] = mapped_column(String(160), primary_key=True)
     source: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
@@ -363,6 +361,46 @@ class OsLoopState(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
 
 
+class OsCatalystJournal(Base):
+    """Operator Took/Passed catalyst decisions. Outcomes stay null until local bars exist."""
+
+    __tablename__ = "os_catalyst_journal"
+    __table_args__ = (
+        Index("ix_os_catalyst_journal_ticker_date", "ticker", "decision_date"),
+        UniqueConstraint("import_key", name="uq_os_catalyst_journal_import_key"),
+    )
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    ticker: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    decision: Mapped[str] = mapped_column(String(12), nullable=False, index=True)
+    catalyst_type: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    reason: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    entry_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    decision_date: Mapped[str] = mapped_column(String(10), nullable=False, index=True)
+    ret_10d: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ret_30d: Mapped[float | None] = mapped_column(Float, nullable=True)
+    below_10w_sma_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    scored_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    source: Mapped[str] = mapped_column(String(24), nullable=False, default="dashboard")
+    import_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class OsAlertState(Base):
+    """Deduped Discord outage / drift alert state. One row per alert key."""
+
+    __tablename__ = "os_alert_state"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False, default="")
+    fingerprint: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="clear")
+    last_alert_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    payload_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
 class PendingTrade(Base):
     """Compatibility table kept for legacy UI flows."""
 
@@ -383,4 +421,3 @@ class PendingTrade(Base):
     note: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
-

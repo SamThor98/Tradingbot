@@ -27,6 +27,15 @@ See [[database-schema]], [[backtest]], [[webapp-dashboard]].
 
 The OS home (`#osHome`) and library (`#osLibrary`) sit at the top of the Backtest tab on `https://127.0.0.1:8182/`. Use https, not http. `https://127.0.0.1:8182/os` redirects to `/?screen=backtest&section=os`. Restart the dashboard after pulling this branch; a process started from `main` does not serve the OS panels. The five top-level tabs stay Today / Research / Intel / System / Backtest. See [[frontend-route-contract]], [[backtest]].
 
+Operator tools on the same home, all advisory and local SQLite:
+
+- Catalyst journal (`#osJournal`, `/api/os/journal`): Took / Passed plus why. Imports `/workspace/playbook/catalyst_journal.csv` when that file exists. 10-day / 30-day returns and the first close below the 10-week SMA stay **Pending** until local bars cover the window.
+- Pre-trade risk (`#osRiskCheck`, `/api/os/risk-check`): candidate ticker, 3/4/5 slots, optional gap %. Shows snapshot overlap, the 2.0% wide-gap cap, and simulated gap-down vs the 30% pain limit.
+- Data health (`#osDataHealth`, `/api/os/data-health`): last local market-cache refresh, bar staleness, Schwab market auth. Discord fires once per outage; reconnect at `https://127.0.0.1:8182/api/oauth/schwab/market/start`.
+- Drift (`#osDrift`, `/api/os/drift`): snapshot drawdown and paper-book cumulative R. Yellow at -15% or -8R after 15 trades. Red at -20% or -12R.
+
+None of these routes place orders.
+
 ## Related Pages
 
 - [[backtest]] — existing replay harness and Backtest tab

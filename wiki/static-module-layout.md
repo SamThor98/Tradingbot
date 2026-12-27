@@ -80,7 +80,8 @@ webapp/static/
    ├─ sharadarCompare.js          Ticker vs ticker Bundle compare (Deep)
    ├─ decisionDashboard.js        executive reliability/quality/readiness render card
    ├─ backtest.js                 form persistence, queue, polling, results, hub tabs
-   └─ osLibrary.js                TradingBot OS home and catalog library on the Backtest tab
+   ├─ osLibrary.js                TradingBot OS home and catalog library on the Backtest tab
+   └─ osTools.js                  OS journal, risk check, data health, and drift cards
 ```
 
 ## Module contracts

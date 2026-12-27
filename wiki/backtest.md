@@ -292,7 +292,7 @@ This is not a promotion sweep and does not flip plugins to LIVE.
 - [[promotion-playbook]] — Promotion gates that consume backtest PF
 - [[signal-quality-rollout]] — Live stack rollout that consumes these results
 - [[frontend-route-contract]] — Frozen `?screen=backtest` / `?section=lab|leaderboard|backtest|os|library` aliases; optional `?run=`
-- [[tradingbot-os]] — OS catalog home and library at the top of this tab
+- [[tradingbot-os]] — OS catalog home, library, journal, risk check, data health, and drift cards at the top of this tab
 - [[scan-catalog]] — Indexes and strategy ids the Queue composer and weekend campaign share
 - [[hypothesis-cards]] — One-change cards the weekend supervisor prepends when status is ready
 
