@@ -10,13 +10,50 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from core.trading_os.alerts import maybe_alert
-from core.trading_os.bars import cache_dirs
-from core.trading_os.local_bars import last_bar_date, load_local_bars
+from core.trading_os.bars import cache_dirs, compact_dirs
+from core.trading_os.local_bars import freshest_bar_stamp
 from core.trading_os.paths import SKILL_DIR
 
 _ET = ZoneInfo("America/New_York")
 REAUTH_URL = "https://127.0.0.1:8182/api/oauth/schwab/market/start"
 WATCH_TICKERS = ("SPY", "QQQ", "IWM")
+# Cash-session holidays that fall on weekdays. Weekend observance is already
+# handled by the weekday walk. Keep the 1-session slack in assess_data_health.
+US_MARKET_HOLIDAYS = frozenset(
+    {
+        date(2025, 1, 1),
+        date(2025, 1, 9),
+        date(2025, 1, 20),
+        date(2025, 2, 17),
+        date(2025, 4, 18),
+        date(2025, 5, 26),
+        date(2025, 6, 19),
+        date(2025, 7, 4),
+        date(2025, 9, 1),
+        date(2025, 11, 27),
+        date(2025, 12, 25),
+        date(2026, 1, 1),
+        date(2026, 1, 19),
+        date(2026, 2, 16),
+        date(2026, 4, 3),
+        date(2026, 5, 25),
+        date(2026, 6, 19),
+        date(2026, 7, 3),
+        date(2026, 9, 7),
+        date(2026, 11, 26),
+        date(2026, 12, 25),
+        date(2027, 1, 1),
+        date(2027, 1, 18),
+        date(2027, 2, 15),
+        date(2027, 3, 26),
+        date(2027, 5, 31),
+        date(2027, 6, 18),
+        date(2027, 7, 5),
+        date(2027, 9, 6),
+        date(2027, 11, 25),
+        date(2027, 12, 24),
+    }
+)
 
 AuthProbe = Callable[[], dict[str, Any]]
 
@@ -28,13 +65,17 @@ def _as_et(now: datetime | None) -> datetime:
     return stamp.astimezone(_ET)
 
 
+def is_trading_day(day: date) -> bool:
+    return day.weekday() < 5 and day not in US_MARKET_HOLIDAYS
+
+
 def last_completed_trading_day(now: datetime | None = None) -> date:
     stamp = _as_et(now)
     day = stamp.date()
     # Before the cash close, yesterday's session is the last completed day.
-    if stamp.weekday() < 5 and stamp.hour < 16:
+    if is_trading_day(day) and stamp.hour < 16:
         day -= timedelta(days=1)
-    while day.weekday() >= 5:
+    while not is_trading_day(day):
         day -= timedelta(days=1)
     return day
 
@@ -46,14 +87,14 @@ def trading_days_after(start: date, end: date) -> int:
     cursor = start
     while cursor < end:
         cursor += timedelta(days=1)
-        if cursor.weekday() < 5:
+        if is_trading_day(cursor):
             days += 1
     return days
 
 
 def _latest_cache_mtime(skill_dir: Path) -> str | None:
     latest = 0.0
-    for folder in cache_dirs(skill_dir):
+    for folder in [*cache_dirs(skill_dir), *compact_dirs(skill_dir)]:
         if not folder.is_dir():
             continue
         for path in folder.iterdir():
@@ -111,14 +152,15 @@ def assess_data_health(
     auth = probe()
     last_bar = None
     bar_ticker = None
+    bar_source = None
     for ticker in WATCH_TICKERS:
-        frame = load_local_bars(ticker, root)
-        stamp = last_bar_date(frame)
+        stamp, source = freshest_bar_stamp(ticker, root)
         if stamp is None:
             continue
         if last_bar is None or stamp > last_bar:
             last_bar = stamp
             bar_ticker = ticker
+            bar_source = source
 
     expected = last_completed_trading_day(now)
     stale_days = None if last_bar is None else trading_days_after(last_bar, expected)
@@ -184,6 +226,7 @@ def assess_data_health(
         },
         "bars": {
             "ticker": bar_ticker,
+            "source": bar_source,
             "last_bar_date": last_bar.isoformat() if last_bar else None,
             "expected_session": expected.isoformat(),
             "stale_trading_days": stale_days,
