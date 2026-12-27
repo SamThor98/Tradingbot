@@ -90,8 +90,6 @@ def client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> TestClient:
     webapp_main.app.dependency_overrides[get_db] = override_db
     webapp_main.app.dependency_overrides[get_os_db] = override_db
     with TestClient(webapp_main.app) as test_client:
-        test_client.session_factory = Session  # type: ignore[attr-defined]
-        test_client.cache_dir = tmp_path / "cache"  # type: ignore[attr-defined]
         yield test_client
     webapp_main.app.dependency_overrides.clear()
 
