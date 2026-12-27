@@ -28,6 +28,10 @@ test("core deep-link aliases resolve to their contract targets", () => {
   assert.equal(SECTION_ALIASES.lab, "backtestSummaryLanding");
   assert.equal(SECTION_ALIASES.os, "osHome");
   assert.equal(SECTION_ALIASES.library, "osLibrary");
+  assert.equal(SECTION_ALIASES["os-journal"], "osJournal");
+  assert.equal(SECTION_ALIASES["os-risk"], "osRiskCheck");
+  assert.equal(SECTION_ALIASES["os-health"], "osDataHealth");
+  assert.equal(SECTION_ALIASES["os-drift"], "osDrift");
   assert.equal(SECTION_ALIASES.leaderboard, "backtestLeaderboard");
   assert.equal(SECTION_ALIASES.btmonitor, "backtestLiveMonitor");
   assert.equal(SECTION_ALIASES["backtest-monitor"], "backtestLiveMonitor");

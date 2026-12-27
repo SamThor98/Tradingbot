@@ -597,6 +597,10 @@ const SCREEN_SECTIONS = Object.freeze({
   ],
   backtest: [
     "osHome",
+    "osJournal",
+    "osRiskCheck",
+    "osDataHealth",
+    "osDrift",
     "osLibrary",
     "backtestSummaryLanding",
     "backtestLeaderboard",

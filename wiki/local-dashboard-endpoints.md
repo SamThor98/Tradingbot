@@ -91,6 +91,10 @@ Event-probability, pricing, and Sharadar routes are deliberately **not** folded 
 | GET | `/api/prob-rank/shadow-evidence` | Prob-rank vs rank-v2 ledger |
 | GET | `/api/agents/grok/capabilities` | Grok agent mode, model, and published card (no secrets) |
 | POST | `/api/agents/grok` | One hybrid handoff. Default mode `off` does not call xAI |
+| GET/POST/PATCH | `/api/os/journal` | Took / Passed catalyst journal (SQLite; Pending until local bars exist) |
+| GET | `/api/os/risk-check` | Pre-trade slot, overlap, 2% wide-gap, and 30% pain-limit check |
+| GET | `/api/os/data-health` | Schwab market auth, bar staleness, last local cache refresh |
+| GET | `/api/os/drift` | Live / forward drawdown and cumulative R |
 
 ## Related Pages
 
