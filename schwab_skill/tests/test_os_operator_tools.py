@@ -14,7 +14,11 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from core.trading_os.alerts import maybe_alert
-from core.trading_os.data_watch import assess_data_health, trading_days_after
+from core.trading_os.data_watch import (
+    assess_data_health,
+    last_completed_trading_day,
+    trading_days_after,
+)
 from core.trading_os.drift import assess_drift, classify_drift
 from core.trading_os.journal import create_entry, list_journal, score_row
 from core.trading_os.risk_check import run_risk_check
@@ -326,7 +330,65 @@ def test_watchdog_clears_and_rearms(db) -> None:
 
 
 def test_trading_days_after_skips_weekend() -> None:
-    assert trading_days_after(date(2026, 12, 24), date(2026, 12, 28)) == 2
+    assert trading_days_after(date(2026, 12, 17), date(2026, 12, 21)) == 2
+
+
+def test_trading_days_after_skips_christmas() -> None:
+    assert trading_days_after(date(2026, 12, 24), date(2026, 12, 28)) == 1
+    stamp = datetime(2026, 12, 25, 21, 0, tzinfo=timezone.utc)
+    assert last_completed_trading_day(stamp) == date(2026, 12, 24)
+
+
+def _auth_ok() -> dict:
+    return {"status": "ok", "has_tokens": True, "usable": True, "last_refresh_at": None}
+
+
+def test_data_health_uses_fresher_compact_spy_when_price_cache_is_stale(
+    db, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cache = tmp_path / "cache"
+    compact = tmp_path / "compact"
+    monkeypatch.setenv("BACKTEST_PRICE_CACHE_DIR", str(cache))
+    monkeypatch.setenv("EODHD_COMPACT_DIR", str(compact))
+    _write_cache(cache, "SPY", _bars(date(2026, 12, 1), 8))
+    _write_cache(compact, "SPY", _bars(date(2026, 12, 1), 18))
+    now = datetime(2026, 12, 24, 22, 0, tzinfo=timezone.utc)
+    out = assess_data_health(db, skill_dir=tmp_path, now=now, auth_probe=_auth_ok, send_alerts=False)
+    assert out["bars"]["last_bar_date"] == "2026-12-24"
+    assert out["bars"]["source"] == "eodhd_compact"
+    assert out["bars"]["level"] == "green"
+    assert out["level"] == "green"
+
+
+def test_data_health_stays_red_when_cache_and_compact_are_stale(
+    db, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cache = tmp_path / "cache"
+    compact = tmp_path / "compact"
+    monkeypatch.setenv("BACKTEST_PRICE_CACHE_DIR", str(cache))
+    monkeypatch.setenv("EODHD_COMPACT_DIR", str(compact))
+    stale = _bars(date(2026, 12, 1), 5)
+    _write_cache(cache, "SPY", stale)
+    _write_cache(compact, "SPY", stale)
+    now = datetime(2026, 12, 24, 22, 0, tzinfo=timezone.utc)
+    out = assess_data_health(db, skill_dir=tmp_path, now=now, auth_probe=_auth_ok, send_alerts=False)
+    assert out["bars"]["level"] == "red"
+    assert out["level"] == "red"
+
+
+def test_data_health_christmas_monday_is_current_with_thursday_bar(
+    db, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cache = tmp_path / "cache"
+    monkeypatch.setenv("BACKTEST_PRICE_CACHE_DIR", str(cache))
+    monkeypatch.delenv("EODHD_COMPACT_DIR", raising=False)
+    _write_cache(cache, "SPY", _bars(date(2026, 12, 1), 18))
+    now = datetime(2026, 12, 28, 22, 0, tzinfo=timezone.utc)
+    out = assess_data_health(db, skill_dir=tmp_path, now=now, auth_probe=_auth_ok, send_alerts=False)
+    assert out["bars"]["expected_session"] == "2026-12-28"
+    assert out["bars"]["last_bar_date"] == "2026-12-24"
+    assert out["bars"]["stale_trading_days"] == 1
+    assert out["bars"]["level"] == "green"
 
 
 def test_api_journal_risk_health_drift(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
