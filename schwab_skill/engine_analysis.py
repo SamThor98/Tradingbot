@@ -911,14 +911,14 @@ class MarketSimulation:
         parsed_agents: list[dict[str, Any]] = []
 
         # Track how many agents returned a real LLM response. When the LLM is
-        # unavailable (no API key, network failure, exception, etc.),
+        # unavailable (no API key, network failure, timeout, exception, etc.),
         # `_call_llm` returns "" and `_parse_agent_response("")` collapses to
-        # a neutral conviction_score=0 with bull/cont = 0.5/0.5. If we then
-        # report that 0 as a real conviction, every signal in the scan ends
-        # up showing "0.0" in the dashboard — which is misleading because
-        # the model never actually opined. Detect that case explicitly so
-        # callers can render it as "—" / "unavailable" instead.
+        # a neutral conviction_score=0 with bull/cont = 0.5/0.5. Timed-out
+        # agents must be excluded from the average — counting them as 0 lets
+        # one remaining bearish vote dominate. Conviction is unavailable
+        # unless at least 2 of the 3 core agents actually responded.
         llm_response_count = 0
+        responded_names: set[str] = set()
 
         evidence_for = {
             "institutional_trend": "trend",
@@ -928,15 +928,23 @@ class MarketSimulation:
         live_systems, shadow_systems, prompt_bindings = _persona_systems(self.skill_dir)
         for name, system in live_systems.items():
             text = _call_llm(_persona_user_prompt(name, sections), system, self._env)
-            if (text or "").strip():
+            responded = bool((text or "").strip())
+            if responded:
                 llm_response_count += 1
+                responded_names.add(name)
             parsed = _parse_agent_response(text)
             parsed["name"] = name
+            parsed["responded"] = responded
             parsed_agents.append(parsed)
 
         if llm_response_count == 0:
             # Downstream treats conviction_score=None as "no MiroFish opinion".
             return _unavailable("no_llm_response", "MiroFish unavailable (no LLM)")
+        if llm_response_count < 2:
+            return _unavailable(
+                "insufficient_core_agents",
+                "MiroFish unavailable (fewer than 2 core agents responded)",
+            )
 
         # Convert each agent's probabilities+alignments into a bounded conviction_score.
         # Also populate backward-compatible `score` and `reason` fields.
@@ -962,6 +970,8 @@ class MarketSimulation:
             if not reason and key_drivers:
                 reason = " | ".join(key_drivers[:3])
 
+            if not a.get("responded"):
+                continue
             agent_votes.append(
                 {
                     "name": a.get("name"),
@@ -977,28 +987,33 @@ class MarketSimulation:
                     "vcp_alignment": vcp_alignment,
                     "sma_alignment": sma_alignment,
                     "horizon": a.get("horizon") or "1-2 weeks",
+                    "responded": True,
                 }
             )
 
         def _get_agent(name: str) -> dict[str, Any] | None:
             for a in parsed_agents:
-                if a.get("name") == name:
+                if a.get("name") == name and a.get("responded"):
                     return a
             return None
 
-        inst = _get_agent("institutional_trend") or {}
-        mean = _get_agent("mean_reversion") or {}
-        retail = _get_agent("retail_fomo") or {}
+        inst = _get_agent("institutional_trend")
+        mean = _get_agent("mean_reversion")
+        retail = _get_agent("retail_fomo")
 
-        inst_sma_alignment = max(-1.0, min(1.0, float(inst.get("sma_alignment", 0.0))))
-        inst_weight = 1.0 + 0.9 * abs(inst_sma_alignment) + 0.3 * max(0.0, inst_sma_alignment)
+        inst_weight = 0.0
+        if inst is not None:
+            inst_sma_alignment = max(-1.0, min(1.0, float(inst.get("sma_alignment", 0.0))))
+            inst_weight = 1.0 + 0.9 * abs(inst_sma_alignment) + 0.3 * max(0.0, inst_sma_alignment)
 
-        mean_bull_prob = max(0.0, min(1.0, float(mean.get("bull_trap_probability", 0.5))))
-        mean_weight = 1.0 + 1.2 * mean_bull_prob
+        # Mean-reversion keeps a constant weight. Amplifying it with
+        # bull_trap_probability made a single bearish vote dominate when
+        # the other agents timed out.
+        mean_weight = 1.0 if mean is not None else 0.0
 
         # Retail weighted by prompt news proxy (heuristic).
         retail_sentiment = max(-1.0, min(1.0, float(news_proxy)))
-        retail_weight = max(0.2, 1.0 + 0.6 * retail_sentiment)
+        retail_weight = max(0.2, 1.0 + 0.6 * retail_sentiment) if retail is not None else 0.0
 
         base_weights = {
             "institutional_trend": float(inst_weight),
@@ -1046,7 +1061,10 @@ class MarketSimulation:
             "mean_reversion": float(mean_weight),
             "retail_fomo": float(retail_weight),
         }
-        use_weights = dynamic_weights if bool(weighting_meta.get("applied")) else legacy_weights
+        use_weights = dict(dynamic_weights if bool(weighting_meta.get("applied")) else legacy_weights)
+        for agent_name in ("institutional_trend", "mean_reversion", "retail_fomo"):
+            if agent_name not in responded_names:
+                use_weights[agent_name] = 0.0
         weight_sum = sum(use_weights.values())
         if weight_sum <= 0:
             final_score_int = 0
@@ -1063,12 +1081,15 @@ class MarketSimulation:
             def _p(agent: dict[str, Any], k: str, default: float) -> float:
                 return max(0.0, min(1.0, float(agent.get(k, default))))
 
-            inst_cont = _p(inst, "continuation_probability", 0.5)
-            inst_bull = _p(inst, "bull_trap_probability", 0.5)
-            mean_cont = _p(mean, "continuation_probability", 0.5)
-            mean_bull = _p(mean, "bull_trap_probability", 0.5)
-            retail_cont = _p(retail, "continuation_probability", 0.5)
-            retail_bull = _p(retail, "bull_trap_probability", 0.5)
+            inst_d = inst or {}
+            mean_d = mean or {}
+            retail_d = retail or {}
+            inst_cont = _p(inst_d, "continuation_probability", 0.5)
+            inst_bull = _p(inst_d, "bull_trap_probability", 0.5)
+            mean_cont = _p(mean_d, "continuation_probability", 0.5)
+            mean_bull = _p(mean_d, "bull_trap_probability", 0.5)
+            retail_cont = _p(retail_d, "continuation_probability", 0.5)
+            retail_bull = _p(retail_d, "bull_trap_probability", 0.5)
 
             overall_cont = (
                 (use_weights.get("institutional_trend", 0.0) * inst_cont)
@@ -1110,6 +1131,7 @@ class MarketSimulation:
             "seed_preview": seed[:500] + "..." if len(seed) > 500 else seed,
             "shadow_agent_votes": _shadow_persona_votes(sections, shadow_systems, self._env),
             "prompt_versions": prompt_bindings,
+            "agents_responded": int(llm_response_count),
         }
         if prompt_bindings:
             try:

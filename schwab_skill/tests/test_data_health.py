@@ -109,3 +109,12 @@ def test_scan_weekend_uses_friday_extended_close(monkeypatch, tmp_path: Path) ->
     _patch_feed(monkeypatch, print_ts, date(2026, 9, 4))
     snap = dh.assess_scan_session_data_health(auth=None, skill_dir=tmp_path, now=now)
     assert snap["data_quality"] == "ok"
+
+
+def test_scan_holiday_uses_prior_session_close(monkeypatch, tmp_path: Path) -> None:
+    now = datetime(2026, 12, 25, 12, 0, tzinfo=ET)
+    print_ts = datetime(2026, 12, 24, 20, 0, tzinfo=ET)
+    _patch_feed(monkeypatch, print_ts, date(2026, 12, 24))
+    snap = dh.assess_scan_session_data_health(auth=None, skill_dir=tmp_path, now=now)
+    assert snap["data_quality"] == "ok"
+    assert not any(str(r).startswith("quote_stale") for r in snap["reasons"])

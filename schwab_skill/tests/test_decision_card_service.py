@@ -68,14 +68,20 @@ def test_decision_card_payload_includes_brief_and_rank_v2(monkeypatch) -> None:
     assert out["stop_invalidation"] == 93.0
     assert out["size"]["qty"] == 100
     assert out["confidence"]["rank_score_v2"] == 65.0
-    assert out["confidence"]["signal_score"] == 82.5
+    assert out["confidence"]["rank_score"] == 60.0
+    assert out["confidence"]["signal_score"] == 70.0
+    assert out["confidence"]["composite_score"] == 82.5
     assert "brief" in out
     assert "AAPL remains a breakout candidate" in out["brief"]["setup_summary"]
+    assert "signal score 70.0" in out["brief"]["setup_summary"]
+    assert "composite 82.5" in out["brief"]["setup_summary"]
     assert out["entry_zone"]["low"] == 99.5
     ideas = out["brief"]["entry_stop_ideas"]
     assert any("7% under price, 200-day missing" in x for x in ideas)
-    assert not any("Entry zone" in x for x in ideas)
-    assert not any("Advisory 7%" in x for x in ideas)
+    assert any("Hard stop:" in x for x in ideas)
+    assert any("20%" in x for x in ideas)
+    assert out["brief"]["verdict"] in {"Take", "Watch", "Skip"}
+    assert out["brief"]["trade_brief"]["position_cap_note"]
 
 
 def test_decision_card_brief_sections_always_populated(monkeypatch) -> None:
@@ -128,10 +134,14 @@ def test_decision_card_brief_sections_always_populated(monkeypatch) -> None:
     assert "EV" not in brief["expected_move_window"]
     assert "ev_10d" not in out["confidence"]
     assert any("200-day SMA" in x for x in brief["entry_stop_ideas"])
-    assert any("3% under the 200-day" in x for x in brief["entry_stop_ideas"])
-    assert not any("Entry zone" in x for x in brief["entry_stop_ideas"])
+    # 3% under SMA-200 (203.70) is 18.5% below 250 — wider than the -12% cap.
+    assert out["stop_invalidation"] == 220.0
+    assert any("Hard stop:" in x and "-12%" in x for x in brief["entry_stop_ideas"])
+    assert any("wider than -12%" in x for x in brief["entry_stop_ideas"])
+    assert any("Entry zone" in x for x in brief["entry_stop_ideas"])
     assert not any("Advisory 7%" in x for x in brief["entry_stop_ideas"])
     assert any("Breakout buffer" in x for x in brief["entry_stop_ideas"])
+    assert brief["trade_brief"]["technical_wider_than_cap"] is True
 
 
 def test_large_ratio_fields_display_as_percent_points(monkeypatch) -> None:
@@ -194,6 +204,36 @@ def test_decision_card_uses_rel_volume_and_horizon(monkeypatch) -> None:
     notes = out["brief"]["catalyst_notes"]
     assert any("0.40x" in x for x in notes)
     assert any("weekly" in x.lower() for x in notes)
+    assert any("Weak breakout volume" in x for x in notes)
+    assert out["brief"]["verdict"] == "Watch"
+
+
+def test_decision_card_pre_earnings_and_capped_stop(monkeypatch) -> None:
+    monkeypatch.setattr("execution.get_position_size_usd", lambda **_kwargs: 5_000.0)
+    out = build_decision_card_payload(
+        {
+            "ticker": "CDW",
+            "price": 100.0,
+            "sma_200": 75.0,
+            "rel_volume": 0.28,
+            "event_risk": {"flagged": True, "earnings_distance_days": 4, "reasons": ["earnings_within_5d"]},
+            "signal_score": 61.0,
+            "composite_score": 58.0,
+            "mirofish_conviction": None,
+        },
+        ticker="CDW",
+        skill_dir=Path("."),
+        checklist={},
+        size_usd=5_000.0,
+    )
+    brief = out["brief"]
+    assert out["stop_invalidation"] == 88.0
+    assert brief["verdict"] in {"Watch", "Skip"}
+    assert any("Pre-earnings trim warning" in x for x in brief["key_risks"])
+    assert any("0.28x" in x for x in brief["trade_brief"]["red_flags"])
+    assert brief["trade_brief"]["technical_wider_than_cap"] is True
+    hard_pct = (100.0 - float(out["stop_invalidation"])) / 100.0
+    assert hard_pct <= 0.12 + 1e-9
 
 
 def test_find_signal_in_scan_collections_prefers_first_match() -> None:

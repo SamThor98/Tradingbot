@@ -95,7 +95,7 @@ export function applyScanDetailOverlays(chart, candleSeries, signal, candles) {
     lines.push({ price: levels.breakout, color: "rgba(201, 73, 73, 0.8)", title: "Breakout", lineStyle: 0 });
   }
   if (levels.stop != null) {
-    lines.push({ price: levels.stop, color: "rgba(201, 73, 73, 0.85)", title: "3% under the 200-day", lineStyle: 3 });
+    lines.push({ price: levels.stop, color: "rgba(201, 73, 73, 0.85)", title: "Hard stop (max -12%)", lineStyle: 3 });
   } else if (levels.stopBand != null) {
     lines.push({ price: levels.stopBand, color: "rgba(180, 120, 40, 0.9)", title: "7% under price", lineStyle: 0 });
   }

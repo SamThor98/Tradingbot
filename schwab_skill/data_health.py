@@ -94,12 +94,29 @@ def _as_et(now: datetime | None) -> datetime:
     return stamp.astimezone(_ET)
 
 
+def _nyse_holidays(year: int) -> frozenset:
+    """Full-day NYSE closures. Prefer the shared tab-agent calendar."""
+    try:
+        from core.tab_agent_book import _nyse_holidays as _shared_holidays
+
+        return _shared_holidays(year)
+    except Exception:
+        return frozenset()
+
+
+def is_nyse_session_day(day) -> bool:
+    """True on a weekday that is not a full-day NYSE holiday."""
+    if day.weekday() >= 5:
+        return False
+    return day not in _nyse_holidays(day.year)
+
+
 def last_extended_close_et(now: datetime | None = None) -> datetime:
-    """Most recent weekday 20:00 America/New_York at or before ``now``."""
+    """Most recent NYSE session 20:00 America/New_York at or before ``now``."""
     stamp = _as_et(now)
     day = stamp.date()
-    for _ in range(10):
-        if day.weekday() < 5:
+    for _ in range(15):
+        if is_nyse_session_day(day):
             close = datetime.combine(day, _EXTENDED_CLOSE, tzinfo=_ET)
             if close <= stamp:
                 return close
@@ -110,13 +127,14 @@ def last_extended_close_et(now: datetime | None = None) -> datetime:
 def scan_quote_max_age_sec(live_max_age_sec: float, now: datetime | None = None) -> float:
     """Quote budget for a scan session.
 
-    During the weekday extended session, keep the live 10-minute timer so a
-    hung feed still flags stale. After the close (nights/weekends), last-session
-    prints are expected to age — that must not mark the whole scan ``stale``.
+    During the NYSE extended session, keep the live 10-minute timer so a
+    hung feed still flags stale. After the close (nights/weekends/holidays),
+    last-session prints are expected to age — that must not mark the whole
+    scan ``stale``.
     """
     live = max(0.0, float(live_max_age_sec))
     stamp = _as_et(now)
-    in_session = stamp.weekday() < 5 and _EXTENDED_OPEN <= stamp.time() < _EXTENDED_CLOSE
+    in_session = is_nyse_session_day(stamp.date()) and _EXTENDED_OPEN <= stamp.time() < _EXTENDED_CLOSE
     if in_session:
         return live
     since_close = (stamp - last_extended_close_et(stamp)).total_seconds()

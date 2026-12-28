@@ -2563,6 +2563,20 @@ body[data-theme="editorial"] .scan-brief-risks--good {
   border-color: var(--ol-border, #d8cdb8) !important;
 }
 
+body[data-theme="editorial"] .scan-brief-verdict {
+  margin: 0 0 0.65rem;
+  font-size: 1.02rem;
+  color: var(--ol-text, #1a1a1a) !important;
+}
+
+body[data-theme="editorial"] .scan-brief-trade ul {
+  margin: 0.2rem 0 0.7rem 1.1rem;
+}
+
+body[data-theme="editorial"] .scan-brief-raw {
+  margin-top: 0.65rem;
+}
+
 body[data-theme="editorial"] .scan-brief-detail {
   background: #fbf7ef !important;
   border-color: var(--ol-border, #d8cdb8) !important;
