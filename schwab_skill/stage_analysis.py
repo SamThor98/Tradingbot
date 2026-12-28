@@ -470,7 +470,9 @@ def compute_signal_components(
     if mirofish_conviction is not None:
         try:
             cv = float(mirofish_conviction)
-            miropoints = max(0, (cv + 100) / 200 * 15)
+            # Negative conviction is a fade/avoid vote. Mapping -100..100 onto
+            # 0..15 previously awarded positive points to bearish reads.
+            miropoints = 0.0 if cv < 0.0 else max(0.0, (cv + 100) / 200 * 15)
             if mirofish_result:
                 bt = mirofish_result.get("bull_trap_probability", None)
                 cp = mirofish_result.get("continuation_probability", None)

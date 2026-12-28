@@ -117,14 +117,28 @@ export function mergeScanBriefs(local, remote) {
   const setup = pickRicherText(over.setup_summary, base.setup_summary);
   const expected =
     pickRicherText(over.expected_move_window, base.expected_move_window) || "10 trading days";
+  const tradeBrief =
+    over.trade_brief && typeof over.trade_brief === "object"
+      ? over.trade_brief
+      : base.trade_brief && typeof base.trade_brief === "object"
+        ? base.trade_brief
+        : null;
   return {
     setup_summary: setup,
+    verdict: rawText(over.verdict || base.verdict || tradeBrief?.verdict),
+    verdict_reasons: mergeLists(
+      { verdict_reasons: base.verdict_reasons || base.trade_brief?.reasons },
+      { verdict_reasons: over.verdict_reasons || over.trade_brief?.reasons },
+      "verdict_reasons",
+      2,
+    ),
+    trade_brief: tradeBrief,
     key_risks: mergeLists(base, over, "key_risks"),
     catalyst_notes: mergeLists(base, over, "catalyst_notes"),
     forensic_flags: mergeLists(base, over, "forensic_flags"),
     sec_notes: mergeLists(base, over, "sec_notes"),
     expected_move_window: expected,
-    entry_stop_ideas: mergeLists(base, over, "entry_stop_ideas", 8),
+    entry_stop_ideas: mergeLists(base, over, "entry_stop_ideas", 10),
   };
 }
 
@@ -175,7 +189,6 @@ export function buildLocalScanBrief(row = {}) {
   if (flags.includes("beneish_manipulator")) key_risks.push("Forensic: Beneish manipulator flag.");
   if (flags.includes("altman_distress")) key_risks.push("Forensic: Altman distress zone.");
   if (flags.includes("sloan_high")) key_risks.push("Forensic: high Sloan accrual ratio.");
-  if (!key_risks.length) key_risks.push("No hard risk blockers on this scan row.");
 
   const catalyst_notes = [];
   const peadPts = asPercentPoints(row.pead_surprise_pct);
@@ -195,6 +208,16 @@ export function buildLocalScanBrief(row = {}) {
   if (row.breakout_confirmed === true) catalyst_notes.push("Breakout confirmed on the latest bar.");
   else if (row.breakout_confirmed === false) catalyst_notes.push("Breakout is not confirmed on the latest bar.");
   if (vol !== null) catalyst_notes.push(`Relative volume vs 50-day average: ${vol.toFixed(2)}x.`);
+  if (vol !== null && vol < 1) {
+    catalyst_notes.push(`Weak breakout volume warning: ${vol.toFixed(2)}x is below 1.0x average.`);
+    key_risks.push(`Weak breakout volume: relative volume ${vol.toFixed(2)}x.`);
+  }
+  const earnDays = optionalNum(row.days_to_earnings ?? row.earnings_distance_days ?? row.event_risk?.earnings_distance_days);
+  if (earnDays !== null && earnDays >= 0 && earnDays <= 10) {
+    const earnLine = `Pre-earnings trim warning: earnings in ${Math.round(earnDays)} day(s). Trim or stand aside even if the trade is working.`;
+    key_risks.push(earnLine);
+    catalyst_notes.push(earnLine);
+  }
   const sector = rawText(row.sector_etf);
   if (sector) catalyst_notes.push(`Sector ETF: ${sector}.`);
   const rs = row.sector_rs_rank ?? row.sector_relative_strength_rank;
@@ -243,13 +266,31 @@ export function buildLocalScanBrief(row = {}) {
   const entry_stop_ideas = [];
   const smaStop = sma200 && sma200 > 0 ? sma200 * 0.97 : null;
   const bandStop = price !== null && price > 0 ? price * 0.93 : null;
-  if (smaStop !== null) {
-    entry_stop_ideas.push(`Stop / invalidation: ${smaStop.toFixed(2)} — 3% under the 200-day.`);
-  } else if (bandStop !== null) {
-    entry_stop_ideas.push(`Stop / invalidation: ${bandStop.toFixed(2)} — 7% under price, 200-day missing.`);
+  const technicalStop = smaStop !== null ? smaStop : bandStop;
+  const capStop = price !== null && price > 0 ? price * 0.88 : null;
+  let hardStop = technicalStop;
+  let wider = false;
+  if (price !== null && price > 0 && technicalStop !== null && (price - technicalStop) / price > 0.12) {
+    hardStop = capStop;
+    wider = true;
+  } else if (hardStop === null) {
+    hardStop = capStop;
+  }
+  if (hardStop !== null && price !== null && price > 0) {
+    const pct = ((price - hardStop) / price) * 100;
+    entry_stop_ideas.push(`Hard stop: ${hardStop.toFixed(2)} — ${pct.toFixed(1)}% under entry, never wider than -12%.`);
   } else {
     entry_stop_ideas.push("Stop / invalidation not computed (no price or SMA-200).");
   }
+  if (wider && technicalStop !== null) {
+    entry_stop_ideas.push(`Technical support ${technicalStop.toFixed(2)} is wider than -12%; do not use that wider stop.`);
+    key_risks.push(`Technical support is wider than the -12% hard-stop cap.`);
+  } else if (smaStop !== null) {
+    entry_stop_ideas.push(`Technical invalidation: ${smaStop.toFixed(2)} — 3% under the 200-day.`);
+  } else if (bandStop !== null) {
+    entry_stop_ideas.push(`Technical invalidation: ${bandStop.toFixed(2)} — 7% under price, 200-day missing.`);
+  }
+  entry_stop_ideas.push("Position cap: keep this name at or under ~20% of portfolio market value.");
   if (price !== null && price > 0) entry_stop_ideas.push(`Last scan price: ${formatMoney(price)}.`);
   else entry_stop_ideas.push("Last scan price unavailable — scan row has no price.");
   if (sma50 && sma50 > 0) entry_stop_ideas.push(`50-day SMA: ${sma50.toFixed(2)}.`);
@@ -258,13 +299,46 @@ export function buildLocalScanBrief(row = {}) {
   const buf = asPercentPoints(shadow.breakout_buffer_pct);
   if (buf !== null) entry_stop_ideas.push(`Breakout buffer vs prior high: ${buf.toFixed(1)}%.`);
 
+  if (!key_risks.length) key_risks.push("No hard risk blockers on this scan row.");
+
+  const verdictReasons = [];
+  let verdict = "Watch";
+  if (["fail", "failed", "error"].includes(dq) || flags.includes("beneish_manipulator") || flags.includes("altman_distress")) {
+    verdict = "Skip";
+    verdictReasons.push("Hard forensic or data-quality blocker on this row.");
+  } else if (
+    (vol !== null && vol < 1) ||
+    (earnDays !== null && earnDays >= 0 && earnDays <= 10) ||
+    wider ||
+    conviction === null
+  ) {
+    verdict = "Watch";
+    if (vol !== null && vol < 1) verdictReasons.push(`Relative volume is thin at ${vol.toFixed(2)}x.`);
+    else if (earnDays !== null && earnDays <= 10) verdictReasons.push("Earnings are approaching — trim risk.");
+    else verdictReasons.push("Setup needs a closer look before taking the long.");
+  } else {
+    verdict = "Take";
+    verdictReasons.push("Scan row is kept and the -12% hard-stop rail is intact.");
+  }
+
   return {
     setup_summary,
+    verdict,
+    verdict_reasons: trimLines(verdictReasons, 2),
+    trade_brief: {
+      verdict,
+      reasons: trimLines(verdictReasons, 2),
+      hard_stop: hardStop,
+      technical_wider_than_cap: wider,
+      position_cap_note: "Keep this name at or under ~20% of portfolio market value.",
+      red_flags: trimLines(key_risks.filter((line) => !/no hard risk blockers/i.test(line))),
+      timing: earnDays !== null && earnDays >= 0 && earnDays <= 10 ? [`Earnings in ${Math.round(earnDays)} day(s).`] : [],
+    },
     key_risks: trimLines(key_risks),
     catalyst_notes: trimLines(catalyst_notes),
     forensic_flags: trimLines(forensic_flags),
     sec_notes: trimLines(sec_notes),
     expected_move_window: expectedBits.join(" · "),
-    entry_stop_ideas: trimLines(entry_stop_ideas, 8),
+    entry_stop_ideas: trimLines(entry_stop_ideas, 10),
   };
 }

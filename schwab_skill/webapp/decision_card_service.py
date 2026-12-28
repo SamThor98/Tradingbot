@@ -8,8 +8,15 @@ frontend renders (`brief`, rank v2, reliability, SEC notes).
 from __future__ import annotations
 
 import json
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
+
+HARD_STOP_CAP_PCT = 0.12
+POSITION_MV_CAP_PCT = 0.20
+WEAK_VOLUME_RATIO = 1.0
+THIN_VOLUME_RATIO = 0.50
+EARNINGS_APPROACH_DAYS = 10
 
 
 def _safe_float(value: Any) -> float | None:
@@ -147,6 +154,15 @@ def _build_key_risks(
         key_risks.append(f"Data quality is {dq}.")
     if signal.get("recent_8k"):
         key_risks.append("Recent 8-K filing in the lookback window.")
+    earn_days = _earnings_distance_days(signal)
+    if earn_days is not None and 0 <= earn_days <= EARNINGS_APPROACH_DAYS:
+        key_risks.append(
+            f"Pre-earnings trim warning: earnings in {earn_days} day(s). Trim or stand aside even if the trade is working."
+        )
+    vol = _volume_ratio(signal)
+    if vol is not None and vol < WEAK_VOLUME_RATIO:
+        label = "thin" if vol < THIN_VOLUME_RATIO else "weak"
+        key_risks.append(f"Weak breakout volume: relative volume {vol:.2f}x is {label} versus the 50-day average.")
     flags = {str(v) for v in list(signal.get("forensic_flags") or []) if str(v).strip()}
     if "beneish_manipulator" in flags:
         key_risks.append("Forensic: Beneish manipulator flag.")
@@ -184,6 +200,11 @@ def _build_catalyst_notes(signal: dict[str, Any]) -> list[str]:
     vol = _volume_ratio(signal)
     if vol is not None:
         notes.append(f"Relative volume vs 50-day average: {vol:.2f}x.")
+        if vol < WEAK_VOLUME_RATIO:
+            notes.append(f"Weak breakout volume warning: {vol:.2f}x is below 1.0x average.")
+    earn_days = _earnings_distance_days(signal)
+    if earn_days is not None and 0 <= earn_days <= EARNINGS_APPROACH_DAYS:
+        notes.append(f"Pre-earnings trim warning: earnings in {earn_days} day(s).")
     sector = str(signal.get("sector_etf") or "").strip()
     if sector:
         notes.append(f"Sector ETF: {sector}.")
@@ -296,6 +317,184 @@ def _build_expected_move_window(*, p_up_10d: Any, conviction: Any) -> str:
     return " · ".join(bits)
 
 
+def _technical_stop(signal: dict[str, Any], price: float) -> tuple[float | None, str]:
+    sma200 = _safe_float(signal.get("sma_200"))
+    if sma200 and sma200 > 0:
+        return round(sma200 * 0.97, 2), "3% under the 200-day"
+    if price > 0:
+        return round(price * 0.93, 2), "7% under price, 200-day missing"
+    return None, "no price or SMA-200"
+
+
+def _capped_hard_stop(price: float, technical_stop: float | None) -> dict[str, Any]:
+    """Long-only hard stop: never recommend a stop wider than -12%."""
+    if price <= 0:
+        return {
+            "hard_stop": None,
+            "hard_stop_pct": None,
+            "technical_stop": technical_stop,
+            "technical_stop_pct": None,
+            "technical_wider_than_cap": False,
+            "cap_pct": HARD_STOP_CAP_PCT,
+        }
+    cap_stop = round(price * (1.0 - HARD_STOP_CAP_PCT), 2)
+    tech_pct = None
+    if technical_stop is not None and technical_stop > 0:
+        tech_pct = (price - technical_stop) / price
+    wider = bool(tech_pct is not None and tech_pct > HARD_STOP_CAP_PCT + 1e-9)
+    if technical_stop is None:
+        hard = cap_stop
+        hard_pct = HARD_STOP_CAP_PCT
+    elif wider:
+        hard = cap_stop
+        hard_pct = HARD_STOP_CAP_PCT
+    else:
+        hard = technical_stop
+        hard_pct = tech_pct if tech_pct is not None else HARD_STOP_CAP_PCT
+    return {
+        "hard_stop": hard,
+        "hard_stop_pct": round(float(hard_pct), 4) if hard_pct is not None else None,
+        "technical_stop": technical_stop,
+        "technical_stop_pct": round(float(tech_pct), 4) if tech_pct is not None else None,
+        "technical_wider_than_cap": wider,
+        "cap_pct": HARD_STOP_CAP_PCT,
+        "cap_stop": cap_stop,
+    }
+
+
+def _earnings_distance_days(signal: dict[str, Any]) -> int | None:
+    event = signal.get("event_risk") if isinstance(signal.get("event_risk"), dict) else {}
+    for raw in (
+        event.get("earnings_distance_days"),
+        signal.get("days_to_earnings"),
+        signal.get("earnings_distance_days"),
+    ):
+        n = _safe_float(raw)
+        if n is not None:
+            return int(round(n))
+    raw_date = signal.get("next_earnings_date") or signal.get("earnings_date") or event.get("earnings_date")
+    if raw_date:
+        try:
+            earn = datetime.strptime(str(raw_date)[:10], "%Y-%m-%d").date()
+            return (earn - date.today()).days
+        except ValueError:
+            return None
+    reasons = [str(x) for x in list(event.get("reasons") or [])]
+    for reason in reasons:
+        if reason.startswith("earnings_within_"):
+            try:
+                return int(reason.replace("earnings_within_", "").replace("d", ""))
+            except ValueError:
+                return EARNINGS_APPROACH_DAYS
+    return None
+
+
+def _regime_note(signal: dict[str, Any]) -> str | None:
+    iwm_flag = signal.get("iwm_above_sma200", signal.get("iwm_above_200"))
+    if iwm_flag is False:
+        return "IWM is below its 200-day — small-cap regime is risk-off."
+    iwm_px = _safe_float(signal.get("iwm_price"))
+    iwm_sma = _safe_float(signal.get("iwm_sma_200"))
+    if iwm_px is not None and iwm_sma is not None and iwm_sma > 0 and iwm_px < iwm_sma:
+        return "IWM is below its 200-day — small-cap regime is risk-off."
+    spy_flag = signal.get("spy_above_sma200", signal.get("regime_is_bullish"))
+    if spy_flag is False:
+        return "SPY is below its 200-day — broad regime gate is risk-off."
+    return None
+
+
+def _build_trade_brief(
+    signal: dict[str, Any],
+    *,
+    ticker: str,
+    price: float,
+    stop_info: dict[str, Any],
+    key_risks: list[str],
+    vol: float | None,
+    conviction: Any,
+    checklist: dict[str, Any],
+) -> dict[str, Any]:
+    red_flags: list[str] = []
+    timing: list[str] = []
+    reasons: list[str] = []
+    earn_days = _earnings_distance_days(signal)
+    if earn_days is not None and 0 <= earn_days <= EARNINGS_APPROACH_DAYS:
+        timing.append(
+            f"Pre-earnings trim warning: earnings in {earn_days} day(s). Trim or stand aside even if the trade is working."
+        )
+        red_flags.append(timing[-1])
+    event = signal.get("event_risk") if isinstance(signal.get("event_risk"), dict) else {}
+    if event.get("flagged") and not any("earnings" in x.lower() for x in timing):
+        bits = ", ".join(str(x) for x in list(event.get("reasons") or []) if str(x).strip())
+        timing.append(f"Event risk flagged{': ' + bits if bits else ''}.")
+    if vol is not None and vol < WEAK_VOLUME_RATIO:
+        label = "thin" if vol < THIN_VOLUME_RATIO else "weak"
+        red_flags.append(f"Weak breakout volume: relative volume {vol:.2f}x is {label} versus the 50-day average.")
+    if stop_info.get("technical_wider_than_cap"):
+        tech_pct = stop_info.get("technical_stop_pct")
+        pct_txt = f"{tech_pct * 100:.1f}%" if isinstance(tech_pct, float) else "wider than 12%"
+        red_flags.append(
+            f"Technical support is {pct_txt} below entry — wider than the -12% hard-stop cap. Use the capped stop, not the wider level."
+        )
+    regime = _regime_note(signal)
+    if regime:
+        red_flags.append(regime)
+    dq = str(signal.get("_data_quality") or signal.get("data_quality") or "").strip().lower()
+    if dq in {"stale", "conflict", "fail", "failed", "error"}:
+        red_flags.append(f"Data quality is {dq}.")
+    flags = {str(v) for v in list(signal.get("forensic_flags") or []) if str(v).strip()}
+    if "beneish_manipulator" in flags:
+        red_flags.append("Forensic: Beneish manipulator flag.")
+    if "altman_distress" in flags:
+        red_flags.append("Forensic: Altman distress zone.")
+    sec_tag = str(signal.get("sec_risk_tag") or "").strip().lower()
+    if sec_tag == "high":
+        red_flags.append("SEC risk tag is high.")
+    conv = _safe_float(conviction)
+    if conv is not None and conv < 0:
+        red_flags.append(f"Conviction is negative ({conv:.0f}).")
+    blocked = bool((checklist or {}).get("block_reasons"))
+    skip = blocked or dq in {"fail", "failed", "error"} or "beneish_manipulator" in flags or "altman_distress" in flags
+    watch = bool(red_flags) or (conv is None) or str(signal.get("_filter_status") or "kept") != "kept" or bool(regime)
+    if skip:
+        verdict = "Skip"
+        reasons.append(red_flags[0] if red_flags else "Checklist or forensic blockers are active.")
+        if len(red_flags) > 1:
+            reasons.append(red_flags[1])
+    elif watch:
+        verdict = "Watch"
+        reasons.append(red_flags[0] if red_flags else "Setup is incomplete or conviction is unavailable.")
+        if vol is not None and vol < WEAK_VOLUME_RATIO and (not reasons or "volume" not in reasons[0].lower()):
+            reasons.append(f"Relative volume is {vol:.2f}x.")
+        elif len(red_flags) > 1:
+            reasons.append(red_flags[1])
+        elif conv is None:
+            reasons.append("Crowd conviction is unavailable.")
+    else:
+        verdict = "Take"
+        reasons.append("Scan row is kept, volume is confirming, and no hard risk rails fired.")
+        if price > 0:
+            reasons.append(f"Hard stop is capped at -12% ({stop_info.get('hard_stop')}).")
+    reasons = _trim_lines(reasons, limit=2)
+    entry_zone = (
+        {"low": round(price * 0.995, 2), "high": round(price * 1.005, 2)} if price > 0 else {"low": None, "high": None}
+    )
+    return {
+        "verdict": verdict,
+        "reasons": reasons,
+        "entry_zone": entry_zone,
+        "hard_stop": stop_info.get("hard_stop"),
+        "hard_stop_pct": stop_info.get("hard_stop_pct"),
+        "technical_stop": stop_info.get("technical_stop"),
+        "technical_wider_than_cap": bool(stop_info.get("technical_wider_than_cap")),
+        "position_cap_note": "Keep this name at or under ~20% of portfolio market value.",
+        "red_flags": _trim_lines(red_flags, limit=8),
+        "timing": _trim_lines(timing, limit=4),
+        "side": "BUY",
+        "ticker": ticker,
+    }
+
+
 def _build_entry_stop_ideas(
     signal: dict[str, Any],
     *,
@@ -303,22 +502,30 @@ def _build_entry_stop_ideas(
     stop_level: float | None,
     qty: int,
     size_usd: float,
+    stop_info: dict[str, Any] | None = None,
 ) -> list[str]:
     ideas: list[str] = []
     sma200 = _safe_float(signal.get("sma_200"))
     sma50 = _safe_float(signal.get("sma_50"))
-    sma_stop = round(sma200 * 0.97, 2) if sma200 and sma200 > 0 else None
-    shown_stop = sma_stop if sma_stop is not None else stop_level
-    if sma_stop is not None:
-        ideas.append(f"Stop / invalidation: {shown_stop} — 3% under the 200-day.")
-    elif shown_stop is not None:
-        ideas.append(f"Stop / invalidation: {shown_stop} — 7% under price, 200-day missing.")
+    info = stop_info or _capped_hard_stop(price, _technical_stop(signal, price)[0])
+    hard = info.get("hard_stop") if info.get("hard_stop") is not None else stop_level
+    hard_pct = info.get("hard_stop_pct")
+    pct_txt = f"{hard_pct * 100:.1f}%" if isinstance(hard_pct, float) else "12%"
+    if hard is not None:
+        ideas.append(f"Hard stop: {hard} — {pct_txt} under entry, never wider than -12%.")
     else:
         ideas.append("Stop / invalidation not computed (no price or SMA-200).")
+    if info.get("technical_wider_than_cap"):
+        ideas.append(f"Technical support {info.get('technical_stop')} is wider than -12%; do not use that wider stop.")
+    elif info.get("technical_stop") is not None:
+        _tech, tech_label = _technical_stop(signal, price)
+        ideas.append(f"Technical invalidation: {info.get('technical_stop')} — {tech_label}.")
     if price > 0:
         ideas.append(f"Last scan price: {price}.")
+        ideas.append(f"Entry zone: {round(price * 0.995, 2)} – {round(price * 1.005, 2)}.")
     else:
         ideas.append("Last scan price unavailable — scan row has no price.")
+    ideas.append("Position cap: keep this name at or under ~20% of portfolio market value.")
     if sma50 and sma50 > 0:
         ideas.append(f"50-day SMA: {round(sma50, 2)}.")
     if sma200 and sma200 > 0:
@@ -333,7 +540,7 @@ def _build_entry_stop_ideas(
     if pct_sma50 is not None:
         ideas.append(f"Price vs 50-day SMA: {round(pct_sma50, 1)}%.")
     ideas.append(f"Sizing preview: {qty} shares (~${round(float(size_usd), 2)}).")
-    return _trim_lines(ideas, limit=8)
+    return _trim_lines(ideas, limit=10)
 
 
 def build_decision_card_payload(
@@ -353,19 +560,17 @@ def build_decision_card_payload(
     if size_usd is None:
         size_usd = get_position_size_usd(ticker=symbol, price=price if price > 0 else None, skill_dir=skill_dir)
     qty = max(1, int(size_usd / price)) if price > 0 else 1
-    stop_pct = max(0.03, min(0.15, 0.07))
-    sma200 = _safe_float(signal.get("sma_200"))
-    stop_level = (
-        round(sma200 * 0.97, 2)
-        if sma200 and sma200 > 0
-        else (round(price * (1.0 - stop_pct), 2) if price > 0 else None)
-    )
+    technical_stop, _tech_label = _technical_stop(signal, price)
+    stop_info = _capped_hard_stop(price, technical_stop)
+    stop_level = stop_info.get("hard_stop")
     entry_zone = (
         {"low": round(price * 0.995, 2), "high": round(price * 1.005, 2)} if price > 0 else {"low": None, "high": None}
     )
     advisory = signal.get("advisory") if isinstance(signal.get("advisory"), dict) else {}
     confidence_bucket = str((advisory.get("confidence_bucket") or signal.get("confidence_bucket") or "unknown")).lower()
-    score = _safe_float(signal.get("composite_score", signal.get("signal_score", 0))) or 0.0
+    signal_score = _safe_float(signal.get("signal_score"))
+    composite_score = _safe_float(signal.get("composite_score"))
+    display_score = composite_score if composite_score is not None else signal_score
     reliability = signal.get("reliability_score")
     edge = signal.get("edge_score")
     execution = signal.get("execution_score")
@@ -380,22 +585,32 @@ def build_decision_card_payload(
         reliability_text = f"{float(reliability):.1f}" if reliability is not None else "unknown"
     except (TypeError, ValueError):
         reliability_text = "unknown"
-    reasons = [
-        f"Signal score {score:.1f}",
-        f"Reliability {reliability_text}",
-        f"Confidence: {confidence_bucket}",
-        f"Strategy: {_strategy_label(signal)}",
-    ]
-    if historical_rank is not None:
-        reasons.append(f"Rank score {float(historical_rank):.1f}")
-    elif rank_score_v2 is not None:
-        reasons.append(f"Rank score {float(rank_score_v2):.1f}")
+    reasons = []
+    if signal_score is not None:
+        reasons.append(f"Signal score {signal_score:.1f}")
+    if composite_score is not None:
+        reasons.append(f"Composite score {composite_score:.1f}")
+    elif display_score is not None:
+        reasons.append(f"Composite score {display_score:.1f}")
+    reasons.extend(
+        [
+            f"Reliability {reliability_text}",
+            f"Confidence: {confidence_bucket}",
+            f"Strategy: {_strategy_label(signal)}",
+        ]
+    )
+    if rank_score_v2 is not None:
+        reasons.append(f"Rank v2 {float(rank_score_v2):.1f}")
     elif rank_score is not None:
         reasons.append(f"Rank score {float(rank_score):.1f}")
+    if historical_rank is not None:
+        reasons.append(f"Historical rank {float(historical_rank):.1f}")
     if rank_basis:
         reasons.append(f"Rank basis: {str(rank_basis).replace('_', ' ')}")
     if conviction is not None:
         reasons.append(f"Conviction {conviction}")
+    else:
+        reasons.append("Conviction —")
     event_risk = signal.get("event_risk") if isinstance(signal.get("event_risk"), dict) else {}
     if event_risk.get("flagged"):
         event_bits = ",".join(event_risk.get("reasons") or [])
@@ -405,8 +620,14 @@ def build_decision_card_payload(
     sec_risk_tag = str(signal.get("sec_risk_tag") or "unknown").lower() or "unknown"
     vol = _volume_ratio(signal)
     vol_bit = f", relative volume {vol:.2f}x" if vol is not None else ""
+    score_bits = []
+    if signal_score is not None:
+        score_bits.append(f"signal score {signal_score:.1f}")
+    if composite_score is not None:
+        score_bits.append(f"composite {composite_score:.1f}")
+    score_txt = ", ".join(score_bits) if score_bits else "score unavailable"
     setup_summary = (
-        f"{symbol} remains a breakout candidate with score {score:.1f}, "
+        f"{symbol} remains a breakout candidate with {score_txt}, "
         f"{confidence_bucket} confidence, and strategy {_strategy_label(signal)}{vol_bit}."
     )
     key_risks = _build_key_risks(
@@ -471,7 +692,26 @@ def build_decision_card_payload(
         stop_level=stop_level,
         qty=qty,
         size_usd=float(size_usd or 0),
+        stop_info=stop_info,
     )
+    trade_brief = _build_trade_brief(
+        signal,
+        ticker=symbol,
+        price=price,
+        stop_info=stop_info,
+        key_risks=key_risks,
+        vol=vol,
+        conviction=conviction,
+        checklist=checklist if isinstance(checklist, dict) else {},
+    )
+    if trade_brief.get("timing"):
+        for line in trade_brief["timing"]:
+            if line not in key_risks:
+                key_risks = _trim_lines([*key_risks, line], limit=10)
+    if trade_brief.get("red_flags"):
+        for line in trade_brief["red_flags"]:
+            if line not in key_risks:
+                key_risks = _trim_lines([*key_risks, line], limit=10)
 
     dq_raw = signal.get("_data_quality")
     if dq_raw is None or not str(dq_raw).strip():
@@ -488,15 +728,13 @@ def build_decision_card_payload(
         "size": {"qty": qty, "usd": size_usd},
         "confidence": {
             "bucket": confidence_bucket,
-            # ``signal_score`` has carried the composite value since v1 of this
-            # payload; ``composite_score`` names it honestly for the UI.
-            "signal_score": score,
-            "composite_score": score,
+            "signal_score": signal_score,
+            "composite_score": composite_score if composite_score is not None else display_score,
             "mirofish_conviction": conviction,
             "edge_score": edge,
             "reliability_score": reliability,
             "execution_score": execution,
-            "rank_score": rank_score_v2 if rank_score_v2 is not None else rank_score,
+            "rank_score": rank_score,
             "rank_score_v2": rank_score_v2,
             "rank_score_v1": rank_score_v1,
             "rank_basis": rank_basis,
@@ -508,6 +746,9 @@ def build_decision_card_payload(
         "checklist": checklist,
         "brief": {
             "setup_summary": setup_summary,
+            "verdict": trade_brief.get("verdict"),
+            "verdict_reasons": trade_brief.get("reasons"),
+            "trade_brief": trade_brief,
             "key_risks": key_risks,
             "catalyst_notes": catalyst_notes,
             "forensic_flags": forensic_note_lines,

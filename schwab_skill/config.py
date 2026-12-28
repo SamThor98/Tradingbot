@@ -756,20 +756,24 @@ def get_score_composite_use_direct_components(skill_dir: Path | None = None) -> 
 
 
 def get_score_composite_direct_trend_weight(skill_dir: Path | None = None) -> float:
-    """Weight of 200-SMA trend distance in direct composite (40d IC ~ +0.07)."""
-    return _get_float("SCORE_COMPOSITE_DIRECT_TREND_WEIGHT", 0.70, skill_dir)
+    """Weight of 200-SMA trend distance in direct composite (40d IC ~ +0.07).
+
+    Default 0.40 so trend cannot dominate 70% of the composite. Operators can
+    still override with SCORE_COMPOSITE_DIRECT_TREND_WEIGHT.
+    """
+    return _get_float("SCORE_COMPOSITE_DIRECT_TREND_WEIGHT", 0.40, skill_dir)
 
 
 def get_score_composite_direct_volume_weight(skill_dir: Path | None = None) -> float:
-    return _get_float("SCORE_COMPOSITE_DIRECT_VOLUME_WEIGHT", 0.20, skill_dir)
+    return _get_float("SCORE_COMPOSITE_DIRECT_VOLUME_WEIGHT", 0.25, skill_dir)
 
 
 def get_score_composite_direct_signal_weight(skill_dir: Path | None = None) -> float:
-    return _get_float("SCORE_COMPOSITE_DIRECT_SIGNAL_WEIGHT", 0.05, skill_dir)
+    return _get_float("SCORE_COMPOSITE_DIRECT_SIGNAL_WEIGHT", 0.20, skill_dir)
 
 
 def get_score_composite_direct_mirofish_weight(skill_dir: Path | None = None) -> float:
-    return _get_float("SCORE_COMPOSITE_DIRECT_MIROFISH_WEIGHT", 0.05, skill_dir)
+    return _get_float("SCORE_COMPOSITE_DIRECT_MIROFISH_WEIGHT", 0.15, skill_dir)
 
 
 def get_score_composite_stack_blend_weight(skill_dir: Path | None = None) -> float:

@@ -32,6 +32,35 @@ from config import _load_env
 
 LOG = logging.getLogger(__name__)
 
+
+def _opt_float(value: Any) -> float | None:
+    if value is None or value == "":
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if number != number:
+        return None
+    return number
+
+
+def _fmt_opt(value: Any, spec: str, missing: str = "n/a") -> str:
+    """Format a possibly-missing number. Never raises on None."""
+    if value is None:
+        return missing
+    try:
+        return format(value, spec)
+    except (TypeError, ValueError):
+        number = _opt_float(value)
+        if number is None:
+            return missing
+        try:
+            return format(number, spec)
+        except (TypeError, ValueError):
+            return missing
+
+
 DISCORD_SECTION_LIMIT = 1900
 DISCORD_TITLE_MAX = 256
 DISCORD_DESC_MAX = 4096
@@ -44,6 +73,7 @@ DISCORD_FOOTER_MAX = 2048
 # ---------------------------------------------------------------------------
 # Data classes for structured output
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class TechnicalSection:
@@ -123,11 +153,11 @@ class EdgarSection:
 
 @dataclass
 class MiroFishSection:
-    conviction_score: int = 0
+    conviction_score: int | None = None
     summary: str = ""
     agent_votes: list[dict] = field(default_factory=list)
-    continuation_probability: float = 0.0
-    bull_trap_probability: float = 0.0
+    continuation_probability: float | None = None
+    bull_trap_probability: float | None = None
     error: str = ""
 
 
@@ -147,6 +177,7 @@ class FullReport:
 # ---------------------------------------------------------------------------
 # 1. Technical Analysis
 # ---------------------------------------------------------------------------
+
 
 def _resolve_skill_dir(skill_dir: Path | None) -> Path:
     return SKILL_DIR if skill_dir is None else Path(skill_dir)
@@ -190,6 +221,7 @@ def _build_technical(ticker: str, df: pd.DataFrame, auth: Any, skill_dir: Path |
 # ---------------------------------------------------------------------------
 # 2. DCF Model
 # ---------------------------------------------------------------------------
+
 
 def _build_dcf(ticker: str) -> DCFSection:
     sec = DCFSection()
@@ -245,7 +277,9 @@ def _build_dcf(ticker: str) -> DCFSection:
                 if label in financials.index:
                     rev = financials.loc[label].dropna().sort_index()
                     for dt, val in rev.items():
-                        sec.revenue_history.append({"year": str(dt.year) if hasattr(dt, "year") else str(dt), "revenue": float(val)})
+                        sec.revenue_history.append(
+                            {"year": str(dt.year) if hasattr(dt, "year") else str(dt), "revenue": float(val)}
+                        )
                     break
 
         fcf_list = [float(v) for v in fcf_values.values if float(v) > 0]
@@ -267,7 +301,7 @@ def _build_dcf(ticker: str) -> DCFSection:
         pv_sum = 0.0
         cf = last_fcf
         for yr in range(1, 6):
-            cf *= (1 + sec.growth_rate)
+            cf *= 1 + sec.growth_rate
             pv = cf / ((1 + wacc) ** yr)
             pv_sum += pv
             projected.append({"year": yr, "fcf": round(cf, 2), "pv": round(pv, 2)})
@@ -325,7 +359,7 @@ def _build_dcf(ticker: str) -> DCFSection:
                 pv_s = 0.0
                 c = last_fcf
                 for yr in range(1, 6):
-                    c *= (1 + sec.growth_rate)
+                    c *= 1 + sec.growth_rate
                     pv_s += c / ((1 + w) ** yr)
                 tc = c * (1 + g) / (w - g)
                 pv_t = tc / ((1 + w) ** 5)
@@ -343,6 +377,7 @@ def _build_dcf(ticker: str) -> DCFSection:
 # ---------------------------------------------------------------------------
 # 3. Comparable Analysis
 # ---------------------------------------------------------------------------
+
 
 def _build_comps(ticker: str) -> CompsSection:
     sec = CompsSection(ticker=ticker)
@@ -367,14 +402,16 @@ def _build_comps(ticker: str) -> CompsSection:
             try:
                 with yfinance_call():
                     pi = yf.Ticker(pt).info or {}
-                peers.append({
-                    "ticker": pt,
-                    "name": pi.get("shortName", pt),
-                    "pe": pi.get("trailingPE"),
-                    "ps": pi.get("priceToSalesTrailing12Months"),
-                    "ev_ebitda": pi.get("enterpriseToEbitda"),
-                    "market_cap": pi.get("marketCap"),
-                })
+                peers.append(
+                    {
+                        "ticker": pt,
+                        "name": pi.get("shortName", pt),
+                        "pe": pi.get("trailingPE"),
+                        "ps": pi.get("priceToSalesTrailing12Months"),
+                        "ev_ebitda": pi.get("enterpriseToEbitda"),
+                        "market_cap": pi.get("marketCap"),
+                    }
+                )
                 time.sleep(0.2)
             except Exception:
                 continue
@@ -432,6 +469,7 @@ def _find_peers(ticker: str, sector: str, industry: str) -> list[str]:
 # 4. Financial Health
 # ---------------------------------------------------------------------------
 
+
 def _build_health(ticker: str) -> HealthSection:
     sec = HealthSection()
     try:
@@ -487,6 +525,7 @@ def _build_health(ticker: str) -> HealthSection:
 # 5. SEC EDGAR
 # ---------------------------------------------------------------------------
 
+
 def _build_edgar(ticker: str, skill_dir: Path | None = None) -> EdgarSection:
     sd = _resolve_skill_dir(skill_dir)
     sec = EdgarSection()
@@ -500,6 +539,7 @@ def _build_edgar(ticker: str, skill_dir: Path | None = None) -> EdgarSection:
             get_sec_filing_llm_summary_enabled,
             get_sec_filing_max_chars,
         )
+
         enabled = get_sec_enrichment_enabled(sd)
         cache_hours = get_sec_cache_hours(sd)
         user_agent = get_edgar_user_agent(sd)
@@ -515,10 +555,13 @@ def _build_edgar(ticker: str, skill_dir: Path | None = None) -> EdgarSection:
         filing_cache_hours = 24.0
         filing_max_chars = 120000
         env = _load_env()
-        user_agent = env.get("EDGAR_USER_AGENT", os.environ.get("EDGAR_USER_AGENT", "SchwabTradingBot contact@example.com"))
+        user_agent = env.get(
+            "EDGAR_USER_AGENT", os.environ.get("EDGAR_USER_AGENT", "SchwabTradingBot contact@example.com")
+        )
 
     try:
         from sec_enrichment import fetch_sec_snapshot
+
         snap = fetch_sec_snapshot(
             ticker,
             skill_dir=sd,
@@ -563,18 +606,23 @@ def _build_edgar(ticker: str, skill_dir: Path | None = None) -> EdgarSection:
 # 6. MiroFish Simulation
 # ---------------------------------------------------------------------------
 
+
 def _build_mirofish(ticker: str, df: pd.DataFrame, auth: Any, skill_dir: Path | None = None) -> MiroFishSection:
     sd = _resolve_skill_dir(skill_dir)
     sec = MiroFishSection()
     try:
         from engine_analysis import MarketSimulation
+
         sim = MarketSimulation(ticker=ticker, seed_df=df, auth=auth, skill_dir=sd)
         result = sim.run()
-        sec.conviction_score = result.get("conviction_score", 0)
+        raw_conviction = result.get("conviction_score")
+        sec.conviction_score = int(raw_conviction) if raw_conviction is not None else None
         sec.summary = result.get("summary", "")
         sec.agent_votes = result.get("agent_votes", [])
-        sec.continuation_probability = result.get("continuation_probability", 0)
-        sec.bull_trap_probability = result.get("bull_trap_probability", 0)
+        sec.continuation_probability = _opt_float(result.get("continuation_probability"))
+        sec.bull_trap_probability = _opt_float(result.get("bull_trap_probability"))
+        if sec.conviction_score is None and not sec.error:
+            sec.summary = sec.summary or "MiroFish unavailable"
     except Exception as e:
         sec.error = str(e)
     return sec
@@ -583,6 +631,7 @@ def _build_mirofish(ticker: str, df: pd.DataFrame, auth: Any, skill_dir: Path | 
 # ---------------------------------------------------------------------------
 # Synthesis
 # ---------------------------------------------------------------------------
+
 
 def _synthesize(report: FullReport) -> str:
     lines = [f"## Synthesis -- {report.ticker}\n"]
@@ -595,18 +644,21 @@ def _synthesize(report: FullReport) -> str:
             lines.append("- **Technical**: Stage 2 confirmed but VCP not met. Watch for volume dry-up.")
         else:
             lines.append("- **Technical**: Does NOT meet Stage 2 criteria. Not a breakout candidate.")
-        lines.append(
-            f"- **Signal points**: {t.signal_score:.1f}/100 (composite, not a probability)"
-        )
+        lines.append(f"- **Signal points**: {_fmt_opt(t.signal_score, '.1f')}/100 (composite, not a probability)")
 
     d = report.dcf
     if d and not d.error:
-        if d.margin_of_safety > 20:
-            lines.append(f"- **DCF**: Intrinsic value ${d.intrinsic_value:.2f} -- {d.margin_of_safety:+.1f}% margin of safety. **Undervalued.**")
-        elif d.margin_of_safety > 0:
-            lines.append(f"- **DCF**: Intrinsic value ${d.intrinsic_value:.2f} -- {d.margin_of_safety:+.1f}% margin. Fairly valued.")
+        mos = _opt_float(d.margin_of_safety)
+        intrinsic = _fmt_opt(d.intrinsic_value, ".2f")
+        mos_txt = _fmt_opt(mos, "+.1f")
+        if mos is not None and mos > 20:
+            lines.append(f"- **DCF**: Intrinsic value ${intrinsic} -- {mos_txt}% margin of safety. **Undervalued.**")
+        elif mos is not None and mos > 0:
+            lines.append(f"- **DCF**: Intrinsic value ${intrinsic} -- {mos_txt}% margin. Fairly valued.")
+        elif mos is not None:
+            lines.append(f"- **DCF**: Intrinsic value ${intrinsic} -- {mos_txt}% margin. **Overvalued.**")
         else:
-            lines.append(f"- **DCF**: Intrinsic value ${d.intrinsic_value:.2f} -- {d.margin_of_safety:+.1f}% margin. **Overvalued.**")
+            lines.append(f"- **DCF**: Intrinsic value ${intrinsic} -- margin of safety unavailable.")
     elif d and d.error:
         lines.append(f"- **DCF**: Unavailable ({d.error})")
 
@@ -629,7 +681,10 @@ def _synthesize(report: FullReport) -> str:
 
     m = report.mirofish
     if m and not m.error:
-        lines.append(f"- **MiroFish**: Conviction {m.conviction_score:+d}/100 -- {m.summary}")
+        if m.conviction_score is None:
+            lines.append(f"- **MiroFish**: Conviction unavailable -- {m.summary or 'no opinion'}")
+        else:
+            lines.append(f"- **MiroFish**: Conviction {m.conviction_score:+d}/100 -- {m.summary}")
 
     e = report.edgar
     if e and not e.error and e.recent_filings:
@@ -643,27 +698,28 @@ def _synthesize(report: FullReport) -> str:
 # Markdown formatters (Discord-ready)
 # ---------------------------------------------------------------------------
 
+
 def _fmt_technical(t: TechnicalSection) -> str:
     stage = "YES" if t.stage_2 else "NO"
     vcp = "YES" if t.vcp else "NO"
     return (
         f"## Technical Analysis -- {t.ticker}\n"
         f"```\n"
-        f"Price        ${t.current_price:>12,.2f}\n"
-        f"52w High     ${t.high_52w:>12,.2f}  ({t.pct_from_high:.1f}% of high)\n"
-        f"52w Low      ${t.low_52w:>12,.2f}\n"
-        f"SMA 50       ${t.sma_50:>12,.2f}\n"
-        f"SMA 150      ${t.sma_150:>12,.2f}\n"
-        f"SMA 200      ${t.sma_200:>12,.2f}\n"
-        f"ATR-14       ${t.atr_14:>12,.2f}\n"
-        f"Volume (last) {t.last_volume:>12,.0f}\n"
-        f"Avg Vol 50d   {t.avg_vol_50:>12,.0f}\n"
+        f"Price        ${_fmt_opt(t.current_price, '>12,.2f')}\n"
+        f"52w High     ${_fmt_opt(t.high_52w, '>12,.2f')}  ({_fmt_opt(t.pct_from_high, '.1f')}% of high)\n"
+        f"52w Low      ${_fmt_opt(t.low_52w, '>12,.2f')}\n"
+        f"SMA 50       ${_fmt_opt(t.sma_50, '>12,.2f')}\n"
+        f"SMA 150      ${_fmt_opt(t.sma_150, '>12,.2f')}\n"
+        f"SMA 200      ${_fmt_opt(t.sma_200, '>12,.2f')}\n"
+        f"ATR-14       ${_fmt_opt(t.atr_14, '>12,.2f')}\n"
+        f"Volume (last) {_fmt_opt(t.last_volume, '>12,.0f')}\n"
+        f"Avg Vol 50d   {_fmt_opt(t.avg_vol_50, '>12,.0f')}\n"
         f"```\n"
         f"| Check | Result |\n"
         f"|-------|--------|\n"
         f"| Stage 2 | {stage} |\n"
         f"| VCP Volume | {vcp} |\n"
-        f"| Signal points | {t.signal_score:.1f}/100 (composite, not a probability) |\n"
+        f"| Signal points | {_fmt_opt(t.signal_score, '.1f')}/100 (composite, not a probability) |\n"
         f"| Sector ETF | {t.sector_etf} |\n"
     )
 
@@ -674,29 +730,32 @@ def _fmt_dcf(d: DCFSection) -> str:
 
     lines = [
         "## DCF Model\n",
-        f"**Assumptions**: Growth {d.growth_rate*100:.1f}% | WACC {d.wacc*100:.1f}% | Terminal Growth {d.terminal_growth*100:.1f}%\n",
+        f"**Assumptions**: Growth {_fmt_opt((_opt_float(d.growth_rate) or 0) * 100, '.1f')}% | WACC {_fmt_opt((_opt_float(d.wacc) or 0) * 100, '.1f')}% | Terminal Growth {_fmt_opt((_opt_float(d.terminal_growth) or 0) * 100, '.1f')}%\n",
     ]
 
     if d.fcf_history:
         lines.append("**Historical FCF**:")
         lines.append("```")
         for h in d.fcf_history[-4:]:
-            lines.append(f"  {h['year']}:  ${h['fcf']/1e9:>8.2f}B")
+            lines.append(f"  {h['year']}:  ${h['fcf'] / 1e9:>8.2f}B")
         lines.append("```")
 
     if d.projected_fcf:
         lines.append("**Projected FCF (5yr)**:")
         lines.append("```")
         for p in d.projected_fcf:
-            lines.append(f"  Year {p['year']}:  ${p['fcf']/1e9:>8.2f}B  (PV: ${p['pv']/1e9:.2f}B)")
+            lines.append(f"  Year {p['year']}:  ${p['fcf'] / 1e9:>8.2f}B  (PV: ${p['pv'] / 1e9:.2f}B)")
         lines.append("```")
 
-    lines.append(f"**Enterprise Value**: ${d.enterprise_value/1e9:.2f}B")
-    lines.append(f"**Net Debt**: ${d.net_debt/1e9:.2f}B")
-    lines.append(f"**Shares Outstanding**: {d.shares_outstanding/1e9:.2f}B")
-    lines.append(f"**Intrinsic Value**: ${d.intrinsic_value:.2f}")
-    lines.append(f"**Current Price**: ${d.current_price:.2f}")
-    lines.append(f"**Margin of Safety**: {d.margin_of_safety:+.1f}%\n")
+    ev = _opt_float(d.enterprise_value)
+    nd = _opt_float(d.net_debt)
+    shares = _opt_float(d.shares_outstanding)
+    lines.append(f"**Enterprise Value**: ${_fmt_opt(None if ev is None else ev / 1e9, '.2f')}B")
+    lines.append(f"**Net Debt**: ${_fmt_opt(None if nd is None else nd / 1e9, '.2f')}B")
+    lines.append(f"**Shares Outstanding**: {_fmt_opt(None if shares is None else shares / 1e9, '.2f')}B")
+    lines.append(f"**Intrinsic Value**: ${_fmt_opt(d.intrinsic_value, '.2f')}")
+    lines.append(f"**Current Price**: ${_fmt_opt(d.current_price, '.2f')}")
+    lines.append(f"**Margin of Safety**: {_fmt_opt(d.margin_of_safety, '+.1f')}%\n")
 
     if d.sensitivity:
         lines.append("**Sensitivity (WACC vs Terminal Growth)**:")
@@ -704,10 +763,10 @@ def _fmt_dcf(d: DCFSection) -> str:
         lines.append(f"{'WACC':>6}  {'TG 2.0%':>10}  {'TG 2.5%':>10}  {'TG 3.0%':>10}")
         lines.append("-" * 42)
         for row in d.sensitivity:
-            v1 = f"${row.get('tg_0.02', 0) or 0:.2f}" if row.get('tg_0.02') else "  N/A"
-            v2 = f"${row.get('tg_0.025', 0) or 0:.2f}" if row.get('tg_0.025') else "  N/A"
-            v3 = f"${row.get('tg_0.03', 0) or 0:.2f}" if row.get('tg_0.03') else "  N/A"
-            lines.append(f"{row['wacc']*100:>5.1f}%  {v1:>10}  {v2:>10}  {v3:>10}")
+            v1 = f"${row.get('tg_0.02', 0) or 0:.2f}" if row.get("tg_0.02") else "  N/A"
+            v2 = f"${row.get('tg_0.025', 0) or 0:.2f}" if row.get("tg_0.025") else "  N/A"
+            v3 = f"${row.get('tg_0.03', 0) or 0:.2f}" if row.get("tg_0.03") else "  N/A"
+            lines.append(f"{row['wacc'] * 100:>5.1f}%  {v1:>10}  {v2:>10}  {v3:>10}")
         lines.append("```")
 
     return "\n".join(lines)
@@ -726,11 +785,13 @@ def _fmt_comps(c: CompsSection) -> str:
             pe = f"{p['pe']:.1f}" if p.get("pe") else "N/A"
             ps = f"{p['ps']:.1f}" if p.get("ps") else "N/A"
             ev = f"{p['ev_ebitda']:.1f}" if p.get("ev_ebitda") else "N/A"
-            mc = f"${p['market_cap']/1e9:.1f}B" if p.get("market_cap") else "N/A"
+            mc = f"${p['market_cap'] / 1e9:.1f}B" if p.get("market_cap") else "N/A"
             lines.append(f"{p['ticker']:<8} {pe:>8} {ps:>8} {ev:>10}  {mc:>12}")
         lines.append("```")
 
-    lines.append(f"**Median P/E**: {c.median_pe:.1f} | **Median P/S**: {c.median_ps:.1f} | **Median EV/EBITDA**: {c.median_ev_ebitda:.1f}")
+    lines.append(
+        f"**Median P/E**: {c.median_pe:.1f} | **Median P/S**: {c.median_ps:.1f} | **Median EV/EBITDA**: {c.median_ev_ebitda:.1f}"
+    )
     impl = []
     if c.implied_price_pe > 0:
         impl.append(f"P/E -> ${c.implied_price_pe:.2f}")
@@ -752,8 +813,8 @@ def _fmt_health(h: HealthSection) -> str:
         f"Current Ratio       {h.current_ratio:>8.2f}",
         f"Debt/Equity         {h.debt_to_equity:>8.2f}",
         f"Interest Coverage   {h.interest_coverage:>8.1f}x",
-        f"ROE                 {h.roe*100:>8.1f}%",
-        f"Operating Margin    {h.operating_margin*100:>8.1f}%",
+        f"ROE                 {h.roe * 100:>8.1f}%",
+        f"Operating Margin    {h.operating_margin * 100:>8.1f}%",
         "```",
     ]
     if h.flags:
@@ -806,8 +867,15 @@ def _fmt_mirofish(m: MiroFishSection) -> str:
 
     lines = [
         "## MiroFish Simulation\n",
-        f"**Crowd Conviction**: {m.conviction_score:+d}/100 -- {m.summary}",
-        f"**Continuation Prob**: {m.continuation_probability:.0%} | **Bull Trap Prob**: {m.bull_trap_probability:.0%}\n",
+        (
+            f"**Crowd Conviction**: {m.conviction_score:+d}/100 -- {m.summary}"
+            if m.conviction_score is not None
+            else f"**Crowd Conviction**: unavailable -- {m.summary or 'no opinion'}"
+        ),
+        (
+            f"**Continuation Prob**: {_fmt_opt(m.continuation_probability, '.0%')} | "
+            f"**Bull Trap Prob**: {_fmt_opt(m.bull_trap_probability, '.0%')}\n"
+        ),
     ]
     if m.agent_votes:
         lines.append("```")
@@ -826,6 +894,7 @@ def _fmt_mirofish(m: MiroFishSection) -> str:
 # ---------------------------------------------------------------------------
 # Main orchestrator
 # ---------------------------------------------------------------------------
+
 
 def generate_full_report(
     ticker: str,
@@ -847,6 +916,7 @@ def generate_full_report(
     # Fetch price data (yfinance fallback built into market_data)
     try:
         from market_data import get_daily_history
+
         df = get_daily_history(ticker, days=400, auth=auth, skill_dir=sd)
     except Exception:
         try:
@@ -857,7 +927,9 @@ def generate_full_report(
             with yfinance_call():
                 t = yf.Ticker(ticker)
                 raw = t.history(period="2y", auto_adjust=True)
-            df = raw.rename(columns={"Open": "open", "High": "high", "Low": "low", "Close": "close", "Volume": "volume"})
+            df = raw.rename(
+                columns={"Open": "open", "High": "high", "Low": "low", "Close": "close", "Volume": "volume"}
+            )
             df = df[["open", "high", "low", "close", "volume"]].sort_index()
         except Exception:
             df = pd.DataFrame()
@@ -882,7 +954,11 @@ def generate_full_report(
         LOG.info("Running MiroFish simulation for %s ...", ticker)
         report.mirofish = _build_mirofish(ticker, df, auth, sd)
 
-    report.synthesis = _synthesize(report)
+    try:
+        report.synthesis = _synthesize(report)
+    except Exception as exc:
+        LOG.warning("Report synthesis failed for %s: %s", ticker, exc)
+        report.synthesis = f"## Synthesis -- {ticker}\n- Synthesis unavailable ({exc})"
     return report
 
 
@@ -947,12 +1023,28 @@ def _discord_embed_technical(t: TechnicalSection) -> dict[str, Any]:
         "title": f"Technical Analysis -- {t.ticker}",
         "color": 0x3498DB,
         "fields": [
-            {"name": "Price", "value": f"**${t.current_price:,.2f}**", "inline": True},
-            {"name": "52w Range", "value": f"${t.low_52w:,.2f} - ${t.high_52w:,.2f}\n({t.pct_from_high:.1f}% of high)", "inline": True},
-            {"name": "Signal points", "value": f"**{t.signal_score:.0f}/100**", "inline": True},
-            {"name": "Moving Averages", "value": f"SMA 50: ${t.sma_50:,.2f}\nSMA 150: ${t.sma_150:,.2f}\nSMA 200: ${t.sma_200:,.2f}", "inline": True},
-            {"name": "Volume", "value": f"Last: {t.last_volume:,.0f}\n50d Avg: {t.avg_vol_50:,.0f}\nATR-14: ${t.atr_14:,.2f}", "inline": True},
-            {"name": "Checks", "value": f"Stage 2: **{stage}**\nVCP: **{vcp}**\nSector: **{t.sector_etf}**", "inline": True},
+            {"name": "Price", "value": f"**${_fmt_opt(t.current_price, ',.2f')}**", "inline": True},
+            {
+                "name": "52w Range",
+                "value": f"${_fmt_opt(t.low_52w, ',.2f')} - ${_fmt_opt(t.high_52w, ',.2f')}\n({_fmt_opt(t.pct_from_high, '.1f')}% of high)",
+                "inline": True,
+            },
+            {"name": "Signal points", "value": f"**{_fmt_opt(t.signal_score, '.0f')}/100**", "inline": True},
+            {
+                "name": "Moving Averages",
+                "value": f"SMA 50: ${_fmt_opt(t.sma_50, ',.2f')}\nSMA 150: ${_fmt_opt(t.sma_150, ',.2f')}\nSMA 200: ${_fmt_opt(t.sma_200, ',.2f')}",
+                "inline": True,
+            },
+            {
+                "name": "Volume",
+                "value": f"Last: {_fmt_opt(t.last_volume, ',.0f')}\n50d Avg: {_fmt_opt(t.avg_vol_50, ',.0f')}\nATR-14: ${_fmt_opt(t.atr_14, ',.2f')}",
+                "inline": True,
+            },
+            {
+                "name": "Checks",
+                "value": f"Stage 2: **{stage}**\nVCP: **{vcp}**\nSector: **{t.sector_etf}**",
+                "inline": True,
+            },
         ],
     }
 
@@ -962,17 +1054,29 @@ def _discord_embed_dcf(d: DCFSection) -> dict[str, Any]:
     if d.error:
         return {"title": "DCF Model", "description": d.error, "color": 0xF39C12}
     fields = [
-        {"name": "Assumptions", "value": f"Growth: {d.growth_rate*100:.1f}%\nWACC: {d.wacc*100:.1f}%\nTerminal: {d.terminal_growth*100:.1f}%", "inline": True},
-        {"name": "Valuation", "value": f"Intrinsic: **${d.intrinsic_value:.2f}**\nCurrent: ${d.current_price:.2f}\nMargin: **{d.margin_of_safety:+.1f}%**", "inline": True},
-        {"name": "Enterprise", "value": f"EV: ${d.enterprise_value/1e9:.2f}B\nNet Debt: ${d.net_debt/1e9:.2f}B\nShares: {d.shares_outstanding/1e9:.2f}B", "inline": True},
+        {
+            "name": "Assumptions",
+            "value": f"Growth: {d.growth_rate * 100:.1f}%\nWACC: {d.wacc * 100:.1f}%\nTerminal: {d.terminal_growth * 100:.1f}%",
+            "inline": True,
+        },
+        {
+            "name": "Valuation",
+            "value": f"Intrinsic: **${d.intrinsic_value:.2f}**\nCurrent: ${d.current_price:.2f}\nMargin: **{d.margin_of_safety:+.1f}%**",
+            "inline": True,
+        },
+        {
+            "name": "Enterprise",
+            "value": f"EV: ${d.enterprise_value / 1e9:.2f}B\nNet Debt: ${d.net_debt / 1e9:.2f}B\nShares: {d.shares_outstanding / 1e9:.2f}B",
+            "inline": True,
+        },
     ]
     if d.sensitivity:
         rows = []
         for row in d.sensitivity:
-            v1 = f"${row.get('tg_0.02', 0) or 0:.0f}" if row.get('tg_0.02') else "N/A"
-            v2 = f"${row.get('tg_0.025', 0) or 0:.0f}" if row.get('tg_0.025') else "N/A"
-            v3 = f"${row.get('tg_0.03', 0) or 0:.0f}" if row.get('tg_0.03') else "N/A"
-            rows.append(f"{row['wacc']*100:.0f}%: {v1} / {v2} / {v3}")
+            v1 = f"${row.get('tg_0.02', 0) or 0:.0f}" if row.get("tg_0.02") else "N/A"
+            v2 = f"${row.get('tg_0.025', 0) or 0:.0f}" if row.get("tg_0.025") else "N/A"
+            v3 = f"${row.get('tg_0.03', 0) or 0:.0f}" if row.get("tg_0.03") else "N/A"
+            rows.append(f"{row['wacc'] * 100:.0f}%: {v1} / {v2} / {v3}")
         fields.append({"name": "Sensitivity (2%/2.5%/3% TG)", "value": "\n".join(rows), "inline": False})
     return {"title": "DCF Model", "color": 0x2ECC71, "fields": fields}
 
@@ -985,12 +1089,14 @@ def _discord_embed_comps(c: CompsSection) -> dict[str, Any]:
     for p in c.peers[:6]:
         pe = f"{p['pe']:.1f}" if p.get("pe") else "N/A"
         ps = f"{p['ps']:.1f}" if p.get("ps") else "N/A"
-        mc = f"${p['market_cap']/1e9:.1f}B" if p.get("market_cap") else "N/A"
-        fields.append({
-            "name": p["ticker"],
-            "value": f"P/E: {pe}\nP/S: {ps}\nCap: {mc}",
-            "inline": True,
-        })
+        mc = f"${p['market_cap'] / 1e9:.1f}B" if p.get("market_cap") else "N/A"
+        fields.append(
+            {
+                "name": p["ticker"],
+                "value": f"P/E: {pe}\nP/S: {ps}\nCap: {mc}",
+                "inline": True,
+            }
+        )
     impl_parts = []
     if c.implied_price_pe > 0:
         impl_parts.append(f"P/E -> **${c.implied_price_pe:.2f}**")
@@ -1010,11 +1116,13 @@ def _discord_embed_health(h: HealthSection) -> dict[str, Any]:
         {"name": "Current Ratio", "value": f"**{h.current_ratio:.2f}**", "inline": True},
         {"name": "Debt/Equity", "value": f"**{h.debt_to_equity:.2f}**", "inline": True},
         {"name": "Interest Coverage", "value": f"**{h.interest_coverage:.1f}x**", "inline": True},
-        {"name": "ROE", "value": f"**{h.roe*100:.1f}%**", "inline": True},
-        {"name": "Op. Margin", "value": f"**{h.operating_margin*100:.1f}%**", "inline": True},
+        {"name": "ROE", "value": f"**{h.roe * 100:.1f}%**", "inline": True},
+        {"name": "Op. Margin", "value": f"**{h.operating_margin * 100:.1f}%**", "inline": True},
     ]
     if h.flags:
-        fields.append({"name": f"Flags ({len(h.flags)})", "value": "\n".join(f"- {f}" for f in h.flags), "inline": False})
+        fields.append(
+            {"name": f"Flags ({len(h.flags)})", "value": "\n".join(f"- {f}" for f in h.flags), "inline": False}
+        )
     else:
         fields.append({"name": "Flags", "value": "No red flags detected.", "inline": True})
     return {"title": "Financial Health", "color": 0xF39C12, "fields": fields}
@@ -1035,11 +1143,13 @@ def _discord_embed_edgar(e: EdgarSection) -> dict[str, Any]:
     fields: list[dict[str, Any]] = [{"name": "SEC Snapshot", "value": "\n".join(lines), "inline": False}]
 
     if e.risk_reasons:
-        fields.append({
-            "name": "Risk Notes",
-            "value": "\n".join(f"- {r}" for r in e.risk_reasons[:5]),
-            "inline": False,
-        })
+        fields.append(
+            {
+                "name": "Risk Notes",
+                "value": "\n".join(f"- {r}" for r in e.risk_reasons[:5]),
+                "inline": False,
+            }
+        )
 
     if e.recent_filings:
         filing_lines = []
@@ -1071,9 +1181,13 @@ def _discord_embed_mirofish(m: MiroFishSection) -> dict[str, Any]:
         {
             "name": "Core Metrics",
             "value": (
-                f"Conviction: **{m.conviction_score:+d}/100**\n"
-                f"Continuation: **{m.continuation_probability:.0%}**\n"
-                f"Bull trap: **{m.bull_trap_probability:.0%}**"
+                (
+                    f"Conviction: **{m.conviction_score:+d}/100**\n"
+                    if m.conviction_score is not None
+                    else "Conviction: **unavailable**\n"
+                )
+                + f"Continuation: **{_fmt_opt(m.continuation_probability, '.0%')}**\n"
+                + f"Bull trap: **{_fmt_opt(m.bull_trap_probability, '.0%')}**"
             ),
             "inline": True,
         },
@@ -1137,13 +1251,15 @@ def report_to_discord_sections(
         embeds.append(embed)
 
     if report.synthesis and not resolved_filter:
-        embeds.append({
-            "title": f"Synthesis -- {report.ticker}",
-            "description": _clip_text(report.synthesis, DISCORD_DESC_MAX),
-            "color": 0x1ABC9C,
-            "timestamp": ts,
-            "footer": {"text": "Use /check TICKER for a quick verdict"},
-        })
+        embeds.append(
+            {
+                "title": f"Synthesis -- {report.ticker}",
+                "description": _clip_text(report.synthesis, DISCORD_DESC_MAX),
+                "color": 0x1ABC9C,
+                "timestamp": ts,
+                "footer": {"text": "Use /check TICKER for a quick verdict"},
+            }
+        )
 
     return embeds
 
@@ -1161,7 +1277,7 @@ def send_report_to_discord(report: FullReport) -> bool:
     embeds = report_to_discord_sections(report)
 
     for i in range(0, len(embeds), 10):
-        batch = embeds[i:i + 10]
+        batch = embeds[i : i + 10]
         payload = {"embeds": batch}
         try:
             resp = req.post(webhook_url, json=payload, timeout=15)
@@ -1201,7 +1317,9 @@ def quick_check(ticker: str, auth: Any = None, skill_dir: Path | None = None) ->
             with yfinance_call():
                 t = yf.Ticker(ticker)
                 raw = t.history(period="2y", auto_adjust=True)
-            df = raw.rename(columns={"Open": "open", "High": "high", "Low": "low", "Close": "close", "Volume": "volume"})
+            df = raw.rename(
+                columns={"Open": "open", "High": "high", "Low": "low", "Close": "close", "Volume": "volume"}
+            )
             df = df[["open", "high", "low", "close", "volume"]].sort_index()
             hist_meta = {"provider": "yfinance", "used_fallback": True}
         except Exception:
@@ -1254,7 +1372,7 @@ def quick_check(ticker: str, auth: Any = None, skill_dir: Path | None = None) ->
                 "value": (
                     f"Stage 2: **{'YES' if tech.stage_2 else 'NO'}**\n"
                     f"VCP: **{'YES' if tech.vcp else 'NO'}**\n"
-                    f"Score: **{tech.signal_score:.0f}/100**"
+                    f"Score: **{_fmt_opt(tech.signal_score, '.0f')}/100**"
                 ),
                 "inline": True,
             },
@@ -1294,9 +1412,7 @@ def quick_check(ticker: str, auth: Any = None, skill_dir: Path | None = None) ->
             try:
                 from backtest import _resolve_stop_pct_for_entry
 
-                grade_signal["stop_pct"] = float(
-                    _resolve_stop_pct_for_entry(df, len(df) - 1, skill_dir=sd)
-                )
+                grade_signal["stop_pct"] = float(_resolve_stop_pct_for_entry(df, len(df) - 1, skill_dir=sd))
             except Exception:
                 pass
         attach_debate_grade(grade_signal, diagnostics={}, skill_dir=sd)
@@ -1314,17 +1430,21 @@ def quick_check(ticker: str, auth: Any = None, skill_dir: Path | None = None) ->
         fund_parts.append(f"Health: **{n_flags} flag(s)**" if n_flags else "Health: **OK**")
 
     if fund_parts:
-        embed["fields"].append({
-            "name": "Fundamentals",
-            "value": "\n".join(fund_parts),
-            "inline": True,
-        })
+        embed["fields"].append(
+            {
+                "name": "Fundamentals",
+                "value": "\n".join(fund_parts),
+                "inline": True,
+            }
+        )
     else:
-        embed["fields"].append({
-            "name": "Fundamentals",
-            "value": "Unavailable",
-            "inline": True,
-        })
+        embed["fields"].append(
+            {
+                "name": "Fundamentals",
+                "value": "Unavailable",
+                "inline": True,
+            }
+        )
 
     embed["quick_check"] = {
         "verdict": verdict,
@@ -1358,6 +1478,7 @@ def report_to_json(report: FullReport) -> str:
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
+
 
 def main():
     parser = argparse.ArgumentParser(description="Full Financial Report Generator")

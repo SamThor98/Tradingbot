@@ -2452,6 +2452,9 @@ function buildScanBriefNoteText(row, sections) {
   const lines = [
     `${ticker} decision brief`,
     "",
+    `${safeText(sections.verdict || "Watch")}${
+      sections.verdictReasons?.length ? ` — ${sections.verdictReasons.map((x) => safeText(x)).join(" ")}` : ""
+    }`,
     sections.glanceLine,
     sections.planLine,
     "",
@@ -2542,8 +2545,21 @@ function visibleBriefRisks(lines) {
   return { shown, hidden: Math.max(0, material.length - shown.length) };
 }
 
+function uniqueBriefLines(items) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of Array.isArray(items) ? items : []) {
+    const txt = safeText(raw);
+    const key = txt.toLowerCase().replace(/\s+/g, " ").trim();
+    if (!txt || txt === "—" || seen.has(key)) continue;
+    seen.add(key);
+    out.push(txt);
+  }
+  return out;
+}
+
 function briefNoteGroup(title, items) {
-  const rows = (Array.isArray(items) ? items : []).map((item) => safeText(item)).filter((item) => item && item !== "—");
+  const rows = uniqueBriefLines(items);
   if (!rows.length) return "";
   return `<h5 class="scan-brief-note-label">${escapeHtml(title)}</h5><ul>${rows.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
 }
@@ -2561,6 +2577,13 @@ function renderScanDetailBrief(row, brief, card = null) {
   const localBrief = buildLocalScanBrief(row);
   const merged = mergeScanBriefs(localBrief, brief);
   const setupSummary = safeText(merged.setup_summary);
+  const tradeBrief = merged.trade_brief && typeof merged.trade_brief === "object" ? merged.trade_brief : localBrief.trade_brief;
+  const verdict = safeText(merged.verdict || tradeBrief?.verdict || localBrief.verdict || "Watch");
+  const verdictReasons = Array.isArray(merged.verdict_reasons) && merged.verdict_reasons.length
+    ? merged.verdict_reasons
+    : Array.isArray(tradeBrief?.reasons)
+      ? tradeBrief.reasons
+      : localBrief.verdict_reasons || [];
   const keyRisks = Array.isArray(merged.key_risks) && merged.key_risks.length ? merged.key_risks : localBrief.key_risks;
   const catalystNotes =
     Array.isArray(merged.catalyst_notes) && merged.catalyst_notes.length
@@ -2598,6 +2621,9 @@ function renderScanDetailBrief(row, brief, card = null) {
   })();
   const sections = {
     setupSummary,
+    verdict,
+    verdictReasons,
+    tradeBrief,
     keyRisks,
     catalystNotes,
     forensicFlags,
@@ -2606,7 +2632,7 @@ function renderScanDetailBrief(row, brief, card = null) {
     entryStopIdeas,
     why,
     visibleRisks: riskView.shown,
-    glanceLine: `Score ${scoreText} · Confidence ${confidenceLabel || "—"} · P(up) ${pupText} · ${riskSeverity.label}`,
+    glanceLine: `${verdict} · Score ${scoreText} · Confidence ${confidenceLabel || "—"} · P(up) ${pupText} · ${riskSeverity.label}`,
     planLine: `Entry ${entryValue} · Window ${windowGlance.value}`,
   };
   const noteText = buildScanBriefNoteText(row, sections);
@@ -2655,16 +2681,48 @@ function renderScanDetailBrief(row, brief, card = null) {
     </div>
     <details class="scan-brief-detail scan-brief-rest">
       <summary>Full notes <span class="disclosure-hint muted">${noteCount}</span></summary>
-      <p class="scan-brief-setup">${escapeHtml(setupSummary)}</p>
-      <div class="scan-brief-sections">
-        ${briefNoteGroup("Key risks", keyRisks)}
-        ${briefNoteGroup("Catalyst notes", catalystNotes)}
-        ${briefNoteGroup("Forensic flags", forensicFlags)}
-        ${briefNoteGroup("SEC notes", secNotes)}
-        <h5 class="scan-brief-note-label">Expected move window</h5>
-        <p>${escapeHtml(expectedMoveWindow)}</p>
-        ${briefNoteGroup("Entry and stop", entryStopIdeas)}
+      <div class="scan-brief-trade">
+        <p class="scan-brief-verdict"><strong>${escapeHtml(verdict)}</strong>${
+          verdictReasons.length ? ` — ${verdictReasons.map((line) => escapeHtml(String(line).replace(/\.$/, ""))).join(". ")}.` : ""
+        }</p>
+        <h5 class="scan-brief-note-label">Entry and risk rails</h5>
+        <ul>
+          <li>Entry zone: ${
+            price !== null && price > 0
+              ? `${escapeHtml(formatMoney(price * 0.995))} – ${escapeHtml(formatMoney(price * 1.005))}`
+              : "—"
+          }</li>
+          <li>Hard stop: ${
+            tradeBrief?.hard_stop != null
+              ? `${escapeHtml(formatMoney(tradeBrief.hard_stop))} (capped at -12%)`
+              : "—"
+          }</li>
+          ${
+            tradeBrief?.technical_wider_than_cap
+              ? "<li>Technical support is wider than -12%. Use the capped hard stop, not the wider level.</li>"
+              : ""
+          }
+          <li>${escapeHtml(tradeBrief?.position_cap_note || "Keep this name at or under ~20% of portfolio market value.")}</li>
+        </ul>
+        ${briefNoteGroup("Red flags and timing", [...(tradeBrief?.timing || []), ...(tradeBrief?.red_flags || [])])}
+        ${briefNoteGroup(
+          "Catalysts",
+          catalystNotes.filter((line) => !/pre-earnings|weak breakout volume|relative volume|earnings in \d/i.test(String(line))),
+        )}
       </div>
+      <details class="scan-brief-detail scan-brief-raw">
+        <summary>Raw scan fields</summary>
+        <p class="scan-brief-setup">${escapeHtml(setupSummary)}</p>
+        <div class="scan-brief-sections">
+          ${briefNoteGroup("Key risks", keyRisks)}
+          ${briefNoteGroup("Catalyst notes", catalystNotes)}
+          ${briefNoteGroup("Forensic flags", forensicFlags)}
+          ${briefNoteGroup("SEC notes", secNotes)}
+          <h5 class="scan-brief-note-label">Expected move window</h5>
+          <p>${escapeHtml(expectedMoveWindow)}</p>
+          ${briefNoteGroup("Entry and stop", entryStopIdeas)}
+        </div>
+      </details>
     </details>
   `;
   const copyBtn = document.getElementById("scanDetailBriefCopyBtn");

@@ -5,7 +5,7 @@
  */
 
 import { escapeHtml, safeText } from "./format.js";
-import { advisoryStop } from "./ticketFacts.js";
+import { advisoryStop, technicalStopWiderThanCap } from "./ticketFacts.js";
 import { isScanSignalStageable } from "./signalProvenance.js";
 import { getAnalogN, getAnalogNeighborhoodPf, getAnalogThin } from "./signalScores.js";
 
@@ -16,12 +16,12 @@ function finite(value) {
   return Number.isFinite(n) ? n : null;
 }
 
-/** 7% advisory band and the stop just under the 200-day average. */
+/** Hard stop used on the queue tile: technical level, never wider than -12%. */
 export function queueStops(sig = {}) {
   const price = finite(sig.price ?? sig.current_price);
   const sma200 = finite(sig.sma_200);
   const band = price !== null && price > 0 ? Math.round(price * 0.93 * 100) / 100 : null;
-  const far = sma200 !== null && sma200 > 0 ? Math.round(sma200 * 0.97 * 100) / 100 : null;
+  const far = advisoryStop(price, sma200);
   return { band, far };
 }
 
@@ -61,6 +61,9 @@ function stopTile(sig) {
   const hasSma = sma200 !== null && sma200 > 0;
   const stop = advisoryStop(price, hasSma ? sma200 : null);
   if (stop === null) return tile("Stop", "—", "warn", "not on this row");
+  if (technicalStopWiderThanCap(price, hasSma ? sma200 : null)) {
+    return tile("Stop", money(stop), "warn", "capped at -12%");
+  }
   if (hasSma) return tile("Stop", money(stop), "", "3% under the 200-day");
   return tile("Stop", money(stop), "", "7% under price, 200-day missing");
 }
