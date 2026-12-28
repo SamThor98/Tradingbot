@@ -8,9 +8,9 @@ the scanner cannot drift.
 
 Normalization uses **fitted** per-feature bounds stored in the artifact rather
 than the fixed caps used by ``composite_score``. Those caps are tuned for a
-score, not a ranker: ``TREND_PCT_CAP`` (0.20) sits near the median trend of the
-candidate population, so reusing it ties roughly half the book at 100 and
-destroys resolution in exactly the range where selection happens.
+score, not a ranker: ``TREND_PCT_CAP`` is a composite ceiling, so reusing it
+ties the extended tail at 100 and destroys resolution in exactly the range
+where selection happens.
 
 Weights come from ``research_store/models/historical_rank_blend.json`` (written
 by the fitter). Risk caps are reused from rank v2 — safety never adds score.

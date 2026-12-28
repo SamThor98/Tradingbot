@@ -38,16 +38,31 @@ function round2(value) {
   return Math.round(value * 100) / 100;
 }
 
+const HARD_STOP_CAP_PCT = 0.12;
+
 /**
  * Same advisory stop the decision card already publishes:
  * 3% under the 200-day average when that average exists, otherwise 7% under price.
+ * Never wider than the -12% hard-stop cap.
  */
 export function advisoryStop(price, sma200) {
   const sma = num(sma200);
   const px = num(price);
-  if (sma !== null && sma > 0) return round2(sma * 0.97);
-  if (px !== null && px > 0) return round2(px * 0.93);
-  return null;
+  let technical = null;
+  if (sma !== null && sma > 0) technical = round2(sma * 0.97);
+  else if (px !== null && px > 0) technical = round2(px * 0.93);
+  if (px === null || px <= 0) return technical;
+  const cap = round2(px * (1 - HARD_STOP_CAP_PCT));
+  if (technical === null) return cap;
+  return Math.max(technical, cap);
+}
+
+export function technicalStopWiderThanCap(price, sma200) {
+  const px = num(price);
+  const sma = num(sma200);
+  if (px === null || px <= 0) return false;
+  const technical = sma !== null && sma > 0 ? sma * 0.97 : px * 0.93;
+  return (px - technical) / px > HARD_STOP_CAP_PCT + 1e-9;
 }
 
 export function riskDollars(entry, stop, qty) {

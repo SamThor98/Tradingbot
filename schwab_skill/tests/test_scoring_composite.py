@@ -36,7 +36,10 @@ def test_predictive_core_weights_trend_and_volume() -> None:
 def test_trend_norm_from_price() -> None:
     from core.scoring_composite import trend_norm_from_price
 
-    assert abs(trend_norm_from_price(price=110.0, sma_200=100.0) - 50.0) < 0.01
+    # +10% vs SMA-200 maps to 25 on the 40% cap (was 50 when the cap was 20%).
+    assert abs(trend_norm_from_price(price=110.0, sma_200=100.0) - 25.0) < 0.01
+    assert abs(trend_norm_from_price(price=120.0, sma_200=100.0) - 50.0) < 0.01
+    assert abs(trend_norm_from_price(price=140.0, sma_200=100.0) - 100.0) < 0.01
 
 
 def test_predictive_core_weights_volume() -> None:

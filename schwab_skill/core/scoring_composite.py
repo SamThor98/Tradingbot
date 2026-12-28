@@ -12,7 +12,9 @@ import pandas as pd
 PTS_VOLUME_CAP = 20.0
 PTS_MIROFISH_CAP = 15.0
 # 40d IC on full-history audit: close_vs_sma200_pct ~ +0.07 vs pts_volume ~ +0.02.
-TREND_PCT_CAP = 0.20
+# 0.20 sat near the median Stage 2 trend and tied about half the book at 100.
+# 0.40 keeps resolution through typical extensions without a new ML fit.
+TREND_PCT_CAP = 0.40
 BREAKOUT_VOLUME_RATIO_CAP = 2.0
 SKILL_DIR = Path(__file__).resolve().parent.parent
 
@@ -25,10 +27,10 @@ def _clamp(value: float, lo: float = 0.0, hi: float = 100.0) -> float:
 class CompositeQualityWeights:
     """Weights for composite_score (live sort key)."""
 
-    direct_trend_weight: float = 0.70
-    direct_volume_weight: float = 0.20
-    direct_signal_weight: float = 0.05
-    direct_mirofish_weight: float = 0.05
+    direct_trend_weight: float = 0.40
+    direct_volume_weight: float = 0.25
+    direct_signal_weight: float = 0.20
+    direct_mirofish_weight: float = 0.15
     use_direct_components: bool = True
     stack_blend_weight: float = 0.0
     edge_signal_weight: float = 1.0
@@ -219,8 +221,7 @@ def compute_edge_score(
     weights: CompositeQualityWeights,
 ) -> float:
     return _clamp(
-        (weights.edge_signal_weight * float(edge_signal))
-        + (weights.edge_pup_weight * float(p_up_calibrated) * 100.0)
+        (weights.edge_signal_weight * float(edge_signal)) + (weights.edge_pup_weight * float(p_up_calibrated) * 100.0)
     )
 
 
@@ -445,14 +446,14 @@ def compute_composite_quality_series(
     p_up_raw = df["p_up_calibrated"] if "p_up_calibrated" in df.columns else None
     if p_up_raw is None or (isinstance(p_up_raw, pd.Series) and p_up_raw.notna().sum() < 10):
         p_up_raw = df["p_up_calibrated_proxy"] if "p_up_calibrated_proxy" in df.columns else None
-    p_up = pd.to_numeric(p_up_raw, errors="coerce") if p_up_raw is not None else pd.Series([0.5] * len(df), index=df.index)
+    p_up = (
+        pd.to_numeric(p_up_raw, errors="coerce") if p_up_raw is not None else pd.Series([0.5] * len(df), index=df.index)
+    )
     if not isinstance(p_up, pd.Series):
         p_up = pd.Series([p_up] * len(df), index=df.index, dtype=float)
     p_up = p_up.fillna(0.5).clip(0.01, 0.99)
 
-    edge = (
-        (weights.edge_signal_weight * sig_norm) + (weights.edge_pup_weight * p_up * 100.0)
-    ).clip(0.0, 100.0)
+    edge = ((weights.edge_signal_weight * sig_norm) + (weights.edge_pup_weight * p_up * 100.0)).clip(0.0, 100.0)
 
     rel_col = "reliability_score" if "reliability_score" in df.columns else "reliability_score_proxy"
     exe_col = "execution_score" if "execution_score" in df.columns else "execution_score_proxy"

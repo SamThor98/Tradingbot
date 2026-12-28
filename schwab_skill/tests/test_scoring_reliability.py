@@ -56,7 +56,7 @@ def test_apply_score_stack_backtest_avoids_composite_cap_pin() -> None:
         "recent_8k": False,
         "sec_risk_tag": "unknown",
         "forensic_flags": [],
-        "close_vs_sma200_pct": 0.12,
+        "close_vs_sma200_pct": 0.36,
     }
     live = _apply_score_stack(copy.deepcopy(row), score_stack_context="live")
     row_back = copy.deepcopy(row)

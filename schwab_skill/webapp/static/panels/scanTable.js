@@ -549,7 +549,10 @@ function formatTickerMetaLine(row = {}) {
 function getAdvisoryStopPrice(row = {}) {
   const price = optionalNum(row.price || row.current_price);
   if (price === null || price <= 0) return null;
-  return price * (1 - ADVISORY_STOP_PCT);
+  const sma200 = optionalNum(row.sma_200);
+  const technical = sma200 !== null && sma200 > 0 ? sma200 * 0.97 : price * (1 - ADVISORY_STOP_PCT);
+  const cap = price * 0.88;
+  return Math.max(technical, cap);
 }
 
 function renderStagePill(row = {}) {
@@ -713,10 +716,11 @@ function renderVolCell(row = {}) {
 function renderStopCell(row = {}) {
   const stop = getAdvisoryStopPrice(row);
   if (stop === null) return `<span class="muted">—</span>`;
-  const riskPct = ADVISORY_STOP_PCT * 100;
+  const price = optionalNum(row.price || row.current_price);
+  const riskPct = price && price > 0 ? ((price - stop) / price) * 100 : ADVISORY_STOP_PCT * 100;
   const pctLabel = `−${riskPct.toFixed(1)}%`;
   const width = Math.min(100, Math.max(8, (riskPct / 15) * 100));
-  return `<span class="scan-stop-cell" title="Brief advisory invalidation (${pctLabel} from price)"><span class="scan-stop-track" aria-hidden="true"><span class="scan-stop-risk" style="width:${width.toFixed(0)}%"></span></span><span class="scan-stop-price mono-nums">${formatMoney(stop)}</span><span class="scan-stop-pct muted">${pctLabel}</span></span>`;
+  return `<span class="scan-stop-cell" title="Hard stop ${pctLabel} from price, never wider than -12%"><span class="scan-stop-track" aria-hidden="true"><span class="scan-stop-risk" style="width:${width.toFixed(0)}%"></span></span><span class="scan-stop-price mono-nums">${formatMoney(stop)}</span><span class="scan-stop-pct muted">${pctLabel}</span></span>`;
 }
 
 function renderScanRowActions({ idx, ticker, isKept, stageable, hold = "", viewKey = "data-scan-view" }) {

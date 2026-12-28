@@ -4,7 +4,7 @@
  * This module does not invent a share count.
  */
 
-import { advisoryStop } from "./ticketFacts.js";
+import { advisoryStop, technicalStopWiderThanCap } from "./ticketFacts.js";
 
 function num(value) {
   const n = Number(value);
@@ -27,7 +27,9 @@ export function tradeHeadlineLines({ ticker, price, sma200, qty, sizeUsd } = {})
   const stop = advisoryStop(hasPx ? px : null, hasSma ? sma : null);
   const entry = hasPx ? `Entry ${px.toFixed(2)}` : "Entry unavailable.";
   let stopLine = "Stop unavailable.";
-  if (stop !== null && hasSma) stopLine = `Stop ${stop.toFixed(2)} — 3% under the 200-day`;
+  if (stop !== null && technicalStopWiderThanCap(hasPx ? px : null, hasSma ? sma : null)) {
+    stopLine = `Stop ${stop.toFixed(2)} — capped at -12%`;
+  } else if (stop !== null && hasSma) stopLine = `Stop ${stop.toFixed(2)} — 3% under the 200-day`;
   else if (stop !== null && hasPx) stopLine = `Stop ${stop.toFixed(2)} — 7% under price, 200-day missing`;
   const shares = num(qty);
   const usd = num(sizeUsd);

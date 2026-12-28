@@ -39,7 +39,9 @@ test("buildLocalScanBrief uses PEAD, forensic, and volume fields", () => {
   assert.ok(brief.forensic_flags.includes("sloan_high"));
   assert.ok(brief.sec_notes.some((x) => /medium/i.test(x)));
   assert.ok(brief.entry_stop_ideas.some((x) => /200-day SMA/i.test(x)));
-  assert.ok(brief.entry_stop_ideas.some((x) => /3% under the 200-day/i.test(x)));
+  // 3% under SMA-200 (194) is 22% below 250, so the hard stop is capped at -12%.
+  assert.ok(brief.entry_stop_ideas.some((x) => /Hard stop:/i.test(x)));
+  assert.ok(brief.entry_stop_ideas.some((x) => /wider than -12%/i.test(x)));
   assert.equal(brief.entry_stop_ideas.some((x) => /entry zone/i.test(x)), false);
   assert.equal(brief.entry_stop_ideas.some((x) => /advisory 7%/i.test(x)), false);
   assert.match(brief.expected_move_window, /P\(up\)/);
@@ -105,4 +107,18 @@ test("buildLocalScanBrief derives relative volume from latest/avg when ratio mis
   });
   assert.ok(brief.catalyst_notes.some((x) => /0\.40x/i.test(x)));
   assert.ok(brief.catalyst_notes.some((x) => /weekly/i.test(x)));
+  assert.ok(brief.catalyst_notes.some((x) => /weak breakout volume/i.test(x)));
+  assert.equal(brief.verdict, "Watch");
+});
+
+test("nearby 200-day support stays inside the -12% cap", () => {
+  const brief = buildLocalScanBrief({
+    ticker: "NVDA",
+    price: 142.1,
+    sma_200: 132.371,
+    volume_ratio: 1.4,
+    mirofish_conviction: 20,
+  });
+  assert.ok(brief.entry_stop_ideas.some((x) => /3% under the 200-day/i.test(x)));
+  assert.equal(brief.trade_brief.technical_wider_than_cap, false);
 });

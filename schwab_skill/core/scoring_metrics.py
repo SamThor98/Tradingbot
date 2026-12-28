@@ -274,10 +274,10 @@ def enrich_candidate_scores(
     composite_edge_weight: float = 0.0,
     composite_reliability_weight: float = 0.0,
     composite_execution_weight: float = 0.0,
-    direct_trend_weight: float = 0.70,
-    direct_volume_weight: float = 0.20,
-    direct_signal_weight: float = 0.05,
-    direct_mirofish_weight: float = 0.05,
+    direct_trend_weight: float = 0.40,
+    direct_volume_weight: float = 0.25,
+    direct_signal_weight: float = 0.20,
+    direct_mirofish_weight: float = 0.15,
 ) -> pd.DataFrame:
     """Reconstruct base components and stack proxy scores on advisory-style rows."""
     out = df.copy()
