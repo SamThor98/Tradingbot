@@ -128,8 +128,11 @@ def test_seeded_klic_row_shows_both_fcf_measures(tmp_path: Path) -> None:
     assert fund.ttm_fcf is not None and fund.ttm_fcf < 0
     concepts = fund.concepts_used_json or {}
     assert concepts.get("cyclical") is True
-    assert concepts.get("through_cycle_fcf") > 0
+    cycle_fcf = concepts.get("through_cycle_fcf")
+    assert cycle_fcf is not None
+    assert float(cycle_fcf) > 0
+    assert screen.rules_json is not None
     fcf = next(rule for rule in screen.rules_json if rule["rule"] == "fcf_positive")
     assert fcf["value"]["ttm_fcf"] == fund.ttm_fcf
-    assert fcf["value"]["through_cycle_fcf"] == concepts.get("through_cycle_fcf")
+    assert fcf["value"]["through_cycle_fcf"] == cycle_fcf
     assert screen.tier == "base_watch"

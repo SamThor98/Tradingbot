@@ -35,9 +35,17 @@ Do not change `LLM_MODEL_NAME` or `LLM_BASE_URL` for this feature. Filing Intell
 On weekdays, when `FILING_INTEL_ENABLED=true`:
 
 - **18:15 CT** — incremental EDGAR ingest (new filings since the last accession per CIK) → sections/diffs/8-K/Form 4/dilution → fundamentals → floor screen
-- **07:45 CT** — build the brief; send Discord only when `FILING_INTEL_DISCORD_ENABLED=true` and something is new
+- **07:45–08:30 CT** — build the brief; send Discord only when `FILING_INTEL_DISCORD_ENABLED=true` and something is new
 
-Jobs claim a once-per-day slot, skip 15:00–16:45 CT, and write `fi_runs`. The brief watermark lives in `fi_brief_log`. The first live brief uses the last 24 hours. If nothing is new, nothing is posted.
+Jobs claim a once-per-day slot, skip 15:00–16:45 CT, and write `fi_runs`. If the process starts after 08:30 CT, that morning's brief is skipped and the slot is marked missed. There is no catch-up post.
+
+The brief watermark lives in `fi_brief_log`. Before the first live brief, record a baseline:
+
+```bash
+python3 scripts/filing_intel.py brief --set-baseline
+```
+
+That row counts as posted for watermark purposes and sends nothing. Later briefs include only filing events after the watermark, and floor-screen entrants or verdict changes versus the screen snapshot stored on that baseline or last posted brief. If nothing is new, nothing is posted.
 
 ## Price fallbacks
 
@@ -60,6 +68,7 @@ python3 scripts/filing_intel.py backfill --tickers NTCT,KLIC,PLAB,STAA,PEGA,USLM
 python3 scripts/filing_intel.py backfill --tickers PLAB --dry-run
 python3 scripts/filing_intel.py run-nightly
 python3 scripts/filing_intel.py run --job screen --as-of 2026-12-28
+python3 scripts/filing_intel.py brief --set-baseline
 python3 scripts/filing_intel.py brief --dry-run
 python3 scripts/filing_intel.py brief --send
 ```

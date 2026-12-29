@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any, Callable
 
 from sqlalchemy import select
@@ -12,7 +12,7 @@ from webapp.models import FiBriefLog, FiEvent, FiFloorScreen, FiWatchlist
 
 from .store import utcnow
 
-FIRST_BRIEF_LOOKBACK = timedelta(hours=24)
+BASELINE_BRIEF_DATE = "baseline"
 
 
 def _watch_roles(session: Session) -> dict[str, str]:
@@ -34,27 +34,37 @@ def last_posted_brief(session: Session) -> FiBriefLog | None:
     return rows[0] if rows else None
 
 
-def brief_watermark(session: Session, now: datetime | None = None) -> datetime:
+def brief_watermark(session: Session, now: datetime | None = None) -> datetime | None:
     """Items at or before this instant are treated as already briefed.
 
-    After a successful post, the watermark is that brief's stored instant.
-    The first live brief uses the last 24 hours so history is not dumped.
+    After a successful post or an explicit baseline, the watermark is that
+    row's stored instant. With no baseline and no posted brief, return None
+    so history is not dumped.
     """
-    current = _as_utc(now) or utcnow()
     posted = last_posted_brief(session)
-    if posted is not None:
-        payload = posted.payload_json or {}
-        raw = payload.get("watermark") if isinstance(payload, dict) else None
-        if raw:
-            try:
-                parsed = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
-                return _as_utc(parsed) or current
-            except ValueError:
-                pass
-        created = _as_utc(posted.created_at)
-        if created is not None:
-            return created
-    return current - FIRST_BRIEF_LOOKBACK
+    if posted is None:
+        return None
+    payload = posted.payload_json or {}
+    raw = payload.get("watermark") if isinstance(payload, dict) else None
+    if raw:
+        try:
+            parsed = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+            marked = _as_utc(parsed)
+            if marked is not None:
+                return marked
+        except ValueError:
+            pass
+    return _as_utc(posted.created_at)
+
+
+def baseline_screen_date(session: Session) -> str | None:
+    posted = last_posted_brief(session)
+    if posted is None:
+        return None
+    payload = posted.payload_json or {}
+    if isinstance(payload, dict) and payload.get("screen_date"):
+        return str(payload["screen_date"])
+    return None
 
 
 def _event_instant(row: FiEvent) -> datetime | None:
@@ -106,14 +116,16 @@ def collect_brief_items(
     watermark: datetime | None = None,
 ) -> dict[str, Any]:
     roles = _watch_roles(session)
-    mark = watermark or brief_watermark(session, now)
+    mark = watermark if watermark is not None else brief_watermark(session, now)
     screen_date = _latest_screen_date(session, brief_date)
     screens = (
         session.scalars(select(FiFloorScreen).where(FiFloorScreen.screen_date == screen_date)).all()
         if screen_date
         else []
     )
-    prior_date = _prior_screen_date(session, screen_date) if screen_date else None
+    prior_date = baseline_screen_date(session)
+    if prior_date is None and screen_date:
+        prior_date = _prior_screen_date(session, screen_date)
     prior = {
         row.ticker: row
         for row in (
@@ -124,39 +136,44 @@ def collect_brief_items(
     }
     new_ready = []
     verdict_changes = []
-    for row in screens:
-        previous = prior.get(row.ticker)
-        entered = bool(row.is_new_entrant) or (row.tier == "ready" and (previous is None or previous.tier != "ready"))
-        changed = previous is not None and previous.tier != row.tier
-        if entered:
-            new_ready.append(row)
-        elif changed:
-            verdict_changes.append(row)
+    if mark is not None:
+        for row in screens:
+            previous = prior.get(row.ticker)
+            entered = row.tier == "ready" and (previous is None or previous.tier != "ready")
+            changed = previous is not None and previous.tier != row.tier
+            if entered:
+                new_ready.append(row)
+            elif changed:
+                verdict_changes.append(row)
     events = session.scalars(select(FiEvent)).all()
-    watch_events = [
-        row
-        for row in events
-        if roles.get(row.ticker) in {"bench", "watch"}
-        and int(row.severity or 0) >= 3
-        and _after_watermark(row, mark)
-        and (row.event_date or "") <= brief_date
-    ]
-    dilution = [
-        row
-        for row in events
-        if roles.get(row.ticker) in {"bench", "watch"}
-        and row.change_type == "dilution_or_offering"
-        and _after_watermark(row, mark)
-        and (row.event_date or "") <= brief_date
-    ]
+    watch_events = []
+    dilution = []
+    if mark is not None:
+        watch_events = [
+            row
+            for row in events
+            if roles.get(row.ticker) in {"bench", "watch"}
+            and int(row.severity or 0) >= 3
+            and _after_watermark(row, mark)
+            and (row.event_date or "") <= brief_date
+        ]
+        dilution = [
+            row
+            for row in events
+            if roles.get(row.ticker) in {"bench", "watch"}
+            and row.change_type == "dilution_or_offering"
+            and _after_watermark(row, mark)
+            and (row.event_date or "") <= brief_date
+        ]
     return {
         "new_ready": new_ready,
         "verdict_changes": verdict_changes,
         "events": watch_events,
         "dilution": dilution,
         "regime": regime,
-        "watermark": mark.isoformat(),
+        "watermark": mark.isoformat() if mark is not None else None,
         "screen_date": screen_date,
+        "baseline_screen_date": prior_date,
     }
 
 
@@ -243,6 +260,39 @@ def record_brief(
         )
     )
     session.commit()
+
+
+def set_brief_baseline(
+    session: Session,
+    *,
+    now: datetime | None = None,
+    brief_date: str | None = None,
+) -> dict[str, Any]:
+    """Record the current instant as the brief watermark without sending Discord."""
+    current = _as_utc(now) or utcnow()
+    as_of = brief_date or current.date().isoformat()
+    screen_date = _latest_screen_date(session, as_of)
+    payload: dict[str, Any] = {
+        "posted": True,
+        "sent": False,
+        "baseline": True,
+        "watermark": current.isoformat(),
+        "screen_date": screen_date,
+        "would_post": False,
+        "event_ids": [],
+    }
+    session.merge(
+        FiBriefLog(
+            brief_date=BASELINE_BRIEF_DATE,
+            posted=True,
+            reason="baseline",
+            payload_json=payload,
+            event_ids_json=[],
+            created_at=current,
+        )
+    )
+    session.commit()
+    return payload
 
 
 def send_brief_embed(

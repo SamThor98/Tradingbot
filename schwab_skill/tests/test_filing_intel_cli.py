@@ -112,6 +112,23 @@ def test_ask_uses_llm_when_caller_present(tmp_path) -> None:
     session.close()
 
 
+def test_cli_set_baseline_records_watermark_without_sending(tmp_path) -> None:
+    from core.filing_intel.brief import brief_watermark, last_posted_brief
+    from core.filing_intel.jobs import set_baseline
+
+    db_url = f"sqlite:///{tmp_path / 'fi.db'}"
+    result = set_baseline(skill_dir=tmp_path, db_url=db_url)
+    assert result["baseline"] is True
+    assert result["sent"] is False
+    session = make_session(db_url)
+    posted = last_posted_brief(session)
+    assert posted is not None
+    assert posted.reason == "baseline"
+    assert posted.posted is True
+    assert brief_watermark(session) is not None
+    session.close()
+
+
 def test_status_reads_enabled_flag(monkeypatch) -> None:
     from fastapi.testclient import TestClient
 

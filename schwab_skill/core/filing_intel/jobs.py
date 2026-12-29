@@ -18,7 +18,7 @@ from config import (
 )
 from webapp.models import FiBriefLog, FiRun
 
-from .brief import preview_brief, record_brief, send_brief_embed
+from .brief import preview_brief, record_brief, send_brief_embed, set_brief_baseline
 from .changes import process_changes
 from .floor_screen import regime_from_iwm
 from .pipeline import run_live_ingest, run_screen, seed_from_fixtures, watchlist_tickers
@@ -30,6 +30,7 @@ LOG = logging.getLogger(__name__)
 
 NIGHTLY_SLOT = "filing_intel_nightly"
 BRIEF_SLOT = "filing_intel_brief"
+BRIEF_WINDOW_MINUTES = 45
 
 
 def _session_for(skill_dir: Path, db_url: str | None = None) -> Session:
@@ -142,6 +143,21 @@ def run_nightly(
         use_llm=use_llm,
         fetch_docs=fetch_docs,
     )
+
+
+def set_baseline(
+    *,
+    skill_dir: Path,
+    db_url: str | None = None,
+    clock: Clock | None = None,
+    as_of: str | None = None,
+) -> dict[str, Any]:
+    clock = clock or Clock()
+    session = _session_for(skill_dir, db_url)
+    seed_watchlist(session)
+    payload = set_brief_baseline(session, now=clock.now(), brief_date=as_of or clock.chicago().date().isoformat())
+    session.close()
+    return {"status": "ok", "job": "brief", "baseline": True, "sent": False, **payload}
 
 
 def run_brief(
@@ -350,9 +366,18 @@ def nightly_due(now_ct: datetime, nightly_hhmm: str) -> bool:
     return (now_ct.hour * 60 + now_ct.minute) >= _minutes(nightly_hhmm)
 
 
-def brief_due(now_ct: datetime, brief_hhmm: str, nightly_hhmm: str) -> bool:
+def brief_due(now_ct: datetime, brief_hhmm: str, nightly_hhmm: str | None = None) -> bool:
     minutes = now_ct.hour * 60 + now_ct.minute
-    return _minutes(brief_hhmm) <= minutes < _minutes(nightly_hhmm)
+    start = _minutes(brief_hhmm)
+    end = start + BRIEF_WINDOW_MINUTES
+    if nightly_hhmm:
+        end = min(end, _minutes(nightly_hhmm))
+    return start <= minutes <= end
+
+
+def brief_missed(now_ct: datetime, brief_hhmm: str) -> bool:
+    minutes = now_ct.hour * 60 + now_ct.minute
+    return minutes > _minutes(brief_hhmm) + BRIEF_WINDOW_MINUTES
 
 
 def tick_filing_intel(
@@ -401,6 +426,11 @@ def tick_filing_intel(
                 clock=clock,
                 sender=sender,
             )
+    elif brief_missed(current, brief_time):
+        if claim_slot(skill_dir, BRIEF_SLOT, day):
+            ran["brief"] = {"skipped": True, "reason": "brief_missed", "posted": False}
+        elif not ran:
+            ran["brief"] = {"skipped": True, "reason": "slot_claimed"}
     if not ran:
         return {"skipped": True, "reason": "scheduler_idle_until_slot"}
     return {"skipped": False, "jobs": ran}

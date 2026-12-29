@@ -12,7 +12,7 @@ SKILL = Path(__file__).resolve().parents[1]
 if str(SKILL) not in sys.path:
     sys.path.insert(0, str(SKILL))
 
-from core.filing_intel.jobs import run_brief, run_job, run_nightly  # noqa: E402
+from core.filing_intel.jobs import run_brief, run_job, run_nightly, set_baseline  # noqa: E402
 from core.filing_intel.pipeline import seed_from_fixtures  # noqa: E402
 from core.filing_intel.store import make_session  # noqa: E402
 
@@ -39,6 +39,7 @@ def main() -> int:
     brief = sub.add_parser("brief")
     brief.add_argument("--dry-run", action="store_true")
     brief.add_argument("--send", action="store_true")
+    brief.add_argument("--set-baseline", action="store_true")
     brief.add_argument("--as-of", default=None)
     brief.add_argument("--db", default=None)
     seed = sub.add_parser("seed-demo")
@@ -107,6 +108,10 @@ def main() -> int:
         print(json.dumps(result, indent=2, default=str))
         return 0 if result.get("status") in {"ok", "skipped"} else 1
     if args.cmd == "brief":
+        if args.set_baseline:
+            result = set_baseline(skill_dir=SKILL, db_url=db_url, as_of=args.as_of)
+            print(json.dumps(result, indent=2, default=str))
+            return 0 if result.get("status") == "ok" else 1
         send = bool(args.send) and not args.dry_run
         result = run_brief(
             skill_dir=SKILL,

@@ -44,6 +44,8 @@ def test_schedule_windows_use_configured_times() -> None:
     assert nightly_due(datetime(2026, 12, 28, 18, 15, tzinfo=CHICAGO), "18:15") is True
     assert brief_due(datetime(2026, 12, 28, 7, 44, tzinfo=CHICAGO), "07:45", "18:15") is False
     assert brief_due(datetime(2026, 12, 28, 7, 45, tzinfo=CHICAGO), "07:45", "18:15") is True
+    assert brief_due(datetime(2026, 12, 28, 8, 30, tzinfo=CHICAGO), "07:45", "18:15") is True
+    assert brief_due(datetime(2026, 12, 28, 8, 31, tzinfo=CHICAGO), "07:45", "18:15") is False
     assert brief_due(datetime(2026, 12, 28, 18, 15, tzinfo=CHICAGO), "07:45", "18:15") is False
 
 
@@ -83,3 +85,25 @@ def test_tick_runs_nightly_and_brief_once(monkeypatch, tmp_path) -> None:
     assert weekend["reason"] == "weekend"
     blocked = tick_filing_intel(tmp_path, datetime(2026, 12, 28, 15, 30, tzinfo=CHICAGO))
     assert blocked["reason"] == "blocked_window"
+
+
+def test_late_start_marks_brief_missed_and_does_not_post(monkeypatch, tmp_path) -> None:
+    from conftest import isolate_repo_dotenv
+
+    isolate_repo_dotenv(monkeypatch, "FILING_INTEL_ENABLED", "FILING_INTEL_DISCORD_ENABLED")
+    monkeypatch.setenv("FILING_INTEL_ENABLED", "true")
+    monkeypatch.setenv("FILING_INTEL_DISCORD_ENABLED", "true")
+    calls = {"brief": 0}
+
+    def fake_brief(**kwargs):
+        calls["brief"] += 1
+        return {"status": "ok", "job": "brief", "posted": True}
+
+    monkeypatch.setattr("core.filing_intel.jobs.run_brief", fake_brief)
+    missed = tick_filing_intel(tmp_path, datetime(2026, 12, 29, 9, 0, tzinfo=CHICAGO))
+    assert missed["jobs"]["brief"]["reason"] == "brief_missed"
+    assert missed["jobs"]["brief"]["posted"] is False
+    assert calls["brief"] == 0
+    again = tick_filing_intel(tmp_path, datetime(2026, 12, 29, 9, 5, tzinfo=CHICAGO))
+    assert again["jobs"]["brief"]["reason"] == "slot_claimed"
+    assert calls["brief"] == 0
