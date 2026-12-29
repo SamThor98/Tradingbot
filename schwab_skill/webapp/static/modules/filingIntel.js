@@ -1,0 +1,66 @@
+/** Render helpers for the Filings research panel. Evidence is escaped text. */
+
+export function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+export function filingIntelView(statusEnv, screenEnv, eventsEnv) {
+  const status = statusEnv?.data || {};
+  const rows = screenEnv?.data?.rows || [];
+  const events = eventsEnv?.data?.events || [];
+  if (!statusEnv?.ok && !screenEnv?.ok) {
+    return { state: "error", status, rows, events };
+  }
+  if (!rows.length && !events.length) {
+    return { state: "empty", status, rows, events };
+  }
+  return { state: "ready", status, rows, events };
+}
+
+export function filingIntelHtml(view) {
+  const regime = view.status?.regime || {};
+  const header = `<p class="muted">Regime ${regime.open ? "OPEN" : "CLOSED"} · IWM ${escapeHtml(regime.iwm_close ?? "—")} vs 200d ${escapeHtml(regime.iwm_sma200 ?? "—")} · LLM ${view.status?.llm_available ? "available" : "unavailable"}</p>`;
+  if (view.state === "error") {
+    return `${header}<p class="error">Filing Intelligence could not be loaded.</p>`;
+  }
+  if (view.state === "empty") {
+    return `${header}<p class="muted">No floor-screen rows or filing events stored.</p>${askBoxHtml()}`;
+  }
+  const tableRows = view.rows
+    .map((row) => {
+      return `<tr data-ticker="${escapeHtml(row.ticker)}"><td>${escapeHtml(row.tier)}</td><td>${escapeHtml(row.ticker)}</td><td>${escapeHtml(row.hard_floor ?? "—")}</td><td>${escapeHtml(row.chart_floor_weeks ?? "—")}</td><td>${escapeHtml(row.action ?? "—")}</td></tr>`;
+    })
+    .join("");
+  const feed = view.events
+    .map((event) => {
+      return `<li><strong>${escapeHtml(event.ticker)}</strong> · ${escapeHtml(event.event_date)} · sev ${escapeHtml(event.severity)} · ${escapeHtml(event.summary)}<br><span class="muted">${escapeHtml(event.evidence || "")}</span></li>`;
+    })
+    .join("");
+  return `${header}
+    <h4>Floor screen</h4>
+    <table class="filing-intel-table"><thead><tr><th>Tier</th><th>Ticker</th><th>Hard floor</th><th>Chart weeks</th><th>Action</th></tr></thead><tbody>${tableRows}</tbody></table>
+    <h4>Filing changes</h4>
+    <ul class="filing-intel-feed">${feed || "<li class='muted'>No filing changes stored.</li>"}</ul>
+    ${askBoxHtml()}`;
+}
+
+export function askBoxHtml() {
+  return `<form id="filingIntelAskForm"><label>Ask filings <input id="filingIntelAskInput" name="question" maxlength="500" placeholder="what did PLAB say about buybacks?"></label><button type="submit">Ask</button></form><div id="filingIntelAskResult" class="muted"></div>`;
+}
+
+export function filingsBlockHtml(payload) {
+  const block = payload?.filings_block;
+  if (!block || !(block.events || []).length) {
+    return `<h5 class="scan-brief-note-label">What changed in filings</h5><p class="muted">No filing changes stored.</p>`;
+  }
+  const items = (block.events || [])
+    .slice(0, 3)
+    .map((event) => `<li>sev ${escapeHtml(event.severity)} · ${escapeHtml(event.event_date)} · ${escapeHtml(event.summary)}</li>`)
+    .join("");
+  const ticker = escapeHtml(payload.ticker || "");
+  return `<h5 class="scan-brief-note-label">What changed in filings</h5><p>${escapeHtml(block.tier || "—")} · ${escapeHtml(block.plan_line || "")}</p><ul>${items}</ul><a href="?screen=research&section=filings&ticker=${ticker}">Open in Filings</a>`;
+}

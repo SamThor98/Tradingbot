@@ -40,6 +40,8 @@ test("core deep-link aliases resolve to their contract targets", () => {
   assert.equal(SECTION_ALIASES.connect, "onboardingSection");
   assert.equal(SECTION_ALIASES.health, "healthRibbon");
   assert.equal(SECTION_ALIASES.sec, "secCompareSection");
+  assert.equal(SECTION_ALIASES.filings, "filingIntelSection");
+  assert.equal(SECTION_ALIASES["filing-intel"], "filingIntelSection");
 });
 
 test("isSupabaseAuthCallbackHash detects magic-link token hashes", () => {

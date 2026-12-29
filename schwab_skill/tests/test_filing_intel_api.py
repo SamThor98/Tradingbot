@@ -1,0 +1,59 @@
+"""Filing Intelligence API shape, auth, and blackout."""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+
+def test_status_and_watchlist_shapes() -> None:
+    from webapp.main import app
+
+    client = TestClient(app)
+    status = client.get("/api/filing-intel/status")
+    assert status.status_code == 200
+    body = status.json()
+    assert body["ok"] is True
+    assert "regime" in body["data"]
+    assert "counts" in body["data"]
+    watch = client.get("/api/filing-intel/watchlist")
+    assert watch.json()["ok"] is True
+    assert any(row["ticker"] == "PLAB" for row in watch.json()["data"]["bench"])
+
+
+def test_unknown_ticker() -> None:
+    from webapp.main import app
+
+    client = TestClient(app)
+    response = client.get("/api/filing-intel/ticker/ZZZZ")
+    assert response.status_code == 200
+    assert response.json()["ok"] is False
+    assert response.json()["error"] == "filing_intel: unknown ticker"
+
+
+def test_run_defaults_dry_and_blackout(monkeypatch) -> None:
+    from webapp.main import app
+    from webapp.routes import filing_intel as routes
+
+    client = TestClient(app)
+    monkeypatch.setattr(routes, "in_blackout", lambda now: True)
+    blocked = client.post("/api/filing-intel/run", json={"job": "screen", "dry_run": True})
+    assert blocked.json()["ok"] is False
+    assert blocked.json()["error"] == "blocked_window"
+    monkeypatch.setattr(routes, "in_blackout", lambda now: False)
+    ok = client.post("/api/filing-intel/run", json={"job": "screen"})
+    assert ok.json()["ok"] is True
+    assert ok.json()["data"]["dry_run"] is True
+
+
+@pytest.mark.raw_auth
+def test_filing_intel_requires_auth(monkeypatch) -> None:
+    monkeypatch.delenv("WEB_API_KEY", raising=False)
+    monkeypatch.setenv("WEB_API_KEY", "wave3-operator-key")
+    from webapp.main import app
+
+    client = TestClient(app)
+    denied = client.get("/api/filing-intel/status")
+    assert denied.status_code in {401, 503}
+    allowed = client.get("/api/filing-intel/status", headers={"X-API-Key": "wave3-operator-key"})
+    assert allowed.status_code == 200

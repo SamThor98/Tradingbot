@@ -330,6 +330,7 @@ import { createBacktestController } from "./screens/backtest.js";
 import { refreshBacktestHub, getSelectedBacktestRun } from "./panels/backtestHub.js";
 import { refreshOsLibrary } from "./panels/osLibrary.js";
 import { refreshCatalystScorecard } from "./panels/catalystScorecard.js";
+import { refreshFilingIntel, refreshScanDetailFilings } from "./panels/filingIntel.js";
 import { refreshRetestStatus } from "./panels/retestStatus.js";
 import { refreshThreeMindsPaper } from "./panels/threeMindsPaper.js";
 import { refreshGovernmentNews } from "./panels/governmentNews.js";
@@ -585,6 +586,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "themeStage2Section",
     "moversSection",
     "reportSectionCard",
+    "filingIntelSection",
     "secCompareSection",
     "sharadarCompareSection",
     "portfolioSection",
@@ -3030,6 +3032,10 @@ function renderScanDetailBrief(row, brief, card = null) {
           "Catalysts",
           catalystNotes.filter((line) => !/pre-earnings|weak breakout volume|relative volume|earnings in \d/i.test(String(line))),
         )}
+        <div id="scanDetailFilingChanges" class="scan-brief-filings">
+          <h5 class="scan-brief-note-label">What changed in filings</h5>
+          <p class="muted">No filing changes stored.</p>
+        </div>
       </div>
       <details class="scan-brief-detail scan-brief-raw">
         <summary>Raw scan fields</summary>
@@ -3101,6 +3107,7 @@ async function loadScanDetailBrief(row) {
   }
   renderScanDetailTrade(row, out.data);
   renderScanDetailBrief(row, mergeScanBriefs(localBrief, out.data?.brief || null), out.data);
+  void refreshScanDetailFilings(ticker);
   syncScanDetailBriefState(clearToQueue(row) ? "success" : "partial");
 }
 
@@ -6215,6 +6222,7 @@ function connectSSE() {
   paintTodayBoot();
   const startTodayOpeningPanels = () => {
     void refreshCatalystScorecard();
+    void refreshFilingIntel();
     void refreshRetestStatus();
   };
   const deferTodaySidePanels = () => {
