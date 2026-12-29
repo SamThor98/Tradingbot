@@ -1169,18 +1169,47 @@ def set_plugin_mode(
 
     from config import clear_env_cache
     from core.env_local import reload_env_file_into_process, upsert_env_file
+    from env_overrides import operator_env_mutation_lease
 
     env_path = Path(skill_dir) / ".env"
-    changed_keys = upsert_env_file(env_path, {spec.env_key: requested})
-    reload_env_file_into_process(env_path, keys=[spec.env_key])
-    clear_env_cache()
+    with operator_env_mutation_lease("Plugin mode reload") as refusal:
+        if refusal is not None:
+            raise RuntimeError(refusal)
+        changed_keys = upsert_env_file(env_path, {spec.env_key: requested})
+        reload_env_file_into_process(env_path, keys=[spec.env_key])
+        clear_env_cache()
 
-    verified = str(spec.getter(skill_dir) or "").strip().lower()
-    if verified != requested:
-        mark_restart_required(
-            f"Wrote {spec.env_key}={requested} to .env but process still reads {verified!r}. "
-            "Restart the dashboard, then refresh the scoreboard."
-        )
+        verified = str(spec.getter(skill_dir) or "").strip().lower()
+        if verified != requested:
+            mark_restart_required(
+                f"Wrote {spec.env_key}={requested} to .env but process still reads {verified!r}. "
+                "Restart the dashboard, then refresh the scoreboard."
+            )
+            append_mode_audit(
+                skill_dir,
+                {
+                    "plugin_id": spec.id,
+                    "env_key": spec.env_key,
+                    "from": current,
+                    "to": requested,
+                    "verified": verified,
+                    "restart_required": True,
+                    "ledger_seq": (ledger_row or {}).get("seq"),
+                    "reason": reason,
+                    "changed_keys": changed_keys,
+                },
+            )
+            return {
+                "plugin_id": spec.id,
+                "mode": verified,
+                "requested_mode": requested,
+                "changed": True,
+                "restart_required": True,
+                "restart_detail": restart_detail(),
+                "ledger_appended": ledger_row,
+                "message": "Persisted to .env; restart required to apply",
+            }
+
         append_mode_audit(
             skill_dir,
             {
@@ -1189,7 +1218,7 @@ def set_plugin_mode(
                 "from": current,
                 "to": requested,
                 "verified": verified,
-                "restart_required": True,
+                "restart_required": False,
                 "ledger_seq": (ledger_row or {}).get("seq"),
                 "reason": reason,
                 "changed_keys": changed_keys,
@@ -1198,33 +1227,8 @@ def set_plugin_mode(
         return {
             "plugin_id": spec.id,
             "mode": verified,
-            "requested_mode": requested,
             "changed": True,
-            "restart_required": True,
-            "restart_detail": restart_detail(),
-            "ledger_appended": ledger_row,
-            "message": "Persisted to .env; restart required to apply",
-        }
-
-    append_mode_audit(
-        skill_dir,
-        {
-            "plugin_id": spec.id,
-            "env_key": spec.env_key,
-            "from": current,
-            "to": requested,
-            "verified": verified,
             "restart_required": False,
-            "ledger_seq": (ledger_row or {}).get("seq"),
-            "reason": reason,
-            "changed_keys": changed_keys,
-        },
-    )
-    return {
-        "plugin_id": spec.id,
-        "mode": verified,
-        "changed": True,
-        "restart_required": False,
-        "ledger_appended": ledger_row,
-        "message": f"{spec.label} set to {verified}",
-    }
+            "ledger_appended": ledger_row,
+            "message": f"{spec.label} set to {verified}",
+        }

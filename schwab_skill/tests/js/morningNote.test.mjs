@@ -33,6 +33,10 @@ test("blockers win in halt, then Schwab, then regime order", () => {
     "Scans are blocked: Schwab is not connected.",
   );
   assert.equal(morningNoteCopy({ statusChecked: true, scanBlocked: true }).allow, "Scans are blocked: regime.");
+  assert.equal(
+    morningNoteCopy({ statusChecked: true, scanBlocked: true }).risk,
+    "No candidate while entries are blocked.",
+  );
 });
 
 test("first skip-risk on the named row, one sentence", () => {

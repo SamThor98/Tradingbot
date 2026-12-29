@@ -444,8 +444,10 @@ _BACKTEST_ENTRY_FILL_VALUES = frozenset({"next_open", "same_close"})
 def get_backtest_entry_fill(skill_dir: Path | None = None) -> str:
     """How a replay fills an entry after the signal bar.
 
-    ``next_open`` (default): the signal is the bar's close; the fill is the
-    next session's open. There is no fill when that bar does not exist.
+    ``next_open`` (default): the signal is the bar's close; a pending order
+    fills at the next session's open. Cash and the position move at that
+    fill, not on the signal day. If no later session exists, the pending
+    order is cancelled.
     ``same_close``: legacy fill at the signal bar's close. That close is not
     a price you can trade, so it is comparison-only.
     """
@@ -465,6 +467,19 @@ def get_backtest_price_cache_dir(skill_dir: Path | None = None) -> str:
     """
     env = _load_env(skill_dir)
     return _env_value("BACKTEST_PRICE_CACHE_DIR", env).strip()
+
+
+def get_backtest_price_source(skill_dir: Path | None = None) -> str:
+    """Replay price source. ``default`` keeps cache + Schwab.
+
+    ``research_local`` reads only the local EODHD compact store and the
+    recovered Sharadar sidecar. Unknown values are rejected.
+    """
+    env = _load_env(skill_dir)
+    raw = _env_value("BACKTEST_PRICE_SOURCE", env).strip().lower() or "default"
+    if raw not in {"default", "research_local"}:
+        raise ValueError(f"BACKTEST_PRICE_SOURCE must be default or research_local, got {raw!r}")
+    return raw
 
 
 def get_backtest_price_quality_enabled(skill_dir: Path | None = None) -> bool:
@@ -3968,6 +3983,61 @@ def get_grok_agent_timeout_sec(skill_dir: Path | None = None) -> int:
 def get_grok_agent_max_completion_tokens(skill_dir: Path | None = None) -> int:
     """Cap on visible completion tokens. The API default is much higher."""
     return max(256, min(16000, _get_int("GROK_AGENT_MAX_COMPLETION_TOKENS", 4000, skill_dir)))
+
+
+def get_weekly_scan_desk_enabled(skill_dir: Path | None = None) -> bool:
+    """Weekday premarket weekly scan desk. Does not place orders or bypass the regime gate."""
+    return _get_bool("WEEKLY_SCAN_DESK_ENABLED", True, skill_dir)
+
+
+def get_weekly_scan_desk_hour(skill_dir: Path | None = None) -> int:
+    """America/Chicago hour for the weekly scan desk. Default 7."""
+    return max(0, min(23, _get_int("WEEKLY_SCAN_DESK_HOUR", 7, skill_dir)))
+
+
+def get_weekly_scan_desk_minute(skill_dir: Path | None = None) -> int:
+    """America/Chicago minute for the weekly scan desk. Default 0."""
+    return max(0, min(59, _get_int("WEEKLY_SCAN_DESK_MINUTE", 0, skill_dir)))
+
+
+def get_weekly_scan_desk_timeout_sec(skill_dir: Path | None = None) -> int:
+    """How long the weekly scan desk waits for the dashboard job."""
+    return max(30, min(14400, _get_int("WEEKLY_SCAN_DESK_TIMEOUT_SEC", 5400, skill_dir)))
+
+
+def get_scan_quality_artifact_enabled(skill_dir: Path | None = None) -> bool:
+    """Write artifacts/scan_quality/YYYY-MM-DD.json after the weekly scan."""
+    return _get_bool("SCAN_QUALITY_ARTIFACT_ENABLED", True, skill_dir)
+
+
+def get_cohort_tracker_enabled(skill_dir: Path | None = None) -> bool:
+    """Mark confirmed weekly cohorts to the latest completed close versus SPY."""
+    return _get_bool("COHORT_TRACKER_ENABLED", True, skill_dir)
+
+
+def get_token_expiry_alerts_enabled(skill_dir: Path | None = None) -> bool:
+    """Discord when Schwab refresh-token health is warn, critical, expired, or unknown."""
+    return _get_bool("TOKEN_EXPIRY_ALERTS_ENABLED", True, skill_dir)
+
+
+def get_sec_cache_refresh_enabled(skill_dir: Path | None = None) -> bool:
+    """Weekday premarket SEC cache refresh."""
+    return _get_bool("SEC_CACHE_REFRESH_ENABLED", True, skill_dir)
+
+
+def get_sqlite_backup_enabled(skill_dir: Path | None = None) -> bool:
+    """Nightly copy of webapp.db and encrypted token files."""
+    return _get_bool("SQLITE_BACKUP_ENABLED", True, skill_dir)
+
+
+def get_nightly_validate_enabled(skill_dir: Path | None = None) -> bool:
+    """Weekday validate_all --profile local --strict --skip-backtest after the bar refresh."""
+    return _get_bool("NIGHTLY_VALIDATE_ENABLED", True, skill_dir)
+
+
+def get_weekend_campaign_auto_enabled(skill_dir: Path | None = None) -> bool:
+    """Start the weekend backtest campaign Friday evening and stop it Monday premarket."""
+    return _get_bool("WEEKEND_CAMPAIGN_AUTO_ENABLED", True, skill_dir)
 
 
 def get_grok_agent_max_retries(skill_dir: Path | None = None) -> int:

@@ -1,7 +1,7 @@
 ---
-source: Brain/Config/Schwab API Keys.md
+source: Brain/Config/Schwab API Keys.md (retired 2026-12-21; content merged here, see git history)
 created: 2026-04-13
-updated: 2026-04-13
+updated: 2026-12-21
 tags: [config, schwab, credentials]
 ---
 
@@ -11,6 +11,8 @@ tags: [config, schwab, credentials]
 
 ## Credentials
 
+The market app serves OHLCV and quotes; the account app serves orders and balances. Both keys come from the Schwab Developer Portal.
+
 | Env Var | Required | Description |
 |---------|----------|-------------|
 | `SCHWAB_MARKET_APP_KEY` | Yes | Market data OAuth app key |
@@ -18,9 +20,15 @@ tags: [config, schwab, credentials]
 | `SCHWAB_ACCOUNT_APP_KEY` | Yes | Account OAuth app key |
 | `SCHWAB_ACCOUNT_APP_SECRET` | Yes | Account OAuth app secret |
 | `SCHWAB_CALLBACK_URL` | Yes | OAuth callback (default `https://127.0.0.1:8182`) |
-| `SCHWAB_MARKET_CALLBACK_URL` | Optional | Market-specific callback (falls back to `SCHWAB_CALLBACK_URL`) |
+| `SCHWAB_MARKET_CALLBACK_URL` | Optional | Market-specific callback (falls back to `SCHWAB_CALLBACK_URL`); on SaaS it points at `.../api/oauth/schwab/market/callback` |
 | `SCHWAB_TOKEN_ENCRYPTION_KEY` | Optional | Encryption for local token files |
 | `CREDENTIAL_ENCRYPTION_KEY` | SaaS | Encryption for DB-stored tokens |
+
+## Token Files (Local Mode)
+
+- `tokens_market.enc` — encrypted market session tokens
+- `tokens_account.enc` — encrypted account session tokens
+- Created by `python run_dual_auth.py` (or the dashboard OAuth callbacks)
 
 ## Related Pages
 
@@ -30,4 +38,4 @@ tags: [config, schwab, credentials]
 
 ---
 
-*Last compiled: 2026-04-13*
+*Last compiled: 2026-12-21*

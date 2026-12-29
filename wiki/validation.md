@@ -1,7 +1,7 @@
 ---
-source: Brain/Runbooks/Validation.md
+source: Brain/Runbooks/Validation.md (retired 2026-12-21; content merged here, see git history)
 created: 2026-04-13
-updated: 2026-10-10
+updated: 2026-12-21
 tags: [runbook, validation]
 ---
 
@@ -9,27 +9,35 @@ tags: [runbook, validation]
 
 > Unified validation pipeline for system correctness.
 
+Source docs: `schwab_skill/VALIDATION_MATRIX.md` (validation matrix), `schwab_skill/VALIDATION_RUNBOOK.md` (validation runbook).
+
 ## Quick Start
 
 ```bash
-# Full validation
+# Full validation (local)
 python scripts/validate_all.py --profile local --strict
 
-# CI fast checks
+# Hardening (skip backtest)
+python scripts/validate_all.py --profile local --strict --skip-backtest
+
+# CI fast checks (PR/push)
 python scripts/validate_signal_quality.py
 python scripts/validate_scanner_parallelization.py
 python scripts/validate_shadow_mode.py
 python scripts/validate_hypothesis_cards.py
 
-# Nightly heavy cycle
+# CI artifact-producing
+python scripts/validate_all.py --profile ci --skip-backtest --strict
+
+# Server heavy cycle (nightly/weekly)
 python scripts/run_continuous_strategy_cycle.py --strict
 ```
 
 ## Artifacts
 
 Written to `schwab_skill/validation_artifacts/`:
-- `continuous_validation_status.json`
-- `validate_all_*.json`
+- `continuous_validation_status.json` — current status
+- `validate_all_*.json` — per-run summaries
 
 ## Dashboard
 
@@ -45,4 +53,4 @@ Written to `schwab_skill/validation_artifacts/`:
 
 ---
 
-*Last compiled: 2026-10-10*
+*Last compiled: 2026-12-21*

@@ -27,6 +27,7 @@ from .backtest_hub import (
     annotate_run_list_item,
     artifact_detail,
     build_hub,
+    compact_hub_payload,
     list_artifact_catalog,
     previous_summary_map,
     public_trade_progress,
@@ -96,7 +97,7 @@ from .security import (
     utcnow_iso,
 )
 from .security_headers import SecurityHeadersMiddleware
-from .static_assets import NoCacheStaticFiles, render_dashboard_html
+from .static_assets import NoCacheStaticFiles, asset_manifest, render_dashboard_html
 from .strategy_chat import run_strategy_chat
 from .tasks import celery_app, phase2_stage1_for_user, scan_for_user
 from .tenant_dashboard import _tenant_api_health_snapshot
@@ -807,6 +808,7 @@ def runtime_contract() -> ApiResponse:
             "sse_enabled": False,
             "api_envelope": "ApiResponse",
             "ui_contract_version": "2026-04-webapp-stabilization",
+            "identity": asset_manifest(STATIC_DIR).public(),
         }
     )
 
@@ -1874,9 +1876,11 @@ def _saas_queue_positions(db: Session, user_id: str) -> dict[str, int]:
 @app.get("/api/backtest-hub", response_model=ApiResponse)
 def saas_backtest_hub(
     limit: int = Query(default=15, ge=1, le=50),
+    view: str = Query(default="summary"),
     user: User = Depends(get_current_user),
     db: Session = Depends(_db),
 ) -> ApiResponse:
+    view_key = "full" if str(view or "").strip().lower() == "full" else "summary"
     rows = (
         db.query(BacktestRun)
         .filter(BacktestRun.user_id == user.id)
@@ -1926,18 +1930,25 @@ def saas_backtest_hub(
                 last_scan=last_scan,
                 leaderboard_runs=leaderboard_runs,
             )
+            if view_key != "full" and isinstance(payload, dict):
+                payload = compact_hub_payload(payload)
+            elif isinstance(payload, dict):
+                payload["view"] = "full"
             return _ok(payload)
     except Exception:
-        return _ok(
-            build_hub(
-                skill_dir=Path("."),
-                runs=runs,
-                queue_busy=any(r.get("status") == "running" for r in runs),
-                concurrency_note="Hosted backtests share a worker queue (about 6 per hour).",
-                last_scan=last_scan,
-                leaderboard_runs=leaderboard_runs,
-            )
+        payload = build_hub(
+            skill_dir=Path("."),
+            runs=runs,
+            queue_busy=any(r.get("status") == "running" for r in runs),
+            concurrency_note="Hosted backtests share a worker queue (about 6 per hour).",
+            last_scan=last_scan,
+            leaderboard_runs=leaderboard_runs,
         )
+        if view_key != "full" and isinstance(payload, dict):
+            payload = compact_hub_payload(payload)
+        elif isinstance(payload, dict):
+            payload["view"] = "full"
+        return _ok(payload)
 
 
 @app.get("/api/backtest-runs/{run_id}", response_model=ApiResponse)

@@ -408,7 +408,9 @@ export function renderShadowScoreboardPanel(panel, data, error) {
   const meta = [];
   if (data.scan_at) meta.push(`Last scan: ${escapeHtml(String(data.scan_at))}`);
   if (data.execution_window_days) {
-    meta.push(`Execution window: ${data.execution_window_days}d (${data.execution_days_present || 0} days with data)`);
+    meta.push(
+      `Execution window: ${escapeHtml(String(safeNum(data.execution_window_days, 0)))}d (${escapeHtml(String(safeNum(data.execution_days_present, 0)))} days with data)`,
+    );
   }
   if (canWrite) meta.push("Local toggles enabled");
   else meta.push("Read-only workbench");

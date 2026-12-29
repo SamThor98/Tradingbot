@@ -10,4 +10,5 @@ pip-audit
 pytest-playwright
 playwright
 duckdb>=1.0.0
+psutil
 pandera>=0.20.0

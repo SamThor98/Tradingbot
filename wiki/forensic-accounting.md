@@ -1,7 +1,7 @@
 ---
-source: Brain/Strategies/Forensic Accounting.md
+source: Brain/Strategies/Forensic Accounting.md (retired 2026-12-21; content merged here, see git history)
 created: 2026-04-13
-updated: 2026-09-21
+updated: 2026-12-21
 tags: [strategy, fundamentals, risk]
 ---
 
@@ -19,7 +19,22 @@ tags: [strategy, fundamentals, risk]
 
 ## Filter Modes
 
-off / shadow (default) / soft / hard
+| Mode | Behavior |
+|------|----------|
+| `off` | Disabled |
+| `shadow` | Diagnostics only (default) |
+| `soft` | Add forensic flags as quality reasons but do not hard block |
+| `hard` | Block entries with forensic flags |
+
+Forensic flags only drop names through `_quality_mode_should_filter()` in `signal_scanner.py`, which returns early when `QUALITY_GATES_MODE` is `off` or `shadow`. See [[quality-gates]].
+
+## Configuration
+
+| Env Var | Default | Description |
+|---------|---------|-------------|
+| `FORENSIC_ENABLED` | true | Enable forensic enrichment |
+| `FORENSIC_FILTER_MODE` | shadow | Filter mode |
+| `FORENSIC_CACHE_HOURS` | 24.0 | Cache TTL for forensic snapshots |
 
 Research dossier and decision-card notes may overlay Sloan / Beneish / Altman from Sharadar ART when coverage is enough (`data_lineage` includes `sharadar_art`). The live scanner path in `forensic_accounting.py` and `FORENSIC_FILTER_MODE` stay on yfinance. See [[sharadar-bundle]].
 
@@ -32,4 +47,4 @@ Research dossier and decision-card notes may overlay Sloan / Beneish / Altman fr
 
 ---
 
-*Last compiled: 2026-09-21*
+*Last compiled: 2026-12-21*

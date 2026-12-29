@@ -180,8 +180,9 @@ function writeStoredDensity(density) {
 export function applyResearchDensity(density, { persist = true } = {}) {
   const next = normalizeDensity(density);
   if (persist) writeStoredDensity(next);
+  // Global density belongs to deskPreferences.js (tradingbot.ui.density).
   if (typeof document !== "undefined" && document.body) {
-    document.body.dataset.density = next;
+    document.body.dataset.researchDensity = next;
   }
   document.querySelectorAll("[data-research-density-btn]").forEach((btn) => {
     const active = btn.getAttribute("data-research-density-btn") === next;

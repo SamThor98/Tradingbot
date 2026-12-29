@@ -170,11 +170,16 @@ def test_prepare_context_records_cache_quality_and_missing_names(monkeypatch, tm
         skill_dir=tmp_path,
         history_pad_days=0,
     )
-    assert ctx.watchlist == ["GOOD", "SPIKE"]
+    assert ctx.watchlist == ["GOOD", "REV", "SPIKE", "ZERO"]
     quality = {row["ticker"]: row["reason"] for row in ctx.data_integrity["price_quality_excluded"]}
     assert quality["ZERO"] == "non_positive_price"
     assert quality["REV"] == "reversal_spikes"
     assert "SPIKE" not in quality
+    blocks = ctx.price_quality_block_idx or {}
+    assert blocks["ZERO"] == 15
+    assert blocks["REV"] > 10
+    prefix = repeated.iloc[: blocks["REV"]].copy()
+    assert backtest.screen_price_quality(prefix, move_pct=0.50, min_reversals=2) is None
     missing = {row["ticker"] for row in ctx.data_integrity["no_data_tickers"]}
     assert "GONE" in missing
     assert ctx.data_integrity["survivorship_note"]

@@ -32,6 +32,8 @@ SKILL_DIR = Path(__file__).resolve().parent
 EARNINGS_CACHE_FILE = ".earnings_cache.json"
 EARNINGS_CACHE_LOCK_FILE = ".earnings_cache.json.lock"
 EARNINGS_WARM_PROGRESS_FILE = ".earnings_cache_warm_progress.json"
+# Sources whose ``date`` is the fiscal period end, weeks before the release.
+FISCAL_PERIOD_SOURCES = frozenset({"stock/earnings", "alphavantage/EARNINGS_fiscal_end"})
 
 # Process-local memo: avoid reloading/rewriting the JSON cache on every
 # day×ticker PEAD check inside a backtest worker.
@@ -328,6 +330,7 @@ def _rows_to_earnings_df(rows: list[dict[str, Any]]) -> pd.DataFrame:
                 "date": dt,
                 "actual_eps": actual_f,
                 "estimate_eps": estimate_f,
+                "source": str(row.get("source") or ""),
             }
         )
     if not records:
@@ -380,17 +383,67 @@ def _calc_surprise(actual_eps: float | None, estimate_eps: float | None) -> floa
     return max(-_SURPRISE_CLAMP, min(_SURPRISE_CLAMP, raw))
 
 
+def _calendar_days(later: pd.Timestamp, earlier: pd.Timestamp) -> int:
+    return int((pd.Timestamp(later).normalize() - pd.Timestamp(earlier).normalize()).days)
+
+
+def pit_earnings_distances(
+    earnings_df: pd.DataFrame,
+    anchor: pd.Timestamp,
+    *,
+    strict_before: bool = True,
+) -> dict[str, Any]:
+    """Point-in-time distance from ``anchor`` to known earnings dates.
+
+    ``days_since_earnings`` uses the latest announcement strictly before the
+    decision day when ``strict_before`` is true. ``days_until_earnings`` stays
+    unset for historical replay: the local cache stores the vendor's current
+    calendar and has no vintage proving a future date was publicly scheduled
+    before the signal day.
+    """
+    days_since: int | None = None
+    days_until: int | None = None
+    last_known: str | None = None
+    if earnings_df is None or earnings_df.empty:
+        return {
+            "days_since_earnings": None,
+            "days_until_earnings": None,
+            "days_until_earnings_basis": "unavailable",
+            "last_known_earnings_date": None,
+        }
+    known = earnings_df.index < anchor if strict_before else earnings_df.index <= anchor
+    past = earnings_df[known]
+    if not past.empty:
+        last = pd.Timestamp(past.index.max())
+        days_since = _calendar_days(anchor, last)
+        last_known = str(last.date())
+    if not strict_before:
+        upcoming = earnings_df[earnings_df.index >= anchor]
+        if not upcoming.empty:
+            nxt = pd.Timestamp(upcoming.index.min())
+            days_until = _calendar_days(nxt, anchor)
+    return {
+        "days_since_earnings": days_since,
+        "days_until_earnings": days_until,
+        "days_until_earnings_basis": ("live_calendar" if not strict_before else "unavailable_no_schedule_vintage"),
+        "last_known_earnings_date": last_known,
+    }
+
+
 def _evaluate_earnings_window(
     earnings_df: pd.DataFrame,
     anchor: pd.Timestamp,
     lookback_days: int,
     *,
     earnings_provider: str,
+    strict_before: bool = False,
 ) -> dict[str, Any] | None:
     if earnings_df.empty:
         return None
     window_start = anchor - pd.Timedelta(days=max(1, int(lookback_days)))
-    recent = earnings_df[(earnings_df.index <= anchor) & (earnings_df.index >= window_start)]
+    known = earnings_df.index < anchor if strict_before else earnings_df.index <= anchor
+    recent = earnings_df[known & (earnings_df.index >= window_start)].sort_index(ascending=False)
+    distances = pit_earnings_distances(earnings_df, anchor, strict_before=strict_before)
     if recent.empty:
         return {
             "had_recent_earnings": False,
@@ -400,6 +453,7 @@ def _evaluate_earnings_window(
             "surprise_pct": None,
             "beat": None,
             "earnings_provider": earnings_provider,
+            **distances,
         }
 
     row = recent.iloc[0]
@@ -416,6 +470,7 @@ def _evaluate_earnings_window(
         "surprise_pct": surprise,
         "beat": beat,
         "earnings_provider": earnings_provider,
+        **distances,
     }
 
 
@@ -712,11 +767,7 @@ def warm_earnings_for_tickers(
     for idx, tkr in enumerate(ordered, start=1):
         # Progress file alone is not proof of cache contents (lost writes / races).
         if resume and not force and tkr in completed:
-            cached = (
-                _cached_earnings_rows(sd, tkr, provider=provider)
-                if provider not in {"off", ""}
-                else None
-            )
+            cached = _cached_earnings_rows(sd, tkr, provider=provider) if provider not in {"off", ""} else None
             if cached is not None:
                 skipped += 1
                 continue
@@ -887,18 +938,32 @@ def check_earnings_at_date(
 ) -> dict[str, Any] | None:
     """
     Historical earnings check relative to a supplied entry date.
+
+    Only announcements dated strictly before the decision day are visible.
+    Rows keyed on fiscal period end carry no announcement date and are dropped.
     """
     sd = Path(skill_dir) if skill_dir is not None else SKILL_DIR
     try:
         earnings_df, provider = _fetch_earnings_df(ticker, sd)
         if provider == "off":
             return None
-        anchor = pd.Timestamp(date).tz_localize(None)
+        anchor = pd.Timestamp(date)
+        if anchor.tzinfo is not None:
+            anchor = anchor.tz_localize(None)
+        anchor = anchor.normalize()
+        if earnings_df.empty:
+            return None
+        announced = earnings_df
+        if "source" in announced.columns:
+            announced = announced[~announced["source"].isin(FISCAL_PERIOD_SOURCES)]
+        if announced.empty:
+            return None
         return _evaluate_earnings_window(
-            earnings_df,
+            announced,
             anchor,
             lookback_days,
             earnings_provider=provider,
+            strict_before=True,
         )
     except Exception as exc:
         LOG.debug("Historical earnings check failed for %s: %s", ticker, exc)

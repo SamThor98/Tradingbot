@@ -94,10 +94,18 @@ def apply_profile_to_runtime(profile: str) -> dict[str, str]:
     Centralised so the local dashboard, the SaaS tenant routes, and any
     future call site (e.g. a CLI) all promote the same set of env vars
     in the same order. Returns a copy of the applied payload.
+
+    Refuses while a research override or order lease is active so a
+    preset cannot rewrite process env under an in-flight fill.
     """
+    from env_overrides import operator_env_mutation_lease
+
     payload = PRESET_PROFILES.get(profile, PRESET_PROFILES[DEFAULT_PROFILE])
-    for key, value in payload.items():
-        os.environ[key] = str(value)
+    with operator_env_mutation_lease("Profile apply") as refusal:
+        if refusal is not None:
+            raise RuntimeError(refusal)
+        for key, value in payload.items():
+            os.environ[key] = str(value)
     return dict(payload)
 
 
@@ -239,27 +247,18 @@ def require_api_key_if_set(
 ) -> dict[str, str]:
     """Shared API-key dependency for local/sensitive web routes.
 
-    Behavior matches existing local semantics:
-    - When ``WEB_API_KEY`` is set, require exact ``X-API-Key``.
-    - When unset, allow loopback/non-production usage.
-    - On Render production-like hosts, require an explicit API key unless
-      ``WEB_ALLOW_UNSAFE_LOCAL_WRITES`` is enabled.
+    Local dashboard semantics are fail-closed: loopback is not authentication.
+    When ``WEB_API_KEY`` is unset, the local operator key or session cookie is
+    required. Render production-like hosts still require an explicit API key.
     """
+    if not (os.getenv("RENDER") or "").strip():
+        from .local_auth import authenticate_operator
+
+        write = (request.method or "GET").upper() in {"POST", "PUT", "PATCH", "DELETE"}
+        return authenticate_operator(request, x_api_key=x_api_key, x_user=x_user, write=write)
+
     configured = (os.getenv("WEB_API_KEY") or "").strip()
     if not configured:
-        if not (os.getenv("RENDER") or "").strip():
-            return {"actor": (x_user or "unsafe-local-user").strip() or "unsafe-local-user"}
-        env = (os.getenv("ENV") or os.getenv("APP_ENV") or "").strip().lower()
-        production_like = env in {"prod", "production", "staging"} or bool((os.getenv("RENDER") or "").strip())
-        unsafe = env_flag("WEB_ALLOW_UNSAFE_LOCAL_WRITES", default=False)
-        host = (request.url.hostname or "").strip()
-        if not host:
-            host = str(request.headers.get("host") or "").split(":")[0].strip()
-        if not host and request.client is not None:
-            host = str(request.client.host or "").strip()
-        loopback = is_loopback_host(host)
-        if unsafe or (not production_like) or loopback:
-            return {"actor": (x_user or "unsafe-local-user").strip() or "unsafe-local-user"}
         raise HTTPException(
             status_code=503,
             detail="WEB_API_KEY is required for write operations. Configure WEB_API_KEY on the server.",

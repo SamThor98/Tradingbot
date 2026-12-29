@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from unittest.mock import patch
 
 import pytest
@@ -11,6 +12,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from core.scan_service import ScanRunResult
+from env_overrides import active_env_overrides
 from webapp.db import Base
 from webapp.models import User
 
@@ -116,11 +118,27 @@ def client(test_db: sessionmaker, monkeypatch: pytest.MonkeyPatch) -> TestClient
     monkeypatch.setattr(webapp_main, "_record_scan_outcomes", lambda *_args, **_kwargs: None)
     with TestClient(app) as c:
         yield c
+        # Async scans keep research_env_scope until the worker returns. Approvals
+        # after a still-running scan are refused by design; wait so later tests
+        # observe the finished-scan state rather than a race.
+        _wait_for_scan_idle(c)
     app.dependency_overrides.clear()
 
 
 def _auth_headers() -> dict[str, str]:
     return {"X-API-Key": "test-key-123"}
+
+
+def _wait_for_scan_idle(client: TestClient, timeout: float = 20.0) -> dict:
+    deadline = time.monotonic() + timeout
+    last: dict = {}
+    while time.monotonic() < deadline:
+        last = client.get("/api/scan/status", headers=_auth_headers()).json()
+        status = (last.get("data") or {}).get("status")
+        if status != "running" and not active_env_overrides():
+            return last
+        time.sleep(0.05)
+    raise AssertionError(f"scan or env override still active: {last}")
 
 
 class TestScanEndpoint:
@@ -151,7 +169,13 @@ class TestScanEndpoint:
         data = resp.json()
         assert data["ok"] is True
         assert data["data"]["status"] in ("running", "completed")
+        # The worker holds the scan env override until it finishes; later
+        # approval tests must not race it.
+        _wait_for_scan_idle(client)
+        finished = _wait_for_scan_idle(client)
+        assert (finished.get("data") or {}).get("status") in {"completed", "idle"}
 
+    @pytest.mark.raw_auth
     def test_scan_requires_api_key_when_configured(self, client: TestClient):
         resp = client.post("/api/scan?async_mode=false", json={})
         assert resp.status_code == 401
@@ -229,6 +253,7 @@ class TestPendingTradeFlow:
         assert trade["signal"]["sector_etf"] == "XLK"
         assert trade["signal"]["advisory"]["confidence_bucket"] == "high"
 
+    @pytest.mark.raw_auth
     def test_create_trade_requires_api_key(self, client: TestClient):
         resp = client.post(
             "/api/pending-trades",
@@ -454,6 +479,7 @@ class TestDeleteOperations:
         trades = client.get("/api/pending-trades").json()["data"]
         assert all(t["id"] != trade_id for t in trades)
 
+    @pytest.mark.raw_auth
     def test_delete_requires_api_key(self, client: TestClient):
         resp = client.post("/api/trades/fake-id/delete")
         assert resp.status_code == 401

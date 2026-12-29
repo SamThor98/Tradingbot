@@ -8,7 +8,7 @@ It does not place orders and it does not read the locked rule file.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from typing import Any, Mapping, Sequence
 
@@ -526,7 +526,9 @@ def build_book_from_frames(
                 continue
             if series and _same_state(series[-1], state):
                 continue
-            series.append(state)
+            # Stamp with the filing that produced this state. ``state.filed`` only
+            # tracks the newest revenue/share rows and can predate a restatement.
+            series.append(replace(state, filed=filed))
         if series:
             states[canonical.get(str(ticker), str(ticker))] = series
     return FundamentalBook(

@@ -17,15 +17,7 @@
  */
 
 import { state } from "../modules/state.js";
-import {
-  safeText,
-  escapeHtml,
-  formatMoney,
-  formatDecimal,
-  pct,
-  formatStrategyLabel,
-  strategyCatalogEntry,
-} from "../modules/format.js";
+import { safeText, htmlText, escapeHtml, formatMoney, formatDecimal, pct, formatStrategyLabel, strategyCatalogEntry } from "../modules/format.js";
 import { logEvent, updateActionCenter } from "../modules/logger.js";
 import {
   optionalNum,
@@ -724,12 +716,12 @@ function renderStopCell(row = {}) {
 }
 
 function renderScanRowActions({ idx, ticker, isKept, stageable, hold = "", viewKey = "data-scan-view" }) {
-  const chartBtn = `<button type="button" class="scan-row-action" ${viewKey}="${idx}" title="Open chart for ${safeText(ticker)}">Chart</button>`;
-  const briefBtn = `<button type="button" class="scan-row-action" data-scan-brief="${idx}" title="Open decision brief for ${safeText(ticker)}">Brief</button>`;
+  const chartBtn = `<button type="button" class="scan-row-action" ${viewKey}="${idx}" title="Open chart for ${htmlText(ticker)}">Chart</button>`;
+  const briefBtn = `<button type="button" class="scan-row-action" data-scan-brief="${idx}" title="Open decision brief for ${htmlText(ticker)}">Brief</button>`;
   const canStage = Boolean(stageable) && !hold;
   const disabledTitle = hold || (isKept ? "Research sleeve — not executable" : "Filtered — cannot stage");
   const stageBtn = canStage
-    ? `<button type="button" class="scan-row-action scan-row-action--primary" data-idx="${idx}" title="Stage ${safeText(ticker)} as pending">Stage</button>`
+    ? `<button type="button" class="scan-row-action scan-row-action--primary" data-idx="${idx}" title="Stage ${htmlText(ticker)} as pending">Stage</button>`
     : `<button type="button" class="scan-row-action" disabled title="${escapeHtml(disabledTitle)}">${hold ? "Hold" : "Stage"}</button>`;
   return `<div class="scan-row-actions">${stageBtn}${briefBtn}${chartBtn}</div>`;
 }
@@ -1301,10 +1293,32 @@ export function renderScanRows(signalsInput = []) {
     const dropCopy = topDrop
       ? `Biggest drop-off: ${topDrop.label} (${topDrop.value}).`
       : "";
-    const emptyTitle = scanned ? "Zero candidates" : "No scan yet";
+    const diag = state.lastScanDiagnostics || {};
+    const scanBlocked = scanned && Number(diag.scan_blocked) > 0;
+    const incomplete = scanned && (Boolean(diag.scan_incomplete || diag.incomplete) || Number(diag.scan_partial) > 0);
+    const dq = String(diag.data_quality || "").trim().toLowerCase();
+    const insufficient = scanned && !scanBlocked && !incomplete && ["stale", "fail", "failed", "missing", "error", "conflict"].includes(dq);
+    const emptyTitle = !scanned
+      ? "No scan yet"
+      : scanBlocked
+        ? "Scan blocked"
+        : incomplete
+          ? "Scan incomplete"
+          : insufficient
+            ? "Insufficient data"
+            : "Zero candidates";
     let emptySub;
     if (!scanned) {
       emptySub = "Run Scan in the top bar to load candidates.";
+    } else if (scanBlocked) {
+      const reason = String(diag.scan_blocked_reason || "").trim().replace(/[_-]+/g, " ");
+      emptySub = reason
+        ? `The last scan was blocked: ${reason}. This is not a verified empty book.`
+        : "The last scan was blocked before it finished. This is not a verified empty book.";
+    } else if (incomplete) {
+      emptySub = "The last scan did not finish. Results are not a qualified list.";
+    } else if (insufficient) {
+      emptySub = `Data quality is ${dq}. Zero qualified names is not a verified empty book.`;
     } else if (statusFilter === "blocked" || statusFilter === "info") {
       const drops = scanned ? buildDiagnosticsSummary(state.lastScanDiagnostics || {}).blockers || [] : [];
       const dropLine = drops.length
@@ -1331,8 +1345,8 @@ export function renderScanRows(signalsInput = []) {
               <path d="M4 8h16M6 12h12M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
               <rect x="3" y="4" width="18" height="16" rx="2.5" stroke="currentColor" stroke-width="1.5"/>
             </svg>
-            <div>${emptyTitle}</div>
-            <div class="muted small">${emptySub}</div>
+            <div>${htmlText(emptyTitle)}</div>
+            <div class="muted small">${htmlText(emptySub)}</div>
             ${emptyCta}
           </div>
         </td>

@@ -336,6 +336,111 @@ def test_shadow_buy_previews_the_bracket_and_does_not_send(tmp_path: Path, monke
     assert preview["childOrderStrategies"][0]["orderType"] == "STOP"
     assert result["_stop_protection"]["status"] == "shadow_bracket"
     assert get_lock(tmp_path, "AAPL") is None
+    assert set(result["telemetry"].values()) == {None}
+
+
+def test_unreadable_kill_switch_blocks_risk_increasing_buy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from execution import place_order
+
+    monkeypatch.setenv("EXECUTION_SHADOW_MODE", "true")
+    monkeypatch.setenv("SECTOR_FILTER_ENABLED", "false")
+    clear_env_cache()
+    monkeypatch.setattr("execution._get_account_hash_for_orders", lambda *args, **kwargs: "HASH")
+    monkeypatch.setattr("execution.GuardrailWrapper._check_guardrails", lambda *args, **kwargs: None)
+    monkeypatch.setattr(
+        "execution._get_quote_quality_snapshot",
+        lambda *args, **kwargs: {"ask": 80.0, "bid": 79.5, "last": 80.0},
+    )
+    monkeypatch.setattr("execution.send_alert", lambda *args, **kwargs: True)
+    monkeypatch.setattr(
+        "config.get_live_trading_kill_switch",
+        lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("halt unreadable")),
+    )
+
+    def _boom(*args, **kwargs):
+        raise AssertionError("unreadable halt state sent an order")
+
+    monkeypatch.setattr("execution._post_order_with_refresh", _boom)
+
+    class _Auth:
+        def get_account_token(self) -> str:
+            return "token"
+
+        class account_session:
+            @staticmethod
+            def force_refresh() -> bool:
+                return False
+
+    result = place_order(
+        "AAPL",
+        3,
+        "BUY",
+        "LIMIT",
+        limit_price=80.0,
+        auth=_Auth(),
+        skill_dir=tmp_path,
+    )
+    assert isinstance(result, str)
+    assert "halt state could not be read" in result.lower()
+    assert "no order was sent" in result.lower()
+
+
+def test_live_allocator_eval_failure_blocks_risk_increasing_buy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from execution import place_order
+
+    monkeypatch.setenv("EXECUTION_SHADOW_MODE", "true")
+    monkeypatch.setenv("SECTOR_FILTER_ENABLED", "false")
+    monkeypatch.setenv("ALLOCATOR_MODE", "live")
+    clear_env_cache()
+    monkeypatch.setattr("execution._get_account_hash_for_orders", lambda *args, **kwargs: "HASH")
+    monkeypatch.setattr("execution.GuardrailWrapper._check_guardrails", lambda *args, **kwargs: None)
+    monkeypatch.setattr(
+        "execution._get_quote_quality_snapshot",
+        lambda *args, **kwargs: {"ask": 80.0, "bid": 79.5, "last": 80.0},
+    )
+    monkeypatch.setattr("execution.send_alert", lambda *args, **kwargs: True)
+    monkeypatch.setattr("config.get_live_trading_kill_switch", lambda *args, **kwargs: False)
+    monkeypatch.setattr("config.get_user_trading_halted", lambda *args, **kwargs: False)
+    monkeypatch.setattr("config.get_allocator_mode", lambda *args, **kwargs: "live")
+    monkeypatch.setattr(
+        "core.portfolio_allocator.evaluate_allocator",
+        lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("allocator unreadable")),
+    )
+
+    def _boom(*args, **kwargs):
+        raise AssertionError("allocator eval failure sent an order")
+
+    monkeypatch.setattr("execution._post_order_with_refresh", _boom)
+
+    class _Auth:
+        def get_account_token(self) -> str:
+            return "token"
+
+        class account_session:
+            @staticmethod
+            def force_refresh() -> bool:
+                return False
+
+    result = place_order(
+        "AAPL",
+        3,
+        "BUY",
+        "LIMIT",
+        limit_price=80.0,
+        auth=_Auth(),
+        skill_dir=tmp_path,
+    )
+    assert isinstance(result, str)
+    assert "allocator state could not be read" in result.lower()
+    assert "no order was sent" in result.lower()
+
+
+def test_empty_backtest_profit_factor_is_not_a_measured_zero() -> None:
+    source = (Path(__file__).resolve().parents[1] / "backtest.py").read_text(encoding="utf-8")
+    assert '"profit_factor": 0.0' not in source
+    assert '"sample_status": "empty"' in source
 
 
 def test_portfolio_row_shows_no_stop_when_unregistered(tmp_path: Path) -> None:

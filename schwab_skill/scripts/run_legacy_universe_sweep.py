@@ -20,7 +20,8 @@ from pathlib import Path
 from typing import Any
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
-ARTIFACT_DIR = SKILL_DIR / "validation_artifacts"
+HISTORICAL_ARTIFACT_DIR = SKILL_DIR / "validation_artifacts"
+ARTIFACT_DIR = HISTORICAL_ARTIFACT_DIR / "legacy_universe_omega2_temporal_v1"
 ENV_OVERRIDES = SKILL_DIR / "research" / "env_overrides" / "control_legacy_aug.json"
 MULTI_ERA = SKILL_DIR / "scripts" / "run_multi_era_backtest_schwab_only.py"
 
@@ -67,15 +68,25 @@ def _summarize_artifact(path: Path) -> dict[str, Any]:
     except Exception as exc:
         return {"artifact": str(path), "status": "unreadable", "error": str(exc)}
     rows = [r for r in (payload.get("results") or []) if isinstance(r, dict)]
-    pfs = [float(r.get("profit_factor_net") or 0.0) for r in rows if r.get("profit_factor_net") is not None]
+    pfs: list[float] = []
+    unmeasured: list[str] = []
+    for r in rows:
+        raw = r.get("profit_factor_net")
+        if int(r.get("total_trades") or 0) <= 0 or raw is None:
+            unmeasured.append(str(r.get("era") or r.get("name") or ""))
+        elif raw != "inf":
+            pfs.append(float(raw))
     trades = sum(int(r.get("total_trades") or 0) for r in rows)
+    measured = bool(pfs) and not unmeasured
     return {
         "artifact": str(path),
         "status": "ok",
         "eras": [str(r.get("era") or r.get("name") or "") for r in rows],
         "total_trades": trades,
-        "pf_mean": round(sum(pfs) / len(pfs), 3) if pfs else None,
-        "worst_era_pf": round(min(pfs), 3) if pfs else None,
+        "sample_status": "measured" if measured else "insufficient_sample",
+        "unmeasured_eras": unmeasured,
+        "pf_mean": round(sum(pfs) / len(pfs), 3) if measured else None,
+        "worst_era_pf": round(min(pfs), 3) if measured else None,
         "per_era_pf": {str(r.get("era") or r.get("name") or ""): r.get("profit_factor_net") for r in rows},
     }
 
@@ -95,8 +106,16 @@ def main() -> int:
     )
     parser.add_argument("--chunk-size", type=int, default=80)
     parser.add_argument("--max-workers", type=int, default=3)
+    parser.add_argument("--output-dir", default="", help=f"Artifact directory (default: {ARTIFACT_DIR.name}).")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+    default_dir = (
+        ARTIFACT_DIR if args.chunk_size == 80 else ARTIFACT_DIR.with_name(f"{ARTIFACT_DIR.name}_c{args.chunk_size}")
+    )
+    output_dir = Path(args.output_dir).expanduser().resolve() if args.output_dir else default_dir
+    if output_dir.resolve() == HISTORICAL_ARTIFACT_DIR.resolve():
+        print("refusing to write over the historical validation_artifacts root")
+        return 6
 
     if args.universes.strip():
         presets = [p.strip().lower() for p in args.universes.split(",") if p.strip()]
@@ -135,7 +154,7 @@ def main() -> int:
     if args.dry_run:
         return 0
 
-    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
     python = os.getenv("PYTHON") or sys.executable
     results: list[dict[str, Any]] = []
     for row in planned:
@@ -144,6 +163,8 @@ def main() -> int:
             python,
             "-u",
             str(MULTI_ERA),
+            "--output-dir",
+            str(output_dir),
             "--run-tag",
             run_tag,
             "--env-overrides",
@@ -159,7 +180,7 @@ def main() -> int:
             cmd.extend(["--only-eras", SMOKE_ERA])
         print(f"\n=== {row['preset']} ({row['ticker_count']} names) ===")
         proc = subprocess.run(cmd, cwd=str(SKILL_DIR))
-        artifact = ARTIFACT_DIR / f"multi_era_backtest_schwab_only_{run_tag}.json"
+        artifact = output_dir / f"multi_era_backtest_schwab_only_{run_tag}.json"
         summary = _summarize_artifact(artifact)
         summary.update({"preset": row["preset"], "ticker_count": row["ticker_count"], "returncode": proc.returncode})
         results.append(summary)
@@ -174,7 +195,7 @@ def main() -> int:
         "config": "control_legacy_aug",
         "results": results,
     }
-    out_path = ARTIFACT_DIR / f"legacy_universe_sweep_{args.mode}.json"
+    out_path = output_dir / f"legacy_universe_sweep_{args.mode}.json"
     out_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(f"\nSweep summary: {out_path}")
     failed = [r for r in results if int(r.get("returncode") or 0) != 0]

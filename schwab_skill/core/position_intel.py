@@ -23,6 +23,8 @@ import pandas as pd
 
 LOG = logging.getLogger(__name__)
 
+MODEL_VERSION = "position-intel-1"
+
 TRADING_DAYS = 252
 EWMA_LAMBDA = 0.94
 
@@ -406,7 +408,9 @@ def _prob_above(spot: float, level: float, vol: float, dte: int) -> float | None
     return _norm_cdf(d)
 
 
-def select_long_call(chain: dict[str, Any] | None, spot: float | None, garch_vol: float | None) -> dict[str, Any] | None:
+def select_long_call(
+    chain: dict[str, Any] | None, spot: float | None, garch_vol: float | None
+) -> dict[str, Any] | None:
     """Best-buy call: ~7-21 DTE (fallback to 35), strike closest to 0.40 delta."""
     if not chain or not spot or spot <= 0:
         return None
@@ -481,20 +485,32 @@ def select_covered_call(
 # --------------------------------------------------------------------------- #
 # Orchestrator
 # --------------------------------------------------------------------------- #
-def build_position_intel(
-    positions: list[dict[str, Any]],
-    *,
-    history_fetcher: Any,
-    chain_fetcher: Any,
-) -> dict[str, Any]:
-    """Compute all four tables for the given open equity positions.
+class IntelCancelled(RuntimeError):
+    """Raised when an in-flight intel computation is cancelled."""
 
-    ``positions`` rows follow ``webapp/_shared.build_portfolio_summary``
-    (``symbol``, ``qty``, ``last``). ``history_fetcher(ticker) -> DataFrame``
-    (daily OHLCV); ``chain_fetcher(ticker) -> dict | None`` (Schwab chain JSON).
-    """
+
+def equity_positions(positions: list[dict[str, Any]]) -> list[dict[str, Any]]:
     from core.portfolio_analytics import is_option_symbol
 
+    return [p for p in positions if p.get("symbol") and not is_option_symbol(str(p["symbol"]))]
+
+
+def _safe_fetch(fetcher: Any, ticker: str, label: str) -> Any:
+    try:
+        return fetcher(ticker)
+    except IntelCancelled:
+        raise
+    except Exception as exc:
+        LOG.warning("position intel %s fetch failed for %s: %s", label, ticker, exc)
+        return None
+
+
+def _history_missing(df: Any) -> bool:
+    return df is None or getattr(df, "empty", True)
+
+
+def _assemble(slots: list[dict[str, Any]]) -> dict[str, Any]:
+    """Fold per-position results into the four tables, in input order."""
     conviction: list[dict[str, Any]] = []
     volatility: list[dict[str, Any]] = []
     options_setup: list[dict[str, Any]] = []
@@ -502,51 +518,35 @@ def build_position_intel(
     data_quality: list[str] = []
     garch_params: dict[str, Any] = {}
 
-    equity = [p for p in positions if p.get("symbol") and not is_option_symbol(str(p["symbol"]))]
-    for pos in equity:
-        ticker = str(pos["symbol"]).upper()
-        spot = _f(pos.get("last"))
-
-        df = None
-        try:
-            df = history_fetcher(ticker)
-        except Exception as exc:
-            LOG.warning("position intel history fetch failed for %s: %s", ticker, exc)
-        if df is None or getattr(df, "empty", True):
-            data_quality.append(f"{ticker}: price history unavailable — indicators skipped")
-
-        c_row = conviction_row(ticker, df)
-        conviction.append(c_row)
-
-        v_row = volatility_row(ticker, df)
-        volatility.append(v_row)
-        if v_row.get("garch_method") == "ewma":
-            data_quality.append(f"{ticker}: GARCH fit unavailable ({v_row.get('garch_error') or 'short history'}) — EWMA fallback")
-        if v_row.get("garch_method") == "garch" and not garch_params:
-            garch_params = {"alpha": v_row.get("garch_alpha"), "beta": v_row.get("garch_beta")}
-
-        chain = None
-        try:
-            chain = chain_fetcher(ticker)
-        except Exception as exc:
-            LOG.warning("position intel chain fetch failed for %s: %s", ticker, exc)
-        if not chain:
-            data_quality.append(f"{ticker}: option chain unavailable — options rows skipped")
-
-        garch_vol = v_row.get("garch")
-        long_call = select_long_call(chain, spot, garch_vol)
-        if long_call is not None:
-            options_setup.append({"ticker": ticker, **long_call})
-        elif chain:
-            data_quality.append(f"{ticker}: no tradeable call near 0.40Δ in window")
-
-        cc = select_covered_call(chain, spot, garch_vol)
-        if cc is not None:
-            covered_calls.append({"ticker": ticker, "shares": int(pos.get("qty") or 0), **cc})
+    for slot in slots:
+        ticker = slot["ticker"]
+        if "conviction" in slot:
+            if slot.get("history_missing"):
+                data_quality.append(f"{ticker}: price history unavailable — indicators skipped")
+            conviction.append(slot["conviction"])
+        if "volatility" in slot:
+            v_row = slot["volatility"]
+            volatility.append(v_row)
+            if v_row.get("garch_method") == "ewma":
+                data_quality.append(
+                    f"{ticker}: GARCH fit unavailable ({v_row.get('garch_error') or 'short history'}) — EWMA fallback"
+                )
+            if v_row.get("garch_method") == "garch" and not garch_params:
+                garch_params = {"alpha": v_row.get("garch_alpha"), "beta": v_row.get("garch_beta")}
+        if "options" in slot:
+            long_call, cc, has_chain = slot["options"]
+            if not has_chain:
+                data_quality.append(f"{ticker}: option chain unavailable — options rows skipped")
+            if long_call is not None:
+                options_setup.append({"ticker": ticker, **long_call})
+            elif has_chain:
+                data_quality.append(f"{ticker}: no tradeable call near 0.40Δ in window")
+            if cc is not None:
+                covered_calls.append({"ticker": ticker, "shares": slot["shares"], **cc})
 
     scored = [r["composite"] for r in conviction if r.get("composite") is not None]
     summary = {
-        "positions": len(equity),
+        "positions": len(slots),
         "bullish": sum(1 for r in conviction if r.get("signal") == "BUY"),
         "bearish": sum(1 for r in conviction if r.get("signal") in ("SELL", "LEAN BEAR")),
         "neutral": sum(1 for r in conviction if r.get("signal") == "NEUTRAL"),
@@ -567,3 +567,131 @@ def build_position_intel(
         "garch_params": garch_params,
         "data_quality": data_quality,
     }
+
+
+def _section_progress(slots: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    total = len(slots)
+
+    def _one(field: str) -> dict[str, Any]:
+        done = sum(1 for s in slots if field in s)
+        status = "ready" if done >= total else ("partial" if done else "pending")
+        return {"status": status, "done": done, "total": total}
+
+    return {
+        "conviction": _one("conviction"),
+        "volatility": _one("volatility"),
+        "options_setup": _one("options"),
+        "covered_calls": _one("options"),
+    }
+
+
+def build_position_intel(
+    positions: list[dict[str, Any]],
+    *,
+    history_fetcher: Any,
+    chain_fetcher: Any,
+    executor: Any = None,
+    on_progress: Any = None,
+    cancelled: Any = None,
+    feature_cache: Any = None,
+    timings: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    """Compute all four tables for the given open equity positions.
+
+    ``positions`` rows follow ``webapp/_shared.build_portfolio_summary``
+    (``symbol``, ``qty``, ``last``). ``history_fetcher(ticker) -> DataFrame``
+    (daily OHLCV); ``chain_fetcher(ticker) -> dict | None`` (Schwab chain JSON).
+
+    Optional hooks: ``executor`` runs provider fetches concurrently,
+    ``on_progress(payload, sections)`` receives incremental snapshots,
+    ``cancelled()`` aborts with ``IntelCancelled``, and
+    ``feature_cache(kind, ticker, df, compute)`` memoizes per-security rows.
+    """
+    import time
+    from concurrent.futures import FIRST_COMPLETED, wait
+
+    equity = equity_positions(positions)
+    slots: list[dict[str, Any]] = [
+        {
+            "ticker": str(pos["symbol"]).upper(),
+            "spot": _f(pos.get("last")),
+            "shares": int(pos.get("qty") or 0),
+        }
+        for pos in equity
+    ]
+
+    def _check() -> None:
+        if cancelled is not None and cancelled():
+            raise IntelCancelled("position intel research cancelled")
+
+    def _timed(key: str, fn: Any, *args: Any) -> Any:
+        if timings is None:
+            return fn(*args)
+        start = time.perf_counter()
+        try:
+            return fn(*args)
+        finally:
+            timings[key] = timings.get(key, 0.0) + (time.perf_counter() - start) * 1000.0
+
+    def _feature(kind: str, ticker: str, df: Any, fn: Any) -> dict[str, Any]:
+        if feature_cache is None or _history_missing(df):
+            return fn(ticker, df)
+        return feature_cache(kind, ticker, df, lambda: fn(ticker, df))
+
+    def _progress() -> None:
+        if on_progress is not None:
+            on_progress(_assemble(slots), _section_progress(slots))
+
+    def _score_history(slot: dict[str, Any], df: Any) -> None:
+        ticker = slot["ticker"]
+        slot["history_missing"] = _history_missing(df)
+        slot["conviction"] = _timed("features_ms", _feature, "conviction", ticker, df, conviction_row)
+        _progress()
+        _check()
+        slot["volatility"] = _timed("model_ms", _feature, "volatility", ticker, df, volatility_row)
+        _progress()
+
+    def _score_options(slot: dict[str, Any], chain: Any) -> None:
+        garch_vol = slot["volatility"].get("garch")
+        long_call = _timed("options_ms", select_long_call, chain, slot["spot"], garch_vol)
+        cc = _timed("options_ms", select_covered_call, chain, slot["spot"], garch_vol)
+        slot["options"] = (long_call, cc, bool(chain))
+        _progress()
+
+    if executor is None:
+        for slot in slots:
+            _check()
+            _score_history(slot, _safe_fetch(history_fetcher, slot["ticker"], "history"))
+            _check()
+            _score_options(slot, _safe_fetch(chain_fetcher, slot["ticker"], "chain"))
+        return _assemble(slots)
+
+    _progress()
+    pending: dict[Any, tuple[str, int]] = {}
+    chains: dict[int, Any] = {}
+    try:
+        # History first so conviction can publish before the chains land.
+        for idx, slot in enumerate(slots):
+            pending[executor.submit(_safe_fetch, history_fetcher, slot["ticker"], "history")] = ("history", idx)
+        for idx, slot in enumerate(slots):
+            pending[executor.submit(_safe_fetch, chain_fetcher, slot["ticker"], "chain")] = ("chain", idx)
+        while pending:
+            _check()
+            done, _ = wait(list(pending), timeout=0.25, return_when=FIRST_COMPLETED)
+            for fut in done:
+                kind, idx = pending.pop(fut)
+                slot = slots[idx]
+                result = fut.result()
+                _check()
+                if kind == "history":
+                    _score_history(slot, result)
+                    if idx in chains:
+                        _score_options(slot, chains.pop(idx))
+                elif "volatility" in slot:
+                    _score_options(slot, result)
+                else:
+                    chains[idx] = result
+    finally:
+        for fut in pending:
+            fut.cancel()
+    return _assemble(slots)

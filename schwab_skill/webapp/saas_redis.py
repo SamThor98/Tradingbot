@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import time
+import uuid
 
 import redis
 
@@ -98,7 +99,8 @@ def mark_worker_busy(task_name: str, ttl_sec: int = 3600) -> str:
     Returns an opaque token that must be passed to clear_worker_busy so a
     finishing task cannot wipe a newer in-flight task's busy stamp (deploy race).
     """
-    token = f"{task_name or 'task'}:{time.time_ns()}"
+    # The clock can repeat within one tick, so a random suffix keeps tokens unique.
+    token = f"{task_name or 'task'}:{time.time_ns()}:{uuid.uuid4().hex}"
     try:
         r = redis_client()
         ex = max(60, int(ttl_sec))

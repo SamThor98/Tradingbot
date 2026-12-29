@@ -8,6 +8,7 @@ Wikipedia-now is fetched separately for the survivorship delta only.
 from __future__ import annotations
 
 import logging
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,7 @@ LOG = logging.getLogger(__name__)
 
 _ADD_ACTIONS = frozenset({"added", "add", "addition"})
 _REMOVE_ACTIONS = frozenset({"removed", "remove", "removal", "deletion", "deleted"})
+HOLDINGS_PUBLICATION_LAG_DAYS = 45
 
 
 def sp500_members_asof(
@@ -313,9 +315,26 @@ class SharadarPITAdapter:
         )
         if err_h:
             LOG.warning("Sharadar holdings as-of failed for %s: %s", symbol, err_h)
-        fundamentals = art_row_asof(fund_rows, asof_s)
+        # A filing dated on ``asof`` may have landed after the close.
+        try:
+            filed_through = (date.fromisoformat(asof_s) - timedelta(days=1)).isoformat()
+        except ValueError:
+            self._fail("sharadar_bad_asof", ticker=symbol, asof=asof_s)
+            return empty
+        fundamentals = art_row_asof(fund_rows, filed_through)
         daily = map_daily_row(daily_rows[0] if daily_rows else None)
-        holders = [map_holder_row(r) for r in holder_rows]
+        if daily and not (daily.get("date") and daily["date"] <= asof_s):
+            daily = {}
+        holders = []
+        for raw in holder_rows:
+            holder = map_holder_row(raw)
+            try:
+                period = date.fromisoformat(str(holder.get("calendardate") or ""))
+            except ValueError:
+                continue
+            # 13F holdings are keyed on quarter end and may be filed 45 days later.
+            if (period + timedelta(days=HOLDINGS_PUBLICATION_LAG_DAYS)).isoformat() <= asof_s:
+                holders.append(holder)
         fields = pit_fields_from_parts(daily=daily, fundamentals=fundamentals, holders=holders)
         if not any(v is not None for v in fields.values()):
             self._fail("sharadar_fundamentals_empty", ticker=symbol, asof=asof_s)

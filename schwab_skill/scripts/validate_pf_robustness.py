@@ -32,11 +32,64 @@ from _strategy_gates import (  # noqa: E402
 
 def _ticker_pool() -> list[str]:
     return [
-        "AAPL", "MSFT", "GOOGL", "AMZN", "META", "NVDA", "TSLA", "JPM", "V", "UNH",
-        "HD", "PG", "MA", "DIS", "BAC", "XOM", "CVX", "KO", "PEP", "WMT",
-        "IBM", "ORCL", "CRM", "ADBE", "NFLX", "INTC", "AMD", "QCOM", "TXN", "AVGO",
-        "CSCO", "ACN", "NOW", "INTU", "AMAT", "LRCX", "KLAC", "MU", "SBUX", "NKE",
+        "AAPL",
+        "MSFT",
+        "GOOGL",
+        "AMZN",
+        "META",
+        "NVDA",
+        "TSLA",
+        "JPM",
+        "V",
+        "UNH",
+        "HD",
+        "PG",
+        "MA",
+        "DIS",
+        "BAC",
+        "XOM",
+        "CVX",
+        "KO",
+        "PEP",
+        "WMT",
+        "IBM",
+        "ORCL",
+        "CRM",
+        "ADBE",
+        "NFLX",
+        "INTC",
+        "AMD",
+        "QCOM",
+        "TXN",
+        "AVGO",
+        "CSCO",
+        "ACN",
+        "NOW",
+        "INTU",
+        "AMAT",
+        "LRCX",
+        "KLAC",
+        "MU",
+        "SBUX",
+        "NKE",
     ]
+
+
+def _opt(value: Any) -> float | None:
+    if value is None or value in {"inf", "Infinity", "+inf"}:
+        return None
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        return None
+    if out != out or out == float("inf") or out == float("-inf"):
+        return None
+    return out
+
+
+def _fmt(value: Any) -> str:
+    number = _opt(value)
+    return "n/a" if number is None else f"{number:.4f}"
 
 
 def _run_window(name: str, tickers: list[str], start_date: str) -> dict[str, Any]:
@@ -56,27 +109,34 @@ def _run_window(name: str, tickers: list[str], start_date: str) -> dict[str, Any
         "ticker_count": len(tickers),
         "total_trades": int(result.get("total_trades", 0) or 0),
         "win_rate_net": float(result.get("win_rate_net", result.get("win_rate", 0)) or 0),
-        "profit_factor_net": float(result.get("profit_factor_net", result.get("profit_factor", 0)) or 0),
+        "profit_factor_net": (
+            _opt(result.get("profit_factor_net", result.get("profit_factor")))
+            if int(result.get("total_trades", 0) or 0) > 0
+            else None
+        ),
         "expectancy_net_pct": float(result.get("avg_return_net_pct", result.get("avg_return_pct", 0)) or 0),
         "max_drawdown_net_pct": float(result.get("max_drawdown_net_pct", result.get("max_drawdown_pct", 0)) or 0),
     }
 
 
 def _aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    pf_vals = [float(r["profit_factor_net"]) for r in rows]
+    pf_vals = [_opt(r.get("profit_factor_net")) for r in rows]
+    measured = bool(pf_vals) and all(v is not None for v in pf_vals)
     wr_vals = [float(r["win_rate_net"]) for r in rows]
     dd_vals = [float(r["max_drawdown_net_pct"]) for r in rows]
     ex_vals = [float(r["expectancy_net_pct"]) for r in rows]
     trade_vals = [int(r["total_trades"]) for r in rows]
     oos = rows[-1] if rows else {}
+    oos_pf = _opt(oos.get("profit_factor_net"))
     return {
-        "pf_net_mean": round(sum(pf_vals) / len(pf_vals), 4),
-        "pf_net_min": round(min(pf_vals), 4),
+        "sample_status": "measured" if measured else "insufficient_sample",
+        "pf_net_mean": round(sum(pf_vals) / len(pf_vals), 4) if measured else None,
+        "pf_net_min": round(min(pf_vals), 4) if measured else None,
         "expectancy_net_mean": round(sum(ex_vals) / len(ex_vals), 4),
         "win_rate_net_mean": round(sum(wr_vals) / len(wr_vals), 4),
         "max_drawdown_net_worst": round(min(dd_vals), 4),
         "trades_min": int(min(trade_vals)),
-        "oos_pf_net": round(float(oos.get("profit_factor_net", 0) or 0), 4),
+        "oos_pf_net": None if oos_pf is None else round(oos_pf, 4),
         "oos_expectancy_net_pct": round(float(oos.get("expectancy_net_pct", 0) or 0), 4),
     }
 
@@ -86,9 +146,36 @@ def _run_profile(name: str, params: dict[str, str] | None = None, fast_smoke: bo
     if fast_smoke:
         base = 1.16 if name == "champion" else 1.20
         rows = [
-            {"name": "long_20", "start_date": "2018-01-01", "ticker_count": 20, "total_trades": 90, "win_rate_net": 51.0, "profit_factor_net": base, "expectancy_net_pct": 0.22, "max_drawdown_net_pct": -18.0},
-            {"name": "mid_20", "start_date": "2020-01-01", "ticker_count": 20, "total_trades": 88, "win_rate_net": 50.0, "profit_factor_net": base - 0.01, "expectancy_net_pct": 0.20, "max_drawdown_net_pct": -19.0},
-            {"name": "recent_20", "start_date": "2022-01-01", "ticker_count": 20, "total_trades": 75, "win_rate_net": 49.0, "profit_factor_net": base - 0.02, "expectancy_net_pct": 0.17, "max_drawdown_net_pct": -20.0},
+            {
+                "name": "long_20",
+                "start_date": "2018-01-01",
+                "ticker_count": 20,
+                "total_trades": 90,
+                "win_rate_net": 51.0,
+                "profit_factor_net": base,
+                "expectancy_net_pct": 0.22,
+                "max_drawdown_net_pct": -18.0,
+            },
+            {
+                "name": "mid_20",
+                "start_date": "2020-01-01",
+                "ticker_count": 20,
+                "total_trades": 88,
+                "win_rate_net": 50.0,
+                "profit_factor_net": base - 0.01,
+                "expectancy_net_pct": 0.20,
+                "max_drawdown_net_pct": -19.0,
+            },
+            {
+                "name": "recent_20",
+                "start_date": "2022-01-01",
+                "ticker_count": 20,
+                "total_trades": 75,
+                "win_rate_net": 49.0,
+                "profit_factor_net": base - 0.02,
+                "expectancy_net_pct": 0.17,
+                "max_drawdown_net_pct": -20.0,
+            },
         ]
         return {"name": name, "windows": rows, "aggregates": _aggregate(rows)}
     pool = _ticker_pool()
@@ -148,10 +235,10 @@ def _write_markdown(
         "",
         "| Metric | Champion | Challenger | Delta |",
         "|---|---:|---:|---:|",
-        f"| PF mean | {ca['pf_net_mean']:.4f} | {na['pf_net_mean']:.4f} | {comparison['pf_delta']:+.4f} |",
+        f"| PF mean | {_fmt(ca['pf_net_mean'])} | {_fmt(na['pf_net_mean'])} | {comparison['pf_delta']:+.4f} |",
         f"| Expectancy mean (%) | {ca['expectancy_net_mean']:.4f} | {na['expectancy_net_mean']:.4f} | {comparison['expectancy_delta']:+.4f} |",
         f"| Worst drawdown (%) | {ca['max_drawdown_net_worst']:.4f} | {na['max_drawdown_net_worst']:.4f} | {comparison['drawdown_delta']:+.4f} |",
-        f"| OOS PF | {ca['oos_pf_net']:.4f} | {na['oos_pf_net']:.4f} | {comparison['oos_pf_delta']:+.4f} |",
+        f"| OOS PF | {_fmt(ca['oos_pf_net'])} | {_fmt(na['oos_pf_net'])} | {comparison['oos_pf_delta']:+.4f} |",
         f"| Trades min | {int(ca['trades_min'])} | {int(na['trades_min'])} | {comparison['trades_min_delta']:+d} |",
         "",
     ]
@@ -167,7 +254,7 @@ def _write_markdown(
         for row in per_era:
             lines.append(
                 f"| {row.get('name', '?')} | {int(row.get('total_trades', 0))} | "
-                f"{float(row.get('profit_factor_net', 0)):.4f} | "
+                f"{_fmt(row.get('profit_factor_net'))} | "
                 f"{float(row.get('max_drawdown_net_pct', 0)):.4f} | "
                 f"{'YES' if row.get('is_zero_trade') else 'no'} | "
                 f"{'YES' if row.get('is_sparse') else 'no'} |"
@@ -205,7 +292,9 @@ def main() -> int:
             "are rejected unconditionally regardless of this value."
         ),
     )
-    parser.add_argument("--fast-smoke", action="store_true", help="Use deterministic synthetic windows for quick validation.")
+    parser.add_argument(
+        "--fast-smoke", action="store_true", help="Use deterministic synthetic windows for quick validation."
+    )
     args = parser.parse_args()
 
     os.environ.setdefault("BACKTEST_SKIP_MIROFISH", "true")
@@ -214,7 +303,9 @@ def main() -> int:
     champion_params = _load_params(args.champion_artifact) if args.champion_artifact else {}
     challenger_params = _load_params(args.challenger_artifact) if args.challenger_artifact else {}
     champion = _run_profile("champion", champion_params, fast_smoke=args.fast_smoke)
-    challenger = _run_profile("challenger", challenger_params if challenger_params else champion_params, fast_smoke=args.fast_smoke)
+    challenger = _run_profile(
+        "challenger", challenger_params if challenger_params else champion_params, fast_smoke=args.fast_smoke
+    )
 
     promotion_gates = PromotionGates(
         min_pf_delta=float(args.min_pf_delta),

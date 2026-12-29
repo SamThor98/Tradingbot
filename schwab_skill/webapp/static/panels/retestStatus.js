@@ -7,6 +7,8 @@ import { retestStatusHtml, retestStatusView } from "../modules/retestStatus.js";
 import { getManualPayload, getPortfolioSource } from "./portfolioManual.js";
 
 let wired = false;
+let retestPolls = 0;
+const RETEST_POLL_MAX = 8;
 
 function requestPath() {
   if (getPortfolioSource() !== "manual") return "/api/retest-status";
@@ -25,13 +27,27 @@ export async function refreshRetestStatus() {
       void refreshRetestStatus();
     });
   }
-  host.innerHTML = `<p class="muted">Checking retest status.</p>`;
+  if (!host.dataset.readyShell) {
+    host.innerHTML = `<p class="muted">Checking retest status.</p>`;
+  }
   if (section) section.setAttribute("data-state", "loading");
-  const envelope = await api.get(requestPath(), { timeoutMs: 120000 });
+  const envelope = await api.get(requestPath(), { timeoutMs: 15000 });
+  const freshness = envelope?.data?.freshness;
   const view = retestStatusView(envelope);
   host.innerHTML = retestStatusHtml(view);
+  host.dataset.readyShell = "1";
   if (section) section.setAttribute("data-state", view.state);
   host.querySelector("[data-retest-retry]")?.addEventListener("click", () => {
     void refreshRetestStatus();
   });
+  if (freshness === "pending" || freshness === "stale" || freshness === "cached") {
+    if (retestPolls < RETEST_POLL_MAX) {
+      retestPolls += 1;
+      window.setTimeout(() => {
+        void refreshRetestStatus();
+      }, freshness === "pending" ? 1500 : 4000);
+    }
+  } else {
+    retestPolls = 0;
+  }
 }

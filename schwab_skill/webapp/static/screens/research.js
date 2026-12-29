@@ -31,6 +31,100 @@ import { applyQuickCheckTickerStale } from "../panels/quickCheck.js";
 import { applyDossierTickerStale, loadResearchDossierPreflight, syncDossierExportEnabled } from "../panels/dossier.js";
 import { applyReportTickerStale } from "../panels/report.js";
 import { applySecCompareTickerStale } from "../panels/sec.js";
+import {
+  applyObservation,
+  applyProvenance,
+  clearUnavailable,
+  dailyBarObservation,
+  markUnavailable,
+  observationLabel,
+  provenanceOf,
+  quoteObservation,
+  readProvenance,
+} from "../modules/freshness.js";
+
+/** Research portfolio freshness from the payload's own quote clock. */
+export function researchPortfolioFreshness(portfolio, now = Date.now()) {
+  if (!portfolio || typeof portfolio !== "object") return { value: "—", obs: null, loaded: false };
+  const provenance = portfolio.provenance && typeof portfolio.provenance === "object" ? portfolio.provenance : {};
+  const read = readProvenance(provenance);
+  const obs = quoteObservation(provenance.as_of || null, {
+    name: "account_marks",
+    source: provenance.source || portfolio.source || "/api/portfolio",
+    now,
+  });
+  if (read?.stale && obs.sourceAt) obs.state = "stale";
+  const value = obs.state === "fresh" ? (obs.live ? "Live" : "Closed") : obs.state === "stale" ? "Stale" : "Unknown";
+  return { value, obs, loaded: true };
+}
+
+/** Quick check bar cutoff. Only a date-only bar stamp counts; a request clock does not. */
+export function researchCheckFreshness({ ticker = "", asOf = null, provider = "" } = {}, now = Date.now()) {
+  const bar = typeof asOf === "string" && /^\d{4}-\d{2}-\d{2}$/.test(asOf.trim()) ? asOf.trim() : null;
+  const obs = dailyBarObservation(bar, { name: "quick_check", source: provider || "daily history", now });
+  return { obs, label: `${ticker ? `${ticker} · ` : ""}${observationLabel(obs)}` };
+}
+
+function paintResearchPortfolioFreshness(state) {
+  const valueEl = document.getElementById("researchSummaryFresh");
+  const hintEl = document.getElementById("researchSummaryFreshHint");
+  const view = researchPortfolioFreshness(state?.lastPortfolioData);
+  if (!view.loaded) return;
+  if (valueEl) {
+    if (view.obs.sourceAt) {
+      clearUnavailable(valueEl);
+      valueEl.textContent = view.value;
+    } else {
+      markUnavailable(valueEl, view.obs.reason);
+      valueEl.textContent = view.value;
+    }
+    valueEl.setAttribute("data-freshness", view.obs.state);
+  }
+  applyObservation(hintEl, view.obs);
+  hintEl?.setAttribute("data-observed", hintEl.textContent);
+  for (const [hintId, valueId] of [
+    ["researchSummaryPositionsHint", "researchSummaryPositions"],
+    ["researchSummaryBookHint", "researchSummaryBook"],
+  ]) {
+    const el = document.getElementById(hintId);
+    const owner = document.getElementById(valueId);
+    if (el && owner && !owner.hasAttribute("data-unavailable") && el.getAttribute("data-clock") === "market_observed_at") {
+      applyObservation(el, view.obs);
+    }
+  }
+}
+
+/** The Quick check chart is always daily bars, so judge it by NYSE sessions. */
+function watchResearchChartProvenance() {
+  const section = document.getElementById("quickCheckSection");
+  if (!section || typeof MutationObserver === "undefined") return;
+  const sync = () => {
+    const host = document.getElementById("tickerChartProvenance");
+    const painted = provenanceOf(host);
+    if (!painted || host.hidden || painted.basis === "daily_bar") return;
+    applyProvenance(host, { ...painted, basis: "daily_bar" });
+  };
+  new MutationObserver(sync).observe(section, { childList: true, subtree: true });
+}
+
+function paintResearchCheckFreshness(state, ticker) {
+  const strip = document.getElementById("quickCheckStatusStrip");
+  if (!strip) return;
+  let el = document.getElementById("researchCheckFreshness");
+  if (!el) {
+    el = document.createElement("small");
+    el.id = "researchCheckFreshness";
+    el.className = "muted";
+    strip.insertAdjacentElement("afterend", el);
+  }
+  const view = researchCheckFreshness({
+    ticker,
+    asOf: state?.lastQuickCheckAt,
+    provider: state?.lastQuickCheckProvider,
+  });
+  applyObservation(el, view.obs, { prefix: `${ticker} · ` });
+  el.hidden = false;
+}
 
 const TICKER_RAIL_IDS = RESEARCH_TICKER_RAIL_IDS;
 const PREFLIGHT_DEBOUNCE_MS = 400;
@@ -64,6 +158,7 @@ export function createResearchController(ctx) {
     state,
     api,
     safeText,
+    htmlText,
     updateActionCenter,
     quickCheck,
     runReport,
@@ -108,8 +203,13 @@ export function createResearchController(ctx) {
     }
   }
 
+  function syncFreshness() {
+    queueMicrotask(() => paintResearchPortfolioFreshness(state));
+  }
+
   function primeTab(tabKey) {
     const key = tabKey || getActiveResearchTab();
+    syncFreshness();
     if (key === "portfolio") {
       void runLazyApi("portfolio");
       ctx.updateResearchSummaryLanding?.();
@@ -118,6 +218,21 @@ export function createResearchController(ctx) {
 
   function init() {
     wireTickerRail();
+    watchResearchChartProvenance();
+    const meta = document.getElementById("portfolioMeta");
+    const metaProvenance = document.getElementById("portfolioProvenance");
+    if (meta && metaProvenance && typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => {
+        if (meta.hasAttribute("data-unavailable")) metaProvenance.hidden = true;
+      }).observe(meta, { attributes: true, attributeFilter: ["data-unavailable"] });
+    }
+    const freshHint = document.getElementById("researchSummaryFreshHint");
+    if (freshHint && typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => {
+        if (freshHint.getAttribute("data-observed") === freshHint.textContent) return;
+        paintResearchPortfolioFreshness(state);
+      }).observe(freshHint, { childList: true, characterData: true, subtree: true });
+    }
     bindEvent("checkBtn", "click", quickCheck);
     bindEvent("reportBtn", "click", runReport);
     bindEvent("dossierBtn", "click", runResearchDossier);
@@ -193,6 +308,8 @@ export function createResearchController(ctx) {
       if (el?.open) void ctx.primeCockpitPanel?.();
     });
     if (typeof window !== "undefined") {
+      window.addEventListener("research_summary_refresh", syncFreshness);
+      document.getElementById("tickerInput")?.addEventListener("input", syncFreshness);
       window.addEventListener("research_tab_change", (e) => {
         primeTab(e.detail?.tab);
       });
@@ -202,10 +319,13 @@ export function createResearchController(ctx) {
       });
       window.addEventListener("research_ticker_change", (e) => {
         onResearchTickerChange(e.detail?.ticker);
+        const checkFresh = document.getElementById("researchCheckFreshness");
+        if (checkFresh) checkFresh.hidden = true;
       });
       window.addEventListener("research_quick_check_complete", (e) => {
         const ticker = e.detail?.ticker;
         if (ticker) {
+          paintResearchCheckFreshness(state, ticker);
           void loadEventProbability(ticker);
           void loadPricingModel(ticker);
           void loadSharadarBundle(ticker);
@@ -227,10 +347,10 @@ export function createResearchController(ctx) {
         if (out.ok) {
           renderEvolvePanel(panel, out.data);
         } else {
-          if (panel) panel.innerHTML = `<div class="panel-error">${safeText(out.error || "Analysis failed")}</div>`;
+          if (panel) panel.innerHTML = `<div class="panel-error">${htmlText(out.error || "Analysis failed")}</div>`;
         }
       } catch (e) {
-        if (panel) panel.innerHTML = `<div class="panel-error">Error: ${safeText(String(e))}</div>`;
+        if (panel) panel.innerHTML = `<div class="panel-error">Error: ${htmlText(String(e))}</div>`;
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = "Run Post-Mortem Analysis"; }
       }
@@ -244,10 +364,10 @@ export function createResearchController(ctx) {
         if (out.ok && out.data && out.data.comparison) {
           renderChallengerPanel(panel, { available: true, latest: out.data.comparison, win_rate: out.data.win_rate || {} });
         } else {
-          if (panel) panel.innerHTML = `<div class="panel-error">${safeText((out.data && out.data.message) || out.error || "Challenger scan failed")}</div>`;
+          if (panel) panel.innerHTML = `<div class="panel-error">${htmlText((out.data && out.data.message) || out.error || "Challenger scan failed")}</div>`;
         }
       } catch (e) {
-        if (panel) panel.innerHTML = `<div class="panel-error">Error: ${safeText(String(e))}</div>`;
+        if (panel) panel.innerHTML = `<div class="panel-error">Error: ${htmlText(String(e))}</div>`;
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = "Run Challenger Scan"; }
       }

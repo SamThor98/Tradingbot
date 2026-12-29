@@ -107,8 +107,11 @@ def main() -> int:
         errors: list[str] = []
         if int(result.get("total_trades", 0) or 0) < 150:
             errors.append(f"total_trades {int(result.get('total_trades', 0) or 0)} < 150")
-        if float(result.get("profit_factor_net", 0.0) or 0.0) < 1.05:
-            errors.append(f"profit_factor_net {float(result.get('profit_factor_net', 0.0) or 0.0):.3f} < 1.050")
+        pf_raw = result.get("profit_factor_net")
+        if pf_raw is None:
+            errors.append("profit_factor_net missing — empty books are not a measured profit factor")
+        elif float(pf_raw) < 1.05:
+            errors.append(f"profit_factor_net {float(pf_raw):.3f} < 1.050")
         if float(result.get("max_drawdown_net_pct", 0.0) or 0.0) < -45.0:
             errors.append(f"max_drawdown_net_pct {float(result.get('max_drawdown_net_pct', 0.0) or 0.0):.2f}% < -45.00%")
         if float(result.get("win_rate_net", 0.0) or 0.0) < 50.0:

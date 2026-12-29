@@ -316,11 +316,13 @@ def historical_stress_scenarios(
     return rows
 
 
-def _position_weights_pct(positions: list[dict[str, Any]]) -> list[tuple[str, float]]:
+def _position_weights_pct(positions: list[dict[str, Any]], *, equity: float | None = None) -> list[tuple[str, float]]:
     """Extract (ticker, weight_pct) pairs; fractional weights are detected on
     the whole list (max <= 1.5 means 0..1 fractions) so small positions don't
-    get misclassified individually."""
+    get misclassified individually. With ``equity`` and a market value, the
+    unit is read from market value / equity."""
     raw: list[tuple[str, float]] = []
+    implied: bool | None = None
     for pos in positions or []:
         ticker = str(pos.get("ticker") or pos.get("symbol") or "").upper()
         try:
@@ -330,9 +332,16 @@ def _position_weights_pct(positions: list[dict[str, Any]]) -> list[tuple[str, fl
         if not ticker or not math.isfinite(w) or w <= 0:
             continue
         raw.append((ticker, w))
+        if implied is None and equity and equity > 0:
+            try:
+                share = float(pos.get("market_value")) / float(equity)
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(share) and share > 0:
+                implied = abs(math.log(w / share)) < abs(math.log(w / (share * 100.0)))
     if not raw:
         return []
-    fractional = max(w for _, w in raw) <= 1.5
+    fractional = implied if implied is not None else max(w for _, w in raw) <= 1.5
     return [(t, w * 100.0 if fractional else w) for t, w in raw]
 
 
@@ -344,7 +353,7 @@ def single_name_stress(
     top_n: int = 4,
 ) -> list[dict[str, Any]]:
     """Idiosyncratic gap-down loss table for the largest positions."""
-    weighted = _position_weights_pct(positions)
+    weighted = _position_weights_pct(positions, equity=equity)
     weighted.sort(key=lambda t: -t[1])
 
     rows: list[dict[str, Any]] = []
@@ -382,7 +391,7 @@ def fx_stress_by_country(
     """
     exposures: dict[str, float] = {}
     unresolved: list[str] = []
-    for ticker, weight_pct in _position_weights_pct(positions):
+    for ticker, weight_pct in _position_weights_pct(positions, equity=equity):
         info = country_map.get(ticker) or {}
         country = str(info.get("country") or "").upper()
         if not country:

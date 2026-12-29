@@ -12,6 +12,15 @@ import {
   applyFreshness,
   markUnavailable,
   clearUnavailable,
+  FRESHNESS_BUDGETS_SEC,
+  applyObservation,
+  clockObservation,
+  dailyBarObservation,
+  observationLabel,
+  provenanceOf,
+  quoteObservation,
+  regimeCutoffFrom,
+  scanAsOfFrom,
 } from "../modules/freshness.js";
 import { updateActionCenter } from "../modules/logger.js";
 import { selectScanBlockerBanner } from "../modules/landingTrust.js";
@@ -40,7 +49,12 @@ function paintHealthSnapshot(stateName, opts = {}) {
         label: "QUOTES",
         sub: "market data",
         value: quotesLabel,
-        tone: quotesLabel === "live" ? "success" : stateName === "loading" ? "loading" : "warn",
+        tone:
+          quotesLabel === "live" || quotesLabel === "closed"
+            ? "success"
+            : stateName === "loading"
+              ? "loading"
+              : "warn",
       },
       {
         label: "API",
@@ -77,6 +91,7 @@ export function setHealthRibbonUnavailable(reason) {
   }
   if (!uiReason) uiReason = "status fetch failed";
 
+  watchQuoteHint("market data unknown");
   const ribbon = document.getElementById("healthRibbon");
   if (ribbon) ribbon.setAttribute("data-async-state", "error");
   syncSystemSectionState("healthRibbon", "error");
@@ -128,7 +143,7 @@ export function setHealthRibbonUnavailable(reason) {
   });
 }
 
-export function setHealthRibbonTiles(authState, quoteOk, errRate, validation) {
+export function setHealthRibbonTiles(authState, quoteOk, errRate, validation, deepPending = false) {
   const setTile = (id, stateName, gauge) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -145,15 +160,29 @@ export function setHealthRibbonTiles(authState, quoteOk, errRate, validation) {
         : "bad";
   const authGauge = authTileState === "good" ? 1 : authTileState === "warn" ? 0.55 : 0;
   setTile("healthTileAuth", authTileState, authGauge);
-  setTile("healthTileQuotes", quoteOk ? "good" : "bad", quoteOk ? 1 : 0);
-  const er = safeNum(errRate, 0);
-  const apiGaugeHealth = Math.max(0, Math.min(1, 1 - er / 18));
-  const apiState = er < 2 ? "good" : er < 8 ? "warn" : "bad";
-  setTile("healthTileApi", apiState, apiGaugeHealth);
+  if (deepPending || quoteOk == null) {
+    setTile("healthTileQuotes", "neutral", 0.35);
+  } else {
+    setTile("healthTileQuotes", quoteOk ? "good" : "bad", quoteOk ? 1 : 0);
+  }
+  if (deepPending || errRate == null) {
+    setTile("healthTileApi", "neutral", 0.35);
+  } else {
+    const er = safeNum(errRate, 0);
+    const apiGaugeHealth = Math.max(0, Math.min(1, 1 - er / 18));
+    const apiState = er < 2 ? "good" : er < 8 ? "warn" : "bad";
+    setTile("healthTileApi", apiState, apiGaugeHealth);
+  }
   const apiTile = document.getElementById("healthTileApi");
   if (apiTile) {
-    apiTile.title = `Request error rate ${er.toFixed(1)}% (lower is better). Ring fills as errors fall, not a health percent.`;
-    apiTile.setAttribute("aria-label", `Request error rate ${er.toFixed(1)} percent. Lower is better.`);
+    if (deepPending || errRate == null) {
+      apiTile.title = "API error rate is unverified until the deep health probe finishes.";
+      apiTile.setAttribute("aria-label", "API error rate unverified");
+    } else {
+      const erShown = safeNum(errRate, 0);
+      apiTile.title = `Request error rate ${erShown.toFixed(1)}% (lower is better). Ring fills as errors fall, not a health percent.`;
+      apiTile.setAttribute("aria-label", `Request error rate ${erShown.toFixed(1)} percent. Lower is better.`);
+    }
   }
 
   const v = validation || {};
@@ -177,9 +206,72 @@ export function setHealthRibbonTiles(authState, quoteOk, errRate, validation) {
   setTile("healthTileValidation", vState, vGauge);
 }
 
+/** Quote-probe verdict from the quote's own trade clock. */
+export function healthQuoteView({ quoteOk, deepReachable, deepPending = false, quoteHealth = null, now = Date.now() }) {
+  if (deepPending) return { summary: "market data checking", label: "checking", obs: null };
+  if (!deepReachable) return { summary: "market data unknown", label: "unknown", obs: null };
+  if (!quoteOk) return { summary: "market data degraded", label: "degraded", obs: null };
+  const qh = quoteHealth && typeof quoteHealth === "object" ? quoteHealth : {};
+  const obs = quoteObservation(qh.as_of || null, { name: "quote_probe", source: "schwab quote AAPL", now });
+  if (qh.price_basis === "prior_close" || qh.fallback === "prior_close") {
+    return { summary: "quote probe on prior close", label: "prior close", obs: { ...obs, live: false } };
+  }
+  if (obs.live) return { summary: "market data live", label: "live", obs };
+  if (obs.state === "stale") return { summary: "quote probe stale", label: "stale", obs };
+  if (obs.state === "fresh") return { summary: "quote probe current for closed market", label: "closed", obs };
+  return { summary: "quote probe answered, quote time unknown", label: "time unknown", obs };
+}
+
+/** Scan completion and regime cutoff for the System summary. */
+export function healthScanView(lastScan, now = Date.now()) {
+  const scan = clockObservation("scan_completed_at", scanAsOfFrom(lastScan), {
+    name: "scan",
+    source: "last_scan",
+    budgetSec: FRESHNESS_BUDGETS_SEC.scan_results,
+    now,
+  });
+  const diag = lastScan && typeof lastScan.diagnostics === "object" ? lastScan.diagnostics : null;
+  const regime = diag
+    ? dailyBarObservation(regimeCutoffFrom(diag), { name: "regime", capturedAt: scan.sourceAt, now })
+    : null;
+  return { scan, regime };
+}
+
+function paintedQuoteHealth() {
+  return provenanceOf(document.getElementById("ribbonQuotesProvenance"));
+}
+
+let _quoteHint = "";
+let _quoteHintObserver = null;
+
+function syncQuoteHint() {
+  const hint = document.getElementById("systemSummaryQuotesHint");
+  if (hint && _quoteHint && hint.textContent === "live market data") hint.textContent = _quoteHint;
+}
+
+function watchQuoteHint(text) {
+  _quoteHint = text;
+  const hint = document.getElementById("systemSummaryQuotesHint");
+  if (!hint) return;
+  if (!_quoteHintObserver && typeof MutationObserver !== "undefined") {
+    _quoteHintObserver = new MutationObserver(syncQuoteHint);
+    _quoteHintObserver.observe(hint, { childList: true, characterData: true, subtree: true });
+  }
+  syncQuoteHint();
+}
+
 // Plain-language one-liner rolling up the broker, market data, and scan state.
 // Keeps the diagnostics page understandable at a glance without reading tiles.
-export function renderHealthRibbonSummary({ authState, quoteOk, deepReachable, lastScan, errRate }) {
+export function renderHealthRibbonSummary({
+  authState,
+  quoteOk,
+  deepReachable,
+  lastScan,
+  errRate,
+  deepPending = false,
+  validation = null,
+  quoteHealth = null,
+}) {
   const el = document.getElementById("healthRibbonSummary");
   const compact = document.getElementById("systemStatusCompact");
   const broker =
@@ -188,31 +280,43 @@ export function renderHealthRibbonSummary({ authState, quoteOk, deepReachable, l
       : authState === "unverified"
         ? "Broker verifying"
         : "Broker disconnected";
-  const market = !deepReachable ? "market data unknown" : quoteOk ? "market data live" : "market data degraded";
+  const quoteView = healthQuoteView({
+    quoteOk,
+    deepReachable,
+    deepPending,
+    quoteHealth: quoteHealth || paintedQuoteHealth(),
+  });
+  const market = quoteView.summary;
+  if (quoteView.obs) applyObservation(document.getElementById("ribbonQuotesFresh"), quoteView.obs);
+  watchQuoteHint(quoteView.obs ? observationLabel(quoteView.obs) : quoteView.summary);
+  const scanView = healthScanView(lastScan);
   let scan = "no scan yet this session";
-  const scanAt = lastScan?.at;
-  if (scanAt) {
-    const ts = new Date(scanAt).getTime();
-    if (Number.isFinite(ts)) {
-      const mins = Math.max(0, Math.round((Date.now() - ts) / 60000));
-      scan = mins < 1 ? "last scan just now" : mins < 60 ? `last scan ${mins}m ago` : `last scan ${Math.round(mins / 60)}h ago`;
-    }
+  if (scanView.scan.sourceAt) {
+    scan = observationLabel(scanView.scan).toLowerCase();
+    if (scanView.regime) scan += `, regime ${observationLabel(scanView.regime).toLowerCase()}`;
+  } else if (lastScan?.at) {
+    scan = "scan completion unknown";
   }
   const apiLabel =
     typeof errRate === "number" && Number.isFinite(errRate) ? `${errRate.toFixed(1)}%` : "—";
-  const line = `System status: ${broker}, ${market}, API ${apiLabel}, ${scan}.`;
-  const state =
-    authState === "connected" && quoteOk
-      ? "success"
-      : authState === "disconnected" || (!deepReachable && !quoteOk)
-        ? "error"
-        : "partial";
+  const validationFailed = Boolean(validation && validation.exists && validation.passed === false);
+  const validationBit = validationFailed ? ", validation failed" : "";
+  const line = `System status: ${broker}, ${market}, API ${apiLabel}, ${scan}${validationBit}.`;
+  const state = deepPending
+    ? "loading"
+    : validationFailed
+      ? "partial"
+      : authState === "connected" && quoteOk
+        ? "success"
+        : authState === "disconnected" || (!deepReachable && !quoteOk)
+          ? "error"
+          : "partial";
   setSystemStatusStrip("healthStatusStrip", state, "System health summary ready.", line);
   syncSystemSectionState("healthRibbon", state);
   paintHealthSnapshot(state, {
     authLabel:
       authState === "connected" ? "ok" : authState === "unverified" ? "check" : "off",
-    quotesLabel: !deepReachable ? "unknown" : quoteOk ? "live" : "degraded",
+    quotesLabel: quoteView.label,
     apiLabel,
     title: "System health.",
     detail: line,
@@ -254,6 +358,7 @@ export function prioritizeActionCenterFromHealth({
   validation,
   quoteHealth,
   scanNotice,
+  deepPending = false,
 }) {
   const runStatus = safeText(validation?.run_status || "").toLowerCase();
   if (authState === "disconnected") {
@@ -264,12 +369,20 @@ export function prioritizeActionCenterFromHealth({
     });
     return;
   }
-  if (authState === "unverified") {
+  if (authState === "unverified" && !deepPending) {
     updateActionCenter({
       title: "P1: Broker Connection Unverified",
       message:
         "Schwab tokens are saved but the live API hasn't confirmed a response yet. Run a quick health check, and reconnect if this persists.",
       severity: "warn",
+    });
+    return;
+  }
+  if (deepPending) {
+    updateActionCenter({
+      title: "P2: Health Check Running",
+      message: "Deep health probe is still running. Quote and API tiles stay unverified until it finishes.",
+      severity: "info",
     });
     return;
   }

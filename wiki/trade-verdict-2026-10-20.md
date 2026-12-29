@@ -1,7 +1,7 @@
 ---
 source: scan desk handoff 2026-10-20 8:28 AM CT (scan 5392d04343f0); research analyst memos 2026-10-20; no /raw doc
 created: 2026-10-20
-updated: 2026-10-20
+updated: 2026-11-11
 tags: [trade-verdict, debate, no-trade]
 ---
 
@@ -83,3 +83,27 @@ Result:
 - Six names in the page's table averaged +3.3% (+3.6pp vs SPY); excluding CRL +1.2% (+1.6pp). The three Medium-conviction names (ABBV, A, ADP) averaged +0.8% (+1.2pp vs SPY), with ABBV (-1.2%) the only loser and ADP and ABBV earnings (10-28, 10-30) still ahead.
 - The only move a disciplined entry would have caught was CRL (Low conviction, scan rank #3): +9.3% on 10-21 (open 313.83, high 348.95) and +13.7% since, 1.1% short of the 2R target. The page's own question is answered: one candidate, a low-conviction one, moved big; nothing else came close. Not a miss of the Medium names (ABBV, A, ADP) that drove the "case for trading".
 - Final scoring stays provisional until each trade resolves (stop, target or 60 trading days, about 2027-01-15). SPY was down over the window, so all-long candidates outperformed it on average.
+
+## Outcome (update scored 2026-11-11; yfinance unadjusted daily OHLC through the 11-10 close)
+Method is unchanged from the 10-27 scoring: entry at the 10-20 close, stop = entry - 2xATR14, target = 2R, a bar that spans both levels counts as a stop (none did), and a gap through a level fills at the open. The 11-11 bar is partial and was not used to resolve any name; none of the still-open names touched a level on that partial bar either. Window: 15 complete sessions (10-21 to 11-10). SPY 769.05 -> 749.92 = -2.49% for names still open. The 60-session hold remains open until about 2027-01-15 for unresolved names.
+
+| Ticker | Entry / Stop / Target | Result | Exit / last (11-10) | Return % / R | vs SPY |
+|---|---|---|---|---|---|
+| ABBV | 289.08 / 276.13 / 314.97 | open (high 302.93, low 278.01) | 293.89 | +1.66% / +0.37R | +4.15pp |
+| A | 173.01 / 163.64 / 191.75 | open (high 182.99, low 169.89) | 177.88 | +2.81% / +0.52R | +5.30pp |
+| CRL | 315.45 / 291.91 / 362.54 | TARGET 10-28 (high 378.23; open 360.01 was below the target, fill at 362.54) | 362.54 | +14.93% / +2.00R | +14.50pp |
+| APA | 49.90 / 46.81 / 56.07 | STOP 11-04 (gapped through; open 46.73, low 43.81) | 46.73 | -6.35% / -1.03R | -6.06pp |
+| ADP | 292.75 / 281.71 / 314.82 | open (high 310.98, low 282.73) | 305.44 | +4.33% / +1.15R | +6.82pp |
+| TECH | 72.58 / 72.27 / 73.19 | open (high 72.88, low 72.50); still inside the deal spread | 72.82 | +0.33% / +0.77R | +2.82pp |
+| CB | 357.75 / 346.15 / 380.96 | TARGET 11-05 (high 384.26; open 378.88 was below the target, fill at 380.96) | 380.96 | +6.49% / +2.00R | +11.18pp |
+| CVX | 225.71 / 216.71 / 243.70 | STOP 11-04 (open 222.56 was above the stop, low 214.61, fill at 216.71) | 216.71 | -3.99% / -1.00R | -3.70pp |
+| AAPL | 339.50 / 326.55 / 365.41 | STOP 11-03 (gapped through; open 325.58, low 325.33) | 325.58 | -4.10% / -1.07R | -2.19pp |
+| ALL | 249.91 / 238.76 / 272.21 | TARGET 11-05 (gapped through after Q3; open 275.11, high 281.11) | 275.11 | +10.08% / +2.26R | +14.77pp |
+| BIIB | 243.10 / 229.92 / 269.46 | open (high 261.00, low 240.00) | 253.25 | +4.18% / +0.77R | +6.66pp |
+| AIZ | 283.61 / 272.76 / 305.32 | TARGET 11-04 (open 303.90 was below the target, high 314.39, fill at 305.32) | 305.32 | +7.65% / +2.00R | +7.95pp |
+| APD | 302.58 / 291.83 / 324.07 | open (high 324.00 on 11-05, $0.07 short of the target; low 300.79) | 312.25 | +3.20% / +0.90R | +5.68pp |
+
+Result:
+- Resolved: CRL, CB, ALL and AIZ hit the 2R target first (ALL gapped through it on 11-05, the session after its Q3 report). APA, CVX and AAPL hit the stop first (APA and AAPL gapped through). No name hit both levels on the same bar.
+- Still open: ABBV, A, ADP, TECH, BIIB, APD. APD's 11-05 high of 324.00 missed the 324.07 target by $0.07. The three Medium-conviction names from the page (ABBV, A, ADP) are all still open and all ahead of SPY (+0.37R, +0.52R, +1.15R).
+- The 10-27 check found no stops and no targets and called the no-trade costless in realized terms. That no longer holds. A disciplined long in every named candidate would have booked four 2R winners and three stops. The first big move remains CRL (Low conviction), which reached 2R on 10-28. Standing aside missed later 2R hits in CB, ALL and AIZ and also avoided the APA, CVX and AAPL stops.

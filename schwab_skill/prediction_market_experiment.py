@@ -399,6 +399,16 @@ def _build_walkforward_windows(
     return windows
 
 
+def _window_pf(row: dict[str, Any]) -> float | None:
+    treatment = row.get("treatment") or {}
+    if int(treatment.get("total_trades", 0) or 0) <= 0:
+        return None
+    try:
+        return float(treatment.get("profit_factor_net"))
+    except (TypeError, ValueError):
+        return None
+
+
 def _aggregate_walkforward_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
     if not rows:
         return {}
@@ -406,7 +416,8 @@ def _aggregate_walkforward_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
     paired_deltas = [float((r.get("paired") or {}).get("mean_net_return_delta", 0) or 0) for r in rows]
     cagr_net = [float((r.get("treatment") or {}).get("cagr_net_pct", 0) or 0) for r in rows]
     dd_net = [float((r.get("treatment") or {}).get("max_drawdown_net_pct", 0) or 0) for r in rows]
-    pf_net = [float((r.get("treatment") or {}).get("profit_factor_net", 0) or 0) for r in rows]
+    pf_net = [_window_pf(r) for r in rows]
+    pf_measured = all(v is not None for v in pf_net)
     win_net = [float((r.get("treatment") or {}).get("win_rate_net", 0) or 0) for r in rows]
     trade_count = [int((r.get("treatment") or {}).get("total_trades", 0) or 0) for r in rows]
     regime_perf: dict[str, dict[str, float]] = {}
@@ -418,12 +429,13 @@ def _aggregate_walkforward_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
         rp["windows"] += 1.0
         rp["mean_delta"] += float((row.get("paired") or {}).get("mean_net_return_delta", 0) or 0)
         rp["mean_cagr_net_pct"] += float((row.get("treatment") or {}).get("cagr_net_pct", 0) or 0)
-        rp["mean_pf_net"] += float((row.get("treatment") or {}).get("profit_factor_net", 0) or 0)
+        window_pf = _window_pf(row)
+        rp["mean_pf_net"] = None if window_pf is None or rp["mean_pf_net"] is None else rp["mean_pf_net"] + window_pf
     for regime, vals in regime_perf.items():
         n = max(1.0, float(vals["windows"]))
         vals["mean_delta"] = round(vals["mean_delta"] / n, 8)
         vals["mean_cagr_net_pct"] = round(vals["mean_cagr_net_pct"] / n, 4)
-        vals["mean_pf_net"] = round(vals["mean_pf_net"] / n, 4)
+        vals["mean_pf_net"] = None if vals["mean_pf_net"] is None else round(vals["mean_pf_net"] / n, 4)
         vals["windows"] = int(vals["windows"])
     return {
         "window_count": len(rows),
@@ -432,7 +444,8 @@ def _aggregate_walkforward_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "mean_paired_delta": round(sum(paired_deltas) / len(paired_deltas), 8) if paired_deltas else 0.0,
         "mean_cagr_net_pct": round(sum(cagr_net) / len(cagr_net), 4) if cagr_net else 0.0,
         "max_drawdown_net_worst_pct": round(min(dd_net), 4) if dd_net else 0.0,
-        "mean_profit_factor_net": round(sum(pf_net) / len(pf_net), 4) if pf_net else 0.0,
+        "mean_profit_factor_net": round(sum(pf_net) / len(pf_net), 4) if pf_measured else None,
+        "sample_status": "measured" if pf_measured else "insufficient_sample",
         "mean_hit_rate_net": round(sum(win_net) / len(win_net), 4) if win_net else 0.0,
         "mean_turnover_proxy_trades": round(sum(trade_count) / len(trade_count), 4) if trade_count else 0.0,
         "regime_slices": regime_perf,

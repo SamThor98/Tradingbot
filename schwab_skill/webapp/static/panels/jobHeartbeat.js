@@ -85,10 +85,16 @@ function paintSummary(data) {
 export async function refreshJobHeartbeat() {
   const body = document.getElementById(BODY_ID);
   if (!body) return;
-  body.setAttribute("data-state", "loading");
-  body.innerHTML = "<p class=\"muted\">Reading job logs…</p>";
+  const prior = body.getAttribute("data-state");
+  if (prior === "success" || prior === "empty") {
+    body.setAttribute("data-refreshing", "true");
+  } else {
+    body.setAttribute("data-state", "loading");
+    body.innerHTML = "<p class=\"muted\">Reading job logs…</p>";
+  }
   const { api } = await import("../modules/api.js");
   const out = await api.get("/api/job-heartbeat");
+  body.removeAttribute("data-refreshing");
   if (!out?.ok) {
     body.setAttribute("data-state", "error");
     body.innerHTML = buildOperatorAlertHtml({
@@ -124,7 +130,9 @@ export function mountJobHeartbeat() {
       }
     });
   }
-  void refreshJobHeartbeat();
+  if (document.body.classList.contains("ui-screen-diagnostics")) {
+    void refreshJobHeartbeat();
+  }
 }
 
 if (typeof document !== "undefined") {

@@ -123,6 +123,16 @@ def test_hub_returns_queue_and_related(client: TestClient) -> None:
     assert data["leaderboard"]["criteria"]["sort"] == "trust_then_robustness_then_pf"
     assert "latest_success" in data
     assert "one backtest at a time" in data["queue"]["concurrency_note"].lower()
+    assert data.get("view") == "summary"
+
+
+def test_hub_full_view_keeps_legacy_shape(client: TestClient) -> None:
+    resp = client.get("/api/backtest-hub?view=full", headers=_auth_headers())
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data.get("view") == "full"
+    assert "runs" in data
+    assert "leaderboard" in data
 
 
 def test_artifact_detail_rejects_env_and_traversal(client: TestClient) -> None:
@@ -270,6 +280,7 @@ def _clean_anchor_result() -> dict:
         "profit_factor_net": 1.1,
         "total_trades": 80,
         "max_drawdown_net_pct": 10.0,
+        "execution_clock": "next_open_pending",
         "diagnostics": {},
         "data_integrity": {
             "history_fetch_total": 10,
@@ -385,6 +396,15 @@ def test_auto_study_does_not_queue_when_data_is_degraded(
     finally:
         db.close()
     assert _study_run_count(client, study_id) == 1
+
+
+def test_hub_invalidate_bumps_generation() -> None:
+    from webapp import main as local_main
+
+    before = int(local_main._backtest_hub_cache.get("generation") or 0)
+    local_main._invalidate_backtest_hub_cache()
+    after = int(local_main._backtest_hub_cache.get("generation") or 0)
+    assert after == before + 1
 
 
 def test_hub_failure_replaces_loading_copy() -> None:

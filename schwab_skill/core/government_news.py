@@ -375,6 +375,7 @@ def load_theme_etfs(skill_dir: Path) -> tuple[dict[str, list[str]], str, str]:
         relative = str(found.relative_to(root)) if str(found).startswith(str(root)) else str(found)
     except ValueError:
         relative = str(found)
+    relative = relative.replace("\\", "/")
     try:
         document = _load_theme_document(found)
         index = _index_theme_document(document)

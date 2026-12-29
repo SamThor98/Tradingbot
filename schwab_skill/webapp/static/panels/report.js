@@ -8,7 +8,7 @@
 
 import { state } from "../modules/state.js";
 import { api } from "../modules/api.js";
-import { safeText, safeNum, formatMoney, formatPercentPoints, pct, verdictFromScore, escapeHtml } from "../modules/format.js";
+import { safeText, htmlText, safeHttpUrl, safeNum, formatMoney, formatPercentPoints, pct, verdictFromScore, escapeHtml } from "../modules/format.js";
 import { logEvent, updateActionCenter } from "../modules/logger.js";
 import { normalizeReportPayload, runReportNormalizationSmokeChecks } from "../modules/reportNormalization.js";
 import { setResearchStatusStrip } from "../modules/researchStatus.js";
@@ -26,7 +26,7 @@ function unavailable(value) {
   if (value === null || value === undefined || String(value).trim() === "") {
     return `<span class="muted">Unavailable</span>`;
   }
-  return safeText(value);
+  return htmlText(value);
 }
 
 function fmtNumberOrDash(value, digits = 2) {
@@ -148,8 +148,8 @@ function bulletList(items, opts = {}) {
 }
 
 function confidenceText(ic) {
-  if (!Number.isFinite(Number(ic.confidence_score))) return safeText(ic.confidence_label || "Unavailable");
-  return `${safeText(ic.confidence_label)} (${safeText(ic.confidence_score)}/100)`;
+  if (!Number.isFinite(Number(ic.confidence_score))) return htmlText(ic.confidence_label || "Unavailable");
+  return `${htmlText(ic.confidence_label)} (${htmlText(ic.confidence_score)}/100)`;
 }
 
 function renderClaimEvidence({ claim, evidence, confidence, falsifier }) {
@@ -191,7 +191,7 @@ function buildAppendixBlocks(normalized) {
         <h4>Appendix: Summary</h4>
         <div class="subtle">Legacy section-level views are preserved.</div>
         <ul class="report-bullets">
-          <li>Ticker: ${safeText(ticker)}</li>
+          <li>Ticker: ${htmlText(ticker)}</li>
           <li>Technical Verdict: <span class="verdict ${sectionVerdicts.technical}">${sectionVerdicts.technical}</span></li>
           <li>DCF Verdict: <span class="verdict ${sectionVerdicts.dcf}">${sectionVerdicts.dcf}</span></li>
           <li>Health Verdict: <span class="verdict ${sectionVerdicts.health}">${sectionVerdicts.health}</span></li>
@@ -205,7 +205,7 @@ function buildAppendixBlocks(normalized) {
           <li>Price: ${formatMoney(tech.current_price)}</li>
           <li>52w Range: ${formatMoney(tech.low_52w)} - ${formatMoney(tech.high_52w)}</li>
           <li>SMA 50/150/200: ${formatMoney(tech.sma_50)} / ${formatMoney(tech.sma_150)} / ${formatMoney(tech.sma_200)}</li>
-          <li>VCP: ${tech.vcp ? "YES" : "NO"} | Sector: ${safeText(tech.sector_etf)}</li>
+          <li>VCP: ${tech.vcp ? "YES" : "NO"} | Sector: ${htmlText(tech.sector_etf)}</li>
           <li>Takeaway: ${tech.stage_2 && tech.vcp ? "Trend and volume structure are aligned." : "Setup quality is incomplete."}</li>
         </ul>
       </div>` : "",
@@ -224,8 +224,8 @@ function buildAppendixBlocks(normalized) {
       <div class="report-section">
         <h4>Appendix: Comps</h4>
         <ul class="report-bullets">
-          <li>Peers: ${(comps.peers || []).slice(0, 6).map((p) => p.ticker).join(", ") || "—"}</li>
-          <li>Median P/E: ${safeText(comps.median_pe)} | Median P/S: ${safeText(comps.median_ps)}</li>
+          <li>Peers: ${(comps.peers || []).slice(0, 6).map((p) => htmlText(p.ticker)).join(", ") || "—"}</li>
+          <li>Median P/E: ${htmlText(comps.median_pe)} | Median P/S: ${htmlText(comps.median_ps)}</li>
           <li>Implied P/E: ${formatMoney(comps.implied_price_pe)} | Implied P/S: ${formatMoney(comps.implied_price_ps)}</li>
           <li>Takeaway: Comps provide cross-check against standalone DCF assumptions.</li>
         </ul>
@@ -234,37 +234,37 @@ function buildAppendixBlocks(normalized) {
       <div class="report-section">
         <h4>Appendix: Health <span class="verdict ${sectionVerdicts.health}">${sectionVerdicts.health}</span></h4>
         <ul class="report-bullets">
-          <li>Current Ratio: ${safeText(health.current_ratio)}</li>
-          <li>Debt/Equity: ${safeText(health.debt_to_equity)}</li>
-          <li>Interest Coverage: ${safeText(health.interest_coverage)}x</li>
+          <li>Current Ratio: ${htmlText(health.current_ratio)}</li>
+          <li>Debt/Equity: ${htmlText(health.debt_to_equity)}</li>
+          <li>Interest Coverage: ${htmlText(health.interest_coverage)}x</li>
           <li>ROE: ${pct(health.roe)} | Op Margin: ${pct(health.operating_margin)}</li> <!-- ratios from full_report.health -->
-          <li>Flags: ${(health.flags || []).length ? health.flags.slice(0, 3).join("; ") : "None"}</li>
+          <li>Flags: ${(health.flags || []).length ? health.flags.slice(0, 3).map((flag) => htmlText(flag)).join("; ") : "None"}</li>
         </ul>
       </div>` : "",
     edgar: edgar ? `
       <div class="report-section">
         <h4>Appendix: EDGAR</h4>
         <ul class="report-bullets">
-          <li>Risk Tag: ${safeText(edgar.risk_tag).toUpperCase()}</li>
+          <li>Risk Tag: ${htmlText(safeText(edgar.risk_tag).toUpperCase())}</li>
           <li>Recent 8-K: ${edgar.recent_8k ? "YES" : "NO"}</li>
-          <li>Filing Recency: ${safeText(edgar.filing_recency_days)} day(s)</li>
-          <li>Takeaway: ${(edgar.risk_reasons || []).slice(0, 2).join("; ") || "No notable filing risks."}</li>
+          <li>Filing Recency: ${htmlText(edgar.filing_recency_days)} day(s)</li>
+          <li>Takeaway: ${(edgar.risk_reasons || []).slice(0, 2).map((reason) => htmlText(reason)).join("; ") || "No notable filing risks."}</li>
         </ul>
       </div>` : "",
     mirofish: miro ? `
       <div class="report-section">
         <h4>Appendix: MiroFish <span class="verdict ${sectionVerdicts.mirofish}">${sectionVerdicts.mirofish}</span></h4>
         <ul class="report-bullets">
-          <li>Conviction: ${safeText(miro.conviction_score)}</li>
+          <li>Conviction: ${htmlText(miro.conviction_score)}</li>
           <li>Continuation: ${pct(miro.continuation_probability, 0)}</li> <!-- ratio 0–1 from mirofish -->
           <li>Bull Trap: ${pct(miro.bull_trap_probability, 0)}</li>
-          <li>Takeaway: ${safeText(miro.summary || "No summary provided.")}</li>
+          <li>Takeaway: ${htmlText(miro.summary || "No summary provided.")}</li>
         </ul>
       </div>` : "",
     synthesis: synthesis ? `
       <div class="report-section">
         <h4>Appendix: Synthesis</h4>
-        <div class="report-text">${safeText(synthesis)}</div>
+        <div class="report-text">${htmlText(synthesis)}</div>
       </div>` : "",
   };
 }
@@ -272,10 +272,10 @@ function buildAppendixBlocks(normalized) {
 function renderScenarioRow(row) {
   const probability = Number.isFinite(Number(row.probability)) ? `${safeNum(row.probability).toFixed(0)}%` : "<span class='muted'>Unavailable</span>";
   const returnPct = Number.isFinite(Number(row.return_pct)) ? `${safeNum(row.return_pct).toFixed(1)}%` : "<span class='muted'>Unavailable</span>";
-  const target = row.price_target == null || row.price_target === "" ? "<span class='muted'>Unavailable</span>" : safeText(row.price_target);
+  const target = row.price_target == null || row.price_target === "" ? "<span class='muted'>Unavailable</span>" : htmlText(row.price_target);
   return `
     <tr>
-      <td>${safeText(row.name)}</td>
+      <td>${htmlText(row.name)}</td>
       <td class="mono-nums">${probability}</td>
       <td class="mono-nums">${returnPct}</td>
       <td class="mono-nums">${target}</td>
@@ -1081,7 +1081,7 @@ export async function runReport() {
   visual.setAttribute("data-async-state", "loading");
   visual.innerHTML = `<div class="async-state async-state--loading" role="status">
     <span class="async-spinner" aria-hidden="true"></span>
-    <span>Generating visual report for ${safeText(ticker)}…</span>
+    <span>Generating visual report for ${htmlText(ticker)}…</span>
   </div>`;
   updateActionCenter({ title: "Report Running", message: `Generating report for ${ticker}...`, severity: "info" });
 
@@ -1258,7 +1258,11 @@ function alignmentFromSeparatorCell(cell) {
 function applyInlineEmphasis(text) {
   // Escape first, then re-introduce inline emphasis using bold/italic markers.
   let out = escapeHtml(text);
-  out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a class="ir-link" href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_m, label, href) => {
+    const safe = safeHttpUrl(href);
+    if (!safe) return label;
+    return `<a class="ir-link" href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  });
   out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   out = out.replace(/(^|[^\\])\*([^*]+)\*/g, "$1<em>$2</em>");
   out = out.replace(/`([^`]+)`/g, '<code class="ir-inline-code">$1</code>');
@@ -1409,17 +1413,17 @@ function buildDossierProvenanceBanner(data) {
   const trust = data?.report_trust || {};
   const sources = Array.isArray(data?.source_metadata) ? data.source_metadata : [];
   const fallbacks = Array.isArray(data?.fallback_notes) ? data.fallback_notes : [];
-  const trustStatus = safeText(trust.trust_status || (trust.trusted ? "trusted" : "needs_review"));
+  const trustStatus = htmlText(trust.trust_status || (trust.trusted ? "trusted" : "needs_review"));
   const trustClass = trust.trusted ? "good" : "warn";
   const sourceRows = sources.map((row) => {
     const status = safeText(row.status || "unknown");
-    const name = safeText(row.name || "source");
-    const detail = safeText(row.detail || "");
+    const name = htmlText(row.name || "source");
+    const detail = htmlText(row.detail || "");
     const statusClass = status === "ok" ? "good" : status === "disabled" ? "neutral" : "warn";
-    return `<li><span class="pill ${statusClass}">${name}</span> ${status}${detail ? ` — ${detail}` : ""}</li>`;
+    return `<li><span class="pill ${statusClass}">${name}</span> ${htmlText(status)}${row.detail ? ` — ${detail}` : ""}</li>`;
   }).join("");
   const fallbackBlock = fallbacks.length
-    ? `<div class="subtle">Degraded sources</div><ul class="report-bullets">${fallbacks.map((n) => `<li>${safeText(n)}</li>`).join("")}</ul>`
+    ? `<div class="subtle">Degraded sources</div><ul class="report-bullets">${fallbacks.map((n) => `<li>${htmlText(n)}</li>`).join("")}</ul>`
     : "";
   return `
     <div class="dossier-provenance-banner">

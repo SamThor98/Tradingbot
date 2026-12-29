@@ -6,6 +6,7 @@
 
 import { api } from "../modules/api.js";
 import { escapeHtml } from "../modules/format.js";
+import { loadWhenFoldOpens } from "../modules/afterTodayBoot.js";
 
 function num(value, digits = 3) {
   const n = Number(value);
@@ -18,7 +19,7 @@ function versionLine(row, actions) {
     ? `<span class="pill">${escapeHtml(row.review.verdict)}</span> <span class="muted small">${escapeHtml(row.review.reviewer || "")}</span>`
     : "<span class='muted small'>No verdict yet</span>";
   return `<p><span class="pill">${escapeHtml(row.status || "")}</span> <code>${escapeHtml(row.id || "")}</code></p>
-    <p class="muted small">n=${row.n ?? "—"} (live ${row.n_live ?? row.n ?? "—"}, replay ${row.n_replay ?? 0}) ${escapeHtml(row.primary_metric || "score")}=${num(row.primary_score)} spy_sortino=${num(row.spy_sortino)} spy_maxDD=${num(row.spy_max_drawdown)} sample=${escapeHtml(row.sample_status || "")} spy=${num(row.spy_total_return)} excess=${num(row.excess_vs_spy && row.excess_vs_spy.shrunk, 4)} selection=${num(row.selection_vs_pool && row.selection_vs_pool.shrunk, 4)} edge=${num(row.edge_vs_baseline)} maxDD=${num(row.max_drawdown)} ${escapeHtml(row.edge_vs_live || "")}${row.decision_prompt === false ? " non-decision" : row.not_scored_reason ? " " + escapeHtml(row.not_scored_reason) : row.degenerate ? " no-variance" : ""}${row.sample_status === "insufficient" || (row.excess_vs_spy && row.excess_vs_spy.status === "insufficient") ? " insufficient" : ""}</p>
+    <p class="muted small">n=${escapeHtml(row.n ?? "—")} (live ${escapeHtml(row.n_live ?? row.n ?? "—")}, replay ${escapeHtml(row.n_replay ?? 0)}) ${escapeHtml(row.primary_metric || "score")}=${num(row.primary_score)} spy_sortino=${num(row.spy_sortino)} spy_maxDD=${num(row.spy_max_drawdown)} sample=${escapeHtml(row.sample_status || "")} spy=${num(row.spy_total_return)} excess=${num(row.excess_vs_spy && row.excess_vs_spy.shrunk, 4)} selection=${num(row.selection_vs_pool && row.selection_vs_pool.shrunk, 4)} edge=${num(row.edge_vs_baseline)} maxDD=${num(row.max_drawdown)} ${escapeHtml(row.edge_vs_live || "")}${row.decision_prompt === false ? " non-decision" : row.not_scored_reason ? " " + escapeHtml(row.not_scored_reason) : row.degenerate ? " no-variance" : ""}${row.sample_status === "insufficient" || (row.excess_vs_spy && row.excess_vs_spy.status === "insufficient") ? " insufficient" : ""}</p>
     <p class="muted small">${review}</p>
     <p class="muted small">${escapeHtml(row.rationale || "")}</p>
     <div class="inline-form compact">${actions}</div>`;
@@ -98,7 +99,7 @@ function render(board) {
 async function refresh() {
   const panel = document.getElementById("tabAgentsPanel");
   if (!panel) return;
-  const out = await api.get("/api/tab-agents");
+  const out = await api.get("/api/tab-agents", { timeoutMs: 420000 });
   if (!out.ok) {
     panel.innerHTML = `<p class="error">${escapeHtml(out.error || "Could not load tab agents.")}</p>`;
     return;
@@ -123,5 +124,7 @@ export function bindTabAgents() {
     }
     await refresh();
   });
-  void refresh();
+  loadWhenFoldOpens("tabAgentsSection", () => {
+    void refresh();
+  });
 }

@@ -15,6 +15,95 @@ const PF_BUCKETS = [
   { id: "gte15", label: "≥ 1.50", min: 1.5, max: Number.POSITIVE_INFINITY, tone: "ok" },
 ];
 
+const AGGREGABLE_CLASSES = new Set(["verified_next_open_pending", "verified_same_close"]);
+export const METHODOLOGY_LABELS = {
+  verified_next_open_pending: "pending next-open",
+  verified_same_close: "same-close",
+  legacy_next_open: "legacy next-open",
+  clock_unstamped: "clock unstamped",
+  methodology_unknown: "methodology unknown",
+  superseded: "superseded",
+  research_only: "research only",
+};
+
+function classFromClock(summary) {
+  const clock = String(summary?.execution_clock || "unstamped");
+  const fill = String(summary?.entry_fill || "");
+  if (clock === "next_open_pending") return fill && fill !== "next_open" ? "methodology_unknown" : "verified_next_open_pending";
+  if (clock === "same_close") return fill && fill !== "same_close" ? "methodology_unknown" : "verified_same_close";
+  if (clock !== "unstamped") return "methodology_unknown";
+  if (fill === "same_close") return "verified_same_close";
+  if (fill === "next_open") return "legacy_next_open";
+  return "clock_unstamped";
+}
+
+export function methodologyFamily(summary, index) {
+  const s = summary && typeof summary === "object" ? summary : {};
+  const direct = s.artifact_methodology?.family || s.family;
+  if (direct) return String(direct);
+  if (Number.isInteger(s.fam) && Array.isArray(index) && index[s.fam]) return String(index[s.fam]);
+  return `dashboard_replay|${classFromClock(s)}|${s.membership_filter_mode || "unknown"}|unknown|default`;
+}
+
+export function familyClass(family) {
+  return String(family || "").split("|")[1] || "methodology_unknown";
+}
+
+export function isAggregableFamily(family) {
+  return AGGREGABLE_CLASSES.has(familyClass(family));
+}
+
+export function familyLabel(family) {
+  const [, cls, universe, version, source] = String(family || "").split("|");
+  const bits = [METHODOLOGY_LABELS[cls] || cls || "unknown"];
+  if (universe && universe !== "unknown") bits.push(universe.replace(/_/g, " "));
+  if (version && version !== "unknown") bits.push(`code ${version}`);
+  if (source && source !== "default" && source !== "unknown") bits.push(source);
+  return bits.join(" · ");
+}
+
+export function campaignFamilies(runs, index) {
+  const groups = new Map();
+  for (const run of Array.isArray(runs) ? runs : []) {
+    if (!run || !isCampaignRun(run) || run.status !== "success" || !run.has_result) continue;
+    const family = methodologyFamily(run.result_summary, index);
+    if (!groups.has(family)) groups.set(family, { family, count: 0, pfs: [] });
+    const group = groups.get(family);
+    group.count += 1;
+    const pf = pfNumber(run);
+    if (pf !== null) group.pfs.push(pf);
+  }
+  return [...groups.values()]
+    .map((group) => {
+      const aggregable = isAggregableFamily(group.family);
+      const finite = group.pfs.filter((v) => Number.isFinite(v));
+      const ok = aggregable && finite.length > 0;
+      return {
+        ...group,
+        methodologyClass: familyClass(group.family),
+        aggregable,
+        meanPf: ok ? finite.reduce((a, b) => a + b, 0) / finite.length : null,
+        aboveGate: ok ? finite.filter((v) => v >= PF_GATE).length : null,
+      };
+    })
+    .sort((a, b) => Number(b.aggregable) - Number(a.aggregable) || b.count - a.count || a.family.localeCompare(b.family));
+}
+
+export function sameFamilyRuns(runs, index) {
+  const list = Array.isArray(runs) ? runs : [];
+  const latest = latestFinishedRun(list);
+  if (!latest) return [];
+  const family = methodologyFamily(latest.result_summary, index);
+  if (!isAggregableFamily(family)) return [latest];
+  return list.filter(
+    (run) =>
+      run &&
+      run.status === "success" &&
+      (run.has_result || run.result_summary) &&
+      methodologyFamily(run.result_summary, index) === family,
+  );
+}
+
 export function theoryName(run) {
   const spec = run && typeof run.spec === "object" && run.spec ? run.spec : {};
   return String(spec.theory_name || "").trim();
@@ -49,12 +138,15 @@ export function formatElapsed(ms) {
 }
 
 export function pfNumber(run) {
-  const n = Number(run?.result_summary?.profit_factor_net);
-  if (run?.result_summary?.profit_factor_net === "inf" || n === Infinity) return Infinity;
+  const raw = run?.result_summary?.profit_factor_net;
+  if (raw === null || raw === undefined || raw === "") return null;
+  if (raw === "inf" || raw === Infinity) return Infinity;
+  const n = Number(raw);
   return Number.isFinite(n) ? n : null;
 }
 
 export function pfTone(value) {
+  if (value === null || value === undefined || value === "") return "neutral";
   if (value === Infinity) return "ok";
   const n = Number(value);
   if (!Number.isFinite(n)) return "neutral";
@@ -113,7 +205,7 @@ export function campaignDeadline(now = new Date()) {
   };
 }
 
-export function summarizeMonitor(runs, nowMs = Date.now()) {
+export function summarizeMonitor(runs, nowMs = Date.now(), familyIndex = null) {
   const list = Array.isArray(runs) ? runs : [];
   const campaign = list.filter(isCampaignRun);
   const running = list.find((r) => r && r.status === "running") || null;
@@ -128,10 +220,11 @@ export function summarizeMonitor(runs, nowMs = Date.now()) {
     return out;
   };
   const finished = campaign.filter((r) => r.status === "success" && r.has_result);
-  const pfs = finished.map(pfNumber).filter((v) => v !== null);
-  const finite = pfs.filter((v) => Number.isFinite(v));
-  const meanPf = finite.length ? finite.reduce((a, b) => a + b, 0) / finite.length : null;
-  const aboveGate = finite.filter((v) => v >= PF_GATE).length;
+  const families = campaignFamilies(finished, familyIndex);
+  const single = families.length === 1 && families[0].meanPf != null ? families[0] : null;
+  const pfs = single ? single.pfs : [];
+  const meanPf = single ? single.meanPf : null;
+  const aboveGate = single ? single.aboveGate : 0;
   let throughputPerHour = null;
   if (finished.length >= 2) {
     const times = finished
@@ -153,6 +246,9 @@ export function summarizeMonitor(runs, nowMs = Date.now()) {
       aboveGate,
       finished: finished.length,
       pfs,
+      families,
+      family: single ? single.family : null,
+      aggregation: single ? "single_family" : families.length > 1 ? "mixed_methodology" : "withheld",
     },
     allStatus: byStatus(list),
     running,
@@ -215,11 +311,15 @@ function ranksRows(ranks) {
   return [...best, ...worst];
 }
 
-export function finishedTradeTape(runs, limit = TAPE_LIMIT) {
+export function finishedTradeTape(runs, limit = TAPE_LIMIT, familyIndex = null) {
   const pool = [];
   const seen = new Set();
   let sources = 0;
-  for (const run of Array.isArray(runs) ? runs : []) {
+  const ranked = (Array.isArray(runs) ? runs : []).filter(
+    (run) => run && run.status === "success" && ranksRows(run.result_summary?.trade_ranks).length,
+  );
+  const scoped = sameFamilyRuns(ranked, familyIndex);
+  for (const run of scoped) {
     if (!run || run.status !== "success" || !(run.has_result || run.result_summary)) continue;
     const rows = ranksRows(run.result_summary?.trade_ranks);
     if (!rows.length) continue;
@@ -233,7 +333,8 @@ export function finishedTradeTape(runs, limit = TAPE_LIMIT) {
       pool.push(next);
     }
   }
-  return { ...splitTape(pool, limit), sources };
+  const family = scoped.length ? methodologyFamily(scoped[0].result_summary, familyIndex) : null;
+  return { ...splitTape(pool, limit), sources, family };
 }
 
 export function inProgressTape(run) {

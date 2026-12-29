@@ -124,7 +124,7 @@ def test_themes_file_replaces_matching_sector_etf(tmp_path: Path, monkeypatch: p
 def test_repo_themes_supply_reference_etfs_and_members(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GOVERNMENT_NEWS_PROVIDER", "fixture")
     index, path, note = load_theme_etfs(SKILL_DIR)
-    assert path.endswith("data/themes.json")
+    assert path.replace("\\", "/").endswith("data/themes.json")
     assert index["semicap_equipment"] == ["SMH"]
     assert index["chips"] == ["SOXX"]
     assert "COIN" in index["tokenization"]
@@ -192,16 +192,26 @@ def test_finnhub_provider_parses_general_news(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_government_news_route_is_read_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    from webapp.routes import government_news as news_route
+
     monkeypatch.setenv("GOVERNMENT_NEWS_PROVIDER", "fixture")
+    monkeypatch.setenv("WEB_API_KEY", "test-key-123")
     monkeypatch.setattr(
         "core.government_news._default_history",
         lambda _symbol, _skill_dir: _rising(),
     )
+    news_route._news_cache["payload"] = None
+    news_route._news_cache["at"] = 0.0
+    news_route._news_cache["refreshing"] = False
+    news_route._news_cache["loaded_disk"] = True
     with TestClient(main.app) as client:
-        response = client.get("/api/government-news")
-    assert response.status_code == 200
-    body = response.json()
+        first = client.get("/api/government-news", headers={"X-API-Key": "test-key-123"})
+        assert first.status_code == 200
+        assert first.json()["ok"] is True
+        assert first.json()["data"]["freshness"] in {"pending", "stale", "cached", "fresh"}
+        body = client.get("/api/government-news?wait=1", headers={"X-API-Key": "test-key-123"}).json()
     assert body["ok"] is True
     assert body["data"]["source"] == "fixture"
     assert body["data"]["items"]
     assert body["data"]["items"][0]["sectors"][0]["stage2"] is True
+    assert body["data"]["freshness"] != "pending"

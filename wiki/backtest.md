@@ -1,7 +1,7 @@
 ---
 source: schwab_skill/backtest.py
 created: 2026-04-17
-updated: 2026-12-26
+updated: 2026-12-28
 tags: [backtest, validation, scanner, portfolio-sim]
 ---
 
@@ -99,9 +99,28 @@ and risk-based sizing without looking at the exit.
 ## Entry fill and era warmup
 
 `BACKTEST_ENTRY_FILL=next_open` (default) fills at the next session's
-open and skips the trade when that bar does not exist. `same_close` is
-the old signal-bar close, kept so a run can be compared with older
-tapes. The mode is written on the result and on each multi-era artifact.
+open. If the backtest ends with no later executable session, the pending
+order is cancelled. `same_close` is the old signal-bar close, kept so a
+run can be compared with older tapes. The mode is written on the result
+and on each multi-era artifact.
+
+### Execution clock
+
+`next_open` uses a pending-order clock (`execution_clock=next_open_pending`):
+
+1. Session open: fill pending intents from the prior signal close at this
+   bar's open. Size, cash, slots, and position creation happen here.
+2. Session close: exits, including a same-session stop after a valid open fill.
+3. Session close: observe signals with data through this close. Queue a
+   pending order. Do not read the next open, deduct cash, or mark a position.
+4. Mark equity at the close from cash and filled positions only.
+5. If the backtest ends with no later executable session, cancel the pending
+   order.
+
+A next-open intent is not an executed position. Weekend and holiday gaps fill
+on the next available bar for that ticker. Results produced before this clock
+used signal-day booking with the next open and are not comparable without a
+rerun.
 
 Each era needs **420 calendar days** of daily bars before its start
 (about 290 sessions). **252 sessions** must already exist before the
@@ -125,12 +144,13 @@ Schwab only for a ticker or a date range the file does not cover. The
 artifact records `price_cache_enabled`, `price_cache_dir`, and the hit /
 partial / miss counts.
 
-Before a name enters the book, a non-positive open, high, low, or close
-drops it (`non_positive_price`). So does a series with at least two
-sessions that move more than 50% and reverse by more than 50% the next
-session (`reversal_spikes`). One large move is kept. Every excluded ticker
-and the reason are on `price_quality_excluded`. Names that returned no bars
-are on `no_data_tickers`, with `survivorship_note` explaining that a
+Before a name can fill, a non-positive open, high, low, or close blocks it
+from the confirming bar (`non_positive_price`). So does a reversal once the
+confirming session is known (`reversal_spikes`). One large move is kept.
+Entries use `price_quality_block_idx`. Full-window labels on
+`price_quality_excluded` can still mention a reversal that was not yet
+confirmed on an earlier bar. Names that returned no bars are on
+`no_data_tickers`, with `survivorship_note` explaining that a
 today's-members universe misses delisted and merged names.
 
 See `validation_artifacts/phase0_sizing_audit_*.md` for the

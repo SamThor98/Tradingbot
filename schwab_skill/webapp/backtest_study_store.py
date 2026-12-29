@@ -225,6 +225,7 @@ def build_view(study: dict[str, Any] | None, proposal: dict[str, Any]) -> dict[s
         "used_model": bool(proposal.get("used_model")),
         "family": proposal.get("family"),
         "factor_effects": list(proposal.get("factor_effects") or []),
+        "methodology": proposal.get("methodology"),
         "proposal_spec": proposal.get("spec"),
         "trials_used": len(study.get("trials") or []),
         "budget": int(study.get("budget") or TRIAL_BUDGET),

@@ -12,7 +12,7 @@
  */
 
 import { api } from "../modules/api.js";
-import { safeText, escapeHtml, formatMoney, formatDecimal } from "../modules/format.js";
+import { htmlText, safeText, escapeHtml, formatMoney, formatDecimal } from "../modules/format.js";
 
 const STORAGE_KEY = "manualPortfolio.v2";
 const STORAGE_KEY_V1 = "manualPortfolio.v1";
@@ -242,14 +242,14 @@ function renderSnapshot(data) {
     .map(
       (p) => `
       <tr>
-        <td>${safeText(p.symbol)}</td>
-        <td class="mono-nums">${safeText(String(p.qty))}</td>
+        <td>${htmlText(p.symbol)}</td>
+        <td class="mono-nums">${htmlText(String(p.qty))}</td>
         <td class="mono-nums">${formatMoney(p.avg_cost)}</td>
         <td class="mono-nums">${formatMoney(p.last)}</td>
         <td class="mono-nums">${formatMoney(p.market_value)}</td>
         <td class="mono-nums">${p.pl_pct != null ? `${formatDecimal(p.pl_pct, 2)}%` : "—"}</td>
         <td class="mono-nums">${p.weight_pct != null ? `${formatDecimal(p.weight_pct, 1)}%` : "—"}</td>
-        <td class="mono-nums">${safeText(p.acquired_at || "—")}</td>
+        <td class="mono-nums">${htmlText(p.acquired_at || "—")}</td>
       </tr>`,
     )
     .join("");
@@ -334,6 +334,7 @@ export function renderManualPositionsPanel() {
     meta.textContent = n
       ? `Manual book: ${n} ticker(s) stored in this browser.`
       : "Manual book: add tickers below — stored only in this browser.";
+    meta.title = meta.textContent;
   }
 }
 

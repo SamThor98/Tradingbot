@@ -158,33 +158,27 @@ def apply_meta_policy_overlay(
     # ``apply_meta_policy_to_signal`` itself reads ``META_POLICY_MODE`` /
     # ``UNCERTAINTY_MODE`` to decide what to do. To honour the overlay-level
     # mode without rewiring the live path, we temporarily swap those env vars
-    # for the duration of the call.
-    import os
+    # for the duration of the call. ``temporary_env`` waits for an order
+    # lease and registers the swap so a live fill cannot observe it.
+    from env_overrides import EnvOverrideActive, temporary_env
 
-    prev_mp = os.environ.get("META_POLICY_MODE")
-    prev_un = os.environ.get("UNCERTAINTY_MODE")
     try:
-        os.environ["META_POLICY_MODE"] = mode
-        os.environ["UNCERTAINTY_MODE"] = mode
-        from agent_intelligence import apply_meta_policy_to_signal
+        with temporary_env(
+            {"META_POLICY_MODE": mode, "UNCERTAINTY_MODE": mode},
+            source="meta_policy_overlay",
+        ):
+            from agent_intelligence import apply_meta_policy_to_signal
 
-        modified, allow = apply_meta_policy_to_signal(
-            signal=signal,
-            diagnostics=diagnostics,
-            skill_dir=skill_dir,
-        )
+            modified, allow = apply_meta_policy_to_signal(
+                signal=signal,
+                diagnostics=diagnostics,
+                skill_dir=skill_dir,
+            )
+    except EnvOverrideActive:
+        raise
     except Exception as exc:
         LOG.debug("Meta-policy overlay error for %s: %s", signal.get("ticker"), exc)
         return signal, True, 1.0
-    finally:
-        if prev_mp is None:
-            os.environ.pop("META_POLICY_MODE", None)
-        else:
-            os.environ["META_POLICY_MODE"] = prev_mp
-        if prev_un is None:
-            os.environ.pop("UNCERTAINTY_MODE", None)
-        else:
-            os.environ["UNCERTAINTY_MODE"] = prev_un
 
     size_mult = float(modified.get("meta_policy_size_multiplier") or 1.0)
     if mode == "shadow":
@@ -239,6 +233,15 @@ def evaluate_event_risk_for_backtest(
     if isinstance(pead_info, dict):
         days_since = pead_info.get("days_since_earnings")
         days_until = pead_info.get("days_until_earnings")
+        reported = pead_info.get("earnings_date")
+        if reported:
+            try:
+                if pd.Timestamp(reported).normalize() >= pd.Timestamp(entry_date).normalize():
+                    days_since = None
+                    days_until = None
+            except (TypeError, ValueError):
+                days_since = None
+                days_until = None
         if isinstance(days_until, (int, float)) and days_until >= 0:
             earnings_distance = int(days_until)
         elif isinstance(days_since, (int, float)) and 0 <= days_since <= block_window_days:

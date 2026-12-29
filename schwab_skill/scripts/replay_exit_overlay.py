@@ -102,19 +102,17 @@ def _path_to_df(path: list[dict[str, Any]]) -> pd.DataFrame:
             ts = pd.Timestamp(str(bar.get("date") or ""))
         except Exception:
             continue
-        rows.append(
-            {
-                "date": ts,
-                "open": float(bar.get("open", 0.0) or 0.0),
-                "high": float(bar.get("high", 0.0) or 0.0),
-                "low": float(bar.get("low", 0.0) or 0.0),
-                "close": float(bar.get("close", 0.0) or 0.0),
-                "volume": float(bar.get("volume", 0.0) or 0.0),
-            }
-        )
+        row: dict[str, Any] = {"date": ts}
+        for col in ("open", "high", "low", "close", "volume"):
+            value = bar.get(col)
+            row[col] = float("nan") if value is None else float(value)
+        rows.append(row)
     if not rows:
         return pd.DataFrame()
     df = pd.DataFrame(rows).set_index("date").sort_index()
+    if pd.isna(df["close"].iloc[0]):
+        return pd.DataFrame()
+    df = df[df["close"].notna()]
     return df[~df.index.duplicated(keep="last")]
 
 

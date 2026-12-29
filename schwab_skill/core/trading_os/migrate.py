@@ -126,7 +126,11 @@ def _from_json(path: Path) -> dict[str, Any]:
             "n_trades": payload.get("total_trades") or payload.get("n_trades") or len(trades),
             "win_rate_pct": payload.get("win_rate_net") or payload.get("win_rate"),
             "expectancy_pct": payload.get("avg_return_net_pct") or payload.get("expectancy_pct"),
-            "profit_factor": payload.get("profit_factor_net") or payload.get("profit_factor"),
+            "profit_factor": (
+                payload.get("profit_factor_net")
+                if payload.get("profit_factor_net") is not None
+                else payload.get("profit_factor")
+            ),
             "max_drawdown_pct": payload.get("max_drawdown_net_pct") or payload.get("max_drawdown_pct"),
             "book_slots": config.get("book_slots"),
         }

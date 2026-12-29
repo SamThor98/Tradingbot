@@ -1,7 +1,7 @@
 ---
-source: Brain/API/Tenant Dashboard Endpoints.md
+source: Brain/API/Tenant Dashboard Endpoints.md (retired 2026-12-21; content merged here, see git history)
 created: 2026-04-13
-updated: 2026-09-21
+updated: 2026-12-21
 tags: [api, tenant, endpoints]
 ---
 
@@ -20,7 +20,9 @@ These are the hosted equivalents of the local operator dashboard. Decision-card 
 | GET | `/api/validation/status` | Platform validation artifact |
 | GET | `/api/oauth/schwab/authorize-url` | Account OAuth authorize URL |
 | GET | `/api/oauth/schwab/market/authorize-url` | Market OAuth authorize URL |
-| GET | `/api/oauth/schwab/{account\|market}/callback` | OAuth callbacks |
+| GET | `/api/oauth/schwab/callback` | Account OAuth callback |
+| GET | `/api/oauth/schwab/market/callback` | Market OAuth callback |
+| GET | `/api/recovery/map` | Error recovery map |
 
 ## Scan, research, Intel
 
@@ -49,15 +51,24 @@ These are the hosted equivalents of the local operator dashboard. Decision-card 
 | POST | `/api/portfolio/risk-dashboard/manual` | Risk pack for a typed-in book |
 | GET | `/api/book/calendar` | P/L calendar |
 | GET | `/api/book/tax` | ST/LT realized + tax estimate |
+| GET | `/api/sectors` | Sector heatmap |
+| GET | `/api/pending-trades` | List pending trades |
 | POST | `/api/trades/{id}/approve` | Approve + execute |
+| POST | `/api/trades/{id}/reject` | Reject trade |
 | GET | `/api/trades/{id}/preflight` | Pre-trade checklist |
 | GET | `/api/settings/profiles` | Profile catalog |
+| POST | `/api/settings/profile` | Switch settings profile |
+| POST | `/api/onboarding/start` | Start onboarding |
+| POST | `/api/onboarding/step/{step}` | Run onboarding step |
+
+`GET /api/onboarding/status` is served by `main_saas.py`, not this router.
 
 ## Learning
 
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/api/decision-dashboard` | System decision snapshot |
+| GET | `/api/performance` | Performance metrics |
 | GET | `/api/calibration/summary` | Calibration (AppState) |
 | POST | `/api/evolve/run` | Post-mortem tuner |
 | POST | `/api/challenger/run` | Challenger cycle |
@@ -74,4 +85,4 @@ These are the hosted equivalents of the local operator dashboard. Decision-card 
 
 ---
 
-*Last compiled: 2026-09-21*
+*Last compiled: 2026-12-21*

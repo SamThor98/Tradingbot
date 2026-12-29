@@ -265,11 +265,43 @@ def test_market_bearish_when_not_bullish() -> None:
 
 def test_market_from_diagnostics() -> None:
     snap = MarketContextProvider.from_diagnostics(
-        {"regime_bullish": True, "spy_price": 500.0, "spy_sma_200": 460.0, "scan_blocked": 0}
+        {"regime_bullish": True, "spy_price": 500.0, "spy_sma_200": 460.0, "scan_blocked": 0},
+        as_of="2026-12-28T17:50:12+00:00",
     )
     assert snap.is_regime_bullish is True
     assert snap.spy_price == 500.0
     assert snap.scan_blocked_by_regime is False
+    assert snap.provenance.source == "computed"
+    assert snap.provenance.kind == "computed"
+    assert snap.provenance.as_of is None
+    assert snap.provenance.notes["scan_completed_at"].startswith("2026-12-28T17:50:12")
+    assert snap.provenance.notes["freshness_state"] == "unknown"
+    assert snap.provenance.is_stale is True
+
+
+def test_market_from_diagnostics_without_scan_stamp_is_stale() -> None:
+    snap = MarketContextProvider.from_diagnostics(
+        {"regime_bullish": True, "spy_price": 500.0, "spy_sma_200": 460.0, "scan_blocked": 0},
+    )
+    assert snap.provenance.as_of is None
+    assert snap.provenance.is_stale is True
+    assert snap.provenance.stale_reason
+    assert snap.provenance.notes["freshness_state"] == "unknown"
+    assert snap.provenance.notes["regime_cutoff_origin"] == "unrecorded"
+    assert MarketContextProvider.from_diagnostics({}).provenance.kind == "missing"
+
+
+def test_market_from_diagnostics_uses_spy_bar_cutoff() -> None:
+    from datetime import datetime, timezone
+
+    snap = MarketContextProvider.from_diagnostics(
+        {"regime_bullish": True, "spy_price": 500.0, "regime_market_cutoff": "2026-12-24"},
+        as_of="2026-12-26T15:00:00+00:00",
+        now=datetime(2026, 12, 26, 16, 0, tzinfo=timezone.utc),
+    )
+    assert snap.provenance.as_of is not None
+    assert snap.provenance.as_of.isoformat() == "2026-12-24T18:00:00+00:00"
+    assert snap.provenance.is_stale is False
 
 
 # --------------------------------------------------------------------------- #

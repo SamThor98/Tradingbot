@@ -1,7 +1,7 @@
 ---
 source: schwab_skill/webapp/static/modules/router.js, schwab_skill/webapp/static/app.js
 created: 2026-06-10
-updated: 2026-12-26
+updated: 2026-12-28
 tags: [frontend, routing, deep-links, contract]
 ---
 
@@ -62,6 +62,7 @@ Default landing: `operations` (Today).
 | `scanstudio`, `scan-studio` | `scanStudioPanel` | operations |
 | `desk`, `operator-desk` | `operatorAgentsSection` | operations |
 | `grok`, `grok-review` | `grokReviewSection` | operations |
+| `monitor`, `agent-monitor` | `agentMonitorSection` | operations (read-only task, objective, last work, wait and drift) |
 | `peadcanary`, `canary`, `pead-canary` | `peadCanarySection` | operations |
 | `lessons`, `settled-lessons` | `settledLessonsSection` | operations |
 | `scorecard`, `catalyst-scorecard` | `catalystScorecardSection` | operations (read-only catalyst calls; mean excess vs SPY after 24 resolved calls) |
@@ -81,6 +82,7 @@ Default landing: `operations` (Today).
 | `os-risk` | `osRiskCheck` | backtest (pre-trade risk and overlap check) |
 | `os-health` | `osDataHealth` | backtest (Schwab market auth and bar freshness) |
 | `os-drift` | `osDrift` | backtest (live / forward edge drift) |
+| `three-minds-paper`, `paper` | `threeMindsPaperSection` | backtest (read-only forward paper record for the locked three-minds book) |
 | `leaderboard` | `backtestLeaderboard` | backtest |
 | `btmonitor`, `backtest-monitor` | `backtestLiveMonitor` | backtest |
 | `cockpit` | `cockpitWorkspaceIntro` | research (via alias) |
@@ -135,4 +137,4 @@ compatibility; they are hidden. Prefer canonical section ids in new links.
 
 ---
 
-*Last compiled: 2026-12-26*
+*Last compiled: 2026-12-28*

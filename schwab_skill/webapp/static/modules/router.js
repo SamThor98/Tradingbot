@@ -57,6 +57,8 @@ export function isSupabaseAuthCallbackHash(hash = "") {
  */
 export const SECTION_ALIASES = Object.freeze({
   backtest: "backtestSection",
+  "three-minds-paper": "threeMindsPaperSection",
+  paper: "threeMindsPaperSection",
   backtests: "backtestSection",
   lab: "backtestSummaryLanding",
   os: "osHome",
@@ -87,6 +89,8 @@ export const SECTION_ALIASES = Object.freeze({
   "debate-agent": "debateTabAgent",
   tabagents: "tabAgentsSection",
   "tab-agents": "tabAgentsSection",
+  monitor: "agentMonitorSection",
+  "agent-monitor": "agentMonitorSection",
   peadcanary: "peadCanarySection",
   canary: "peadCanarySection",
   "pead-canary": "peadCanarySection",

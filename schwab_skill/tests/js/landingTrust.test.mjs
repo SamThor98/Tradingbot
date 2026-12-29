@@ -66,6 +66,19 @@ test("operations chips: health probe failure is blocked", () => {
   assert.equal(chips[2], "Health check failed");
 });
 
+test("operations chips: a blocked scan is not labeled ok", () => {
+  const chips = labels("operations", {
+    pending: 0,
+    queuePhase: "ready",
+    scanPhase: "ready",
+    connectionPhase: "ready",
+    lastScanAt: new Date().toISOString(),
+    lastScanDiagnostics: { scan_blocked: 1, scan_blocked_reason: "regime", data_quality: "ok" },
+    health: { authState: "connected" },
+  });
+  assert.equal(chips[1], "Scan blocked");
+});
+
 test("operations chips: live pending count after load", () => {
   const chips = labels("operations", {
     pending: 3,

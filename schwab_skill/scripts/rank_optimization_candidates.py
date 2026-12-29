@@ -15,6 +15,10 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 ARTIFACT_DIR = SKILL_DIR / "validation_artifacts"
 
 
+def _fmt_pf(value: Any) -> str:
+    return "n/a" if value is None else f"{float(value):.4f}"
+
+
 def _score(aggregates: dict[str, Any]) -> float:
     oos_pf = float(aggregates.get("oos_pf", 0) or 0)
     oos_expectancy = float(aggregates.get("oos_expectancy", 0) or 0)
@@ -34,7 +38,8 @@ def _artifact_to_candidate(fp: Path, min_oos_pf: float, min_trades: int) -> dict
         return None
     oos_pf = float(best.get("oos_pf", 0) or 0)
     oos_trades = int(best.get("oos_trades", 0) or 0)
-    passed = oos_pf >= float(min_oos_pf) and oos_trades >= int(min_trades)
+    measured = best.get("sample_status") != "insufficient_sample" and best.get("oos_pf") is not None
+    passed = measured and oos_pf >= float(min_oos_pf) and oos_trades >= int(min_trades)
     return {
         "artifact": str(fp),
         "file": fp.name,
@@ -91,7 +96,7 @@ def main() -> int:
         "# Optimization Candidate Ranking",
         "",
         f"- selected: `{selected['file']}`",
-        f"- selected_oos_pf: `{float(selected['aggregates'].get('oos_pf', 0)):.4f}`",
+        f"- selected_oos_pf: `{_fmt_pf(selected['aggregates'].get('oos_pf'))}`",
         f"- selected_oos_trades: `{int(selected['aggregates'].get('oos_trades', 0))}`",
         f"- selected_robust_score: `{float(selected['robust_score']):.4f}`",
         "",
@@ -103,7 +108,7 @@ def main() -> int:
     for row in top:
         agg = row["aggregates"]
         lines.append(
-            f"| {row['file']} | {float(agg.get('oos_pf', 0)):.4f} | {int(agg.get('oos_trades', 0))} | "
+            f"| {row['file']} | {_fmt_pf(agg.get('oos_pf'))} | {int(agg.get('oos_trades', 0))} | "
             f"{float(agg.get('oos_drawdown', 0)):.4f} | {float(row['robust_score']):.4f} | "
             f"{'pass' if row['passed_robust_gate'] else 'fail'} |"
         )

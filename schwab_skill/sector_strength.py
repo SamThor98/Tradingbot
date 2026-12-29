@@ -10,6 +10,10 @@ from __future__ import annotations
 import json
 import logging
 import statistics
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -115,6 +119,52 @@ def get_unresolved_sector_symbols(skill_dir: Path | None = None) -> list[str]:
     return sorted([s for s in unresolved if isinstance(s, str)])
 
 
+def _bar_date(frame: Any, offset: int = -1) -> str | None:
+    """Session date of a daily bar, or None when the index has no date."""
+    try:
+        raw = frame.index[offset]
+        if not isinstance(raw, (date, str)):
+            return None
+        stamp = pd.Timestamp(raw)
+        if pd.isna(stamp):
+            return None
+        return stamp.date().isoformat()
+    except Exception:
+        return None
+
+
+def _utc_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+_SECTOR_CUTOFFS: ContextVar[dict[str, str | None] | None] = ContextVar("sector_cutoffs", default=None)
+
+
+@contextmanager
+def capture_sector_cutoffs() -> Iterator[dict[str, str | None]]:
+    """Collect the last bar date of every symbol used for sector performance."""
+    captured: dict[str, str | None] = {}
+    token = _SECTOR_CUTOFFS.set(captured)
+    try:
+        yield captured
+    finally:
+        _SECTOR_CUTOFFS.reset(token)
+
+
+def _note_sector_cutoff(symbol: str, frame: Any) -> None:
+    captured = _SECTOR_CUTOFFS.get()
+    if captured is not None:
+        captured[symbol] = _bar_date(frame)
+
+
+def sector_market_cutoff(captured: dict[str, str | None]) -> str | None:
+    """Oldest bar date among the sector inputs. None when any input is undated."""
+    days = [day for day in captured.values() if day]
+    if not days or len(days) != len(captured):
+        return None
+    return min(days)
+
+
 def _fetch_perf_yfinance(symbol: str, days: int) -> float | None:
     """Fallback: get return via yfinance when Schwab fails."""
     if get_schwab_only_data():
@@ -136,6 +186,7 @@ def _fetch_perf_yfinance(symbol: str, days: int) -> float | None:
         end_px = float(df["Close"].iloc[-1])
         if start_px <= 0:
             return None
+        _note_sector_cutoff(symbol, df)
         return (end_px - start_px) / start_px
     except Exception as e:
         LOG.debug("yfinance fallback for %s: %s", symbol, e)
@@ -172,6 +223,7 @@ def _get_sector_performance(
             if start_px <= 0:
                 continue
             performance[sym] = (end_px - start_px) / start_px
+            _note_sector_cutoff(sym, df)
         except Exception as e:
             LOG.warning("Failed to get performance for %s: %s", sym, e)
             ret = _fetch_perf_yfinance(sym, LOOKBACK_DAYS)
@@ -485,6 +537,7 @@ def is_market_regime_bullish(auth: Any, skill_dir: Path) -> tuple[bool, dict[str
     }
     try:
         df, lineage = _load_regime_spy_history(auth, skill_dir)
+        retrieved_at = _utc_iso()
         ctx["regime_history_bars"] = lineage.get("bars")
         ctx["regime_history_provider"] = lineage.get("provider")
         if df.empty or len(df) < _MIN_REGIME_TRADING_BARS:
@@ -518,6 +571,10 @@ def is_market_regime_bullish(auth: Any, skill_dir: Path) -> tuple[bool, dict[str
         ctx["spy_price"] = round(price, 2)
         ctx["spy_sma_200"] = round(sma_200, 2)
         ctx["bullish"] = price > sma_200
+        ctx["regime_market_cutoff"] = _bar_date(df)
+        ctx["spy_prev_bar_date"] = _bar_date(df, -2)
+        ctx["spy_retrieved_at"] = retrieved_at
+        ctx["regime_calculated_at"] = _utc_iso()
         return ctx["bullish"], ctx
     except Exception as e:
         ctx["data_unavailable"] = True
@@ -664,8 +721,11 @@ def get_regime_v2_snapshot(auth: Any, skill_dir: Path) -> dict[str, Any]:
         ctx["spy_sma_200"] = round(sma_200, 2)
         ctx["spy_sma_50"] = round(sma_50, 2)
         ctx["spy_50_slope_up"] = bool(spy_50_slope_up)
+        ctx["regime_v2_market_cutoff"] = _bar_date(df)
 
-        perf = _get_sector_performance(auth, skill_dir)
+        with capture_sector_cutoffs() as sector_cutoffs:
+            perf = _get_sector_performance(auth, skill_dir)
+        ctx["sector_market_cutoff"] = sector_market_cutoff(sector_cutoffs)
         sector_rets = [float(perf[e]) for e in SECTOR_ETFS if e in perf]
         spy_ret = perf.get("SPY")
         if sector_rets:
@@ -696,6 +756,7 @@ def get_regime_v2_snapshot(auth: Any, skill_dir: Path) -> dict[str, Any]:
                     )
             if vix_df is not None and not vix_df.empty:
                 ctx["vix"] = round(float(vix_df["close"].iloc[-1]), 2)
+                ctx["vix_market_cutoff"] = _bar_date(vix_df)
         except Exception:
             pass
 
@@ -707,6 +768,7 @@ def get_regime_v2_snapshot(auth: Any, skill_dir: Path) -> dict[str, Any]:
             breadth_ratio=ctx.get("breadth_ratio"),
             sector_dispersion_pct=ctx.get("sector_dispersion_pct"),
         )
+        ctx["regime_v2_calculated_at"] = _utc_iso()
         computed["context"] = ctx
         return computed
     except Exception as e:

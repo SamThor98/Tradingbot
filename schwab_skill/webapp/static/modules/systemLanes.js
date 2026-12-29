@@ -221,6 +221,16 @@ export function buildSystemNextDecision(input = {}) {
       ctaLane: "ready",
     };
   }
+  if (systemState === "degraded") {
+    return {
+      decision: "hold",
+      title: "Health is degraded — review before new risk.",
+      why: safeText(input.healthWarning || "A System health check needs review."),
+      ctaLabel: "Health tiles",
+      ctaHref: "#healthRibbon",
+      ctaLane: "ready",
+    };
+  }
   return {
     decision: "hold",
     title: "Health is green — keep plugins in shadow.",

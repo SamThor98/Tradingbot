@@ -1,7 +1,7 @@
 ---
-source: Brain/Config/Scanner Tunables.md
+source: Brain/Config/Scanner Tunables.md (retired 2026-12-21; content merged here, see git history)
 created: 2026-04-13
-updated: 2026-09-11
+updated: 2026-12-21
 tags: [config, scanner, tunables]
 ---
 
@@ -27,6 +27,7 @@ tags: [config, scanner, tunables]
 | Env Var | Default | Description |
 |---------|---------|-------------|
 | `BREAKOUT_CONFIRM_ENABLED` | true | Require intraday price above prior high |
+| `BREAKOUT_CONFIRM_MIN_TIME` | 570 | Minutes from midnight (570 = 9:30 AM) |
 
 ## Signal Selection
 
@@ -61,7 +62,14 @@ tags: [config, scanner, tunables]
 | Env Var | Default | Description |
 |---------|---------|-------------|
 | `SIGNAL_UNIVERSE_MODE` | broad | `broad` or `focused` |
-| `SIGNAL_SCAN_FULL_UNIVERSE` | true | Skip prefiltering |
+| `SIGNAL_UNIVERSE_TARGET_SIZE` | 250 | Target size for focused mode |
+| `SIGNAL_SCAN_FULL_UNIVERSE` | true | Skip prefiltering on full index list |
+
+## Data Source
+
+| Env Var | Default | Description |
+|---------|---------|-------------|
+| `PREFER_SCHWAB_DATA` | true | Prefer Schwab over yfinance |
 
 ## Backtest Portfolio Simulator
 
@@ -90,4 +98,4 @@ knobs per run via StrategySpec `overrides` (same env names). See [[backtest]].
 
 ---
 
-*Last compiled: 2026-04-18*
+*Last compiled: 2026-12-21*

@@ -13,7 +13,7 @@ import { state } from "../modules/state.js";
 import { api } from "../modules/api.js";
 import { calculateManagementIntegrityScore } from "../modules/managementIntegrity.js";
 import { YourThemeConfig } from "../modules/YourThemeConfig.js";
-import { safeText, safeNum } from "../modules/format.js";
+import { htmlText, safeHttpUrl, safeNum, safeText } from "../modules/format.js";
 import { humanizeAnalysisMode, humanizeKey } from "../modules/humanize.js";
 import { logEvent, updateActionCenter, statusClass, sentimentTagClass } from "../modules/logger.js";
 import { setResearchPanelStatus } from "../modules/researchStatus.js";
@@ -60,13 +60,13 @@ function renderProfileHistory(items) {
   const latest = rows.slice(-5).reverse();
   list.innerHTML = latest
     .map((row) => {
-      const at = safeText(row?.at || "n/a");
-      const before = safeText(row?.before || "auto");
-      const after = safeText(row?.after || "auto");
-      const actor = safeText(row?.actor || "user");
-      const reason = safeText(row?.reason || "unspecified");
-      const evidence = safeText(row?.evidence_ref || "");
-      return `<li><strong>${at}</strong> · ${before} -> ${after} · by ${actor} · reason: ${reason}${evidence ? ` · evidence: ${evidence}` : ""}</li>`;
+      const at = htmlText(row?.at || "n/a");
+      const before = htmlText(row?.before || "auto");
+      const after = htmlText(row?.after || "auto");
+      const actor = htmlText(row?.actor || "user");
+      const reason = htmlText(row?.reason || "unspecified");
+      const evidence = htmlText(row?.evidence_ref || "");
+      return `<li><strong>${at}</strong> · ${before} -> ${after} · by ${actor} · reason: ${reason}${row?.evidence_ref ? ` · evidence: ${evidence}` : ""}</li>`;
     })
     .join("");
 }
@@ -444,18 +444,18 @@ function renderSayDoTimeline(root, timelineRows, ruthlessMode, derivedMode) {
             <div class="saydo-node-dot ${statusClassName}"></div>
             <div class="saydo-node-body">
               <header>
-                <span class="mono-nums saydo-quarter">${safeText(row.quarter)}</span>
-                <span class="pill ${statusClassName}">${safeText(status)}</span>
+                <span class="mono-nums saydo-quarter">${htmlText(row.quarter)}</span>
+                <span class="pill ${statusClassName}">${htmlText(status)}</span>
               </header>
-              <p><span class="mono-nums">SAY:</span> ${safeText(row.guidance)}</p>
-              <p><span class="mono-nums">DO:</span> ${safeText(row.actual)}</p>
+              <p><span class="mono-nums">SAY:</span> ${htmlText(row.guidance)}</p>
+              <p><span class="mono-nums">DO:</span> ${htmlText(row.actual)}</p>
               <div class="saydo-kpi-row mono-nums">
-                KPI: ${safeText(row.kpi)}
+                KPI: ${htmlText(row.kpi)}
                 ${Number.isFinite(Number(row.target)) ? ` | Target ${safeNum(row.target, 2)}` : ""}
                 ${Number.isFinite(Number(row.realized)) ? ` | Realized ${safeNum(row.realized, 2)}` : ""}
                 ${variance !== null ? ` | Variance ${pctText(variance, 1)}` : ""}
               </div>
-              <div class="muted mono-nums">Source: ${safeText(row.source)}</div>
+              <div class="muted mono-nums">Source: ${htmlText(row.source)}</div>
             </div>
           </article>
         `;
@@ -488,18 +488,18 @@ function renderIntegrityScorecard(root, scorecard, derivedMode = false) {
       <div class="integrity-gauge" style="--score:${score ?? 0};--gauge:${gaugeColor}">
         <div class="integrity-gauge-inner">
           <div class="integrity-gauge-value mono-nums">${score === null ? "—" : Math.round(score)}</div>
-          <div class="integrity-gauge-label">${score === null ? "—" : safeText(band.toUpperCase())}</div>
+          <div class="integrity-gauge-label">${score === null ? "—" : htmlText(band.toUpperCase())}</div>
         </div>
       </div>
       <div class="integrity-pillars">
         ${pillars.map((pillar) => `
           <div class="integrity-pillar">
             <div class="integrity-pillar-head">
-              <span>${safeText(pillar.name)}</span>
-              <span class="mono-nums">${safeText(pillar.score)}</span>
+              <span>${htmlText(pillar.name)}</span>
+              <span class="mono-nums">${htmlText(pillar.score)}</span>
             </div>
             <div class="integrity-pillar-bar"><span style="width:${clamp(0, finiteNumber(pillar.score, 0), 100)}%"></span></div>
-            <p>${safeText(pillar.note)}</p>
+            <p>${htmlText(pillar.note)}</p>
           </div>
         `).join("")}
       </div>
@@ -561,7 +561,7 @@ function renderDilutionHeatmap(root, heatRows, derivedMode) {
         <tbody>
           ${rows.map((row) => `
             <tr>
-              <td>${safeText(row.quarter)}</td>
+              <td>${htmlText(row.quarter)}</td>
               <td class="${heatCellClass(row.sbc_musd, th.sbcMusd)}">${usdMillionsText(row.sbc_musd)}</td>
               <td class="${heatCellClass(row.sbc_pct_rev, th.sbcPctRevenue)}">${pctText(row.sbc_pct_rev)}</td>
               <td class="${heatCellClass(-row.net_income_musd, th.netIncomeRisk)}">${usdMillionsText(row.net_income_musd)}</td>
@@ -597,12 +597,12 @@ function renderRedFlags(root, redFlags, ruthlessMode) {
       ${filtered.map((flag) => `
         <article class="redflag-row ${severityClass(flag.severity)} ${ruthlessMode ? "ruthless" : ""}">
           <div class="redflag-head">
-            <span class="pill ${severityClass(flag.severity)}">${safeText(flag.severity || "medium")}</span>
-            <span class="mono-nums">${safeText(flag.quarter)}</span>
+            <span class="pill ${severityClass(flag.severity)}">${htmlText(flag.severity || "medium")}</span>
+            <span class="mono-nums">${htmlText(flag.quarter)}</span>
           </div>
-          <div class="redflag-title">${safeText(flag.title)}</div>
-          <div class="muted">Evidence: ${safeText(flag.evidence)}</div>
-          <aside class="analyst-annotation" aria-hidden="true">${safeText(buildAnalystAnnotation(flag))}</aside>
+          <div class="redflag-title">${htmlText(flag.title)}</div>
+          <div class="muted">Evidence: ${htmlText(flag.evidence)}</div>
+          <aside class="analyst-annotation" aria-hidden="true">${htmlText(buildAnalystAnnotation(flag))}</aside>
         </article>
       `).join("")}
     </div>
@@ -611,7 +611,7 @@ function renderRedFlags(root, redFlags, ruthlessMode) {
 
 export function renderSecAnalysisCard(label, analysis) {
   if (!analysis) return "";
-  const themes = (analysis.key_themes || []).slice(0, 3).map((t) => `<li>${safeText(t)}</li>`).join("");
+  const themes = (analysis.key_themes || []).slice(0, 3).map((t) => `<li>${htmlText(t)}</li>`).join("");
   const risks = (analysis.risk_terms || []).slice(0, 5).join(", ") || "None highlighted";
   const guidance = safeText(analysis.guidance_signal || "neutral");
   const takeaway = safeText(analysis.high_level_takeaway || "No takeaway.");
@@ -623,7 +623,7 @@ export function renderSecAnalysisCard(label, analysis) {
   const limits = (analysis.limits || []).slice(0, 3);
   const analysisMode = safeText(analysis.analysis_mode || "full_text");
   const warning = analysisMode !== "full_text" || limits.length
-    ? `<div class="report-callout warn">Mode: ${analysisMode}. ${limits.length ? `Limits: ${safeText(limits.join("; "))}` : "Reduced confidence mode."}</div>`
+    ? `<div class="report-callout warn">Mode: ${htmlText(analysisMode)}. ${limits.length ? `Limits: ${htmlText(limits.join("; "))}` : "Reduced confidence mode."}</div>`
     : "";
   const confidenceBandLabel = confidenceBand(confidence);
   const whatChanged = (analysis.what_changed || analysis.delta_highlights || []).slice(0, 2);
@@ -631,27 +631,27 @@ export function renderSecAnalysisCard(label, analysis) {
   const falsifier = safeText(analysis.falsifier || analysis.what_would_falsify || limits[0] || "Falsifier signal unavailable.");
   return `
     <div class="compare-card">
-      <h4>${safeText(label)}</h4>
-      <div class="subtle">Variant view: <span class="${statusClass(verdict === "bullish" ? "good" : verdict === "bearish" ? "bad" : "neutral")}">${verdict}</span>${confidence !== null ? ` | Confidence: ${safeText(confidence)}/100 (${confidenceBandLabel})` : ""}</div>
+      <h4>${htmlText(label)}</h4>
+      <div class="subtle">Variant view: <span class="${statusClass(verdict === "bullish" ? "good" : verdict === "bearish" ? "bad" : "neutral")}">${htmlText(verdict)}</span>${confidence !== null ? ` | Confidence: ${htmlText(confidence)}/100 (${htmlText(confidenceBandLabel)})` : ""}</div>
       ${warning}
       <ul class="report-bullets">
-        <li>Form: ${safeText(analysis.form)} | Filed: ${safeText(analysis.filing_date)}${filingUrl ? ` | <a href="${safeText(filingUrl)}" target="_blank" rel="noopener noreferrer">View filing</a>` : ""}</li>
-        <li>Evidence quality: ${safeText(analysisModeLabel(analysisMode))}</li>
-        <li>Guidance: <span class="${statusClass(guidance === "negative" ? "bad" : guidance === "positive" ? "good" : "neutral")}">${guidance}</span></li>
-        <li>Risk terms: ${safeText(risks)}</li>
-        <li>Takeaway: ${takeaway}</li>
+        <li>Form: ${htmlText(analysis.form)} | Filed: ${htmlText(analysis.filing_date)}${safeHttpUrl(filingUrl) ? ` | <a href="${htmlText(safeHttpUrl(filingUrl))}" target="_blank" rel="noopener noreferrer">View filing</a>` : ""}</li>
+        <li>Evidence quality: ${htmlText(analysisModeLabel(analysisMode))}</li>
+        <li>Guidance: <span class="${statusClass(guidance === "negative" ? "bad" : guidance === "positive" ? "good" : "neutral")}">${htmlText(guidance)}</span></li>
+        <li>Risk terms: ${htmlText(risks)}</li>
+        <li>Takeaway: ${htmlText(takeaway)}</li>
       </ul>
       <div class="subtle">Decision discipline</div>
       <ul class="report-bullets">
-        <li>Claim: ${takeaway}</li>
-        <li>Evidence: ${safeText((evidence[0]?.quote || evidence[0]?.claim || "Unavailable"))}</li>
-        <li>Confidence: ${confidence !== null ? `${safeText(confidence)}/100 (${confidenceBandLabel})` : "Unavailable"}</li>
-        <li>Falsifier: ${falsifier}</li>
+        <li>Claim: ${htmlText(takeaway)}</li>
+        <li>Evidence: ${htmlText((evidence[0]?.quote || evidence[0]?.claim || "Unavailable"))}</li>
+        <li>Confidence: ${confidence !== null ? `${htmlText(confidence)}/100 (${htmlText(confidenceBandLabel)})` : "Unavailable"}</li>
+        <li>Falsifier: ${htmlText(falsifier)}</li>
       </ul>
-      ${whatChanged.length ? `<div class="subtle">What changed</div><ul class="report-bullets">${whatChanged.map((x) => `<li>${safeText(x)}</li>`).join("")}</ul>` : ""}
-      ${whyMatters.length ? `<div class="subtle">Why it matters</div><ul class="report-bullets">${whyMatters.map((x) => `<li>${safeText(x)}</li>`).join("")}</ul>` : ""}
-      ${why.length ? `<div class="subtle">Why this verdict</div><ul class="report-bullets">${why.map((w) => `<li>${safeText(w)}</li>`).join("")}</ul>` : ""}
-      ${evidence.length ? `<div class="subtle">Top evidence</div><ul class="report-bullets">${evidence.map((ev) => `<li>${safeText(ev.claim || "Evidence")}: ${safeText(ev.quote || "")}</li>`).join("")}</ul>` : ""}
+      ${whatChanged.length ? `<div class="subtle">What changed</div><ul class="report-bullets">${whatChanged.map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>` : ""}
+      ${whyMatters.length ? `<div class="subtle">Why it matters</div><ul class="report-bullets">${whyMatters.map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>` : ""}
+      ${why.length ? `<div class="subtle">Why this verdict</div><ul class="report-bullets">${why.map((w) => `<li>${htmlText(w)}</li>`).join("")}</ul>` : ""}
+      ${evidence.length ? `<div class="subtle">Top evidence</div><ul class="report-bullets">${evidence.map((ev) => `<li>${htmlText(ev.claim || "Evidence")}: ${htmlText(ev.quote || "")}</li>`).join("")}</ul>` : ""}
       <div class="subtle">Top themes</div>
       <ul class="report-bullets">${themes || "<li>No theme sentences extracted.</li>"}</ul>
     </div>
@@ -695,7 +695,7 @@ function buildManagementFidelityBanner(dashboard, compare) {
       ? "SEC compare used EDGAR metadata only. Management figures that were not returned are unavailable."
       : "A management section is marked synthetic. Treat modeled cells as not filing data."
   );
-  return `<div class="report-callout warn sec-fidelity-banner">${message}</div>`;
+  return `<div class="report-callout warn sec-fidelity-banner">${htmlText(message)}</div>`;
 }
 
 function fidelityMarksSynthetic(value) {
@@ -760,7 +760,7 @@ export function renderSecCompareEmpty(message) {
   const alertHtml = isLoading
     ? `<div class="async-state async-state--loading muted" role="status">
         <span class="async-spinner" aria-hidden="true"></span>
-        <span>${msg}</span>
+        <span>${htmlText(msg)}</span>
       </div>`
     : buildOperatorAlertHtml({
         tone: isError ? "bad" : "neutral",
@@ -820,13 +820,13 @@ export function renderSecCompareVisual(data, { getDisplayMode = () => "balanced"
   const similaritiesRaw = compare.top_commonalities || compare.similarities || [];
   const differencesRaw = compare.top_differences || compare.differences || [];
   const materialRaw = compare.material_changes || [];
-  const similarities = similaritiesRaw.slice(0, 6).map((x) => `<li>${safeText(x)}</li>`).join("");
-  const differences = differencesRaw.slice(0, 6).map((x) => `<li>${safeText(x)}</li>`).join("");
-  const material = materialRaw.slice(0, 6).map((x) => `<li>${safeText(x)}</li>`).join("");
+  const similarities = similaritiesRaw.slice(0, 6).map((x) => `<li>${htmlText(x)}</li>`).join("");
+  const differences = differencesRaw.slice(0, 6).map((x) => `<li>${htmlText(x)}</li>`).join("");
+  const material = materialRaw.slice(0, 6).map((x) => `<li>${htmlText(x)}</li>`).join("");
   const deltas = compare.metric_deltas || {};
   const deltaChips = Object.entries(deltas)
     .filter(([, v]) => v !== null && v !== undefined && v !== "")
-    .map(([k, v]) => `<span class="delta-chip">${safeText(toReadableDeltaLabel(k))}: ${safeNum(v, 0) >= 0 ? "+" : ""}${safeText(v)}</span>`)
+    .map(([k, v]) => `<span class="delta-chip">${htmlText(toReadableDeltaLabel(k))}: ${safeNum(v, 0) >= 0 ? "+" : ""}${htmlText(v)}</span>`)
     .join("");
   const headline = safeText(compare.summary_headline || compare.investor_takeaway || "SEC compare completed");
   const narrative = safeText(buildNarrativeSummary(data));
@@ -867,23 +867,23 @@ export function renderSecCompareVisual(data, { getDisplayMode = () => "balanced"
   const diffChips = [...materialRaw.slice(0, 3), ...differencesRaw.slice(0, 3)]
     .filter(Boolean)
     .slice(0, 6)
-    .map((x) => `<span class="delta-chip">${safeText(x)}</span>`)
+    .map((x) => `<span class="delta-chip">${htmlText(x)}</span>`)
     .join("");
 
   headlineRoot.innerHTML = `
     <div class="report-section compare-headline-card">
       <h4>Variant vs Consensus</h4>
-      <div><span class="${sentimentTagClass(sentimentTag)}">${sentimentTag}</span></div>
-      <div class="compare-lead">${headline}</div>
+      <div><span class="${sentimentTagClass(sentimentTag)}">${htmlText(sentimentTag)}</span></div>
+      <div class="compare-lead">${htmlText(headline)}</div>
       ${diffChips ? `<div class="sec-diff-chips">${diffChips}</div>` : ""}
-      <div class="subtle">View: ${humanizeAnalysisMode(safeText(data.mode || compare.mode || "N/A"))} | Form: ${safeText(data.form_type || "N/A")} | Evidence quality: ${evidenceMode}${compareConfidence !== null ? ` | Confidence: ${safeText(compareConfidence)}/100 (${confidenceBandLabel})` : " | Confidence: Unavailable"}</div>
-      <div class="subtle">Freshness: ${leftLabel} <span class="pill ${freshnessLeft.css}">${safeText(freshnessLeft.label)}</span> · ${rightLabel} <span class="pill ${freshnessRight.css}">${safeText(freshnessRight.label)}</span></div>
-      ${warning ? `<div class="report-callout warn">Reduced confidence context. ${compareLimits.length ? `Limits: ${safeText(compareLimits.join("; "))}` : "Metadata fallback or partial evidence mode."}</div>` : ""}
+      <div class="subtle">View: ${htmlText(humanizeAnalysisMode(safeText(data.mode || compare.mode || "N/A")))} | Form: ${htmlText(data.form_type || "N/A")} | Evidence quality: ${htmlText(evidenceMode)}${compareConfidence !== null ? ` | Confidence: ${htmlText(compareConfidence)}/100 (${htmlText(confidenceBandLabel)})` : " | Confidence: Unavailable"}</div>
+      <div class="subtle">Freshness: ${htmlText(leftLabel)} <span class="pill ${freshnessLeft.css}">${htmlText(freshnessLeft.label)}</span> · ${htmlText(rightLabel)} <span class="pill ${freshnessRight.css}">${htmlText(freshnessRight.label)}</span></div>
+      ${warning ? `<div class="report-callout warn">Reduced confidence context. ${compareLimits.length ? `Limits: ${htmlText(compareLimits.join("; "))}` : "Metadata fallback or partial evidence mode."}</div>` : ""}
       <ul class="report-bullets">
-        <li>Claim: ${safeText(compare.investor_takeaway || headline)}</li>
-        <li>Evidence: ${safeText(evidenceRanked[0]?.quote || evidenceRanked[0]?.claim || "Unavailable")}</li>
-        <li>Confidence: ${compareConfidence !== null ? `${safeText(compareConfidence)}/100 (${confidenceBandLabel})` : "Unavailable"}</li>
-        <li>Falsifier: ${safeText(falsifierLines[0] || compareLimits[0] || "Falsifier unavailable")}</li>
+        <li>Claim: ${htmlText(compare.investor_takeaway || headline)}</li>
+        <li>Evidence: ${htmlText(evidenceRanked[0]?.quote || evidenceRanked[0]?.claim || "Unavailable")}</li>
+        <li>Confidence: ${compareConfidence !== null ? `${htmlText(compareConfidence)}/100 (${htmlText(confidenceBandLabel)})` : "Unavailable"}</li>
+        <li>Falsifier: ${htmlText(falsifierLines[0] || compareLimits[0] || "Falsifier unavailable")}</li>
       </ul>
     </div>
   `;
@@ -893,12 +893,12 @@ export function renderSecCompareVisual(data, { getDisplayMode = () => "balanced"
       <h4>Decision Narrative</h4>
       <div class="subtle">What changed</div>
       <ul class="report-bullets">
-        ${(whatChanged.length ? whatChanged : differencesRaw.slice(0, 4)).map((x) => `<li>${safeText(x)}</li>`).join("") || "<li>No newly introduced legal-risk language flagged.</li>"}
+        ${(whatChanged.length ? whatChanged : differencesRaw.slice(0, 4)).map((x) => `<li>${htmlText(x)}</li>`).join("") || "<li>No newly introduced legal-risk language flagged.</li>"}
       </ul>
       <div class="subtle">Why it matters</div>
-      <ul class="report-bullets">${whyItMatters.map((x) => `<li>${safeText(x)}</li>`).join("")}</ul>
+      <ul class="report-bullets">${whyItMatters.map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>
       <div class="subtle">What would falsify</div>
-      <ul class="report-bullets">${(falsifierLines.length ? falsifierLines : ["No explicit falsifier was provided by the payload."]).map((x) => `<li>${safeText(x)}</li>`).join("")}</ul>
+      <ul class="report-bullets">${(falsifierLines.length ? falsifierLines : ["No explicit falsifier was provided by the payload."]).map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>
     </div>
   `;
 
@@ -907,27 +907,27 @@ export function renderSecCompareVisual(data, { getDisplayMode = () => "balanced"
       <h4>PM Support Context</h4>
       <div class="subtle">Red flag ledger</div>
       <ul class="report-bullets">
-        ${(redFlags.length ? redFlags : differencesRaw.slice(0, 4)).map((x) => `<li>${safeText(x)}</li>`).join("") || "<li>No newly introduced legal-risk language flagged.</li>"}
+        ${(redFlags.length ? redFlags : differencesRaw.slice(0, 4)).map((x) => `<li>${htmlText(x)}</li>`).join("") || "<li>No newly introduced legal-risk language flagged.</li>"}
       </ul>
       <div class="subtle">Margin &amp; Moat Check</div>
       <ul class="report-bullets">
-        ${(moatBullets.length ? moatBullets : [narrative]).map((x) => `<li>${safeText(x)}</li>`).join("")}
+        ${(moatBullets.length ? moatBullets : [narrative]).map((x) => `<li>${htmlText(x)}</li>`).join("")}
       </ul>
       <div class="subtle">Metric Context</div>
       <div>${deltaChips || "<span class='muted'>No material metric deltas captured.</span>"}</div>
       <div class="subtle">Filing Excerpts</div>
-      <ul class="report-bullets">${(filingExcerpts.length ? filingExcerpts : ["No filing excerpts available."]).map((x) => `<li>${safeText(x)}</li>`).join("")}</ul>
+      <ul class="report-bullets">${(filingExcerpts.length ? filingExcerpts : ["No filing excerpts available."]).map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>
       <div class="subtle">Management Quotes</div>
-      <ul class="report-bullets">${(managementQuotes.length ? managementQuotes : ["No management quotes surfaced."]).map((x) => `<li>${safeText(x)}</li>`).join("")}</ul>
+      <ul class="report-bullets">${(managementQuotes.length ? managementQuotes : ["No management quotes surfaced."]).map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>
       <div class="subtle">Calculation Breadcrumbs</div>
-      <ul class="report-bullets">${calcBreadcrumbs.map((x) => `<li>${safeText(x)}</li>`).join("")}</ul>
+      <ul class="report-bullets">${calcBreadcrumbs.map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>
       <div class="subtle">The "TL;DR Verdict"</div>
-      <div class="compare-lead">${tldrVerdict}</div>
+      <div class="compare-lead">${htmlText(tldrVerdict)}</div>
       <div class="subtle">Shared context</div>
       <ul class="report-bullets">${similarities || "<li>No major similarities highlighted.</li>"}</ul>
       <div class="subtle">Divergence context</div>
       <ul class="report-bullets">${material || differences || "<li>No major differences highlighted.</li>"}</ul>
-      ${evidenceRanked.length ? `<div class="subtle">Top evidence snippets</div><ul class="report-bullets">${evidenceRanked.map((ev) => `<li>${safeText(ev.claim || "Evidence")}: ${safeText(ev.quote || "")}</li>`).join("")}</ul>` : ""}
+      ${evidenceRanked.length ? `<div class="subtle">Top evidence snippets</div><ul class="report-bullets">${evidenceRanked.map((ev) => `<li>${htmlText(ev.claim || "Evidence")}: ${htmlText(ev.quote || "")}</li>`).join("")}</ul>` : ""}
     </div>
   `;
 

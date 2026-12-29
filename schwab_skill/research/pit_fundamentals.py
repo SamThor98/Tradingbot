@@ -228,6 +228,15 @@ def fetch_insider_events(
     return out.sort_values(["ticker", "pit_date"]).reset_index(drop=True), errors
 
 
+def _decision_dates(trades: pd.DataFrame, entry_col: str) -> pd.Series:
+    """Decision day per trade. A next-open fill is decided on ``signal_date``."""
+    entry = pd.to_datetime(trades[entry_col], errors="coerce")
+    if entry_col != "entry_date" or "signal_date" not in trades.columns:
+        return entry
+    signal = pd.to_datetime(trades["signal_date"], errors="coerce")
+    return signal.where(signal.notna() & (signal <= entry), entry)
+
+
 def attach_fundamentals_asof(
     trades: pd.DataFrame,
     fundamentals: pd.DataFrame,
@@ -247,7 +256,7 @@ def attach_fundamentals_asof(
         {
             "_row_id": range(len(out)),
             "ticker": out["ticker"].astype(str).str.upper(),
-            entry_col: pd.to_datetime(out[entry_col], errors="coerce"),
+            entry_col: _decision_dates(out, entry_col),
         }
     ).dropna(subset=[entry_col])
     left = left.sort_values(entry_col)
@@ -312,13 +321,14 @@ def attach_insider_windows(
     ev = ev.dropna(subset=["pit_date"])
     by_ticker: dict[str, pd.DataFrame] = {t: g.sort_values("pit_date") for t, g in ev.groupby("ticker")}
 
-    entries = pd.to_datetime(out[entry_col], errors="coerce")
+    entries = _decision_dates(out, entry_col)
     tickers = out["ticker"].astype(str).str.upper()
-    # Only tickers with any Form 4 history can produce a number; others stay NaN.
+    # Only tickers with Form 4 history before the decision can produce a number;
+    # others stay NaN, so a later filing cannot turn an earlier NaN into zero.
     results: dict[str, list[Any]] = {col: [] for col in cols}
     for ticker, entry in zip(tickers, entries):
         hist = by_ticker.get(ticker)
-        if hist is None or pd.isna(entry):
+        if hist is None or pd.isna(entry) or not hist["pit_date"].iloc[0] < entry:
             for col in cols:
                 results[col].append(pd.NA)
             continue

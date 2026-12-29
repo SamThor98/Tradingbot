@@ -7,6 +7,7 @@ quality gates, and sector climate filter) and reports return/risk diagnostics.
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 import os
@@ -45,6 +46,7 @@ from config import (
     get_backtest_price_quality_enabled,
     get_backtest_price_quality_min_reversals,
     get_backtest_price_quality_move_pct,
+    get_backtest_price_source,
     get_backtest_risk_per_trade_pct,
     get_breakout_confirm_bars,
     get_breakout_confirm_enabled,
@@ -52,7 +54,7 @@ from config import (
     get_confluence_require_count,
     get_forensic_altman_min,
     get_forensic_beneish_max,
-    get_forensic_cache_hours,
+    get_forensic_cache_hours,  # noqa: F401  # replay tests still patch this name
     get_forensic_enabled,
     get_forensic_filter_mode,
     get_forensic_sloan_max,
@@ -277,6 +279,32 @@ def resolve_entry_fill(
     return {"fill_idx": fill_idx, "entry_price": px, "entry_ts": ts, "entry_fill": "next_open"}
 
 
+def resolve_session_open_fill(
+    df: pd.DataFrame,
+    fill_idx: int,
+    *,
+    era_end: pd.Timestamp | str | None = None,
+) -> dict[str, Any] | None:
+    """Fill at ``fill_idx`` open. Reads only that session, never a later bar."""
+    if df is None or df.empty or fill_idx < 0 or fill_idx >= len(df) or "open" not in df.columns:
+        return None
+    try:
+        px = float(df["open"].iloc[fill_idx])
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(px) or px <= 0:
+        return None
+    ts = pd.Timestamp(df.index[fill_idx])
+    if era_end is not None:
+        try:
+            end_ts = pd.Timestamp(era_end)
+        except Exception:
+            end_ts = None
+        if end_ts is not None and ts.normalize() > end_ts.normalize():
+            return None
+    return {"fill_idx": int(fill_idx), "entry_price": px, "entry_ts": ts, "entry_fill": "next_open"}
+
+
 def _history_pad_days(strategy_ids: list[str] | None) -> int:
     """Calendar days of price history fetched before the requested start."""
     pad = HISTORY_WARMUP_DAYS
@@ -296,7 +324,7 @@ def _attach_liquid_shadow(trades: list[dict[str, Any]], diagnostics: dict[str, A
     """Attach Liquid funding features to closed trades (shadow only).
 
     Point-in-time: funding features use only funding days strictly before
-    each trade's entry date (see core.liquid_positioning.features). This
+    each trade's signal date (see core.liquid_positioning.features). This
     never changes returns, ranking, exits, or sizing — it only labels
     trades so a later study can measure whether funding separates them.
     Uncovered tickers keep None features, never zero-filled.
@@ -326,7 +354,7 @@ def _attach_liquid_shadow(trades: list[dict[str, Any]], diagnostics: dict[str, A
                 by_ticker[ticker] = get_funding_daily(ticker, days=3650, skill_dir=skill_dir)
             daily = by_ticker[ticker]
             try:
-                entry = pd.Timestamp(trade.get("entry_date")).date()
+                entry = pd.Timestamp(trade.get("signal_date") or trade.get("entry_date")).date()
             except Exception:
                 # Unparseable entry date: leave the trade uncovered rather
                 # than labelling it with funding history from after entry.
@@ -391,6 +419,21 @@ HISTORY_FETCH_NOTE = (
     "periodType=year, period=20, frequencyType=daily, frequency=1, plus the "
     "start and end. periodType=month stops at six months and drops this warmup."
 )
+PRICE_QUALITY_SCOPE_NOTE = (
+    "price_quality_excluded is a retrospective full-window diagnostic. Entries are "
+    "blocked only from each record's block_date onward. Do not reuse this list to "
+    "filter, rank, or promote historical decisions."
+)
+CORPORATE_ACTION_ADJUSTMENT_NOTE = (
+    "Replay consumes vendor-adjusted daily bars (Schwab vendor daily, Yahoo "
+    "auto_adjust, or the cached series) and applies no adjustment of its own. "
+    "Backward adjustment rescales prices before a later split or dividend, so "
+    "ratio-based signals are invariant but absolute price floors, share counts, "
+    "and per-share fees follow the adjusted basis."
+)
+EXECUTION_CLOCK_NEXT_OPEN = "next_open_pending"
+EXECUTION_CLOCK_SAME_CLOSE = "same_close"
+EXECUTION_CLOCK_UNSTAMPED = "unstamped"
 SECTOR_LOOKBACK_DAYS = 21
 DEFAULT_SLIPPAGE_BPS_PER_SIDE = 15.0
 DEFAULT_FEE_PER_SHARE = 0.005
@@ -407,6 +450,8 @@ class BacktestContext:
     history_meta_by_ticker: dict[str, dict[str, Any]]
     excluded_tickers: list[dict[str, Any]]
     data_integrity: dict[str, Any]
+    membership_book: Any = None
+    price_quality_block_idx: dict[str, int] | None = None
 
 
 @dataclass
@@ -430,6 +475,15 @@ class CandidateSignal:
     effective_slippage_bps: float
     exec_info: dict[str, Any]
     telemetry: dict[str, Any]
+
+
+@dataclass
+class PendingNextOpen:
+    """Unfilled next-open intent. Not a position and does not move cash."""
+
+    candidate: CandidateSignal
+    signal_idx: int
+    signal_date: pd.Timestamp
 
 
 @dataclass
@@ -523,19 +577,10 @@ def _build_ohlc_path(df: pd.DataFrame, entry_idx: int, exit_idx: int) -> list[di
         return []
     out: list[dict[str, Any]] = []
     for ts, row in window.iterrows():
-        try:
-            out.append(
-                {
-                    "date": pd.Timestamp(ts).isoformat()[:10],
-                    "open": float(row.get("open", 0.0) or 0.0),
-                    "high": float(row.get("high", 0.0) or 0.0),
-                    "low": float(row.get("low", 0.0) or 0.0),
-                    "close": float(row.get("close", 0.0) or 0.0),
-                    "volume": float(row.get("volume", 0.0) or 0.0),
-                }
-            )
-        except (TypeError, ValueError):
-            continue
+        bar: dict[str, Any] = {"date": pd.Timestamp(ts).isoformat()[:10]}
+        for col in ("open", "high", "low", "close", "volume"):
+            bar[col] = _optional_float(row.get(col))
+        out.append(bar)
     return out
 
 
@@ -675,11 +720,67 @@ def _count_reversal_spikes(close: pd.Series, move_pct: float) -> int:
     return count
 
 
+def first_price_quality_block_index(
+    frame: pd.DataFrame,
+    *,
+    move_pct: float = 0.50,
+    min_reversals: int = 2,
+) -> int | None:
+    """First bar index at which the series is known to be unusable.
+
+    Non-positive prices block on that bar. Reversal spikes block on the
+    confirming next session, never on an earlier bar.
+    """
+    if frame is None or frame.empty:
+        return None
+    first_bad: int | None = None
+    for col in ("open", "high", "low", "close"):
+        if col not in frame.columns:
+            continue
+        values = pd.to_numeric(frame[col], errors="coerce")
+        bad = values[values <= 0]
+        if bad.empty:
+            continue
+        loc = int(frame.index.get_indexer([bad.index[0]])[0])
+        if loc >= 0 and (first_bad is None or loc < first_bad):
+            first_bad = loc
+    if "close" in frame.columns:
+        prices = pd.to_numeric(frame["close"], errors="coerce")
+        returns = prices.pct_change()
+        count = 0
+        i = 1
+        last = len(returns) - 1
+        while i < last:
+            current = returns.iloc[i]
+            nxt = returns.iloc[i + 1]
+            try:
+                current_f = float(current)
+                next_f = float(nxt)
+            except (TypeError, ValueError):
+                i += 1
+                continue
+            if current_f != current_f or next_f != next_f:
+                i += 1
+                continue
+            if abs(current_f) >= move_pct and abs(next_f) >= move_pct and current_f * next_f < 0:
+                count += 1
+                confirm_idx = i + 1
+                if count >= int(min_reversals):
+                    if first_bad is None or confirm_idx < first_bad:
+                        first_bad = confirm_idx
+                    break
+                i += 2
+                continue
+            i += 1
+    return first_bad
+
+
 def screen_price_quality(
     frame: pd.DataFrame,
     *,
     move_pct: float = 0.50,
     min_reversals: int = 2,
+    as_of: Any = None,
 ) -> dict[str, Any] | None:
     """Exclusion record for an unusable adjusted series, or None to keep it.
 
@@ -687,9 +788,20 @@ def screen_price_quality(
     adjustments write those. A single >move_pct day is kept. The series is
     dropped only when that kind of day reverses the next session at least
     ``min_reversals`` times.
+
+    With ``as_of``, only bars on or before that session are inspected.
+    Without it the record describes the whole frame and is diagnostic only.
     """
     if frame is None or frame.empty:
         return None
+    if as_of is not None:
+        cutoff = _bar_day(as_of)
+        days = pd.DatetimeIndex(frame.index)
+        if days.tz is not None:
+            days = days.tz_convert("UTC").tz_localize(None)
+        frame = frame.loc[days.normalize() <= cutoff]
+        if frame.empty:
+            return None
     for col in ("open", "high", "low", "close"):
         if col not in frame.columns:
             continue
@@ -716,6 +828,34 @@ def screen_price_quality(
     return None
 
 
+def _price_quality_record(
+    ticker: str,
+    frame: pd.DataFrame,
+    quality: dict[str, Any],
+    block_idx: int | None,
+    *,
+    move_pct: float,
+    min_reversals: int,
+    role: str = "ticker",
+) -> dict[str, Any]:
+    """Label a full-window quality finding and attach what was known at the block bar."""
+    record: dict[str, Any] = {"ticker": ticker, **quality}
+    if role != "ticker":
+        record["role"] = role
+    record["block_idx"] = block_idx
+    record["scope"] = "retrospective_full_window"
+    record["diagnostic_only"] = True
+    record["decision_use"] = "blocked_from_block_date" if role == "ticker" else "none"
+    record["block_date"] = None
+    record["block_reason"] = None
+    if block_idx is not None:
+        block_ts = frame.index[int(block_idx)]
+        record["block_date"] = _bar_day(block_ts).date().isoformat()
+        known = screen_price_quality(frame.iloc[: int(block_idx) + 1], move_pct=move_pct, min_reversals=min_reversals)
+        record["block_reason"] = (known or {}).get("reason")
+    return record
+
+
 def _remote_history_meta(frame: pd.DataFrame, source: dict[str, Any]) -> dict[str, Any]:
     provider = str(source.get("provider") or "unknown")
     used_fallback = bool(source.get("used_fallback"))
@@ -727,12 +867,15 @@ def _remote_history_meta(frame: pd.DataFrame, source: dict[str, Any]) -> dict[st
             reason = "schwab_empty"
         else:
             reason = "unknown"
-    return {
+    meta = {
         "provider": provider,
         "used_fallback": used_fallback,
         "reason": reason,
         "rows": int(source.get("rows") or len(frame)),
     }
+    if source.get("history_price_basis"):
+        meta["history_price_basis"] = str(source["history_price_basis"])
+    return meta
 
 
 def _fetch_remote_history(
@@ -808,6 +951,19 @@ def _fetch_history_with_meta(
         "gap_provider": gap_provider,
         "gaps": [{"start": start, "end": end} for start, end in gaps],
     }
+
+
+def _provider_asof(history_meta: dict[str, Any], day_ts: Any) -> tuple[str, Any]:
+    """Provider label for a decision day, ignoring cache gaps that start later."""
+    provider = str(history_meta.get("provider") or "unknown")
+    reason = history_meta.get("reason")
+    gaps = history_meta.get("gaps")
+    if history_meta.get("cache_status") != "partial" or not isinstance(gaps, list) or not gaps:
+        return provider, reason
+    day = _bar_day(day_ts).date().isoformat()
+    if any(str((gap or {}).get("start") or "") <= day for gap in gaps):
+        return provider, reason
+    return "cache", "cache_hit"
 
 
 def _fetch_history_schwab(
@@ -998,6 +1154,99 @@ def _evaluate_backtest_entry_admit(
     )
 
 
+def resolve_pit_membership(index_name: str) -> tuple[Any, Any]:
+    """Validated ``(source, book)`` for ``sp1500`` or ``sp500``. Raises when absent."""
+    import sp1500_membership as membership_mod
+
+    key = str(index_name or "").strip().lower()
+    if key == "sp500":
+        candidates = [membership_mod.SP500_PIT_PATH, membership_mod.EODHD_SP1500_PATH.with_name("membership_sp500.csv")]
+    elif key in {"sp1500", "watchlist"}:
+        candidates = [membership_mod.DEFAULT_MEMBERSHIP_PATH, membership_mod.EODHD_SP1500_PATH]
+    else:
+        raise ValueError(f"no point-in-time membership for universe {key!r}")
+    for path in candidates:
+        if not Path(path).exists():
+            continue
+        source = membership_mod.resolve_membership_source(Path(path))
+        if not (source.validation or {}).get("ok"):
+            continue
+        book = membership_mod.load_membership_book(Path(path))
+        if book is not None and book.intervals:
+            return source, book
+    raise FileNotFoundError(f"no validated point-in-time membership file for {key}")
+
+
+def member_session_coverage(
+    book: Any,
+    tickers: list[str],
+    price_data: dict[str, pd.DataFrame],
+    calendar_frame: pd.DataFrame | None,
+    start_date: str,
+    end_date: str,
+) -> dict[str, Any] | None:
+    """Share of index member-sessions in the window that have a loaded bar."""
+    import numpy as np
+
+    intervals = getattr(book, "intervals", None)
+    if not isinstance(intervals, dict):
+        return None
+    try:
+        lo, hi = pd.Timestamp(start_date), pd.Timestamp(end_date)
+    except Exception:
+        return None
+    if calendar_frame is not None and not calendar_frame.empty:
+        cal = pd.DatetimeIndex(calendar_frame.index)
+        basis = "spy"
+    else:
+        days: set[pd.Timestamp] = set()
+        for frame in price_data.values():
+            days.update(pd.DatetimeIndex(frame.index))
+        cal = pd.DatetimeIndex(sorted(days))
+        basis = "union_of_loaded_bars"
+    if cal.tz is not None:
+        cal = cal.tz_localize(None)
+    cal = cal.normalize()
+    cal = cal[(cal >= lo) & (cal <= hi)].unique().sort_values()
+    if len(cal) == 0:
+        return None
+    cal_days = cal.to_numpy().astype("datetime64[D]").astype("int64")
+    epoch = date(1970, 1, 1)
+    total = covered = eligible = 0
+    members = 0
+    for ticker in tickers:
+        spans = intervals.get(ticker) or []
+        mask = np.zeros(len(cal_days), dtype=bool)
+        for span_start, span_end in spans:
+            a = (span_start - epoch).days
+            b = (span_end - epoch).days
+            mask |= (cal_days >= a) & (cal_days <= b)
+        n = int(mask.sum())
+        if not n:
+            continue
+        members += 1
+        total += n
+        frame = price_data.get(ticker)
+        if frame is None or frame.empty:
+            continue
+        idx = pd.DatetimeIndex(frame.index)
+        if idx.tz is not None:
+            idx = idx.tz_localize(None)
+        idx = idx.normalize()
+        have = cal[mask]
+        covered += int(have.isin(idx).sum())
+        eligible += int(have.isin(idx[REPLAY_MIN_BAR_INDEX:]).sum())
+    return {
+        "member_sessions_total": total,
+        "member_sessions_covered": covered,
+        "member_sessions_eligible": eligible,
+        "member_session_coverage_pct": round(100.0 * covered / total, 2) if total else None,
+        "member_session_eligible_pct": round(100.0 * eligible / total, 2) if total else None,
+        "member_session_tickers": members,
+        "member_session_calendar": basis,
+    }
+
+
 def _prepare_context(
     start_date: str,
     end_date: str,
@@ -1006,13 +1255,23 @@ def _prepare_context(
     universe_preset: str | None = None,
     history_pad_days: int = 0,
     honor_account_focus: bool = False,
+    pit_membership: str | None = None,
+    price_source: str | None = None,
 ) -> BacktestContext:
     from sector_strength import SECTOR_ETFS, get_ticker_sector_etf
 
     sd = skill_dir or SKILL_DIR
+    source_key = str(price_source or get_backtest_price_source(sd)).strip().lower()
+    if source_key not in {"default", "research_local"}:
+        raise ValueError(f"unknown backtest price source {source_key!r}")
+    research_source = None
+    if source_key == "research_local":
+        from research.price_source import ResearchPriceSource
+
+        research_source = ResearchPriceSource()
     # One auth object for the whole replay. Per-ticker sessions refresh the
     # token against each other and drop the run onto Yahoo.
-    schwab_auth = DualSchwabAuth(skill_dir=sd, auto_refresh=False)
+    schwab_auth = None if research_source is not None else DualSchwabAuth(skill_dir=sd, auto_refresh=False)
     preset_key = str(universe_preset or "sp1500").strip().lower() or "sp1500"
     if watchlist is not None:
         universe = watchlist
@@ -1024,6 +1283,7 @@ def _prepare_context(
     cleaned = [str(t).strip().upper() for t in universe if str(t).strip()]
     universe = list(dict.fromkeys(cleaned))
     price_data: dict[str, pd.DataFrame] = {}
+    price_quality_block_idx: dict[str, int] = {}
     history_meta_by_ticker: dict[str, dict[str, Any]] = {}
     sector_etf_by_ticker: dict[str, str | None] = {}
     excluded: list[dict[str, Any]] = []
@@ -1063,6 +1323,11 @@ def _prepare_context(
         "price_quality_excluded": [],
         "no_data_tickers": [],
         "survivorship_note": SURVIVORSHIP_NOTE,
+        "price_quality_scope": "retrospective_full_window",
+        "price_quality_scope_note": PRICE_QUALITY_SCOPE_NOTE,
+        "corporate_action_adjustment_note": CORPORATE_ACTION_ADJUSTMENT_NOTE,
+        "history_eligibility_min_bars": REPLAY_MIN_BAR_INDEX + 1,
+        "sector_map_basis": "present_day_sector_map",
     }
     cache_dir = resolve_price_cache_dir(get_backtest_price_cache_dir(sd), sd)
     data_integrity["price_cache_enabled"] = cache_dir is not None
@@ -1088,39 +1353,134 @@ def _prepare_context(
         data_integrity["history_pad_days"] = pad
         data_integrity["history_fetch_start"] = fetch_start
 
-    if apply_sp1500_membership:
-        # Deterministic membership policy: freeze eligibility at backtest start
-        # date so repeated runs over the same window produce a stable universe.
+    membership_book = None
+    pit_index = "sp1500"
+    if pit_membership:
+        pit_index = "sp500" if str(pit_membership).strip().lower() == "sp500" else "sp1500"
+        pit_source, membership_book = resolve_pit_membership(str(pit_membership))
+        validation = getattr(pit_source, "validation", None) or {}
+        data_integrity.update(
+            {
+                "membership_filter_mode": "historical_membership_per_date",
+                "membership_as_of_date": start_date,
+                "membership_file_present": True,
+                "membership_provenance": pit_source.provenance,
+                "membership_coverage_note": pit_source.coverage_note,
+                "universe_type": pit_source.universe_type,
+                "membership_open_start_rows": int(validation.get("open_start") or 0),
+                "universe_preset": pit_index,
+            }
+        )
+        if watchlist is None:
+            lo_d, hi_d = datetime.fromisoformat(start_date).date(), datetime.fromisoformat(end_date).date()
+            universe = sorted(
+                sym
+                for sym, spans in membership_book.intervals.items()
+                if any(a <= hi_d and b >= lo_d for a, b in spans)
+            )
+        data_integrity["membership_seed_count"] = len(universe)
+    elif apply_sp1500_membership:
         membership_as_of: date | None = None
+        membership_end: date | None = None
         try:
             membership_as_of = datetime.fromisoformat(start_date).date()
+            membership_end = datetime.fromisoformat(end_date).date()
         except ValueError:
-            LOG.warning("Backtest start_date is not ISO format (%s); skipping membership filter.", start_date)
+            LOG.warning(
+                "Backtest dates are not ISO format (%s -> %s); skipping membership filter.", start_date, end_date
+            )
         if membership_as_of is not None:
+            members = None
+            universe_type = "live_watchlist_fallback"
             try:
-                from sp1500_membership import tickers_as_of
+                import sp1500_membership as membership_mod
 
-                members = tickers_as_of(membership_as_of)
+                source = None
+                if hasattr(membership_mod, "resolve_membership_source"):
+                    source = membership_mod.resolve_membership_source()
+                    universe_type = str(getattr(source, "universe_type", universe_type))
+                    data_integrity["membership_provenance"] = getattr(source, "provenance", None)
+                    data_integrity["membership_coverage_note"] = getattr(source, "coverage_note", None)
+                    data_integrity["universe_type"] = universe_type
+                    validation = getattr(source, "validation", None) or {}
+                    data_integrity["membership_open_start_rows"] = int(validation.get("open_start") or 0)
+                if hasattr(membership_mod, "load_membership_book"):
+                    membership_book = membership_mod.load_membership_book()
+                if (
+                    membership_book is not None
+                    and membership_end is not None
+                    and hasattr(membership_mod, "tickers_overlapping")
+                ):
+                    members = membership_mod.tickers_overlapping(membership_as_of, membership_end)
+                    data_integrity["membership_filter_mode"] = "historical_membership_per_date"
+                elif hasattr(membership_mod, "tickers_as_of"):
+                    members = membership_mod.tickers_as_of(membership_as_of)
             except Exception as e:
                 LOG.warning("SP1500 membership filter unavailable; using live watchlist universe: %s", e)
                 members = None
+                membership_book = None
 
             data_integrity["membership_as_of_date"] = membership_as_of.isoformat()
+            data_integrity["universe_type"] = data_integrity.get("universe_type") or (
+                "unknown_historical_membership" if members is None else "partial_historical_membership"
+            )
             if members is None:
                 data_integrity["membership_filter_mode"] = "membership_missing_live_fallback"
+                data_integrity["universe_type"] = "live_watchlist_fallback"
+                data_integrity["survivorship_note"] = SURVIVORSHIP_NOTE
             else:
                 before = len(universe)
-                universe = [t for t in universe if t in members]
-                filtered = max(0, before - len(universe))
+                historical = [t for t in members if t]
+                # Seed from historical members so names that later left the index
+                # are not dropped solely because they are absent from today's list.
+                universe = list(dict.fromkeys([*historical, *[t for t in universe if t in members]]))
                 data_integrity["membership_file_present"] = True
-                data_integrity["membership_filter_mode"] = "historical_membership_start_date"
-                data_integrity["membership_filtered_out"] = filtered
+                if data_integrity.get("membership_filter_mode") != "historical_membership_per_date":
+                    data_integrity["membership_filter_mode"] = "historical_membership_start_date"
+                data_integrity["membership_filtered_out"] = max(0, before - len(universe))
+                data_integrity["membership_seed_count"] = len(universe)
                 LOG.info(
-                    "Backtest universe membership filter applied as_of=%s: %d -> %d symbols",
+                    "Backtest universe membership applied as_of=%s mode=%s: %d -> %d symbols",
                     membership_as_of.isoformat(),
+                    data_integrity.get("membership_filter_mode"),
                     before,
                     len(universe),
                 )
+
+    coverage_book = membership_book
+    if research_source is not None:
+        data_integrity["price_source"] = "research_local"
+        data_integrity["price_cache_enabled"] = False
+        data_integrity["corporate_action_adjustment_note"] = (
+            "Research replay uses split-adjusted OHLC from the EODHD compact store or the Sharadar "
+            "sidecar. Dividends are not reinvested. Each ticker uses one security and one series."
+        )
+        if membership_book is not None and isinstance(getattr(membership_book, "intervals", None), dict):
+            import sp1500_membership as membership_mod
+
+            provenance = str(data_integrity.get("membership_provenance") or "")
+            if provenance == str(membership_mod.SP500_PIT_PATH):
+                pit_index = "sp500"
+            include_excluded = provenance == str(membership_mod.EODHD_SP1500_PATH)
+            membership_book = research_source.attach_membership(
+                membership_book, index_name=pit_index, include_excluded=include_excluded
+            )
+            coverage_book = membership_book
+            data_integrity["membership_excluded_spells_included"] = include_excluded
+            if include_excluded and watchlist is None:
+                lo_d, hi_d = datetime.fromisoformat(start_date).date(), datetime.fromisoformat(end_date).date()
+                extra = sorted(
+                    sym
+                    for sym, spans in membership_book.intervals.items()
+                    if any(a <= hi_d and b >= lo_d for a, b in spans)
+                )
+                universe = list(dict.fromkeys([*universe, *extra]))
+                data_integrity["membership_seed_count"] = len(universe)
+        collapsed = research_source.collapse_universe(universe)
+        data_integrity["permanent_id_aliases_collapsed"] = collapsed["dropped"]
+        data_integrity["permanent_id_alias_map"] = collapsed["kept"]
+        universe = collapsed["universe"]
+        data_integrity["membership_seed_count"] = len(universe)
 
     def _record_fetch(ticker: str, df: pd.DataFrame, history_meta: dict[str, Any]) -> bool:
         """Count the fetch and return False when the ticker must not enter the book."""
@@ -1157,6 +1517,9 @@ def _prepare_context(
             data_integrity["history_provider_yfinance"] = (
                 int(data_integrity.get("history_provider_yfinance", 0) or 0) + 1
             )
+        elif research_source is not None:
+            key = f"history_provider_{provider}"
+            data_integrity[key] = int(data_integrity.get(key, 0) or 0) + 1
         else:
             data_integrity["history_provider_unknown"] = int(data_integrity.get("history_provider_unknown", 0) or 0) + 1
         if bool(history_meta.get("used_fallback")):
@@ -1165,29 +1528,39 @@ def _prepare_context(
             data_integrity["history_fetch_empty"] = int(data_integrity.get("history_fetch_empty", 0) or 0) + 1
             data_integrity["no_data_count"] = int(data_integrity.get("no_data_count", 0) or 0) + 1
             note = {"ticker": ticker, "reason": "no_data"}
+            if research_source is not None:
+                note["detail"] = reason
             data_integrity["no_data_tickers"].append(note)
             excluded.append({"ticker": ticker, "reason": "no_data", "bars": 0})
             return False
         if quality_on:
             quality = screen_price_quality(df, move_pct=quality_move, min_reversals=quality_min_reversals)
+            block_idx = first_price_quality_block_index(df, move_pct=quality_move, min_reversals=quality_min_reversals)
             if quality is not None:
-                record = {"ticker": ticker, **quality}
+                record = _price_quality_record(
+                    ticker, df, quality, block_idx, move_pct=quality_move, min_reversals=quality_min_reversals
+                )
                 data_integrity["price_quality_excluded"].append(record)
                 data_integrity["price_quality_excluded_count"] = (
                     int(data_integrity.get("price_quality_excluded_count", 0) or 0) + 1
                 )
-                excluded.append(record)
-                return False
-        if len(df) < MIN_BARS:
+            if block_idx is not None:
+                price_quality_block_idx[ticker] = int(block_idx)
+        # Eligibility is the replay's own per-bar floor, so later bars cannot
+        # retroactively admit or drop earlier sessions.
+        if len(df) <= REPLAY_MIN_BAR_INDEX:
             data_integrity["history_fetch_too_short"] = int(data_integrity.get("history_fetch_too_short", 0) or 0) + 1
             excluded.append({"ticker": ticker, "reason": "insufficient_history", "bars": len(df)})
             return False
         return True
 
     for ticker in universe:
-        df, history_meta = _fetch_history_with_meta(
-            ticker, fetch_start, end_date, schwab_auth=schwab_auth, cache_dir=cache_dir
-        )
+        if research_source is not None:
+            df, history_meta = research_source.history(ticker, fetch_start, end_date, replay_start=start_date)
+        else:
+            df, history_meta = _fetch_history_with_meta(
+                ticker, fetch_start, end_date, schwab_auth=schwab_auth, cache_dir=cache_dir
+            )
         if not _record_fetch(ticker, df, history_meta):
             continue
         price_data[ticker] = add_indicators(df)
@@ -1200,21 +1573,53 @@ def _prepare_context(
 
     sector_perf: dict[str, pd.DataFrame] = {}
     for sym in sorted(set(SECTOR_ETFS + ["SPY"])):
-        sdf, _sector_meta = _fetch_history_with_meta(
-            sym, fetch_start, end_date, schwab_auth=schwab_auth, cache_dir=cache_dir
-        )
-        if sdf.empty or len(sdf) < MIN_BARS:
+        if research_source is not None:
+            sdf, _sector_meta = research_source.benchmark(sym, fetch_start, end_date)
+        else:
+            sdf, _sector_meta = _fetch_history_with_meta(
+                sym, fetch_start, end_date, schwab_auth=schwab_auth, cache_dir=cache_dir
+            )
+        if sdf.empty:
             continue
         if quality_on:
             sector_quality = screen_price_quality(sdf, move_pct=quality_move, min_reversals=quality_min_reversals)
             if sector_quality is not None:
-                record = {"ticker": sym, "role": "sector", **sector_quality}
+                sector_block = first_price_quality_block_index(
+                    sdf, move_pct=quality_move, min_reversals=quality_min_reversals
+                )
+                record = _price_quality_record(
+                    sym,
+                    sdf,
+                    sector_quality,
+                    sector_block,
+                    move_pct=quality_move,
+                    min_reversals=quality_min_reversals,
+                    role="sector",
+                )
                 data_integrity["price_quality_excluded"].append(record)
                 data_integrity["price_quality_excluded_count"] = (
                     int(data_integrity.get("price_quality_excluded_count", 0) or 0) + 1
                 )
-                continue
         sector_perf[sym] = sdf
+
+    if research_source is not None:
+        summary = research_source.summary()
+        data_integrity["research_price_source"] = summary
+        data_integrity["research_quality_rejected_count"] = int(summary.get("quality_rejected_count") or 0)
+        data_integrity["research_reference_series_missing"] = int(summary.get("reference_series_missing") or 0)
+        data_integrity["research_duplicate_permanent_id"] = list(summary.get("duplicate_permanent_id") or [])
+        if membership_book is not None and isinstance(getattr(membership_book, "intervals", None), dict):
+            membership_book = research_source.membership_view(membership_book)
+    if coverage_book is not None:
+        try:
+            coverage = member_session_coverage(
+                coverage_book, list(universe), price_data, sector_perf.get("SPY"), start_date, end_date
+            )
+        except Exception as exc:
+            LOG.warning("Member-session coverage unavailable: %s", exc)
+            coverage = None
+        if coverage:
+            data_integrity.update(coverage)
 
     return BacktestContext(
         watchlist=sorted(price_data.keys()),
@@ -1224,6 +1629,8 @@ def _prepare_context(
         history_meta_by_ticker=history_meta_by_ticker,
         excluded_tickers=excluded,
         data_integrity=data_integrity,
+        membership_book=membership_book,
+        price_quality_block_idx=price_quality_block_idx,
     )
 
 
@@ -1270,9 +1677,16 @@ def _run_mirofish_for_entry(
     seeded_df: pd.DataFrame,
     skill_dir: Path | None = None,
 ) -> dict[str, Any] | None:
-    from core.mirofish_entry import run_mirofish_for_entry
+    """Withhold MiroFish in replay.
 
-    return run_mirofish_for_entry(ticker, seeded_df, skill_dir=skill_dir or SKILL_DIR)
+    ``engine_analysis.MarketSimulation`` reads present-day headlines and a
+    present-day LLM, neither of which was available at a historical decision.
+    """
+    return None
+
+
+# Replay tests replace ``_run_mirofish_for_entry`` with a deterministic score.
+_REAL_RUN_MIROFISH = _run_mirofish_for_entry
 
 
 def _safe_telemetry_float(value: Any, default: float = 0.0) -> float:
@@ -1283,11 +1697,14 @@ def _safe_telemetry_float(value: Any, default: float = 0.0) -> float:
     return float(out)
 
 
-def _safe_telemetry_int(value: Any, default: int = 0) -> int:
+def _optional_float(value: Any) -> float | None:
+    if value is None:
+        return None
     try:
-        return int(value)
+        out = float(value)
     except (TypeError, ValueError):
-        return int(default)
+        return None
+    return out if math.isfinite(out) else None
 
 
 def _roc_auc_rank(y_true: pd.Series, y_score: pd.Series) -> float | None:
@@ -1367,16 +1784,15 @@ def _build_telemetry_payload(signal: dict[str, Any], comps: dict[str, Any]) -> d
     advisory = signal.get("advisory") if isinstance(signal.get("advisory"), dict) else {}
     meta_policy = signal.get("meta_policy") if isinstance(signal.get("meta_policy"), dict) else {}
     prob_rank = signal.get("prob_rank") if isinstance(signal.get("prob_rank"), dict) else {}
+    sector_rank = _optional_float(signal.get("sector_rs_rank", signal.get("sector_relative_strength_rank")))
     return {
-        "mirofish_conviction": _safe_telemetry_float(signal.get("mirofish_conviction")),
-        "advisory_prob": _safe_telemetry_float(advisory.get("p_up_10d")),
-        "agent_uncertainty": _safe_telemetry_float(meta_policy.get("uncertainty_score")),
-        "vcp_volume_ratio": _safe_telemetry_float(comps.get("avg_vcp_volume_ratio")),
-        "sector_rs_rank": _safe_telemetry_int(
-            signal.get("sector_rs_rank", signal.get("sector_relative_strength_rank"))
-        ),
-        "prob_rank_expected_return_40d": _safe_telemetry_float(prob_rank.get("expected_return_40d")),
-        "prob_rank_confidence": _safe_telemetry_float(prob_rank.get("confidence")),
+        "mirofish_conviction": _optional_float(signal.get("mirofish_conviction")),
+        "advisory_prob": _optional_float(advisory.get("p_up_10d")),
+        "agent_uncertainty": _optional_float(meta_policy.get("uncertainty_score")),
+        "vcp_volume_ratio": _optional_float(comps.get("avg_vcp_volume_ratio")),
+        "sector_rs_rank": None if sector_rank is None else int(sector_rank),
+        "prob_rank_expected_return_40d": _optional_float(prob_rank.get("expected_return_40d")),
+        "prob_rank_confidence": _optional_float(prob_rank.get("confidence")),
         "prob_rank_model_id": str(prob_rank.get("model_id") or signal.get("prob_rank_model_id") or ""),
     }
 
@@ -1927,15 +2343,22 @@ def _simulate_portfolio_equity(
         if xd < ed:
             ed, xd = xd, ed
         score = _entry_time_score(t)
+        raw_return = t.get("net_return")
+        if raw_return is None:
+            continue
+        net_return = float(raw_return)
+        if not math.isfinite(net_return):
+            continue
         parsed.append(
             {
                 "entry_date": ed,
                 "exit_date": xd,
-                "net_return": float(t.get("net_return", 0.0) or 0.0),
+                "net_return": net_return,
                 "stop_pct": float(t.get("stop_pct", 0.0) or 0.0),
                 "ticker": str(t.get("ticker") or "").upper(),
                 "signal_score": score,
                 "_score_priority": t.get("_score_priority"),
+                "entry_fill": str(t.get("entry_fill") or ""),
             }
         )
     if not parsed:
@@ -1972,10 +2395,15 @@ def _simulate_portfolio_equity(
     admitted: list[dict[str, Any]] = []
     curve: list[tuple[str, float]] = [(parsed[0]["entry_date"].isoformat(), equity)]
 
-    def _close_due(now: pd.Timestamp) -> None:
+    def _close_due(now: pd.Timestamp, *, at_open: bool = False) -> None:
         nonlocal equity, peak, worst_dd, open_notional, dollar_win, dollar_loss
         still_open: list[dict[str, Any]] = []
-        ready = [p for p in open_positions if p["exit_date"] <= now]
+
+        def _due(p: dict[str, Any]) -> bool:
+            # An open fill cannot spend capital released by that session's exits.
+            return p["exit_date"] < now if at_open else p["exit_date"] <= now
+
+        ready = [p for p in open_positions if _due(p)]
         ready.sort(key=lambda p: p["exit_date"])
         for p in ready:
             pnl = float(p["allocated"]) * float(p["net_return"])
@@ -1993,12 +2421,12 @@ def _simulate_portfolio_equity(
                     worst_dd = dd
             curve.append((p["exit_date"].isoformat(), equity))
         for p in open_positions:
-            if p["exit_date"] > now:
+            if not _due(p):
                 still_open.append(p)
         open_positions[:] = still_open
 
     for t in parsed:
-        _close_due(t["entry_date"])
+        _close_due(t["entry_date"], at_open=t["entry_fill"] == "next_open")
         if equity <= 0 or len(open_positions) >= max_concurrent_positions:
             capacity_filtered += 1
             continue
@@ -2072,9 +2500,45 @@ def _max_drawdown(returns: pd.Series) -> float:
     if returns.empty:
         return 0.0
     equity = (1.0 + returns).cumprod()
-    peak = equity.cummax()
+    peak = equity.cummax().clip(lower=1.0)
     dd = (equity / peak) - 1.0
     return float(dd.min())
+
+
+def execution_clock_status(result: dict[str, Any] | None) -> dict[str, Any]:
+    """Classify a stored replay's execution clock without inferring one.
+
+    ``entry_fill=next_open`` alone is not evidence of the pending clock: books
+    written before that clock also carry ``next_open``.
+    """
+    payload = result if isinstance(result, dict) else {}
+    diag = payload.get("diagnostics") if isinstance(payload.get("diagnostics"), dict) else {}
+    clock = str(payload.get("execution_clock") or diag.get("execution_clock") or "").strip()
+    if clock not in {EXECUTION_CLOCK_NEXT_OPEN, EXECUTION_CLOCK_SAME_CLOSE}:
+        clock = EXECUTION_CLOCK_UNSTAMPED
+    return {
+        "execution_clock": clock,
+        "entry_fill": payload.get("entry_fill") or diag.get("entry_fill"),
+        "definitive": clock != EXECUTION_CLOCK_UNSTAMPED,
+        "promotion_comparable": clock == EXECUTION_CLOCK_NEXT_OPEN,
+    }
+
+
+def _trade_clock_fields(pos: ActivePosition, entry_fill: str) -> dict[str, Any]:
+    signal_day = pos.signal.get("entry_date") or _bar_day(pos.entry_date).date().isoformat()
+    decision_at = _session_close_now(signal_day)
+    if entry_fill == "next_open":
+        fill_at = _session_close_now(pos.entry_date).normalize() + pd.Timedelta(hours=9, minutes=30)
+        clock = EXECUTION_CLOCK_NEXT_OPEN
+    else:
+        fill_at = _session_close_now(pos.entry_date)
+        clock = EXECUTION_CLOCK_SAME_CLOSE
+    return {
+        "execution_clock": clock,
+        "decision_at": decision_at.isoformat(),
+        "fill_at": fill_at.isoformat(),
+        "forensic_pit_status": pos.signal.get("forensic_pit_status"),
+    }
 
 
 def _quality_mode_should_filter(reasons: list[str], skill_dir: Path | None = None) -> bool:
@@ -2100,8 +2564,11 @@ def run_backtest(
     universe_preset: str | None = None,
     strategy_ids: list[str] | None = None,
     on_progress: Callable[[dict[str, Any]], None] | None = None,
+    pit_membership: str | None = None,
+    price_source: str | None = None,
 ) -> dict[str, Any]:
     honor_account_focus = replay_honors_account_focus(universe_preset, env_overrides)
+    extra = {k: v for k, v in (("pit_membership", pit_membership), ("price_source", price_source)) if v}
     with _temporary_env(env_overrides):
         return _run_backtest_core(
             tickers=tickers,
@@ -2119,6 +2586,7 @@ def run_backtest(
             strategy_ids=strategy_ids,
             on_progress=on_progress,
             honor_account_focus=honor_account_focus,
+            **extra,
         )
 
 
@@ -2138,6 +2606,8 @@ def _run_backtest_core(
     strategy_ids: list[str] | None = None,
     on_progress: Callable[[dict[str, Any]], None] | None = None,
     honor_account_focus: bool = False,
+    pit_membership: str | None = None,
+    price_source: str | None = None,
 ) -> dict[str, Any]:
     sd = skill_dir or SKILL_DIR
     end = end_date or datetime.now().strftime("%Y-%m-%d")
@@ -2168,6 +2638,7 @@ def _run_backtest_core(
         universe_preset=universe_preset,
         history_pad_days=history_pad,
         honor_account_focus=honor_account_focus,
+        **{k: v for k, v in (("pit_membership", pit_membership), ("price_source", price_source)) if v},
     )
 
     all_trades: list[dict[str, Any]] = []
@@ -2199,6 +2670,9 @@ def _run_backtest_core(
         "quality_gates_filtered": 0,
         "quality_gates_would_filter": 0,
         "forensic_filtered": 0,
+        "forensic_pit_available": 0,
+        "forensic_pit_unavailable": 0,
+        "forensic_pit_unavailable_rejected": 0,
         "regime_blocked": 0,
         "entries": 0,
         "debate_grade_evaluated": 0,
@@ -2259,18 +2733,33 @@ def _run_backtest_core(
         "rank_filter_v2_would_drop": 0,
         "rank_filter_v2_dropped": 0,
         "exits_trailing_stop": 0,
+        "exits_gap_through_stop": 0,
+        "membership_blocked": 0,
         "exits_time_exit": 0,
         "exits_sma50_break": 0,
         "exits_vcp_invalidation": 0,
         "exits_final_liquidation": 0,
+        "exits_skipped_invalid_close": 0,
         "horizon_admit": 0,
         "entry_fill_skipped_no_next_bar": 0,
+        "pending_orders_queued": 0,
+        "pending_orders_filled": 0,
+        "pending_orders_cancelled_no_session": 0,
+        "pending_orders_cancelled_invalid_open": 0,
+        "pending_orders_cancelled_duplicate": 0,
+        "price_quality_blocked": 0,
+        "mirofish_present_day_scored": 0,
+        "mirofish_withheld": 0,
     }
+    diagnostics["mirofish_replay_policy"] = "withheld_present_day_news_and_llm"
 
     entry_family = get_backtest_entry_family(sd)
     entry_fill = get_backtest_entry_fill(sd)
     diagnostics["entry_family"] = entry_family
     diagnostics["entry_fill"] = entry_fill
+    diagnostics["execution_clock"] = (
+        EXECUTION_CLOCK_SAME_CLOSE if entry_fill == "same_close" else EXECUTION_CLOCK_NEXT_OPEN
+    )
     if selected_ids:
         diagnostics["strategy_ids"] = list(selected_ids)
         try:
@@ -2303,7 +2792,6 @@ def _run_backtest_core(
     stop_pct_base = float(get_adaptive_stop_base_pct(sd))
     forensic_enabled = get_forensic_enabled(sd)
     forensic_mode = get_forensic_filter_mode(sd)
-    forensic_cache_hours = float(get_forensic_cache_hours(sd))
     forensic_sloan_max = float(get_forensic_sloan_max(sd))
     forensic_beneish_max = float(get_forensic_beneish_max(sd))
     forensic_altman_min = float(get_forensic_altman_min(sd))
@@ -2323,6 +2811,7 @@ def _run_backtest_core(
     max_position_size_pct = 0.10
     current_cash = float(starting_equity)
     active_positions: dict[str, ActivePosition] = {}
+    pending_next_open: dict[str, PendingNextOpen] = {}
     equity_curve: list[tuple[str, float]] = []
     concurrent_samples: list[int] = []
     peak_concurrent = 0
@@ -2346,6 +2835,9 @@ def _run_backtest_core(
             if prediction_market_snapshot_path:
                 prediction_market_provider = "historical_file"
                 pm_provider = load_historical_provider(prediction_market_snapshot_path)
+                diagnostics["prediction_market_rejected_missing_updated_ts"] = int(
+                    getattr(pm_provider, "rejected_missing_updated_ts", 0) or 0
+                )
                 prediction_market_engine = PredictionMarketOverlayEngine(config=pm_cfg, provider=pm_provider)
             elif os.getenv("BACKTEST_ALLOW_NON_HISTORICAL_PM", "").strip().lower() in {"1", "true", "yes", "on"}:
                 pm_provider = build_provider(pm_cfg)
@@ -2375,7 +2867,18 @@ def _run_backtest_core(
     spy_above_200, spy_regime_bucket = build_spy_regime_series(spy_df)
     spy_regime = spy_above_200 if (spy_above_200 is not None and not allow_bear_regime) else None
 
-    forensic_cache: dict[str, dict[str, Any] | None] = {}
+    forensic_history: dict[str, list[dict[str, Any]]] = {}
+    forensic_active = bool(forensic_enabled and forensic_mode != "off")
+    if forensic_active:
+        from sharadar_research import forensic_snapshot_asof, load_pit_forensic_history
+
+        forensic_history = load_pit_forensic_history(sd)
+        diagnostics["forensic_pit_policy"] = (
+            "filed_before_signal_else_rejected" if forensic_mode == "hard" else "filed_before_signal_else_withheld"
+        )
+        diagnostics["forensic_pit_source_tickers"] = len(forensic_history)
+    diagnostics["pead_asof_policy"] = "announcement_strictly_before_signal"
+    diagnostics["sec_asof_policy"] = "filing_strictly_before_signal"
     ticker_date_index: dict[str, dict[pd.Timestamp, int]] = {}
     timeline_dates: set[pd.Timestamp] = set()
     for ticker in context.watchlist:
@@ -2412,8 +2915,9 @@ def _run_backtest_core(
             "avg_return_net_pct": 0.0,
             "avg_gain_pct": 0.0,
             "avg_loss_pct": 0.0,
-            "profit_factor": 0.0,
-            "profit_factor_net": 0.0,
+            "profit_factor": None,
+            "profit_factor_net": None,
+            "sample_status": "empty",
             "max_drawdown_pct": 0.0,
             "max_drawdown_net_pct": 0.0,
             "portfolio_enabled": True,
@@ -2436,6 +2940,7 @@ def _run_backtest_core(
             "universe_size": len(context.watchlist),
             "data_integrity": context.data_integrity,
             "entry_fill": entry_fill,
+            "execution_clock": diagnostics.get("execution_clock"),
             "history_warmup_calendar_days": HISTORY_WARMUP_DAYS,
             "history_warmup_sessions_required": INDICATOR_WARMUP_SESSIONS,
             "history_fetch_note": HISTORY_FETCH_NOTE,
@@ -2460,7 +2965,35 @@ def _run_backtest_core(
         mark = float(current_cash)
         for pos in active_positions.values():
             px = _price_at_or_before(pos.ticker, ts)
-            if px is not None and px > 0:
+            if px is not None and math.isfinite(px) and px > 0:
+                mark += float(pos.qty) * float(px)
+            else:
+                mark += float(pos.qty) * float(pos.entry_price)
+        return mark
+
+    def _open_at(ticker: str, ts: pd.Timestamp) -> float | None:
+        df = context.price_data.get(ticker)
+        if df is None or df.empty or "open" not in df.columns:
+            return None
+        idx = ticker_date_index.get(ticker, {}).get(ts)
+        if idx is None:
+            return None
+        try:
+            px = float(df["open"].iloc[int(idx)])
+        except (TypeError, ValueError):
+            return None
+        if not math.isfinite(px) or px <= 0:
+            return None
+        return px
+
+    def _equity_at_open(ts: pd.Timestamp) -> float:
+        """Mark cash and open positions with this session's open. Does not use the close."""
+        mark = float(current_cash)
+        for pos in active_positions.values():
+            px = _open_at(pos.ticker, ts)
+            if px is None:
+                px = _price_at_or_before(pos.ticker, ts - pd.Timedelta(days=1))
+            if px is not None and math.isfinite(px) and px > 0:
                 mark += float(pos.qty) * float(px)
             else:
                 mark += float(pos.qty) * float(pos.entry_price)
@@ -2486,25 +3019,68 @@ def _run_backtest_core(
             _safe_telemetry_float(candidate.signal.get("signal_score")),
         )
 
-    def _apply_candidate_rank_v2_filter(candidates: list[CandidateSignal]) -> list[CandidateSignal]:
+    def _external_rank_threshold(day_ts: pd.Timestamp) -> float | None:
+        path = str(os.environ.get("BACKTEST_RANK_FILTER_V2_THRESHOLDS") or "").strip()
+        if not path:
+            return None
+        cache = diagnostics.setdefault("_rank_filter_v2_threshold_map", None)
+        if cache is None:
+            try:
+                payload = json.loads(Path(path).read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                payload = {}
+            cache = payload.get("thresholds") if isinstance(payload, dict) else {}
+            if not isinstance(cache, dict):
+                cache = {}
+            diagnostics["_rank_filter_v2_threshold_map"] = cache
+            diagnostics["rank_filter_v2_cross_section"] = "full_universe"
+        key = pd.Timestamp(day_ts).strftime("%Y-%m-%d")
+        raw = cache.get(key)
+        try:
+            return None if raw is None else float(raw)
+        except (TypeError, ValueError):
+            return None
+
+    def _record_rank_scores(day_ts: pd.Timestamp, scored: list[tuple[Any, float]]) -> None:
+        path = str(os.environ.get("BACKTEST_RANK_FILTER_V2_COLLECT") or "").strip()
+        if not path:
+            return
+        bucket = diagnostics.setdefault("rank_filter_v2_day_scores", {})
+        key = pd.Timestamp(day_ts).strftime("%Y-%m-%d")
+        rows = bucket.setdefault(key, [])
+        for candidate, score in scored:
+            rows.append({"ticker": candidate.ticker, "score": float(score)})
+
+    def _apply_candidate_rank_v2_filter(
+        candidates: list[CandidateSignal],
+        day_ts: pd.Timestamp,
+    ) -> list[CandidateSignal]:
         from config import get_rank_filter_shadow_min_percentile_rank_v2, get_rank_filter_v2_mode
         from core.scoring_rank_v2 import score_percentile_threshold
 
         mode = get_rank_filter_v2_mode(sd)
         diagnostics["rank_filter_v2_mode"] = mode
-        if mode == "off" or not candidates:
-            return candidates
         scored = [
             (candidate, _safe_telemetry_float(candidate.signal.get("rank_score_v2")))
             for candidate in candidates
             if candidate.signal.get("rank_score_v2") is not None
         ]
+        _record_rank_scores(day_ts, scored)
+        if mode == "off" or not candidates:
+            return candidates
         diagnostics["rank_filter_v2_evaluated"] = int(diagnostics["rank_filter_v2_evaluated"]) + len(scored)
-        if len(scored) < 3:
+        external = _external_rank_threshold(day_ts)
+        if external is None and len(scored) < 3:
             return candidates
         min_percentile = get_rank_filter_shadow_min_percentile_rank_v2(sd)
-        threshold = score_percentile_threshold([score for _, score in scored], min_percentile)
+        threshold = (
+            float(external)
+            if external is not None
+            else score_percentile_threshold([score for _, score in scored], min_percentile)
+        )
         diagnostics["rank_filter_v2_threshold"] = round(threshold, 4)
+        if external is not None:
+            diagnostics["rank_filter_v2_cross_section"] = "full_universe"
         would_drop_ids = {id(candidate) for candidate, score in scored if score < threshold}
         diagnostics["rank_filter_v2_would_drop"] = int(diagnostics["rank_filter_v2_would_drop"]) + len(would_drop_ids)
         if mode != "live":
@@ -2568,8 +3144,184 @@ def _run_backtest_core(
                 continue
             stage2_masks[mask_ticker] = stage2_mask(mask_frame, sd)
 
+    def _book_ranked_candidates(
+        candidates: list[CandidateSignal],
+        day_equity: float,
+        session_ts: pd.Timestamp,
+    ) -> None:
+        nonlocal current_cash
+        max_position_notional = max(0.0, float(day_equity) * max_position_size_pct)
+        for candidate in sorted(candidates, key=_candidate_rank_key, reverse=True):
+            max_positions_for_candidate = max_concurrent_positions
+            if adaptive_guardrail_policy is not None:
+                cand_score = _safe_telemetry_float(candidate.signal.get("signal_score"), 0.0)
+                max_positions_for_candidate = adaptive_guardrail_policy.max_positions_for_candidate(
+                    max_concurrent_positions,
+                    cand_score,
+                )
+            if len(active_positions) >= max_positions_for_candidate:
+                diagnostics["capital_filtered"] = int(diagnostics["capital_filtered"]) + 1
+                continue
+            if candidate.entry_price <= 0:
+                continue
+            size_by_risk = (
+                float(day_equity) * float(risk_per_trade_pct) / float(candidate.stop_pct)
+                if risk_per_trade_pct > 0.0 and candidate.stop_pct > 0.0
+                else None
+            )
+            sized_notional = (
+                float(size_by_risk) if size_by_risk is not None else float(day_equity) * float(position_size_pct)
+            )
+            sized_notional = max(0.0, min(float(sized_notional), float(max_position_notional)))
+            qty_by_size = int(sized_notional / candidate.entry_price)
+            qty_by_cash = int(max(0.0, min(max_position_notional, current_cash)) / candidate.entry_price)
+            qty_by_liq = int(candidate.day_volume * max_adv_participation) if candidate.day_volume > 0 else 1
+            qty = min(int(candidate.qty_hint), int(qty_by_size), int(qty_by_cash), int(qty_by_liq))
+            if qty <= 0:
+                if qty_by_cash <= 0:
+                    diagnostics["capital_filtered"] = int(diagnostics["capital_filtered"]) + 1
+                else:
+                    diagnostics["position_limit_filtered"] = int(diagnostics["position_limit_filtered"]) + 1
+                continue
+            notional = float(qty) * float(candidate.entry_price)
+            if notional > current_cash:
+                diagnostics["capital_filtered"] = int(diagnostics["capital_filtered"]) + 1
+                continue
+
+            current_cash -= notional
+            if (
+                max_positions_for_candidate > max_concurrent_positions
+                and len(active_positions) >= max_concurrent_positions
+            ):
+                diagnostics["adaptive_guardrail_extra_slot_entries"] = (
+                    int(diagnostics["adaptive_guardrail_extra_slot_entries"]) + 1
+                )
+            entry_df = context.price_data.get(candidate.ticker)
+            fill_ts = pd.Timestamp(session_ts)
+            if entry_df is not None and 0 <= int(candidate.idx) < len(entry_df):
+                fill_ts = pd.Timestamp(entry_df.index[int(candidate.idx)])
+            pos = ActivePosition(
+                ticker=candidate.ticker,
+                entry_idx=candidate.idx,
+                entry_date=fill_ts,
+                entry_price=float(candidate.entry_price),
+                qty=int(qty),
+                day_volume=float(candidate.day_volume),
+                signal=candidate.signal,
+                reasons=candidate.reasons,
+                comps=candidate.comps,
+                sector_reason=candidate.sector_reason,
+                stop_pct=float(candidate.stop_pct),
+                pm_mult=float(candidate.pm_mult),
+                meta_size_mult=float(candidate.meta_size_mult),
+                event_size_mult=float(candidate.event_size_mult),
+                event_policy=candidate.event_policy,
+                meta_payload=candidate.meta_payload,
+                effective_slippage_bps=float(candidate.effective_slippage_bps),
+                exec_info=candidate.exec_info,
+                telemetry=candidate.telemetry,
+                highest_close=float(candidate.entry_price),
+            )
+            if entry_df is not None and not entry_df.empty:
+                exit_plan: dict[str, Any] = {}
+                plan_df = entry_df
+                if overlay_cfg.exit_manager != "off":
+                    last_in_era = int(entry_df.index.searchsorted(timeline[-1], side="right"))
+                    plan_df = entry_df.iloc[: max(last_in_era, int(candidate.idx) + 1)]
+                exit_idx, mgr_reason = _plan_exit_manager_for_entry(
+                    plan_df,
+                    int(candidate.idx),
+                    int(backtest_hold_days),
+                    float(candidate.stop_pct),
+                    sd,
+                    diagnostics,
+                    entry_price=float(candidate.entry_price),
+                    evaluate_entry_bar=entry_fill == "next_open",
+                    mode=overlay_cfg.exit_manager,
+                    plan_out=exit_plan,
+                )
+                pos.exit_manager_exit_idx = exit_idx
+                pos.exit_manager_reason = mgr_reason
+                pos.exit_manager_plan = exit_plan or None
+            active_positions[candidate.ticker] = pos
+            if size_by_risk is not None:
+                diagnostics["risk_sized_entries"] = int(diagnostics["risk_sized_entries"]) + 1
+            else:
+                diagnostics["fixed_sized_entries"] = int(diagnostics["fixed_sized_entries"]) + 1
+            diagnostics["entries"] = int(diagnostics["entries"]) + 1
+
+    def _fill_pending_next_open(session_ts: pd.Timestamp) -> None:
+        if entry_fill != "next_open" or not pending_next_open:
+            return
+        ready: list[CandidateSignal] = []
+        for ticker, pending in list(pending_next_open.items()):
+            if ticker in active_positions:
+                pending_next_open.pop(ticker, None)
+                diagnostics["pending_orders_cancelled_duplicate"] = (
+                    int(diagnostics.get("pending_orders_cancelled_duplicate", 0) or 0) + 1
+                )
+                continue
+            df = context.price_data.get(ticker)
+            if df is None or df.empty:
+                continue
+            fill_idx = ticker_date_index.get(ticker, {}).get(session_ts)
+            if fill_idx is None or int(fill_idx) <= int(pending.signal_idx):
+                continue
+            fill = resolve_session_open_fill(df, int(fill_idx), era_end=end)
+            pending_next_open.pop(ticker, None)
+            if fill is None:
+                diagnostics["pending_orders_cancelled_invalid_open"] = (
+                    int(diagnostics.get("pending_orders_cancelled_invalid_open", 0) or 0) + 1
+                )
+                continue
+            candidate = pending.candidate
+            candidate.idx = int(fill["fill_idx"])
+            candidate.entry_price = float(fill["entry_price"])
+            qty_hint = _estimate_order_qty(
+                candidate.entry_price,
+                float(candidate.day_volume),
+                max_adv_participation=max_adv_participation,
+            )
+            combined_size_mult = (
+                float(candidate.pm_mult)
+                * float(candidate.meta_size_mult)
+                * float(candidate.event_size_mult)
+                * float(candidate.adaptive_size_mult)
+            )
+            qty_hint = max(1, int(round(float(qty_hint) * combined_size_mult)))
+            liq_cap = int(candidate.day_volume * max_adv_participation) if candidate.day_volume > 0 else 1
+            if qty_hint > liq_cap:
+                diagnostics["liquidity_filtered"] = int(diagnostics["liquidity_filtered"]) + 1
+                qty_hint = liq_cap
+            if qty_hint <= 0:
+                diagnostics["liquidity_filtered"] = int(diagnostics["liquidity_filtered"]) + 1
+                diagnostics["pending_orders_cancelled_invalid_open"] = (
+                    int(diagnostics.get("pending_orders_cancelled_invalid_open", 0) or 0) + 1
+                )
+                continue
+            candidate.qty_hint = int(qty_hint)
+            effective_slippage_bps, exec_info = apply_exec_quality_overlay(
+                slippage_bps_per_side=slippage_bps_per_side,
+                day_volume=float(candidate.day_volume),
+                qty=int(candidate.qty_hint),
+                skill_dir=sd,
+                mode=overlay_cfg.exec_quality,
+            )
+            candidate.effective_slippage_bps = float(effective_slippage_bps)
+            candidate.exec_info = exec_info
+            ready.append(candidate)
+        if not ready:
+            return
+        before = len(active_positions)
+        _book_ranked_candidates(ready, _equity_at_open(session_ts), session_ts)
+        filled = max(0, len(active_positions) - before)
+        diagnostics["pending_orders_filled"] = int(diagnostics.get("pending_orders_filled", 0) or 0) + filled
+
     for day_ts in timeline:
-        # Exit pass first: capital from exits is available for same-day entries.
+        # next_open: pending intents fill at this session's open, before close exits.
+        _fill_pending_next_open(day_ts)
+        # Exit pass: same_close capital from exits is available for same-day close entries.
+        # next_open fills already happened at the open; close exits do not fund those fills.
         for ticker, pos in list(active_positions.items()):
             df = context.price_data.get(ticker)
             if df is None or df.empty:
@@ -2582,22 +3334,52 @@ def _run_backtest_core(
             if idx == pos.entry_idx and entry_fill != "next_open":
                 continue
             px = float(df["close"].iloc[idx])
+            prior_peak = float(pos.highest_close)
+            open_px = float(df["open"].iloc[idx]) if "open" in df.columns else None
+            if open_px is not None and not math.isfinite(open_px):
+                open_px = None
+            gap_exit = False
+            if (
+                open_px is not None
+                and open_px > 0
+                and _stop_triggered(
+                    px=open_px,
+                    entry_price=float(pos.entry_price),
+                    stop_pct=float(pos.stop_pct),
+                    highest_close=prior_peak,
+                    bars_held=int(idx) - int(pos.entry_idx),
+                    min_hold_before_trail=min_hold_before_trail,
+                )
+            ):
+                gap_exit = True
+            if not gap_exit and (not math.isfinite(px) or px <= 0):
+                # An unusable close cannot price an exit; the position carries to the next bar.
+                diagnostics["exits_skipped_invalid_close"] = (
+                    int(diagnostics.get("exits_skipped_invalid_close", 0) or 0) + 1
+                )
+                continue
             pos.highest_close = max(float(pos.highest_close), px)
 
-            exit_reason = _evaluate_position_exit(
-                px=px,
-                entry_price=float(pos.entry_price),
-                entry_idx=int(pos.entry_idx),
-                idx=int(idx),
-                stop_pct=float(pos.stop_pct),
-                highest_close=float(pos.highest_close),
-                hold_days=backtest_hold_days,
-                min_hold_before_trail=min_hold_before_trail,
-                defer_soft_exits=defer_soft_exits,
-                window=df.iloc[: idx + 1],
-                skill_dir=sd,
+            exit_reason = (
+                "gap_through_stop"
+                if gap_exit
+                else _evaluate_position_exit(
+                    px=px,
+                    entry_price=float(pos.entry_price),
+                    entry_idx=int(pos.entry_idx),
+                    idx=int(idx),
+                    stop_pct=float(pos.stop_pct),
+                    highest_close=float(pos.highest_close),
+                    hold_days=backtest_hold_days,
+                    min_hold_before_trail=min_hold_before_trail,
+                    defer_soft_exits=defer_soft_exits,
+                    window=df.iloc[: idx + 1],
+                    skill_dir=sd,
+                )
             )
-            if exit_reason == "trailing_stop":
+            if exit_reason == "gap_through_stop":
+                diagnostics["exits_gap_through_stop"] = int(diagnostics.get("exits_gap_through_stop", 0) or 0) + 1
+            elif exit_reason == "trailing_stop":
                 diagnostics["exits_trailing_stop"] = int(diagnostics["exits_trailing_stop"]) + 1
             elif exit_reason == "time_exit":
                 diagnostics["exits_time_exit"] = int(diagnostics["exits_time_exit"]) + 1
@@ -2611,7 +3393,8 @@ def _run_backtest_core(
             if not exit_reason:
                 continue
 
-            exit_px, partial_fields = _exit_manager_trade_fill(pos, int(idx), float(px))
+            fill_px = float(open_px) if gap_exit and open_px is not None else float(px)
+            exit_px, partial_fields = _exit_manager_trade_fill(pos, int(idx), fill_px)
             if partial_fields["exit_manager_partial_done"]:
                 diagnostics["exit_manager_partial_done"] = int(diagnostics.get("exit_manager_partial_done", 0) or 0) + 1
             net_ret, cost_ctx = _net_return_after_costs(
@@ -2635,13 +3418,16 @@ def _run_backtest_core(
             )
             ohlc_path = _build_ohlc_path(df, pos.entry_idx, idx) if _is_ohlc_path_logging_enabled() else []
 
-            regime_tags = lookup_regime_at(pos.entry_date, spy_above_200, spy_regime_bucket)
+            regime_tags = lookup_regime_at(
+                pos.signal.get("entry_date") or pos.entry_date, spy_above_200, spy_regime_bucket
+            )
             all_trades.append(
                 {
                     "ticker": pos.ticker,
                     "entry_date": pd.Timestamp(pos.entry_date).isoformat(),
                     "exit_date": pd.Timestamp(day_ts).isoformat(),
                     "entry_fill": entry_fill,
+                    **_trade_clock_fields(pos, entry_fill),
                     "signal_date": pos.signal.get("entry_date"),
                     "entry_price": round(float(pos.entry_price), 4),
                     "exit_price": round(float(exit_px), 4),
@@ -2692,14 +3478,30 @@ def _run_backtest_core(
         # Entry pass: evaluate all tickers on the same date with point-in-time windows.
         candidates: list[CandidateSignal] = []
         for ticker in context.watchlist:
-            if ticker in active_positions:
+            if ticker in active_positions or ticker in pending_next_open:
                 continue
             df = context.price_data.get(ticker)
             if df is None or df.empty:
                 continue
             idx = ticker_date_index.get(ticker, {}).get(day_ts)
-            if idx is None or idx < REPLAY_MIN_BAR_INDEX or idx >= len(df) - 1:
+            if idx is None or idx < REPLAY_MIN_BAR_INDEX:
                 continue
+            block_map = getattr(context, "price_quality_block_idx", None) or {}
+            block_at = block_map.get(ticker)
+            if block_at is not None and int(idx) >= int(block_at):
+                diagnostics["price_quality_blocked"] = int(diagnostics.get("price_quality_blocked", 0) or 0) + 1
+                continue
+            # same_close cannot book a fill after the last available bar.
+            # next_open may observe a last-bar close, queue a pending order,
+            # and cancel it at end of backtest if no later session exists.
+            if idx >= len(df) - 1 and entry_fill != "next_open":
+                continue
+            membership_book = getattr(context, "membership_book", None)
+            if membership_book is not None:
+                as_of = day_ts.date() if hasattr(day_ts, "date") else day_ts
+                if not membership_book.allows(ticker, as_of):
+                    diagnostics["membership_blocked"] = int(diagnostics.get("membership_blocked", 0) or 0) + 1
+                    continue
 
             if spy_regime is not None and not allow_bear_regime:
                 try:
@@ -2791,29 +3593,45 @@ def _run_backtest_core(
                     continue
                 diagnostics["sector_would_block"] = int(diagnostics["sector_would_block"]) + 1
 
-            forensic_snapshot = forensic_cache.get(ticker)
-            if forensic_enabled and forensic_mode != "off":
+            forensic_snapshot: dict[str, Any] | None = None
+            forensic_pit_status = "off"
+            if forensic_active:
                 try:
-                    if forensic_snapshot is None:
-                        from forensic_accounting import compute_forensic_snapshot
-
-                        forensic_snapshot = compute_forensic_snapshot(
-                            ticker,
-                            skill_dir=sd,
-                            cache_hours=forensic_cache_hours,
-                            sloan_max=forensic_sloan_max,
-                            beneish_max=forensic_beneish_max,
-                            altman_min=forensic_altman_min,
-                        )
-                        forensic_cache[ticker] = forensic_snapshot
-                    forensic_flags = list((forensic_snapshot or {}).get("forensic_flags", []) or [])
-                    if forensic_mode == "hard" and forensic_flags:
-                        diagnostics["forensic_filtered"] = int(diagnostics["forensic_filtered"]) + 1
-                        continue
+                    forensic_snapshot = forensic_snapshot_asof(
+                        ticker,
+                        pd.Timestamp(day_ts).date().isoformat(),
+                        forensic_history.get(str(ticker).upper()),
+                        sloan_max=forensic_sloan_max,
+                        beneish_max=forensic_beneish_max,
+                        altman_min=forensic_altman_min,
+                    )
                 except Exception as e:
                     LOG.debug("Backtest forensic check skipped for %s: %s", ticker, e)
+                    forensic_snapshot = None
+                if forensic_snapshot and forensic_snapshot.get("ok"):
+                    forensic_pit_status = "available"
+                    diagnostics["forensic_pit_available"] = int(diagnostics["forensic_pit_available"]) + 1
+                else:
+                    forensic_snapshot = None
+                    forensic_pit_status = "unavailable"
+                    diagnostics["forensic_pit_unavailable"] = int(diagnostics["forensic_pit_unavailable"]) + 1
+                    if forensic_mode == "hard":
+                        diagnostics["forensic_pit_unavailable_rejected"] = (
+                            int(diagnostics["forensic_pit_unavailable_rejected"]) + 1
+                        )
+                        continue
+                forensic_flags = list((forensic_snapshot or {}).get("forensic_flags", []) or [])
+                if forensic_mode == "hard" and forensic_flags:
+                    diagnostics["forensic_filtered"] = int(diagnostics["forensic_filtered"]) + 1
+                    continue
 
             miro = _run_mirofish_for_entry(ticker, window, skill_dir=sd)
+            if _run_mirofish_for_entry is _REAL_RUN_MIROFISH:
+                diagnostics["mirofish_withheld"] = int(diagnostics.get("mirofish_withheld", 0) or 0) + 1
+            if miro and miro.get("conviction_score") is not None:
+                diagnostics["mirofish_present_day_scored"] = (
+                    int(diagnostics.get("mirofish_present_day_scored", 0) or 0) + 1
+                )
             comps = compute_signal_components(
                 window,
                 mirofish_conviction=miro.get("conviction_score") if miro else None,
@@ -2867,6 +3685,7 @@ def _run_backtest_core(
                 "forensic_beneish": ((forensic_snapshot or {}).get("beneish") or {}).get("m_score"),
                 "forensic_altman": ((forensic_snapshot or {}).get("altman") or {}).get("z_score"),
                 "forensic_flags": list((forensic_snapshot or {}).get("forensic_flags", []) or []),
+                "forensic_pit_status": forensic_pit_status,
                 "breakout_confirmed": True,
                 "entry_family": candidate_family,
                 "weekly_swing_entry_buffer": weekly_buffer,
@@ -2887,14 +3706,16 @@ def _run_backtest_core(
             if admit.horizon_hits:
                 signal["strategy_plugins"] = list(admit.horizon_hits)
             history_meta = context.history_meta_by_ticker.get(ticker, {})
-            signal["data_provider"] = str(history_meta.get("provider") or "unknown")
+            provider_asof, reason_asof = _provider_asof(history_meta, day_ts)
+            signal["data_provider"] = provider_asof
             signal["data_provider_primary"] = str(signal["data_provider"]).lower() == "schwab"
             signal["used_fallback_data"] = bool(history_meta.get("used_fallback", False))
-            signal["fallback_reason"] = history_meta.get("reason")
+            signal["fallback_reason"] = reason_asof
 
             pead_info = None
             pead_required = pead_enabled or candidate_family in {"pead_primary", "both"}
-            if pead_required:
+            earnings_needed = pead_required or overlay_cfg.event_risk != "off"
+            if earnings_needed:
                 try:
                     from earnings_signal import check_earnings_at_date
 
@@ -3048,15 +3869,28 @@ def _run_backtest_core(
                 if adaptive_size_mult < 0.999:
                     diagnostics["adaptive_guardrail_downsized"] = int(diagnostics["adaptive_guardrail_downsized"]) + 1
 
-            fill = resolve_entry_fill(df, idx, entry_fill, era_end=end)
-            if fill is None:
-                diagnostics["entry_fill_skipped_no_next_bar"] = (
-                    int(diagnostics.get("entry_fill_skipped_no_next_bar", 0) or 0) + 1
-                )
-                continue
-            entry_price = float(fill["entry_price"])
-            fill_idx = int(fill["fill_idx"])
+            if entry_fill == "next_open":
+                # Queue from this close only. A later session, if any, fills the
+                # pending order. Do not inspect future bars or their prices.
+                try:
+                    entry_price = float(df["close"].iloc[idx])
+                except (TypeError, ValueError):
+                    continue
+                if not math.isfinite(entry_price) or entry_price <= 0:
+                    continue
+                fill_idx = int(idx)
+            else:
+                fill = resolve_entry_fill(df, idx, entry_fill, era_end=end)
+                if fill is None:
+                    diagnostics["entry_fill_skipped_no_next_bar"] = (
+                        int(diagnostics.get("entry_fill_skipped_no_next_bar", 0) or 0) + 1
+                    )
+                    continue
+                entry_price = float(fill["entry_price"])
+                fill_idx = int(fill["fill_idx"])
             day_volume = float(df["volume"].iloc[idx]) if "volume" in df.columns else 0.0
+            if not math.isfinite(day_volume):
+                day_volume = 0.0
             qty_hint = _estimate_order_qty(entry_price, day_volume, max_adv_participation=max_adv_participation)
             pm_mult = _safe_telemetry_float(signal.get("prediction_market_size_multiplier"), 1.0)
             pm_mult = max(0.85, min(1.15, pm_mult))
@@ -3132,108 +3966,28 @@ def _run_backtest_core(
             )
         except Exception:
             LOG.debug("Backtest neutral rank shadow skipped", exc_info=True)
-        candidates = _apply_candidate_rank_v2_filter(candidates)
+        candidates = _apply_candidate_rank_v2_filter(candidates, day_ts)
         candidates = _apply_candidate_prob_rank(candidates)
-        day_equity = _equity_at(day_ts)
-        max_position_notional = max(0.0, float(day_equity) * max_position_size_pct)
-        for candidate in sorted(candidates, key=_candidate_rank_key, reverse=True):
-            max_positions_for_candidate = max_concurrent_positions
-            if adaptive_guardrail_policy is not None:
-                cand_score = _safe_telemetry_float(candidate.signal.get("signal_score"), 0.0)
-                max_positions_for_candidate = adaptive_guardrail_policy.max_positions_for_candidate(
-                    max_concurrent_positions,
-                    cand_score,
+        if entry_fill == "next_open":
+            for candidate in candidates:
+                pending_next_open[candidate.ticker] = PendingNextOpen(
+                    candidate=candidate,
+                    signal_idx=int(candidate.idx),
+                    signal_date=pd.Timestamp(day_ts),
                 )
-            if len(active_positions) >= max_positions_for_candidate:
-                diagnostics["capital_filtered"] = int(diagnostics["capital_filtered"]) + 1
-                continue
-            if candidate.entry_price <= 0:
-                continue
-            size_by_risk = (
-                float(day_equity) * float(risk_per_trade_pct) / float(candidate.stop_pct)
-                if risk_per_trade_pct > 0.0 and candidate.stop_pct > 0.0
-                else None
-            )
-            sized_notional = (
-                float(size_by_risk) if size_by_risk is not None else float(day_equity) * float(position_size_pct)
-            )
-            sized_notional = max(0.0, min(float(sized_notional), float(max_position_notional)))
-            qty_by_size = int(sized_notional / candidate.entry_price)
-            qty_by_cash = int(max(0.0, min(max_position_notional, current_cash)) / candidate.entry_price)
-            qty_by_liq = int(candidate.day_volume * max_adv_participation) if candidate.day_volume > 0 else 1
-            qty = min(int(candidate.qty_hint), int(qty_by_size), int(qty_by_cash), int(qty_by_liq))
-            if qty <= 0:
-                if qty_by_cash <= 0:
-                    diagnostics["capital_filtered"] = int(diagnostics["capital_filtered"]) + 1
-                else:
-                    diagnostics["position_limit_filtered"] = int(diagnostics["position_limit_filtered"]) + 1
-                continue
-            notional = float(qty) * float(candidate.entry_price)
-            if notional > current_cash:
-                diagnostics["capital_filtered"] = int(diagnostics["capital_filtered"]) + 1
-                continue
-
-            current_cash -= notional
-            if (
-                max_positions_for_candidate > max_concurrent_positions
-                and len(active_positions) >= max_concurrent_positions
-            ):
-                diagnostics["adaptive_guardrail_extra_slot_entries"] = (
-                    int(diagnostics["adaptive_guardrail_extra_slot_entries"]) + 1
-                )
-            entry_df = context.price_data.get(candidate.ticker)
-            fill_ts = day_ts
-            if entry_df is not None and 0 <= int(candidate.idx) < len(entry_df):
-                fill_ts = pd.Timestamp(entry_df.index[int(candidate.idx)])
-            pos = ActivePosition(
-                ticker=candidate.ticker,
-                entry_idx=candidate.idx,
-                entry_date=fill_ts,
-                entry_price=float(candidate.entry_price),
-                qty=int(qty),
-                day_volume=float(candidate.day_volume),
-                signal=candidate.signal,
-                reasons=candidate.reasons,
-                comps=candidate.comps,
-                sector_reason=candidate.sector_reason,
-                stop_pct=float(candidate.stop_pct),
-                pm_mult=float(candidate.pm_mult),
-                meta_size_mult=float(candidate.meta_size_mult),
-                event_size_mult=float(candidate.event_size_mult),
-                event_policy=candidate.event_policy,
-                meta_payload=candidate.meta_payload,
-                effective_slippage_bps=float(candidate.effective_slippage_bps),
-                exec_info=candidate.exec_info,
-                telemetry=candidate.telemetry,
-                highest_close=float(candidate.entry_price),
-            )
-            if entry_df is not None and not entry_df.empty:
-                exit_plan: dict[str, Any] = {}
-                exit_idx, mgr_reason = _plan_exit_manager_for_entry(
-                    entry_df,
-                    int(candidate.idx),
-                    int(backtest_hold_days),
-                    float(candidate.stop_pct),
-                    sd,
-                    diagnostics,
-                    entry_price=float(candidate.entry_price),
-                    evaluate_entry_bar=entry_fill == "next_open",
-                    mode=overlay_cfg.exit_manager,
-                    plan_out=exit_plan,
-                )
-                pos.exit_manager_exit_idx = exit_idx
-                pos.exit_manager_reason = mgr_reason
-                pos.exit_manager_plan = exit_plan or None
-            active_positions[candidate.ticker] = pos
-            if size_by_risk is not None:
-                diagnostics["risk_sized_entries"] = int(diagnostics["risk_sized_entries"]) + 1
-            else:
-                diagnostics["fixed_sized_entries"] = int(diagnostics["fixed_sized_entries"]) + 1
-            diagnostics["entries"] = int(diagnostics["entries"]) + 1
+                diagnostics["pending_orders_queued"] = int(diagnostics.get("pending_orders_queued", 0) or 0) + 1
+        else:
+            _book_ranked_candidates(candidates, _equity_at(day_ts), day_ts)
 
         concurrent_samples.append(len(active_positions))
         peak_concurrent = max(peak_concurrent, len(active_positions))
         equity_curve.append((pd.Timestamp(day_ts).isoformat(), float(_equity_at(day_ts))))
+
+    if pending_next_open:
+        diagnostics["pending_orders_cancelled_no_session"] = int(
+            diagnostics.get("pending_orders_cancelled_no_session", 0) or 0
+        ) + len(pending_next_open)
+        pending_next_open.clear()
 
     # Final liquidation of remaining positions at end date.
     final_ts = pd.Timestamp(timeline[-1])
@@ -3244,10 +3998,17 @@ def _run_backtest_core(
         try:
             exit_idx = int(df.index.get_indexer([final_ts], method="pad")[0])
         except Exception:
-            exit_idx = len(df) - 1
-        if exit_idx <= pos.entry_idx:
-            exit_idx = min(len(df) - 1, pos.entry_idx + 1)
+            exit_idx = int(pos.entry_idx)
+        # Never liquidate on a bar after the replay's final session.
+        exit_idx = max(int(exit_idx), int(pos.entry_idx))
         close_px = float(df["close"].iloc[exit_idx])
+        if not math.isfinite(close_px) or close_px <= 0:
+            diagnostics["exits_skipped_invalid_close"] = int(diagnostics.get("exits_skipped_invalid_close", 0) or 0) + 1
+            while exit_idx > int(pos.entry_idx) and (not math.isfinite(close_px) or close_px <= 0):
+                exit_idx -= 1
+                close_px = float(df["close"].iloc[exit_idx])
+            if not math.isfinite(close_px) or close_px <= 0:
+                close_px = float(pos.entry_price)
         exit_date = pd.Timestamp(df.index[exit_idx])
         diagnostics["exits_final_liquidation"] = int(diagnostics["exits_final_liquidation"]) + 1
         exit_price, partial_fields = _exit_manager_trade_fill(pos, int(exit_idx), close_px)
@@ -3273,13 +4034,14 @@ def _run_backtest_core(
             include_entry_bar=entry_fill == "next_open",
         )
         ohlc_path = _build_ohlc_path(df, pos.entry_idx, exit_idx) if _is_ohlc_path_logging_enabled() else []
-        regime_tags = lookup_regime_at(pos.entry_date, spy_above_200, spy_regime_bucket)
+        regime_tags = lookup_regime_at(pos.signal.get("entry_date") or pos.entry_date, spy_above_200, spy_regime_bucket)
         all_trades.append(
             {
                 "ticker": pos.ticker,
                 "entry_date": pd.Timestamp(pos.entry_date).isoformat(),
                 "exit_date": pd.Timestamp(exit_date).isoformat(),
                 "entry_fill": entry_fill,
+                **_trade_clock_fields(pos, entry_fill),
                 "signal_date": pos.signal.get("entry_date"),
                 "entry_price": round(float(pos.entry_price), 4),
                 "exit_price": round(float(exit_price), 4),
@@ -3345,8 +4107,9 @@ def _run_backtest_core(
             "avg_return_net_pct": 0.0,
             "avg_gain_pct": 0.0,
             "avg_loss_pct": 0.0,
-            "profit_factor": 0.0,
-            "profit_factor_net": 0.0,
+            "profit_factor": None,
+            "profit_factor_net": None,
+            "sample_status": "empty",
             "max_drawdown_pct": 0.0,
             "max_drawdown_net_pct": 0.0,
             "portfolio_enabled": True,
@@ -3385,6 +4148,7 @@ def _run_backtest_core(
             "provider_segment_metrics": {},
             "sector_regime_summary": summarize_sector_regime([]),
             "entry_fill": entry_fill,
+            "execution_clock": diagnostics.get("execution_clock"),
             "history_warmup_calendar_days": HISTORY_WARMUP_DAYS,
             "history_warmup_sessions_required": INDICATOR_WARMUP_SESSIONS,
             "history_fetch_note": HISTORY_FETCH_NOTE,
@@ -3409,8 +4173,10 @@ def _run_backtest_core(
     gross_loss = abs(float(ret[ret <= 0].sum())) if (ret <= 0).any() else 0.0
     gross_profit_net = float(ret_net[ret_net > 0].sum()) if (ret_net > 0).any() else 0.0
     gross_loss_net = abs(float(ret_net[ret_net <= 0].sum())) if (ret_net <= 0).any() else 0.0
-    profit_factor = (gross_profit / gross_loss) if gross_loss > 0 else float("inf")
-    profit_factor_net = (gross_profit_net / gross_loss_net) if gross_loss_net > 0 else float("inf")
+    # A book with no losing trades has an unmeasured profit factor. Store null,
+    # never inf or 0, so promotion gates cannot treat the era as a pass.
+    profit_factor = (gross_profit / gross_loss) if gross_loss > 0 else None
+    profit_factor_net = (gross_profit_net / gross_loss_net) if gross_loss_net > 0 else None
 
     total_ret = (ending_equity / starting_equity) - 1.0 if starting_equity > 0 else 0.0
     total_ret_net = total_ret
@@ -3427,7 +4193,7 @@ def _run_backtest_core(
         f"Event-driven portfolio backtest generated {total} trades across {len(context.watchlist)} symbols. "
         f"Gross win rate {100.0 * wins / total:.1f}%, net win rate {100.0 * wins_net / total:.1f}%, "
         f"portfolio net return {100.0 * total_ret_net:.2f}% with max DD {100.0 * max_dd:.2f}%, "
-        f"net PF {profit_factor_net if profit_factor_net == float('inf') else round(float(profit_factor_net), 3)}."
+        f"net PF {'unmeasured' if profit_factor_net is None else round(float(profit_factor_net), 3)}."
     )
     _attach_liquid_shadow(all_trades, diagnostics, sd)
     score_stack_metrics = _score_stack_metrics_from_trades(trades_df)
@@ -3451,8 +4217,10 @@ def _run_backtest_core(
         "avg_loss_pct": round(100.0 * avg_loss, 3),
         "avg_gain_net_pct": round(100.0 * avg_gain_net, 3),
         "avg_loss_net_pct": round(100.0 * avg_loss_net, 3),
-        "profit_factor": round(float(profit_factor), 3) if profit_factor != float("inf") else "inf",
-        "profit_factor_net": round(float(profit_factor_net), 3) if profit_factor_net != float("inf") else "inf",
+        "profit_factor": None if profit_factor is None else round(float(profit_factor), 3),
+        "profit_factor_net": None if profit_factor_net is None else round(float(profit_factor_net), 3),
+        "profit_factor_unmeasured": profit_factor is None,
+        "profit_factor_net_unmeasured": profit_factor_net is None,
         "max_drawdown_pct": round(100.0 * max_dd, 2),
         "max_drawdown_net_pct": round(100.0 * max_dd, 2),
         "equity_curve": curve_payload["equity_curve"],
@@ -3497,6 +4265,7 @@ def _run_backtest_core(
         "trades_sample": all_trades[:5],
         "trade_ranks": rank_closed_trades(all_trades),
         "entry_fill": entry_fill,
+        "execution_clock": diagnostics.get("execution_clock"),
         "history_warmup_calendar_days": HISTORY_WARMUP_DAYS,
         "history_warmup_sessions_required": INDICATOR_WARMUP_SESSIONS,
         "history_fetch_note": HISTORY_FETCH_NOTE,

@@ -27,12 +27,7 @@
 
 import { state, BACKTEST_PREFS_KEY } from "../modules/state.js";
 import { api } from "../modules/api.js";
-import {
-  safeText,
-  escapeHtml,
-  formatPercentPoints,
-  formatMoney,
-} from "../modules/format.js";
+import { safeText, htmlText, escapeHtml, formatPercentPoints, formatMoney } from "../modules/format.js";
 import { logEvent } from "../modules/logger.js";
 import { humanizeKey } from "../modules/humanize.js";
 import { setResearchStatusStrip } from "../modules/researchStatus.js";
@@ -605,6 +600,7 @@ export function collectBacktestSpecFromForm() {
 const PF_MEAN_GATE = 1.2;
 
 function coercePf(value) {
+  if (value === null || value === undefined || value === "") return null;
   if (value === "inf" || value === Infinity) return Infinity;
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
@@ -722,7 +718,7 @@ export function renderBacktestResultSummary(result) {
   }
   if (port.peak_concurrent != null && Number.isFinite(Number(port.peak_concurrent))) {
     extra.push(
-      `<div class="bt-metric"><div class="bt-metric-label">Peak concurrent</div><div class="bt-metric-value">${safeText(port.peak_concurrent)}</div></div>`,
+      `<div class="bt-metric"><div class="bt-metric-label">Peak concurrent</div><div class="bt-metric-value">${htmlText(port.peak_concurrent)}</div></div>`,
     );
   }
   box.innerHTML = `
@@ -847,13 +843,13 @@ export async function refreshBacktestRuns() {
   renderBacktestRunCompare(rows);
   list.innerHTML = rows
     .map((r) => {
-      const tid = r.celery_task_id ? `${safeText(r.celery_task_id).slice(0, 12)}…` : "—";
+      const tid = r.celery_task_id ? `${htmlText(r.celery_task_id).slice(0, 12)}…` : "—";
       const specLine = backtestSpecSummaryLine(r.spec);
       const sum = r.result_summary && typeof r.result_summary === "object" ? r.result_summary : null;
       let metrics = "";
       if (sum) {
         metrics = `<div class="bt-run-metrics">
-          PF ${formatPf(sum.profit_factor_net)} · Trades ${safeText(sum.total_trades)} · Win ${formatPercentPoints(sum.win_rate_net, 1)} ·
+          PF ${formatPf(sum.profit_factor_net)} · Trades ${htmlText(sum.total_trades)} · Win ${formatPercentPoints(sum.win_rate_net, 1)} ·
           Return ${formatPercentPoints(sum.total_return_net_pct, 2)} · CAGR ${formatPercentPoints(sum.cagr_net_pct, 2)} ·
           Max DD ${formatPercentPoints(sum.max_drawdown_net_pct, 2)}
         </div>`;
@@ -861,10 +857,10 @@ export async function refreshBacktestRuns() {
           metrics += `<div class="muted" style="margin-top:4px;font-size:0.78rem">${escapeHtml(sum.findings_preview)}</div>`;
         }
       } else if (r.error_message) {
-        metrics = `<div class="bt-run-metrics muted">${safeText(r.error_message)}</div>`;
+        metrics = `<div class="bt-run-metrics muted">${htmlText(r.error_message)}</div>`;
       }
-      return `<li class="bt-run-item"><strong>${safeText(r.status)}</strong> · task ${tid} · ${safeText(r.created_at)}
-        <div class="bt-run-spec">${safeText(specLine)}</div>${metrics}</li>`;
+      return `<li class="bt-run-item"><strong>${htmlText(r.status)}</strong> · task ${tid} · ${htmlText(r.created_at)}
+        <div class="bt-run-spec">${htmlText(specLine)}</div>${metrics}</li>`;
     })
     .join("");
   setResearchStatusStrip(

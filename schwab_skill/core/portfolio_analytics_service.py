@@ -59,16 +59,19 @@ def _config(skill_dir: Path | None) -> tuple[int, str, float, float]:
 
 
 def _weights_from_state(state: PortfolioRiskState) -> dict[str, float]:
+    """Ticker weights in percent of equity, on one scale for the whole book."""
     weights: dict[str, float] = {}
     equity = state.equity or 0.0
+    stated = [abs(float(p.weight_pct)) for p in state.positions if p.weight_pct is not None]
+    scale = 1.0 if stated and max(stated) > 1.5 else 100.0
     for pos in state.positions:
         ticker = str(pos.ticker or "").upper().strip()
         if not ticker:
             continue
-        if pos.weight_pct is not None:
-            weights[ticker] = float(pos.weight_pct)
-        elif equity and pos.market_value is not None:
-            weights[ticker] = float(pos.market_value) / equity
+        if equity > 0 and pos.market_value is not None:
+            weights[ticker] = float(pos.market_value) / equity * 100.0
+        elif pos.weight_pct is not None:
+            weights[ticker] = float(pos.weight_pct) * scale
     return weights
 
 
@@ -76,7 +79,9 @@ def _synthetic_equity_curve(returns: pd.Series, *, starting_equity: float | None
     if returns.empty:
         return []
     equity = float(starting_equity or 100_000.0)
-    curve: list[dict[str, Any]] = []
+    # The opening balance is the first peak, so a loss on day one is a drawdown.
+    opening = pd.Timestamp(returns.index[0]) - pd.offsets.BDay(1)
+    curve: list[dict[str, Any]] = [{"date": opening.date().isoformat(), "equity": round(equity, 2)}]
     for ts, ret in returns.items():
         equity *= 1.0 + float(ret)
         curve.append({"date": pd.Timestamp(ts).date().isoformat(), "equity": round(equity, 2)})
@@ -447,7 +452,7 @@ def build_portfolio_risk_dashboard(
     from core.portfolio_risk_advanced import _position_weights_pct
 
     country_exposure: dict[str, float] = {}
-    for ticker, weight_pct in _position_weights_pct(equity_positions):
+    for ticker, weight_pct in _position_weights_pct(equity_positions, equity=state.equity):
         info = country_map.get(ticker)
         if not info:
             continue

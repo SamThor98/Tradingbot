@@ -15,12 +15,17 @@ from __future__ import annotations
 import csv
 import logging
 import re
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
 LOG = logging.getLogger(__name__)
+_HEARTBEAT_TTL_SEC = 15.0
+_heartbeat_lock = threading.Lock()
+_heartbeat_cache: dict[str, tuple[float, dict[str, Any]]] = {}
 
 NY = ZoneInfo("America/New_York")
 CHICAGO = ZoneInfo("America/Chicago")
@@ -104,10 +109,17 @@ def _log_files(skill_dir: Path) -> list[Path]:
     return dated
 
 
-def _successes_from_logs(skill_dir: Path, marker: str, failure_marker: str) -> list[tuple[datetime, str]]:
+def _log_corpus(skill_dir: Path) -> list[tuple[str, str]]:
+    """Read each heartbeat log tail once. Callers scan markers against this corpus."""
+    return [(path.name, _tail_text(path)) for path in _log_files(skill_dir)]
+
+
+def _successes_from_corpus(
+    corpus: list[tuple[str, str]], marker: str, failure_marker: str
+) -> list[tuple[datetime, str]]:
     found: list[tuple[datetime, str]] = []
-    for path in _log_files(skill_dir):
-        for line in _tail_text(path).splitlines():
+    for name, text in corpus:
+        for line in text.splitlines():
             parsed = _LINE_RE.match(line.strip())
             if parsed is None:
                 continue
@@ -119,8 +131,12 @@ def _successes_from_logs(skill_dir: Path, marker: str, failure_marker: str) -> l
             stamp = _parse_clock(parsed.group("ts"))
             if stamp is None:
                 continue
-            found.append((stamp, path.name))
+            found.append((stamp, name))
     return found
+
+
+def _successes_from_logs(skill_dir: Path, marker: str, failure_marker: str) -> list[tuple[datetime, str]]:
+    return _successes_from_corpus(_log_corpus(skill_dir), marker, failure_marker)
 
 
 def _latest(pairs: list[tuple[datetime, str]]) -> tuple[datetime, str] | None:
@@ -315,6 +331,12 @@ def _pick(*candidates: tuple[datetime, str] | None) -> tuple[datetime | None, st
 def build_job_heartbeat(skill_dir: Path | str, now: datetime | None = None) -> dict[str, Any]:
     """One row per scheduled job. ``now`` is injectable for tests."""
     root = Path(skill_dir)
+    cache_key = str(root.resolve()) if now is None else ""
+    if cache_key:
+        with _heartbeat_lock:
+            hit = _heartbeat_cache.get(cache_key)
+            if hit and (time.monotonic() - hit[0]) < _HEARTBEAT_TTL_SEC:
+                return hit[1]
     clock = now or datetime.now(NY)
     if clock.tzinfo is None:
         clock = clock.replace(tzinfo=NY)
@@ -329,21 +351,24 @@ def build_job_heartbeat(skill_dir: Path | str, now: datetime | None = None) -> d
     except Exception:
         export_hour, export_minute = 16, 30
 
-    morning_at, morning_src = _pick(_latest(_successes_from_logs(root, "Signal scan:", "Signal scan failed")))
+    corpus = _log_corpus(root)
+    morning_at, morning_src = _pick(
+        _latest(_successes_from_corpus(corpus, "Signal scan:", "Signal scan failed"))
+    )
     afternoon_at, afternoon_src = _pick(
-        _latest(_successes_from_logs(root, "Conviction paper:", "Conviction paper failed"))
+        _latest(_successes_from_corpus(corpus, "Conviction paper:", "Conviction paper failed"))
     )
     export_at, export_src = _pick(
         _export_success(root),
-        _latest(_successes_from_logs(root, "Book YTD export: ok=True", "Book YTD export failed")),
+        _latest(_successes_from_corpus(corpus, "Book YTD export: ok=True", "Book YTD export failed")),
     )
     weekly_at, weekly_src = _pick(
         _weekly_stamp(root),
-        _latest(_successes_from_logs(root, "Weekly digest sent", "Weekly digest failed")),
+        _latest(_successes_from_corpus(corpus, "Weekly digest sent", "Weekly digest failed")),
     )
     digest_at, digest_src = _pick(
         _digest_file_success(root),
-        _latest(_successes_from_logs(root, "Tab agent digest:", "Tab agent digest failed")),
+        _latest(_successes_from_corpus(corpus, "Tab agent digest:", "Tab agent digest failed")),
     )
     forward_at, forward_src = (None, "")
     forward_seen = _forward_visible(root)
@@ -436,7 +461,7 @@ def build_job_heartbeat(skill_dir: Path | str, now: datetime | None = None) -> d
         ),
     ]
     missed = [row["label"] for row in rows if row["status"] == "missed"]
-    return {
+    payload = {
         "as_of": clock.isoformat(),
         "clock_note": (
             "Scheduler log times without a zone are read as America/Chicago, matching the Chicago-dated scheduler logs."
@@ -446,3 +471,7 @@ def build_job_heartbeat(skill_dir: Path | str, now: datetime | None = None) -> d
         "missed_labels": missed,
         "jobs": rows,
     }
+    if cache_key:
+        with _heartbeat_lock:
+            _heartbeat_cache[cache_key] = (time.monotonic(), payload)
+    return payload

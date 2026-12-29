@@ -1,0 +1,453 @@
+{
+  "universe": "sp1500",
+  "rules": "docs/INVENTED_EDGE_SWARM.md",
+  "tickers": 2727,
+  "eps_symbols": 2595,
+  "balance_symbols": 2622,
+  "books": {
+    "deletion_bounce": {
+      "spec": {
+        "hold_sessions": 21,
+        "max_stop_pct": 0.08
+      },
+      "development": {
+        "signals": 103,
+        "n_closed": 100,
+        "expectancy_r": -0.0954,
+        "profit_factor": 0.7377,
+        "net_r": -9.5445,
+        "max_drawdown_pct": 14.5867,
+        "median_hold_sessions": 20.0,
+        "exit_kinds": {
+          "last_bar": 26,
+          "stop": 21,
+          "time": 50,
+          "gap_stop": 3
+        },
+        "ending_equity": 0.9270733790406032,
+        "stress_2x_expectancy_r": -0.1292,
+        "stress_2x_profit_factor": 0.6642,
+        "stress_n_closed": 100,
+        "top5_r_share": -1.4634,
+        "years": [
+          {
+            "year": "2012",
+            "n": 16,
+            "avg_r": -0.1268
+          },
+          {
+            "year": "2013",
+            "n": 11,
+            "avg_r": 0.246
+          },
+          {
+            "year": "2014",
+            "n": 9,
+            "avg_r": 0.1295
+          },
+          {
+            "year": "2015",
+            "n": 13,
+            "avg_r": -0.3458
+          },
+          {
+            "year": "2016",
+            "n": 13,
+            "avg_r": -0.6955
+          },
+          {
+            "year": "2017",
+            "n": 15,
+            "avg_r": -0.1885
+          },
+          {
+            "year": "2018",
+            "n": 13,
+            "avg_r": 0.2447
+          },
+          {
+            "year": "2019",
+            "n": 10,
+            "avg_r": 0.1798
+          }
+        ],
+        "numeric_pass": false,
+        "fail_reasons": [
+          "expectancy_below_0.3R",
+          "profit_factor_below_1.4",
+          "slippage_2x_expectancy_negative"
+        ]
+      }
+    },
+    "addition_drift": {
+      "spec": {
+        "hold_sessions": 21,
+        "max_stop_pct": 0.08
+      },
+      "development": {
+        "signals": 418,
+        "n_closed": 399,
+        "expectancy_r": -0.0235,
+        "profit_factor": 0.9366,
+        "net_r": -9.3803,
+        "max_drawdown_pct": 23.1443,
+        "median_hold_sessions": 21.0,
+        "exit_kinds": {
+          "stop": 134,
+          "time": 231,
+          "gap_stop": 24,
+          "last_bar": 3,
+          "window_end": 7
+        },
+        "ending_equity": 0.9133511967869445,
+        "stress_2x_expectancy_r": -0.0597,
+        "stress_2x_profit_factor": 0.8651,
+        "stress_n_closed": 399,
+        "top5_r_share": -2.2131,
+        "years": [
+          {
+            "year": "2012",
+            "n": 28,
+            "avg_r": 0.0351
+          },
+          {
+            "year": "2013",
+            "n": 32,
+            "avg_r": -0.0905
+          },
+          {
+            "year": "2014",
+            "n": 32,
+            "avg_r": 0.037
+          },
+          {
+            "year": "2015",
+            "n": 55,
+            "avg_r": -0.1622
+          },
+          {
+            "year": "2016",
+            "n": 63,
+            "avg_r": 0.0207
+          },
+          {
+            "year": "2017",
+            "n": 56,
+            "avg_r": -0.1179
+          },
+          {
+            "year": "2018",
+            "n": 67,
+            "avg_r": -0.1575
+          },
+          {
+            "year": "2019",
+            "n": 66,
+            "avg_r": 0.2443
+          }
+        ],
+        "numeric_pass": false,
+        "fail_reasons": [
+          "expectancy_below_0.3R",
+          "profit_factor_below_1.4",
+          "slippage_2x_expectancy_negative"
+        ]
+      }
+    },
+    "buyback_shrink": {
+      "spec": {
+        "hold_sessions": 63,
+        "max_stop_pct": 0.1
+      },
+      "development": {
+        "signals": 10251,
+        "n_closed": 283,
+        "expectancy_r": 0.1833,
+        "profit_factor": 1.3919,
+        "net_r": 51.866,
+        "max_drawdown_pct": 12.4053,
+        "median_hold_sessions": 63.0,
+        "exit_kinds": {
+          "stop": 87,
+          "time": 164,
+          "gap_stop": 18,
+          "last_bar": 6,
+          "window_end": 8
+        },
+        "ending_equity": 1.4196296903593772,
+        "stress_2x_expectancy_r": 0.1512,
+        "stress_2x_profit_factor": 1.312,
+        "stress_n_closed": 283,
+        "top5_r_share": 0.6018,
+        "years": [
+          {
+            "year": "2012",
+            "n": 30,
+            "avg_r": 0.2464
+          },
+          {
+            "year": "2013",
+            "n": 35,
+            "avg_r": 0.4993
+          },
+          {
+            "year": "2014",
+            "n": 34,
+            "avg_r": -0.1105
+          },
+          {
+            "year": "2015",
+            "n": 37,
+            "avg_r": -0.0957
+          },
+          {
+            "year": "2016",
+            "n": 38,
+            "avg_r": 0.0285
+          },
+          {
+            "year": "2017",
+            "n": 37,
+            "avg_r": 0.3636
+          },
+          {
+            "year": "2018",
+            "n": 37,
+            "avg_r": 0.0602
+          },
+          {
+            "year": "2019",
+            "n": 35,
+            "avg_r": 0.5008
+          }
+        ],
+        "numeric_pass": false,
+        "fail_reasons": [
+          "expectancy_below_0.3R",
+          "profit_factor_below_1.4"
+        ]
+      }
+    },
+    "conservative_compounder": {
+      "spec": {
+        "hold_sessions": 63,
+        "max_stop_pct": 0.1
+      },
+      "development": {
+        "signals": 6949,
+        "n_closed": 294,
+        "expectancy_r": 0.1525,
+        "profit_factor": 1.2547,
+        "net_r": 44.8332,
+        "max_drawdown_pct": 17.6639,
+        "median_hold_sessions": 63.0,
+        "exit_kinds": {
+          "gap_stop": 26,
+          "stop": 101,
+          "time": 155,
+          "last_bar": 5,
+          "window_end": 7
+        },
+        "ending_equity": 1.3241808782130806,
+        "stress_2x_expectancy_r": 0.1208,
+        "stress_2x_profit_factor": 1.1907,
+        "stress_n_closed": 294,
+        "top5_r_share": 0.9752,
+        "years": [
+          {
+            "year": "2012",
+            "n": 31,
+            "avg_r": -0.0471
+          },
+          {
+            "year": "2013",
+            "n": 36,
+            "avg_r": 0.6494
+          },
+          {
+            "year": "2014",
+            "n": 35,
+            "avg_r": 0.2659
+          },
+          {
+            "year": "2015",
+            "n": 36,
+            "avg_r": -0.0973
+          },
+          {
+            "year": "2016",
+            "n": 40,
+            "avg_r": -0.2703
+          },
+          {
+            "year": "2017",
+            "n": 42,
+            "avg_r": 0.0931
+          },
+          {
+            "year": "2018",
+            "n": 40,
+            "avg_r": 0.273
+          },
+          {
+            "year": "2019",
+            "n": 34,
+            "avg_r": 0.3851
+          }
+        ],
+        "numeric_pass": false,
+        "fail_reasons": [
+          "expectancy_below_0.3R",
+          "profit_factor_below_1.4"
+        ]
+      }
+    },
+    "eps_beat_pullback": {
+      "spec": {
+        "hold_sessions": 42,
+        "max_stop_pct": 0.08
+      },
+      "development": {
+        "signals": 1095,
+        "n_closed": 407,
+        "expectancy_r": -0.0194,
+        "profit_factor": 0.9407,
+        "net_r": -7.8996,
+        "max_drawdown_pct": 18.8436,
+        "median_hold_sessions": 42.0,
+        "exit_kinds": {
+          "gap_stop": 23,
+          "stop": 174,
+          "time": 206,
+          "window_end": 4
+        },
+        "ending_equity": 0.9090620147350936,
+        "stress_2x_expectancy_r": -0.0573,
+        "stress_2x_profit_factor": 0.8733,
+        "stress_n_closed": 407,
+        "top5_r_share": -2.7949,
+        "years": [
+          {
+            "year": "2012",
+            "n": 42,
+            "avg_r": -0.1583
+          },
+          {
+            "year": "2013",
+            "n": 44,
+            "avg_r": 0.019
+          },
+          {
+            "year": "2014",
+            "n": 49,
+            "avg_r": -0.016
+          },
+          {
+            "year": "2015",
+            "n": 59,
+            "avg_r": -0.2504
+          },
+          {
+            "year": "2016",
+            "n": 43,
+            "avg_r": 0.2319
+          },
+          {
+            "year": "2017",
+            "n": 50,
+            "avg_r": 0.1481
+          },
+          {
+            "year": "2018",
+            "n": 65,
+            "avg_r": -0.1372
+          },
+          {
+            "year": "2019",
+            "n": 55,
+            "avg_r": 0.0913
+          }
+        ],
+        "numeric_pass": false,
+        "fail_reasons": [
+          "expectancy_below_0.3R",
+          "profit_factor_below_1.4",
+          "slippage_2x_expectancy_negative"
+        ]
+      }
+    },
+    "monthly_random": {
+      "spec": {
+        "hold_sessions": 63,
+        "max_stop_pct": 0.1
+      },
+      "development": {
+        "signals": 465,
+        "n_closed": 281,
+        "expectancy_r": 0.2248,
+        "profit_factor": 1.5184,
+        "net_r": 63.1605,
+        "max_drawdown_pct": 10.795,
+        "median_hold_sessions": 63.0,
+        "exit_kinds": {
+          "stop": 80,
+          "gap_stop": 15,
+          "time": 175,
+          "last_bar": 5,
+          "window_end": 6
+        },
+        "ending_equity": 1.5508755820122404,
+        "stress_2x_expectancy_r": 0.1916,
+        "stress_2x_profit_factor": 1.431,
+        "stress_n_closed": 281,
+        "top5_r_share": 0.3832,
+        "years": [
+          {
+            "year": "2012",
+            "n": 27,
+            "avg_r": 0.4065
+          },
+          {
+            "year": "2013",
+            "n": 35,
+            "avg_r": 0.4444
+          },
+          {
+            "year": "2014",
+            "n": 33,
+            "avg_r": 0.2458
+          },
+          {
+            "year": "2015",
+            "n": 39,
+            "avg_r": -0.2161
+          },
+          {
+            "year": "2016",
+            "n": 41,
+            "avg_r": 0.4002
+          },
+          {
+            "year": "2017",
+            "n": 33,
+            "avg_r": 0.0049
+          },
+          {
+            "year": "2018",
+            "n": 39,
+            "avg_r": -0.1197
+          },
+          {
+            "year": "2019",
+            "n": 34,
+            "avg_r": 0.7365
+          }
+        ],
+        "numeric_pass": false,
+        "fail_reasons": [
+          "expectancy_below_0.3R"
+        ]
+      }
+    }
+  }
+}

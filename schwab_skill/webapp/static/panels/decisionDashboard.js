@@ -1,6 +1,6 @@
 import { state } from "../modules/state.js";
 import { renderCanActStrips } from "../modules/canActStrip.js";
-import { escapeHtml, formatSignedRatioPct, safeNum, safeText, timeAgo } from "../modules/format.js";
+import { escapeHtml, formatSignedRatioPct, safeNum, safeText, htmlText, timeAgo } from "../modules/format.js";
 import { decorateGlossary } from "../modules/glossary.js";
 import { healthBadgeClass } from "../modules/logger.js";
 import { paintStatusStrip } from "../modules/statusStripCore.js";
@@ -9,12 +9,23 @@ import {
   syncDecisionSignalEdgeState,
 } from "../modules/operationsPanelState.js";
 import {
+  finitePf,
+  methodologyLabel,
   renderDecisionBookWidth,
   renderDecisionGateTiles,
   renderDecisionPfChart,
   renderDecisionSummaryStrip,
+  sourceMethodology,
   summarizeDecisionGates,
 } from "./decisionCharts.js";
+
+function _methodNote(signalEdge, source) {
+  const method = sourceMethodology(signalEdge, source);
+  if (!method) return "";
+  const mismatched = signalEdge?.methodology?.mismatched_sources;
+  const other = Array.isArray(mismatched) && mismatched.includes(source) ? ", different source book" : "";
+  return `[${methodologyLabel(method)}${other}]`;
+}
 
 function _setText(id, value) {
   const el = document.getElementById(id);
@@ -67,8 +78,8 @@ function _hasDecisionEvidence(payload = {}) {
     reliability.validation_run_status ||
       strategy.last_scan_at ||
       signalEdge.state ||
-      Number.isFinite(Number(stack.pf_mean)) ||
-      Number.isFinite(Number(signalEdge.hold_21_40d_pf)),
+      Number.isFinite(finitePf(stack.pf_mean)) ||
+      Number.isFinite(finitePf(signalEdge.hold_21_40d_pf)),
   );
 }
 
@@ -125,8 +136,8 @@ function _decisionState(payload = {}) {
   const sloPassed = reliability.slo_gate_passed === true;
   const releaseReady = readiness.release_gate_ready === true;
   const stackPass = stack.passes_promotion_gates === true;
-  const pfMean = safeNum(stack.pf_mean, NaN);
-  const worstEra = safeNum(stack.worst_era_pf, NaN);
+  const pfMean = finitePf(stack.pf_mean);
+  const worstEra = finitePf(stack.worst_era_pf);
   if (dataState === "error") {
     return {
       state: "error",
@@ -138,7 +149,7 @@ function _decisionState(payload = {}) {
     return {
       state: "success",
       title: "Release gates are ready.",
-      detail: `Validation and SLO pass; PF ${Number.isFinite(pfMean) ? pfMean.toFixed(2) : "—"} / worst ${Number.isFinite(worstEra) ? worstEra.toFixed(2) : "—"}.`,
+      detail: `Validation and SLO pass; PF ${Number.isFinite(pfMean) ? pfMean.toFixed(2) : "—"} / worst ${Number.isFinite(worstEra) ? worstEra.toFixed(2) : "—"} (${methodologyLabel(stack.methodology)}).`,
     };
   }
   const blockers = [];
@@ -146,7 +157,7 @@ function _decisionState(payload = {}) {
   if (!validationPassed) blockers.push("validation not passed");
   if (!sloPassed) blockers.push("SLO at risk");
   if (dataState === "partial") blockers.push(`data ${safeText(strategy.data_quality || "degraded")}`);
-  if (stack.passes_promotion_gates === false) blockers.push("PF gate below threshold");
+  if (stack.passes_promotion_gates === false) blockers.push(`PF gate below threshold (${methodologyLabel(stack.methodology)})`);
   return {
     state: "partial",
     title: "Promotion needs review.",
@@ -197,7 +208,7 @@ export function renderDecisionDashboardUnavailable(message, onRetry) {
   }
 }
 
-function _renderAblationTop(topRows = []) {
+function _renderAblationTop(topRows = [], method = null) {
   const listEl = document.getElementById("decisionAblationTopList");
   const wrapEl = document.getElementById("decisionAblationTopWrap");
   if (!listEl || !wrapEl) return;
@@ -217,7 +228,7 @@ function _renderAblationTop(topRows = []) {
     const pass = row.pass === true ? "pass" : "fail";
     const flags = Array.isArray(row.regression_flags) ? row.regression_flags : [];
     const flagNote = flags.length ? ` | flags: ${flags.slice(0, 2).join(", ")}` : "";
-    li.textContent = `${id}: ${lift} (${pass})${flagNote}`;
+    li.textContent = `${id}: ${lift} (${pass})${flagNote} | ${methodologyLabel(method)}`;
     listEl.appendChild(li);
   });
 }
@@ -276,10 +287,13 @@ export function renderDecisionDashboard(payload = {}) {
 
   const edgeState = safeText(signalEdge.state || "unknown");
   const earlyPct = Number(signalEdge.early_stopout_pct);
-  const holdPf = Number(signalEdge.hold_21_40d_pf);
+  const holdPf = finitePf(signalEdge.hold_21_40d_pf);
   const edgeParts = [`Signal edge: ${edgeState.replaceAll("_", " ")}`];
   if (Number.isFinite(earlyPct)) edgeParts.push(`early stops ${earlyPct.toFixed(1)}%`);
   if (Number.isFinite(holdPf)) edgeParts.push(`21-40d PF ${holdPf.toFixed(2)}`);
+  const earlyNote = _methodNote(signalEdge, "early_stopout_cohorts");
+  if (earlyNote) edgeParts.push(earlyNote);
+  if (signalEdge.methodology?.mixed) edgeParts.push("evidence spans more than one source book");
   _setText("decisionSignalEdgeState", edgeParts.join(" | "));
 
   const entryReason = safeText(
@@ -288,20 +302,25 @@ export function renderDecisionDashboard(payload = {}) {
   _setText(
     "decisionEarlyStopConstraint",
     entryReason
-      ? `Entry constraint: ${entryReason.slice(0, 140)}${entryReason.length > 140 ? "…" : ""}`
+      ? `Entry constraint: ${entryReason.slice(0, 140)}${entryReason.length > 140 ? "…" : ""} ${_methodNote(
+          signalEdge,
+          signalEdge.entry_timing_reason ? "entry_timing_shadow_counterfactual" : "early_stopout_cohorts",
+        )}`.trim()
       : "Entry constraint: run early-stop cohort analysis"
   );
 
   const rankRec = safeText(signalEdge.rank_filter_recommendation || "unknown");
   const liveDrop = Number(liveShadow.rank_filter_would_drop_any);
   const rankLine = [`Rank-filter shadow: ${rankRec.replaceAll("_", " ")}`];
+  const rankNote = _methodNote(signalEdge, "shadow_counterfactual") || _methodNote(signalEdge, "rank_filter_counterfactual");
+  if (rankNote) rankLine.push(rankNote);
   if (Number.isFinite(liveDrop) && liveDrop > 0) rankLine.push(`last scan would-drop ${liveDrop}`);
   _setText("decisionRankFilterShadow", rankLine.join(" | "));
 
   const experiment = signalEdge.entry_timing_experiment || signalEdge.offline_experiment_targets || {};
   const expRetention = Number(experiment.retention_pct ?? experiment.would_drop_retention_pct);
   const expEarly = Number(experiment.delta_early_stopout_pp);
-  const expPf = Number(experiment.delta_overlap_pf_mean);
+  const expPf = finitePf(experiment.delta_overlap_pf_mean);
   const expParts = ["Entry-timing experiment: breakout buffer only (shadow)"];
   const experimentEnv = signalEdge.experiment_env || {};
   if (experimentEnv.ready === true) {
@@ -312,6 +331,8 @@ export function renderDecisionDashboard(payload = {}) {
   if (Number.isFinite(expRetention)) expParts.push(`offline retain ${expRetention.toFixed(1)}%`);
   if (Number.isFinite(expEarly)) expParts.push(`d early ${expEarly >= 0 ? "+" : ""}${expEarly.toFixed(1)}pp`);
   if (Number.isFinite(expPf)) expParts.push(`d overlap PF ${expPf >= 0 ? "+" : ""}${expPf.toFixed(2)}`);
+  const entryNote = _methodNote(signalEdge, "entry_timing_shadow_counterfactual");
+  if (entryNote) expParts.push(`offline ${entryNote}`);
   const liveCompare = signalEdge.live_entry_shadow_compare || {};
   const livePct = Number(liveCompare.would_filter_pct);
   const liveVerdict = safeText(liveCompare.verdict || "");
@@ -350,11 +371,13 @@ export function renderDecisionDashboard(payload = {}) {
   const passCount = Number(ablationSummary.pass_count ?? 0);
   const failCount = Number(ablationSummary.fail_count ?? 0);
   const variantCount = Number(ablationSummary.variant_count ?? passCount + failCount);
-  _setText("decisionAblationStatus", `Strategy test: ${bestPass ? "pass" : "needs review"} (${bestId})`);
-  _setText("decisionAblationLift", `Best lift: ${bestLift} | 95% range ${ciLo} to ${ciHi}`);
+  const ablationMethod = methodologyLabel(ablation.methodology);
+  const withheld = Number(ablation.withheld_variants) > 0 ? ` | ${Number(ablation.withheld_variants)} other-methodology withheld` : "";
+  _setText("decisionAblationStatus", `Strategy test: ${bestPass ? "pass" : "needs review"} (${bestId}) | ${ablationMethod}`);
+  _setText("decisionAblationLift", `Best lift: ${bestLift} | 95% range ${ciLo} to ${ciHi} | ${ablationMethod}`);
   _setText(
     "decisionAblationSummary",
-    `Summary: ${passCount} of ${variantCount} passing, ${failCount} flagged`
+    `Summary: ${passCount} of ${variantCount} passing, ${failCount} flagged | ${ablationMethod}${withheld}`
   );
-  _renderAblationTop(ablation.top_variants || []);
+  _renderAblationTop(ablation.top_variants || [], ablation.methodology);
 }

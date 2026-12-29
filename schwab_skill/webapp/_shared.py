@@ -7,6 +7,7 @@ arguments. Anything that needs request/session state stays in the caller.
 from __future__ import annotations
 
 import json
+import math
 import os
 from typing import Any
 
@@ -42,17 +43,19 @@ def trade_to_dict(row: Any) -> dict[str, Any]:
         "status": getattr(row, "status", None),
         "note": getattr(row, "note", None),
         "signal": _decode_signal_payload(getattr(row, "signal_json", None)),
-        "created_at": (
-            row.created_at.isoformat()
-            if getattr(row, "created_at", None) is not None
-            else None
-        ),
-        "updated_at": (
-            row.updated_at.isoformat()
-            if getattr(row, "updated_at", None) is not None
-            else None
-        ),
+        "created_at": (row.created_at.isoformat() if getattr(row, "created_at", None) is not None else None),
+        "updated_at": (row.updated_at.isoformat() if getattr(row, "updated_at", None) is not None else None),
     }
+
+
+def _finite_or_none(value: Any) -> float | None:
+    if value is None:
+        return None
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        return None
+    return out if math.isfinite(out) else None
 
 
 def build_portfolio_summary(account_status: dict[str, Any]) -> dict[str, Any]:
@@ -79,7 +82,7 @@ def build_portfolio_summary(account_status: dict[str, Any]) -> dict[str, Any]:
                 continue
             total_value += float(row.get("market_value") or 0.0)
             positions.append(row)
-    positions.sort(key=lambda row: abs(float(row.get("market_value", 0))), reverse=True)
+    positions.sort(key=lambda row: abs(float(row.get("market_value") or 0)), reverse=True)
 
     groups = group_portfolio_positions(positions)
     counts = summarize_position_groups(groups)
@@ -133,14 +136,14 @@ def build_portfolio_risk_analytics(summary: dict[str, Any], *, skill_dir: str | 
 
     for pos in positions:
         sym = str(pos.get("symbol") or "")
-        mkt = float(pos.get("market_value", 0) or 0)
-        weight = round((mkt / total_value) * 100, 2) if total_value > 0 else 0
-        day_pl = float(pos.get("day_pl", 0) or 0)
-        day_pl_total += day_pl
+        mkt = _finite_or_none(pos.get("market_value"))
+        weight = round((mkt / total_value) * 100, 2) if mkt is not None and total_value > 0 else None
+        day_pl = _finite_or_none(pos.get("day_pl"))
 
         sector_etf = get_ticker_sector_etf(sym, skill_dir=skill_dir)
         sector_name = etf_reverse.get(sector_etf, "Unknown") if sector_etf else "Unknown"
-        sector_buckets[sector_name] = sector_buckets.get(sector_name, 0) + mkt
+        if mkt is not None:
+            sector_buckets[sector_name] = sector_buckets.get(sector_name, 0) + mkt
 
         weighted_positions.append(
             {
@@ -149,10 +152,13 @@ def build_portfolio_risk_analytics(summary: dict[str, Any], *, skill_dir: str | 
                 "market_value": mkt,
                 "sector": sector_name,
                 "sector_etf": sector_etf,
-                "pl_pct": pos.get("pl_pct", 0),
+                "pl_pct": pos.get("pl_pct"),
                 "day_pl": day_pl,
             }
         )
+        if day_pl is None:
+            continue
+        day_pl_total += day_pl
         day_pl_breakdown.append(
             {
                 "symbol": sym,
@@ -174,10 +180,11 @@ def build_portfolio_risk_analytics(summary: dict[str, Any], *, skill_dir: str | 
         reverse=True,
     )
 
-    weights = [float(p.get("weight_pct", 0) or 0) for p in weighted_positions]
-    hhi = round(sum(w**2 for w in weights), 2)
-    top1 = max(weights) if weights else 0
-    top5_weight = round(sum(sorted(weights, reverse=True)[:5]), 2)
+    valued_weights = [float(p["weight_pct"]) for p in weighted_positions if p.get("weight_pct") is not None]
+    unvalued_position_count = len(weighted_positions) - len(valued_weights)
+    hhi = round(sum(w**2 for w in valued_weights), 2)
+    top1 = max(valued_weights) if valued_weights else 0
+    top5_weight = round(sum(sorted(valued_weights, reverse=True)[:5]), 2)
     sector_count = len([s for s in sector_allocation if float(s.get("weight_pct", 0) or 0) > 0])
 
     concentration = {
@@ -187,6 +194,8 @@ def build_portfolio_risk_analytics(summary: dict[str, Any], *, skill_dir: str | 
         "top_5_pct": top5_weight,
         "sector_count": sector_count,
         "position_count": len(positions),
+        "unvalued_position_count": unvalued_position_count,
+        "complete": unvalued_position_count == 0,
     }
 
     day_pl_breakdown.sort(key=lambda x: abs(float(x.get("day_pl", 0) or 0)), reverse=True)
@@ -202,7 +211,7 @@ def build_portfolio_risk_analytics(summary: dict[str, Any], *, skill_dir: str | 
         "sector_allocation": sector_allocation,
         "concentration": concentration,
         "positions_weighted": weighted_positions,
-        "day_pl_total": round(day_pl_total, 2),
+        "day_pl_total": round(day_pl_total, 2) if day_pl_breakdown else None,
         "day_pl_breakdown": day_pl_breakdown[:10],
         "recommendation": recommendation,
     }
@@ -224,9 +233,7 @@ def _build_portfolio_recommendation(
     largest_sector_weight = float(largest_sector.get("weight_pct", 0) or 0)
 
     largest_position = (
-        max(positions_weighted, key=lambda row: float(row.get("weight_pct", 0) or 0))
-        if positions_weighted
-        else {}
+        max(positions_weighted, key=lambda row: float(row.get("weight_pct", 0) or 0)) if positions_weighted else {}
     )
     largest_position_symbol = str(largest_position.get("symbol") or "largest holding")
 

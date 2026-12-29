@@ -40,3 +40,27 @@
   margin: 0 0 8px;
   color: var(--ol-warn, #8a5c1f);
 }
+
+@media (max-width: 768px) {
+  html body[data-theme="editorial"] .government-news-panel .table-wrap {
+    overflow-x: auto !important;
+    max-width: 100%;
+  }
+  html body[data-theme="editorial"] .government-news-panel .table-wrap .gov-news-table {
+    width: max-content !important;
+    min-width: 36rem !important;
+    max-width: none !important;
+  }
+  html body[data-theme="editorial"] .gov-news-table th {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  html body[data-theme="editorial"] .gov-news-table td {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  html body[data-theme="editorial"] .gov-news-table td:last-child,
+  html body[data-theme="editorial"] .gov-news-sector {
+    min-width: 12rem;
+  }
+}

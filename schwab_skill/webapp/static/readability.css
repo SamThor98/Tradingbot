@@ -21,7 +21,7 @@ body[data-theme="editorial"] {
   --ol-text: #111418;
   --ol-text-soft: #1c2128;
   --ol-muted: #5e6772;
-  --ol-muted-soft: #6d7682;
+  --ol-muted-soft: #545c57;
   --ol-accent: #14352c;
   --ol-accent-2: #1d4a3e;
   --ol-accent-hover: #0e2820;
@@ -156,7 +156,7 @@ body[data-theme="editorial"] .section-title {
 
 /* Top navigation and context */
 body[data-theme="editorial"] .app-topbar {
-  background: rgba(250, 246, 238, 0.96) !important;
+  background: var(--ol-surface) !important;
   border-bottom: 1px solid var(--ol-topbar-border) !important;
   box-shadow: none !important;
 }
@@ -2243,8 +2243,8 @@ body[data-theme="editorial"] #scanSection .qualified-table-wrap {
   max-width: 100% !important;
 }
 body[data-theme="editorial"] #scanSection .scan-list-pane:has(tr.scan-row--empty) .qualified-table-wrap {
-  flex: 1 1 auto !important;
-  min-height: clamp(220px, 30vh, 480px) !important;
+  flex: 0 1 auto !important;
+  min-height: 0 !important;
 }
 body[data-theme="editorial"] #scanSection .scan-list-pane:not(:has(tr.scan-row--empty)) .qualified-table-wrap {
   flex: 0 1 auto !important;
@@ -7631,6 +7631,45 @@ body[data-theme="editorial"] .today-fold > summary::-webkit-details-marker {
   display: none;
 }
 
+body[data-theme="editorial"] .agent-monitor-summary,
+body[data-theme="editorial"] .agent-monitor-side,
+body[data-theme="editorial"] .agent-monitor-grid {
+  display: grid;
+  gap: 12px;
+}
+
+body[data-theme="editorial"] .agent-monitor-side,
+body[data-theme="editorial"] .agent-monitor-grid {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+body[data-theme="editorial"] .agent-monitor-card {
+  border: 1px solid var(--ol-border-strong);
+  background: var(--ol-surface);
+  padding: 10px 12px;
+}
+
+body[data-theme="editorial"] .agent-monitor-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+}
+
+body[data-theme="editorial"] .agent-monitor-card[data-status="drifted"],
+body[data-theme="editorial"] .agent-monitor-card[data-status="waiting_for_you"] {
+  border-color: var(--ol-warn);
+}
+
+body[data-theme="editorial"] .agent-monitor-card[data-status="stale"] {
+  border-color: var(--ol-bad);
+}
+
+body[data-theme="editorial"] .agent-monitor-attention {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
 body[data-theme="editorial"] #settledLessonsMeta,
 body[data-theme="editorial"] .today-fold-hint {
   flex: 1 1 auto;
@@ -7842,15 +7881,15 @@ body.ui-screen-diagnostics[data-theme="editorial"] #systemAlertBanner {
   order: 1;
 }
 
-body.ui-screen-diagnostics[data-theme="editorial"] #healthRibbon {
+body.ui-screen-diagnostics[data-theme="editorial"] #systemSummaryLanding {
   order: 2;
 }
 
-body.ui-screen-diagnostics[data-theme="editorial"] #systemLaneNav {
+body.ui-screen-diagnostics[data-theme="editorial"] #healthRibbon {
   order: 3;
 }
 
-body.ui-screen-diagnostics[data-theme="editorial"] #systemSummaryLanding {
+body.ui-screen-diagnostics[data-theme="editorial"] #systemLaneNav {
   order: 4;
 }
 
@@ -9820,7 +9859,7 @@ body[data-theme="editorial"] a.research-tab-link--quiet {
   background: transparent;
   border-color: transparent;
   font-weight: 500;
-  opacity: 0.8;
+  color: var(--ol-muted) !important;
 }
 
 /* ============================================================
@@ -10718,8 +10757,1090 @@ html body[data-theme="editorial"] .retest-status-table td {
   font-size: 0.84rem;
 }
 
+/* ============================================================
+   Apex desk — ivory, forest, graphite. Beats the sage wash above.
+   Financial figures use tabular numerals. Headings stay sans.
+============================================================ */
+html body[data-theme="editorial"] {
+  --ol-bg: #f5f1e8;
+  --ol-surface: #fffefb;
+  --ol-surface-soft: #f3eee3;
+  --ol-border: #d8d1c3;
+  --ol-border-strong: #c4bbaa;
+  --ol-text: #1a1d1a;
+  --ol-text-soft: #242824;
+  --ol-muted: #5c635e;
+  --ol-muted-soft: #545c57;
+  --ol-accent: #14352c;
+  --ol-accent-2: #1d4a3e;
+  --ol-gold: #8a7340;
+  --ol-ok: #1d4a3e;
+  --ol-warn: #8a5c1f;
+  --ol-bad: #9f2d2d;
+  --ol-font-display: "Inter", "DM Sans", system-ui, sans-serif;
+  --ol-radius-card: 4px;
+  --ol-radius-control: 2px;
+  --ol-shadow: none;
+  background: #f5f1e8 !important;
+  color: #1a1d1a !important;
+  font-family: "Inter", "DM Sans", system-ui, sans-serif !important;
+}
 
+html body[data-theme="editorial"] .bg-blur,
+html body[data-theme="editorial"] .bg-grid {
+  opacity: 0 !important;
+}
 
+html[data-color-theme="dark"] body[data-theme="editorial"],
+html body[data-theme="editorial"][data-color-theme="dark"] {
+  --ol-bg: #121614;
+  --ol-surface: #1b211e;
+  --ol-surface-soft: #222926;
+  --ol-border: #3a433e;
+  --ol-border-strong: #536059;
+  --ol-text: #f3efe6;
+  --ol-text-soft: #e6e0d4;
+  --ol-muted: #b3b8b2;
+  --ol-muted-soft: #9aa19b;
+  --ol-accent: #d7c48a;
+  --ol-accent-2: #c9a962;
+  --ol-gold: #c9a962;
+  --ol-ok: #8fbfa8;
+  --ol-warn: #d4a15a;
+  --ol-bad: #e08a8a;
+  background: #121614 !important;
+  color: #f3efe6 !important;
+}
 
+html body[data-theme="editorial"][data-color-theme="dark"] :is(
+  .card,
+  .app-topbar,
+  .app-topbar-actions select,
+  .app-topbar-actions .btn,
+  #displayModeSelect,
+  #colorThemeSelect,
+  #densitySelect,
+  #refreshBtn,
+  .health-tile,
+  .today-summary-kpi,
+  .research-summary-kpi,
+  .system-summary-kpi,
+  .panel-disclosure,
+  .task-card,
+  table,
+  input,
+  textarea,
+  select
+) {
+  background: var(--ol-surface) !important;
+  color: var(--ol-text) !important;
+  border-color: var(--ol-border) !important;
+}
 
+/* Compact density only tightens. Cards without padding keep none. */
+html body[data-theme="editorial"][data-density="compact"] table:not(.scan-candidates-table--triage) :is(td, th),
+html body[data-theme="editorial"][data-density="dense"] table:not(.scan-candidates-table--triage) :is(td, th) {
+  padding-top: 0.28rem !important;
+  padding-bottom: 0.28rem !important;
+}
+html body[data-theme="editorial"] .intel-workspace-shell {
+  display: grid;
+  gap: 0.75rem;
+}
+html body[data-theme="editorial"] .intel-progress-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.6rem;
+}
+html body[data-theme="editorial"] .intel-progress-card {
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+  padding: 0.7rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+html body[data-theme="editorial"] .intel-progress-card p,
+html body[data-theme="editorial"] .intel-progress-card span,
+html body[data-theme="editorial"] .intel-progress-card strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
+html body[data-theme="editorial"] :is(
+  h1, h2, h3, h4,
+  .mode-header-title,
+  .section-title h2,
+  .section-title h3,
+  .kanban-lane-head strong
+) {
+  font-family: "Inter", "DM Sans", system-ui, sans-serif !important;
+  font-weight: 650 !important;
+}
+
+html body[data-theme="editorial"] .app-topbar,
+html body[data-theme="editorial"] .app-topbar-actions .btn,
+html body[data-theme="editorial"] .app-topbar-actions select,
+html body[data-theme="editorial"] #displayModeSelect,
+html body[data-theme="editorial"] #refreshBtn,
+html body[data-theme="editorial"] .app-topbar-actions .btn.icon-btn,
+html body[data-theme="editorial"] :is(
+  .card,
+  .health-tile,
+  .today-summary-kpi,
+  .research-summary-kpi,
+  .system-summary-kpi,
+  .panel-disclosure,
+  .task-card,
+  .stats .stat
+),
+html body.ui-screen-operations[data-theme="editorial"] #todaySummaryLanding,
+html body[data-theme="editorial"] .workflow-progress-list,
+html body[data-theme="editorial"] #scanIntegrityBanner,
+html body[data-theme="editorial"] :is(
+  .operations-status-strip,
+  .research-status-strip,
+  .system-status-strip
+),
+html body[data-theme="editorial"] #actionCenter.priority-feed.warn,
+html body[data-theme="editorial"] #actionCenter.priority-feed.error {
+  background: var(--ol-surface) !important;
+  border-color: var(--ol-border) !important;
+}
+
+html body[data-theme="editorial"] table,
+html body[data-theme="editorial"] .table-wrap,
+html body[data-theme="editorial"] #scanSection .qualified-table-wrap,
+html body[data-theme="editorial"] input,
+html body[data-theme="editorial"] select,
+html body[data-theme="editorial"] textarea {
+  background: var(--ol-surface) !important;
+  border-color: var(--ol-border) !important;
+}
+
+html body[data-theme="editorial"] table thead th,
+html body[data-theme="editorial"] #scanSection .scan-candidates-table--triage thead th {
+  background: var(--ol-surface-soft) !important;
+  color: var(--ol-accent) !important;
+  border-bottom-color: var(--ol-border-strong) !important;
+}
+
+html body[data-theme="editorial"] table tbody td {
+  background: var(--ol-surface) !important;
+  border-bottom-color: var(--ol-border) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+html body[data-theme="editorial"] table tbody tr:nth-child(even) td {
+  background: var(--ol-surface-soft) !important;
+}
+
+html body[data-theme="editorial"] table tbody tr:hover td,
+html body[data-theme="editorial"] #scanSection .scan-candidates-table--triage tbody tr:hover td,
+html body[data-theme="editorial"] #scanSection table tbody tr.is-active td {
+  background: color-mix(in srgb, var(--ol-accent) 8%, var(--ol-surface)) !important;
+}
+
+html body[data-theme="editorial"] .tab-landing-chip,
+html body[data-theme="editorial"] .decision-summary-pill,
+html body[data-theme="editorial"] :is(
+  .operations-status-pill,
+  .research-status-pill,
+  .system-status-pill
+) {
+  background: var(--ol-bg) !important;
+  border-color: var(--ol-border-strong) !important;
+}
+
+html body[data-theme="editorial"] .mono-nums,
+html body[data-theme="editorial"] .today-summary-kpi,
+html body[data-theme="editorial"] .research-summary-kpi,
+html body[data-theme="editorial"] .system-summary-kpi {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 1100px) {
+  html body[data-theme="editorial"] .app-topbar-tabs .screen-switch-btn .tab-subtitle {
+    display: block !important;
+    font-size: 0.75rem;
+  }
+}
+
+/* Dark theme must win over the ivory !important desk rules above. */
+html body[data-theme="editorial"][data-color-theme="dark"],
+html[data-color-theme="dark"] body[data-theme="editorial"] {
+  background: #121614 !important;
+  color: #f3efe6 !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] :is(
+  .card,
+  .app-topbar,
+  .app-topbar-actions select,
+  .app-topbar-actions .btn,
+  #displayModeSelect,
+  #colorThemeSelect,
+  #densitySelect,
+  #refreshBtn,
+  .health-tile,
+  .today-summary-kpi,
+  .research-summary-kpi,
+  .system-summary-kpi,
+  .panel-disclosure,
+  .task-card,
+  .table-wrap,
+  table,
+  table thead th,
+  table tbody td,
+  input,
+  textarea,
+  select,
+  .operations-status-strip,
+  .research-status-strip,
+  .system-status-strip
+) {
+  background: #1b211e !important;
+  color: #f3efe6 !important;
+  border-color: #3a433e !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] table tbody tr:nth-child(even) td {
+  background: #222926 !important;
+}
+
+/* Wave IV desk chrome, density, and remaining dark surfaces */
+html body[data-theme="editorial"] .desk-status-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.7rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+  color: var(--ol-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+html body[data-theme="editorial"] .desk-status-chip[data-state="ok"] { color: var(--ol-ok); border-color: color-mix(in srgb, var(--ol-ok) 45%, var(--ol-border)); }
+html body[data-theme="editorial"] .desk-status-chip[data-state="warn"] { color: var(--ol-warn); }
+html body[data-theme="editorial"] .desk-status-chip[data-state="bad"] { color: var(--ol-bad); }
+html body[data-theme="editorial"] .research-summary-grid--desk {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+html body[data-theme="editorial"] .bt-method-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin: 0.55rem 0 0;
+}
+html body[data-theme="editorial"] .bt-method-strip div {
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface-soft);
+  padding: 0.35rem 0.5rem;
+}
+html body[data-theme="editorial"] .bt-method-strip dt {
+  color: var(--ol-muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+html body[data-theme="editorial"] .bt-method-strip dd {
+  margin: 0.1rem 0 0;
+  font-size: 0.82rem;
+  color: var(--ol-text);
+}
+html body[data-theme="editorial"][data-density="compact"] .app-topbar,
+html body[data-theme="editorial"][data-density="dense"] .app-topbar {
+  padding-top: calc(0.35rem + env(safe-area-inset-top, 0px)) !important;
+  padding-bottom: 0.35rem !important;
+}
+html body[data-theme="editorial"][data-density="compact"] .research-summary-kpi,
+html body[data-theme="editorial"][data-density="compact"] .today-summary-kpi,
+html body[data-theme="editorial"][data-density="compact"] .system-summary-kpi,
+html body[data-theme="editorial"][data-density="dense"] .research-summary-kpi,
+html body[data-theme="editorial"][data-density="dense"] .today-summary-kpi,
+html body[data-theme="editorial"][data-density="dense"] .system-summary-kpi {
+  padding: 0.4rem 0.5rem !important;
+  min-height: 0 !important;
+}
+html body[data-theme="editorial"][data-density="compact"] .research-summary-kpi small:not(#researchSummaryFreshHint),
+html body[data-theme="editorial"][data-density="dense"] .research-summary-kpi small:not(#researchSummaryFreshHint) {
+  display: none;
+}
+html body[data-theme="editorial"][data-density="compact"] .section-title,
+html body[data-theme="editorial"][data-density="dense"] .section-title {
+  margin-bottom: 0.4rem;
+}
+html body[data-theme="editorial"][data-density="compact"] .mode-header,
+html body[data-theme="editorial"][data-density="dense"] .mode-header {
+  padding: 0.45rem 0.7rem;
+}
+html body[data-theme="editorial"][data-density="compact"] .morning-note,
+html body[data-theme="editorial"][data-density="dense"] .morning-note {
+  padding: 0.4rem 0;
+}
+html body[data-theme="editorial"][data-density="compact"] .tab-subtitle,
+html body[data-theme="editorial"][data-density="dense"] .tab-subtitle {
+  display: none !important;
+}
+html body[data-theme="editorial"] .portfolio-hub table {
+  font-size: 0.84rem;
+}
+html body[data-theme="editorial"] .system-summary-grid.system-zone-support {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+html body[data-theme="editorial"] [data-tone="ok"] { color: var(--ol-ok); }
+html body[data-theme="editorial"] [data-tone="bad"] { color: var(--ol-bad); }
+html body[data-theme="editorial"] .notif-panel,
+html body[data-theme="editorial"] .cmd-palette,
+html body[data-theme="editorial"] .tooltip,
+html body[data-theme="editorial"] dialog {
+  background: var(--ol-surface);
+  color: var(--ol-text);
+  border-color: var(--ol-border);
+}
+@media (max-width: 1100px) {
+  html body[data-theme="editorial"] .research-summary-grid--desk,
+  html body[data-theme="editorial"] .bt-method-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  html body[data-theme="editorial"] .desk-status-chip { display: inline-flex; }
+}
+@media (max-width: 768px) {
+  html body[data-theme="editorial"] .research-summary-grid--desk,
+  html body[data-theme="editorial"] .bt-method-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+  html body[data-theme="editorial"] .app-topbar,
+  html body[data-theme="editorial"] .app-topbar-actions {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+  }
+  html body[data-theme="editorial"] .app-topbar-actions .btn,
+  html body[data-theme="editorial"] .app-topbar-actions button {
+    overflow: visible !important;
+    white-space: nowrap;
+  }
+  html body[data-theme="editorial"] .portfolio-subtabs {
+    flex-wrap: wrap !important;
+    overflow-x: visible !important;
+    row-gap: 8px;
+  }
+  html body[data-theme="editorial"] .app-topbar-actions #scanBtn,
+  html body[data-theme="editorial"] .app-topbar-actions .desk-status-chip {
+    max-width: 100%;
+    overflow: visible !important;
+  }
+  html body[data-theme="editorial"] .bt-method-strip,
+  html body[data-theme="editorial"] .bt-method-strip div,
+  html body[data-theme="editorial"] .bt-method-strip dd,
+  html body[data-theme="editorial"] #backtestLandingVerdict,
+  html body[data-theme="editorial"] .backtest-landing-copy,
+  html body[data-theme="editorial"] #backtestSection .tab-landing-frame {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  html body[data-theme="editorial"] .bt-method-strip {
+    grid-template-columns: 1fr;
+  }
+}
+html body[data-theme="editorial"][data-color-theme="dark"] :is(
+  .notif-panel,
+  .cmd-palette,
+  .cmd-palette-overlay,
+  dialog,
+  .intel-progress-card,
+  .bt-method-strip div,
+  .desk-status-chip,
+  .tab-landing-chip,
+  .health-tile,
+  .empty-state-cell
+) {
+  background: var(--ol-surface) !important;
+  color: var(--ol-text) !important;
+  border-color: var(--ol-border) !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] .btn.primary,
+html body[data-theme="editorial"][data-color-theme="dark"] #scanBtn {
+  background: #c9a962 !important;
+  color: #121614 !important;
+  border-color: #c9a962 !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] .btn.primary:where(:not(#scanBtn, #screenContextCta)) {
+  -webkit-text-fill-color: #121614 !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] input,
+html body[data-theme="editorial"][data-color-theme="dark"] select,
+html body[data-theme="editorial"][data-color-theme="dark"] textarea {
+  color-scheme: dark;
+}
+
+/* Wave IV contrast close: late light-theme paint must not win in dark mode. */
+html body[data-theme="editorial"] .app-topbar-brand {
+  overflow: visible !important;
+  flex: 0 0 auto;
+  min-width: max-content;
+}
+html body[data-theme="editorial"] .app-topbar-brand .brand-text {
+  white-space: nowrap !important;
+  overflow: visible !important;
+  max-width: none !important;
+}
+@media (max-width: 1180px) {
+  html body[data-theme="editorial"] .app-topbar-brand .brand-text {
+    display: none !important;
+  }
+}
+html body[data-theme="editorial"] .app-topbar-brand .brand-text,
+html body[data-theme="editorial"] :is(
+  .today-summary-value,
+  .research-summary-value,
+  .system-summary-value,
+  .section-title h2,
+  .section-title h3,
+  .scan-list-title
+) {
+  color: var(--ol-text) !important;
+  -webkit-text-fill-color: var(--ol-text) !important;
+}
+html body[data-theme="editorial"] .research-summary-value,
+html body[data-theme="editorial"] .today-summary-value,
+html body[data-theme="editorial"] .system-summary-value {
+  font-size: 1.25rem !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] .app-topbar,
+html body[data-theme="editorial"][data-color-theme="dark"] .app-topbar-tabs {
+  background: var(--ol-surface) !important;
+  border-color: var(--ol-border) !important;
+  box-shadow: none !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] .app-topbar-brand .brand-text,
+html body[data-theme="editorial"][data-color-theme="dark"] :is(
+  .today-summary-value,
+  .research-summary-value,
+  .system-summary-value,
+  .section-title h2,
+  .section-title h3,
+  .scan-list-title,
+  .scan-ticker
+) {
+  color: var(--ol-text) !important;
+  -webkit-text-fill-color: var(--ol-text) !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] :is(
+  .card,
+  .health-tile,
+  .today-summary-kpi,
+  .research-summary-kpi,
+  .system-summary-kpi,
+  .task-card,
+  .stats .stat,
+  #todaySummaryLanding,
+  .workflow-progress-list
+) {
+  background: var(--ol-surface) !important;
+  border-color: var(--ol-border) !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] table td,
+html body[data-theme="editorial"][data-color-theme="dark"] table th,
+html body[data-theme="editorial"][data-color-theme="dark"] .mono-nums,
+html body[data-theme="editorial"][data-color-theme="dark"] .ol-weight {
+  color: var(--ol-text) !important;
+  -webkit-text-fill-color: var(--ol-text) !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] .ol-weight-track {
+  background: var(--ol-border) !important;
+}
+@media (min-width: 900px) {
+  html body[data-theme="editorial"] .research-summary-grid--desk {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 768px) {
+  html body[data-theme="editorial"] .app-topbar {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    grid-template-areas:
+      "brand actions"
+      "tabs tabs" !important;
+    align-items: center !important;
+    row-gap: 6px !important;
+    overflow: visible;
+  }
+  html body[data-theme="editorial"] .app-topbar-tabs {
+    width: 100% !important;
+    justify-content: stretch;
+    overflow: visible;
+  }
+  html body[data-theme="editorial"] .app-topbar-tabs .screen-switch-btn {
+    flex: 1 1 0;
+  }
+  html body[data-theme="editorial"] .app-topbar-actions {
+    justify-self: end;
+    flex-wrap: wrap;
+  }
+}
+html body[data-theme="editorial"][data-density="compact"] .research-summary-value,
+html body[data-theme="editorial"][data-density="compact"] .today-summary-value,
+html body[data-theme="editorial"][data-density="compact"] .system-summary-value {
+  font-size: 1.05rem !important;
+}
+html body[data-theme="editorial"] .toast,
+html body[data-theme="editorial"] .toast-stack,
+html body[data-theme="editorial"] #toastHost {
+  z-index: 40;
+}
+html body[data-theme="editorial"][data-density="compact"] .app-topbar-tabs .screen-switch-btn .tab-subtitle,
+html body[data-theme="editorial"][data-density="dense"] .app-topbar-tabs .screen-switch-btn .tab-subtitle {
+  display: none !important;
+}
+@media (max-width: 2559px) {
+  html body[data-theme="editorial"] .app-topbar-tabs .screen-switch-btn .tab-subtitle {
+    display: none !important;
+  }
+}
+html body[data-theme="editorial"] .app-topbar-actions {
+  max-width: 100%;
+}
+body.ui-screen-backtest #mainContent {
+  display: flex;
+  flex-direction: column;
+}
+body.ui-screen-backtest #backtestSummaryLanding { order: -3; }
+body.ui-screen-backtest #backtestQueuePanel { order: -2; }
+body.ui-screen-backtest #researchBacktestWrap { order: -1; }
+html body[data-theme="editorial"][data-color-theme="dark"] :is(
+  #osHome .os-card,
+  #osHome .os-health-banner,
+  #osLibrary .os-run,
+  #osJournal,
+  #osHome .os-journal
+) {
+  background: var(--ol-surface) !important;
+  color: var(--ol-text) !important;
+  border-color: var(--ol-border) !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] .bt-promo-chip {
+  color: var(--ol-muted) !important;
+  -webkit-text-fill-color: var(--ol-muted) !important;
+  border-color: var(--ol-border) !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] .bt-promo-chip[data-tone="warn"] {
+  color: var(--ol-warn, #d7c48a) !important;
+  -webkit-text-fill-color: var(--ol-warn, #d7c48a) !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] #systemAlertBannerText,
+html body[data-theme="editorial"][data-color-theme="dark"] #systemAlertBanner .muted,
+html body[data-theme="editorial"][data-color-theme="dark"] .priority-feed-item-text.muted {
+  color: var(--ol-text) !important;
+  -webkit-text-fill-color: var(--ol-text) !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] #systemSummaryLanding[data-system-state="blocked"] #systemZoneVerdict {
+  color: #f0b4b4 !important;
+  -webkit-text-fill-color: #f0b4b4 !important;
+}
+@media (max-width: 767px) {
+  html body[data-theme="editorial"] .app-topbar {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas:
+      "brand"
+      "actions" !important;
+    row-gap: 6px !important;
+  }
+  html body[data-theme="editorial"] .app-topbar-actions {
+    justify-self: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+  }
+  html body[data-theme="editorial"] .app-topbar-actions .topbar-detail {
+    display: inline-flex !important;
+  }
+  html body[data-theme="editorial"][data-color-theme="dark"] .mobile-primary-dock {
+    background: var(--ol-surface) !important;
+    border-top-color: var(--ol-border) !important;
+  }
+  html body[data-theme="editorial"][data-color-theme="dark"] .mobile-dock-tab {
+    color: var(--ol-muted) !important;
+  }
+  html body[data-theme="editorial"][data-color-theme="dark"] .mobile-dock-tab.is-active {
+    background: var(--ol-accent, #14352c) !important;
+    color: var(--ol-bg) !important;
+  }
+  html body[data-theme="editorial"][data-color-theme="dark"] .app-topbar-actions #refreshBtn {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f3efe6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-2.2-5.9'/%3E%3Cpath d='M21 3v6h-6'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: 18px 18px !important;
+  }
+}
+
+/* Wave V: Research first viewport keeps holdings on screen. */
+html body[data-theme="editorial"] .research-tab-hint {
+  display: none !important;
+}
+html body[data-theme="editorial"] .research-chrome-row {
+  margin-bottom: 0.35rem;
+}
+html body[data-theme="editorial"] #researchSummaryLanding {
+  padding: 0 0 0.4rem !important;
+}
+html body[data-theme="editorial"] .research-summary-grid--desk {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+html body[data-theme="editorial"] .research-summary-kpi {
+  min-height: 0;
+  padding: 0.35rem 0.45rem;
+}
+html body[data-theme="editorial"] .research-summary-value {
+  font-size: 1.05rem;
+}
+html body.ui-screen-research[data-theme="editorial"] #screenContextSubtitle {
+  display: none;
+}
+html body.ui-screen-research[data-theme="editorial"] #screenContextCard {
+  padding-top: 0.15rem;
+  padding-bottom: 0.15rem;
+  min-height: 0;
+}
+html body.ui-screen-research[data-theme="editorial"][data-density="compact"] #screenContextCard,
+html body.ui-screen-research[data-theme="editorial"][data-density="dense"] #screenContextCard {
+  padding-top: 0.08rem;
+  padding-bottom: 0.08rem;
+}
+html body.ui-screen-research[data-theme="editorial"][data-density="compact"] .research-summary-kpi,
+html body.ui-screen-research[data-theme="editorial"][data-density="dense"] .research-summary-kpi {
+  padding: 0.22rem 0.38rem;
+}
+html body.ui-screen-research[data-theme="editorial"] .research-summary-grid--desk {
+  gap: 0.28rem;
+}
+html body[data-theme="editorial"] #researchTriageStatusDetail,
+html body[data-theme="editorial"] #portfolioMeta {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+}
+html body[data-theme="editorial"] #portfolioSection .section-title {
+  margin-bottom: 0.3rem;
+  padding: 0.45rem 0.7rem;
+  align-items: baseline;
+}
+html body[data-theme="editorial"] #portfolioMeta {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 72rem;
+}
+html body.ui-screen-research[data-theme="editorial"][data-density="compact"] #portfolioMeta,
+html body.ui-screen-research[data-theme="editorial"][data-density="dense"] #portfolioMeta {
+  -webkit-line-clamp: 1;
+}
+html body[data-theme="editorial"] #portfolioMeta[title] {
+  cursor: help;
+}
+html body[data-theme="editorial"] .portfolio-subtabs {
+  margin-bottom: 0.35rem;
+}
+html body[data-theme="editorial"] #schwabPositionsWrap {
+  max-height: min(52vh, 34rem);
+  overflow: auto;
+}
+@media (max-width: 1100px) {
+  html body[data-theme="editorial"] .research-summary-grid--desk {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  html body.ui-screen-research[data-theme="editorial"] .research-summary-grid--desk {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  }
+}
+html body.ui-screen-research[data-theme="editorial"] .research-summary-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.03em;
+}
+@media (max-width: 768px) {
+  html body[data-theme="editorial"] .research-summary-grid--desk,
+  html body.ui-screen-research[data-theme="editorial"] .research-summary-grid--desk {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  html body[data-theme="editorial"] #schwabPositionsWrap {
+    max-height: min(46vh, 24rem);
+  }
+  html body.ui-screen-research[data-theme="editorial"] #mainContent > * {
+    order: 6;
+  }
+  html body.ui-screen-research[data-theme="editorial"] #screenContextCard,
+  html body.ui-screen-research[data-theme="editorial"] #connectSchwabBanner,
+  html body.ui-screen-research[data-theme="editorial"] #platformKillSwitchBanner {
+    order: 0;
+  }
+  html body.ui-screen-research[data-theme="editorial"] #mainContent > .research-chrome-row,
+  html body.ui-screen-research[data-theme="editorial"] #researchCheckModeBar {
+    order: 1;
+  }
+  html body.ui-screen-research[data-theme="editorial"] #researchPortfolioPrimary {
+    order: 2;
+  }
+  html body.ui-screen-research[data-theme="editorial"] #researchSummaryLanding {
+    order: 3;
+  }
+  html body.ui-screen-research[data-theme="editorial"] #researchPortfolioSecondary {
+    order: 4;
+  }
+  html body.ui-screen-research[data-theme="editorial"] #mainContent > .site-footer {
+    order: 8;
+  }
+}
+
+@media (max-width: 760px) {
+  html body[data-theme="editorial"] .research-summary-grid.research-summary-grid--desk {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+html body[data-theme="editorial"] #systemSummaryLanding .system-summary-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+@media (max-width: 760px) {
+  html body[data-theme="editorial"] #systemSummaryLanding .system-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+.intel-toolbar .intel-ticker-input,
+.intel-toolbar input.intel-ticker-input,
+.inline-form.intel-toolbar input.intel-ticker-input {
+  flex: 0 0 8rem !important;
+  width: 8rem !important;
+  height: 2.35rem !important;
+  min-height: 2.35rem !important;
+  max-height: 2.35rem !important;
+}
+
+html body[data-theme="editorial"] .stale-data-warning,
+html body[data-theme="editorial"] p.stale-data-warning,
+html body[data-theme="editorial"] #healthRibbon p.stale-data-warning {
+  color: var(--ol-warn, #8a5c1f) !important;
+}
+
+html body[data-theme="editorial"][data-color-theme="dark"] .stale-data-warning,
+html body[data-theme="editorial"][data-color-theme="dark"] p.stale-data-warning,
+html body[data-theme="editorial"][data-color-theme="dark"] #healthRibbon p.stale-data-warning {
+  color: var(--ol-warn, #d4a15a) !important;
+}
+
+/* Omega II: defects measured by scripts/omega2_visual_matrix.py. */
+html body[data-theme="editorial"] #screenContextCta.btn.primary {
+  color: var(--ol-accent) !important;
+  -webkit-text-fill-color: var(--ol-accent) !important;
+}
+
+html body[data-theme="editorial"] #portfolioSection .section-title:has(> #portfolioProvenance:not([hidden])) > #portfolioMeta {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+html body[data-theme="editorial"] #portfolioProvenance:not([hidden]) {
+  display: contents;
+}
+html body[data-theme="editorial"] #portfolioProvenance > .provenance-badge {
+  order: -1;
+}
+html body[data-theme="editorial"] #portfolioSection .section-title > h2 {
+  order: -2;
+}
+html body[data-theme="editorial"] #portfolioProvenance > :is(.stale-data-warning, .provenance-details:not([hidden]), small) {
+  order: 2;
+  flex: 1 1 100%;
+  margin: 0;
+}
+html body[data-theme="editorial"] #portfolioSection .section-title:has(> #portfolioProvenance:not([hidden])) {
+  flex-wrap: wrap;
+}
+@media (max-width: 768px) {
+  html body[data-theme="editorial"] #portfolioSection .section-title {
+    position: relative;
+  }
+  html body[data-theme="editorial"] #portfolioProvenance > .provenance-badge {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.7rem;
+  }
+  html body[data-theme="editorial"] #portfolioSection .section-title:has(#portfolioProvenance:not([hidden])) h2 {
+    padding-right: 6rem;
+  }
+}
+html body[data-theme="editorial"][data-density="compact"] #researchSummaryFreshHint,
+html body[data-theme="editorial"][data-density="dense"] #researchSummaryFreshHint {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html body.ui-screen-operations[data-theme="editorial"] #todayTools {
+  grid-template-columns: minmax(0, 1fr);
+}
+html body.ui-screen-operations[data-theme="editorial"] #todayTools > * {
+  min-width: 0;
+  max-width: 100%;
+}
+html body[data-theme="editorial"] #agentMonitorPanel :is(p, code) {
+  overflow-wrap: anywhere;
+}
+html body[data-theme="editorial"] .agent-monitor-card {
+  min-width: 0;
+}
+html body[data-theme="editorial"] .agent-monitor-card-head {
+  flex-wrap: wrap;
+}
+html body[data-theme="editorial"] :is(#themeStage2Body, #retestStatusBody) {
+  max-width: 100%;
+}
+html body[data-theme="editorial"] #retestStatusBody .retest-status-table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+html body[data-theme="editorial"] #retestStatusSection .section-title {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+html body[data-theme="editorial"] #retestStatusSection .section-title small,
+html body[data-theme="editorial"] #retestStatusSection .operator-alert__detail {
+  flex: 1 1 16rem;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+html[data-color-theme="dark"] body[data-theme="editorial"],
+html body[data-theme="editorial"][data-color-theme="dark"] {
+  --ui-bg: var(--ol-bg);
+  --ui-surface: var(--ol-surface);
+  --ui-surface-soft: var(--ol-surface-soft);
+  --ui-border: var(--ol-border);
+  --ui-border-strong: var(--ol-border-strong);
+  --ui-text: var(--ol-text);
+  --ui-muted: var(--ol-muted);
+  --ui-accent: var(--ol-accent);
+}
+html body[data-theme="editorial"][data-color-theme="dark"] details > summary:not(:hover),
+html body[data-theme="editorial"][data-color-theme="dark"] .action-center strong,
+html body[data-theme="editorial"][data-color-theme="dark"] #actionCenter strong,
+html body[data-theme="editorial"][data-color-theme="dark"] #agentMonitorPanel .pill {
+  color: var(--ol-text) !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] .health-badge.bg-red-900 {
+  color: var(--ol-bad) !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] #scanIntegrityBanner {
+  color: var(--ol-text) !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] :is(.field-label, .stat-label, .health-label),
+html body[data-theme="editorial"][data-color-theme="dark"] .app-topbar-tabs .screen-switch-btn:not([aria-selected="true"]) {
+  color: var(--ol-muted) !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] .app-topbar-tabs .screen-switch-btn:not([aria-selected="true"]):hover {
+  background: var(--ol-surface-soft) !important;
+  color: var(--ol-text) !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] #mainContent #actionCenter.priority-feed,
+html body[data-theme="editorial"][data-color-theme="dark"] #workflowPrimary,
+html body[data-theme="editorial"][data-color-theme="dark"] .operate-kanban,
+html body[data-theme="editorial"][data-color-theme="dark"] #nearMissPanel,
+html body[data-theme="editorial"][data-color-theme="dark"] .scan-near-miss-panel,
+html body[data-theme="editorial"][data-color-theme="dark"] #scanSection :is(.table-wrap, .qualified-table-wrap, .near-miss-table-wrap) {
+  background: var(--ol-surface) !important;
+  border-color: var(--ol-border) !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] :is(code, pre, .code-block, .scan-analog-why, .scan-rank-why) {
+  background: var(--ol-surface-soft) !important;
+  border-color: var(--ol-border) !important;
+  color: var(--ol-text) !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] :is(.activity-badge, .skip-link) {
+  color: var(--ol-bg) !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] #scanSection :is(#scanGateModesChip, #scanTopStrategy) {
+  color: var(--ol-muted) !important;
+}
+@media (max-width: 767px) {
+  html body[data-theme="editorial"][data-color-theme="dark"] #scanSection .scan-candidates-table--triage tr:not(.scan-row--empty) {
+    background: var(--ol-surface) !important;
+    border-color: var(--ol-border);
+  }
+  html body[data-theme="editorial"][data-color-theme="dark"] #scanSection .scan-candidates-table--triage tr.is-active {
+    background: var(--ol-surface-soft) !important;
+  }
+  html body[data-theme="editorial"][data-color-theme="dark"] #scanSection .scan-candidates-table--triage td:not(.scan-col-ticker):not(.scan-actions-cell)::before {
+    color: var(--ol-muted);
+  }
+}
+
+html body[data-theme="editorial"] .provenance-badge[role="button"] {
+  cursor: pointer;
+}
+html body[data-theme="editorial"] .provenance-badge[role="button"]:focus-visible {
+  outline: 2px solid var(--ol-accent);
+  outline-offset: 2px;
+}
+html body[data-theme="editorial"] .provenance-details[hidden] {
+  display: none !important;
+}
+html body[data-theme="editorial"] .provenance-details:not([hidden]) {
+  display: block;
+  flex: 1 1 100%;
+  margin-top: 0.3rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface-soft);
+  color: var(--ol-text) !important;
+  -webkit-text-fill-color: var(--ol-text) !important;
+  font-size: 0.8125rem;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+html body[data-theme="editorial"] #scanSection #scanFresh[data-freshness="stale"] {
+  display: block !important;
+  order: 1;
+  flex: 1 1 100%;
+  color: var(--ol-warn) !important;
+  -webkit-text-fill-color: var(--ol-warn) !important;
+}
+html body[data-theme="editorial"] .tab-landing-freshness[data-freshness="stale"] {
+  color: var(--ol-warn) !important;
+}
+
+html body[data-theme="editorial"] #systemSummaryLanding[data-system-state="degraded"] #systemZoneVerdict {
+  color: var(--ol-warn) !important;
+  -webkit-text-fill-color: var(--ol-warn) !important;
+}
+
+/* Research keeps the first holding row on screen at laptop widths. */
+@media (min-width: 769px) and (max-width: 1439px) {
+  html body.ui-screen-research[data-theme="editorial"] #mainContent {
+    row-gap: 0.4rem !important;
+    margin-top: 0.4rem !important;
+  }
+  html body.ui-screen-research[data-theme="editorial"] #mainContent > :is(#screenContextCard, .research-chrome-row, #researchSummaryLanding, #researchPortfolioPrimary) {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+  html body.ui-screen-research[data-theme="editorial"] #researchTabNav {
+    padding-bottom: 0 !important;
+  }
+  html body.ui-screen-research[data-theme="editorial"] #researchTriageStatus {
+    margin-bottom: 0.3rem !important;
+    padding-top: 0.25rem !important;
+    padding-bottom: 0.25rem !important;
+  }
+  html body.ui-screen-research[data-theme="editorial"] .research-summary-grid--desk {
+    gap: 0.3rem !important;
+    margin-bottom: 0 !important;
+  }
+  html body.ui-screen-research[data-theme="editorial"][data-density] .research-summary-kpi {
+    padding: 0.3rem 0.5rem !important;
+    gap: 0.1rem !important;
+    min-height: 0 !important;
+  }
+  html body.ui-screen-research[data-theme="editorial"] .research-summary-kpi small {
+    line-height: 1.25;
+  }
+  html body.ui-screen-research[data-theme="editorial"] #portfolioSection .section-title {
+    padding-top: 0.35rem !important;
+    padding-bottom: 0.35rem !important;
+    margin-bottom: 0 !important;
+    row-gap: 0.2rem !important;
+  }
+  html body.ui-screen-research[data-theme="editorial"] .portfolio-subtabs {
+    margin-top: 0.25rem !important;
+    margin-bottom: 0.25rem !important;
+  }
+  html body.ui-screen-research[data-theme="editorial"] #portfolioBody td {
+    padding-top: 0.4rem !important;
+    padding-bottom: 0.4rem !important;
+  }
+}
+@media (min-width: 769px) and (max-width: 1439px) {
+  html body.ui-screen-research[data-theme="editorial"][data-density="compact"] #portfolioBody td,
+  html body.ui-screen-research[data-theme="editorial"][data-density="dense"] #portfolioBody td {
+    padding-top: 0.28rem !important;
+    padding-bottom: 0.28rem !important;
+  }
+}
+
+/* Desktop 1440+: keep brand, tabs, and actions on one row without clipping. */
+@media (min-width: 1440px) {
+  html body[data-theme="editorial"] .app-topbar {
+    display: grid !important;
+    grid-template-columns: auto max-content minmax(0, 1fr) !important;
+    grid-template-areas: "brand tabs actions" !important;
+    align-items: center !important;
+    column-gap: 10px !important;
+    row-gap: 0 !important;
+    flex-wrap: nowrap !important;
+  }
+  html body[data-theme="editorial"] .app-topbar-brand {
+    grid-area: brand;
+  }
+  html body[data-theme="editorial"] .app-topbar-tabs {
+    grid-area: tabs;
+    display: flex !important;
+    width: auto !important;
+    max-width: 100%;
+    min-width: 0;
+    justify-content: flex-start;
+    overflow: visible;
+  }
+  html body[data-theme="editorial"] .app-topbar-tabs .screen-switch-btn {
+    flex: 0 0 auto;
+    padding-inline: 8px !important;
+    gap: 4px !important;
+  }
+  html body[data-theme="editorial"] .app-topbar-tabs .screen-switch-btn .tab-num {
+    display: none !important;
+  }
+  html body[data-theme="editorial"] .app-topbar-actions {
+    grid-area: actions;
+    justify-self: end;
+    flex-wrap: nowrap !important;
+    flex-shrink: 0;
+    max-width: none;
+    gap: 4px !important;
+  }
+  html body[data-theme="editorial"] .app-topbar-actions .topbar-detail select {
+    max-width: 108px;
+    padding-inline: 6px !important;
+  }
+  html body[data-theme="editorial"] .app-topbar-actions .btn.secondary.small,
+  html body[data-theme="editorial"] .app-topbar-actions #refreshBtn,
+  html body[data-theme="editorial"] .app-topbar-actions #scanBtn {
+    padding-inline: 8px !important;
+  }
+  html body[data-theme="editorial"] .app-topbar #scanBtn,
+  html body[data-theme="editorial"] .app-topbar #deskCommandBtn,
+  html body[data-theme="editorial"] .app-topbar-tabs .screen-switch-btn[data-screen-mode="backtest"] {
+    flex-shrink: 0;
+    overflow: visible;
+  }
+}

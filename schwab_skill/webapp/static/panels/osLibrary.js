@@ -41,7 +41,7 @@ function drawCurve(el, curve) {
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(" ");
-  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="140" preserveAspectRatio="none" role="img" aria-label="Equity curve"><polyline fill="none" stroke="#1a3a2e" stroke-width="2" points="${pts}" /></svg>`;
+  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="140" preserveAspectRatio="none" role="img" aria-label="${el.id === "tradingChart" ? "Latest equity curve" : "Equity curve"}, ${values.length} points"><polyline fill="none" stroke="currentColor" stroke-width="2" points="${pts}" /></svg>`;
 }
 
 function metricList(metrics, summary) {
@@ -52,7 +52,7 @@ function metricList(metrics, summary) {
     ["Max drawdown", `${fmt(metrics.max_drawdown_pct, "%")} vs ${fmt(summary.drawdown_limit_pct, "%")} limit`],
     ["Bootstrap p95 DD", `${fmt(metrics.bootstrap_p95_drawdown_pct, "%")} vs ${fmt(summary.drawdown_limit_pct, "%")} limit`],
     ["Profit factor", metrics.no_losing_trades ? "no losing trades" : fmt(metrics.profit_factor)],
-    ["Trades", metrics.n_trades ?? "—"],
+    ["Trades", metrics.n_trades == null || metrics.n_trades === "" ? "—" : escapeHtml(String(metrics.n_trades))],
     ["Passed bar", summary.passed ? "yes" : "no"],
     ["Ready for small live", summary.ready_for_small_live ? "yes" : "no"],
   ];

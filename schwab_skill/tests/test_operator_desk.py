@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from datetime import date, datetime
 from pathlib import Path
 
+import pytest
 import requests
 
 from operator_desk import (
@@ -29,6 +31,16 @@ from operator_desk import (
     strategy_labels,
 )
 from webapp.scan_payload import parse_scan_run_body
+
+
+@pytest.fixture(autouse=True)
+def _isolate_injected_scan_tools() -> Iterator[None]:
+    """Dashboard tests bind an in-process scan reader. FakeTools must still win here."""
+    previous = set_local_scan_status(None)
+    try:
+        yield
+    finally:
+        set_local_scan_status(previous)
 
 
 class _FakeTools:

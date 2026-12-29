@@ -69,21 +69,32 @@ def bootstrap_p95_drawdown_pct(
     return round(drawdowns[rank], 4)
 
 
+def _returns_pct(trades: list[dict[str, Any]]) -> list[float | None]:
+    """Per-trade returns in percent.
+
+    Dashboard backtests store fractional ``net_return`` (0.05 = 5%). OS trades
+    use percent ``return_pct``. The unit of ``net_return`` is decided once for
+    the whole book so a large winner is not read on a different scale.
+    """
+    raw: list[tuple[float | None, bool]] = []
+    for trade in trades:
+        pct = trade.get("return_pct")
+        if pct is not None:
+            raw.append((_finite(pct), False))
+        else:
+            raw.append((_finite(trade.get("net_return")), True))
+    sizes = sorted(abs(v) for v, is_net in raw if is_net and v is not None)
+    fractional = bool(sizes) and sizes[(len(sizes) - 1) // 2] <= 2.0
+    return [v * 100.0 if (v is not None and is_net and fractional) else v for v, is_net in raw]
+
+
 def metrics_from_trades(
     trades: list[dict[str, Any]],
     equity_curve: list[dict[str, Any]] | None = None,
     *,
     book_slots: int | None = None,
 ) -> dict[str, Any]:
-    returns: list[float] = []
-    for trade in trades:
-        ret = _finite(trade.get("return_pct") if trade.get("return_pct") is not None else trade.get("net_return"))
-        if ret is None:
-            continue
-        # Dashboard backtests store fractional returns (0.05 = 5%). OS trades use percent.
-        if abs(ret) <= 2.0 and trade.get("return_pct") is None and trade.get("net_return") is not None:
-            ret = ret * 100.0
-        returns.append(ret)
+    returns = [ret for ret in _returns_pct(trades) if ret is not None]
 
     wins = [r for r in returns if r > 0]
     losses = [r for r in returns if r <= 0]
@@ -93,9 +104,7 @@ def metrics_from_trades(
     gross_win = sum(wins)
     gross_loss = abs(sum(losses))
     no_losing_trades = bool(n and gross_loss == 0 and gross_win > 0)
-    if n == 0:
-        profit_factor = None
-    elif no_losing_trades:
+    if n == 0 or gross_loss <= 0:
         profit_factor = None
     else:
         profit_factor = gross_win / gross_loss
@@ -141,8 +150,7 @@ def regime_split(trades: list[dict[str, Any]]) -> dict[str, Any]:
     Missing years stay unknown. This never fails a run by itself.
     """
     by_year: dict[str, list[float]] = {}
-    for trade in trades:
-        ret = _finite(trade.get("return_pct") if trade.get("return_pct") is not None else trade.get("net_return"))
+    for trade, ret in zip(trades, _returns_pct(trades), strict=True):
         stamp = str(trade.get("exit_date") or trade.get("entry_date") or "")
         if ret is None or len(stamp) < 4:
             continue

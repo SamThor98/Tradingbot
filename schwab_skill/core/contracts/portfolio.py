@@ -32,6 +32,8 @@ class ConcentrationStats(BaseModel):
     top1_pct: float | None = None
     top5_pct: float | None = None
     herfindahl: float | None = None  # sum(weight^2), 0..1
+    unvalued_count: int = 0
+    complete: bool = True
 
 
 class PortfolioRiskState(BaseModel):

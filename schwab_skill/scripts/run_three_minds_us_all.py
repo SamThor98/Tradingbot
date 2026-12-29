@@ -50,8 +50,19 @@ RANK_MIN_PRICE = 3.0
 DEFAULT_COMPACT = SKILL_DIR.parent / "data" / "eodhd" / "compact"
 
 
+def normalize_code(code: Any) -> str:
+    return str(code).strip().upper()
+
+
+def normalize_per_code(per: dict[str, Any]) -> dict[str, Any]:
+    """Key ``per_code`` the same way as ``cik_map`` codes (``ABC_old`` -> ``ABC_OLD``)."""
+    return {normalize_code(code): info for code, info in per.items()}
+
+
 def dedupe_codes(cmap: pd.DataFrame, per: dict[str, Any]) -> tuple[pd.DataFrame, list[list[str]]]:
     """One company under two codes with >60 overlapping days: keep the code whose bars run latest."""
+    per = normalize_per_code(per)
+    cmap = cmap.assign(code=cmap["code"].map(normalize_code))
     span = {c: (pd.Timestamp(per[c]["first"]), pd.Timestamp(per[c]["last"])) for c in cmap.code if per.get(c)}
     dupes: list[list[str]] = []
     for _, grp in cmap.dropna(subset=["cik"]).groupby("cik"):
@@ -67,12 +78,28 @@ def dedupe_codes(cmap: pd.DataFrame, per: dict[str, Any]) -> tuple[pd.DataFrame,
     return cmap[~cmap.code.isin(drop) & cmap.code.isin(span)], dupes
 
 
-def prepare_us_all(args: argparse.Namespace) -> dict[str, Any]:
+def select_us_all_codes(
+    cmap: pd.DataFrame, per: dict[str, Any], *, legacy_case: bool = False
+) -> tuple[pd.DataFrame, list[list[str]], dict[str, Any]]:
+    """Resolve the code list. ``legacy_case`` keeps the case-sensitive ``per_code`` lookup."""
+    if legacy_case:
+        cmap = cmap.assign(code=cmap["code"].astype(str).str.upper())
+        per = {code: info for code, info in per.items() if code == normalize_code(code)}
+    else:
+        cmap = cmap.assign(code=cmap["code"].astype(str).map(normalize_code))
+        per = normalize_per_code(per)
+    kept, dupes = dedupe_codes(cmap, per)
+    return kept, dupes, per
+
+
+def prepare_us_all(args: Any, *, legacy_case: bool = False) -> dict[str, Any]:
     d = args.data_dir
-    cmap = pd.read_csv(d / "cik_map.csv", dtype={"cik": str})
-    cmap["code"] = cmap["code"].astype(str).str.upper()
-    per = json.loads((d / "build_summary.json").read_text())["per_code"]
-    cmap, dupes = dedupe_codes(cmap, per)
+    legacy = legacy_case
+    cmap, dupes, per = select_us_all_codes(
+        pd.read_csv(d / "cik_map.csv", dtype={"cik": str}),
+        json.loads((d / "build_summary.json").read_text())["per_code"],
+        legacy_case=legacy,
+    )
     listing = dict(zip(cmap.code, cmap.listing))
     codes = sorted(cmap.code)
     LOG.info("Codes %s after dropping %s same-CIK duplicate listings", len(codes), len(dupes))
@@ -110,9 +137,10 @@ def prepare_us_all(args: argparse.Namespace) -> dict[str, Any]:
         etfs[sym] = load_frame(p)
 
     frames: dict[str, pd.DataFrame] = {}
+    files = {} if legacy else {normalize_code(p.stem): p for p in (d / "compact").glob("*.parquet")}
     for code in codes:
-        p = d / "compact" / f"{code}.parquet"
-        if p.exists():
+        p = d / "compact" / f"{code}.parquet" if legacy else files.get(code)
+        if p is not None and p.exists():
             f = load_frame(p)
             frames[code] = f[~f.index.duplicated()]
     last_bar = max(f.index.max() for f in frames.values())
@@ -142,7 +170,7 @@ def prepare_us_all(args: argparse.Namespace) -> dict[str, Any]:
     )
     bad: dict[str, list[pd.Timestamp]] = {}
     for e in events:
-        bad.setdefault(e["code"], []).append(pd.Timestamp(e["date"]))
+        bad.setdefault(e["code"] if legacy else normalize_code(e["code"]), []).append(pd.Timestamp(e["date"]))
     group_sic = {c: s for c, s in sic.items() if c in closes}
     f3, n3, f2, n2 = group_stage2_table(
         closes_df[list(group_sic)], members_df[list(group_sic)], group_sic, bad_returns=bad

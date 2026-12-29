@@ -82,16 +82,20 @@ def _summarise(
     pf_deltas: list[float] = []
     pf_values: list[float] = []
     thin_eras: list[str] = []
+    unmeasured_eras: list[str] = []
     regressed_eras: list[dict[str, Any]] = []
     for era, row in sorted(eras.items()):
-        t_pf = _pf_float(row.get("profit_factor_net"))
-        c_pf = _pf_float((control or {}).get(era, {}).get("profit_factor_net")) if control else None
+        trades = int(row.get("total_trades", 0) or 0)
+        t_pf = _pf_float(row.get("profit_factor_net")) if trades > 0 else None
+        c_row = (control or {}).get(era, {})
+        c_pf = _pf_float(c_row.get("profit_factor_net")) if int(c_row.get("total_trades", 0) or 0) > 0 else None
+        if trades <= 0 or (t_pf is None and row.get("profit_factor_net") != "inf"):
+            unmeasured_eras.append(era)
         pf_delta = (t_pf - c_pf) if (t_pf is not None and c_pf is not None) else None
         if pf_delta is not None:
             pf_deltas.append(pf_delta)
         if t_pf is not None:
             pf_values.append(t_pf)
-        trades = int(row.get("total_trades", 0) or 0)
         if trades < PER_ERA_MIN_TRADES:
             thin_eras.append(era)
         if pf_delta is not None and pf_delta < -MAX_PER_ERA_PF_REGRESSION:
@@ -105,17 +109,18 @@ def _summarise(
                 "pf_delta": round(pf_delta, 4) if pf_delta is not None else None,
             }
         )
-    pf_mean = sum(pf_values) / len(pf_values) if pf_values else 0.0
-    pf_mean_delta = sum(pf_deltas) / len(pf_deltas) if pf_deltas else 0.0
+    measured = bool(pf_values) and not unmeasured_eras
     return {
         "rows": rows,
-        "pf_mean": round(pf_mean, 4),
-        "pf_mean_delta": round(pf_mean_delta, 4),
-        "worst_era_pf": round(min(pf_values), 4) if pf_values else None,
+        "sample_status": "measured" if measured else "insufficient_sample",
+        "pf_mean": round(sum(pf_values) / len(pf_values), 4) if measured else None,
+        "pf_mean_delta": round(sum(pf_deltas) / len(pf_deltas), 4) if measured and pf_deltas else None,
+        "worst_era_pf": round(min(pf_values), 4) if measured else None,
         "total_trades": sum(int(r.get("trades", 0) or 0) for r in rows),
         "thin_eras": thin_eras,
+        "unmeasured_eras": unmeasured_eras,
         "regressed_eras": regressed_eras,
-        "passes_guardrails": (not thin_eras) and (not regressed_eras),
+        "passes_guardrails": measured and (not thin_eras) and (not regressed_eras),
     }
 
 
@@ -133,7 +138,7 @@ def _load_from_replay(run_id: str) -> dict[str, dict[str, dict[str, Any]]]:
             era = str(row.get("era") or "")
             if not era:
                 continue
-            pf = _pf_float(row.get("pf"))
+            pf = "inf" if row.get("pf") == "inf" else _pf_float(row.get("pf"))
             eras[era] = {
                 "era": era,
                 "profit_factor_net": pf,
@@ -219,7 +224,7 @@ def _render_markdown(payload: dict[str, Any]) -> str:
     for row in payload.get("ranking", []):
         thin = ",".join(row.get("thin_eras") or []) or "—"
         lines.append(
-            f"| {row['config_id']} | {row['pf_mean']:.4f} | "
+            f"| {row['config_id']} | {row['pf_mean'] if row['pf_mean'] is not None else 'n/a'} | "
             f"{row.get('worst_era_pf')} | "
             f"{row.get('delta_vs_control_legacy', '—')} | "
             f"{row.get('delta_vs_control_legacy_exits', '—')} | "
@@ -282,11 +287,15 @@ def main() -> int:
                 "delta_vs_control_legacy_exits": s["delta_vs_control_legacy_exits"],
                 "total_trades": s["total_trades"],
                 "thin_eras": s["thin_eras"],
-                "passes_guardrails_vs_legacy": s["regressed_vs_control_legacy"] == [] and not s["thin_eras"],
+                "sample_status": s["sample_status"],
+                "passes_guardrails_vs_legacy": (
+                    s["sample_status"] == "measured" and s["regressed_vs_control_legacy"] == [] and not s["thin_eras"]
+                ),
             }
         )
     ranking.sort(
         key=lambda r: (
+            r.get("sample_status") != "measured",
             -float(r.get("delta_vs_control_legacy_exits") or 0),
             -float(r.get("pf_mean") or 0),
         )

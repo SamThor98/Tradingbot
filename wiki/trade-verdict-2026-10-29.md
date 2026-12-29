@@ -1,7 +1,7 @@
 ---
 source: scan desk handoff 2026-10-29 (job f60805d0a0); no /raw doc
 created: 2026-10-29
-updated: 2026-10-29
+updated: 2026-11-11
 tags: [trade-verdict, debate, no-trade]
 ---
 
@@ -31,3 +31,6 @@ None; all three independently recommended no trade.
 
 ## Desk rule applied
 Earnings in the first two weeks of the hold means veto or half size (adopted 10-29 after the WELL loss).
+
+## Note (2026-11-11)
+The desk rule that was adopted on 10-29, and later tested by backtester, is: earnings in the first 10 sessions means HALF SIZE, not a veto. See [[bt-2026-10-29-earnings-in-hold-and-vetoes]]. This page's no-trade verdict is unchanged.

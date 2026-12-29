@@ -1,8 +1,8 @@
 """Future bars must not change signals or decisions at or before a fixed date.
 
 These tests do not retune gates. If a strategy function reads past ``t``,
-the test should fail and stay xfail until Sam decides — do not silent-fix
-the strategy to make it pass.
+the test should fail. The next-open portfolio clock must keep cash and
+positions unchanged until the fill session.
 """
 
 from __future__ import annotations
@@ -107,6 +107,28 @@ def test_backtest_entry_admit_ignores_bars_after_t() -> None:
     assert left.family == right.family
 
 
+def test_next_open_portfolio_clock_does_not_book_on_the_signal_day(monkeypatch) -> None:
+    """Pending next-open intents must not move cash or positions on the signal day."""
+    import pandas as pd
+
+    from tests.test_next_open_clock import _curve_map, _ohlc, _run
+
+    out = _run(monkeypatch, {"AAA": _ohlc()})
+    trades = out.get("trades") or []
+    assert trades
+    trade = trades[0]
+    assert out.get("execution_clock") == "next_open_pending"
+    signal_day = pd.Timestamp(trade["signal_date"]).normalize()
+    fill_day = pd.Timestamp(trade["entry_date"]).normalize()
+    assert fill_day > signal_day
+    curve = _curve_map(out)
+    assert curve[signal_day] == 100_000.0
+    assert curve[fill_day] != 100_000.0
+    diag = out.get("diagnostics") or {}
+    assert int(diag.get("pending_orders_queued") or 0) >= 1
+    assert int(diag.get("pending_orders_filled") or 0) >= 1
+
+
 def test_entry_fill_does_not_read_past_the_fill_bar() -> None:
     frame = _frame(40)
     signal_idx = 10
@@ -207,7 +229,7 @@ def test_backtest_summary_does_not_pretend_to_split_samples() -> None:
     assert disclosure["separated"] is False
     assert disclosure["in_sample"] is None
     assert disclosure["out_of_sample"] is None
-    assert disclosure["stop_fill"] == "daily_close"
+    assert disclosure["stop_fill"] == "gap_open_else_close"
     summary = result_metrics_summary(
         {
             "total_trades": 3,

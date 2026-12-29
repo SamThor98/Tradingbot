@@ -182,6 +182,24 @@ def _default_tickers(n: int) -> list[str]:
     return base[: max(10, min(n, len(base)))]
 
 
+def _opt_pf(value: Any) -> float | None:
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        return None
+    return None if out != out else out
+
+
+def _fmt_pf(value: Any, spec: str = ".4f") -> str:
+    number = _opt_pf(value)
+    return "n/a" if number is None else format(number, spec)
+
+
+def _pf_diff(left: Any, right: Any) -> str:
+    a, b = _opt_pf(left), _opt_pf(right)
+    return "n/a" if a is None or b is None else f"{a - b:+.4f}"
+
+
 def _evaluate_single(
     params: dict[str, str],
     tickers: list[str],
@@ -205,7 +223,7 @@ def _evaluate_single(
             w_drawdown_penalty=float(objective_weights["w_drawdown_penalty"]),
         ),
         "total_trades": int(metrics.get("total_trades", 0) or 0),
-        "profit_factor_net": float(metrics.get("profit_factor_net", metrics.get("profit_factor", 0)) or 0),
+        "profit_factor_net": _opt_pf(metrics.get("profit_factor_net", metrics.get("profit_factor"))),
         "avg_return_net_pct": float(metrics.get("avg_return_net_pct", metrics.get("avg_return_pct", 0)) or 0),
         "max_drawdown_net_pct": float(metrics.get("max_drawdown_net_pct", metrics.get("max_drawdown_pct", 0)) or 0),
         "win_rate_net": float(metrics.get("win_rate_net", metrics.get("win_rate", 0)) or 0),
@@ -235,7 +253,8 @@ def _evaluate_walk_forward(
         row["is_oos"] = bool(split["is_oos"])
         splits.append(row)
     oos = [s for s in splits if s.get("is_oos")]
-    pf_vals = [float(s["profit_factor_net"]) for s in splits]
+    measured = all(_opt_pf(s["profit_factor_net"]) is not None for s in splits)
+    pf_vals = [float(s["profit_factor_net"] or 0) for s in splits]
     exp_vals = [float(s["avg_return_net_pct"]) for s in splits]
     dd_vals = [float(s["max_drawdown_net_pct"]) for s in splits]
     obj_vals = [float(s["objective"]) for s in splits]
@@ -252,11 +271,12 @@ def _evaluate_walk_forward(
             "expectancy_std": round(float(exp_std), 5),
             "stability_penalty": round(float(stability_penalty), 5),
             "regularized_objective": round((sum(obj_vals) / len(obj_vals)) - stability_penalty, 4),
-            "pf_mean": round(sum(pf_vals) / len(pf_vals), 4),
+            "sample_status": "measured" if measured else "insufficient_sample",
+            "pf_mean": round(sum(pf_vals) / len(pf_vals), 4) if measured else None,
             "expectancy_mean": round(sum(exp_vals) / len(exp_vals), 4),
             "drawdown_worst": round(min(dd_vals), 4),
             "trades_min": int(min(trades)),
-            "oos_pf": round(float(oos_row["profit_factor_net"]), 4),
+            "oos_pf": None if oos_row["profit_factor_net"] is None else round(float(oos_row["profit_factor_net"]), 4),
             "oos_expectancy": round(float(oos_row["avg_return_net_pct"]), 4),
             "oos_drawdown": round(float(oos_row["max_drawdown_net_pct"]), 4),
             "oos_trades": int(oos_row["total_trades"]),
@@ -276,6 +296,8 @@ def _review_candidate(
     c = candidate_wf["aggregates"]
     if int(c["trades_min"]) < int(min_trades):
         return False, f"rejected: trades_min {int(c['trades_min'])} < {int(min_trades)}"
+    if c.get("sample_status") == "insufficient_sample" or _opt_pf(c.get("oos_pf")) is None:
+        return False, "rejected: insufficient_sample (profit factor unavailable)"
     if float(c["oos_pf"]) < float(min_oos_pf):
         return False, f"rejected: oos_pf {float(c['oos_pf']):.3f} < {float(min_oos_pf):.3f}"
     b_dd = abs(min(0.0, float(b["drawdown_worst"])))
@@ -291,6 +313,10 @@ def _review_candidate(
 def _is_better_candidate(best_wf: dict[str, Any], candidate_wf: dict[str, Any], candidate_obj: float, best_obj: float, min_oos_pf_margin: float) -> bool:
     b = best_wf["aggregates"]
     c = candidate_wf["aggregates"]
+    if _opt_pf(c.get("oos_pf")) is None:
+        return False
+    if _opt_pf(b.get("oos_pf")) is None:
+        return True
     b_oos_pf = float(b["oos_pf"])
     c_oos_pf = float(c["oos_pf"])
     if c_oos_pf >= (b_oos_pf + float(min_oos_pf_margin)):
@@ -427,10 +453,10 @@ def _write_markdown_report(path: Path, run_id: str, baseline: EvalResult, best: 
         "",
         "| Metric | Baseline | Challenger | Delta |",
         "|---|---:|---:|---:|",
-        f"| PF mean | {b['pf_mean']:.4f} | {c['pf_mean']:.4f} | {c['pf_mean'] - b['pf_mean']:+.4f} |",
+        f"| PF mean | {_fmt_pf(b['pf_mean'])} | {_fmt_pf(c['pf_mean'])} | {_pf_diff(c['pf_mean'], b['pf_mean'])} |",
         f"| Expectancy mean (%) | {b['expectancy_mean']:.4f} | {c['expectancy_mean']:.4f} | {c['expectancy_mean'] - b['expectancy_mean']:+.4f} |",
         f"| Worst drawdown (%) | {b['drawdown_worst']:.4f} | {c['drawdown_worst']:.4f} | {c['drawdown_worst'] - b['drawdown_worst']:+.4f} |",
-        f"| OOS PF | {b['oos_pf']:.4f} | {c['oos_pf']:.4f} | {c['oos_pf'] - b['oos_pf']:+.4f} |",
+        f"| OOS PF | {_fmt_pf(b['oos_pf'])} | {_fmt_pf(c['oos_pf'])} | {_pf_diff(c['oos_pf'], b['oos_pf'])} |",
         f"| OOS expectancy (%) | {b['oos_expectancy']:.4f} | {c['oos_expectancy']:.4f} | {c['oos_expectancy'] - b['oos_expectancy']:+.4f} |",
         f"| Trades min | {int(b['trades_min'])} | {int(c['trades_min'])} | {int(c['trades_min']) - int(b['trades_min']):+d} |",
         "",
@@ -510,7 +536,7 @@ def main() -> int:
     tried: set[str] = {_canonical(best.params)}
     stall = 0
     min_explore = min(max(1, args.rounds), max(1, len(tunable_keys)))
-    print(f"Baseline objective={best.objective:.4f} oos_pf={best.walk_forward['aggregates']['oos_pf']:.3f}")
+    print(f"Baseline objective={best.objective:.4f} oos_pf={_fmt_pf(best.walk_forward['aggregates']['oos_pf'], '.3f')}")
 
     for r in range(1, max(1, args.rounds) + 1):
         candidate_params, mutation = _propose_next(best.params, tried, r, tunable_keys)

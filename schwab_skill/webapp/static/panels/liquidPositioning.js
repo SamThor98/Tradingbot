@@ -104,9 +104,9 @@ export function liquidOverviewHtml(payload) {
 }
 
 export function liquidTickerHtml(payload) {
-  const ticker = escapeHtml(payload?.ticker || "");
+  const ticker = payload?.ticker || "";
   if (payload?.status === "not_on_liquid") {
-    return `<div class="event-risk-notice"><strong>${ticker} is not listed on Liquid.</strong>
+    return `<div class="event-risk-notice"><strong>${escapeHtml(ticker)} is not listed on Liquid.</strong>
       <span class="muted">Liquid covers ~137 xyz markets, mostly mega-caps. No positioning data exists for this name — that is a coverage fact, not a signal.</span></div>`;
   }
   const s = payload.snapshot || {};

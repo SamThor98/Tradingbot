@@ -718,14 +718,37 @@ class TabAgent(ABC):
         return reg
 
     def approve(self, skill_dir: Path, version_id: str) -> dict[str, Any]:
-        """Manual override. Promotes even when the sample gate has not passed."""
+        """Promote only when the same sample and eligibility gates as govern() pass."""
         from core.tab_agent_governor import write_change_report
 
         reg = self.registry(skill_dir)
         target = reg.get(self.tab_id, version_id)
         if target is None:
             raise TabAgentError(f"Unknown prompt version: {version_id}")
-        row = reg.promote(self.tab_id, version_id, predecessor_stats={})
+        if target.get("status") == STATUS_LIVE:
+            raise TabAgentError(f"Version {version_id} is already live.")
+        eligibility = self.promotion_eligibility(skill_dir, version_id)
+        if not eligibility["eligible"]:
+            write_change_report(
+                skill_dir,
+                {
+                    "tab_id": self.tab_id,
+                    "action": "manual_approve_rejected",
+                    "prompt_key": target.get("prompt_key"),
+                    "version_id": version_id,
+                    "why": eligibility["reason"],
+                    "before": eligibility.get("baseline") or {},
+                    "after": eligibility.get("candidate") or {},
+                    "what_changed": "Manual approve refused. Sample and eligibility gates were not overridden.",
+                    "sample_size": eligibility.get("sample_size"),
+                },
+            )
+            raise TabAgentError(str(eligibility["reason"]))
+        row = reg.promote(
+            self.tab_id,
+            version_id,
+            predecessor_stats=eligibility.get("baseline") or {},
+        )
         write_change_report(
             skill_dir,
             {
@@ -733,14 +756,78 @@ class TabAgent(ABC):
                 "action": "manual_approve",
                 "prompt_key": target.get("prompt_key"),
                 "version_id": version_id,
-                "why": "Operator override. The sample gate was not required.",
-                "before": {},
-                "after": {},
+                "why": eligibility["reason"],
+                "before": eligibility.get("baseline") or {},
+                "after": eligibility.get("candidate") or {},
                 "what_changed": str(target.get("rationale") or "Analysis prompt replaced by hand."),
-                "sample_size": None,
+                "sample_size": eligibility.get("sample_size"),
             },
         )
         return row
+
+    def promotion_eligibility(self, skill_dir: Path, version_id: str) -> dict[str, Any]:
+        """Return the govern()-equivalent eligibility verdict for one version."""
+        config = load_objective(skill_dir)
+        score = self.score(skill_dir)
+        versions = {str(row.get("version_id")): row for row in score.get("versions") or []}
+        candidate = versions.get(str(version_id))
+        comparison = next(
+            (
+                row
+                for row in (score.get("comparisons") or [])
+                if str(row.get("version_id")) == str(version_id)
+            ),
+            None,
+        )
+        if candidate is None or comparison is None:
+            return {
+                "eligible": False,
+                "reason": "Promotion refused: candidate metrics are missing.",
+                "sample_size": None if candidate is None else candidate.get("n"),
+                "candidate": candidate or {},
+                "baseline": {},
+            }
+        sample_size = candidate.get("n")
+        try:
+            n = int(sample_size)
+        except (TypeError, ValueError):
+            return {
+                "eligible": False,
+                "reason": "Promotion refused: sample size is missing or invalid.",
+                "sample_size": sample_size,
+                "candidate": candidate,
+                "baseline": {},
+            }
+        edge = str(comparison.get("edge_vs_live") or "")
+        baseline_id = comparison.get("baseline_version_id")
+        baseline = versions.get(str(baseline_id)) if baseline_id else {}
+        if n < int(config.min_samples):
+            return {
+                "eligible": False,
+                "reason": (
+                    f"Promotion refused: sample size {n} is below the floor of {config.min_samples}."
+                ),
+                "sample_size": n,
+                "candidate": candidate,
+                "baseline": baseline or {},
+            }
+        if edge != "better_than_live":
+            return {
+                "eligible": False,
+                "reason": f"Promotion refused: eligibility is {edge or 'unknown'}, not better_than_live.",
+                "sample_size": n,
+                "candidate": candidate,
+                "baseline": baseline or {},
+            }
+        return {
+            "eligible": True,
+            "reason": (
+                "Manual approve passed the same sample floor and better_than_live gate as automated promotion."
+            ),
+            "sample_size": n,
+            "candidate": candidate,
+            "baseline": baseline or {},
+        }
 
     def govern(self, skill_dir: Path) -> dict[str, Any]:
         from core.tab_agent_governor import govern_agent

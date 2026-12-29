@@ -14,6 +14,7 @@ from celery import Celery
 
 from core.execution_service import submit_order
 from core.scan_service import run_scan, summarize_live_strategy
+from env_overrides import order_env_lease, research_env_scope
 
 from .billing_stripe import user_has_paid_entitlement
 from .calibration_snapshot import build_calibration_snapshot
@@ -164,11 +165,7 @@ def _persist_calibration_snapshot(db: Any, user_id: str, skill_dir: Any) -> None
         snap = build_calibration_snapshot(skill_dir)
         if not snap.get("self_study") and not snap.get("hypothesis_ledger"):
             return
-        row = (
-            db.query(AppState)
-            .filter(AppState.user_id == user_id, AppState.key == "calibration_snapshot")
-            .first()
-        )
+        row = db.query(AppState).filter(AppState.user_id == user_id, AppState.key == "calibration_snapshot").first()
         blob = json.dumps(snap, default=_json_default)
         if not row:
             db.add(AppState(user_id=user_id, key="calibration_snapshot", value_json=blob))
@@ -254,10 +251,7 @@ def _build_trade_outcome_payload(
         "source": "saas_order_execution",
         "user_id": user_id,
         "order_id": str(
-            safe_result.get("orderId")
-            or safe_result.get("order_id")
-            or order_row.broker_order_id
-            or order_row.id
+            safe_result.get("orderId") or safe_result.get("order_id") or order_row.broker_order_id or order_row.id
         ),
         "ticker": str(order_row.ticker or "").upper(),
         "side": str(order_row.side or "BUY").upper(),
@@ -282,6 +276,14 @@ def _phase2_artifact_dir(user_id: str) -> Path:
     root = Path(root_raw) if root_raw else (skill_root / "validation_artifacts" / "saas_phase2")
     safe_user = "".join(c if c.isalnum() or c in "-._" else "_" for c in str(user_id))
     return root / safe_user
+
+
+PHASE2_RUNNER_CONTRACT = "omega2_temporal_v1"
+
+
+def _phase2_run_dir(user_id: str, chunk_size: int) -> Path:
+    """Generation directory for the current runner contract; older artifacts stay in the parent."""
+    return _phase2_artifact_dir(user_id) / f"{PHASE2_RUNNER_CONTRACT}_c{int(chunk_size)}"
 
 
 def _upsert_phase2_status(db: Any, user_id: str, payload: dict[str, Any]) -> None:
@@ -315,12 +317,18 @@ def _phase2_stage1_overrides() -> dict[str, dict[str, str]]:
             "BACKTEST_AUGMENTED_LOGGING": "true",
             "BACKTEST_OHLC_PATH": "true",
         },
+        # Canonical copy: research/env_overrides/control_legacy_aug.json
         "control_legacy_aug": {
             "META_POLICY_MODE": "off",
             "UNCERTAINTY_MODE": "off",
             "EVENT_RISK_MODE": "off",
             "EXIT_MANAGER_MODE": "off",
             "EXEC_QUALITY_MODE": "off",
+            "PTS_52W_CAP_MODE": "off",
+            "RANK_FILTER_V2_MODE": "off",
+            "CONFLUENCE_GATE_MODE": "off",
+            "ENTRY_TIMING_SHADOW_MODE": "off",
+            "EARLY_STOP_GATE_MODE": "off",
             "BACKTEST_AUGMENTED_LOGGING": "true",
             "BACKTEST_OHLC_PATH": "true",
         },
@@ -384,6 +392,11 @@ def _phase2_stage1_overrides() -> dict[str, dict[str, str]]:
             "CONFLUENCE_GATE_MODE": "off",
             "BACKTEST_AUGMENTED_LOGGING": "true",
             "BACKTEST_OHLC_PATH": "true",
+            "PEAD_LOOKBACK_DAYS": "20",
+            "PEAD_WARM_HISTORY_YEARS": "15",
+            "PEAD_MIN_HISTORY_ROWS": "20",
+            "PEAD_YF_HISTORY_FALLBACK": "true",
+            "PEAD_CACHE_HOURS": "168",
         },
     }
 
@@ -489,7 +502,8 @@ def scan_for_user(user_id: str, scan_options: dict[str, Any] | None = None) -> d
         if runtime_errors:
             _metrics_inc("scan_tasks_failed_total")
             return {"ok": False, "job_id": job_id, "error": "; ".join(runtime_errors)}
-        with tenant_skill_dir(db, user_id) as skill_dir:
+        scan_keys = tuple(str(key) for key in scan_env) if isinstance(scan_env, dict) else ()
+        with research_env_scope("saas_scan", scan_keys), tenant_skill_dir(db, user_id) as skill_dir:
             scan_out = run_scan(skill_dir=skill_dir, **skw)
             signals = scan_out.signals
             diagnostics = scan_out.diagnostics
@@ -586,12 +600,12 @@ def phase2_stage1_for_user(user_id: str) -> dict[str, Any]:
     db = SessionLocal()
     started_at = datetime.now(timezone.utc).isoformat()
     try:
-        artifact_dir = _phase2_artifact_dir(user_id)
+        chunk_size = max(20, int(os.getenv("SAAS_PHASE2_CHUNK_SIZE", "120")))
+        artifact_dir = _phase2_run_dir(user_id, chunk_size)
         chunks_root = artifact_dir / "multi_era_chunks"
         scripts_root = Path(__file__).resolve().parent.parent / "scripts"
         run_script = scripts_root / "run_multi_era_backtest_schwab_only.py"
         audit_script = scripts_root / "phase2_edge_audit.py"
-        chunk_size = max(20, int(os.getenv("SAAS_PHASE2_CHUNK_SIZE", "120")))
         max_workers = max(1, int(os.getenv("SAAS_PHASE2_MAX_WORKERS", "2")))
         timeout_seconds = max(1800, int(os.getenv("SAAS_PHASE2_TIMEOUT_SECONDS", "14400")))
         retry_on_fail = max(0, int(os.getenv("SAAS_PHASE2_RETRY_ON_FAIL", "1")))
@@ -642,6 +656,8 @@ def phase2_stage1_for_user(user_id: str) -> dict[str, Any]:
                 cmd = [
                     os.getenv("PYTHON", "python"),
                     str(run_script),
+                    "--output-dir",
+                    str(artifact_dir),
                     "--run-tag",
                     run_id,
                     "--env-overrides",
@@ -807,6 +823,7 @@ def backtest_for_user(run_id: str, user_id: str) -> dict[str, Any]:
             db.commit()
             return {"ok": False, "error": row.error_message, "run_id": run_id}
         try:
+
             def _on_progress(snapshot: dict[str, Any]) -> None:
                 try:
                     db.refresh(row)
@@ -818,7 +835,9 @@ def backtest_for_user(run_id: str, user_id: str) -> dict[str, Any]:
                     db.rollback()
                     LOG.warning("Could not save live backtest tape for %s", run_id)
 
-            with tenant_skill_dir(db, user_id) as skill_dir:
+            overrides = spec.env_overrides_merged() if hasattr(spec, "env_overrides_merged") else {}
+            keys = tuple(str(key) for key in (overrides or {}))
+            with research_env_scope("saas_backtest", keys), tenant_skill_dir(db, user_id) as skill_dir:
                 result = run_strategy_backtest(skill_dir, spec, on_progress=_on_progress)
             row.status = "success"
             row.result_json = json.dumps(result, default=_json_default)
@@ -881,15 +900,23 @@ def execute_order_for_user(
     db.commit()
     db.refresh(row)
     try:
-        with tenant_skill_dir(db, user_id) as skill_dir:
-            result = submit_order(
-                ticker=row.ticker,
-                qty=row.qty,
-                side=row.side,
-                order_type=row.order_type,
-                price_hint=row.price,
-                skill_dir=skill_dir,
-            )
+        with order_env_lease() as refusal:
+            if refusal is not None:
+                row.status = "failed"
+                row.error_message = refusal
+                row.result_json = json.dumps({"ok": False, "error": refusal, "blocked_by": "env_override_interlock"})
+                db.commit()
+                _metrics_inc("order_tasks_failed_total")
+                return {"ok": False, "order_id": row.id, "error": refusal, "blocked_by": "env_override_interlock"}
+            with tenant_skill_dir(db, user_id) as skill_dir:
+                result = submit_order(
+                    ticker=row.ticker,
+                    qty=row.qty,
+                    side=row.side,
+                    order_type=row.order_type,
+                    price_hint=row.price,
+                    skill_dir=skill_dir,
+                )
         if isinstance(result, str):
             row.status = "failed"
             row.error_message = result

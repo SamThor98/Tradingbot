@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+import functools
 import os
-from collections.abc import Iterator
+import shutil
+import sys
+import tempfile
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -32,6 +38,35 @@ def isolate_repo_dotenv(monkeypatch: pytest.MonkeyPatch, *keys: str) -> None:
     clear_env_cache()
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line("markers", "raw_auth: do not inject the pytest operator API key")
+    _block_repo_dotenv_promotion()
+    _install_operator_artifact_isolation()
+
+
+@pytest.fixture(autouse=True)
+def _pytest_operator_auth(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> Iterator[None]:
+    """Keep existing dashboard tests authenticated after fail-closed local auth."""
+    if request.node.get_closest_marker("raw_auth"):
+        yield
+        return
+    if not (os.environ.get("WEB_API_KEY") or "").strip():
+        monkeypatch.setenv("WEB_API_KEY", "pytest-operator-key")
+
+    from fastapi.testclient import TestClient
+
+    original_init = TestClient.__init__
+
+    def _init_with_key(self: Any, *args: Any, **kwargs: Any) -> None:
+        original_init(self, *args, **kwargs)
+        key = (os.environ.get("WEB_API_KEY") or "").strip()
+        if key and "X-API-Key" not in self.headers:
+            self.headers["X-API-Key"] = key
+
+    monkeypatch.setattr(TestClient, "__init__", _init_with_key)
+    yield
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _pristine_process_env() -> Iterator[None]:
     """Undo import-time `.env` promotion so config getters are deterministic."""
@@ -51,3 +86,152 @@ def real_decision_packet_store_is_untouched() -> Iterator[None]:
     yield
     after = path.read_bytes() if path.exists() else None
     assert after == before, "pytest wrote schwab_skill/decision_packets.json"
+
+
+_REPO_SKILL_DIR = Path(__file__).resolve().parent.parent
+
+
+def _is_repo_skill_dir(skill_dir: Any) -> bool:
+    try:
+        return Path(skill_dir).resolve() == _REPO_SKILL_DIR
+    except (OSError, TypeError):
+        return False
+
+
+def _redirect_repo_skill_dir(func: Callable[..., Any], sandbox: Path) -> Callable[..., Any]:
+    @functools.wraps(func)
+    def _wrapper(skill_dir: Path, *args: Any, **kwargs: Any) -> Any:
+        target = sandbox if _is_repo_skill_dir(skill_dir) else skill_dir
+        return func(target, *args, **kwargs)
+
+    return _wrapper
+
+
+def _skip_repo_skill_dir(func: Callable[..., Any]) -> Callable[..., Any]:
+    @functools.wraps(func)
+    def _wrapper(skill_dir: Path, *args: Any, **kwargs: Any) -> Any:
+        if _is_repo_skill_dir(skill_dir):
+            return False
+        return func(skill_dir, *args, **kwargs)
+
+    return _wrapper
+
+
+def _block_repo_dotenv_promotion() -> None:
+    """Stop a lazily imported dashboard from copying the repo ``.env`` into ``os.environ``.
+
+    ``_pristine_process_env`` only cleans up imports made during collection.
+    """
+    import config
+
+    original = config.bootstrap_dotenv_into_environ
+
+    @functools.wraps(original)
+    def _bootstrap(skill_dir: Path | None = None) -> list[str]:
+        if skill_dir is None or _is_repo_skill_dir(skill_dir):
+            return []
+        return original(skill_dir)
+
+    config.bootstrap_dotenv_into_environ = _bootstrap
+
+
+_ARTIFACT_SANDBOX: Path | None = None
+
+
+def _install_operator_artifact_isolation() -> None:
+    """Keep dashboard and bot scan side effects out of the operator's artifacts.
+
+    Installed before collection so modules that bind these hooks at import time
+    also get the guarded versions. Calls that pass a throwaway ``skill_dir`` run
+    unchanged. The patches stay installed for the life of the process because a
+    scan thread can finish after its test.
+    """
+    global _ARTIFACT_SANDBOX
+    if _ARTIFACT_SANDBOX is not None:
+        return
+    import operator_desk
+    from core import entry_timing_live_compare, experiment_collector, ops_automation, tradeable_brief
+
+    sandbox = Path(tempfile.mkdtemp(prefix="tradingbot-pytest-artifacts-"))
+    _ARTIFACT_SANDBOX = sandbox
+
+    original_write = entry_timing_live_compare.write_live_entry_shadow_compare_report
+
+    @functools.wraps(original_write)
+    def _write_compare(diagnostics: dict[str, Any], *, skill_dir: Path, **kwargs: Any) -> Any:
+        target = sandbox if _is_repo_skill_dir(skill_dir) else skill_dir
+        return original_write(diagnostics, skill_dir=target, **kwargs)
+
+    entry_timing_live_compare.write_live_entry_shadow_compare_report = _write_compare
+    experiment_collector.harvest_scan = _redirect_repo_skill_dir(experiment_collector.harvest_scan, sandbox)
+    for name in ("write_active_scan", "clear_active_scan", "recover_interrupted_scan", "clear_interrupted_scan"):
+        setattr(ops_automation, name, _redirect_repo_skill_dir(getattr(ops_automation, name), sandbox))
+    operator_desk.tick_operator_desk = _skip_repo_skill_dir(operator_desk.tick_operator_desk)
+    tradeable_brief.tick_tradeable_brief = _skip_repo_skill_dir(tradeable_brief.tick_tradeable_brief)
+
+    from core import outcome_backfill
+
+    original_backfill = outcome_backfill.run_local_backfill
+
+    @functools.wraps(original_backfill)
+    def _backfill(skill_dir: Path | None = None, *args: Any, **kwargs: Any) -> Any:
+        # The real store cannot be written under pytest, so its daily stamp never
+        # advances and every scan would refetch history for the operator's packets.
+        target = sandbox if skill_dir is None or _is_repo_skill_dir(skill_dir) else skill_dir
+        return original_backfill(target, *args, **kwargs)
+
+    outcome_backfill.run_local_backfill = _backfill
+
+    import execution_persistence
+    from core import observability
+
+    observability._metrics_path = _redirect_repo_skill_dir(observability._metrics_path, sandbox)
+    execution_persistence._metrics_path = _redirect_repo_skill_dir(execution_persistence._metrics_path, sandbox)
+    execution_persistence._exit_manager_state_path = _redirect_repo_skill_dir(
+        execution_persistence._exit_manager_state_path, sandbox
+    )
+    sys.meta_path.insert(
+        0,
+        _ModulePathRedirector(
+            {
+                "webapp.main": ("AUDIT_LOG_PATH", sandbox / "audit.log"),
+                "webapp.routes.retest_status": ("_SNAPSHOT_DIR", sandbox / "retest_snapshots"),
+                "webapp.routes.government_news": ("_SNAPSHOT_PATH", sandbox / "government_news_snapshot.json"),
+            }
+        ),
+    )
+
+
+class _ModulePathRedirector:
+    """Point module-level output paths at the sandbox as soon as each module is imported."""
+
+    def __init__(self, targets: dict[str, tuple[str, Path]]) -> None:
+        self._targets = targets
+
+    def find_spec(self, fullname: str, path: Any, target: Any = None) -> Any:
+        entry = self._targets.get(fullname)
+        if entry is None:
+            return None
+        from importlib.machinery import PathFinder
+
+        spec = PathFinder.find_spec(fullname, path)
+        if spec is None or spec.loader is None:
+            return spec
+        loader = spec.loader
+        original_exec = loader.exec_module
+        attr, redirected = entry
+
+        def _exec_module(module: Any) -> None:
+            original_exec(module)
+            setattr(module, attr, redirected)
+
+        loader.exec_module = _exec_module  # type: ignore[method-assign]
+        return spec
+
+
+def pytest_unconfigure(config: pytest.Config) -> None:
+    if _ARTIFACT_SANDBOX is not None:
+        from core import observability
+
+        observability._metrics_dirty.clear()
+        shutil.rmtree(_ARTIFACT_SANDBOX, ignore_errors=True)

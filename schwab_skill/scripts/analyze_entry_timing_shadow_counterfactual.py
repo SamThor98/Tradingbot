@@ -58,6 +58,8 @@ def _label_cohort(row: pd.Series) -> str:
 def _first_n_drawdown(path: list[dict[str, Any]], n: int = 5) -> float | None:
     if len(path) < 2:
         return None
+    if path[0].get("close") is None or any(bar.get("low") is None for bar in path[:n]):
+        return None
     entry = float(path[0]["close"])
     if entry <= 0:
         return None

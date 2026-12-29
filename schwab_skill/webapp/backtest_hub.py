@@ -7,9 +7,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from core.artifact_registry import aggregate_by_family, classify_artifact, load_index, lookup_file
+
 from .backtest_labels import attach_run_labels
 from .backtest_leaderboard import rank_backtests
-from .backtest_outcomes import evaluate_run, fallback_share
+from .backtest_outcomes import evaluate_run, fallback_share, methodology_of
 from .decision_dashboard_service import (
     build_decision_dashboard_snapshot,
     latest_ablation_status,
@@ -136,7 +138,10 @@ def sample_split_disclosure(result: dict[str, Any] | None = None) -> dict[str, A
     and oos slices in separate keys. That report is not this summary.
     """
     result = result or {}
-    entry_fill = result.get("entry_fill") or "next_open"
+    diag = result.get("diagnostics") if isinstance(result.get("diagnostics"), dict) else {}
+    entry_fill = result.get("entry_fill") or diag.get("entry_fill")
+    if not entry_fill:
+        entry_fill = "unknown" if "total_trades" in result else "next_open"
     return {
         "separated": False,
         "in_sample": None,
@@ -146,14 +151,16 @@ def sample_split_disclosure(result: dict[str, Any] | None = None) -> dict[str, A
             "end": result.get("end_date"),
         },
         "entry_fill": entry_fill,
-        "stop_fill": "daily_close",
+        "stop_fill": "gap_open_else_close",
         "reason": (
             "This summary is one backtest window. It is not split into in-sample and "
             "out-of-sample. Entry uses the named fill (default next open). "
-            "Stops and time exits use the daily close. A low that touches the stop "
-            "does not fill in this replay. Maximum favorable and adverse excursion "
-            "still read the high and low. The tab-agent book fills when the low "
-            "touches the stop; that book is not this summary."
+            "If the session open has already gapped through the stop, the fill is "
+            "that open. Otherwise stops and time exits use the daily close. A low "
+            "that touches the stop without a gap-through open or a close through "
+            "the stop does not fill in this replay. Maximum favorable and adverse "
+            "excursion still read the high and low. The tab-agent book fills when "
+            "the low touches the stop; that book is not this summary."
         ),
     }
 
@@ -161,13 +168,26 @@ def sample_split_disclosure(result: dict[str, Any] | None = None) -> dict[str, A
 def result_metrics_summary(result: Any) -> dict[str, Any] | None:
     if not isinstance(result, dict) or "total_trades" not in result:
         return None
+    trades = result.get("total_trades")
+    profit_factor = result.get("profit_factor_net")
+    try:
+        trade_count = int(trades)
+    except (TypeError, ValueError):
+        trade_count = None
+    # Empty books are not a profit factor. A counted all-losing book keeps 0.
+    if trade_count == 0:
+        profit_factor = None
+    diag = result.get("diagnostics") if isinstance(result.get("diagnostics"), dict) else {}
     out: dict[str, Any] = {
-        "total_trades": result.get("total_trades"),
+        "total_trades": trades,
         "win_rate_net": result.get("win_rate_net"),
         "total_return_net_pct": result.get("total_return_net_pct"),
         "cagr_net_pct": result.get("cagr_net_pct"),
         "max_drawdown_net_pct": result.get("max_drawdown_net_pct"),
-        "profit_factor_net": result.get("profit_factor_net"),
+        "profit_factor_net": profit_factor,
+        "entry_fill": result.get("entry_fill") or diag.get("entry_fill"),
+        "execution_clock": result.get("execution_clock") or diag.get("execution_clock") or "unstamped",
+        "artifact_methodology": methodology_of(result),
     }
     findings = result.get("findings")
     if isinstance(findings, str) and findings.strip():
@@ -276,11 +296,13 @@ def previous_summary_map(
         if getattr(row, "status", None) == "success" and summary:
             completed.append((row, summary))
     prev: dict[str, dict[str, Any]] = {}
-    last_summary: dict[str, Any] | None = None
+    last_by_family: dict[str, dict[str, Any]] = {}
     for row, summary in completed:
+        family = str(methodology_of(summary)["family"])
+        last_summary = last_by_family.get(family)
         if last_summary is not None:
             prev[str(row.id)] = last_summary
-        last_summary = summary
+        last_by_family[family] = summary
     return prev
 
 
@@ -455,7 +477,7 @@ def _ablation_card(skill_dir: Path) -> dict[str, Any]:
         generated_at=ablation.get("generated_at"),
         verdict="Best variant passed" if passed else "No passing champion yet",
         next_step=(
-            "The best variant cleared its gates. Compare it to your queued runs."
+            "The best variant cleared its gates. Compare it only with runs of the same methodology."
             if passed
             else "Stay on the current settings until a variant passes."
         ),
@@ -542,14 +564,16 @@ def _performance_card(skill_dir: Path) -> dict[str, Any]:
             next_step="",
             artifact_name=name,
         )
-    pf = payload.get("profit_factor") or payload.get("profit_factor_net")
+    pf = payload.get("profit_factor")
+    if pf is None:
+        pf = payload.get("profit_factor_net")
     return _card(
         kind="performance",
         title="Performance snapshot (last CI backtest)",
         exists=True,
         generated_at=payload.get("run_at") or (_mtime_iso(path) if path else None),
         verdict=f"PF {pf}" if pf is not None else "Snapshot on file",
-        next_step="This is the last CI/file snapshot — compare it to your queued runs on this page.",
+        next_step="This is the last CI/file snapshot. Compare it only with runs of the same methodology.",
         artifact_name=name,
         detail={
             "trades": payload.get("trades") or payload.get("total_trades"),
@@ -643,7 +667,7 @@ def related_evidence_cards(skill_dir: Path) -> list[dict[str, Any]]:
             card["next_step"] = "Not available in this environment."
         return empty
     root = Path(skill_dir)
-    return [
+    cards = [
         _phase2_card(root),
         _validation_card(root),
         _ablation_card(root),
@@ -653,6 +677,61 @@ def related_evidence_cards(skill_dir: Path) -> list[dict[str, Any]]:
         _registry_card(root),
         _open_research_card(root),
     ]
+    for card in cards:
+        if card["exists"] and card["kind"] in _PERFORMANCE_CARD_KINDS and card.get("artifact_name"):
+            method = _artifact_methodology(root, str(card["artifact_name"]))
+            if method:
+                card["artifact_class"] = method["class"]
+                card["detail"] = {**card["detail"], "methodology": method}
+    return cards
+
+
+_PERFORMANCE_CARD_KINDS = frozenset({"phase2", "ablation", "signal_edge", "performance", "open_research"})
+
+
+def _artifact_methodology(skill_dir: Path, name: str) -> dict[str, Any] | None:
+    path = resolve_artifact_path(skill_dir, name)
+    if path is None or not path.is_file():
+        return None
+    entry = lookup_file(skill_dir, path)
+    if entry is None:
+        payload = _read_json(path)
+        if payload is None:
+            return None
+        engine = "dashboard_replay" if name == ".backtest_results.json" else "validation_artifact"
+        entry = classify_artifact(payload, kind="validation_artifact", engine=engine)
+    return {
+        "class": entry["class"],
+        "execution_clock": entry["execution_clock"]["clock"],
+        "family": entry["comparable_family"],
+        "aggregable": entry["aggregable"],
+    }
+
+
+def _registry_overview(skill_dir: Path) -> dict[str, Any] | None:
+    registry = load_index(skill_dir) if skill_dir else {}
+    if not registry:
+        return None
+    return {
+        "generated_at": registry.get("generated_at"),
+        "total": registry.get("total"),
+        "counts_by_class": {k: v for k, v in (registry.get("counts_by_class") or {}).items() if v},
+    }
+
+
+def campaign_by_family(runs: list[dict[str, Any]]) -> dict[str, Any]:
+    """Weekend-campaign PF grouped by methodology family."""
+    rows: list[dict[str, Any]] = []
+    for run in runs:
+        spec = run.get("spec") if isinstance(run.get("spec"), dict) else {}
+        summary = run.get("result_summary")
+        if not str(spec.get("theory_name") or "").strip().startswith("wknd "):
+            continue
+        if run.get("status") != "success" or not isinstance(summary, dict):
+            continue
+        method = methodology_of(summary)
+        rows.append({**method, "profit_factor_net": summary.get("profit_factor_net")})
+    return aggregate_by_family(rows)
 
 
 def list_artifact_catalog(skill_dir: Path) -> list[dict[str, Any]]:
@@ -679,7 +758,7 @@ def artifact_detail(skill_dir: Path, name: str) -> dict[str, Any] | None:
         return None
     meta = ARTIFACT_ALLOWLIST[name]
     payload = _read_json(path)
-    return {
+    detail = {
         "name": name,
         "kind": meta["kind"],
         "title": meta["title"],
@@ -687,6 +766,9 @@ def artifact_detail(skill_dir: Path, name: str) -> dict[str, Any] | None:
         "generated_at": _mtime_iso(path) if path.exists() else None,
         "summary": payload if isinstance(payload, dict) else {},
     }
+    if payload is not None and meta["kind"] in _PERFORMANCE_CARD_KINDS:
+        detail["methodology"] = _artifact_methodology(skill_dir, name)
+    return detail
 
 
 def _hub_provenance(latest_success: dict[str, Any] | None) -> dict[str, Any]:
@@ -748,8 +830,246 @@ def build_hub(
         "related": related_evidence_cards(skill_dir),
         "promotion_readiness": (decision or {}).get("promotion_readiness") if decision else None,
         "leaderboard": rank_backtests(board_source),
+        "campaign_families": campaign_by_family(board_source),
+        "artifact_registry": _registry_overview(skill_dir),
         "sample_split": sample_split_disclosure(
             (latest_success or {}).get("result_summary") if isinstance(latest_success, dict) else None
         ),
         "provenance": _hub_provenance(latest_success if isinstance(latest_success, dict) else None),
     }
+
+
+_HUB_SPEC_KEYS = (
+    "schema_version",
+    "theory_name",
+    "universe_mode",
+    "universe_preset",
+    "strategy_ids",
+    "scan_timeframe",
+    "start_date",
+    "end_date",
+    "slippage_bps_per_side",
+    "fee_per_share",
+    "min_fee_per_order",
+    "max_adv_participation",
+)
+_HUB_SUMMARY_KEEP = (
+    "total_trades",
+    "profit_factor_net",
+    "win_rate_net",
+    "total_return_net_pct",
+    "max_drawdown_net_pct",
+    "membership_filter_mode",
+    "cagr_net_pct",
+    "execution_clock",
+    "entry_fill",
+)
+
+
+def _hub_keep_value(value: Any) -> bool:
+    if value is None:
+        return False
+    if value == "":
+        return False
+    if value == [] or value == {}:
+        return False
+    return True
+
+
+def _hub_compact_map(raw: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in raw.items() if _hub_keep_value(value)}
+
+
+def compact_horizon_actions(actions: Any, *, board: bool = False) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for action in actions or []:
+        if not isinstance(action, dict):
+            continue
+        cta = action.get("cta") if isinstance(action.get("cta"), dict) else None
+        item: dict[str, Any] = {
+            "years": action.get("years"),
+            "available": action.get("available"),
+        }
+        if not board:
+            item["label"] = action.get("label")
+            if action.get("reason") is not None:
+                item["reason"] = action.get("reason")
+            if cta:
+                item["cta"] = {"kind": cta.get("kind"), "label": cta.get("label")}
+        if action.get("existing_run_id"):
+            item["existing_run_id"] = action.get("existing_run_id")
+        out.append(item)
+    return out
+
+
+def compact_spec_for_hub(spec: Any) -> dict[str, Any]:
+    raw = spec if isinstance(spec, dict) else {}
+    out = {key: raw[key] for key in _HUB_SPEC_KEYS if key in raw and _hub_keep_value(raw[key])}
+    tickers = raw.get("tickers")
+    if isinstance(tickers, list) and tickers:
+        out["ticker_count"] = len(tickers)
+        if len(tickers) <= 8:
+            out["tickers"] = [str(item) for item in tickers]
+    return out
+
+
+def compact_result_summary_for_hub(summary: Any) -> dict[str, Any] | None:
+    if not isinstance(summary, dict):
+        return None
+    kept = {
+        key: summary[key]
+        for key in _HUB_SUMMARY_KEEP
+        if key in summary and _hub_keep_value(summary[key])
+    }
+    if "profit_factor_net" in summary and summary.get("profit_factor_net") is None:
+        kept["profit_factor_net"] = None
+    method = summary.get("artifact_methodology")
+    if isinstance(method, dict) and method.get("family"):
+        kept["family"] = method["family"]
+    return kept
+
+
+def compact_run_for_hub(run: Any) -> dict[str, Any] | None:
+    if not isinstance(run, dict):
+        return None
+    outcome = run.get("outcome") if isinstance(run.get("outcome"), dict) else {}
+    item: dict[str, Any] = {
+        "id": run.get("id"),
+        "status": run.get("status"),
+        "status_label": run.get("status_label"),
+        "created_at": run.get("created_at"),
+        "has_result": bool(run.get("has_result")),
+        "queue_position": run.get("queue_position"),
+        "error_message": run.get("error_message"),
+        "display_label": run.get("display_label"),
+        "window_years": run.get("window_years"),
+        "spec": compact_spec_for_hub(run.get("spec")),
+        "outcome": {
+            "headline": outcome.get("headline"),
+            "tone": outcome.get("tone"),
+            "summary": outcome.get("summary"),
+        },
+        "horizon_actions": compact_horizon_actions(run.get("horizon_actions")),
+    }
+    summary = compact_result_summary_for_hub(run.get("result_summary"))
+    if summary:
+        item["result_summary"] = summary
+    progress = run.get("progress")
+    if isinstance(progress, dict):
+        item["progress"] = {
+            "closed": progress.get("closed"),
+            "best": (progress.get("best") or [])[:3],
+            "worst": (progress.get("worst") or [])[:3],
+        }
+    return _hub_compact_map(item)
+
+
+def compact_leaderboard_for_hub(board: Any) -> dict[str, Any]:
+    payload = dict(board) if isinstance(board, dict) else {}
+    family_ids: dict[str, int] = {}
+    for key in ("qualified", "thin", "legacy", "legacy_thin"):
+        rows = payload.get(key)
+        if not isinstance(rows, list):
+            continue
+        compact_rows: list[dict[str, Any]] = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            compact_row = _hub_compact_map(
+                {
+                    "id": row.get("id"),
+                    "display_label": row.get("display_label") or row.get("cluster_label"),
+                    "profit_factor_net": row.get("profit_factor_net"),
+                    "execution_clock": row.get("execution_clock") or "unstamped",
+                    "entry_fill": row.get("entry_fill"),
+                    "total_trades": row.get("total_trades"),
+                    "total_return_net_pct": row.get("total_return_net_pct"),
+                    "max_drawdown_net_pct": row.get("max_drawdown_net_pct"),
+                    "window_years": row.get("window_years"),
+                    "universe_id": row.get("universe_id"),
+                    "trust_tier": row.get("trust_tier"),
+                    "trust_label": row.get("trust_label"),
+                    "variant_count": row.get("variant_count"),
+                    "cluster_pf_min": row.get("cluster_pf_min"),
+                    "cluster_pf_max": row.get("cluster_pf_max"),
+                    "not_schwab_clean": row.get("not_schwab_clean"),
+                    "live_membership": row.get("live_membership"),
+                    "horizon_actions": compact_horizon_actions(row.get("horizon_actions"), board=True),
+                    "rank": row.get("rank"),
+                }
+            )
+            if row.get("profit_factor_net") is None:
+                compact_row["profit_factor_net"] = None
+            if row.get("family"):
+                compact_row["fam"] = family_ids.setdefault(str(row["family"]), len(family_ids))
+            compact_rows.append(compact_row)
+        payload[key] = compact_rows
+    if family_ids:
+        payload["family_index"] = list(family_ids)
+    return payload
+
+
+def compact_hub_payload(hub: dict[str, Any]) -> dict[str, Any]:
+    """Landing summary. Full run briefing stays on GET /api/backtest-runs/{id}."""
+    out = dict(hub)
+    runs = [compact_run_for_hub(row) for row in (hub.get("runs") or [])]
+    compact_runs = [row for row in runs if row is not None]
+    for row in compact_runs:
+        outcome = row.get("outcome") if isinstance(row.get("outcome"), dict) else None
+        if isinstance(outcome, dict):
+            outcome.pop("summary", None)
+        actions = row.get("horizon_actions")
+        if isinstance(actions, list):
+            row["horizon_actions"] = [
+                _hub_compact_map(
+                    {
+                        "years": action.get("years"),
+                        "available": action.get("available"),
+                        "existing_run_id": action.get("existing_run_id"),
+                    }
+                )
+                for action in actions
+                if isinstance(action, dict)
+            ]
+    out["runs"] = compact_runs
+    out.pop("latest_run", None)
+    latest_success = compact_run_for_hub(hub.get("latest_success"))
+    out["latest_success"] = latest_success
+    run_families: dict[str, int] = {}
+    for row in [*compact_runs, latest_success]:
+        summary = row.get("result_summary") if isinstance(row, dict) else None
+        if isinstance(summary, dict) and summary.get("family"):
+            summary["fam"] = run_families.setdefault(summary.pop("family"), len(run_families))
+    if run_families:
+        out["family_index"] = list(run_families)
+    split = out.get("sample_split")
+    if isinstance(split, dict):
+        out["sample_split"] = _hub_compact_map(
+            {
+                "entry_fill": split.get("entry_fill"),
+                "stop_fill": split.get("stop_fill"),
+            }
+        )
+    out["leaderboard"] = compact_leaderboard_for_hub(hub.get("leaderboard"))
+    related = []
+    for card in hub.get("related") or []:
+        if not isinstance(card, dict):
+            continue
+        related.append(
+            _hub_compact_map(
+                {
+                    "kind": card.get("kind"),
+                    "title": card.get("title"),
+                    "exists": card.get("exists"),
+                    "generated_at": card.get("generated_at"),
+                    "verdict": card.get("verdict"),
+                    "next_step": card.get("next_step"),
+                    "artifact_name": card.get("artifact_name"),
+                    "artifact_class": card.get("artifact_class"),
+                }
+            )
+        )
+    out["related"] = related
+    out["view"] = "summary"
+    out["detail_path"] = "/api/backtest-runs/{id}"
+    return out

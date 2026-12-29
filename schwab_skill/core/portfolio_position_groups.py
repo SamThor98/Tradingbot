@@ -6,6 +6,7 @@ the flat ``positions`` list and ``is_option_symbol`` exclusion.
 
 from __future__ import annotations
 
+import math
 import re
 from datetime import date
 from typing import Any
@@ -22,9 +23,14 @@ def _f(value: Any) -> float | None:
     try:
         if value is None:
             return None
-        return float(value)
+        out = float(value)
     except (TypeError, ValueError):
         return None
+    return out if math.isfinite(out) else None
+
+
+def _round(value: float | None, digits: int) -> float | None:
+    return None if value is None else round(value, digits)
 
 
 def parse_occ_symbol(symbol: str) -> dict[str, Any] | None:
@@ -78,8 +84,8 @@ def _equity_last(market_value: float, signed_qty: float) -> float:
 def compute_pl_pct(
     *,
     signed_qty: float,
-    avg_cost: float,
-    last: float,
+    avg_cost: float | None,
+    last: float | None,
     is_option: bool,
     open_pl: float | None,
 ) -> float | None:
@@ -92,7 +98,7 @@ def compute_pl_pct(
     cost_basis = abs(float(avg_cost) * float(signed_qty) * mult) if avg_cost and signed_qty else 0.0
     if open_pl is not None and cost_basis > 0:
         return round(float(open_pl) / cost_basis * 100.0, 2)
-    if not avg_cost:
+    if not avg_cost or last is None:
         return None
     if signed_qty < 0:
         return round((avg_cost - last) / avg_cost * 100.0, 2)
@@ -146,11 +152,14 @@ def normalize_schwab_position(pos: dict[str, Any]) -> dict[str, Any] | None:
         asset_type = asset_type or "OPTION"
 
     is_option = asset_type == "OPTION" or is_option_symbol(symbol)
-    mkt_val = _f(pos.get("marketValue")) or 0.0
-    day_pl = _f(pos.get("currentDayProfitLoss")) or 0.0
+    mkt_val = _f(pos.get("marketValue"))
+    day_pl = _f(pos.get("currentDayProfitLoss"))
     day_pl_pct = _f(pos.get("currentDayProfitLossPercentage"))
-    avg_cost = _f(pos.get("averagePrice")) or 0.0
-    last = _option_last(mkt_val, signed_qty) if is_option else _equity_last(mkt_val, signed_qty)
+    avg_cost = _f(pos.get("averagePrice"))
+    if mkt_val is None:
+        last = None
+    else:
+        last = _option_last(mkt_val, signed_qty) if is_option else _equity_last(mkt_val, signed_qty)
     open_pl = _f(pos.get("shortOpenProfitLoss")) if signed_qty < 0 else _f(pos.get("longOpenProfitLoss"))
     pl_pct = compute_pl_pct(
         signed_qty=signed_qty,
@@ -171,11 +180,11 @@ def normalize_schwab_position(pos: dict[str, Any]) -> dict[str, Any] | None:
     return {
         "symbol": symbol,
         "qty": qty_out,
-        "market_value": round(mkt_val, 2),
-        "day_pl": round(day_pl, 2),
-        "day_pl_pct": round(day_pl_pct, 2) if day_pl_pct is not None else None,
-        "avg_cost": round(avg_cost, 4),
-        "last": round(last, 4),
+        "market_value": _round(mkt_val, 2),
+        "day_pl": _round(day_pl, 2),
+        "day_pl_pct": _round(day_pl_pct, 2),
+        "avg_cost": _round(avg_cost, 4),
+        "last": _round(last, 4),
         "pl_pct": pl_pct,
         "open_pl": round(open_pl, 2) if open_pl is not None else None,
         "asset_type": "OPTION" if is_option else (asset_type or "EQUITY"),

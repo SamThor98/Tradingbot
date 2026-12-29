@@ -110,9 +110,8 @@ function classifyNetworkFailure(err) {
 
 function isApiKeyAuthFailure(status, payload) {
   if (status !== 401) return false;
-  if (!state.publicConfig?.api_key_required) return false;
   const msg = String(payload?.error || payload?.detail || "").toLowerCase();
-  return msg.includes("x-api-key") || msg.includes("api key");
+  return msg.includes("x-api-key") || msg.includes("api key") || msg.includes("operator credentials");
 }
 
 function promptForApiKeyRefresh({ rejected = false } = {}) {
@@ -127,7 +126,7 @@ function promptForApiKeyRefresh({ rejected = false } = {}) {
   const message =
     hasExisting && rejected
       ? "Saved WEB_API_KEY was rejected by the server.\nEnter the correct WEB_API_KEY (leave blank to skip):"
-      : "This server requires WEB_API_KEY for write operations.\nEnter your WEB_API_KEY (same value as WEB_API_KEY in schwab_skill/.env):";
+      : "This desk requires operator authentication for private data and writes.\nEnter WEB_API_KEY, or the local operator key if WEB_API_KEY is unset:";
   const entered = window.prompt(message, hasExisting && !rejected ? existing : "");
   if (entered == null) return false;
   const next = String(entered || "").trim();
@@ -139,12 +138,36 @@ function promptForApiKeyRefresh({ rejected = false } = {}) {
   return true;
 }
 
-/** Prompt once on local dashboard boot when WEB_API_KEY is configured server-side. */
+async function establishOperatorSession(apiKey) {
+  const key = String(apiKey || "").trim();
+  if (!key) return false;
+  try {
+    const res = await fetch("/api/auth/session", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-API-Key": key },
+      body: JSON.stringify({ api_key: key }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Prompt once on local dashboard boot. Private reads and writes always require operator auth. */
 export function ensureApiKeyOnLoad() {
-  if (!state.publicConfig?.api_key_required) return true;
+  if (state.publicConfig?.private_data_locked) return false;
   const existing = (localStorage.getItem("tradingbot.api_key") || "").trim();
-  if (existing) return true;
-  return promptForApiKeyRefresh();
+  if (existing) {
+    void establishOperatorSession(existing);
+    return true;
+  }
+  const accepted = promptForApiKeyRefresh();
+  if (accepted) {
+    const next = (localStorage.getItem("tradingbot.api_key") || "").trim();
+    void establishOperatorSession(next);
+  }
+  return accepted;
 }
 
 // In-flight GET deduplication: concurrent GETs to the same path (Refresh
@@ -185,7 +208,7 @@ export const api = {
     }
     const token = await getApiAccessToken();
     if (token) headers.Authorization = `Bearer ${token}`;
-    const apiKey = state.publicConfig?.api_key_required ? (localStorage.getItem("tradingbot.api_key") || "") : "";
+      const apiKey = (localStorage.getItem("tradingbot.api_key") || "").trim();
     if (apiKey) headers["X-API-Key"] = apiKey;
     return headers;
   },

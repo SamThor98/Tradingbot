@@ -101,10 +101,11 @@ export function morningNoteCopy({
   const allow = allowance({ killSwitch, schwabDisconnected, scanBlocked });
   const ticker = clean(row?.ticker || row?.symbol).toUpperCase();
   if (!row || !ticker) {
+    const blocked = killSwitch || schwabDisconnected || scanBlocked;
     return {
       allow,
       name: "No name to open yet.",
-      risk: "Run a scan.",
+      risk: blocked ? "No candidate while entries are blocked." : "Run a scan.",
     };
   }
   return {

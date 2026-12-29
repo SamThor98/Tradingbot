@@ -1,5 +1,7 @@
 # Paper book filter ablation
 
+**Not investment-edge evidence.** This 2026-12-09 study uses same-close fills, a current-membership universe, and auto-adjusted prices. It is retained as a historical research artifact only. Do not promote its profit-factor or expectancy figures into live strategy conclusions. Corrected execution results, when published, are separately versioned.
+
 Historical replay of the locked conviction book and the locked swing book.
 One gate is removed at a time. The live rule files, order path, and sizing code are unchanged.
 

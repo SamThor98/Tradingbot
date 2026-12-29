@@ -32,6 +32,7 @@ export async function refreshWeeklyHoldings() {
   const view = weeklyHoldingsView(envelope);
   host.innerHTML = weeklyHoldingsHtml(view);
   if (section) section.setAttribute("data-state", view.state);
+  window.dispatchEvent(new CustomEvent("weekly_holdings_ready", { detail: { holdings: view.holdings || [] } }));
   host.querySelector("[data-weekly-holdings-retry]")?.addEventListener("click", () => {
     void refreshWeeklyHoldings();
   });

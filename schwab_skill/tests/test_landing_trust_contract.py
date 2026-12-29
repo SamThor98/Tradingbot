@@ -102,6 +102,16 @@ def test_timing_metrics_are_not_ranked_as_scan_blockers() -> None:
     assert "scan_stage_a_ms" not in keys
     assert "stage2_fail" not in keys
     assert "df_empty" in keys
+    assert summary["scan_outcome"] == "qualified_zero"
+    blocked = _diagnostics_summary(
+        {
+            "scan_blocked": 1,
+            "scan_blocked_reason": "bear_regime_spy_below_200sma",
+            "data_quality": "ok",
+        },
+        [],
+    )
+    assert blocked["scan_outcome"] == "blocked"
 
 
 def test_scan_table_renders_provenance_in_ticker_cell() -> None:

@@ -18,10 +18,85 @@ SCHWAB_BASE = "https://api.schwabapi.com"
 POLL_INTERVAL = 10  # seconds
 MAX_POLLS = 60  # ~10 min max wait
 TERMINAL_STATUSES = frozenset({"FILLED", "REJECTED", "CANCELED", "EXPIRED"})
+EXIT_SWEEP_DEFER_INTERVAL = 1.0  # seconds; retry until the order lease is granted
 
 
 def _get_headers(access_token: str) -> dict:
     return {"Authorization": f"Bearer {access_token}", "Accept": "application/json"}
+
+
+def _apply_exit_manager_on_fill(
+    *,
+    skill_dir: Path,
+    ticker: str,
+    side: str,
+    qty: int,
+    order_id: str,
+    fill_price: float | None,
+    account_hash: str,
+    auth: Any,
+    exit_context: dict[str, Any] | None,
+) -> None:
+    from execution import (
+        on_exit_manager_sell_fill,
+        register_exit_manager_entry,
+        run_exit_manager_sweep,
+    )
+
+    if side == "BUY":
+        register_exit_manager_entry(
+            skill_dir=skill_dir,
+            ticker=ticker,
+            entry_order_id=order_id,
+            qty=int(qty),
+            entry_price=float(fill_price) if fill_price is not None else None,
+            stop_order_id=(exit_context or {}).get("stop_order_id"),
+            stop_pct=(exit_context or {}).get("stop_pct"),
+        )
+    else:
+        on_exit_manager_sell_fill(
+            skill_dir=skill_dir,
+            ticker=ticker,
+            order_id=order_id,
+            qty=int(qty),
+        )
+    if auth is not None:
+        run_exit_manager_sweep(
+            auth=auth,
+            skill_dir=skill_dir,
+            account_hash=account_hash,
+            ticker_filter=ticker,
+        )
+
+
+def _try_exit_manager_on_fill(**kwargs: Any) -> bool:
+    """Run fill-time exit management under the operator env lease.
+
+    Returns True when the work ran. Returns False when a research override
+    is active so the caller can defer and retry.
+    """
+    from env_overrides import order_env_lease
+
+    with order_env_lease() as refusal:
+        if refusal is not None:
+            LOG.warning("Exit manager fill handling deferred: %s", refusal)
+            return False
+        try:
+            _apply_exit_manager_on_fill(**kwargs)
+        except Exception as e:
+            LOG.debug("Exit manager update on fill failed: %s", e)
+        return True
+
+
+def _defer_exit_manager_on_fill(**kwargs: Any) -> None:
+    """Retry fill-time exit management until the operator env lease is granted."""
+    while True:
+        time.sleep(EXIT_SWEEP_DEFER_INTERVAL)
+        try:
+            if _try_exit_manager_on_fill(**kwargs):
+                return
+        except Exception as e:
+            LOG.debug("Deferred exit manager update on fill failed: %s", e)
 
 
 def _extract_fill_price(data: dict) -> float | None:
@@ -124,37 +199,24 @@ def _poll_order_status(
                         except Exception as e:
                             LOG.debug("Hold tracker update on fill failed: %s", e)
                     if skill_dir:
+                        fill_kwargs = {
+                            "skill_dir": skill_dir,
+                            "ticker": ticker,
+                            "side": side,
+                            "qty": qty,
+                            "order_id": order_id,
+                            "fill_price": fill_price,
+                            "account_hash": account_hash,
+                            "auth": auth,
+                            "exit_context": exit_context,
+                        }
                         try:
-                            from execution import (
-                                on_exit_manager_sell_fill,
-                                register_exit_manager_entry,
-                                run_exit_manager_sweep,
-                            )
-
-                            if side == "BUY":
-                                register_exit_manager_entry(
-                                    skill_dir=skill_dir,
-                                    ticker=ticker,
-                                    entry_order_id=order_id,
-                                    qty=int(qty),
-                                    entry_price=float(fill_price) if fill_price is not None else None,
-                                    stop_order_id=(exit_context or {}).get("stop_order_id"),
-                                    stop_pct=(exit_context or {}).get("stop_pct"),
-                                )
-                            else:
-                                on_exit_manager_sell_fill(
-                                    skill_dir=skill_dir,
-                                    ticker=ticker,
-                                    order_id=order_id,
-                                    qty=int(qty),
-                                )
-                            if auth is not None:
-                                run_exit_manager_sweep(
-                                    auth=auth,
-                                    skill_dir=skill_dir,
-                                    account_hash=account_hash,
-                                    ticker_filter=ticker,
-                                )
+                            if not _try_exit_manager_on_fill(**fill_kwargs):
+                                threading.Thread(
+                                    target=_defer_exit_manager_on_fill,
+                                    kwargs=fill_kwargs,
+                                    daemon=True,
+                                ).start()
                         except Exception as e:
                             LOG.debug("Exit manager update on fill failed: %s", e)
                     if fill_price is not None and skill_dir:

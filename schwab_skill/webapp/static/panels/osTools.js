@@ -4,7 +4,7 @@
  */
 
 import { api } from "../modules/api.js";
-import { escapeHtml } from "../modules/format.js";
+import { escapeHtml, safeHttpUrl } from "../modules/format.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -26,7 +26,7 @@ function renderHealth(data) {
   const auth = data.auth || {};
   const bars = data.bars || {};
   const refresh = data.last_successful_market_refresh_at || "Pending";
-  const reauth = data.reauth_url || "https://127.0.0.1:8182/api/oauth/schwab/market/start";
+  const reauth = safeHttpUrl(data.reauth_url) || "https://127.0.0.1:8182/api/oauth/schwab/market/start";
   if (detail) {
     detail.innerHTML = [
       `Last market refresh: ${escapeHtml(refresh)}`,

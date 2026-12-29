@@ -7,8 +7,11 @@ Writes a machine-readable summary artifact.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import math
 import os
+import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -54,6 +57,146 @@ _CI_OFFLINE_EVIDENCE_STEPS = frozenset(
 SKILL_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = SKILL_DIR / "scripts"
 ARTIFACT_DIR = SKILL_DIR / "validation_artifacts"
+DATA_INTEGRITY_MANIFEST = ARTIFACT_DIR / "omega2" / "data_integrity_inputs" / "manifest.json"
+EFFECTIVE_CONFIG_STEP = "inspect_effective_config"
+
+_SKIP_LINE = re.compile(r"^(?:SKIP|SKIPPED|STALE_SCAN):\s*(.*)$")
+_PASS_SKIPPED_LINE = re.compile(r"^PASS:\s*(.*?\bskipped\b.*)$")
+_STEP_SKIP_LINES: dict[str, re.Pattern[str]] = {
+    "validate_advisory_model": re.compile(r"^PASS:\s*(advisory model not present.*)$"),
+    "entry_timing_experiment_status": re.compile(
+        r"^(Last scan: unavailable.*|Compare rate: .*verdict=(?:skip|stale_scan))$"
+    ),
+}
+
+
+def _leading_json(text: str) -> dict[str, Any] | None:
+    body = text.lstrip()
+    if not body.startswith("{"):
+        return None
+    try:
+        payload, _end = json.JSONDecoder().raw_decode(body)
+    except ValueError:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _skip_reason(step: dict[str, Any]) -> str | None:
+    """Return why a step that exited 0 did not actually evaluate its gate."""
+    stdout = str(step.get("stdout") or "")
+    report = _leading_json(stdout)
+    if report is not None:
+        if report.get("skipped") is True or report.get("status") == "skipped":
+            return str(report.get("skip_reason") or "skipped")
+        if report.get("status") == "stale":
+            return str(report.get("stale_reason") or "stale")
+        return None
+    extra = _STEP_SKIP_LINES.get(str(step.get("name") or ""))
+    for raw in stdout.splitlines():
+        line = raw.strip()
+        for pattern in (_SKIP_LINE, _PASS_SKIPPED_LINE, extra):
+            match = pattern.match(line) if pattern is not None else None
+            if match:
+                reason = match.group(1).strip()
+                return line if not reason or reason == "see warnings above" else reason
+    return None
+
+
+def _summarize_effective_config(step: dict[str, Any]) -> None:
+    """Keep the authority findings and fail closed on an unreadable snapshot."""
+    stdout = str(step.get("stdout") or "")
+    if not stdout:
+        return
+    snapshot = _leading_json(stdout)
+    verdict = snapshot.get("verdict") if snapshot is not None else None
+    if snapshot is None or not isinstance(verdict, dict) or "release_blocked" not in verdict:
+        step["returncode"] = step.get("returncode") or 1
+        step["stderr"] = "\n".join(filter(None, [step.get("stderr"), "Unreadable effective-config snapshot"]))
+        return
+    conflicts = [c for c in snapshot.get("conflicts") or [] if isinstance(c, dict)]
+    blockers = [c for c in conflicts if c.get("release_blocker")]
+    blocked = bool(verdict.get("release_blocked")) or bool(blockers)
+    step["authority"] = {
+        "primary_class": verdict.get("primary_class"),
+        "release_blocked": blocked,
+        "release_blockers": list(verdict.get("release_blockers") or [c.get("id") for c in blockers]),
+        "discrepancies": blockers,
+        "other_conflicts": [c.get("id") for c in conflicts if not c.get("release_blocker")],
+    }
+    lines = [f"Verdict: {verdict.get('primary_class')} release_blocked={blocked}"]
+    lines += [f"BLOCKER {c.get('id')}: {c.get('detail')}" for c in blockers]
+    lines += [
+        f"{c.get('severity')} {c.get('id')}: {c.get('detail')}" for c in conflicts if not c.get("release_blocker")
+    ]
+    step["stdout"] = "\n".join(lines)
+    if blocked and step.get("returncode") == 0:
+        step["returncode"] = 1
+
+
+def _classify_step(step: dict[str, Any]) -> dict[str, Any]:
+    if step.get("name") == EFFECTIVE_CONFIG_STEP and "authority" not in step:
+        _summarize_effective_config(step)
+    if step.get("returncode") != 0:
+        step["status"] = "fail"
+        return step
+    reason = _skip_reason(step)
+    if reason is None:
+        step["status"] = "pass"
+    else:
+        step["status"] = "skipped"
+        step["skip_reason"] = reason
+    return step
+
+
+def _data_integrity_min_bars() -> int:
+    if str(SKILL_DIR) not in sys.path:
+        sys.path.insert(0, str(SKILL_DIR))
+    from config import get_data_integrity_min_history_bars
+
+    return int(get_data_integrity_min_history_bars(SKILL_DIR))
+
+
+def _data_integrity_window_days(min_bars: int) -> int:
+    """Calendar days that hold ``min_bars`` sessions, with slack for holidays and stale bars."""
+    return max(420, math.ceil(min_bars * 365 / 250) + 30)
+
+
+def _bundle_window() -> tuple[date, date] | None:
+    manifest_path = DATA_INTEGRITY_MANIFEST
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        root = manifest_path.parent
+        universe = root / str(manifest.get("universe_file") or "")
+        pm_hist = root / str(manifest.get("pm_historical_file") or "")
+        if not universe.is_file() or not pm_hist.is_file():
+            return None
+        expected = str(manifest.get("pm_sha256") or "").strip().lower()
+        digest = hashlib.sha256(pm_hist.read_bytes()).hexdigest()
+        if not expected or digest != expected:
+            return None
+        return date.fromisoformat(str(manifest["start_date"])), date.fromisoformat(str(manifest["end_date"]))
+    except (OSError, ValueError, KeyError, AttributeError):
+        return None
+
+
+def _data_integrity_window(today: date, *, use_bundle: bool) -> tuple[str, str]:
+    configured_start = os.environ.get("DATA_INTEGRITY_START_DATE")
+    configured_end = os.environ.get("DATA_INTEGRITY_END_DATE")
+    span = timedelta(days=_data_integrity_window_days(_data_integrity_min_bars()))
+    end = today
+    if configured_end:
+        try:
+            end = date.fromisoformat(configured_end)
+        except ValueError:
+            end = today
+    start = end - span
+    # Bundle substitution happens in validate_data_integrity only when this
+    # pipeline requested the implicit window. Configured dates stay unchanged.
+    del use_bundle
+    return (
+        str(configured_start) if configured_start is not None else start.isoformat(),
+        str(configured_end) if configured_end is not None else end.isoformat(),
+    )
 
 
 def _run_step(name: str, cmd: list[str], env_overrides: dict[str, str] | None = None) -> dict[str, Any]:
@@ -90,13 +233,17 @@ def _steps_for_profile(
     baseline_execution_events: dict[str, int] | None = None,
 ) -> list[tuple[str, list[str], dict[str, str] | None]]:
     py = sys.executable
-    today = date.today()
-    default_start = (today - timedelta(days=365)).isoformat()
-    default_end = today.isoformat()
-    data_integrity_start = str(os.environ.get("DATA_INTEGRITY_START_DATE", default_start))
-    data_integrity_end = str(os.environ.get("DATA_INTEGRITY_END_DATE", default_end))
     data_integrity_universe = str(os.environ.get("DATA_INTEGRITY_UNIVERSE_FILE", "")).strip()
     data_integrity_pm = str(os.environ.get("DATA_INTEGRITY_PM_HISTORICAL_FILE", "")).strip()
+    implicit_integrity_window = not (
+        data_integrity_universe
+        or data_integrity_pm
+        or os.environ.get("DATA_INTEGRITY_START_DATE")
+        or os.environ.get("DATA_INTEGRITY_END_DATE")
+    )
+    data_integrity_start, data_integrity_end = _data_integrity_window(
+        date.today(), use_bundle=implicit_integrity_window
+    )
     advisory_cmd = [py, str(SCRIPTS_DIR / "validate_advisory_model.py")]
     if promotion:
         advisory_cmd += ["--strict", "--promotion"]
@@ -111,6 +258,8 @@ def _steps_for_profile(
         f"data_integrity_{profile}",
         "--allow-skip",
     ]
+    if implicit_integrity_window:
+        data_integrity_cmd.append("--implicit-window")
     if data_integrity_universe:
         data_integrity_cmd += ["--universe-file", data_integrity_universe]
     if data_integrity_pm:
@@ -131,6 +280,9 @@ def _steps_for_profile(
         ("validate_hypothesis_chain", [py, str(SCRIPTS_DIR / "validate_hypothesis_chain.py")], None),
         ("validate_hypothesis_cards", [py, str(SCRIPTS_DIR / "validate_hypothesis_cards.py")], None),
         ("validate_plugin_modes", [py, str(SCRIPTS_DIR / "validate_plugin_modes.py")], None),
+        # Authority discrepancies are release blockers, so they fail the gate like
+        # any other step. --strict only controls whether the run aborts early.
+        (EFFECTIVE_CONFIG_STEP, [py, str(SCRIPTS_DIR / "inspect_effective_config.py"), "--json", "--strict"], None),
         ("validate_execution_quality", [py, str(SCRIPTS_DIR / "validate_execution_quality.py")], None),
         ("validate_exit_manager", [py, str(SCRIPTS_DIR / "validate_exit_manager.py")], None),
         ("validate_event_risk", [py, str(SCRIPTS_DIR / "validate_event_risk.py")], None),
@@ -283,6 +435,9 @@ def _steps_for_profile(
     steps.append(("validate_observability_gates", obs_cmd, None))
     if profile == "ci":
         steps = [(name, cmd, env) for name, cmd, env in steps if name not in _CI_OFFLINE_EVIDENCE_STEPS]
+    if profile in {"ci", "container"}:
+        # Checkouts and images lack the operator .env that the ledgers describe.
+        steps = [step for step in steps if step[0] != EFFECTIVE_CONFIG_STEP]
     return steps
 
 
@@ -395,8 +550,9 @@ def main() -> int:
     aborted = False
 
     def _emit(step: dict[str, Any]) -> None:
-        status = "PASS" if step["returncode"] == 0 else "FAIL"
-        print(f"{status}: {step['name']}")
+        status = _classify_step(step)["status"].upper()
+        suffix = f" ({step['skip_reason']})" if status == "SKIPPED" else ""
+        print(f"{status}: {step['name']}{suffix}")
         if step.get("stdout"):
             print(step["stdout"])
         if step.get("stderr"):
@@ -449,15 +605,22 @@ def main() -> int:
     results.sort(key=lambda r: order.get(r.get("name", ""), 1_000_000))
 
     failed = [r for r in results if r["returncode"] != 0]
+    skipped = [r for r in results if r.get("status") == "skipped"]
     summary: dict[str, Any] = {
         "profile": args.profile,
         "run_id": run_id,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "passed": len(failed) == 0,
         "failed_steps": [r["name"] for r in failed],
+        "skipped_steps": [r["name"] for r in skipped],
         "max_parallel": int(args.max_parallel or 1),
         "results": results,
     }
+    authority = next((r["authority"] for r in results if "authority" in r), None)
+    if authority is not None:
+        summary["authority"] = authority
+    if skipped:
+        print("Skipped steps (not passed): " + ", ".join(summary["skipped_steps"]))
 
     delta: dict[str, Any] = {}
     if args.baseline:
@@ -527,7 +690,12 @@ def _baseline_delta(baseline_path: str, summary: dict[str, Any]) -> dict[str, An
                 rc = int(rc_raw if rc_raw is not None else 1)
             except (TypeError, ValueError):
                 rc = 1
-            out[name] = "pass" if rc == 0 else "fail"
+            if rc != 0:
+                out[name] = "fail"
+            elif r.get("status") == "skipped" or _skip_reason(r) is not None:
+                out[name] = "skipped"
+            else:
+                out[name] = "pass"
         return out
 
     prev_status = _status_map(prev.get("results") or [])
@@ -536,11 +704,13 @@ def _baseline_delta(baseline_path: str, summary: dict[str, Any]) -> dict[str, An
     recovered = sorted(n for n in new_status if prev_status.get(n) == "fail" and new_status[n] == "pass")
     new_steps = sorted(n for n in new_status if n not in prev_status)
     removed_steps = sorted(n for n in prev_status if n not in new_status)
+    newly_skipped = sorted(n for n in new_status if prev_status.get(n) == "pass" and new_status[n] == "skipped")
     return {
         "baseline_path": str(p),
         "baseline_passed": bool(prev.get("passed")),
         "regressed": regressed,
         "recovered": recovered,
+        "newly_skipped": newly_skipped,
         "new_steps": new_steps,
         "removed_steps": removed_steps,
     }
@@ -552,6 +722,8 @@ def _format_delta(delta: dict[str, Any]) -> list[str]:
         out.append(f"REGRESSED: {', '.join(delta['regressed'])}")
     if delta.get("recovered"):
         out.append(f"RECOVERED: {', '.join(delta['recovered'])}")
+    if delta.get("newly_skipped"):
+        out.append(f"NEWLY SKIPPED: {', '.join(delta['newly_skipped'])}")
     if delta.get("new_steps"):
         out.append(f"NEW: {', '.join(delta['new_steps'])}")
     if delta.get("removed_steps"):

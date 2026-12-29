@@ -62,7 +62,24 @@ def test_reject_retires_shadow_and_promote_then_rollback(tmp_path: Path, monkeyp
     assert TodayTabAgent().registry(tmp_path).live_version("today", "grok_research")["id"] == live_id
 
     _live_id, other_id = _shadow(tmp_path, "grok_research", " Cash is a scored outcome.")
-    assert cli.main(["promote", "--tab", "today", "--version", other_id, "--skill-dir", str(tmp_path)]) == 0
+    promote = ["promote", "--tab", "today", "--version", other_id, "--skill-dir", str(tmp_path)]
+    assert cli.main(promote) == 2
+    assert TodayTabAgent().registry(tmp_path).live_version("today", "grok_research")["id"] == live_id
+
+    def _eligible_score(_self: TodayTabAgent, _skill_dir: Path, *_args: object, **_kwargs: object) -> dict:
+        return {
+            "versions": [
+                {"version_id": live_id, "n": 30, "status": "live", "prompt_key": "grok_research"},
+                {"version_id": other_id, "n": 30, "status": "shadow", "prompt_key": "grok_research"},
+            ],
+            "comparisons": [
+                {"version_id": other_id, "baseline_version_id": live_id, "edge_vs_live": "better_than_live"},
+            ],
+        }
+
+    with monkeypatch.context() as scored:
+        scored.setattr(TodayTabAgent, "score", _eligible_score)
+        assert cli.main(promote) == 0
     assert TodayTabAgent().registry(tmp_path).live_version("today", "grok_research")["id"] == other_id
     assert read_verdict(tmp_path, "today", other_id)["reviewer"] == "sam"
     assert cli.main(["rollback", "--tab", "today", "--version", live_id, "--skill-dir", str(tmp_path)]) == 0

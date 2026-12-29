@@ -444,6 +444,7 @@ def test_missing_stop_does_not_flatten_the_label(monkeypatch) -> None:
 def test_research_replay_scores_a_winner_and_a_loser(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("DECISION_PACKET_HORIZON_DAYS", "20")
     monkeypatch.setenv("TAB_AGENT_REPLAY_WEIGHT", "0.5")
+    monkeypatch.delenv("BACKTEST_PRICE_CACHE_DIR", raising=False)
     for ticker, day in (("WIN", 1), ("LOSE", 2)):
         decision_packet.record_scan_packets(
             tmp_path,

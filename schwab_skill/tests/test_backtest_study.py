@@ -39,6 +39,7 @@ def _result(
         "profit_factor_net": pf,
         "total_trades": trades,
         "max_drawdown_net_pct": dd,
+        "execution_clock": "next_open_pending",
         "diagnostics": diagnostics or {},
         "data_integrity": data_integrity or {},
     }

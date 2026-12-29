@@ -11,6 +11,7 @@
 import { api } from "../modules/api.js";
 import {
   safeText,
+  htmlText,
   formatMoney,
   formatDecimal,
   formatCount,
@@ -37,13 +38,13 @@ function protectionCell(position) {
   const status = String(prot.status || "");
   if (!status || status === "NOT_APPLICABLE") return "—";
   const tone = protectionTone(status);
-  const label = safeText(prot.label || status);
-  const detail = safeText(prot.detail || "");
+  const label = htmlText(prot.label || status);
+  const detail = htmlText(prot.detail || "");
   return `<span class="pill ${tone}" title="${detail}">${label}</span>`;
 }
 
 function ambiguityButtons(ticker) {
-  const symbol = safeText(ticker);
+  const symbol = htmlText(ticker);
   return `<button type="button" class="btn small secondary" data-ambiguity-resolve="${symbol}" data-outcome="landed">Landed</button>
     <button type="button" class="btn small secondary" data-ambiguity-resolve="${symbol}" data-outcome="absent">Absent</button>`;
 }
@@ -75,7 +76,7 @@ function paintAmbiguityBanner(data) {
   const banner = document.getElementById("portfolioAmbiguityBanner");
   if (!banner) return;
   const locks = Array.isArray(data.order_ambiguity) ? data.order_ambiguity : [];
-  const ledgerError = data.order_ambiguity_error ? safeText(data.order_ambiguity_error) : "";
+  const ledgerError = data.order_ambiguity_error ? htmlText(data.order_ambiguity_error) : "";
   if (!locks.length && !ledgerError) {
     banner.classList.add("hidden");
     banner.replaceChildren();
@@ -84,8 +85,8 @@ function paintAmbiguityBanner(data) {
   banner.classList.remove("hidden");
   const rows = locks
     .map((lock) => {
-      const ticker = safeText(lock.ticker);
-      const reason = safeText(lock.reason || "Order outcome unknown");
+      const ticker = htmlText(lock.ticker);
+      const reason = htmlText(lock.reason || "Order outcome unknown");
       return `<div class="portfolio-ambiguity-row"><span class="pill bad">LOCKED</span> <strong>${ticker}</strong> <span class="muted">${reason}</span> ${ambiguityButtons(lock.ticker)}</div>`;
     })
     .join("");
@@ -137,7 +138,7 @@ export async function refreshPortfolio() {
       positions: book.positions,
       source: "manual",
     };
-    state.lastPortfolioAt = new Date().toISOString();
+    state.lastPortfolioAt = null;
     window.dispatchEvent(new CustomEvent("research_summary_refresh"));
     if (card) card.setAttribute("data-async-state", tickers ? "success" : "empty");
     paintPortfolioSurface(
@@ -165,7 +166,7 @@ export async function refreshPortfolio() {
       action: { value: "Wait", sub: "hold" },
     },
   );
-  body.innerHTML = `<tr><td colspan="9" class="muted">
+  body.innerHTML = `<tr><td colspan="10" class="muted">
     <div class="async-state async-state--loading">
       <span class="async-spinner" aria-hidden="true"></span>
       <span>Loading positions…</span>
@@ -195,7 +196,7 @@ export async function refreshPortfolio() {
         markUnavailable(meta, "signed out");
         meta.textContent = "Sign in to load positions.";
       }
-      body.innerHTML = `<tr><td colspan="9">
+      body.innerHTML = `<tr><td colspan="10">
         <div class="signed-out-banner" role="status">
           <strong>Signed out.</strong>
           <span>Sign in to load tenant-scoped portfolio data.</span>
@@ -218,7 +219,7 @@ export async function refreshPortfolio() {
     const hint = out.status === 409
       ? " Link Schwab account + market data in Settings, then retry."
       : "";
-    body.innerHTML = `<tr><td colspan="9">
+    body.innerHTML = `<tr><td colspan="10">
       ${buildOperatorAlertHtml({
         tone: "bad",
         headline: "Data unavailable",
@@ -233,7 +234,7 @@ export async function refreshPortfolio() {
   }
   const data = out.data || {};
   state.lastPortfolioData = data;
-  state.lastPortfolioAt = new Date().toISOString();
+  state.lastPortfolioAt = data?.provenance?.as_of || null;
   window.dispatchEvent(new CustomEvent("research_summary_refresh"));
   if (meta) {
     clearUnavailable(meta);
@@ -258,7 +259,7 @@ export async function refreshPortfolio() {
     );
     body.innerHTML = `
       <tr>
-        <td colspan="9" class="muted">
+        <td colspan="10" class="muted">
           <div class="empty-state-cell">
             <svg class="empty-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
@@ -279,37 +280,54 @@ export async function refreshPortfolio() {
     `${formatMoney(data.total_market_value)} total market value. Open the Risk tab for correlation, concentration, and stress tests.`,
     {
       output: { value: "Ready", sub: "positions" },
-      data: { value: "Fresh", sub: "broker" },
+      data: {
+        value: data?.provenance?.stale ? "Stale" : data?.provenance?.as_of ? "Loaded" : "Unknown",
+        sub: "broker",
+      },
       action: { value: "Pass", sub: "risk optional" },
     },
   );
   const totalValue = Number(data.total_market_value) || 0;
   data.positions.slice(0, 25).forEach((p) => {
-    const weightPct = totalValue > 0 ? (Number(p.market_value) / totalValue) * 100 : NaN;
-    const dayPl = Number(p.day_pl);
+    const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
+    const weightPct = totalValue > 0 ? (num(p.market_value) / totalValue) * 100 : NaN;
+    const dayPl = num(p.day_pl);
     const dayTone = !Number.isFinite(dayPl) || dayPl === 0 ? "neutral" : dayPl > 0 ? "ok" : "bad";
     const dayPlCell = Number.isFinite(dayPl)
       ? `<span class="mono-nums" data-tone="${dayTone}">${dayPl >= 0 ? "+" : ""}${formatMoney(dayPl)}</span>`
       : "—";
-    const plPct = Number(p.pl_pct);
-    const plTone = !Number.isFinite(plPct) || plPct === 0 ? "neutral" : plPct > 0 ? "ok" : "bad";
+    const plPct = num(p.pl_pct);
+    const openPl = num(p.open_pl);
+    const plTone = !Number.isFinite(openPl) && !Number.isFinite(plPct)
+      ? "neutral"
+      : (Number.isFinite(openPl) ? openPl : plPct) > 0
+        ? "ok"
+        : (Number.isFinite(openPl) ? openPl : plPct) < 0
+          ? "bad"
+          : "neutral";
+    const totalPlCell = Number.isFinite(openPl)
+      ? `<span class="mono-nums" data-tone="${plTone}">${openPl >= 0 ? "+" : ""}${formatMoney(openPl)}</span>`
+      : Number.isFinite(plPct)
+        ? `<span class="mono-nums" data-tone="${plTone}">${formatSignedDelta(p.pl_pct, (n) => formatDecimal(n, 2, "0.00"))}%</span>`
+        : "—";
     const weight = Number.isFinite(weightPct) ? Math.max(0, Math.min(100, weightPct)) : null;
     const weightCell = weight === null
       ? "—"
       : `<span class="ol-weight"><span class="ol-weight-track" aria-hidden="true"><span class="ol-weight-fill" style="width:${weight.toFixed(1)}%"></span></span><span class="mono-nums">${formatDecimal(weightPct, 1)}%</span></span>`;
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td>${safeText(p.symbol)}</td>
+      <td>${htmlText(p.symbol)}</td>
       <td>${formatCount(p.qty, "—")}</td>
-      <td>${formatMoney(p.last)}</td>
-      <td>${formatMoney(p.market_value)}</td>
+      <td class="mono-nums">${formatMoney(p.last)}</td>
+      <td class="mono-nums">${formatMoney(p.market_value)}</td>
       <td class="mono-nums">${weightCell}</td>
       <td>${dayPlCell}</td>
-      <td class="mono-nums" data-tone="${plTone}">${formatSignedDelta(p.pl_pct, (n) => formatDecimal(n, 2, "0.00"))}%</td>
+      <td>${totalPlCell}</td>
+      <td data-trend-sym="${htmlText(p.symbol)}">—</td>
       <td>${protectionCell(p)}</td>
       <td>
-        <button type="button" class="btn small secondary" data-check-sym="${safeText(p.symbol)}" aria-label="Check ${safeText(p.symbol)}">Check</button>
-        <button type="button" class="btn small secondary" data-journal-sym="${safeText(p.symbol)}">Journal</button>
+        <button type="button" class="btn small secondary" data-check-sym="${htmlText(p.symbol)}" aria-label="Research ${htmlText(p.symbol)}">Research</button>
+        <button type="button" class="btn small secondary" data-journal-sym="${htmlText(p.symbol)}">Journal</button>
         ${(p.protection || {}).status === "LOCKED" ? ambiguityButtons(p.symbol) : ""}
       </td>
     `;
@@ -345,5 +363,43 @@ export async function refreshPortfolio() {
       meta.appendChild(host);
     }
     applyProvenance(host, data?.provenance);
+    meta.title = (meta.innerText || meta.textContent || "").replace(/\s+/g, " ").trim();
   }
+  paintWeeklyTrendCells(window.__weeklyHoldingsBySymbol || {});
+}
+
+function paintWeeklyTrendCells(bySymbol) {
+  document.querySelectorAll("[data-trend-sym]").forEach((cell) => {
+    const symbol = String(cell.getAttribute("data-trend-sym") || "").toUpperCase();
+    const row = bySymbol[symbol];
+    if (!row) {
+      cell.textContent = "—";
+      return;
+    }
+    if (row.status === "insufficient") {
+      cell.textContent = "Short history";
+      cell.dataset.tone = "neutral";
+      return;
+    }
+    if (row.below_sma) {
+      cell.textContent = "Below 10w SMA";
+      cell.dataset.tone = "bad";
+      return;
+    }
+    cell.textContent = "Above 10w SMA";
+    cell.dataset.tone = "ok";
+  });
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("weekly_holdings_ready", (event) => {
+    const holdings = Array.isArray(event.detail?.holdings) ? event.detail.holdings : [];
+    const bySymbol = {};
+    holdings.forEach((row) => {
+      const symbol = String(row?.symbol || row?.ticker || "").toUpperCase();
+      if (symbol) bySymbol[symbol] = row;
+    });
+    window.__weeklyHoldingsBySymbol = bySymbol;
+    paintWeeklyTrendCells(bySymbol);
+  });
 }

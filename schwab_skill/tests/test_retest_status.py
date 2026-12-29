@@ -180,7 +180,19 @@ def test_route_is_get_only(monkeypatch: pytest.MonkeyPatch) -> None:
     app.include_router(router)
     app.dependency_overrides[get_db] = _db
     client = TestClient(app)
-    got = client.get("/api/retest-status")
+    from webapp.routes import retest_status as retest_route
+
+    monkeypatch.setattr(retest_route, "get_db", _db)
+    retest_route._retest_cache.clear()
+    retest_route._retest_refreshing.clear()
+    retest_route._retest_disk_loaded.add("__portfolio__")
+    pending = client.get("/api/retest-status")
+    assert pending.status_code == 200
+    assert pending.json()["data"]["freshness"] == "pending"
+    deadline = __import__("time").time() + 5
+    while retest_route._retest_refreshing and __import__("time").time() < deadline:
+        __import__("time").sleep(0.02)
+    got = client.get("/api/retest-status?wait=1")
     assert got.status_code == 200
     body = got.json()
     assert body["ok"] is True

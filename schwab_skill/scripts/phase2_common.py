@@ -130,13 +130,19 @@ def load_trades(
                     continue
                 if pd.isna(entry) or pd.isna(exit_):
                     continue
+                try:
+                    net_ret = float(raw.get("net_return"))
+                except (TypeError, ValueError):
+                    continue
+                if not math.isfinite(net_ret):
+                    continue
                 trades.append(
                     Trade(
                         era=era,
                         entry_date=entry.normalize(),
                         exit_date=exit_.normalize(),
                         ret=float(raw.get("return", 0.0) or 0.0),
-                        net_ret=float(raw.get("net_return", 0.0) or 0.0),
+                        net_ret=net_ret,
                         stop_pct=float(raw.get("stop_pct", 0.0) or 0.0),
                         ticker=raw.get("ticker"),
                         entry_price=raw.get("entry_price"),
@@ -157,13 +163,17 @@ def load_trades(
 
 
 def profit_factor(trades: list[Trade]) -> float | None:
-    """Sum(net positive returns) / |Sum(net negative returns)|. None if empty."""
+    """Sum(net positive returns) / |Sum(net negative returns)|.
+
+    None if the book is empty or has no losing trades. Infinity is not a
+    measured profit factor and must not enter a promotion or overlay gate.
+    """
     if not trades:
         return None
     wins = sum(t.net_ret for t in trades if t.net_ret > 0)
     losses = -sum(t.net_ret for t in trades if t.net_ret < 0)
     if losses <= 0:
-        return float("inf") if wins > 0 else None
+        return None
     return wins / losses
 
 
@@ -282,11 +292,11 @@ class EraStats:
         }
 
 
-def _jsonify_pf(value: float | None) -> float | str | None:
+def _jsonify_pf(value: float | None) -> float | None:
     if value is None:
         return None
     if math.isinf(value):
-        return "inf"
+        return None
     return value
 
 
@@ -319,10 +329,8 @@ def per_era_stats(trades: list[Trade], eras: Iterable[str] | None = None) -> lis
 
 
 def fmt_pf(value: float | None) -> str:
-    if value is None:
+    if value is None or (isinstance(value, float) and math.isinf(value)):
         return "n/a"
-    if math.isinf(value):
-        return "inf"
     return f"{value:.3f}"
 
 

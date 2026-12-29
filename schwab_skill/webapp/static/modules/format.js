@@ -19,7 +19,26 @@ export function escapeHtml(s) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Escape a display value for HTML text or attribute context. */
+export function htmlText(value) {
+  return escapeHtml(safeText(value));
+}
+
+/** Allow only http(s) URLs in href attributes. */
+export function safeHttpUrl(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  try {
+    const parsed = new URL(raw, typeof window !== "undefined" ? window.location.origin : "https://127.0.0.1");
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.href;
+  } catch {
+    return "";
+  }
+  return "";
 }
 
 export function safeNum(value, fallback = 0) {
@@ -36,7 +55,10 @@ export function prettyJson(value) {
 }
 
 export function formatMoney(value) {
-  return `$${safeNum(value, 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (value === null || value === undefined || value === "") return "—";
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "—";
+  return `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 /** Format a decimal with fixed precision (e.g. 12.3, 45.67). */
@@ -46,8 +68,9 @@ export function formatDecimal(value, digits = 1, fallback = "—") {
   return n.toFixed(digits);
 }
 
-/** Format a fraction (0.42) as "42.0%". */
+/** Format a fraction (0.42) as "42.0%". Missing values stay missing. */
 export function pct(value, digits = 1) {
+  if (value === null || value === undefined || value === "") return "—";
   const n = Number(value);
   if (!Number.isFinite(n)) return "—";
   return `${(n * 100).toFixed(digits)}%`;
@@ -55,6 +78,7 @@ export function pct(value, digits = 1) {
 
 /** Backtest metrics from API are already in percent points (e.g. 55.2 => 55.2%). */
 export function formatPercentPoints(value, digits = 2) {
+  if (value === null || value === undefined || value === "") return "—";
   const n = Number(value);
   if (!Number.isFinite(n)) return "—";
   return `${n.toFixed(digits)}%`;
@@ -138,6 +162,7 @@ export function formatCount(value, fallback = "—") {
  * Use `formatMoney` for endpoints that already return dollars.
  */
 export function formatCents(cents) {
+  if (cents === null || cents === undefined || cents === "") return "—";
   const n = Number(cents);
   if (!Number.isFinite(n)) return "—";
   return formatMoney(n / 100);

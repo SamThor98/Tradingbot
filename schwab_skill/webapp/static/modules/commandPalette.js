@@ -11,7 +11,7 @@
  * section jumps and drawer entry points.
  */
 
-import { safeText } from "./format.js";
+import { escapeHtml, safeText } from "./format.js";
 import { activateResearchTabForSection } from "./researchTabs.js";
 import { applySystemLane, systemLaneForPanelId } from "./systemLanes.js";
 
@@ -60,6 +60,7 @@ function buildActions({ runLazyApi, applyDisplayMode, applyScreenMode, openTrade
     { id: "settled-lessons", label: "Go to Settled lessons", icon: "tune", action: () => { setScreenMode("operations")(); const fold = document.getElementById("settledLessonsFold"); if (fold) fold.open = true; document.getElementById("settledLessonsSection")?.scrollIntoView({ behavior: "smooth" }); } },
     { id: "operator-desk", label: "Go to Operator desk", icon: "pulse", action: () => { setScreenMode("operations")(); const fold = document.getElementById("operatorAgentsFold"); if (fold) fold.open = true; document.getElementById("operatorAgentsSection")?.scrollIntoView({ behavior: "smooth" }); } },
     { id: "grok-review", label: "Go to Grok review", icon: "pulse", action: () => { setScreenMode("operations")(); const fold = document.getElementById("grokReviewFold"); if (fold) fold.open = true; document.getElementById("grokReviewSection")?.scrollIntoView({ behavior: "smooth" }); } },
+    { id: "agent-monitor", label: "Go to Agent monitor", icon: "pulse", action: () => { setScreenMode("operations")(); const fold = document.getElementById("agentMonitorSection"); if (fold) fold.open = true; fold?.scrollIntoView({ behavior: "smooth" }); } },
     { id: "sec", label: "SEC Filing Compare", icon: "file", action: sectionJump("secCompareSection") },
     { id: "sharadar-compare", label: "Sharadar Bundle Compare", icon: "file", action: sectionJump("sharadarCompareSection") },
     { id: "report", label: "Full Report", icon: "doc", action: sectionJump("reportSectionCard") },
@@ -123,8 +124,8 @@ export function renderCommandResults(query) {
     .map(
       (a, i) =>
         `<button class="cmd-palette-item${i === 0 ? " selected" : ""}" id="cmdPaletteOpt${i}" role="option" aria-selected="${i === 0 ? "true" : "false"}" data-idx="${i}" type="button" tabindex="-1">
-          <span class="cmd-palette-label">${safeText(a.label)}</span>
-          ${a.shortcut ? `<kbd class="cmd-palette-kbd">${safeText(a.shortcut)}</kbd>` : ""}
+          <span class="cmd-palette-label">${escapeHtml(safeText(a.label))}</span>
+          ${a.shortcut ? `<kbd class="cmd-palette-kbd">${escapeHtml(safeText(a.shortcut))}</kbd>` : ""}
         </button>`
     )
     .join("");

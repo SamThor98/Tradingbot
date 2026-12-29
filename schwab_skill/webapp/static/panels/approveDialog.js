@@ -16,7 +16,7 @@
 
 import { state } from "../modules/state.js";
 import { api } from "../modules/api.js";
-import { safeText, safeNum, formatMoney, escapeHtml } from "../modules/format.js";
+import { safeText, htmlText, safeNum, formatMoney, escapeHtml } from "../modules/format.js";
 import { passFailTableHtml } from "../modules/typedView.js";
 import { logEvent, updateActionCenter } from "../modules/logger.js";
 import { isScanSignalStageable } from "../modules/signalProvenance.js";
@@ -111,7 +111,7 @@ export async function openApproveDialog(row) {
       checklistText += `<p class="muted"><strong>High-value guardrail:</strong> 2FA code required for this approval.</p>`;
     }
   } else {
-    checklistText = `<div class="approve-preflight muted">Checklist unavailable: ${safeText(preflight.error)}
+    checklistText = `<div class="approve-preflight muted">Checklist unavailable: ${htmlText(preflight.error)}
       <button type="button" class="btn small secondary" data-approve-preflight-retry>Retry checklist</button></div>`;
   }
   if (sig && Object.keys(sig).length && !isScanSignalStageable(sig)) {

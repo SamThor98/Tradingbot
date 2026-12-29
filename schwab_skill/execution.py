@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import threading
 import time
 from datetime import date, datetime, timezone
@@ -1379,19 +1380,19 @@ def _safe_float(value: Any) -> float | None:
     return out
 
 
-def _safe_telemetry_float(value: Any, default: float = 0.0) -> float:
+def _safe_telemetry_float(value: Any) -> float | None:
     try:
         out = float(value)
-    except (TypeError, ValueError):
-        return float(default)
-    return float(out)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return out if math.isfinite(out) else None
 
 
-def _safe_telemetry_int(value: Any, default: int = 0) -> int:
+def _safe_telemetry_int(value: Any) -> int | None:
     try:
         return int(value)
-    except (TypeError, ValueError):
-        return int(default)
+    except (TypeError, ValueError, OverflowError):
+        return None
 
 
 def _build_standard_telemetry(
@@ -1737,9 +1738,12 @@ def get_account_status(
     try:
         if not schwab_circuit.connection_stable:
             return "Error: Schwab connection unstable (circuit breaker)"
+        from core.tls_get import getter_for
+
+        tls_get = getter_for(requests)
         token = auth.get_account_token()
         url = f"{SCHWAB_BASE}/trader/v1/accounts"
-        resp = requests.get(
+        resp = tls_get(
             url,
             headers=_get_headers(token, for_get=True),
             params={"fields": "positions"},
@@ -1747,7 +1751,7 @@ def get_account_status(
         )
         if resp.status_code == 401 and auth.account_session.force_refresh():
             token = auth.get_account_token()
-            resp = requests.get(
+            resp = tls_get(
                 url,
                 headers=_get_headers(token, for_get=True),
                 params={"fields": "positions"},
@@ -1755,7 +1759,7 @@ def get_account_status(
             )
         if not resp.ok and resp.status_code in (400, 404):
             # Some account configurations reject optional fields; retry base endpoint.
-            resp = requests.get(url, headers=_get_headers(token, for_get=True), timeout=30)
+            resp = tls_get(url, headers=_get_headers(token, for_get=True), timeout=30)
         if not resp.ok:
             return _parse_trader_error(resp)
         data = resp.json()
@@ -1943,7 +1947,16 @@ def place_order(
             skill_dir
         )
         blocks_exits = get_live_trading_kill_switch_blocks_exits(skill_dir)
-    except Exception:
+    except Exception as halt_exc:
+        LOG.warning("Kill switch state unreadable: %s", halt_exc)
+        if wrapper._increases_position(primary):
+            _record_execution_metric(skill_dir, "guardrail_block_halt_state_unreadable")
+            msg = (
+                "GUARDRAIL: Live trading halt state could not be read. "
+                "Risk-increasing orders are blocked. No order was sent."
+            )
+            send_alert(msg, kind="guardrail", env_path=skill_dir / ".env")
+            return msg
         halted = False
         blocks_exits = False
     if halted and (blocks_exits or wrapper._increases_position(primary)):
@@ -1972,7 +1985,22 @@ def place_order(
                 send_alert(msg, kind="guardrail", env_path=skill_dir / ".env")
                 return msg
     except Exception as alloc_exc:
-        LOG.debug("allocator check skipped: %s", alloc_exc)
+        LOG.warning("allocator check failed: %s", alloc_exc)
+        alloc_mode = "unknown"
+        try:
+            from config import get_allocator_mode
+
+            alloc_mode = str(get_allocator_mode(skill_dir) or "off").strip().lower()
+        except Exception:
+            alloc_mode = "unknown"
+        if alloc_mode in ("live", "unknown") and wrapper._increases_position(primary):
+            _record_execution_metric(skill_dir, "allocator_block_eval_failed")
+            msg = (
+                "ALLOCATOR: New risk blocked because allocator state could not be read. "
+                "No order was sent."
+            )
+            send_alert(msg, kind="guardrail", env_path=skill_dir / ".env")
+            return msg
 
     err = wrapper._check_guardrails(ticker_n, int(qty), primary, order_value)
     if err:

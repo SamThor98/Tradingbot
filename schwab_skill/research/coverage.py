@@ -7,6 +7,7 @@ from typing import Any
 
 import pandas as pd
 
+from research.labels import trade_decision_dates
 from research.materialize import materialize_ticker
 from research.registry import FEATURE_SCHEMA_VERSION
 
@@ -20,14 +21,18 @@ def missing_trade_keys(
     score_col: str | None = "expected_return_40d",
 ) -> pd.DataFrame:
     """
-    Return trade rows with no join to features/scores on (ticker, entry_date).
+    Return trade rows with no join to features/scores on (ticker, decision date).
+
+    The decision date is ``signal_date`` when present, else ``entry_date``.
+    The returned ``entry_iso`` column holds that decision date, because callers
+    materialize features at ``entry_iso``.
 
     If ``score_col`` is present on ``feature_or_scored``, treat non-null score as covered;
     otherwise treat any matching (ticker, asof_date) feature row as covered.
     """
     tr = trades.copy()
     tr["ticker"] = tr["ticker"].astype(str).str.upper()
-    tr["entry_iso"] = pd.to_datetime(tr["entry_date"]).dt.strftime("%Y-%m-%d")
+    tr["entry_iso"] = trade_decision_dates(tr).dt.strftime("%Y-%m-%d")
     sc = feature_or_scored.copy()
     sc["ticker"] = sc["ticker"].astype(str).str.upper()
     date_col = "asof_date" if "asof_date" in sc.columns else "entry_iso"
@@ -52,14 +57,16 @@ def materialize_trade_entry_features(
     write: bool = True,
 ) -> pd.DataFrame:
     """
-    Materialize OHLCV features at exact trade entry dates (no Stage-2 re-filter).
+    Materialize OHLCV features at each trade's decision date (no Stage-2 re-filter).
+
+    The decision date is ``signal_date`` when present, else ``entry_date``.
 
     Trades already passed Stage-2 in the backtest; forcing Stage-2 again drops
     valid entry days and creates dual-run coverage holes.
     """
     work = trades.copy()
     work["ticker"] = work["ticker"].astype(str).str.upper()
-    work["entry_iso"] = pd.to_datetime(work["entry_date"]).dt.strftime("%Y-%m-%d")
+    work["entry_iso"] = trade_decision_dates(work).dt.strftime("%Y-%m-%d")
     frames: list[pd.DataFrame] = []
     for ticker, grp in work.groupby("ticker"):
         bars = ticker_bars.get(str(ticker))

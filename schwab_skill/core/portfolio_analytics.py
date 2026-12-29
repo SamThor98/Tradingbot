@@ -57,7 +57,11 @@ def daily_returns_from_prices(df: pd.DataFrame, *, price_col: str = "close") -> 
 
 
 def normalize_weights(position_weights: dict[str, float], *, renormalize: bool = True) -> dict[str, float]:
-    """Normalize percent or fractional weights into a ticker -> fraction map."""
+    """Normalize percent or fractional weights into a ticker -> fraction map.
+
+    The unit is decided once for the whole map: any weight above 1.5 means the
+    map is in percent. Deciding per ticker inflated small positions 100x.
+    """
     cleaned: dict[str, float] = {}
     for ticker, raw in (position_weights or {}).items():
         symbol = str(ticker or "").upper().strip()
@@ -69,7 +73,9 @@ def normalize_weights(position_weights: dict[str, float], *, renormalize: bool =
             continue
         if not math.isfinite(value) or value == 0:
             continue
-        cleaned[symbol] = value / 100.0 if abs(value) > 1.5 else value
+        cleaned[symbol] = value
+    if any(abs(v) > 1.5 for v in cleaned.values()):
+        cleaned = {ticker: v / 100.0 for ticker, v in cleaned.items()}
 
     if not renormalize:
         return cleaned
@@ -320,19 +326,21 @@ def _packet_outcome(packet: dict[str, Any]) -> dict[str, Any]:
 
 
 def _trade_return(raw: dict[str, Any]) -> float | None:
+    """Fractional return. ``realized_return_pct`` is percent; ``net_return`` is a fraction."""
     outcome = _packet_outcome(raw)
-    value = (
-        outcome.get("realized_return_pct")
-        if outcome
-        else raw.get("realized_return_pct", raw.get("net_return", raw.get("return")))
-    )
+    if outcome:
+        value, scale = outcome.get("realized_return_pct"), 100.0
+    elif "realized_return_pct" in raw:
+        value, scale = raw.get("realized_return_pct"), 100.0
+    else:
+        value, scale = raw.get("net_return", raw.get("return")), 1.0
     try:
         ret = float(value)
     except (TypeError, ValueError):
         return None
     if not math.isfinite(ret):
         return None
-    return ret / 100.0 if abs(ret) > 1.5 else ret
+    return ret / scale
 
 
 def _era_for_date(ts: pd.Timestamp | None) -> str:

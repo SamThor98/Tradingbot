@@ -1,7 +1,7 @@
 ---
-source: Brain/Strategies/VCP Detection.md
+source: Brain/Strategies/VCP Detection.md (retired 2026-12-21; content merged here, see git history)
 created: 2026-04-13
-updated: 2026-10-16
+updated: 2026-12-21
 tags: [strategy, technical]
 ---
 
@@ -22,10 +22,21 @@ tags: [strategy, technical]
 |---------|---------|-------|
 | `VCP_DAYS` | 4 | Consecutive days with volume below 50-day average |
 
+## Implementation
+
+`check_vcp_volume(df)` in `stage_analysis.py` compares each of the last `VCP_DAYS` daily volumes to the 50-day volume moving average; every one must be below it.
+
+## Why Volume Contraction Matters
+
+- Declining volume during consolidation means sellers are running out
+- When buyers return on increased volume, the breakout is more likely to sustain
+- Combined with [[stage-2-analysis]], this filters for higher-probability setups
+
 ## Breakout Confirmation
 
 - `BREAKOUT_CONFIRM_ENABLED` (default true) — require intraday price above prior high
-- `QUALITY_REQUIRE_BREAKOUT_VOLUME` (default false) — compare entry volume with the 50-day average that includes the entry bar. In soft mode a miss is one reason. Hard mode drops it alone. `expansion_volume_ratio` is recorded and is not a gate.
+- `BREAKOUT_CONFIRM_MIN_TIME` (default 570 = 9:30 AM ET, minutes from midnight) — the check applies only at or after this time
+- `QUALITY_REQUIRE_BREAKOUT_VOLUME` (default false) — compare entry volume with the 50-day average that includes the entry bar; `QUALITY_BREAKOUT_VOLUME_MIN_RATIO` (default 0.90) is the floor. In soft mode a miss is one reason. Hard mode drops it alone. `expansion_volume_ratio` (entry volume over the 50-day average of the bars before the entry) is recorded and is not a gate.
 
 ## Tuning
 
@@ -44,4 +55,4 @@ tags: [strategy, technical]
 
 ---
 
-*Last compiled: 2026-09-26*
+*Last compiled: 2026-12-21*

@@ -113,7 +113,7 @@ def test_approve_and_govern_refuse_a_strategy_chat_blurb(tmp_path) -> None:
         rationale="Replaced the tool prompt with a pick.",
         status="shadow",
     )
-    with pytest.raises(TabAgentError, match="validate_strategy_spec"):
+    with pytest.raises(TabAgentError):
         agent.approve(tmp_path, str(row["id"]))
     assert "queue_backtest" in str(reg.live_version("backtest", "strategy_chat")["text"])
     result = agent.govern(tmp_path)

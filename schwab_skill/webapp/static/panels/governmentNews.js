@@ -6,7 +6,7 @@
  */
 
 import { buildOperatorAlertHtml } from "../modules/asyncState.js";
-import { escapeHtml, safeText } from "../modules/format.js";
+import { escapeHtml, safeHttpUrl, safeText } from "../modules/format.js";
 
 const BODY_ID = "governmentNewsBody";
 const SOURCE_ID = "governmentNewsSource";
@@ -58,8 +58,9 @@ export function renderGovernmentNewsHtml(payload) {
       const when = item.published_at ? escapeHtml(safeText(item.published_at)) : "";
       const outlet = item.outlet ? escapeHtml(safeText(item.outlet)) : "";
       const headline = escapeHtml(safeText(item.headline));
-      const title = item.url
-        ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${headline}</a>`
+      const href = safeHttpUrl(item.url);
+      const title = href
+        ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${headline}</a>`
         : headline;
       return `<tr>
         <td>${title}<div class="muted gov-news-meta">${outlet}${outlet && when ? " · " : ""}${when}</div></td>
@@ -72,7 +73,13 @@ export function renderGovernmentNewsHtml(payload) {
     data.data_quality && data.data_quality !== "ok"
       ? `<p class="gov-news-quality" data-tone="warn">Stage 2 data quality: ${escapeHtml(safeText(data.data_quality))}. ${(data.stage2_errors || []).map((line) => escapeHtml(safeText(line))).join(" ")}</p>`
       : "";
-  return `${quality}<div class="table-wrap"><table class="gov-news-table">
+  const freshnessNote =
+    data.freshness === "stale"
+      ? `<p class="stale-data-warning" role="status">Showing a stale headline snapshot while a refresh runs.</p>`
+      : data.freshness === "cached"
+        ? `<p class="muted small" role="status">Showing a cached headline snapshot.</p>`
+        : "";
+  return `${freshnessNote}${quality}<div class="table-wrap"><table class="gov-news-table">
     <thead><tr><th>Headline</th><th>Subjects</th><th>Sectors and Stage 2</th></tr></thead>
     <tbody>${rows}</tbody>
   </table></div>`;
@@ -85,11 +92,16 @@ function paintSource(data) {
   el.textContent = parts.join(" ");
 }
 
+let newsPolls = 0;
+const NEWS_POLL_MAX = 8;
+
 export async function refreshGovernmentNews() {
   const body = document.getElementById(BODY_ID);
   if (!body) return;
-  body.setAttribute("data-state", "loading");
-  body.innerHTML = "<p class=\"muted\">Loading headlines…</p>";
+  if (!body.dataset.readyShell) {
+    body.setAttribute("data-state", "loading");
+    body.innerHTML = "<p class=\"muted\">Headline snapshot loading. System stays usable while this finishes.</p>";
+  }
   const { api } = await import("../modules/api.js");
   const out = await api.get("/api/government-news");
   if (!out?.ok) {
@@ -104,9 +116,47 @@ export async function refreshGovernmentNews() {
   }
   const data = out.data || {};
   paintSource(data);
+  body.dataset.readyShell = "1";
+  if (data.freshness === "pending") {
+    body.setAttribute("data-state", "loading");
+    body.innerHTML = "<p class=\"muted\">Headline compute is running in the background. This panel does not trade.</p>";
+    window.setTimeout(() => {
+      void refreshGovernmentNews();
+    }, 1500);
+    return;
+  }
+  if (data.freshness === "error" || data.source === "error") {
+    body.setAttribute("data-state", "error");
+    body.innerHTML = buildOperatorAlertHtml({
+      headline: "Headline refresh failed.",
+      detail: safeText(data.disclaimer || "The background headline compute did not finish."),
+      retry: true,
+      retryAttr: "data-gov-news-retry",
+    });
+    return;
+  }
   const items = Array.isArray(data.items) ? data.items : [];
-  body.setAttribute("data-state", items.length ? "success" : "empty");
+  body.setAttribute(
+    "data-state",
+    data.freshness === "stale" || data.freshness === "cached"
+      ? data.freshness === "stale"
+        ? "stale"
+        : "partial"
+      : items.length
+        ? "success"
+        : "empty",
+  );
   body.innerHTML = renderGovernmentNewsHtml(data);
+  if (data.freshness === "stale" || data.freshness === "cached") {
+    if (newsPolls < NEWS_POLL_MAX) {
+      newsPolls += 1;
+      window.setTimeout(() => {
+        void refreshGovernmentNews();
+      }, 4000);
+    }
+  } else {
+    newsPolls = 0;
+  }
 }
 
 export function mountGovernmentNews() {
@@ -127,7 +177,9 @@ export function mountGovernmentNews() {
       }
     });
   }
-  void refreshGovernmentNews();
+  if (document.body.classList.contains("ui-screen-diagnostics")) {
+    void refreshGovernmentNews();
+  }
 }
 
 if (typeof document !== "undefined") {

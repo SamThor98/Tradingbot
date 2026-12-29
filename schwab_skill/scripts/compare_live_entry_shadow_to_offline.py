@@ -24,8 +24,10 @@ sys.path.insert(0, str(SKILL_DIR))
 from core.entry_timing_live_compare import (  # noqa: E402
     DEFAULT_RUN_ID,
     _safe_int,
+    attribute_stage_a_observations,
     build_live_entry_shadow_compare_report,
     load_last_scan_diagnostics,
+    load_stage_a_feature_rows,
     load_validation_artifact,
     offline_entry_timing_targets,
     write_live_entry_shadow_compare_report,
@@ -56,6 +58,10 @@ def main() -> int:
         "--write-artifact",
         action="store_true",
         help="Write validation_artifacts/live_entry_shadow_compare_<run_id>.json",
+    )
+    parser.add_argument(
+        "--attribution-out",
+        help="Write per-ticker Stage 2b attribution JSONL from the scan's feature_store rows",
     )
     args = parser.parse_args()
 
@@ -147,6 +153,28 @@ def main() -> int:
         )
     else:
         print("Live entry shadow: rate unavailable")
+    exempt = _safe_int(live.get("exempt_stage_a_admits"))
+    if exempt > 0 and live.get("rate_source") == "live_enforcement":
+        legacy_pct = live.get("legacy_would_filter_pct")
+        legacy_text = f"{legacy_pct:.1f}%" if legacy_pct is not None else "n/a"
+        print(
+            f"Exempt research admits removed from denominator: {exempt} "
+            f"(horizon={live.get('exempt_horizon_admits')}, pead_only={live.get('exempt_pead_only_admits')}); "
+            f"legacy rate {live.get('entry_timing_blocked')}/{live.get('legacy_compare_denominator')} ({legacy_text})"
+        )
+    if args.attribution_out:
+        scan_id = str(diagnostics.get("scan_id") or "")
+        if not scan_id or sqlite_path is None or not sqlite_path.exists():
+            print("WARN: attribution unavailable (missing scan_id or sqlite database)")
+        else:
+            rows = attribute_stage_a_observations(
+                load_stage_a_feature_rows(sqlite_path, scan_id),
+                mode=str(live.get("entry_timing_shadow_mode") or ""),
+            )
+            out_path = Path(args.attribution_out)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text("".join(json.dumps(row, default=str) + "\n" for row in rows), encoding="utf-8")
+            print(f"Wrote {len(rows)} attribution rows to {out_path}")
     if offline_pct is not None:
         print(f"Offline target: ~{offline_pct:.1f}% would-filter (retain {offline.get('retention_pct'):.1f}%)")
     print(f"Profile: {live.get('entry_timing_shadow_profile')} mode={live.get('entry_timing_shadow_mode')}")

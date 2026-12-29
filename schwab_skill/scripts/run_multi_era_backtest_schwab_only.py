@@ -16,18 +16,33 @@ Entry fill defaults to the next session's open (``BACKTEST_ENTRY_FILL=next_open`
     python scripts/run_multi_era_backtest_schwab_only.py
 
     BACKTEST_ENTRY_FILL=same_close python scripts/run_multi_era_backtest_schwab_only.py
+
+Universe methodology (``--universe-methodology``):
+    pit_membership   Each era loads the index members whose spell overlaps it,
+                     and entries are gated per session by that membership.
+    fixed_watchlist  Today's watchlist is used in every era.
+The default is pit_membership when a validated membership file for the preset
+exists (sp1500 or sp500), otherwise fixed_watchlist. The choice is recorded.
+
+``--output-dir`` writes every artifact under a separate directory. A run never
+overwrites or resumes artifacts written before this contract or under a
+different methodology, price source, or entry fill.
+
+    python scripts/run_multi_era_backtest_schwab_only.py --output-dir validation_artifacts/omega2/exp_a \
+        --run-tag pit_next_open --universe-methodology pit_membership --price-source research_local
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +54,21 @@ ARTIFACT_DIR = Path(_art_root) if _art_root else (SKILL_DIR / "validation_artifa
 # per-run-id file exists (e.g. older artifacts).
 PROGRESS_PATH = ARTIFACT_DIR / "multi_era_backtest_schwab_only_progress.json"
 sys.path.insert(0, str(SKILL_DIR))
+
+RUNNER_CONTRACT = "omega2_temporal_v1"
+UNIVERSE_PIT = "pit_membership"
+UNIVERSE_FIXED = "fixed_watchlist"
+UNIVERSE_METHODOLOGIES = (UNIVERSE_PIT, UNIVERSE_FIXED)
+PRICE_SOURCES = ("default", "research_local")
+_PIT_PRESETS = {"sp1500": "sp1500", "watchlist": "sp1500", "sp500": "sp500"}
+TRADE_CLOCK_KEYS = ("execution_clock", "signal_date", "entry_fill", "decision_at", "fill_at")
+
+
+def _set_output_dir(path: str | Path) -> Path:
+    global ARTIFACT_DIR, PROGRESS_PATH
+    ARTIFACT_DIR = Path(path).expanduser().resolve()
+    PROGRESS_PATH = ARTIFACT_DIR / "multi_era_backtest_schwab_only_progress.json"
+    return ARTIFACT_DIR
 
 
 def _runtime_skill_dir() -> Path:
@@ -80,6 +110,7 @@ def _chunk(items: list[str], size: int) -> list[list[str]]:
 # a generic crash (rc 1) or env-override failure (rc 3).
 RC_DATA_OUTAGE = 4
 RC_AUTH_PREFLIGHT_FAILED = 5
+RC_ARTIFACT_PROTECTED = 6
 
 # Keys copied from run_backtest's data_integrity dict into chunk payloads and
 # summed into per-era artifact rows.
@@ -98,6 +129,21 @@ DATA_INTEGRITY_SUM_KEYS = (
     "history_cache_miss",
     "price_quality_excluded_count",
     "no_data_count",
+    "member_sessions_total",
+    "member_sessions_covered",
+    "member_sessions_eligible",
+    "member_session_tickers",
+    "history_provider_eodhd_compact",
+    "history_provider_eodhd_us_all",
+    "history_provider_sharadar_sidecar",
+    "history_provider_research_local",
+)
+DIAGNOSTIC_SUM_KEYS = (
+    "membership_blocked",
+    "mirofish_withheld",
+    "forensic_pit_unavailable",
+    "forensic_pit_unavailable_rejected",
+    "prediction_market_rejected_missing_updated_ts",
 )
 
 
@@ -226,6 +272,91 @@ def _load_universe_tickers(preset: str = "sp1500") -> list[str]:
     return list(dict.fromkeys(cleaned))
 
 
+def _resolve_universe_methodology(preset: str, requested: str | None) -> dict[str, Any]:
+    """Choose and describe the universe methodology for a run."""
+    from backtest import resolve_pit_membership
+
+    choice = str(requested or "").strip().lower() or None
+    if choice is not None and choice not in UNIVERSE_METHODOLOGIES:
+        raise ValueError(f"unknown universe methodology {choice!r}; known: {list(UNIVERSE_METHODOLOGIES)}")
+    index = _PIT_PRESETS.get(preset)
+    if choice == UNIVERSE_FIXED:
+        return {"methodology": UNIVERSE_FIXED, "selection": "explicit", "membership_index": None}
+    if index is None:
+        if choice == UNIVERSE_PIT:
+            raise ValueError(f"pit_membership is not available for universe preset {preset!r}")
+        return {
+            "methodology": UNIVERSE_FIXED,
+            "selection": "default_no_pit_source_for_preset",
+            "membership_index": None,
+        }
+    try:
+        source, _book = resolve_pit_membership(index)
+    except (FileNotFoundError, ValueError) as exc:
+        if choice == UNIVERSE_PIT:
+            raise ValueError(str(exc)) from exc
+        return {
+            "methodology": UNIVERSE_FIXED,
+            "selection": "default_pit_membership_file_missing",
+            "membership_index": None,
+            "note": str(exc),
+        }
+    return {
+        "methodology": UNIVERSE_PIT,
+        "selection": "explicit" if choice else "default",
+        "membership_index": index,
+        "membership_provenance": source.provenance,
+        "universe_type": source.universe_type,
+        "membership_coverage_note": source.coverage_note,
+    }
+
+
+def _load_pit_universe(index: str, start_date: str, end_date: str | None, price_source: str) -> list[str]:
+    """Members whose spell overlaps the era, sorted for stable chunking."""
+    import sp1500_membership as membership_mod
+    from backtest import resolve_pit_membership
+
+    source, book = resolve_pit_membership(index)
+    lo = date.fromisoformat(start_date)
+    hi = date.fromisoformat(end_date) if end_date else datetime.now().date()
+    members = {sym for sym, spans in book.intervals.items() if any(a <= hi and b >= lo for a, b in spans)}
+    if price_source == "research_local" and source.path == membership_mod.EODHD_SP1500_PATH:
+        from research.price_source import DEFAULT_COMPACT_DIR
+        from scripts.report_data_coverage import day_num, load_spells
+
+        excluded, _ = load_spells(DEFAULT_COMPACT_DIR / "excluded_spells.csv", excluded=True)
+        a, b = day_num(lo), day_num(hi)
+        for spell in excluded:
+            if (spell.start is None or spell.start <= b) and (spell.end is None or spell.end >= a):
+                members.add(spell.key)
+    return sorted(members)
+
+
+def _clock_fields(trade: dict[str, Any], chunk: dict[str, Any] | None = None) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for key in TRADE_CLOCK_KEYS:
+        value = trade.get(key)
+        if value is None and chunk is not None and key in {"execution_clock", "entry_fill"}:
+            value = chunk.get(key)
+        if value is not None:
+            out[key] = str(value)
+    return out
+
+
+def _return_or_none(value: Any) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        return None
+    return out if math.isfinite(out) else None
+
+
+def _has_return(value: Any) -> bool:
+    return _return_or_none(value) is not None
+
+
 def _aggregate_era(
     *,
     name: str,
@@ -249,7 +380,18 @@ def _aggregate_era(
     no_data_tickers: list[dict[str, Any]] = []
     price_cache_enabled = False
     price_cache_dir: str | None = None
+    diag_totals: dict[str, int] = {k: 0 for k in DIAGNOSTIC_SUM_KEYS}
+    clocks: set[str] = set()
+    methodologies: set[str] = set()
+    identity_excluded: list[dict[str, Any]] = []
     for p in chunk_payloads:
+        clocks.add(str(p.get("execution_clock") or "unstamped"))
+        if p.get("universe_methodology"):
+            methodologies.add(str(p.get("universe_methodology")))
+        chunk_diag = p.get("diagnostics") or {}
+        for k in DIAGNOSTIC_SUM_KEYS:
+            diag_totals[k] += int(chunk_diag.get(k, 0) or 0)
+        identity_excluded.extend(list((p.get("research_price_source") or {}).get("identity_excluded") or []))
         excluded_total += int(p.get("excluded_count", 0) or 0)
         chunk_integrity = p.get("data_integrity") or {}
         for k in DATA_INTEGRITY_SUM_KEYS:
@@ -261,37 +403,62 @@ def _aggregate_era(
         if p.get("price_cache_dir"):
             price_cache_dir = str(p.get("price_cache_dir"))
         for t in p.get("trades", []) or []:
+            if not _has_return(t.get("net_return")):
+                diag_totals["trades_missing_return"] = diag_totals.get("trades_missing_return", 0) + 1
+                continue
             score = t.get("signal_score")
             if score is None:
                 score = t.get("_score_priority")
             trades.append(
                 {
-                    "return": float(t.get("return", 0.0) or 0.0),
-                    "net_return": float(t.get("net_return", 0.0) or 0.0),
+                    "return": float(t["return"]) if _has_return(t.get("return")) else None,
+                    "net_return": float(t["net_return"]),
                     "entry_date": str(t.get("entry_date") or ""),
                     "exit_date": str(t.get("exit_date") or ""),
                     "stop_pct": float(t.get("stop_pct", 0.0) or 0.0),
                     "ticker": str(t.get("ticker") or ""),
                     "signal_score": score,
+                    **_clock_fields(t, p),
                 }
             )
     # Same-day order is entry-time score, then ticker. Not the exit date.
     trades.sort(key=portfolio_admission_key)
+    sessions = integrity_totals.get("member_sessions_total", 0)
+    integrity: dict[str, Any] = dict(integrity_totals)
+    integrity["member_session_coverage_pct"] = (
+        round(100.0 * integrity_totals["member_sessions_covered"] / sessions, 2) if sessions else None
+    )
+    integrity["member_session_eligible_pct"] = (
+        round(100.0 * integrity_totals["member_sessions_eligible"] / sessions, 2) if sessions else None
+    )
+    if len(clocks) == 1:
+        clock = next(iter(clocks))
+    else:
+        clock = "mixed" if clocks else "unstamped"
+    stamp: dict[str, Any] = {
+        "execution_clock": clock,
+        "universe_methodology": next(iter(methodologies)) if len(methodologies) == 1 else None,
+        "diagnostics": diag_totals,
+    }
+    if identity_excluded:
+        stamp["identity_excluded"] = identity_excluded
     ret_net = [float(t["net_return"]) for t in trades]
     total = len(trades)
     if total == 0:
         return {
+            **stamp,
             "era": name,
             "start": start_date,
             "end": end_date,
-            "profit_factor_net": 0.0,
+            "profit_factor_net": None,
+            "sample_status": "empty",
             "total_return_net_pct": 0.0,
             "max_drawdown_net_pct": 0.0,
             "win_rate_net": 0.0,
             "total_trades": 0,
             "universe_size": universe_size,
             "excluded_count": excluded_total,
-            "data_integrity": integrity_totals,
+            "data_integrity": integrity,
             "price_quality_excluded": price_quality_excluded,
             "no_data_tickers": no_data_tickers,
             "survivorship_note": SURVIVORSHIP_NOTE if no_data_tickers else None,
@@ -302,7 +469,7 @@ def _aggregate_era(
     wins_net = sum(1 for r in ret_net if r > 0)
     gp = sum(r for r in ret_net if r > 0)
     gl = abs(sum(r for r in ret_net if r <= 0))
-    pf_net = (gp / gl) if gl > 0 else float("inf")
+    pf_net = (gp / gl) if gl > 0 else None
     portfolio = _simulate_portfolio_equity(
         trades,
         starting_equity=get_backtest_portfolio_starting_equity(),
@@ -311,10 +478,12 @@ def _aggregate_era(
         risk_per_trade_pct=get_backtest_risk_per_trade_pct(),
     )
     return {
+        **stamp,
         "era": name,
         "start": start_date,
         "end": end_date,
-        "profit_factor_net": round(float(pf_net), 3) if pf_net != float("inf") else "inf",
+        "profit_factor_net": None if pf_net is None else round(float(pf_net), 3),
+        "sample_status": "measured" if pf_net is not None else "unmeasured",
         "profit_factor_basis": "equal_weight_percent_all_signals",
         "portfolio_profit_factor": portfolio.get("profit_factor_dollar"),
         "total_return_net_pct": float(portfolio["total_return_net_pct"]),
@@ -323,7 +492,7 @@ def _aggregate_era(
         "total_trades": total,
         "universe_size": universe_size,
         "excluded_count": excluded_total,
-        "data_integrity": integrity_totals,
+        "data_integrity": integrity,
         "price_quality_excluded": price_quality_excluded,
         "no_data_tickers": no_data_tickers,
         "survivorship_note": SURVIVORSHIP_NOTE if no_data_tickers else None,
@@ -429,8 +598,8 @@ def _project_trades(trades_in: list[dict[str, Any]], augmented: bool) -> list[di
         out: list[dict[str, Any]] = []
         for t in trades_in:
             row: dict[str, Any] = {
-                "return": float(t.get("return", 0.0) or 0.0),
-                "net_return": float(t.get("net_return", 0.0) or 0.0),
+                "return": _return_or_none(t.get("return")),
+                "net_return": _return_or_none(t.get("net_return")),
                 "entry_date": str(t.get("entry_date") or ""),
                 "exit_date": str(t.get("exit_date") or ""),
                 "stop_pct": float(t.get("stop_pct", 0.0) or 0.0),
@@ -462,6 +631,7 @@ def _project_trades(trades_in: list[dict[str, Any]], augmented: bool) -> list[di
                 "sector_etf": t.get("sector_etf"),
                 "regime_bucket": t.get("regime_bucket"),
                 **_score_projection_fields(t),
+                **_clock_fields(t),
             }
             path = t.get("ohlc_path") or []
             if path:
@@ -473,8 +643,8 @@ def _project_trades(trades_in: list[dict[str, Any]], augmented: bool) -> list[di
     # the fill mode. Exit date is stored but is not an admission key.
     return [
         {
-            "return": float(t.get("return", 0.0) or 0.0),
-            "net_return": float(t.get("net_return", 0.0) or 0.0),
+            "return": _return_or_none(t.get("return")),
+            "net_return": _return_or_none(t.get("net_return")),
             "entry_date": str(t.get("entry_date") or ""),
             "exit_date": str(t.get("exit_date") or ""),
             "stop_pct": float(t.get("stop_pct", 0.0) or 0.0),
@@ -483,6 +653,7 @@ def _project_trades(trades_in: list[dict[str, Any]], augmented: bool) -> list[di
             "exit_reason": str(t.get("exit_reason") or ""),
             "ticker": t.get("ticker"),
             "entry_fill": t.get("entry_fill"),
+            **_clock_fields(t),
         }
         for t in trades_in
     ]
@@ -495,14 +666,24 @@ def _run_single_chunk(
     era_name: str,
     tickers_file: Path,
     out_file: Path,
+    universe_methodology: str = UNIVERSE_FIXED,
+    membership_index: str | None = None,
+    price_source: str | None = None,
 ) -> int:
     os.environ.setdefault("SCHWAB_ONLY_DATA", "true")
     os.environ.setdefault("BACKTEST_SKIP_MIROFISH", "true")
     os.environ.setdefault("SEC_FILING_LLM_SUMMARY_ENABLED", "false")
     from backtest import run_backtest
     from backtest_intelligence import BacktestIntelligenceConfig
+    from config import get_backtest_price_source
 
     tickers = json.loads(tickers_file.read_text(encoding="utf-8"))
+    source = price_source or get_backtest_price_source(_runtime_skill_dir())
+    extra: dict[str, Any] = {}
+    if universe_methodology == UNIVERSE_PIT:
+        extra["pit_membership"] = membership_index or "sp1500"
+    if source != "default":
+        extra["price_source"] = source
     # The multi-era runner historically called run_backtest with no overlay,
     # which forced ``BacktestIntelligenceConfig.all_off()``. That made the
     # EVENT_RISK_MODE / EXIT_MANAGER_MODE / META_POLICY_MODE / EXEC_QUALITY_MODE
@@ -516,7 +697,13 @@ def _run_single_chunk(
         include_all_trades=True,
         intelligence_overlay=overlay_cfg,
         skill_dir=_runtime_skill_dir(),
+        **extra,
     )
+    if universe_methodology == UNIVERSE_PIT:
+        mode = (metrics.get("data_integrity") or {}).get("membership_filter_mode")
+        if mode != "historical_membership_per_date":
+            print(f"[multi-era] pit_membership was not applied (membership_filter_mode={mode})", file=sys.stderr)
+            return 3
     trades_in = list(metrics.get("trades") or [])
     compact_trades = _project_trades(trades_in, _augmented_logging_enabled())
     excluded_count = int(metrics.get("excluded_count", 0) or 0)
@@ -541,13 +728,21 @@ def _run_single_chunk(
             file=sys.stderr,
         )
         return RC_DATA_OUTAGE
+    raw_diag = dict(metrics.get("diagnostics") or {})
     payload = {
+        "runner_contract": RUNNER_CONTRACT,
         "era": era_name,
         "start": start_date,
         "end": end_date,
         "chunk_size": len(tickers),
         "excluded_count": excluded_count,
         "entry_fill": metrics.get("entry_fill"),
+        "execution_clock": metrics.get("execution_clock") or raw_diag.get("execution_clock"),
+        "universe_methodology": universe_methodology,
+        "membership_filter_mode": raw_integrity.get("membership_filter_mode"),
+        "membership_provenance": raw_integrity.get("membership_provenance"),
+        "price_source": source,
+        "diagnostics": {k: int(raw_diag.get(k, 0) or 0) for k in DIAGNOSTIC_SUM_KEYS},
         "history_warmup_calendar_days": metrics.get("history_warmup_calendar_days"),
         "history_warmup_sessions_required": metrics.get("history_warmup_sessions_required"),
         "history_fetch_note": metrics.get("history_fetch_note"),
@@ -562,6 +757,8 @@ def _run_single_chunk(
         "data_integrity": data_integrity,
         "trades": compact_trades,
     }
+    if raw_integrity.get("research_price_source"):
+        payload["research_price_source"] = raw_integrity["research_price_source"]
     out_file.write_text(json.dumps(payload), encoding="utf-8")
     print(
         json.dumps(
@@ -587,6 +784,9 @@ def _run_chunk_subprocess(
     era_name: str,
     timeout_seconds: int,
     retry_on_fail: int,
+    universe_methodology: str = UNIVERSE_FIXED,
+    membership_index: str | None = None,
+    price_source: str | None = None,
 ) -> tuple[bool, dict[str, Any] | None, dict[str, Any] | None]:
     chunk_out = era_dir / f"chunk_{idx:04d}.json"
     if chunk_out.exists():
@@ -615,6 +815,11 @@ def _run_chunk_subprocess(
         ]
         if end_date:
             cmd += ["--end-date", end_date]
+        cmd += ["--universe-methodology", universe_methodology]
+        if membership_index:
+            cmd += ["--universe-preset", membership_index]
+        if price_source:
+            cmd += ["--price-source", price_source]
         env = os.environ.copy()
         env.setdefault("SCHWAB_ONLY_DATA", "true")
         env.setdefault("BACKTEST_SKIP_MIROFISH", "true")
@@ -683,9 +888,12 @@ def _write_progress(
     status: str,
     failed: list[dict[str, Any]] | None = None,
     era_state: dict[str, Any] | None = None,
+    run_config: dict[str, Any] | None = None,
 ) -> None:
     ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
     payload = {
+        "runner_contract": RUNNER_CONTRACT,
+        "run_config": run_config or {},
         "run_id": run_id,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "status": status,
@@ -709,9 +917,45 @@ def _write_progress(
     # (e.g. older _check_progress.py invocations) keep working. Failure here
     # is non-fatal (this is the file that races; we no longer rely on it).
     try:
-        _safe_atomic_write(PROGRESS_PATH, json.dumps(payload, indent=2))
+        if not PROGRESS_PATH.exists() or _read_json(PROGRESS_PATH).get("runner_contract") == RUNNER_CONTRACT:
+            _safe_atomic_write(PROGRESS_PATH, json.dumps(payload, indent=2))
     except Exception:
         pass
+
+
+def _read_json(path: Path) -> dict[str, Any]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _artifact_conflict(run_id: str, run_config: dict[str, Any]) -> str | None:
+    """Reason this run must not touch existing artifacts for ``run_id``."""
+    paths = [_progress_path_for(run_id), ARTIFACT_DIR / f"multi_era_backtest_schwab_only_{run_id}.json"]
+    for path in paths:
+        if not path.exists():
+            continue
+        data = _read_json(path)
+        if data.get("runner_contract") != RUNNER_CONTRACT:
+            return f"historical artifact {path} predates {RUNNER_CONTRACT}"
+        prior = data.get("run_config") or {}
+        changed = sorted(k for k, v in run_config.items() if prior.get(k) != v)
+        if changed:
+            return f"{path} was written with a different {', '.join(changed)}"
+    chunk_root = ARTIFACT_DIR / "multi_era_chunks" / run_id
+    if chunk_root.is_dir():
+        for chunk in chunk_root.glob("*/chunk_*.json"):
+            if chunk.name.endswith("_tickers.json"):
+                continue
+            data = _read_json(chunk)
+            if data.get("runner_contract") != RUNNER_CONTRACT:
+                return f"historical chunk {chunk} predates {RUNNER_CONTRACT}"
+            for key in ("universe_methodology", "price_source", "entry_fill"):
+                if data.get(key) != run_config.get(key):
+                    return f"chunk {chunk} was written with a different {key}"
+    return None
 
 
 def _safe_atomic_write(target: Path, contents: str, max_attempts: int = 6) -> None:
@@ -856,15 +1100,43 @@ def _orchestrate(
     force_warm_earnings_cache: bool = False,
     universe_preset: str = "sp1500",
     only_eras: str | None = None,
+    universe_methodology: str | None = None,
+    output_dir: str | None = None,
+    price_source: str | None = None,
 ) -> int:
-    if not _auth_preflight_ok():
-        return RC_AUTH_PREFLIGHT_FAILED
+    from config import get_backtest_entry_fill as _entry_fill
+    from config import get_backtest_price_source
+
+    if output_dir:
+        _set_output_dir(output_dir)
     preset = _normalize_universe_preset(universe_preset)
     try:
         eras = _select_eras(only_eras)
+        source = price_source or get_backtest_price_source(_runtime_skill_dir())
+        if source not in PRICE_SOURCES:
+            raise ValueError(f"unknown price source {source!r}")
+        methodology = _resolve_universe_methodology(preset, universe_methodology)
     except ValueError as exc:
         print(f"[multi-era] {exc}")
         return 3
+    method = str(methodology["methodology"])
+    membership_index = methodology.get("membership_index")
+    run_config = {
+        "universe_preset": preset,
+        "universe_methodology": method,
+        "price_source": source,
+        "entry_fill": _entry_fill(_runtime_skill_dir()),
+        "chunk_size": int(chunk_size),
+        "ticker_limit": int(ticker_limit or 0),
+    }
+    if run_tag:
+        conflict = _artifact_conflict(str(run_tag), run_config)
+        if conflict:
+            print(f"[multi-era] refusing to overwrite: {conflict}. Use --output-dir or a new --run-tag.")
+            return RC_ARTIFACT_PROTECTED
+    if source == "default" and not _auth_preflight_ok():
+        return RC_AUTH_PREFLIGHT_FAILED
+    print(f"[multi-era] universe_methodology={method} ({methodology['selection']}) price_source={source}")
     if warm_earnings_cache or force_warm_earnings_cache:
         if not _warm_earnings_cache_if_requested(
             ticker_limit,
@@ -893,6 +1165,12 @@ def _orchestrate(
                 [],
             )
         )
+        conflict = _artifact_conflict(run_id, run_config)
+        if conflict:
+            print(f"[multi-era] starting a new run_id: {conflict}")
+            run_id, completed, failed = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"), [], []
+            if _artifact_conflict(run_id, run_config):
+                return RC_ARTIFACT_PROTECTED
     if not resume and run_id:
         chunk_root = ARTIFACT_DIR / "multi_era_chunks" / run_id
         if chunk_root.exists():
@@ -903,13 +1181,20 @@ def _orchestrate(
     completed_by_era = {str(r.get("era")) for r in completed}
     failed = []
     era_state: dict[str, Any] = {}
-    _write_progress(run_id, completed, None, "running", failed, era_state)
+
+    def _progress(current: str | None, status: str) -> None:
+        _write_progress(run_id, completed, current, status, failed, era_state, run_config=run_config)
+
+    _progress(None, "running")
 
     for start_date, end_date, name in eras:
         if name in completed_by_era:
             print(f"[multi-era] skipping completed era {name}")
             continue
-        watchlist = _load_universe_tickers(preset)
+        if method == UNIVERSE_PIT:
+            watchlist = _load_pit_universe(str(membership_index), start_date, end_date, source)
+        else:
+            watchlist = _load_universe_tickers(preset)
         if ticker_limit and ticker_limit > 0:
             watchlist = watchlist[:ticker_limit]
         chunks = _chunk(watchlist, chunk_size)
@@ -935,7 +1220,7 @@ def _orchestrate(
 
         if chunk_payloads_by_idx:
             era_state[name]["completed_chunks"] = len(chunk_payloads_by_idx)
-            _write_progress(run_id, completed, name, "running", failed, era_state)
+            _progress(name, "running")
 
         with ThreadPoolExecutor(max_workers=max(1, int(max_workers))) as pool:
             fut_to_idx = {
@@ -949,6 +1234,9 @@ def _orchestrate(
                     era_name=name,
                     timeout_seconds=timeout_seconds,
                     retry_on_fail=retry_on_fail,
+                    universe_methodology=method,
+                    membership_index=membership_index,
+                    price_source=source,
                 ): idx
                 for idx, chunk_tickers in pending
             }
@@ -969,7 +1257,7 @@ def _orchestrate(
                     continue
                 chunk_payloads_by_idx[idx] = payload
                 era_state[name]["completed_chunks"] = len(chunk_payloads_by_idx)
-                _write_progress(run_id, completed, name, "running", failed, era_state)
+                _progress(name, "running")
                 print(f"[multi-era] progress {name}: chunk {era_state[name]['completed_chunks']}/{len(chunks)}")
 
         if era_failed:
@@ -984,9 +1272,11 @@ def _orchestrate(
             chunk_payloads=chunk_payloads,
             universe_size=len(watchlist),
         )
+        row["universe_methodology"] = method
+        row["price_source"] = source
         completed.append(row)
         completed_by_era.add(name)
-        _write_progress(run_id, completed, None, "running", failed, era_state)
+        _progress(None, "running")
         print(f"[multi-era] completed {name}: trades={row.get('total_trades')} oos_pf={row.get('profit_factor_net')}")
 
     from backtest import HISTORY_FETCH_NOTE, HISTORY_WARMUP_DAYS, INDICATOR_WARMUP_SESSIONS, SURVIVORSHIP_NOTE
@@ -994,12 +1284,20 @@ def _orchestrate(
     from market_data import SCHWAB_DAILY_EXTENDED_PERIOD_YEARS
 
     out = ARTIFACT_DIR / f"multi_era_backtest_schwab_only_{run_id}.json"
+    era_clocks = {str(r.get("execution_clock") or "unstamped") for r in completed}
     payload = {
+        "runner_contract": RUNNER_CONTRACT,
+        "run_config": run_config,
         "run_id": run_id,
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "schwab_only": True,
+        "schwab_only": source == "default",
         "universe_preset": preset,
+        "universe_methodology": method,
+        "universe_methodology_detail": methodology,
+        "price_source": source,
+        "output_dir": str(ARTIFACT_DIR),
         "entry_fill": get_backtest_entry_fill(_runtime_skill_dir()),
+        "execution_clock": next(iter(era_clocks)) if len(era_clocks) == 1 else ("mixed" if era_clocks else "unstamped"),
         "history_warmup_calendar_days": HISTORY_WARMUP_DAYS,
         "history_warmup_sessions_required": INDICATOR_WARMUP_SESSIONS,
         "history_period_type": "year",
@@ -1014,7 +1312,7 @@ def _orchestrate(
     }
     out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     status = "completed" if not failed else "completed_with_failures"
-    _write_progress(run_id, completed, None, status, failed, era_state)
+    _progress(None, status)
     print(f"Multi-era backtest artifact: {out}")
     return 0 if not failed else 2
 
@@ -1059,6 +1357,27 @@ def main() -> int:
         help="Scan-catalog universe: sp1500, sp500, nasdaq100, sector_etfs, focused.",
     )
     parser.add_argument(
+        "--universe-methodology",
+        choices=UNIVERSE_METHODOLOGIES,
+        default=None,
+        help=(
+            "pit_membership gates entries by per-session index membership; fixed_watchlist uses today's "
+            "list in every era. Default: pit_membership when a validated sp1500/sp500 membership file exists."
+        ),
+    )
+    parser.add_argument(
+        "--output-dir",
+        default="",
+        help="Directory for this run's artifacts, progress and chunks (default: validation_artifacts).",
+    )
+    parser.add_argument(
+        "--price-source",
+        choices=PRICE_SOURCES,
+        default=None,
+        help="default (cache + Schwab) or research_local (EODHD compact + Sharadar sidecar). "
+        "Defaults to BACKTEST_PRICE_SOURCE.",
+    )
+    parser.add_argument(
         "--only-eras",
         default="",
         help="Comma-separated era names to run (default: all five). Example: recent_current",
@@ -1090,12 +1409,23 @@ def main() -> int:
         if not args.start_date or not args.era_name or not args.tickers_file or not args.out_file:
             raise SystemExit("--single-chunk requires --start-date, --era-name, --tickers-file, --out-file")
         end_date = args.end_date or None
+        # A bare --single-chunk call supplies its own ticker list.
+        method = args.universe_methodology or UNIVERSE_FIXED
+        index = None
+        if method == UNIVERSE_PIT:
+            index = _PIT_PRESETS.get(_normalize_universe_preset(args.universe_preset))
+            if index is None:
+                print(f"[multi-era] pit_membership is not available for {args.universe_preset!r}", file=sys.stderr)
+                return 3
         return _run_single_chunk(
             start_date=args.start_date,
             end_date=end_date,
             era_name=args.era_name,
             tickers_file=Path(args.tickers_file),
             out_file=Path(args.out_file),
+            universe_methodology=method,
+            membership_index=index,
+            price_source=args.price_source,
         )
     return _orchestrate(
         timeout_seconds=args.timeout_seconds,
@@ -1109,6 +1439,9 @@ def main() -> int:
         force_warm_earnings_cache=bool(args.force_warm_earnings_cache),
         universe_preset=args.universe_preset,
         only_eras=args.only_eras or None,
+        universe_methodology=args.universe_methodology,
+        output_dir=args.output_dir or None,
+        price_source=args.price_source,
     )
 
 

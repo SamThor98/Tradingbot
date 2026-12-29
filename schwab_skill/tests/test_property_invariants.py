@@ -229,9 +229,11 @@ def test_scored_book_shape_stays_sorted_and_refuses_a_stop_above_entry(marks: li
 def test_chart_as_of_keeps_the_session_date_when_the_zone_is_ahead_of_utc() -> None:
     """Candle epochs are read back as a UTC date. Naive bars must stay on that session."""
     previous = os.environ.get("TZ")
+    tzset = getattr(time, "tzset", None)
     try:
         os.environ["TZ"] = "Europe/Paris"
-        time.tzset()
+        if callable(tzset):
+            tzset()
         index = pd.DatetimeIndex(["2024-06-03"])
         frame = pd.DataFrame({"close": [10.0]}, index=index)
         epoch = int(pd.Timestamp(index[-1]).timestamp())
@@ -243,4 +245,5 @@ def test_chart_as_of_keeps_the_session_date_when_the_zone_is_ahead_of_utc() -> N
             os.environ.pop("TZ", None)
         else:
             os.environ["TZ"] = previous
-        time.tzset()
+        if callable(tzset):
+            tzset()

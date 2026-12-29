@@ -10,7 +10,7 @@
  * bell click opens/closes the panel and outside-click closes it.
  */
 
-import { safeText } from "./format.js";
+import { escapeHtml, safeText } from "./format.js";
 import { NOTIF_STORAGE_KEY } from "./state.js";
 
 export function showToast(message, type = "info", duration = 4000) {
@@ -18,7 +18,7 @@ export function showToast(message, type = "info", duration = 4000) {
   if (!container) return;
   const toast = document.createElement("div");
   toast.className = `toast toast-${type}`;
-  toast.innerHTML = `<span class="toast-dot"></span><span>${message}</span>`;
+  toast.innerHTML = `<span class="toast-dot"></span><span>${escapeHtml(safeText(message))}</span>`;
   container.appendChild(toast);
   const dismiss = () => {
     toast.classList.add("exiting");
@@ -88,8 +88,8 @@ export function renderNotifications() {
         : "";
       return `<li class="notif-item${n.read ? "" : " notif-unread"}">
         <span class="notif-dot ${dotClass}"></span>
-        <span class="notif-msg">${safeText(n.message)}</span>
-        <span class="notif-time muted">${safeText(timeStr)}</span>
+        <span class="notif-msg">${escapeHtml(safeText(n.message))}</span>
+        <span class="notif-time muted">${escapeHtml(safeText(timeStr))}</span>
       </li>`;
     })
     .join("");

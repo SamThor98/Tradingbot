@@ -14,6 +14,7 @@ in, which keeps these functions unit-testable offline.
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable
 
@@ -28,6 +29,7 @@ from core.providers import (
     PortfolioProvider,
     SymbolIntelProvider,
 )
+from core.providers import market_provider as clocks
 
 LOG = logging.getLogger(__name__)
 
@@ -41,6 +43,59 @@ def _f(value: Any) -> float | None:
         return None
 
 
+def _restate(prov: Provenance, timeline: dict[str, Any], *, as_of: Any, kind: str | None = None) -> Provenance:
+    """Keep lineage and confidence while replacing the envelope clock."""
+    stamp = clocks._as_of_stamp(as_of)
+    resolved = kind or prov.kind or "computed"
+    if resolved == "live" and not timeline["live"]:
+        resolved = "delayed" if stamp or timeline["state"] != "unknown" else "missing"
+    stale = prov.is_stale or timeline["state"] != "fresh"
+    reason = prov.stale_reason if prov.is_stale and prov.stale_reason else None
+    if stale and reason is None:
+        reason = timeline["reason"]
+    notes = {
+        **prov.notes,
+        "freshness_state": "stale" if stale else timeline["state"],
+        "freshness_reason": timeline["reason"],
+        "fetched_at_basis": "snapshot_generated_at",
+    }
+    return prov.model_copy(
+        update={"as_of": stamp, "kind": resolved, "is_stale": stale, "stale_reason": reason, "notes": notes}
+    )
+
+
+def _signal_timeline(
+    sig: dict[str, Any], now: datetime, *, scan_at: Any = None, requested_at: Any = None
+) -> dict[str, Any]:
+    source = str(sig.get("data_provider") or "unknown")
+    quote_at = sig.get("quote_as_of") or sig.get("price_as_of")
+    bar = sig.get("bar_date") or sig.get("last_bar_date")
+    scan = sig.get("scan_at") or sig.get("scanned_at") or scan_at
+    bar_row = clocks.bar_observation("signal_bar", bar, now, source=source, captured_at=scan)
+    cutoff = bar_row["cutoff"]
+    if clocks._as_of_stamp(quote_at) is not None:
+        primary = clocks.quote_observation("signal_price", quote_at, now, source=source)
+        observed = primary["source_at"]
+        others = [bar_row]
+    else:
+        primary = {**bar_row, "name": "signal_price"}
+        observed = cutoff["market_observed_at"]
+        others = []
+    return clocks.build_timeline(
+        primary,
+        clocks.build_clocks(
+            market_observed_at=observed,
+            last_completed_bar=cutoff["last_completed_bar"],
+            provider_retrieved_at=sig.get("retrieved_at"),
+            scan_completed_at=scan,
+            calculated_at=sig.get("calculated_at"),
+            snapshot_generated_at=now,
+            requested_at=requested_at,
+        ),
+        others,
+    )
+
+
 # --------------------------------------------------------------------------- #
 # Lane 1: Market Regime
 # --------------------------------------------------------------------------- #
@@ -48,10 +103,25 @@ def build_market(
     diagnostics: dict[str, Any] | None,
     *,
     hmm_regime: dict[str, Any] | None = None,
+    as_of: Any = None,
+    spy_bars: Any = None,
+    requested_at: Any = None,
+    now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Market lane. ``hmm_regime`` is advisory and is dropped if it does not validate."""
-    snap = MarketContextProvider.from_diagnostics(diagnostics)
+    """Market lane. ``hmm_regime`` is advisory and is dropped if it does not validate.
+
+    ``as_of`` is the scan completion time. ``timeline`` carries the separate
+    market, retrieval, calculation, and snapshot clocks.
+    """
+    clock_now = now or utc_now()
+    snap = MarketContextProvider.from_diagnostics(
+        diagnostics, as_of=as_of, spy_bars=spy_bars, requested_at=requested_at, now=clock_now
+    )
     payload = snap.model_dump(mode="json")
+    timeline = clocks.regime_timeline(
+        diagnostics or {}, scan_at=as_of, spy_bars=spy_bars, requested_at=requested_at, now=clock_now
+    )
+    payload["timeline"] = timeline
     if hmm_regime is None:
         payload["hmm_regime"] = None
         return payload
@@ -67,6 +137,17 @@ def build_market(
             entries_frozen=True,
             freeze_reasons=["invalid_hmm_payload"],
         ).model_dump(mode="json")
+    hmm = payload["hmm_regime"]
+    hmm_bar = hmm.get("as_of") if hmm.get("status") != "unavailable" else None
+    timeline["observations"]["hmm_regime"] = clocks.bar_observation(
+        "hmm_regime",
+        hmm_bar,
+        clock_now,
+        source="hmm_regime",
+        captured_at=hmm_regime.get("calculated_at"),
+        fit_through=hmm.get("refit_as_of"),
+        bars_used=hmm.get("bars_used"),
+    )
     return payload
 
 
@@ -80,6 +161,8 @@ def build_opportunities(
     skill_dir: Path | None = None,
     include_filtered: bool = True,
     limit: int | None = None,
+    scan_at: Any = None,
+    requested_at: Any = None,
 ) -> list[dict[str, Any]]:
     """Normalize scan signals into decision cards with pre-trade gates applied.
 
@@ -94,6 +177,7 @@ def build_opportunities(
                 rows.append(s)
 
     mode = pretrade_gates.gates_mode(skill_dir)
+    clock_now = utc_now()
     cards: list[dict[str, Any]] = []
     for sig in rows:
         if not isinstance(sig, dict):
@@ -101,7 +185,11 @@ def build_opportunities(
         card = SymbolIntelProvider.normalize_signal(sig)
         if mode != "off":
             card.pre_trade = pretrade_gates.from_signal(sig, skill_dir=skill_dir)
-        cards.append(card.model_dump(mode="json"))
+        timeline = _signal_timeline(sig, clock_now, scan_at=scan_at, requested_at=requested_at)
+        card.provenance = _restate(card.provenance, timeline, as_of=timeline["clocks"]["market_observed_at"])
+        dumped = card.model_dump(mode="json")
+        dumped["timeline"] = timeline
+        cards.append(dumped)
 
     def _display_rank(card: dict[str, Any]) -> float:
         """Sort on the score the opportunities lane actually renders."""
@@ -127,9 +215,28 @@ def build_portfolio(
     sector_lookup: Callable[[str], str | None] | None = None,
     stop_lookup: Callable[[str], bool] | None = None,
     skill_dir: Path | None = None,
+    retrieved_at: Any = None,
+    requested_at: Any = None,
 ) -> dict[str, Any]:
     state = PortfolioProvider.normalize_account(account_status or {}, sector_lookup=sector_lookup)
+    clock_now = utc_now()
+    account = account_status if isinstance(account_status, dict) else {}
+    primary = clocks.quote_observation(
+        "account_marks", account.get("marks_as_of"), clock_now, source="schwab account positions"
+    )
+    timeline = clocks.build_timeline(
+        primary,
+        clocks.build_clocks(
+            market_observed_at=primary["source_at"],
+            provider_retrieved_at=retrieved_at or account.get("retrieved_at"),
+            calculated_at=clock_now,
+            snapshot_generated_at=clock_now,
+            requested_at=requested_at,
+        ),
+    )
+    state.provenance = _restate(state.provenance, timeline, as_of=primary["source_at"])
     out = state.model_dump(mode="json")
+    out["timeline"] = timeline
     # Phase 3 post-fill risk controls (stop integrity, exposure/concentration drift).
     out["risk_flags"] = post_fill_risk.assess(out, stop_lookup=stop_lookup, skill_dir=skill_dir)
     try:
@@ -153,12 +260,30 @@ def build_blotter(
     order_results: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
+    clock_now = utc_now()
+
+    def _append(state: ExecutionState, raw: dict[str, Any]) -> None:
+        recorded = raw.get("updated_at") or raw.get("created_at") or raw.get("filled_at")
+        primary = clocks.clock_observation(
+            "order_record", "recorded_at", recorded, clock_now, source="trade_ledger", basis="record"
+        )
+        timeline = clocks.build_timeline(primary, clocks.build_clocks(snapshot_generated_at=clock_now))
+        state.provenance = _restate(
+            state.provenance,
+            timeline,
+            as_of=primary["source_at"],
+            kind="cached" if primary["source_at"] else "missing",
+        )
+        dumped = state.model_dump(mode="json")
+        dumped["timeline"] = timeline
+        out.append(dumped)
+
     for row in pending_rows or []:
         if isinstance(row, dict):
-            out.append(ExecutionProvider.from_pending_trade(row).model_dump(mode="json"))
+            _append(ExecutionProvider.from_pending_trade(row), row)
     for res in order_results or []:
         if isinstance(res, dict):
-            out.append(ExecutionProvider.from_order_result(res).model_dump(mode="json"))
+            _append(ExecutionProvider.from_order_result(res), res)
     return out
 
 
@@ -177,6 +302,9 @@ def build_order_intent_preview(
     ask: float | None = None,
     quote_age_sec: float | None = None,
     skill_dir: Path | None = None,
+    quote_as_of: Any = None,
+    quote_retrieved_at: Any = None,
+    requested_at: Any = None,
 ) -> dict[str, Any]:
     """Build a staged :class:`ExecutionState` previewing an order intent.
 
@@ -200,6 +328,22 @@ def build_order_intent_preview(
     b, a = _f(bid), _f(ask)
     expected = (a + b) / 2.0 if (a and b) else px
 
+    clock_now = utc_now()
+    age = _f(quote_age_sec)
+    quote_at = quote_as_of or (clock_now - timedelta(seconds=age) if age is not None and age >= 0 else None)
+    quote_row = clocks.quote_observation("quote", quote_at, clock_now, source="quote")
+    calc_row = clocks.clock_observation("preview", "calculated_at", clock_now, clock_now, source="computed")
+    timeline = clocks.build_timeline(
+        quote_row,
+        clocks.build_clocks(
+            market_observed_at=quote_row["source_at"],
+            provider_retrieved_at=quote_retrieved_at,
+            calculated_at=clock_now,
+            snapshot_generated_at=clock_now,
+            requested_at=requested_at,
+        ),
+        [calc_row],
+    )
     state = ExecutionState(
         ticker=str(ticker).upper(),
         side=side.upper(),
@@ -212,9 +356,17 @@ def build_order_intent_preview(
         ),
         reason=None if checks.tradeable else "; ".join(checks.blockers) or "pre_trade_block",
         shadow=True,
-        provenance=Provenance(source="computed", as_of=utc_now(), confidence="high"),
+        provenance=clocks.provenance_for(
+            timeline,
+            source="computed",
+            kind="computed",
+            as_of=quote_row["source_at"],
+            confidence="high",
+            notes={"calculated_at": timeline["clocks"]["calculated_at"]},
+        ),
     )
     out = state.model_dump(mode="json")
+    out["timeline"] = timeline
     out["pre_trade"] = checks.model_dump(mode="json")
     out["gates_mode"] = pretrade_gates.gates_mode(skill_dir)
     return out
@@ -255,7 +407,34 @@ def build_movers(movers_json: dict[str, Any] | None) -> dict[str, Any]:
 
 def build_symbol_options(chain_json: dict[str, Any] | None) -> dict[str, Any]:
     """Normalize a Schwab /chains payload into OptionsIntel."""
-    return OptionsProvider.normalize_chain(chain_json).model_dump(mode="json")
+    out = OptionsProvider.normalize_chain(chain_json).model_dump(mode="json")
+    clock_now = utc_now()
+    primary = clocks.quote_observation("options_chain", _chain_quote_time(chain_json), clock_now, source="schwab")
+    out["timeline"] = clocks.build_timeline(
+        primary,
+        clocks.build_clocks(
+            market_observed_at=primary["source_at"], calculated_at=clock_now, snapshot_generated_at=clock_now
+        ),
+    )
+    return out
+
+
+def _chain_quote_time(chain: dict[str, Any] | None) -> float | None:
+    latest = 0.0
+    for side in ("callExpDateMap", "putExpDateMap"):
+        expiries = (chain or {}).get(side)
+        if not isinstance(expiries, dict):
+            continue
+        for strikes in expiries.values():
+            if not isinstance(strikes, dict):
+                continue
+            for contracts in strikes.values():
+                for contract in contracts if isinstance(contracts, list) else []:
+                    if isinstance(contract, dict):
+                        stamp = _f(contract.get("quoteTimeInLong"))
+                        if stamp is not None and stamp > latest:
+                            latest = stamp
+    return latest or None
 
 
 def build_execution_quality(
@@ -422,14 +601,26 @@ def build_shadow_scoreboard(
         },
     ]
 
+    clock_now = utc_now()
+    scan_row = clocks.clock_observation(
+        "scan", "scan_completed_at", scan_at, clock_now, source="scan_diagnostics", budget_sec=3600, basis="scan"
+    )
+    timeline = clocks.build_timeline(
+        scan_row,
+        clocks.build_clocks(scan_completed_at=scan_at, calculated_at=clock_now, snapshot_generated_at=clock_now),
+    )
     return {
         "scan_at": scan_at,
+        "timeline": timeline,
         "execution_window_days": int((execution_summary or {}).get("window_days") or 0) or None,
         "execution_days_present": int((execution_summary or {}).get("days_present") or 0),
         "plugins": plugins,
-        "provenance": Provenance.computed(
+        "provenance": clocks.provenance_for(
+            timeline,
+            source="computed",
+            kind="computed",
+            as_of=scan_row["source_at"],
             confidence="high",
-            scan_diagnostics=bool(diag),
-            execution_metrics=bool(events),
+            notes={"scan_diagnostics": bool(diag), "execution_metrics": bool(events)},
         ).model_dump(mode="json"),
     }

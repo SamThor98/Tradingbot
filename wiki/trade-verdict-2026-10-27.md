@@ -1,7 +1,7 @@
 ---
 source: scan desk handoff 2026-10-27 (job 6089c1d034); no /raw doc
 created: 2026-10-27
-updated: 2026-10-27
+updated: 2026-11-11
 tags: [trade-verdict, debate, no-trade]
 ---
 
@@ -37,3 +37,12 @@ PKG from 253.88 (stop 243.54 / target 274.55).
 
 ## Correction (2026-10-27)
 The pooled both-signals edge (+0.38% vs SPY) cited in earlier verdicts was a lookahead artifact (about +0.7pp premium). Backtester's lookahead-free rerun (OOS 2022-26, n~4,000, vs SPY): T20 -0.23% (CI -0.86 to +0.43), STATE_TB -0.32%, STATE_WS -0.90%. Both minus WS-only on T20 is +0.13pp (CI -0.32 to +0.60), not different from zero. There is no both-signals edge. This verdict was no-trade, so the conclusion stands. See bt-2026-10-27-both-lookahead-free.md.
+
+## Outcome (scored 2026-11-11; yfinance unadjusted daily OHLC through the 11-10 close)
+Due date was 2026-11-03; this check is late. Entry at the 10-26 close (scan price). A gap through a level fills at the open. The 11-11 bar is partial and was not used.
+
+| Ticker | Entry / Stop / Target | Result | Exit | Return % / R | vs SPY |
+|---|---|---|---|---|---|
+| PKG | 253.88 / 243.54 / 274.55 | STOP 11-05 (open 259.86 was above the stop, low 242.11, fill at 243.54) | 243.54 | -4.07% / -1.00R | +0.16pp |
+
+SPY from the 10-26 close (765.37) to the 11-05 exit (733.00) was -4.23%, so the stop roughly matched the market. The dissent (PKG tracking size, 19 shares) would have been stopped on the 11-05 selloff. No-trade avoided a -1.00R hit. After the stop the stock recovered (11-10 close 254.23, near entry), but the model exits at the stop.

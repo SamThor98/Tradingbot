@@ -102,15 +102,20 @@ def attach_scores_to_trades(
     extra_cols: tuple[str, ...] | list[str] | None = None,
 ) -> pd.DataFrame:
     """
-    Join model scores onto trade rows by (ticker, entry_date≈asof_date).
+    Join model scores onto trade rows by (ticker, decision date≈asof_date).
 
+    The decision date is ``signal_date`` when present, else ``entry_date``.
+    ``entry_iso`` remains the fill date for downstream day grouping.
     ``scored_features`` must include ticker, asof_date, expected_return_40d.
     By default also joins calibration helpers (compression / SPY regime) when present.
     Pass ``extra_cols=()`` to keep score columns only.
     """
+    from research.labels import trade_decision_dates
+
     tr = trades.copy()
     tr["ticker"] = tr["ticker"].astype(str).str.upper()
     tr["entry_iso"] = pd.to_datetime(tr["entry_date"]).dt.strftime("%Y-%m-%d")
+    tr["_decision_iso"] = trade_decision_dates(tr).dt.strftime("%Y-%m-%d")
     sc = scored_features.copy()
     sc["ticker"] = sc["ticker"].astype(str).str.upper()
     sc["asof_date"] = pd.to_datetime(sc["asof_date"]).dt.strftime("%Y-%m-%d")
@@ -129,5 +134,5 @@ def attach_scores_to_trades(
         if c in sc.columns
     ]
     sc = sc[keep].drop_duplicates(subset=["ticker", "asof_date"], keep="last")
-    merged = tr.merge(sc, left_on=["ticker", "entry_iso"], right_on=["ticker", "asof_date"], how="left")
-    return merged
+    merged = tr.merge(sc, left_on=["ticker", "_decision_iso"], right_on=["ticker", "asof_date"], how="left")
+    return merged.drop(columns=["_decision_iso"])

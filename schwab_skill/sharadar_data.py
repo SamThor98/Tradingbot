@@ -11,7 +11,7 @@ import json
 import logging
 import threading
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -135,15 +135,19 @@ def map_fundamentals_row(row: dict[str, Any] | None) -> dict[str, Any]:
 
 
 def art_row_asof(rows: list[dict[str, Any]], asof: str) -> dict[str, Any]:
-    """Latest as-reported TTM row with filing date (datekey) on/before ``asof``."""
+    """Latest as-reported TTM row with filing date (datekey) on/before ``asof``.
+
+    Rows without a filing date are skipped: a fiscal period end is not a
+    publication date.
+    """
     asof_s = str(asof or "")[:10]
     eligible: list[dict[str, Any]] = []
     for raw in rows:
         mapped = map_fundamentals_row(raw)
         if not mapped:
             continue
-        pit_date = mapped.get("datekey") or mapped.get("calendardate") or ""
-        if asof_s and pit_date and pit_date > asof_s:
+        pit_date = mapped.get("datekey") or ""
+        if asof_s and (not pit_date or pit_date > asof_s):
             continue
         eligible.append(mapped)
     eligible.sort(key=lambda r: (r.get("datekey") or "", r.get("calendardate") or ""), reverse=True)
@@ -453,7 +457,9 @@ def get_sharadar_research_snapshot(
     if not symbol:
         return _empty_payload("", errors=["invalid_ticker"], enabled=True, status="error")
 
-    cache_enabled = get_sharadar_cache_enabled(sd) and not refresh
+    # The cache is keyed by ticker only, so an explicit as-of request bypasses it.
+    historical = bool(asof)
+    cache_enabled = get_sharadar_cache_enabled(sd) and not refresh and not historical
     cache_hours = get_sharadar_cache_hours(sd)
     if cache_enabled:
         cached = _cached_payload(sd, symbol, success_ttl_hours=cache_hours)
@@ -498,13 +504,14 @@ def get_sharadar_research_snapshot(
             "fields": DEFAULT_ART_FIELDS,
         },
     )
+    asof_bound = {"to": asof_s} if historical else {}
     insider_rows = _fetch(
         "insiders",
-        {"ticker": symbol, "sort": "date.desc", "limit": 12},
+        {"ticker": symbol, "sort": "date.desc", "limit": 12, **asof_bound},
     )
     holder_summary = _fetch(
         "holdings_ticker",
-        {"ticker": symbol, "sort": "date.desc", "limit": 1},
+        {"ticker": symbol, "sort": "date.desc", "limit": 1, **asof_bound},
     )
     hold_asof = ""
     if holder_summary:
@@ -553,11 +560,11 @@ def get_sharadar_research_snapshot(
         ]
     action_rows = _fetch(
         "actions",
-        {"ticker": symbol, "sort": "date.desc", "limit": 8},
+        {"ticker": symbol, "sort": "date.desc", "limit": 8, **asof_bound},
     )
     event_rows = _fetch(
         "events",
-        {"ticker": symbol, "sort": "date.desc", "limit": 8},
+        {"ticker": symbol, "sort": "date.desc", "limit": 8, **asof_bound},
     )
     sp500_rows = _fetch(
         "sp500",
@@ -566,7 +573,16 @@ def get_sharadar_research_snapshot(
 
     profile = map_profile_row(profile_rows[0] if profile_rows else None)
     daily = map_daily_row(daily_rows[0] if daily_rows else None)
-    fundamentals = art_row_asof(art_rows, asof_s)
+    # Historical as-of requests are point-in-time: a filing dated on the
+    # decision day may have landed after the close. Contemporary snapshots
+    # (no asof) keep same-day filings as present-day research.
+    fund_asof = asof_s
+    if historical:
+        try:
+            fund_asof = (datetime.strptime(asof_s, "%Y-%m-%d").date() - timedelta(days=1)).isoformat()
+        except ValueError:
+            fund_asof = asof_s
+    fundamentals = art_row_asof(art_rows, fund_asof)
     history = []
     for raw in art_rows:
         mapped = map_fundamentals_row(raw)
@@ -577,6 +593,14 @@ def get_sharadar_research_snapshot(
     holders = [r for r in (map_holder_row(x) for x in holder_rows) if r.get("name")]
     actions = [r for r in (map_event_row(x) for x in action_rows) if r.get("date") or r.get("event")]
     events = [r for r in (map_event_row(x) for x in event_rows) if r.get("date") or r.get("event")]
+    if historical:
+        if daily and not (daily.get("date") and daily["date"] <= asof_s):
+            daily = {}
+        history = [r for r in history if r.get("datekey") and r["datekey"] < asof_s]
+        insiders = [r for r in insiders if r.get("filingdate") and r["filingdate"] <= asof_s]
+        holders = [r for r in holders if r.get("calendardate") and r["calendardate"] <= asof_s]
+        actions = [r for r in actions if r.get("date") and r["date"] <= asof_s]
+        events = [r for r in events if r.get("date") and r["date"] <= asof_s]
     sp_member = None
     if errors and any("sp500:" in e for e in errors):
         sp_member = None
@@ -584,6 +608,8 @@ def get_sharadar_research_snapshot(
         sp_member = any(_safe_str(_pick(r, "ticker")).upper() == symbol for r in sp500_rows)
     elif "sp500:sharadar_http_403_exceeds_free_tier" not in errors:
         sp_member = False
+    if historical and any(_safe_str(_pick(r, "date"))[:10] > asof_s for r in sp500_rows):
+        sp_member = None
 
     if not daily and not fundamentals and not profile:
         warnings.append("No Sharadar rows returned for this ticker.")
@@ -645,7 +671,7 @@ def get_sharadar_research_snapshot(
             "sp500",
         ],
     }
-    if cache_enabled or get_sharadar_cache_enabled(sd):
+    if not historical and (cache_enabled or get_sharadar_cache_enabled(sd)):
         _remember_payload(sd, symbol, payload)
     LOG.info("Sharadar snapshot %s status=%s errors=%s", symbol, status, len(errors))
     return payload

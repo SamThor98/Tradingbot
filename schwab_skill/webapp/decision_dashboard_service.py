@@ -28,6 +28,52 @@ def _validation_artifact_dir(skill_dir: Path) -> Path:
     return skill_dir / "validation_artifacts"
 
 
+def _artifact_methodology(skill_dir: Path, path: Path, payload: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not isinstance(payload, dict) or not payload:
+        return None
+    from core.artifact_registry import describe_stored_artifact
+
+    return describe_stored_artifact(Path(skill_dir), path, payload)
+
+
+def _row_methodology(row: dict[str, Any], parent: dict[str, Any] | None) -> dict[str, Any] | None:
+    """A scenario or arm inherits its artifact's methodology unless it records its own clock."""
+    if parent is None:
+        return None
+    from core.artifact_registry import clock_class, resolve_clock
+
+    own = resolve_clock(row, evidence={})
+    if own["basis"] == "none" or own["clock"] == parent["execution_clock"]:
+        return parent
+    cls = clock_class(own)
+    return {**parent, "clock_class": cls, "execution_clock": own["clock"], "source_book": None, "family": f"row|{cls}"}
+
+
+def _evidence_key(method: dict[str, Any] | None) -> str | None:
+    if not method or method.get("clock_class") not in {"verified_same_close", "verified_next_open_pending"}:
+        return None
+    if method.get("class") == "superseded":
+        return None
+    book = method.get("source_book")
+    return f"{method['clock_class']}|{book}" if book else None
+
+
+def _shared_methodology(parent: dict[str, Any] | None, rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Adopt the rows' clock when the container records none and every row agrees."""
+    if parent is None or parent.get("execution_clock") != "unknown" or not rows:
+        return parent
+    labels = [_row_methodology(row, parent) for row in rows]
+    clocks = {label["execution_clock"] for label in labels if label}
+    if len(clocks) == 1 and labels[0] is not None and labels[0]["execution_clock"] != "unknown":
+        return {**parent, "clock_class": labels[0]["clock_class"], "execution_clock": labels[0]["execution_clock"]}
+    return parent
+
+
+def _single_family_rows(rows: list[dict[str, Any]], parent: dict[str, Any] | None) -> tuple[list[dict[str, Any]], int]:
+    kept = [row for row in rows if row.get("methodology") == parent]
+    return kept, len(rows) - len(kept)
+
+
 def latest_validation_status(skill_dir: Path) -> dict[str, Any]:
     artifact_dir = _validation_artifact_dir(skill_dir)
     status_file = artifact_dir / "continuous_validation_status.json"
@@ -139,6 +185,16 @@ def latest_ablation_status(skill_dir: Path) -> dict[str, Any]:
             generated_at = None
     leaderboard = payload.get("leaderboard") if isinstance(payload.get("leaderboard"), list) else []
     summary_raw = payload.get("summary") if isinstance(payload.get("summary"), dict) else {}
+    variants = [row for row in leaderboard if isinstance(row, dict)]
+    method = _shared_methodology(_artifact_methodology(skill_dir, report_path, payload), variants)
+    tagged = [{**row, "methodology": _row_methodology(row, method)} for row in variants]
+    kept, withheld = _single_family_rows(tagged, method)
+    if withheld:
+        leaderboard = kept
+        summary_raw = {
+            "variant_count": len(kept),
+            "pass_count": sum(1 for row in kept if row.get("pass") is True),
+        }
     variant_count = int(summary_raw.get("variant_count") or len(leaderboard))
     pass_count = int(summary_raw.get("pass_count") or 0)
     fail_count = int(summary_raw.get("fail_count") or max(0, variant_count - pass_count))
@@ -175,6 +231,8 @@ def latest_ablation_status(skill_dir: Path) -> dict[str, Any]:
         "best": best,
         "top_variants": top_variants,
         "latest_artifacts": {"ablation_report": rel_path},
+        "methodology": method,
+        "withheld_variants": withheld,
     }
 
 
@@ -330,6 +388,36 @@ def signal_edge_validation_status(skill_dir: Path, run_id: str = "control_legacy
     entry_timing = load_validation_artifact(skill_dir, f"entry_timing_shadow_counterfactual_{run_id}.json")
     rank = load_validation_artifact(skill_dir, f"rank_filter_counterfactual_{run_id}.json")
 
+    art_dir = _validation_artifact_dir(skill_dir)
+    stack_name = f"signal_stack_counterfactual_{run_id}.json"
+    stack_art = load_validation_artifact(skill_dir, stack_name)
+    book_art = load_validation_artifact(skill_dir, "cap37_unsorted_vs_live.json")
+    methods = {
+        "signal_stack_counterfactual": _artifact_methodology(skill_dir, art_dir / stack_name, stack_art),
+        "shadow_counterfactual": _artifact_methodology(
+            skill_dir, art_dir / f"signal_edge_shadow_counterfactual_{run_id}.json", shadow
+        ),
+        "early_stopout_cohorts": _artifact_methodology(
+            skill_dir, art_dir / f"early_stopout_cohorts_{run_id}.json", early
+        ),
+        "entry_timing_shadow_counterfactual": _artifact_methodology(
+            skill_dir, art_dir / f"entry_timing_shadow_counterfactual_{run_id}.json", entry_timing
+        ),
+        "rank_filter_counterfactual": _artifact_methodology(
+            skill_dir, art_dir / f"rank_filter_counterfactual_{run_id}.json", rank
+        ),
+        "book_width": _artifact_methodology(skill_dir, art_dir / "cap37_unsorted_vs_live.json", book_art),
+    }
+    methods = {key: value for key, value in methods.items() if value is not None}
+    primary_key = next(iter(methods), None)
+    primary = methods.get(primary_key) if primary_key else None
+    primary_evidence = _evidence_key(primary)
+    mismatched = [
+        key
+        for key, value in methods.items()
+        if key != primary_key and (primary_evidence is None or _evidence_key(value) != primary_evidence)
+    ]
+
     shadow_rec = (shadow or {}).get("recommendation") if shadow else None
     early_rec = (early or {}).get("recommendation") if early else None
     early_baseline = (early or {}).get("baseline") if early else None
@@ -370,7 +458,6 @@ def signal_edge_validation_status(skill_dir: Path, run_id: str = "control_legacy
                 break
 
     live_compare = load_validation_artifact(skill_dir, f"live_entry_shadow_compare_{run_id}.json")
-    stack_art = load_validation_artifact(skill_dir, f"signal_stack_counterfactual_{run_id}.json")
     live_compare_summary = None
     if isinstance(live_compare, dict):
         comparison = live_compare.get("comparison") if isinstance(live_compare.get("comparison"), dict) else {}
@@ -401,12 +488,18 @@ def signal_edge_validation_status(skill_dir: Path, run_id: str = "control_legacy
         promotion_gates = stack_art.get("promotion_gates")
         if not isinstance(promotion_gates, dict):
             promotion_gates = {"pf_mean_min": 1.20, "worst_era_pf_min": 1.00}
+        stack_method = _shared_methodology(
+            methods.get("signal_stack_counterfactual"), [r for r in scenarios.values() if isinstance(r, dict)]
+        )
+        if stack_method is not None:
+            methods["signal_stack_counterfactual"] = stack_method
         scenario_rows: list[dict[str, Any]] = []
         for key, row in scenarios.items():
             if not isinstance(row, dict):
                 continue
             scenario_rows.append(
                 {
+                    "methodology": _row_methodology(row, stack_method),
                     "key": key,
                     "label": row.get("label") or key,
                     "pf_mean": row.get("pf_mean"),
@@ -416,7 +509,14 @@ def signal_edge_validation_status(skill_dir: Path, run_id: str = "control_legacy
                     "passes_promotion_gates": row.get("passes_promotion_gates"),
                 }
             )
+        scenario_rows, withheld_scenarios = _single_family_rows(scenario_rows, stack_method)
+        for row in scenario_rows:
+            row.pop("methodology", None)
+        if isinstance(stack_row, dict) and _row_methodology(stack_row, stack_method) != stack_method:
+            stack_row = {}
         stack_summary = {
+            "methodology": stack_method,
+            "withheld_scenarios": withheld_scenarios,
             "generated_at": stack_art.get("generated_at"),
             "headline_scenario_key": headline_scenario_key,
             "artifact": f"validation_artifacts/signal_stack_counterfactual_{run_id}.json",
@@ -434,7 +534,29 @@ def signal_edge_validation_status(skill_dir: Path, run_id: str = "control_legacy
 
     experiment_env = get_entry_timing_experiment_readiness(skill_dir)
 
+    book_width = summarize_book_width_artifact(book_art)
+    book_method = methods.get("book_width")
+    if book_method is not None and isinstance(book_art, dict):
+        raw_arms = book_art.get("arms") if isinstance(book_art.get("arms"), dict) else {}
+        book_method = _shared_methodology(book_method, [r for r in raw_arms.values() if isinstance(r, dict)])
+        methods["book_width"] = book_method
+        arms = [
+            {**arm, "methodology": _row_methodology(raw_arms.get(arm["key"]) or {}, book_method)}
+            for arm in book_width["arms"]
+        ]
+        kept_arms, withheld_arms = _single_family_rows(arms, book_method)
+        book_width["arms"] = [{k: v for k, v in arm.items() if k != "methodology"} for arm in kept_arms]
+        book_width["withheld_arms"] = withheld_arms
+        book_width["methodology"] = book_method
+
     return {
+        "methodology": {
+            "primary_source": primary_key,
+            "primary": methods.get(primary_key) if primary_key else None,
+            "sources": methods,
+            "mismatched_sources": mismatched,
+            "mixed": bool(mismatched),
+        },
         "run_id": run_id,
         "state": state,
         "binding_constraint": binding_constraint,
@@ -468,9 +590,7 @@ def signal_edge_validation_status(skill_dir: Path, run_id: str = "control_legacy
             "rank_filter_counterfactual": f"validation_artifacts/rank_filter_counterfactual_{run_id}.json",
             "book_width": "validation_artifacts/cap37_unsorted_vs_live.json",
         },
-        "book_width": summarize_book_width_artifact(
-            load_validation_artifact(skill_dir, "cap37_unsorted_vs_live.json")
-        ),
+        "book_width": book_width,
     }
 
 

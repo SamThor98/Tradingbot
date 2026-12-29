@@ -72,12 +72,31 @@ def attach_forward_labels(
     return out
 
 
+def trade_decision_dates(trades: pd.DataFrame) -> pd.Series:
+    """Decision session per trade: ``signal_date`` when present, else ``entry_date``.
+
+    A next-open trade's ``entry_date`` is the fill session, so features joined
+    there would include the fill day's close.
+    """
+    entry = pd.to_datetime(trades["entry_date"])
+    if "signal_date" not in trades.columns:
+        return entry
+    signal = pd.to_datetime(trades["signal_date"], errors="coerce", format="mixed")
+    if getattr(signal.dt, "tz", None) is not None:
+        signal = signal.dt.tz_localize(None)
+    base = entry.dt.tz_localize(None) if getattr(entry.dt, "tz", None) is not None else entry
+    usable = signal.notna() & (signal.dt.normalize() <= base.dt.normalize())
+    return signal.where(usable, base)
+
+
 def strategy_label_frame_from_trades(trades: list[dict[str, Any]] | pd.DataFrame) -> pd.DataFrame:
     """
-    Normalize strategy trade outcomes for join on (ticker, asof_date≈entry_date).
+    Normalize strategy trade outcomes for join on (ticker, asof_date).
 
-    Expects dict rows or DataFrame with ticker, entry_date, net_return (and optional
-    return, mfe, mae, exit_reason, era, rank_score_v2).
+    ``asof_date`` is the decision session: ``signal_date`` when present,
+    otherwise ``entry_date``. Expects dict rows or DataFrame with ticker,
+    entry_date, net_return (and optional signal_date, return, mfe, mae,
+    exit_reason, era, rank_score_v2).
     """
     if isinstance(trades, pd.DataFrame):
         raw = trades.copy()
@@ -100,7 +119,10 @@ def strategy_label_frame_from_trades(trades: list[dict[str, Any]] | pd.DataFrame
         )
     out = pd.DataFrame()
     out["ticker"] = raw.get("ticker", pd.Series(dtype=str)).astype(str).str.upper()
-    out["asof_date"] = pd.to_datetime(raw.get("entry_date")).dt.strftime("%Y-%m-%d")
+    if "signal_date" in raw.columns and "entry_date" in raw.columns:
+        out["asof_date"] = trade_decision_dates(raw).dt.strftime("%Y-%m-%d")
+    else:
+        out["asof_date"] = pd.to_datetime(raw.get("entry_date")).dt.strftime("%Y-%m-%d")
     out["net_return"] = pd.to_numeric(raw.get("net_return"), errors="coerce")
     out["strategy_return"] = pd.to_numeric(raw.get("return"), errors="coerce")
     out["mfe"] = pd.to_numeric(raw.get("mfe"), errors="coerce") if "mfe" in raw.columns else None

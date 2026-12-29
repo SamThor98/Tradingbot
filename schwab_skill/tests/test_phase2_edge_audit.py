@@ -53,7 +53,7 @@ def _make_trade(era: str, ret: float, day: int) -> Trade:
 
 def test_profit_factor_all_winners_returns_inf() -> None:
     trades = [_make_trade("late_bull", 0.05, i) for i in range(3)]
-    assert profit_factor(trades) == float("inf")
+    assert profit_factor(trades) is None
 
 
 def test_profit_factor_balanced() -> None:

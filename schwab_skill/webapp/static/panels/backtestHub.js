@@ -5,7 +5,7 @@
 
 import { api } from "../modules/api.js";
 import { applyProvenance } from "../modules/freshness.js";
-import { escapeHtml, formatPercentPoints, safeText } from "../modules/format.js";
+import { escapeHtml, formatPercentPoints, htmlText, safeText } from "../modules/format.js";
 import { relatedEvidenceHtml } from "../modules/typedView.js";
 import { setAsyncState, ASYNC_ERROR } from "../modules/asyncState.js";
 import { state } from "../modules/state.js";
@@ -28,6 +28,10 @@ import {
   universeDisplayName,
 } from "./backtestLabels.js";
 import {
+  familyClass,
+  familyLabel,
+  METHODOLOGY_LABELS as CLASS_LABELS,
+  methodologyFamily,
   MONITOR_RUN_CAP,
   defaultQueueFilter,
   filterQueueRows,
@@ -36,8 +40,10 @@ import {
   inProgressTape,
   isCampaignRun,
   latestFinishedRun,
+  pfBuckets,
   pfNumber,
   pfTone,
+  sameFamilyRuns,
   summarizeMonitor,
 } from "./backtestMonitor.js";
 
@@ -62,6 +68,10 @@ const BOARD_SAMPLE_KEY = "tb.bt.boardSample";
 const QUEUE_VISIBLE_CAP = 25;
 const BOARD_VISIBLE_CAP = 10;
 
+function runFamily(run) {
+  return methodologyFamily(run?.result_summary, _hub?.family_index);
+}
+
 function btLabelCatalog() {
   return state.scanCatalog;
 }
@@ -75,6 +85,7 @@ function runSubtitle(run) {
 }
 
 function formatPf(value) {
+  if (value === null || value === undefined || value === "") return "—";
   if (value === "inf" || value === Infinity) return "∞";
   const n = Number(value);
   return Number.isFinite(n) ? n.toFixed(2) : "—";
@@ -181,7 +192,17 @@ function wireHorizonMenus(root) {
         void selectBacktestRun(action.existing_run_id, { writeUrl: true });
         return;
       }
-      if (action.cta) emitCta(action.cta);
+      if (action.cta?.spec) {
+        emitCta(action.cta);
+        return;
+      }
+      const runId = sel.getAttribute("data-run-id") || "";
+      if (!runId) return;
+      void api.get(`/api/backtest-runs/${encodeURIComponent(runId)}`).then((out) => {
+        const full = Array.isArray(out?.data?.horizon_actions) ? out.data.horizon_actions : [];
+        const match = full.find((row) => Number(row.years) === years);
+        if (match?.cta) emitCta(match.cta);
+      });
     });
   });
 }
@@ -288,19 +309,19 @@ function renderTapeBlock(title, note, best, worst, { showRun = false } = {}) {
 function renderLiveMonitor(runs) {
   const host = document.getElementById("backtestLiveMonitor");
   if (!host) return;
-  const stats = summarizeMonitor(runs);
+  const stats = summarizeMonitor(runs, Date.now(), _hub?.family_index);
   const running = stats.running;
   const liveTape = inProgressTape(running);
-  const finishedTape = finishedTradeTape(runs);
+  const finishedTape = finishedTradeTape(runs, undefined, _hub?.family_index);
   const latest = latestFinishedRun(runs);
   const latestSum = latest?.result_summary || {};
   const latestLine = latest
-    ? `${runTitle(latest) || "Finished run"} · PF ${formatPf(pfNumber(latest))} · win ${formatPercentPoints(latestSum.win_rate_net, 0)} · return ${formatPercentPoints(latestSum.total_return_net_pct, 1)} · DD ${formatPercentPoints(latestSum.max_drawdown_net_pct, 1)}`
+    ? `${runTitle(latest) || "Finished run"} · PF ${formatPf(pfNumber(latest))} · win ${formatPercentPoints(latestSum.win_rate_net, 0)} · return ${formatPercentPoints(latestSum.total_return_net_pct, 1)} · DD ${formatPercentPoints(latestSum.max_drawdown_net_pct, 1)} · ${familyLabel(runFamily(latest))}`
     : "";
   const finishedNote = [
     latestLine,
     finishedTape.sources
-      ? `${finishedTape.sources} finished run${finishedTape.sources === 1 ? "" : "s"} in this slice`
+      ? `${finishedTape.sources} finished run${finishedTape.sources === 1 ? "" : "s"} with this methodology`
       : "",
   ]
     .filter(Boolean)
@@ -318,15 +339,29 @@ function renderLiveMonitor(runs) {
     return `<span class="bt-slot${filled ? " is-filled" : ""}" title="${filled ? "Waiting" : "Open"}"></span>`;
   }).join("");
   const camp = stats.campaign;
-  const meanPf = camp.meanPf == null ? "—" : camp.meanPf.toFixed(2);
+  const families = camp.families;
+  const shownFamily =
+    families.find((f) => f.meanPf != null && familyClass(f.family) === "verified_next_open_pending") ||
+    families.find((f) => f.meanPf != null) ||
+    null;
+  const familyLines = families
+    .map((f) => {
+      const stat =
+        f.meanPf == null
+          ? "no aggregate for unverified methodology"
+          : `mean PF ${f.meanPf.toFixed(2)} · ${f.aboveGate} at or above 1.20`;
+      return `<li><span>${escapeHtml(familyLabel(f.family))}</span><span class="mono-nums">${escapeHtml(f.count)} runs · ${escapeHtml(stat)}</span></li>`;
+    })
+    .join("");
+  const buckets = pfBuckets(shownFamily ? shownFamily.pfs : []);
   const thru = stats.throughputPerHour == null ? "—" : `${stats.throughputPerHour.toFixed(1)}/h`;
-  const bucketMax = Math.max(1, ...stats.buckets.map((b) => b.count));
+  const bucketMax = Math.max(1, ...buckets.map((b) => b.count));
   const uniMax = Math.max(1, ...stats.universes.map((u) => u.count));
   const PF_SPARK_MAX = 2.4;
-  const pfSpark = camp.pfs
+  const pfSpark = (shownFamily ? shownFamily.pfs : [])
     .slice(0, 24)
     .map((pf) => {
-      const n = pf === Infinity ? PF_SPARK_MAX : Number(pf);
+      const n = pf === null || pf === undefined || pf === "" ? NaN : pf === Infinity ? PF_SPARK_MAX : Number(pf);
       const h = Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round((n / PF_SPARK_MAX) * 100))) : 0;
       return `<span class="bt-spark-bar" data-tone="${pfTone(pf)}" style="height:${h}%" title="PF ${escapeHtml(formatPf(pf))} on 0–${PF_SPARK_MAX} scale (gate 1.20)"></span>`;
     })
@@ -336,7 +371,7 @@ function renderLiveMonitor(runs) {
       const pf = pfNumber(r);
       return `<li>
         <span class="bt-chip" data-tone="${pfTone(pf)}">PF ${escapeHtml(formatPf(pf))}</span>
-        <span>${escapeHtml(runTitle(r) || "Finished run")}</span>
+        <span>${escapeHtml(runTitle(r) || "Finished run")} <span class="muted small">${escapeHtml(familyLabel(runFamily(r)))}</span></span>
       </li>`;
     })
     .join("");
@@ -370,10 +405,12 @@ function renderLiveMonitor(runs) {
     <div class="bt-live-charts">
       <div>
         <p class="bt-live-kicker">Profit factor · last ${escapeHtml(stats.sampleSize)} runs</p>
-        <p class="muted small">Campaign jobs in this slice: ${escapeHtml(camp.total)}. Mean PF ${escapeHtml(meanPf)} · ${escapeHtml(camp.aboveGate)} at or above the 1.20 gate. Single-window PF is not LIVE-ready.</p>
-        <div class="bt-spark" role="img" aria-label="Recent campaign profit factors, scale 0 to 2.4, gate 1.20">${pfSpark || `<span class="muted">No finished campaign PF in this slice yet.</span>`}</div>
+        <p class="muted small">Campaign jobs in this slice: ${escapeHtml(camp.total)}. PF is summarized separately for each methodology family. Single-window PF is not LIVE-ready.</p>
+        ${familyLines ? `<ul class="bt-recent-list" aria-label="Campaign PF by methodology family">${familyLines}</ul>` : ""}
+        ${shownFamily ? `<p class="muted small">Chart: ${escapeHtml(familyLabel(shownFamily.family))}</p>` : ""}
+        <div class="bt-spark" role="img" aria-label="Recent campaign profit factors for one methodology family, scale 0 to 2.4, gate 1.20">${pfSpark || `<span class="muted">No verified campaign family in this slice yet.</span>`}</div>
         <p class="muted small">PF axis 0–2.4 · gate line 1.20</p>
-        <div class="bt-bar-list">${stats.buckets.map((b) => barRow(b.label, b.count, bucketMax, b.tone)).join("")}</div>
+        <div class="bt-bar-list">${shownFamily ? buckets.map((b) => barRow(b.label, b.count, bucketMax, b.tone)).join("") : ""}</div>
       </div>
       <div>
         <p class="bt-live-kicker">Indexes in this slice</p>
@@ -487,7 +524,8 @@ function renderPromotionChip(hub) {
   const verdict = String(phase2.verdict || "Not generated yet");
   el.hidden = false;
   el.dataset.tone = phase2.exists && verdict !== "proceed" ? "warn" : "neutral";
-  el.textContent = `Promotion: ${verdict.replace(/_/g, " ")}`;
+  const basis = phase2.exists && phase2.artifact_class ? ` · ${CLASS_LABELS[phase2.artifact_class] || phase2.artifact_class}` : "";
+  el.textContent = `Promotion: ${verdict.replace(/_/g, " ")}${basis}`;
 }
 
 function landingSubject(hub) {
@@ -515,6 +553,21 @@ function renderLanding(hub) {
     detailEl.insertAdjacentElement("afterend", provenanceHost);
   }
   applyProvenance(provenanceHost, hub?.provenance);
+  const staleWarning =
+    hub?.freshness === "stale" ? provenanceHost?.querySelector(".stale-data-warning") : null;
+  if (staleWarning) {
+    staleWarning.textContent = `${staleWarning.textContent} Backtest home is showing a stale snapshot while a refresh runs.`;
+  } else if (provenanceHost && (hub?.freshness === "stale" || hub?.freshness === "cached")) {
+    provenanceHost.hidden = false;
+    const freshnessNote = document.createElement("p");
+    freshnessNote.className = hub.freshness === "stale" ? "stale-data-warning" : "muted small";
+    freshnessNote.setAttribute("role", "status");
+    freshnessNote.textContent =
+      hub.freshness === "stale"
+        ? "Backtest home is showing a stale snapshot while a refresh runs."
+        : "Backtest home is showing a cached snapshot.";
+    provenanceHost.appendChild(freshnessNote);
+  }
   if (verdictEl) {
     verdictEl.textContent = outcome.headline || (running ? "Worker busy" : stats.queued.length ? `${stats.queued.length} waiting` : "Queue idle");
   }
@@ -528,6 +581,31 @@ function renderLanding(hub) {
       detailEl.textContent = "Ranked by trust, then robustness, then PF. Not LIVE-ready.";
     }
   }
+  const universeEl = document.getElementById("btMethodUniverse");
+  const membershipEl = document.getElementById("btMethodMembership");
+  const fillsEl = document.getElementById("btMethodFills");
+  const sampleEl = document.getElementById("btMethodSample");
+  const latest = finished || hub?.latest_success;
+  const spec = latest?.spec && typeof latest.spec === "object" ? latest.spec : {};
+  const summary = latest?.result_summary && typeof latest.result_summary === "object" ? latest.result_summary : {};
+  if (universeEl) {
+    const universe = spec.universe_preset || spec.universe_mode || "Labeled per run";
+    universeEl.textContent = universe;
+  }
+  if (membershipEl) {
+    membershipEl.textContent = summary.membership_filter_mode || hub?.universe_disclosure || "Point-in-time when the file is present";
+  }
+  if (fillsEl) {
+    const split = hub?.sample_split || {};
+    const method = latest?.result_summary ? ` · ${familyLabel(runFamily(latest))}` : "";
+    fillsEl.textContent = `${summary.entry_fill || split.entry_fill || "unknown"} entry · ${split.stop_fill || "gap_open_else_close"}${method}`;
+  }
+  if (sampleEl) {
+    const trades = summary.total_trades;
+    sampleEl.textContent = Number.isFinite(Number(trades))
+      ? `${trades} trades · one window, not an OOS split`
+      : "One window; not in-sample / out-of-sample split";
+  }
   const selectedBusy =
     _selectedRun &&
     !isFinishedRun(_selectedRun) &&
@@ -535,7 +613,7 @@ function renderLanding(hub) {
   const primary = selectedBusy ? null : finished?.briefing?.short?.primary;
   const nextLabel = selectedBusy
     ? "Waiting on this replay"
-    : primary?.cta?.label || primary?.title || "Queue last 5 years";
+    : primary?.cta?.label || primary?.title || finished?.outcome?.headline || "Review finished run";
   if (nextEl) {
     nextEl.textContent = nextLabel;
     nextEl.disabled = Boolean(selectedBusy);
@@ -591,7 +669,7 @@ function drawdownTone(value) {
 /** Bar plus number. Gate tick sits at PF 1.20 on a 0–2.4 scale. */
 function pfGateMark(pf) {
   const text = formatPf(pf);
-  const n = pf === Infinity ? 2.4 : Number(pf);
+  const n = pf === null || pf === undefined || pf === "" ? NaN : pf === Infinity ? 2.4 : Number(pf);
   if (!Number.isFinite(n)) return `<span class="mono-nums">${escapeHtml(text)}</span>`;
   const tone = pfTone(pf);
   const width = Math.max(0, Math.min(100, (Math.min(n, 2.4) / 2.4) * 100));
@@ -612,15 +690,23 @@ function leaderboardRowHtml(row, { thin = false } = {}) {
   const variantBit =
     variants > 1
       ? `${variants} variants` +
-        (Number.isFinite(Number(pfMin)) && Number.isFinite(Number(pfMax))
+        (formatPf(pfMin) !== "—" && formatPf(pfMax) !== "—"
           ? `, PF ${formatPf(pfMin)}–${formatPf(pfMax)}`
           : "")
       : "";
   const flags = [];
   if (row?.not_schwab_clean) flags.push("not Schwab-clean");
   if (row?.live_membership) flags.push("live membership");
+  const clock = String(row?.execution_clock || "unstamped");
+  const boardFamily = methodologyFamily(row, _hub?.leaderboard?.family_index);
+  const clockBit =
+    clock === "next_open_pending" && familyClass(boardFamily) === "verified_next_open_pending"
+      ? "pending next-open clock"
+      : familyClass(boardFamily) === "clock_unstamped"
+        ? `clock ${clock}`
+        : familyLabel(boardFamily);
   const honesty = flags[0] || "";
-  const bits = [variantBit].filter(Boolean);
+  const bits = [variantBit, clockBit].filter(Boolean);
   const subtitle = bits.length ? `<span class="muted">${escapeHtml(bits.join(" · "))}</span>` : "";
   const trust = row?.trust_label
     ? `<span class="bt-board-trust" data-trust="${escapeHtml(row?.trust_tier ?? "")}">${escapeHtml(row.trust_label)}</span>`
@@ -679,13 +765,28 @@ function renderLeaderboard(hub) {
   if (_boardSample === "large") extras.minTrades = Number(board.criteria?.large_n_trades || LARGE_N_TRADES);
   const qualified = filterLeaderboardRows(board.qualified, want, extras).slice(0, BOARD_VISIBLE_CAP);
   const thin = _boardSample === "large" ? [] : filterLeaderboardRows(board.thin, want, { universeId: _boardUniverse }).slice(0, 5);
+  const legacy = filterLeaderboardRows(board.legacy, want, extras).slice(0, BOARD_VISIBLE_CAP);
+  const byFamily = (rows, opts) => {
+    let last = null;
+    return rows
+      .map((row) => {
+        const family = methodologyFamily(row, board.family_index);
+        const head =
+          family !== last
+            ? `<tr class="bt-board-family"><th colspan="8" scope="colgroup" class="muted small">${escapeHtml(familyLabel(family))}</th></tr>`
+            : "";
+        last = family;
+        return head + leaderboardRowHtml(row, opts);
+      })
+      .join("");
+  };
   const minTrades = board.criteria?.min_trades ?? 35;
   const largeN = board.criteria?.large_n_trades ?? LARGE_N_TRADES;
   if (note) {
-    note.textContent = "Ranked by trust, then robustness, then PF. Not LIVE-ready.";
+    note.textContent = "Ranked pending next-open books only, within each methodology family. Unstamped and same-close books are listed separately. Not LIVE-ready.";
   }
   syncBoardFilterButtons();
-  if (!qualified.length && !thin.length) {
+  if (!qualified.length && !thin.length && !legacy.length) {
     const hint =
       _boardSample === "large"
         ? `No ${largeN}+ trade clusters in this filter. Switch to All qualified or another index.`
@@ -693,6 +794,28 @@ function renderLeaderboard(hub) {
     host.innerHTML = `<p class="muted">${escapeHtml(hint)}</p>`;
     return;
   }
+  const legacyBlock = legacy.length
+    ? `<details class="bt-board-thin">
+        <summary>Unstamped, same-close, or superseded books (${legacy.length}) — not comparable to the pending next-open clock</summary>
+        <div class="table-wrap">
+          <table class="bt-board-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Setup</th>
+                <th>Window</th>
+                <th>Trades</th>
+                <th>PF</th>
+                <th>Return</th>
+                <th>Max DD</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>${byFamily(legacy, { thin: true })}</tbody>
+          </table>
+        </div>
+      </details>`
+    : "";
   const thinBlock = thin.length
     ? `<details class="bt-board-thin">
         <summary>Too few trades to rank (${thin.length})</summary>
@@ -733,11 +856,14 @@ function renderLeaderboard(hub) {
         </thead>
         <tbody>${
           qualified.length
-            ? qualified.map((row) => leaderboardRowHtml(row)).join("")
+            ? new Set(qualified.map((row) => methodologyFamily(row, board.family_index))).size > 1
+              ? byFamily(qualified, {})
+              : qualified.map((row) => leaderboardRowHtml(row)).join("")
             : `<tr><td colspan="8" class="muted">No setups in this filter. Try All qualified or another index.</td></tr>`
         }</tbody>
       </table>
     </div>
+    ${legacyBlock}
     ${thinBlock}`;
   host.querySelectorAll("tr.bt-board-row").forEach((row) => {
     const open = () => {
@@ -849,6 +975,10 @@ function renderVsPrevious(briefing) {
     host.innerHTML = "";
     return;
   }
+  if (vs.comparable === false) {
+    host.innerHTML = `<div class="bt-vs-card"><strong>This vs last</strong><p>${escapeHtml(vs.headline || "")}</p></div>`;
+    return;
+  }
   host.innerHTML = `<div class="bt-vs-card">
     <strong>This vs last</strong>
     <p>${escapeHtml(vs.headline || "")}</p>
@@ -957,6 +1087,7 @@ function renderSelected(run) {
       <p class="bt-briefing-kicker">${escapeHtml(runStatusLabel(run))}</p>
       <strong class="bt-briefing-verdict">${escapeHtml(short.verdict || outcome.headline || "Result")}</strong>
       ${tested ? `<p class="bt-briefing-setup">${escapeHtml(tested)}</p>` : ""}
+      ${briefing.methodology?.family ? `<p class="muted small">Methodology: ${escapeHtml(familyLabel(briefing.methodology.family))}</p>` : ""}
       ${outcome.summary ? `<p class="bt-briefing-summary">${escapeHtml(outcome.summary)}</p>` : ""}
       ${errorLine}
       ${renderBriefingTiles(short.tiles)}
@@ -1003,7 +1134,9 @@ function renderRelated(hub) {
       const exists = Boolean(c.exists);
       const name = c.artifact_name ? escapeHtml(c.artifact_name) : "";
       return `<article class="bt-related-card" data-exists="${exists ? "true" : "false"}">
-        <p class="bt-related-kind muted">${escapeHtml(c.title || c.kind || "Evidence")}</p>
+        <p class="bt-related-kind muted">${escapeHtml(c.title || c.kind || "Evidence")}${
+          exists && c.artifact_class ? ` · ${escapeHtml(CLASS_LABELS[c.artifact_class] || c.artifact_class)}` : ""
+        }</p>
         <strong>${escapeHtml(c.verdict || "Not generated yet")}</strong>
         <p class="muted">${escapeHtml(c.next_step || "")}</p>
         ${c.generated_at ? `<p class="muted small">${escapeHtml(c.generated_at)}</p>` : ""}
@@ -1032,7 +1165,7 @@ function renderRelated(hub) {
 async function loadArtifactDetail(name, host) {
   const out = await api.get(`/api/backtest-artifacts/${encodeURIComponent(name)}`);
   if (!out.ok) {
-    host.innerHTML = `<p class="muted">${safeText(out.user_message || out.error || "Could not load details.")}</p>`;
+    host.innerHTML = `<p class="muted">${htmlText(out.user_message || out.error || "Could not load details.")}</p>`;
     return;
   }
   host.dataset.loaded = "1";
@@ -1095,6 +1228,8 @@ export async function selectBacktestRun(runId, { writeUrl = false } = {}) {
   renderQueue(_hub, _monitorRuns);
 }
 
+let _stalePolls = 0;
+
 function scheduleActivePoll(hub) {
   if (_pollTimer) {
     clearTimeout(_pollTimer);
@@ -1102,10 +1237,20 @@ function scheduleActivePoll(hub) {
   }
   const rows = mergeRunLists(hub, _monitorRuns);
   const active = rows.some((r) => r.status === "queued" || r.status === "running");
-  if (!active) return;
+  const staleIdle = !active && hub?.freshness === "stale";
+  if (!active && !staleIdle) {
+    _stalePolls = 0;
+    return;
+  }
+  if (staleIdle) {
+    _stalePolls += 1;
+    if (_stalePolls > 6) return;
+  } else {
+    _stalePolls = 0;
+  }
   _pollTimer = setTimeout(() => {
     void refreshBacktestHub();
-  }, 4000);
+  }, staleIdle ? 8000 : 4000);
 }
 
 function continueRecommendation() {
@@ -1233,13 +1378,17 @@ function renderStudy(view) {
     const budget = Number(view?.budget || 12);
     const family = view?.family ? ` · ${view.family}` : "";
     const model = view?.used_model ? " · model" : "";
+    const method = view?.methodology?.family ? ` · ${familyLabel(view.methodology.family)}` : "";
     status.textContent = view?.study_id
-      ? `Study ${view.study_id} · ${used}/${budget} trials${family}${model}`
+      ? `Study ${view.study_id} · ${used}/${budget} trials${family}${model}${method}`
       : "Not started. Promotion still requires the multi-era gates.";
   }
   if (effects) {
     const rows = Array.isArray(view?.factor_effects) ? view.factor_effects : [];
-    effects.innerHTML = rows
+    const unverified = !view?.methodology && rows.some((row) => row?.best_utility_delta != null);
+    effects.innerHTML = rows.length && unverified
+      ? `<li><span>Factor effects withheld</span><span>Study methodology is not reported.</span></li>`
+      : rows
       .map((row) => {
         const delta = row.best_utility_delta;
         const deltaText = Number.isFinite(Number(delta)) ? Number(delta).toFixed(3) : "—";
@@ -1339,7 +1488,7 @@ export async function refreshBacktestHub({ followRunId = "" } = {}) {
   wireLandingNext();
   syncMonitorDisclosure();
   const [hubOut, listOut] = await Promise.all([
-    api.get("/api/backtest-hub?limit=50"),
+    api.get("/api/backtest-hub?limit=15&view=summary"),
     api.get(`/api/backtest-runs?limit=${MONITOR_RUN_CAP}`),
   ]);
   if (!hubOut.ok) {
@@ -1371,16 +1520,13 @@ export async function refreshBacktestHub({ followRunId = "" } = {}) {
   renderLanding(_hub);
   renderQueue(_hub, _monitorRuns);
   renderRelated(_hub);
-  renderBacktestRunCompare(_monitorRuns);
+  renderBacktestRunCompare(sameFamilyRuns(_monitorRuns, _hub?.family_index));
   void refreshStudyPanel();
   if (_selectedRunId) {
     const listed = mergeRunLists(_hub, _monitorRuns).find((r) => r.id === _selectedRunId);
     const keepPinned = _selectionPinned && listed && !isFinishedRun(listed);
-    if (listed?.has_result || listed?.status === "failed" || listed?.status === "cancelled" || !listed || keepPinned) {
+    if (listed?.has_result || listed?.status === "failed" || listed?.status === "cancelled" || !listed || keepPinned || isFinishedRun(listed)) {
       void selectBacktestRun(_selectedRunId);
-    } else if (isFinishedRun(listed)) {
-      _selectedRun = listed;
-      renderSelected(_selectedRun);
     } else {
       const fallback = _hub.latest_success?.id;
       if (fallback && fallback !== _selectedRunId) {

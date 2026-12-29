@@ -1,7 +1,7 @@
 ---
-source: Brain/Strategies/Signal Ranking.md
+source: Brain/Strategies/Signal Ranking.md (retired 2026-12-21; content merged here, see git history)
 created: 2026-04-13
-updated: 2026-10-08
+updated: 2026-12-21
 tags: [strategy, ranking]
 ---
 
@@ -55,16 +55,30 @@ require separate promotion decisions.
 | VCP volume contraction quality | [[vcp-detection]] |
 | Sector relative strength | [[sector-strength]] |
 | PEAD earnings surprise | [[pead]] |
+| Guidance tone (boost/penalty) | `GUIDANCE_SCORE_ENABLED` (default true; requires SEC enrichment) |
+| SEC score hints (optional modifier) | `SEC_SCORE_HINT_ENABLED` (default false) |
 | Forensic flags | [[forensic-accounting]] |
 | Advisory P(up) | [[advisory-model]] |
 
 ## Strategy Attribution
 
-Each signal carries `strategy_attribution.top_live` — the dominant strategy label.
+Each signal carries `strategy_attribution.top_live` — the dominant strategy label. The dashboard uses it to show which strategy drove the signal.
 
 ## Strategy Ensemble
 
-When `STRATEGY_ENSEMBLE_MODE` is shadow/live, breakout and pullback strategies are weighted separately per regime via regime router.
+When `STRATEGY_ENSEMBLE_MODE` (default `shadow`) is shadow/live, breakout and pullback strategies are weighted separately per regime via the regime router (`STRATEGY_REGIME_ROUTER_MODE`, default `shadow`).
+
+| Env Var | Default |
+|---------|---------|
+| `STRATEGY_WEIGHT_BREAKOUT_HIGH` / `_MED` / `_LOW` | 1.00 / 1.00 / 0.95 |
+| `STRATEGY_WEIGHT_PULLBACK_HIGH` / `_MED` / `_LOW` | 0.90 / 1.05 / 1.10 |
+
+## Alert Thresholds
+
+`_classify_alert_tier()` in `signal_scanner.py` uses `mirofish_conviction` and `signal_score`:
+
+- `ALERT_PING_CONVICTION` (default 50) and `ALERT_PING_SCORE` (default 60) — both met → HIGH tier, Discord @ping
+- `ALERT_MIN_CONVICTION` (default 20) — LOW-tier alerts are suppressed when conviction is below this **and** score is below 40
 
 ## Probabilistic ranker (research)
 
@@ -132,6 +146,7 @@ Live sort/filter unchanged. See [[scan-confidence]] and
 - [[advisory-model]] — probability overlay
 - [[analog-overlay]] — winner-neighborhood shadow score
 - [[scan-confidence]] — survival readout and the inverted-ranking evidence
+- [[cap37-alpha-hunt]] — frozen cap37 measurement of inverted `signal_score` and skip-VCP exits
 - [[probabilistic-ranking-research-architecture]] — ML ranking research path
 - [[pit-research-platform]] — factor analytics that reports the negative-IC fact
 - [[scanner-tunables]], [[feature-flags]]
@@ -139,4 +154,4 @@ Live sort/filter unchanged. See [[scan-confidence]] and
 
 ---
 
-*Last compiled: 2026-09-21*
+*Last compiled: 2026-12-21*

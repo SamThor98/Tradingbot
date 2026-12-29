@@ -7,10 +7,13 @@ stay ``None`` — never filled with zeros.
 
 from __future__ import annotations
 
+import json
 import logging
+from datetime import date
+from pathlib import Path
 from typing import Any
 
-from sharadar_data import is_sharadar_usable
+from sharadar_data import is_sharadar_usable, map_fundamentals_row
 
 LOG = logging.getLogger(__name__)
 
@@ -98,16 +101,24 @@ def dossier_metric_overrides(sharadar_payload: dict[str, Any] | None) -> dict[st
 def qualifying_corporate_events(
     actions: Any,
     events: Any,
+    *,
+    as_of: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Splits, dividends, spinoffs that can invalidate a multiple. Never fabricate."""
+    """Splits, dividends, spinoffs that can invalidate a multiple. Never fabricate.
+
+    With ``as_of``, only events dated on or before that day are returned.
+    """
     rows: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
+    cutoff = _safe_str(as_of)[:10]
     for raw in list(actions or []) + list(events or []):
         if not isinstance(raw, dict):
             continue
         date = _safe_str(raw.get("date"))[:10]
         label = _safe_str(raw.get("event") or raw.get("action") or raw.get("name"))
         if not date and not label:
+            continue
+        if cutoff and (not date or date > cutoff):
             continue
         blob = f"{label} {raw.get('action') or ''}".lower()
         if not any(tok in blob for tok in _ACTION_TOKENS):
@@ -542,3 +553,114 @@ def snapshot_for_research(ticker: str, *, skill_dir: Any = None, refresh: bool =
             "errors": [f"sharadar_overlay_error:{type(exc).__name__}"],
             "data_quality": "error",
         }
+
+
+# Optional local history of Sharadar ART rows keyed by ticker. Each row needs a
+# filing date (``datekey`` or ``date``). Absent file means no PIT forensic input.
+PIT_FORENSIC_HISTORY_FILE = Path("data") / "pit_forensic_art.json"
+PIT_FORENSIC_MAX_AGE_DAYS = 400
+
+
+def _symbol(ticker: Any) -> str:
+    return str(ticker or "").strip().upper()
+
+
+def _iso_day(value: Any) -> str:
+    text = str(value or "").strip()[:10]
+    try:
+        return date.fromisoformat(text).isoformat()
+    except ValueError:
+        return ""
+
+
+def load_pit_forensic_history(skill_dir: Path | None = None) -> dict[str, list[dict[str, Any]]]:
+    """Filed-date ART rows for replay. Never reads the live Yahoo forensic cache."""
+    path = (skill_dir or Path(__file__).resolve().parent) / PIT_FORENSIC_HISTORY_FILE
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        LOG.warning("PIT forensic history unreadable (%s): %s", path, exc)
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {
+        _symbol(ticker): [row for row in rows if isinstance(row, dict)]
+        for ticker, rows in data.items()
+        if isinstance(rows, list)
+    }
+
+
+def forensic_snapshot_asof(
+    ticker: str,
+    as_of: Any,
+    history: list[dict[str, Any]] | None,
+    *,
+    sloan_max: float = 0.10,
+    beneish_max: float = -1.78,
+    altman_min: float = 1.80,
+) -> dict[str, Any]:
+    """Forensic scores from ART rows filed strictly before ``as_of``.
+
+    A filing dated on the decision day may have landed after the close, so it
+    waits for the next session. Undated rows and restated (MR*) dimensions are
+    ignored. With no usable filing the snapshot is unavailable and carries no
+    values; the live present-day snapshot is never consulted.
+    """
+    tkr = _symbol(ticker)
+    day = _iso_day(as_of)
+    unavailable: dict[str, Any] = {
+        "ok": False,
+        "ticker": tkr,
+        "as_of": day or None,
+        "filed": None,
+        "sloan": None,
+        "beneish": None,
+        "altman": None,
+        "forensic_flags": [],
+        "pit_status": "unavailable",
+        "data_lineage": "pit_forensic_unavailable",
+    }
+    if not day or not history:
+        return unavailable
+
+    from forensic_accounting import _build_forensic_flags
+
+    eligible: list[dict[str, Any]] = []
+    for raw in history:
+        if not isinstance(raw, dict):
+            continue
+        filed = _iso_day(raw.get("datekey") or raw.get("date"))
+        dimension = str(raw.get("dimension") or "ART").strip().upper()
+        if not filed or filed >= day or dimension != "ART":
+            continue
+        row = map_fundamentals_row(raw)
+        row["datekey"] = filed
+        eligible.append(row)
+    if not eligible:
+        return unavailable
+    eligible.sort(key=lambda r: (r["datekey"], r.get("calendardate") or ""), reverse=True)
+    current = eligible[0]
+    age = (date.fromisoformat(day) - date.fromisoformat(current["datekey"])).days
+    if age > PIT_FORENSIC_MAX_AGE_DAYS:
+        unavailable["data_lineage"] = "pit_forensic_stale"
+        return unavailable
+    prior = eligible[1] if len(eligible) > 1 else None
+    sloan = sloan_from_art(current)
+    beneish = beneish_from_art(current, prior)
+    altman = altman_from_art(current, None)
+    if not any(x is not None for x in (sloan, beneish, altman)):
+        return unavailable
+    return {
+        "ok": True,
+        "ticker": tkr,
+        "as_of": day,
+        "filed": current["datekey"],
+        "sloan": sloan,
+        "beneish": beneish,
+        "altman": altman,
+        "forensic_flags": _build_forensic_flags(sloan, beneish, altman, sloan_max, beneish_max, altman_min),
+        "pit_status": "available",
+        "data_lineage": "sharadar_art_asof",
+    }

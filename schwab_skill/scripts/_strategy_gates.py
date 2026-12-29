@@ -88,6 +88,18 @@ def _f(value: Any, default: float = 0.0) -> float:
         return float(default)
 
 
+def _opt_f(value: Any) -> float | None:
+    if value in {"inf", "Infinity", "+inf"}:
+        return None
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        return None
+    if out != out or out == float("inf") or out == float("-inf"):
+        return None
+    return out
+
+
 def _i(value: Any, default: int = 0) -> int:
     try:
         return int(value)
@@ -207,6 +219,13 @@ def evaluate_promotion_gates(
     reasons: list[str] = []
     passed = True
 
+    for label, profile in (("champion", champion), ("challenger", challenger)):
+        agg = _aggregates_or(profile)
+        values = (agg.get("pf_net_mean", agg.get("pf_mean")), agg.get("oos_pf_net", agg.get("oos_pf")))
+        if agg.get("sample_status") == "insufficient_sample" or any(_opt_f(v) is None for v in values):
+            passed = False
+            reasons.append(f"pf_unavailable:{label}")
+
     dead_eras = detect_zero_trade_eras(challenger_windows)
     if dead_eras:
         passed = False
@@ -261,7 +280,7 @@ def evaluate_promotion_gates(
         {
             "name": str(row.get("name") or row.get("start_date") or "?"),
             "total_trades": _i(row.get("total_trades"), 0),
-            "profit_factor_net": _f(row.get("profit_factor_net", row.get("profit_factor"))),
+            "profit_factor_net": _opt_f(row.get("profit_factor_net", row.get("profit_factor"))),
             "max_drawdown_net_pct": _f(row.get("max_drawdown_net_pct", row.get("max_drawdown_pct"))),
             "is_zero_trade": _i(row.get("total_trades"), 0) <= 0,
             "is_sparse": (0 < _i(row.get("total_trades"), 0) < int(gates.min_trades_per_era)),

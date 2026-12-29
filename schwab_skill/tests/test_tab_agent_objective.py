@@ -111,7 +111,9 @@ def test_propose_stays_pending_and_scan_path_stays_builtin(tmp_path: Path, monke
     assert proposed["auto_promote"] is False
     assert proposed["created"][0]["status"] == "shadow"
     assert agent.registry(tmp_path).live_version("today", key)["text"] == original
-    agent.approve(tmp_path, proposed["created"][0]["id"])
+    with pytest.raises(TabAgentError):
+        agent.approve(tmp_path, proposed["created"][0]["id"])
+    agent.registry(tmp_path).promote("today", proposed["created"][0]["id"])
     assert agent.registry(tmp_path).live_version("today", key)["text"] == revised
     retired_id = proposed["created"][0]["parent"]
     agent.rollback(tmp_path, retired_id)

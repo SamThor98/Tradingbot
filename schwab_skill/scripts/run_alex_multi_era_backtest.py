@@ -222,15 +222,34 @@ def _era_row(name: str, start: str, end: str | None, result: dict[str, Any], uni
 
 
 def _gate_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    pfs = [v for v in (_coerce_pf(r.get("profit_factor_net")) for r in rows) if v is not None]
-    if not pfs:
-        return {"pf_mean": 0.0, "worst_era_pf": 0.0, "eras": 0, "clears_pf_120": False, "clears_worst_era_100": False}
+    """Aggregate era profit factors. An empty or unmeasured era fails the gate closed."""
+    pfs: list[float] = []
+    missing: list[str] = []
+    for r in rows:
+        raw = r.get("profit_factor_net")
+        value = _coerce_pf(raw)
+        if int(r.get("total_trades") or 0) <= 0 or (value is None and raw != "inf"):
+            missing.append(str(r.get("era") or "?"))
+        elif value is not None:
+            pfs.append(value)
+    if missing or not pfs:
+        return {
+            "pf_mean": None,
+            "worst_era_pf": None,
+            "eras": len(pfs),
+            "sample_status": "insufficient_sample",
+            "unmeasured_eras": missing,
+            "clears_pf_120": False,
+            "clears_worst_era_100": False,
+        }
     mean = sum(pfs) / len(pfs)
     worst = min(pfs)
     return {
         "pf_mean": round(mean, 3),
         "worst_era_pf": round(worst, 3),
         "eras": len(pfs),
+        "sample_status": "measured",
+        "unmeasured_eras": [],
         "clears_pf_120": mean >= 1.20,
         "clears_worst_era_100": worst >= 1.00,
     }

@@ -4,12 +4,29 @@
  */
 
 import { decorateGlossary } from "../modules/glossary.js";
-import { safeText, safeNum, escapeHtml, formatPercentPoints } from "../modules/format.js";
+import { safeText, htmlText, safeNum, escapeHtml, formatPercentPoints } from "../modules/format.js";
 
 const DEFAULT_PF_MEAN_GATE = 1.2;
 const DEFAULT_WORST_ERA_GATE = 1.0;
 const HEADLINE_SCENARIO_KEY = "exit_grace_breakout_buffer_0.010";
 const BOOK_WIDTH_SOURCE = "validation_artifacts/cap37_unsorted_vs_live.json";
+
+export function methodologyLabel(method) {
+  if (!method || typeof method !== "object" || !method.class) return "methodology unknown";
+  const cls = String(method.class).replace(/_/g, " ");
+  const clock = method.clock_class && method.clock_class !== method.class ? String(method.clock_class).replace(/_/g, " ") : "";
+  return clock ? `${cls} · ${clock}` : cls;
+}
+
+export function sourceMethodology(signalEdge = {}, source) {
+  const sources = signalEdge?.methodology?.sources;
+  return sources && typeof sources === "object" ? sources[source] || null : null;
+}
+
+function sourceMismatch(signalEdge, source) {
+  const list = signalEdge?.methodology?.mismatched_sources;
+  return Array.isArray(list) && list.includes(source);
+}
 
 /** Name the profit-factor story the Mean PF tile is allowed to show. */
 export function stackPfProvenance(signalEdge = {}) {
@@ -19,22 +36,22 @@ export function stackPfProvenance(signalEdge = {}) {
   const artifact = safeText(stack.artifact || `validation_artifacts/signal_stack_counterfactual_${runId}.json`);
   const generated = safeText(stack.generated_at || "");
   const generatedDay = generated ? generated.slice(0, 10) : "";
-  const stackMean = safeNum(stack.pf_mean, NaN);
+  const stackMean = finitePf(stack.pf_mean);
   if (Number.isFinite(stackMean)) {
     const when = generatedDay ? ` · ${generatedDay}` : " · artifact date missing";
     return {
       pfMean: stackMean,
       fallback: false,
-      label: `${scenarioKey} · ${runId}${when}`,
+      label: `${scenarioKey} · ${runId}${when} · ${methodologyLabel(stack.methodology || sourceMethodology(signalEdge, "signal_stack_counterfactual"))}`,
       artifact,
     };
   }
-  const hold = safeNum(signalEdge.hold_21_40d_pf, NaN);
+  const hold = finitePf(signalEdge.hold_21_40d_pf);
   if (Number.isFinite(hold)) {
     return {
       pfMean: hold,
       fallback: true,
-      label: `fallback: hold_21_40d_pf · early_stopout_cohorts_${runId}.json`,
+      label: `fallback: hold_21_40d_pf · early_stopout_cohorts_${runId}.json · ${methodologyLabel(sourceMethodology(signalEdge, "early_stopout_cohorts"))}`,
       artifact: `validation_artifacts/early_stopout_cohorts_${runId}.json`,
     };
   }
@@ -67,7 +84,7 @@ function buildGateTileStates(signalEdge = {}, readiness = {}) {
   const pfMeanGate = safeNum(gates.pf_mean_min, DEFAULT_PF_MEAN_GATE);
   const worstEraGate = safeNum(gates.worst_era_pf_min, DEFAULT_WORST_ERA_GATE);
   const pfMean = stackPfProvenance(signalEdge).pfMean;
-  const worstEra = safeNum(stack.worst_era_pf, NaN);
+  const worstEra = finitePf(stack.worst_era_pf);
   const earlyStop = safeNum(signalEdge.early_stopout_pct, NaN);
   const retention = safeNum(stack.retention_pct, NaN);
   const pfMeanPass = Number.isFinite(pfMean) ? pfMean >= pfMeanGate : null;
@@ -97,35 +114,57 @@ export function summarizeDecisionGates(signalEdge = {}, readiness = {}, opts = {
       text: "Run signal-stack counterfactual or validation to populate PF gates.",
     };
   }
-  const states = buildGateTileStates(signalEdge, readiness);
+  const allStates = buildGateTileStates(signalEdge, readiness);
+  const provenanceSource = stackPfProvenance(signalEdge).fallback ? "early_stopout_cohorts" : "signal_stack_counterfactual";
+  const excluded = new Set();
+  if (provenanceSource === "early_stopout_cohorts") {
+    if (signalEdge.signal_stack_counterfactual) {
+      excluded.add(1);
+      excluded.add(3);
+    }
+  } else if (sourceMismatch(signalEdge, "early_stopout_cohorts")) {
+    excluded.add(2);
+  }
+  const states = allStates.filter((_, idx) => !excluded.has(idx));
+  const total = states.length;
+  const scopeNote = excluded.size ? " · other-methodology evidence excluded" : "";
   const pass = states.filter((s) => s === true).length;
   const fail = states.filter((s) => s === false).length;
   const unknown = states.filter((s) => s === null).length;
   const stack = signalEdge.signal_stack_counterfactual || {};
   const provenance = stackPfProvenance(signalEdge);
   const pfMean = provenance.pfMean;
-  const worstEra = safeNum(stack.worst_era_pf, NaN);
+  const worstEra = provenance.fallback ? NaN : finitePf(stack.worst_era_pf);
   const pfLine = Number.isFinite(pfMean)
     ? `PF ${pfMean.toFixed(2)}${Number.isFinite(worstEra) ? ` / worst ${worstEra.toFixed(2)}` : ""} · ${provenance.label}`
     : `PF evidence pending · ${provenance.label}`;
   if (fail > 0) {
     return {
       state: "partial",
-      text: `${pass} of 5 gates pass · ${fail} below threshold · ${pfLine}`,
+      text: `${pass} of ${total} gates pass · ${fail} below threshold · ${pfLine}${scopeNote}`,
     };
   }
   if (unknown > 0) {
     return {
       state: "partial",
-      text: `${pass} gates pass · ${unknown} awaiting evidence · ${pfLine}`,
+      text: `${pass} gates pass · ${unknown} awaiting evidence · ${pfLine}${scopeNote}`,
     };
   }
+  if (excluded.size) return { state: "partial", text: `${pass} of ${total} gates pass · ${pfLine}${scopeNote}` };
   return { state: "success", text: `All 5 gates pass · ${pfLine}` };
 }
 
 function fmtPf(value) {
+  if (value === null || value === undefined || value === "") return "—";
+  if (value === "inf" || value === Infinity) return "∞";
   const n = Number(value);
   return Number.isFinite(n) ? n.toFixed(2) : "—";
+}
+
+export function finitePf(value) {
+  if (value === null || value === undefined || value === "") return NaN;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : NaN;
 }
 
 function fmtPct(value, digits = 1) {
@@ -200,12 +239,15 @@ export function renderDecisionGateTiles(container, signalEdge = {}, readiness = 
   const pfMeanGate = safeNum(gates.pf_mean_min, DEFAULT_PF_MEAN_GATE);
   const worstEraGate = safeNum(gates.worst_era_pf_min, DEFAULT_WORST_ERA_GATE);
   const pfMean = stackPfProvenance(signalEdge).pfMean;
-  const worstEra = safeNum(stack.worst_era_pf, NaN);
+  const worstEra = finitePf(stack.worst_era_pf);
   const earlyStop = safeNum(signalEdge.early_stopout_pct, NaN);
   const retention = safeNum(stack.retention_pct, NaN);
   const promotionPass = readiness.release_gate_ready === true;
 
   const tileStates = buildGateTileStates(signalEdge, readiness);
+  const stackMethod = methodologyLabel(stack.methodology || sourceMethodology(signalEdge, "signal_stack_counterfactual"));
+  const earlyMethod = methodologyLabel(sourceMethodology(signalEdge, "early_stopout_cohorts"));
+  const earlyScope = sourceMismatch(signalEdge, "early_stopout_cohorts") ? " · different source book" : "";
   const tiles = [
     {
       label: "Mean PF",
@@ -216,19 +258,19 @@ export function renderDecisionGateTiles(container, signalEdge = {}, readiness = 
     {
       label: "Worst-era PF",
       value: fmtPf(worstEra),
-      sub: `gate ≥ ${worstEraGate.toFixed(2)} · ${safeText((signalEdge.signal_stack_counterfactual || {}).headline_scenario_key || HEADLINE_SCENARIO_KEY)}`,
+      sub: `gate ≥ ${worstEraGate.toFixed(2)} · ${htmlText((signalEdge.signal_stack_counterfactual || {}).headline_scenario_key || HEADLINE_SCENARIO_KEY)} · ${stackMethod}`,
       state: tileStates[1],
     },
     {
       label: "Early stops",
       value: fmtPct(earlyStop),
-      sub: "21–40d cohort",
+      sub: `21–40d cohort · ${earlyMethod}${earlyScope}`,
       state: tileStates[2],
     },
     {
       label: "Stack retention",
       value: fmtPct(retention),
-      sub: "experiment keep rate",
+      sub: `experiment keep rate · ${stackMethod}`,
       state: tileStates[3],
     },
     {
@@ -299,9 +341,9 @@ export function renderDecisionPfChart(container, signalEdge = {}) {
 
   const provenance = stackPfProvenance(signalEdge);
   if (!scenarios.length) {
-    const stackMean = safeNum(stack.pf_mean, NaN);
+    const stackMean = finitePf(stack.pf_mean);
     const pfMean = Number.isFinite(stackMean) ? stackMean : (provenance.fallback ? provenance.pfMean : NaN);
-    const worstEra = safeNum(stack.worst_era_pf, NaN);
+    const worstEra = provenance.fallback ? NaN : finitePf(stack.worst_era_pf);
     const meanLabel = provenance.fallback ? "hold_21_40d_pf fallback" : "Stack PF mean";
     if (!Number.isFinite(pfMean) && !Number.isFinite(worstEra)) {
       container.innerHTML = `<p class="muted">${escapeHtml(provenance.label)}. Run signal-stack counterfactual to populate multi-scenario PF evidence.</p>`;
@@ -339,8 +381,8 @@ export function renderDecisionPfChart(container, signalEdge = {}) {
 
   const maxPf = pfScaleMax(
     [
-      ...scenarios.map((s) => safeNum(s.pf_mean, NaN)),
-      ...scenarios.map((s) => safeNum(s.worst_era_pf, NaN)),
+      ...scenarios.map((s) => finitePf(s.pf_mean)),
+      ...scenarios.map((s) => finitePf(s.worst_era_pf)),
     ],
     [pfMeanGate, worstEraGate],
   );
@@ -348,8 +390,8 @@ export function renderDecisionPfChart(container, signalEdge = {}) {
   const rows = scenarios
     .map((row) => {
       const label = safeText(row.label || row.key || "scenario").replace(/_/g, " ");
-      const pf = safeNum(row.pf_mean, NaN);
-      const worst = safeNum(row.worst_era_pf, NaN);
+      const pf = finitePf(row.pf_mean);
+      const worst = finitePf(row.worst_era_pf);
       const pass = row.passes_promotion_gates === true;
       const pfWidth = pfWidthPct(pf, maxPf);
       const worstWidth = pfWidthPct(worst, maxPf);
@@ -391,6 +433,7 @@ export function renderDecisionPfChart(container, signalEdge = {}) {
       Gates: mean PF ≥ ${pfMeanGate.toFixed(2)}, worst-era PF ≥ ${worstEraGate.toFixed(2)}
       ${rec ? ` · Recommendation: ${escapeHtml(rec)}` : ""}
       ${reason ? ` — ${escapeHtml(reason.slice(0, 120))}${reason.length > 120 ? "…" : ""}` : ""}
+      ${Number(stack.withheld_scenarios) > 0 ? ` · ${Number(stack.withheld_scenarios)} scenario(s) with another methodology withheld` : ""}
     </p>
   `;
 }
@@ -505,7 +548,7 @@ export function renderDecisionBookWidth(container, bookWidth = {}, opts = {}) {
   const pfMeanGate = safeNum(floors.pf_mean, DEFAULT_PF_MEAN_GATE);
   const worstEraGate = safeNum(floors.worst_era_pf, DEFAULT_WORST_ERA_GATE);
   const maxPf = pfScaleMax(
-    book.arms.flatMap((arm) => [safeNum(arm.pf_mean, NaN), safeNum(arm.worst_era_pf, NaN)]),
+    book.arms.flatMap((arm) => [finitePf(arm.pf_mean), finitePf(arm.worst_era_pf)]),
     [pfMeanGate, worstEraGate],
   );
   const recommended = safeText(book.recommended_arm || "");
@@ -513,15 +556,15 @@ export function renderDecisionBookWidth(container, bookWidth = {}, opts = {}) {
     .map((arm) => {
       const label = safeText(arm.label || arm.key || "book");
       const role = safeText(arm.role || "shadow");
-      const pf = safeNum(arm.pf_mean, NaN);
-      const worst = safeNum(arm.worst_era_pf, NaN);
+      const pf = finitePf(arm.pf_mean);
+      const worst = finitePf(arm.worst_era_pf);
       const pass = arm.clears_floors === true;
       const fail = arm.clears_floors === false;
       const pfWidth = pfWidthPct(pf, maxPf);
       const worstWidth = pfWidthPct(worst, maxPf);
       const n = safeNum(arm.n, NaN);
-      const lo = safeNum(arm.pf_lo, NaN);
-      const hi = safeNum(arm.pf_hi, NaN);
+      const lo = finitePf(arm.pf_lo);
+      const hi = finitePf(arm.pf_hi);
       const range =
         Number.isFinite(lo) && Number.isFinite(hi) ? `range ${lo.toFixed(2)}–${hi.toFixed(2)}` : "";
       const count = Number.isFinite(n) ? `${Math.round(n).toLocaleString()} trades` : "";
@@ -570,14 +613,16 @@ export function renderDecisionBookWidth(container, bookWidth = {}, opts = {}) {
     <h4 class="decision-board-title">Book width</h4>
     <p class="decision-signal-edge-summary" data-state="${escapeHtml(summary.state)}">${decorateGlossary(escapeHtml(summary.text))}</p>
     <div class="decision-pf-chart decision-pf-chart--scenarios decision-book-chart">
-      <p class="decision-pf-axis muted">Scale 0–${maxPf.toFixed(2)} PF · gates at ${pfMeanGate.toFixed(2)} / ${worstEraGate.toFixed(2)} · live list unchanged</p>
+      <p class="decision-pf-axis muted">Scale 0–${maxPf.toFixed(2)} PF · gates at ${pfMeanGate.toFixed(2)} / ${worstEraGate.toFixed(2)} · live list unchanged · ${escapeHtml(methodologyLabel(book.methodology))}</p>
       ${rows}
     </div>
     <p class="muted decision-pf-gates-note">${
       book.capped_rank_verdict
         ? "Live list stays at five. Capped rows apply the rank trim after the 52-week cap on the raw book. They do not replace the July buffer-and-exit stack."
         : "Same p76 rank trim as live. Only the daily name count changes."
-    } Source: ${escapeHtml(safeText(book.source || BOOK_WIDTH_SOURCE))}. Separate from the signal-stack scenario. ${generated ? `Shadow dated ${escapeHtml(generated)}.` : "Artifact date missing."}</p>
+    } Source: ${escapeHtml(safeText(book.source || BOOK_WIDTH_SOURCE))}. Separate from the signal-stack scenario.${
+      Number(book.withheld_arms) > 0 ? ` ${Number(book.withheld_arms)} book(s) with another methodology withheld.` : ""
+    } ${generated ? `Shadow dated ${escapeHtml(generated)}.` : "Artifact date missing."}</p>
   `;
 }
 
@@ -605,7 +650,7 @@ export function renderDecisionSummaryStrip(container, payload = {}) {
   const edgeState = safeText(signalEdge.state || "unknown").replace(/_/g, " ");
   const provenance = stackPfProvenance(signalEdge);
   const pfMean = fmtPf(provenance.pfMean);
-  const worstEra = fmtPf(stack.worst_era_pf);
+  const worstEra = provenance.fallback ? "—" : fmtPf(stack.worst_era_pf);
   const release = readiness.release_gate_ready === true ? "ready" : "blocked";
   const rel = reliability.validation_passed === true && reliability.slo_gate_passed === true ? "healthy" : "at risk";
   container.innerHTML = `

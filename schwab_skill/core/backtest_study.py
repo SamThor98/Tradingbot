@@ -12,6 +12,8 @@ import math
 from datetime import datetime
 from typing import Any
 
+from core.artifact_registry import run_methodology
+
 MIN_TRADES = 35
 TRIAL_BUDGET = 12
 STALL_ROUNDS = 3
@@ -253,9 +255,72 @@ def screen_utility(result: dict[str, Any] | None, anchor_result: dict[str, Any] 
     utility = pf * min(1.0, trades / float(MIN_TRADES))
     drawdown = _num(_dict(result).get("max_drawdown_net_pct"))
     anchor_dd = _num(_dict(anchor_result).get("max_drawdown_net_pct"))
-    if drawdown is not None and anchor_dd is not None and drawdown > anchor_dd:
-        utility -= (drawdown - anchor_dd) / DD_PENALTY_SCALE
+    if drawdown is not None and anchor_dd is not None:
+        # The replay reports drawdown as a negative percent; compare magnitudes.
+        deeper = abs(drawdown) - abs(anchor_dd)
+        if deeper > 0:
+            utility -= deeper / DD_PENALTY_SCALE
     return utility
+
+
+def trial_methodology(result: dict[str, Any] | None) -> dict[str, Any]:
+    payload = _dict(result)
+    current = None
+    if _dict(payload.get("methodology")).get("methodology_id"):
+        from core.artifact_registry import current_backtest_methodology_id
+
+        current = current_backtest_methodology_id()
+    return run_methodology(payload, current_methodology_id=current)
+
+
+def _method_core(method: dict[str, Any]) -> tuple[str, ...]:
+    parts = str(method.get("family") or "").split("|")
+    return tuple(part for idx, part in enumerate(parts) if idx != 2)
+
+
+def study_methodology(trials: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Methodology shared by a study's finished trials, and why they cannot be combined."""
+    finished = [
+        (row, trial_methodology(row.get("result")))
+        for row in trials
+        if str(row.get("status") or "") == "success" and isinstance(row.get("result"), dict)
+    ]
+    if not finished:
+        return None
+    anchor = _anchor_trial(trials)
+    reference = next((m for row, m in finished if row is anchor), finished[0][1])
+    blocker = None
+    if not reference["aggregable"]:
+        blocker = f"The anchor replay methodology is {reference['class']}."
+    else:
+        by_universe: dict[str, str] = {}
+        for row, method in finished:
+            if _method_core(method) != _method_core(reference):
+                blocker = f"Trial {row.get('run_id') or ''} uses {method['class']} under a different methodology."
+                break
+            seen = by_universe.setdefault(_universe_id(_dict(row.get("spec"))), method["family"])
+            if seen != method["family"]:
+                blocker = f"Trial {row.get('run_id') or ''} changed universe methodology on the same index."
+                break
+    return {
+        "class": reference["class"],
+        "family": reference["family"],
+        "execution_clock": reference["clock"],
+        "families": sorted({m["family"] for _, m in finished}),
+        "comparable": blocker is None,
+        "blocker": blocker,
+    }
+
+
+def _same_family_trials(trials: list[dict[str, Any]], anchor_result: dict[str, Any] | None) -> list[dict[str, Any]]:
+    if not isinstance(anchor_result, dict):
+        return trials
+    family = trial_methodology(anchor_result)["family"]
+    return [
+        row
+        for row in trials
+        if not isinstance(row.get("result"), dict) or trial_methodology(row["result"])["family"] == family
+    ]
 
 
 def data_quality_reason(result: dict[str, Any] | None) -> str | None:
@@ -708,6 +773,29 @@ def _proposal(
     decision_kind: str | None = None,
 ) -> dict[str, Any]:
     hint = MULTI_ERA_HINT if action == "hold" else None
+    method = study_methodology(trials)
+    if method is not None and method["comparable"] and isinstance(anchor_result, dict):
+        effects = _factor_effects(_same_family_trials(trials, anchor_result), anchor_result)
+        context = trial_methodology(anchor_result)
+        method = {**method, "class": context["class"], "family": context["family"]}
+        for effect in effects:
+            effect["methodology_class"] = context["class"]
+            if effect.get("best_utility_delta") is not None:
+                effect["note"] = f"{effect['note']} · {context['class']}"
+    elif method is not None:
+        effects = [
+            {
+                "family": "methodology",
+                "label": "Methodology",
+                "trials": sum(1 for row in trials if isinstance(row.get("result"), dict)),
+                "best_utility_delta": None,
+                "note": f"Withheld · {method['class']}. {method['blocker']}",
+                "methodology_class": method["class"],
+            }
+        ]
+        dead = []
+    else:
+        effects = _factor_effects(trials, anchor_result)
     return {
         "action": action,
         "hypothesis": hypothesis,
@@ -720,7 +808,8 @@ def _proposal(
         "parent_run_id": parent_run_id,
         "used_model": used_model,
         "dead_directions": dead,
-        "factor_effects": _factor_effects(trials, anchor_result),
+        "factor_effects": effects,
+        "methodology": method,
         "multi_era_hint": hint,
         "decision_kind": decision_kind,
     }
@@ -863,6 +952,18 @@ def propose_next(study: dict[str, Any], trials: list[dict[str, Any]] | None = No
             role="anchor",
         )
 
+    method = study_methodology(rows)
+    if method is not None and not method["comparable"]:
+        return _proposal(
+            action="stop",
+            hypothesis="Stop. Study trials do not share one verified methodology.",
+            rationale=f"{method['blocker']} Start a new study so every trial uses the current stamped clock.",
+            trials=rows,
+            anchor_result=anchor_result,
+            dead=[],
+            decision_kind="abandon",
+        )
+
     latest = rows[-1]
     latest_result = latest.get("result") if isinstance(latest.get("result"), dict) else None
     quality = data_quality_reason(latest_result if latest_result is not None else anchor_result)
@@ -888,7 +989,18 @@ def propose_next(study: dict[str, Any], trials: list[dict[str, Any]] | None = No
             decision_kind="abandon",
         )
 
-    if str(latest.get("role") or "") == "confirm" and _beats(latest_result, anchor_result):
+    confirm_base = anchor_result
+    if (
+        latest_result is not None
+        and trial_methodology(latest_result)["family"] != trial_methodology(anchor_result)["family"]
+    ):
+        confirm_base = _search_context(anchor_spec, rows, anchor_result, None)[1]
+    if (
+        str(latest.get("role") or "") == "confirm"
+        and latest_result is not None
+        and trial_methodology(latest_result)["family"] == trial_methodology(confirm_base)["family"]
+        and _beats(latest_result, confirm_base)
+    ):
         return _proposal(
             action="hold",
             hypothesis="Hold. The confirm window still leads the anchor.",
@@ -907,6 +1019,7 @@ def propose_next(study: dict[str, Any], trials: list[dict[str, Any]] | None = No
     )
     context_rows = [row for row in rows if _on_context(row, context_spec)] or [anchor]
     anchor_result = context_result
+    context_rows = _same_family_trials(context_rows, anchor_result)
     dead = dead_directions(context_rows, anchor_result)
     anchor_values = resolved_overrides(context_spec)
     base_values, beater_parent = _base_values(anchor_values, context_rows, anchor_result)

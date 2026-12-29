@@ -37,6 +37,15 @@ function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function escapeAttr(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 /**
  * Wrap known jargon in <abbr> tooltips. Input must already be HTML-escaped
  * plain text (no attributes containing the terms).
@@ -51,7 +60,7 @@ export function decorateGlossary(html, terms = DECORATE_TERMS) {
     const def = GLOSSARY[term];
     if (!def) continue;
     const re = new RegExp(`\\b${escapeRegExp(term)}\\b`, "g");
-    out = out.replace(re, `<abbr class="glossary-term" title="${def}">${term}</abbr>`);
+    out = out.replace(re, `<abbr class="glossary-term" title="${escapeAttr(def)}">${term}</abbr>`);
   }
   return out;
 }

@@ -10,6 +10,8 @@ import copy
 from datetime import datetime
 from typing import Any
 
+from core.artifact_registry import run_methodology
+
 PF_GATE = 1.20
 PF_BREAKEVEN = 1.0
 FEW_TRADES = 10
@@ -33,6 +35,9 @@ LIVE_MEMBERSHIP_MODES = frozenset(
     {
         "membership_missing_live_fallback",
         "named_universe_live_constituents",
+        "live_watchlist_fallback",
+        "current_membership_used_historically",
+        "unknown_historical_membership",
     }
 )
 CONFIRM_UNIVERSES: tuple[tuple[str, str], ...] = (
@@ -55,6 +60,7 @@ FUNNEL_KEYS: tuple[tuple[str, str], ...] = (
 )
 
 EXIT_KEYS: tuple[tuple[str, str], ...] = (
+    ("exits_gap_through_stop", "Gap-through stop"),
     ("exits_trailing_stop", "Trailing stop"),
     ("exits_time_exit", "Time exit"),
     ("exits_sma50_break", "50-day SMA break"),
@@ -344,6 +350,38 @@ def _pf_delta_label(delta: float | None) -> str:
     return f"{sign}{delta:.2f}"
 
 
+def methodology_of(result: dict[str, Any] | None) -> dict[str, Any]:
+    """Methodology family of a replay, marking stale code stamps as superseded."""
+    payload = _dict(result)
+    current = None
+    if isinstance(payload.get("methodology"), dict) or isinstance(payload.get("artifact_methodology"), dict):
+        cached = _dict(payload.get("artifact_methodology")).get("family")
+        stamped = bool(_dict(payload.get("methodology")).get("methodology_id"))
+        if cached:
+            parts = str(cached).split("|")
+            stamped = len(parts) == 5 and parts[3] != "unknown"
+        if stamped:
+            from .runtime_identity import methodology_id
+
+            current = methodology_id("backtest")
+    return run_methodology(payload, current_methodology_id=current)
+
+
+def comparison_block_reason(result: dict[str, Any], previous: dict[str, Any]) -> str | None:
+    """Why two replays cannot be compared, or None when they share a verified family."""
+    governed = any(
+        key in holder for holder in (result, previous) for key in ("execution_clock", "artifact_methodology")
+    )
+    if not governed:
+        return None
+    this_m, prev_m = methodology_of(result), methodology_of(previous)
+    if this_m["family"] != prev_m["family"]:
+        return f"Different methodology families ({this_m['class']} vs {prev_m['class']}); no delta is shown."
+    if not this_m["aggregable"]:
+        return f"Methodology is {this_m['class']}; no delta is shown."
+    return None
+
+
 def build_run_briefing(
     result: dict[str, Any] | None,
     previous_summary: dict[str, Any] | None = None,
@@ -463,7 +501,18 @@ def build_run_briefing(
 
     vs_previous = None
     prev = _dict(previous_summary)
-    if prev and result.get("total_trades") is not None:
+    blocked = comparison_block_reason(result, prev) if prev and result.get("total_trades") is not None else None
+    if blocked:
+        vs_previous = {
+            "headline": blocked,
+            "comparable": False,
+            "pf_delta": None,
+            "trades_delta": None,
+            "return_delta": None,
+            "dd_delta": None,
+            "previous": None,
+        }
+    elif prev and result.get("total_trades") is not None:
         this_pf = _num(result.get("profit_factor_net"))
         prev_pf = _num(prev.get("profit_factor_net"))
         this_tr = _num(result.get("total_trades"))
@@ -485,6 +534,7 @@ def build_run_briefing(
                 headline = "Profit factor is roughly unchanged vs the previous window."
         vs_previous = {
             "headline": headline,
+            "comparable": True,
             "pf_delta": pf_delta,
             "trades_delta": (this_tr - prev_tr) if this_tr is not None and prev_tr is not None else None,
             "return_delta": (this_ret - prev_ret) if this_ret is not None and prev_ret is not None else None,
@@ -543,6 +593,7 @@ def build_run_briefing(
         else None,
         "trades_sample": sample_rows,
         "hold_note": hold_note,
+        "methodology": methodology_of(result),
     }
 
 

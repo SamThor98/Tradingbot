@@ -30,6 +30,26 @@ export function retestStatusView(envelope) {
   const data = envelope.data && typeof envelope.data === "object" ? envelope.data : {};
   const rows = Array.isArray(data.rows) ? data.rows : [];
   const bandPct = Number(data.band_pct);
+  if (data.freshness === "pending") {
+    return {
+      state: "loading",
+      headline: "Retest compute is running.",
+      detail: "The last snapshot will appear here when the background check finishes. This panel does not trade.",
+      retry: false,
+      rows: [],
+      bandPct: Number.isFinite(bandPct) ? bandPct : 0.03,
+    };
+  }
+  if (data.freshness === "error" || data.source === "error") {
+    return {
+      state: "error",
+      headline: "Retest refresh failed.",
+      detail: safeText(data.error || "The background retest compute did not finish."),
+      retry: true,
+      rows: [],
+      bandPct: Number.isFinite(bandPct) ? bandPct : 0.03,
+    };
+  }
   if (!rows.length) {
     return {
       state: "empty",
@@ -40,10 +60,16 @@ export function retestStatusView(envelope) {
       bandPct: Number.isFinite(bandPct) ? bandPct : null,
     };
   }
+  const freshnessDetail =
+    data.freshness === "stale"
+      ? " Showing a stale snapshot while a refresh runs."
+      : data.freshness === "cached"
+        ? " Showing a cached snapshot."
+        : "";
   return {
-    state: "success",
+    state: data.freshness === "stale" || data.freshness === "cached" ? "partial" : "success",
     headline: "Retest status, read only.",
-    detail: "A pullback within 3% of the breakout level that closes back above it is a bounce. A close below the level is a failed retest. Otherwise there is no retest yet.",
+    detail: `A pullback within 3% of the breakout level that closes back above it is a bounce. A close below the level is a failed retest. Otherwise there is no retest yet.${freshnessDetail}`,
     retry: false,
     rows,
     bandPct: Number.isFinite(bandPct) ? bandPct : 0.03,

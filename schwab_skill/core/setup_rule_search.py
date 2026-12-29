@@ -698,7 +698,7 @@ def _max_drawdown(exit_day: np.ndarray, values: np.ndarray) -> float | None:
     ends = np.r_[cuts, days.size]
     day_mean = np.add.reduceat(rets, starts) / (ends - starts)
     equity = np.cumprod(1.0 + day_mean)
-    peak = np.maximum.accumulate(np.maximum(equity, 1e-12))
+    peak = np.maximum.accumulate(np.maximum(equity, 1.0))
     drawdown = (peak - equity) / peak
     return float(np.max(drawdown))
 

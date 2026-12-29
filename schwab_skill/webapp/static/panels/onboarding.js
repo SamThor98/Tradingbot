@@ -24,7 +24,7 @@ import {
   hasVerifiedEmailOnce,
   markEmailVerifiedOnce,
 } from "../modules/auth.js";
-import { safeText } from "../modules/format.js";
+import { safeText, htmlText, safeHttpUrl } from "../modules/format.js";
 import { logEvent, updateActionCenter } from "../modules/logger.js";
 import { showToast } from "../modules/notifications.js";
 import {
@@ -187,7 +187,10 @@ function schwabAuthorizeStartUrl(kind, portalConfig) {
   const portal = portalConfig && typeof portalConfig === "object" ? portalConfig : {};
   const key = kind === "market" ? "market_authorize_start_url" : "account_authorize_start_url";
   const fromPortal = String(portal[key] || "").trim();
-  if (fromPortal) return fromPortal;
+  if (fromPortal) {
+    const safe = safeHttpUrl(fromPortal);
+    if (safe) return safe;
+  }
   const path = kind === "market" ? "/api/oauth/schwab/market/start" : "/api/oauth/schwab/start";
   return `${window.location.origin}${path}`;
 }
@@ -393,7 +396,7 @@ export function renderOnboardingCards(data, { portalConfig = null } = {}) {
     const statusPill = ok
       ? '<span class="pill good small">Pass</span>'
       : step.at ? '<span class="pill bad small">Fail</span>' : '<span class="pill neutral small">Not run</span>';
-    const fixPath = step.fix_path ? `<p class="muted" style="font-size: 0.78rem; margin: 6px 0 0;">${safeText(step.fix_path)}</p>` : "";
+    const fixPath = step.fix_path ? `<p class="muted" style="font-size: 0.78rem; margin: 6px 0 0;">${htmlText(step.fix_path)}</p>` : "";
     html += `<div class="onboarding-step-card" data-state="${stepState}" style="padding: 12px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
         <strong style="font-size: 0.88rem;">${label}</strong>
@@ -416,7 +419,7 @@ export function renderOnboardingCards(data, { portalConfig = null } = {}) {
           ? `${Math.round(mins / 60)} hours`
           : `${Math.round(mins)} min`;
     const fresh = Number.isFinite(mins) && mins < 1440;
-    html += `<p class="muted" style="margin-top: 10px;">Elapsed: ${elapsedLabel}${done && fresh ? ' · <span class="pill good small">Under target</span>' : ""}</p>`;
+    html += `<p class="muted" style="margin-top: 10px;">Elapsed: ${htmlText(elapsedLabel)}${done && fresh ? ' · <span class="pill good small">Under target</span>' : ""}</p>`;
   }
   cards.innerHTML = html;
   wireOnboardingCopyButtons(cards);

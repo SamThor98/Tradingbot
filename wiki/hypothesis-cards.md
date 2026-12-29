@@ -47,6 +47,7 @@ Shipped cards on 2026-10-16:
 - [[validation]] — `validate_hypothesis_cards` in the local profile
 - [[autonomous-investment-network]] — Why a card is the only agent-facing research contract
 - [[autonomous-investment-network-build-plan]] — Reject-rate report and the settled-card latch
+- [[invented-edge-swarm]] — Separate locked replay of unused mechanisms; not filed as a card
 
 ---
 

@@ -811,12 +811,14 @@ def _summarize(
     losses = [p for p in pnls if p < 0]
     win_sum = sum(wins)
     loss_sum = abs(sum(losses))
+    pf: float | None
+    pf_net: float | None
     if loss_sum > 0:
         pf = win_sum / loss_sum
     elif win_sum > 0:
         pf = float("inf")
     else:
-        pf = 0.0
+        pf = None
     gp = sum(r for r in nets if r > 0)
     gl = abs(sum(r for r in nets if r <= 0))
     if gl > 0:
@@ -824,7 +826,7 @@ def _summarize(
     elif gp > 0:
         pf_net = float("inf")
     else:
-        pf_net = 0.0
+        pf_net = None
     wins_net = sum(1 for r in nets if r > 0)
     eq = pd.Series([v for _d, v in curve] or [params.starting_equity])
     dd = (eq / eq.cummax()) - 1.0
@@ -852,8 +854,9 @@ def _summarize(
         "total_trades": len(trades),
         "win_rate": round(len(wins) / len(trades), 4) if trades else 0.0,
         "win_rate_net": round(100.0 * wins_net / len(trades), 2) if trades else 0.0,
-        "profit_factor": round(float(pf), 4) if math.isfinite(pf) else "inf",
-        "profit_factor_net": round(float(pf_net), 4) if math.isfinite(pf_net) else "inf",
+        "profit_factor": None if pf is None else (round(float(pf), 4) if math.isfinite(pf) else "inf"),
+        "profit_factor_net": None if pf_net is None else (round(float(pf_net), 4) if math.isfinite(pf_net) else "inf"),
+        "sample_status": "measured" if trades else "empty",
         "total_pnl": round(sum(pnls), 2),
         "ending_equity": round(float(equity), 2),
         "total_return_pct": round(100.0 * total_return, 4),

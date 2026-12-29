@@ -1,7 +1,7 @@
 ---
 source: scan desk handoff 2026-10-21 premarket; research analyst bear memos 2026-10-21; quant-debate-2026-10-21; bt-2026-10-21-weekly-swing-stretch; no /raw doc
 created: 2026-10-21
-updated: 2026-10-21
+updated: 2026-11-11
 tags: [trade-verdict, debate, no-trade]
 ---
 
@@ -88,3 +88,13 @@ Window 10-21 to 10-28 close; entry at the 10-20 close; a bar that spans both sto
 | ALL | 249.91 / 238.76 / 272.21 | open (high 259.37, low 247.89) | 250.20 | +0.12% | +0.03 | +0.42% | -0.31pp |
 | BIIB | 243.10 / 229.92 / 269.46 | open (high 258.78, low 240.02; Q3 10-28 gapped -3.1% at the open, no stop) | 244.05 | +0.39% | +0.07 | +0.42% | -0.03pp |
 Hypothetical equal-risk book: +0.10R, both trailing SPY. No-trade was right (flat result, no edge vs SPY). Current status: both still open; ALL reports Q3 11-04, which is inside the hold.
+
+## Outcome (update scored 2026-11-11; yfinance unadjusted daily OHLC through the 11-10 close)
+Window 10-21 to 11-10 (15 complete sessions). Entry at the 10-20 close. A bar that spans both stop and target counts as a stop (neither did). A gap through a level fills at the open. The 11-11 bar is partial and was not used; neither name touched a level on it. SPY 769.05 -> 749.92 = -2.49% for names still open. The 60-session hold remains open until about 2027-01-15 for unresolved names.
+
+| Ticker | Entry / Stop / Target | Result | Exit / last (11-10) | Return % / R | vs SPY |
+|---|---|---|---|---|---|
+| ALL | 249.91 / 238.76 / 272.21 | TARGET 11-05 (gapped through after the 11-04 Q3 report; open 275.11, high 281.11, low 266.31) | 275.11 | +10.08% / +2.26R | +14.77pp |
+| BIIB | 243.10 / 229.92 / 269.46 | open (high 261.00, low 240.00) | 253.25 | +4.18% / +0.77R | +6.66pp |
+
+The 10-29 interim score (both still open and roughly flat vs SPY through the 10-28 close) is superseded for ALL: the target was hit on the earnings-reaction session. Standing aside missed a 2.26R winner on ALL and still has an open +0.77R mark on BIIB. Research had flagged ALL's Q3 (11-04 after close) as peak-earnings risk; the gap went the other way. BIIB has not hit either level (needs 269.46; the post-entry high is 261.00).

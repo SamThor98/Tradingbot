@@ -48,6 +48,58 @@ MAX_PORTFOLIO_ROWS = 10
 MAX_SECTOR_ROWS = 12
 
 
+def place_discord_approved_order(trade: dict[str, Any]) -> Any:
+    """Place a confirmed Discord order only while the process-env lease is held."""
+    from env_overrides import order_env_lease
+    from execution import place_order
+
+    sig = trade.get("signal") or {}
+    with order_env_lease() as refusal:
+        if refusal is not None:
+            return {"blocked": True, "error": refusal, "blocked_by": "env_override_interlock"}
+        return place_order(
+            trade["ticker"],
+            trade["qty"],
+            "BUY",
+            "MARKET",
+            auth=None,
+            skill_dir=trade["skill_dir"],
+            price_hint=trade.get("price"),
+            mirofish_conviction=sig.get("mirofish_conviction"),
+            sector_etf=sig.get("sector_etf"),
+        )
+
+
+def discord_approval_denial(
+    trade: dict[str, Any] | None,
+    typed_ticker: str | None,
+    *,
+    expected_trade_id: str | None = None,
+) -> str | None:
+    """Return a denial reason, or None when Discord approval may proceed.
+
+    The operator must type the ticker. The pending order is never copied into
+    the confirmation field on their behalf.
+    """
+    if not trade:
+        return "Trade expired, already handled, or bot was restarted. Please run a fresh scan."
+    trade_id = str(trade.get("trade_id") or trade.get("id") or "").strip()
+    if expected_trade_id and trade_id and trade_id != str(expected_trade_id).strip():
+        return "Pending order identity does not match this approval."
+    expected = str(trade.get("ticker") or "").strip().upper()
+    typed = str(typed_ticker or "").strip().upper()
+    if not expected:
+        return "Pending order is missing a ticker."
+    if not typed:
+        return "typed_ticker is required. Re-type the ticker to confirm the live order."
+    if typed != expected:
+        return "typed_ticker must exactly match the staged trade ticker (re-type to confirm the live order)."
+    status = str(trade.get("status") or "pending").strip().lower()
+    if status not in {"", "pending", "staged"}:
+        return f"Order is {status} and cannot be approved."
+    return None
+
+
 def _utc_now_iso() -> str:
     from datetime import datetime, timezone
 
@@ -712,6 +764,21 @@ def _run_bot_async(env: dict) -> None:
         reply = await _run_intent(intent, authorized=authorized)
         await _send_followup(interaction, reply)
 
+    class TickerConfirmModal(discord.ui.Modal, title="Confirm live ticker"):
+        typed_ticker = discord.ui.TextInput(
+            label="Re-type the ticker to confirm",
+            placeholder="Type the ticker. It is not filled in for you.",
+            required=True,
+            max_length=16,
+        )
+
+        def __init__(self, view: "TradeConfirmView"):
+            super().__init__()
+            self._view = view
+
+        async def on_submit(self, interaction: discord.Interaction) -> None:
+            await self._view.execute_confirmed_approval(interaction, str(self.typed_ticker.value or ""))
+
     class TradeConfirmView(discord.ui.View):
         def __init__(self, trade_id: str, ticker: str):
             # Keep buttons valid longer; 10 minutes was easy to miss in real usage.
@@ -765,21 +832,28 @@ def _run_bot_async(env: dict) -> None:
         async def approve_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
             if await self._deny_unless_operator(interaction):
                 return
+            modal = TickerConfirmModal(self)
             try:
-                # CRITICAL: Defer FIRST - Discord requires response within 3 seconds
-                await interaction.response.defer(ephemeral=True)
+                await interaction.response.send_modal(modal)
+            except Exception as e:
+                LOG.exception("Approve: failed to open ticker confirmation: %s", e)
+
+        async def execute_confirmed_approval(self, interaction: discord.Interaction, typed_ticker: str) -> None:
+            try:
+                if not interaction.response.is_done():
+                    await interaction.response.defer(ephemeral=True)
             except Exception as e:
                 LOG.exception("Approve: failed to defer interaction: %s", e)
                 return
             with _lock:
                 trade = _pending.get(self.trade_id)
-            if not trade:
-                await self._send_ephemeral_or_channel(
-                    interaction,
-                    "Trade expired, already handled, or bot was restarted. Please run a fresh scan.",
-                )
-                await self._mark_message_done(interaction, "Trade expired or already handled")
+            denial = discord_approval_denial(trade, typed_ticker, expected_trade_id=self.trade_id)
+            if denial:
+                await self._send_ephemeral_or_channel(interaction, denial)
+                if not trade:
+                    await self._mark_message_done(interaction, "Trade expired or already handled")
                 return
+            assert trade is not None
             if trade.get("_mock"):
                 msg = f"**Mock executed:** Would have placed BUY {trade['qty']} {trade['ticker']} @ MARKET (~${trade['qty'] * trade.get('price', 0):,.2f})"
                 await self._send_ephemeral_or_channel(interaction, msg)
@@ -789,21 +863,12 @@ def _run_bot_async(env: dict) -> None:
                 self.stop()
                 return
             try:
-                from execution import place_order
-
-                sig = trade.get("signal") or {}
-                result = await asyncio.to_thread(
-                    place_order,
-                    trade["ticker"],
-                    trade["qty"],
-                    "BUY",
-                    "MARKET",
-                    auth=None,
-                    skill_dir=trade["skill_dir"],
-                    price_hint=trade.get("price"),
-                    mirofish_conviction=sig.get("mirofish_conviction"),
-                    sector_etf=sig.get("sector_etf"),
-                )
+                result = await asyncio.to_thread(place_discord_approved_order, trade)
+                if isinstance(result, dict) and result.get("blocked"):
+                    await self._send_ephemeral_or_channel(
+                        interaction, f"**Blocked:** {result.get('error') or 'order env lease refused'}"
+                    )
+                    return
                 if isinstance(result, dict) and result.get("orderId"):
                     msg = f"Order placed: {trade['qty']} {trade['ticker']} @ MARKET. Order ID: {result.get('orderId', 'N/A')}"
                 elif isinstance(result, str) and "Error" not in result:
@@ -1164,11 +1229,13 @@ def _run_bot_async(env: dict) -> None:
                 trade_id = str(uuid.uuid4())[:8]
                 with _lock:
                     _pending[trade_id] = {
+                        "trade_id": trade_id,
                         "ticker": t,
                         "qty": qty,
                         "skill_dir": skill_dir,
                         "signal": signal,
                         "price": p,
+                        "status": "pending",
                         "_mock": signal.get("_mock", False),
                     }
                 title = "[Mock] Signal Confirmation" if signal.get("_mock") else "Signal Confirmation"

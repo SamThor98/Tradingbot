@@ -107,21 +107,31 @@ class HistoricalSnapshotProvider:
     def __init__(self, *, snapshots: list[PredictionMarketSnapshot], ticker_field: dict[str, str]) -> None:
         self._by_ticker: dict[str, list[PredictionMarketSnapshot]] = {}
         self._ticker_field = ticker_field
+        self.rejected_missing_updated_ts = 0
         for snap in snapshots:
             ticker = str(self._ticker_field.get(snap.event_id, "")).upper()
             if not ticker:
                 continue
+            # An undated snapshot cannot be placed before a decision time.
+            if snap.updated_ts is None:
+                self.rejected_missing_updated_ts += 1
+                continue
             self._by_ticker.setdefault(ticker, []).append(snap)
         for ticker, rows in self._by_ticker.items():
-            rows.sort(key=lambda s: (s.updated_ts or datetime.min.replace(tzinfo=timezone.utc)))
+            rows.sort(key=lambda s: s.updated_ts or datetime.min.replace(tzinfo=timezone.utc))
             self._by_ticker[ticker] = rows
+        if self.rejected_missing_updated_ts:
+            LOG.warning(
+                "Rejected %s historical prediction-market snapshots without updated_ts",
+                self.rejected_missing_updated_ts,
+            )
 
     def lookup_event(self, *, ticker: str, as_of: datetime) -> PredictionMarketSnapshot | None:
         rows = self._by_ticker.get(str(ticker or "").upper(), [])
         best: PredictionMarketSnapshot | None = None
         for snap in rows:
             updated_ts = snap.updated_ts
-            if updated_ts is not None and updated_ts > as_of:
+            if updated_ts is None or updated_ts > as_of:
                 continue
             if snap.resolution_ts is not None and snap.resolution_ts <= as_of:
                 continue

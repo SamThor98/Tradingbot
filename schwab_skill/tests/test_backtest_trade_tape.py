@@ -71,3 +71,13 @@ def test_summary_includes_trade_ranks_from_a_finished_result() -> None:
     assert summary is not None
     assert summary["trade_ranks"]["best"][0]["ticker"] == "AAA"
     assert summary["trade_ranks"]["worst"][0]["ticker"] == "ZZZ"
+    assert summary["execution_clock"] == "unstamped"
+
+
+def test_empty_book_summary_profit_factor_is_unavailable() -> None:
+    summary = result_metrics_summary({"total_trades": 0, "profit_factor_net": 0})
+    assert summary is not None
+    assert summary["profit_factor_net"] is None
+    kept = result_metrics_summary({"total_trades": 4, "profit_factor_net": 0})
+    assert kept is not None
+    assert kept["profit_factor_net"] == 0

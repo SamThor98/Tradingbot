@@ -149,8 +149,10 @@ def pit_business_from_filings(
     filings: list[dict[str, Any]] | None,
     entry_date: str,
 ) -> dict[str, str] | None:
-    """Risk tag from filings whose date is on or before ``entry_date``.
+    """Risk tag from filings dated strictly before ``entry_date``.
 
+    EDGAR keeps the same filing date for submissions accepted until 17:30 ET,
+    after the 16:00 close, so a same-day filing waits for the next session.
     A filing after the entry is omitted. An empty window is not an observation.
     """
     entry = str(entry_date or "").strip()[:10]
@@ -161,7 +163,7 @@ def pit_business_from_filings(
         if not isinstance(filing, dict):
             continue
         day = str(filing.get("date") or "").strip()[:10]
-        if len(day) >= 10 and day <= entry:
+        if len(day) >= 10 and day < entry:
             kept.append(filing)
     if not kept:
         return None

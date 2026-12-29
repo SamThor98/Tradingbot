@@ -181,17 +181,20 @@ def log_stage_a_result(
             tags.append("entry_timing")
         if isinstance(weekly, dict) and weekly.get("would_cut") and "entry_timing" not in tags:
             tags.append("entry_timing")
-        record.raw_features_json = json.dumps(
-            {
-                "shadow_tags": tags,
-                "stage_a_penalties": penalties,
-                "weekly_swing_entry_buffer": weekly if isinstance(weekly, dict) else None,
-                "entry_timing_shadow": candidate.get("entry_timing_shadow") if ok else None,
-                "horizon_hits": list(candidate.get("horizon_hits") or []) if ok else [],
-                "record_type": "stage_a",
-            },
-            default=str,
-        )
+        raw_features: dict[str, Any] = {
+            "shadow_tags": tags,
+            "stage_a_penalties": penalties,
+            "weekly_swing_entry_buffer": weekly if isinstance(weekly, dict) else None,
+            "entry_timing_shadow": candidate.get("entry_timing_shadow") if ok else None,
+            "horizon_hits": list(candidate.get("horizon_hits") or []) if ok else [],
+            "record_type": "stage_a",
+        }
+        if ok:
+            raw_features["entry_family"] = candidate.get("entry_family")
+        else:
+            rejected_shadow = result.get("entry_timing_at_stage2")
+            raw_features["entry_timing_at_stage2"] = rejected_shadow if isinstance(rejected_shadow, dict) else None
+        record.raw_features_json = json.dumps(raw_features, default=str)
 
         db.add(record)
         db.commit()

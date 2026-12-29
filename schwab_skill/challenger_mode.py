@@ -216,18 +216,22 @@ class ChallengerRunner:
                 "message": "strategy_update.json has no env_overrides.",
             }
 
-        LOG.info("Running champion scan (current config)...")
-        champ_signals, champ_diag = self.run_champion_scan()
+        from env_overrides import research_env_scope
 
-        LOG.info("Running challenger scan with overrides: %s", env_overrides)
-        chall_signals, chall_diag = self.run_challenger_scan(env_overrides)
+        keys = tuple(str(key) for key in env_overrides)
+        with research_env_scope("challenger_scan", keys):
+            LOG.info("Running champion scan (current config)...")
+            champ_signals, champ_diag = self.run_champion_scan()
 
-        comparison = self.compare(
-            champ_signals, champ_diag,
-            chall_signals, chall_diag,
-            env_overrides,
-        )
-        self.save_result(comparison)
+            LOG.info("Running challenger scan with overrides: %s", env_overrides)
+            chall_signals, chall_diag = self.run_challenger_scan(env_overrides)
+
+            comparison = self.compare(
+                champ_signals, champ_diag,
+                chall_signals, chall_diag,
+                env_overrides,
+            )
+            self.save_result(comparison)
 
         return {
             "status": "ok",

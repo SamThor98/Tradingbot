@@ -308,7 +308,7 @@ Use this as the minimum operator drill sequence before external launch and durin
    - Verify audit/event history, pending trades, and credential decrypt path are intact.
 4. **Post-incident closeout**
    - Record timeline, impact, and permanent fix.
-   - Link to runbooks: `Brain/Runbooks/Incident Response SaaS.md` and `Brain/Runbooks/Backup Restore.md`.
+   - Link to runbooks: `wiki/incident-response-saas.md` and `wiki/backup-restore.md`.
 
 ### Render: “Blueprint file … not found on main branch”
 

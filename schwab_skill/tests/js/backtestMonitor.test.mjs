@@ -52,7 +52,7 @@ test("queue filters and monitor summary", () => {
       status: "success",
       has_result: true,
       spec: { theory_name: "wknd w35 nasdaq100 weekly_swing 5y", universe_preset: "nasdaq100" },
-      result_summary: { profit_factor_net: 1.4, total_trades: 12 },
+      result_summary: { profit_factor_net: 1.4, total_trades: 12, execution_clock: "next_open_pending" },
       created_at: "2026-09-13T20:00:00",
     },
     { id: "4", status: "success", has_result: true, spec: { theory_name: "manual" }, result_summary: { profit_factor_net: 0.8 } },
@@ -92,6 +92,7 @@ test("finished tape re-ranks across runs and ignores a live partial", () => {
       has_result: true,
       spec: { theory_name: "wknd w36 nasdaq100 pullback 2y" },
       result_summary: {
+        execution_clock: "next_open_pending",
         trade_ranks: {
           closed: 40,
           best: [{ ticker: "AAA", net_return_pct: 18, exit_date: "2024-01-02", exit_reason: "trailing_stop" }],
@@ -105,6 +106,7 @@ test("finished tape re-ranks across runs and ignores a live partial", () => {
       has_result: true,
       spec: { theory_name: "manual check" },
       result_summary: {
+        execution_clock: "next_open_pending",
         trade_ranks: {
           closed: 10,
           best: [

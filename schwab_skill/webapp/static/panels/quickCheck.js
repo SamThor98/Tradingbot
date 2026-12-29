@@ -13,7 +13,7 @@ import { applyProvenance } from "../modules/freshness.js";
 import { getLightweightChartsProps } from "../modules/chartThemeAdapters.js";
 import { humanizeFieldLabel } from "../modules/humanize.js";
 import { YourThemeConfig } from "../modules/YourThemeConfig.js";
-import { safeText } from "../modules/format.js";
+import { htmlText, safeText } from "../modules/format.js";
 import { logEvent } from "../modules/logger.js";
 import { setResearchPanelStatus } from "../modules/researchStatus.js";
 import { buildOperatorAlertHtml } from "../modules/asyncState.js";
@@ -48,9 +48,9 @@ export function renderQuickCheckCard(data, error) {
   if (fields.length) {
     fieldsHtml = '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 10px;">';
     for (const f of fields) {
-      const val = decorateGlossary((f.value || "").replace(/\*\*/g, "").replace(/\n/g, "<br>"));
+      const val = decorateGlossary(htmlText((f.value || "").replace(/\*\*/g, "")).replace(/\n/g, "<br>"));
       fieldsHtml += `<div class="preset-subsection" style="padding: 10px;">
-        <h3 style="margin: 0 0 6px; font-size: 0.82rem;">${safeText(f.name)}</h3>
+        <h3 style="margin: 0 0 6px; font-size: 0.82rem;">${htmlText(f.name)}</h3>
         <div style="font-size: 0.84rem; color: ${YourThemeConfig.palette.text}; line-height: 1.5;">${val}</div>
       </div>`;
     }
@@ -66,11 +66,11 @@ export function renderQuickCheckCard(data, error) {
     if (stage2 != null) items.push(`<li><strong>In uptrend:</strong> <span class="pill ${stage2 ? 'good' : 'bad'} small">${stage2 ? 'Yes' : 'No'}</span></li>`);
     if (vcp != null) items.push(`<li><strong>Volatility pattern:</strong> <span class="pill ${vcp ? 'good' : 'bad'} small">${vcp ? 'Detected' : 'None'}</span></li>`);
     if (score != null) items.push(`<li><strong>Signal score:</strong> ${Number(score).toFixed(1)}/100</li>`);
-    if (sector) items.push(`<li><strong>Sector:</strong> ${safeText(sector)}</li>`);
+    if (sector) items.push(`<li><strong>Sector:</strong> ${htmlText(sector)}</li>`);
     const hiddenKeys = new Set(["title", "description", "color", "timestamp", "ticker", "stage_2", "is_stage_2", "vcp", "vcp_detected", "signal_score", "score", "sector", "sector_etf", "price", "current_price", "last_price", "as_of", "provider", "used_fallback", "history_price_basis", "data_quality"]);
     Object.entries(d).forEach(([k, v]) => {
       if (v != null && typeof v !== "object" && !hiddenKeys.has(k)) {
-        items.push(`<li><strong>${safeText(humanizeFieldLabel(k))}:</strong> ${safeText(String(v))}</li>`);
+        items.push(`<li><strong>${htmlText(humanizeFieldLabel(k))}:</strong> ${htmlText(String(v))}</li>`);
       }
     });
     if (items.length) fieldsHtml = `<ul class="tool-summary-list">${items.join("")}</ul>`;
@@ -78,8 +78,8 @@ export function renderQuickCheckCard(data, error) {
 
   sum.classList.remove("hidden");
   sum.innerHTML = `
-    <h4 class="tool-summary-title">${safeText(title)}</h4>
-    ${desc ? `<p class="tool-summary-p" style="margin-bottom: 4px;">${safeText(desc)}</p>` : ""}
+    <h4 class="tool-summary-title">${htmlText(title)}</h4>
+    ${desc ? `<p class="tool-summary-p" style="margin-bottom: 4px;">${htmlText(desc)}</p>` : ""}
     ${fieldsHtml}
   `;
   renderDebateGradeCard(d.debate_grade);
@@ -93,7 +93,7 @@ function renderDebateGradeCard(grade) {
     card.innerHTML = "";
     return;
   }
-  const letter = grade.qual_letter ? safeText(grade.qual_letter) : "—";
+  const letter = grade.qual_letter ? htmlText(grade.qual_letter) : "—";
   const pillars = [
     ["Trend", grade.qual_trend, grade.qual_coverage_trend],
     ["Setup", grade.qual_setup, grade.qual_coverage_setup],
@@ -102,18 +102,18 @@ function renderDebateGradeCard(grade) {
   ];
   const bars = pillars.map(([name, score, coverage]) => {
     if (score == null || Number.isNaN(Number(score))) {
-      return `<div class="debate-grade-pillar"><span>${safeText(name)}</span><span class="muted">Abstained</span></div>`;
+      return `<div class="debate-grade-pillar"><span>${htmlText(name)}</span><span class="muted">Abstained</span></div>`;
     }
     const width = Math.max(0, Math.min(100, Number(score)));
     const cov = coverage == null ? "" : ` <span class="muted">coverage ${Math.round(Number(coverage) * 100)}%</span>`;
     return `<div class="debate-grade-pillar">
-      <span>${safeText(name)}${cov}</span>
+      <span>${htmlText(name)}${cov}</span>
       <span class="debate-grade-bar" style="--debate-fill:${width}%"><b>${width.toFixed(0)}</b></span>
     </div>`;
   }).join("");
   const seats = Array.isArray(grade.seats) ? grade.seats : [];
   const seatHtml = seats.map((seat) => (
-    `<li><strong>${safeText(seat.seat)}:</strong> ${safeText(seat.line)}</li>`
+    `<li><strong>${htmlText(seat.seat)}:</strong> ${htmlText(seat.line)}</li>`
   )).join("");
   let disagree = "No committee votes on this bar.";
   if (grade.disagreement_source === "votes" && grade.qual_disagreement != null) {
@@ -123,21 +123,21 @@ function renderDebateGradeCard(grade) {
     ? "Abstained"
     : String(Math.round(Number(grade.qual_business)));
   const committee = grade.committee && grade.committee.chair
-    ? `<p class="debate-grade-chair">Committee: ${safeText(grade.committee.chair)}</p>`
+    ? `<p class="debate-grade-chair">Committee: ${htmlText(grade.committee.chair)}</p>`
     : "";
   const debateScore = grade.debate_score == null
     ? ""
     : `<p class="debate-grade-disagree">Committee score ${Number(grade.debate_score).toFixed(0)} (beside the checklist, does not change rank)</p>`;
   card.classList.remove("hidden");
   card.innerHTML = `
-    <p class="debate-grade-label">${safeText(grade.label || "Uncalibrated shadow. Does not change rank.")}</p>
-    <p class="debate-grade-letter" data-letter="${letter}">${letter}</p>
-    <p class="debate-grade-chair">${safeText(grade.chair || "")}</p>
+    <p class="debate-grade-label">${htmlText(grade.label || "Uncalibrated shadow. Does not change rank.")}</p>
+    <p class="debate-grade-letter" data-letter="${htmlText(letter)}">${htmlText(letter)}</p>
+    <p class="debate-grade-chair">${htmlText(grade.chair || "")}</p>
     <div class="debate-grade-pillars">${bars}</div>
-    <p class="debate-grade-business muted">Business: ${safeText(business)}</p>
+    <p class="debate-grade-business muted">Business: ${htmlText(business)}</p>
     ${committee}
     ${debateScore}
-    <p class="debate-grade-disagree">${safeText(disagree)}</p>
+    <p class="debate-grade-disagree">${htmlText(disagree)}</p>
     ${seatHtml ? `<ul class="debate-grade-seats">${seatHtml}</ul>` : ""}
   `;
 }
@@ -163,9 +163,9 @@ export async function renderTickerChart(ticker, gen = _quickCheckGen) {
   if (chartTicker && chartTicker !== requested) return;
   if (!out.ok || !out.data?.candles?.length) {
     const reason = out?.error || out?.data?.recovery?.summary || "";
-    const reasonLine = reason ? `<div class="muted" style="padding:0 12px 12px; font-size:0.82rem;">${safeText(reason)}</div>` : "";
+    const reasonLine = reason ? `<div class="muted" style="padding:0 12px 12px; font-size:0.82rem;">${htmlText(reason)}</div>` : "";
     container.innerHTML = `
-      <div class="muted" style="padding:12px 12px 4px;">No chart data available for ${safeText(requested)}.</div>
+      <div class="muted" style="padding:12px 12px 4px;">No chart data available for ${htmlText(requested)}.</div>
       ${reasonLine}
     `;
     return;
@@ -292,7 +292,7 @@ export async function quickCheck() {
     ph.setAttribute("data-async-state", "loading");
     ph.innerHTML = `<span class="async-state async-state--loading" role="status">
       <span class="async-spinner" aria-hidden="true"></span>
-      <span>Checking ${safeText(ticker)}…</span>
+      <span>Checking ${htmlText(ticker)}…</span>
     </span>`;
   }
   const out = await api.get(`/api/check/${ticker}`);

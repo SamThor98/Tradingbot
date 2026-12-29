@@ -163,7 +163,11 @@ def register_dashboard_backtest(
             "n_trades": result.get("total_trades") or result.get("n_trades") or len(trades),
             "win_rate_pct": result.get("win_rate_net") or result.get("win_rate"),
             "expectancy_pct": result.get("avg_return_net_pct") or result.get("expectancy_pct"),
-            "profit_factor": result.get("profit_factor_net") or result.get("profit_factor"),
+            "profit_factor": (
+                result.get("profit_factor_net")
+                if result.get("profit_factor_net") is not None
+                else result.get("profit_factor")
+            ),
             "max_drawdown_pct": result.get("max_drawdown_net_pct") or result.get("max_drawdown_pct"),
             "book_slots": config.get("book_slots"),
         }

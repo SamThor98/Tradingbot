@@ -6,7 +6,45 @@
  * A scan progress bar is only for a scan that is actually running.
  */
 
+import {
+  FRESHNESS_BUDGETS_SEC,
+  buildClocks,
+  clockObservation,
+  dailyBarObservation,
+  observationLabel,
+  regimeCutoffFrom,
+} from "./freshness.js";
+
 export const TODAY_BOOT_TIMEOUT_MS = 20_000;
+
+/** Scan completion and, when diagnostics are supplied, the regime cutoff. */
+export function scanProvenance({ scanAt = "", diagnostics = null, now = Date.now() } = {}) {
+  const scan = clockObservation("scan_completed_at", scanAt, {
+    name: "scan",
+    source: "last_scan",
+    budgetSec: FRESHNESS_BUDGETS_SEC.scan_results,
+    now,
+  });
+  const regime =
+    diagnostics && typeof diagnostics === "object"
+      ? dailyBarObservation(regimeCutoffFrom(diagnostics), {
+          name: "regime",
+          source: diagnostics.regime_history_provider || "unknown",
+          capturedAt: diagnostics.spy_retrieved_at || diagnostics.regime_calculated_at || scan.sourceAt,
+          now,
+        })
+      : null;
+  const clocks = buildClocks({
+    scan_completed_at: scan.sourceAt,
+    market_observed_at: regime?.marketObservedAt,
+    last_completed_bar: regime?.lastCompletedBar,
+    provider_retrieved_at: diagnostics?.spy_retrieved_at,
+    calculated_at: diagnostics?.regime_calculated_at,
+  });
+  const parts = [observationLabel(scan)];
+  if (regime) parts.push(`Regime ${observationLabel(regime).toLowerCase()}`);
+  return { scan, regime, clocks, label: parts.join(" · ") };
+}
 
 export function bootDeadlineReached(startedAt, now, timeoutMs = TODAY_BOOT_TIMEOUT_MS) {
   const start = Number(startedAt);
@@ -124,12 +162,25 @@ export function queueSurface({ phase = "checking", pending = null, pendingError 
   };
 }
 
-export function scanSurface({
+const INSUFFICIENT_DATA = new Set(["stale", "fail", "failed", "missing", "error", "conflict"]);
+
+export function scanSurface(opts = {}) {
+  const surface = scanSurfaceState(opts);
+  if (!opts.scanAt || surface.phase === "loading" || surface.phase === "error") return surface;
+  const provenance = scanProvenance({ scanAt: opts.scanAt, diagnostics: opts.diagnostics, now: opts.now });
+  return { ...surface, detail: `${surface.detail} ${provenance.label}.`, provenance };
+}
+
+function scanSurfaceState({
   phase = "checking",
   scanAt = "",
   rowCount = 0,
   error = "",
   running = false,
+  blocked = false,
+  blockedReason = "",
+  dataQuality = "",
+  incomplete = false,
 } = {}) {
   const err = String(error || "").trim();
   if (running && phase !== "timed_out" && phase !== "error" && !err) {
@@ -183,6 +234,41 @@ export function scanSurface({
     };
   }
   const rows = Number(rowCount) || 0;
+  if (incomplete && rows <= 0) {
+    return {
+      phase: "empty",
+      headline: "Scan incomplete.",
+      detail: "The last scan did not finish. Results are not a qualified list.",
+      retry: false,
+      showProgress: false,
+      tableMessage: "Scan incomplete. The last scan did not finish.",
+    };
+  }
+  if (blocked) {
+    const reason = String(blockedReason || "").trim().replace(/[_-]+/g, " ");
+    const detail = reason
+      ? `The last scan was blocked: ${reason}.`
+      : "The last scan was blocked before it finished.";
+    return {
+      phase: "empty",
+      headline: "Scan blocked.",
+      detail,
+      retry: false,
+      showProgress: false,
+      tableMessage: detail,
+    };
+  }
+  const dq = String(dataQuality || "").trim().toLowerCase();
+  if (rows <= 0 && INSUFFICIENT_DATA.has(dq)) {
+    return {
+      phase: "empty",
+      headline: "Scan finished with insufficient data.",
+      detail: `Data quality is ${dq}. Zero qualified names is not a verified empty book.`,
+      retry: false,
+      showProgress: false,
+      tableMessage: `Scan finished with insufficient data (${dq}).`,
+    };
+  }
   if (rows <= 0) {
     return {
       phase: "empty",

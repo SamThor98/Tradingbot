@@ -20,7 +20,7 @@
  * action center behaves exactly as before.
  */
 
-import { safeText } from "./format.js";
+import { safeHttpUrl, safeText } from "./format.js";
 import { setActionCenterSink } from "./logger.js";
 
 const SEVERITY_RANK = { error: 3, warn: 2, success: 1, info: 0 };
@@ -109,10 +109,11 @@ function render() {
 
     const actions = document.createElement("div");
     actions.className = "priority-feed-item-actions";
-    if (item.href) {
+    const href = safeHttpUrl(item.href);
+    if (href) {
       const link = document.createElement("a");
       link.className = "btn small secondary";
-      link.href = item.href;
+      link.href = href;
       link.textContent = item.hrefLabel || "Open";
       link.addEventListener("click", () => {
         if (typeof onActionClick === "function") {

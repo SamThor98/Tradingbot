@@ -35,6 +35,7 @@ def _run(
             "max_drawdown_net_pct": dd,
             "total_return_net_pct": ret,
             "win_rate_net": 48.0,
+            "execution_clock": "next_open_pending",
         },
         "window_years": years,
     }
@@ -249,3 +250,18 @@ def test_leaderboard_rows_include_horizon_actions() -> None:
     assert actions[8]["available"] is True
     assert actions[8]["cta"]["kind"] == "queue_spec"
     assert actions[8]["cta"]["spec"]["overrides"]["skip_mirofish"] is True
+
+
+def test_unstamped_books_stay_off_the_pending_clock_podium() -> None:
+    pending = _run(run_id="pending", trades=80, pf=1.25)
+    unstamped = _run(run_id="legacy", trades=120, pf=2.4)
+    unstamped["result_summary"].pop("execution_clock")
+    same_close = _run(run_id="same-close", trades=90, pf=2.1)
+    same_close["result_summary"]["execution_clock"] = "same_close"
+    board = rank_backtests([pending, unstamped, same_close])
+    assert [row["id"] for row in board["qualified"]] == ["pending"]
+    assert board["qualified"][0]["execution_clock"] == "next_open_pending"
+    legacy_ids = {row["id"] for row in board["legacy"]}
+    assert legacy_ids == {"legacy", "same-close"}
+    assert all(row["execution_clock"] != "next_open_pending" for row in board["legacy"])
+    assert board["criteria"]["podium_clock"] == "next_open_pending"

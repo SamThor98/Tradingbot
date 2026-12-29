@@ -3,7 +3,7 @@
  * Matches Figma frame "Calibration — Success" (node 5:2) in Old Logan DS.
  */
 
-import { escapeHtml, formatPercentPoints, formatSignedPercentPoints, pct, safeNum, safeText, timeAgo } from "../modules/format.js";
+import { escapeHtml, formatPercentPoints, formatSignedPercentPoints, pct, safeNum, safeText, htmlText, timeAgo } from "../modules/format.js";
 
 const DEFAULT_HIT_GATE = 0.5;
 

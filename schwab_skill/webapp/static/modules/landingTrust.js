@@ -15,6 +15,7 @@ import { humanizeApiSource, humanizeKey } from "./humanize.js";
 import { formatDataQualityReason } from "./filterReasons.js";
 import { getPortfolioSource } from "../panels/portfolioManual.js";
 import { connectionSurface, queueSurface } from "./todayBoot.js";
+import { FRESHNESS_BUDGETS_SEC, classifyFreshness } from "./freshness.js";
 
 const VALID_TONES = new Set(["healthy", "attention", "blocked", "neutral"]);
 
@@ -208,6 +209,15 @@ function operationsChips(ctx) {
       scanPhase === "ready"
         ? chip("No scan yet", "neutral", sourceTitle("/api/scan", "run a scan to load candidates"))
         : chip("Checking last scan", "neutral", "Waiting for scan status.");
+  } else if (safeNum(ctx.lastScanDiagnostics?.scan_blocked, 0) > 0) {
+    const reason = raw(ctx.lastScanDiagnostics?.scan_blocked_reason).replace(/[_-]+/g, " ");
+    scanChip = chip(
+      "Scan blocked",
+      "blocked",
+      reason
+        ? `The last scan was blocked: ${reason}.`
+        : "The last scan was blocked before it finished.",
+    );
   } else if (diag.dq) {
     const fallbackBit = diag.fallback > 0 ? ` · ${diag.fallback} fallback bars` : "";
     let reasonBit = "";
@@ -224,6 +234,18 @@ function operationsChips(ctx) {
     );
   } else {
     scanChip = chip(`Last scan ${age}`, "neutral", sourceTitle("/api/scan", "data quality not reported"));
+  }
+
+  if (scanPhase === "ready" && !scanError && scanAt) {
+    const budget = FRESHNESS_BUDGETS_SEC.scan_results;
+    const { state } = classifyFreshness(scanAt, budget);
+    scanChip.freshness = state;
+    if (state === "stale") {
+      const base = scanChip.label.startsWith("Last scan") ? "Scan" : scanChip.label;
+      scanChip.label = `${base} · ${age} · stale`;
+      scanChip.title = `${scanChip.title} · Scan completed ${scanAt} · older than ${budget}s`;
+      if (scanChip.tone !== "blocked") scanChip.tone = "attention";
+    }
   }
 
   return [pendingChip, scanChip, authChip(ctx.health, ctx.connectionPhase)];
@@ -335,6 +357,18 @@ function intelChips(ctx) {
   return [posChip, dqChip, freshChip];
 }
 
+/** Reasons System health is degraded without a hard trading blocker. */
+export function systemHealthWarnings(health = {}) {
+  const warnings = [];
+  const validation = health.validation;
+  if (validation && validation.exists && validation.passed === false) {
+    warnings.push("The last validation run failed. Review it before relying on new risk.");
+  }
+  if (health.probeFailed) warnings.push(raw(health.probeError) || "Health check did not load.");
+  else if (!health.deepPending && health.deepReachable === false) warnings.push("Deep health probe unreachable.");
+  return warnings;
+}
+
 function systemChips(ctx) {
   const blockers = Array.isArray(ctx.blockers) ? ctx.blockers : [];
   const blocked = blockers.length > 0;
@@ -344,11 +378,14 @@ function systemChips(ctx) {
   const healthSrc = humanizeApiSource("/api/health/deep");
 
   const auth = raw(health.authState).toLowerCase();
+  const warnings = health.deepPending ? [] : systemHealthWarnings(health);
   const tradeChip = health.probeFailed
     ? chip("Health unknown", "blocked", health.probeError || "Health check did not load. Press Refresh.")
     : blocked
       ? chip("Cannot trade", "blocked", blockers[0] || "Fix blockers on System before staging")
-      : auth === "connected" && quoteOk !== false
+      : warnings.length && auth !== "disconnected"
+        ? chip("Health degraded", "attention", warnings[0])
+        : auth === "connected" && quoteOk !== false
         ? chip("Can trade", "healthy", "No current System blockers")
         : auth === "disconnected"
           ? chip("Cannot trade", "blocked", "Schwab is disconnected — reconnect before staging")

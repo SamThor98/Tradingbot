@@ -1,0 +1,20 @@
+{
+  "status": "recording",
+  "reason": "",
+  "forward_start": "2026-12-21",
+  "last_bar": "2026-12-24",
+  "rules": "locked three_minds, v2 exit, 15 bps per side",
+  "exit": "sell one third at +2R; trail the rest under sma50; initial stop until the partial fills; heat cap 6%.",
+  "n_closed": 0,
+  "expectancy_r": null,
+  "profit_factor": null,
+  "net_r": 0.0,
+  "stress_2x_expectancy_r": null,
+  "signals": 0,
+  "open_positions": [],
+  "trades": [],
+  "methodology_version": "clean_replay_v1",
+  "fill_model": "next_open_entry_gap_open_else_next_open",
+  "score_path": "scripts.run_three_minds.score -> paper_book_clean_replay.run_clean_replay",
+  "generated_at": "2026-12-28T18:37:58.349000+00:00"
+}

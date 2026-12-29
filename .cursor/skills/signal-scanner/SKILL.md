@@ -89,7 +89,7 @@ All plugins follow the same pattern. Current plugins:
 - **Correlation Guard** (`CORRELATION_GUARD_MODE`): pairwise correlation limits
 - **Strategy Ensemble** (`STRATEGY_ENSEMBLE_MODE`): regime-weighted strategy blending
 
-Promote one at a time. Hold shadow for 3-5 sessions minimum. See `Brain/Runbooks/Canary Rollout.md`.
+Promote one at a time. Hold shadow for 3-5 sessions minimum. See `wiki/canary-rollout.md`.
 
 ## Key Files
 

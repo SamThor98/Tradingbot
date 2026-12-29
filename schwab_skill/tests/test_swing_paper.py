@@ -479,21 +479,27 @@ def test_empty_watchlist_does_not_fetch(tmp_path, monkeypatch):
 
 def test_fit_report_script_is_one_pass_and_does_not_fetch(tmp_path):
     script = ROOT / "schwab_skill" / "scripts" / "swing_paper_fit_report.py"
-    source = script.read_text()
+    source = script.read_text(encoding="utf-8")
     assert "get_daily_history" not in source
     assert "place_order" not in source
+    import os
     import subprocess
+    import sys
 
     out = tmp_path / "fit.md"
+    env = {key: value for key, value in os.environ.items() if key != "BACKTEST_PRICE_CACHE_DIR"}
     proc = subprocess.run(
-        ["python3", str(script), "--out", str(out)],
+        [sys.executable, str(script), "--out", str(out), "--skill-dir", str(tmp_path)],
+        env=env,
         check=False,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         cwd=str(ROOT / "schwab_skill"),
     )
     assert proc.returncode == 0, proc.stderr
-    text = out.read_text()
+    text = out.read_text(encoding="utf-8")
     assert "These thresholds were not searched." in text
     assert "Qualifiers: 4." in text
     assert "Paper entries: RSTRONG, LAG, TIGHT." in text

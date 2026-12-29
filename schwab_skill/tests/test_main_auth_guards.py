@@ -21,22 +21,27 @@ def _request_with_host(hostname: str) -> Request:
     return Request(scope)
 
 
-def test_require_trade_api_key_allows_loopback_when_unconfigured(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.raw_auth
+def test_require_trade_api_key_rejects_loopback_when_unconfigured(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("WEB_API_KEY", raising=False)
+    monkeypatch.delenv("WEB_LOCAL_OPERATOR_KEY", raising=False)
     monkeypatch.setenv("ENV", "production")
     monkeypatch.setenv("RENDER", "1")
     monkeypatch.delenv("WEB_ALLOW_UNSAFE_LOCAL_WRITES", raising=False)
 
-    out = webapp_main.require_trade_api_key(
-        request=_request_with_host("127.0.0.1"),
-        x_api_key=None,
-        x_user=None,
-    )
-    assert out["actor"] == "unsafe-local-user"
+    with pytest.raises(HTTPException) as exc:
+        webapp_main.require_trade_api_key(
+            request=_request_with_host("127.0.0.1"),
+            x_api_key=None,
+            x_user=None,
+        )
+    assert exc.value.status_code == 503
 
 
+@pytest.mark.raw_auth
 def test_require_trade_api_key_rejects_remote_when_unconfigured(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("WEB_API_KEY", raising=False)
+    monkeypatch.delenv("WEB_LOCAL_OPERATOR_KEY", raising=False)
     monkeypatch.setenv("ENV", "production")
     monkeypatch.setenv("RENDER", "1")
     monkeypatch.delenv("WEB_ALLOW_UNSAFE_LOCAL_WRITES", raising=False)
@@ -48,3 +53,14 @@ def test_require_trade_api_key_rejects_remote_when_unconfigured(monkeypatch: pyt
             x_user=None,
         )
     assert exc.value.status_code == 503
+
+
+@pytest.mark.raw_auth
+def test_require_trade_api_key_accepts_matching_header(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WEB_API_KEY", "unit-test-operator-key")
+    out = webapp_main.require_trade_api_key(
+        request=_request_with_host("127.0.0.1"),
+        x_api_key="unit-test-operator-key",
+        x_user="desk",
+    )
+    assert out["actor"] == "desk"

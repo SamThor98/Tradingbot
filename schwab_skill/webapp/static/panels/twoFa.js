@@ -14,7 +14,7 @@
 
 import { state } from "../modules/state.js";
 import { api } from "../modules/api.js";
-import { safeText, formatMoney } from "../modules/format.js";
+import { safeText, htmlText, formatMoney } from "../modules/format.js";
 import { logEvent, updateActionCenter } from "../modules/logger.js";
 
 export function renderTwoFaPanel() {
@@ -32,7 +32,7 @@ export function renderTwoFaPanel() {
       <div class="async-state async-state--error operator-alert operator-alert--bad" role="alert" aria-live="assertive">
         <div class="operator-alert__body">
           <strong class="operator-alert__headline">2FA status unavailable</strong>
-          <p class="operator-alert__detail">${safeText(state.twoFaStatusError)} High-value approval protection cannot be confirmed.</p>
+          <p class="operator-alert__detail">${htmlText(state.twoFaStatusError)} High-value approval protection cannot be confirmed.</p>
         </div>
         <button type="button" class="btn small secondary" data-twofa-retry>Retry</button>
       </div>`;
@@ -48,7 +48,7 @@ export function renderTwoFaPanel() {
     : "2FA is currently disabled. High-value approvals will be blocked until enabled.";
   const thresholdText = threshold > 0 ? `Threshold: ${formatMoney(threshold)} notional.` : "Threshold: not configured.";
   wrap.innerHTML = `
-    <div class="muted small">${safeText(statusText)} ${safeText(thresholdText)}</div>
+    <div class="muted small">${htmlText(statusText)} ${htmlText(thresholdText)}</div>
     <div class="inline-form compact" style="margin-top: 0.5rem">
       <button id="twoFaSetupBtn" type="button" class="btn small secondary">Generate 2FA secret</button>
       <label class="field-label" for="twoFaCodeInput">TOTP code</label>

@@ -359,8 +359,7 @@ def test_position_intel_endpoint_shape_and_cache(monkeypatch: pytest.MonkeyPatch
         return _fake_payload()
 
     monkeypatch.setattr(pi, "_compute_payload", _fake_compute)
-    monkeypatch.setitem(pi._cache, "payload", None)
-    monkeypatch.setitem(pi._cache, "at", 0.0)
+    pi.get_service().reset()
 
     headers = {"X-API-Key": "test-key-123"}
     first = client.get("/api/position-intel", headers=headers).json()
@@ -387,8 +386,7 @@ def test_position_intel_endpoint_surfaces_errors(monkeypatch: pytest.MonkeyPatch
         raise RuntimeError("Schwab account status unavailable")
 
     monkeypatch.setattr(pi, "_compute_payload", _fail)
-    monkeypatch.setitem(pi._cache, "payload", None)
-    monkeypatch.setitem(pi._cache, "at", 0.0)
+    pi.get_service().reset()
 
     out = client.get("/api/position-intel?refresh=1", headers={"X-API-Key": "test-key-123"}).json()
     assert out["ok"] is False
@@ -421,8 +419,7 @@ def test_position_intel_lookup_shape_and_cache(monkeypatch: pytest.MonkeyPatch, 
         return payload
 
     monkeypatch.setattr(pi, "_compute_lookup_payload", _fake_lookup)
-    with pi._lookup_lock:
-        pi._lookup_cache.clear()
+    pi.get_service().reset()
 
     headers = {"X-API-Key": "test-key-123"}
     first = client.get("/api/position-intel/lookup", params={"ticker": "aapl"}, headers=headers).json()
@@ -443,6 +440,21 @@ def test_position_intel_lookup_shape_and_cache(monkeypatch: pytest.MonkeyPatch, 
     ).json()
     assert third["data"]["meta"]["cache_hit"] is False
     assert calls == ["AAPL", "AAPL"]
+
+
+def test_older_intel_compute_cannot_overwrite_newer() -> None:
+    from webapp.position_intel_service import IntelCacheKey, IntelContext, PayloadEntry, PayloadStore
+
+    store = PayloadStore()
+    ctx = IntelContext("op", "acct", "read", "cfg", "v1")
+    key = IntelCacheKey(ctx, "portfolio:*", "2026-12-28")
+    assert store.put(PayloadEntry(key, {"meta": {"tag": "newer"}}, 1.0, 2)) is True
+    assert store.put(PayloadEntry(key, {"meta": {"tag": "older"}}, 1.0, 1)) is False
+    entry = store.latest(ctx, "portfolio:*")
+    assert entry is not None and entry.payload["meta"]["tag"] == "newer"
+    assert store.put(PayloadEntry(key, {"meta": {"tag": "current"}}, 1.0, 3)) is True
+    entry = store.latest(ctx, "portfolio:*")
+    assert entry is not None and entry.payload["meta"]["tag"] == "current"
 
 
 def test_normalize_ticker_accepts_common_forms() -> None:

@@ -147,6 +147,13 @@ Combined-book years, development: 2012 +0.98, 2013 +0.78, 2014 +0.52, 2015 -0.11
 2017 +0.32, 2018 -0.14, 2019 -0.34. Holdout: 2020 -0.45, 2021 -0.38, 2023 +0.20, 2024 -0.19,
 2025 +1.58, 2026 +0.89. Holdout top five (WDC +16.3R, EME, BTSG, PGTI, AXON) are 134% of net R.
 
+## Forward paper
+
+The locked book, not the development-search pick, is tracked from 2026-12-21.
+`scripts/update_us_all_session.py` appends completed sessions. `scripts/run_three_minds_paper.py`
+writes `research/out/three_minds_paper.json`. The dashboard panel is `#threeMindsPaperSection`.
+No orders.
+
 ## Known limits
 
 - The all-US rebuild matches delisted tickers to SEC companies by name, and only about half of

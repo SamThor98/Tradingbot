@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import os
 from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -90,8 +91,10 @@ def _frame(closes: list[float], start: str = "2024-01-02") -> pd.DataFrame:
 
 
 def test_flag_defaults_off_and_bear_regime_default_unchanged(tmp_path, monkeypatch):
-    monkeypatch.delenv("CONVICTION_PAPER_ALERTS_ENABLED", raising=False)
-    monkeypatch.delenv("SCAN_ALLOW_BEAR_REGIME", raising=False)
+    for key in [k for k in os.environ if k.startswith("CONVICTION_PAPER_")]:
+        monkeypatch.delenv(key, raising=False)
+    for key in ("CONVICTION_PAPER_ALERTS_ENABLED", "SCAN_ALLOW_BEAR_REGIME", "SEC_USER_AGENT", "EDGAR_USER_AGENT"):
+        monkeypatch.delenv(key, raising=False)
     config.clear_env_cache()
     assert config.get_conviction_paper_alerts_enabled(tmp_path) is False
     assert config.get_conviction_paper_max_names(tmp_path) == 5
@@ -730,11 +733,12 @@ def test_reply_parser_and_discord_hook_exist():
     assert parse_conviction_feedback("✅", "atex")["ticker"] == "ATEX"
     assert parse_conviction_feedback("scan") is None
     assert ticker_from_alert_text("ATEX · PAPER entry") == "ATEX"
-    source = Path(__file__).resolve().parents[1].joinpath("discord_confirm.py").read_text()
+    source = Path(__file__).resolve().parents[1].joinpath("discord_confirm.py").read_text(encoding="utf-8")
     assert "on_raw_reaction_add" in source
     assert 'name="story"' in source
-    facts = Path(__file__).resolve().parents[1].joinpath("core", "conviction_paper_facts.py").read_text()
-    replies = Path(__file__).resolve().parents[1].joinpath("core", "conviction_paper_replies.py").read_text()
+    root = Path(__file__).resolve().parents[1]
+    facts = root.joinpath("core", "conviction_paper_facts.py").read_text(encoding="utf-8")
+    replies = root.joinpath("core", "conviction_paper_replies.py").read_text(encoding="utf-8")
     for blob in (facts, replies):
         for banned in ("LLM_MODEL_NAME", "LLM_BASE_URL", "place_order", "submit_order", "SCAN_ALLOW_BEAR_REGIME"):
             assert banned not in blob

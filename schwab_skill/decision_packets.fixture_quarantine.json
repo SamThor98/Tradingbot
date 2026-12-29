@@ -1,0 +1,4136 @@
+{
+  "packets": [
+    {
+      "packet_id": "c95a44a256b8",
+      "created_at": "2026-05-29T19:48:25.699876Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 51.8814,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 56.9434,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 51.8814,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 83.3315,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-05-29T19:48:25.699886Z",
+        "fetched_at": "2026-05-29T19:48:25.699896Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "123dd06c1a12",
+      "created_at": "2026-05-29T19:48:25.781118Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 51.8814,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 56.9434,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 51.8814,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 83.3315,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-05-29T19:48:25.781127Z",
+        "fetched_at": "2026-05-29T19:48:25.781128Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "d2d55d0bd130",
+      "created_at": "2026-05-29T21:45:57.228113Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 51.8814,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 56.9434,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 51.8814,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 83.3315,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-05-29T21:45:57.228121Z",
+        "fetched_at": "2026-05-29T21:45:57.228123Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "6044449556f1",
+      "created_at": "2026-05-29T21:45:57.303888Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 51.8814,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 56.9434,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 51.8814,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 83.3315,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-05-29T21:45:57.303897Z",
+        "fetched_at": "2026-05-29T21:45:57.303908Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "117db385cb27",
+      "created_at": "2026-05-29T22:13:19.275244Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 51.8814,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 56.9434,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 51.8814,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 83.3315,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-05-29T22:13:19.275252Z",
+        "fetched_at": "2026-05-29T22:13:19.275254Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "947e5419a459",
+      "created_at": "2026-05-29T22:13:19.382951Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 51.8814,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 56.9434,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 51.8814,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 83.3315,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-05-29T22:13:19.382963Z",
+        "fetched_at": "2026-05-29T22:13:19.382964Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "2b93137bd29c",
+      "created_at": "2026-05-30T00:52:57.057027Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 55.9892,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 59.7951,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 55.9892,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 82.3127,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-05-30T00:52:57.057038Z",
+        "fetched_at": "2026-05-30T00:52:57.057041Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "938866f55ae1",
+      "created_at": "2026-05-30T00:52:57.126662Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 55.9892,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 59.7951,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 55.9892,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 82.3127,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-05-30T00:52:57.126671Z",
+        "fetched_at": "2026-05-30T00:52:57.126673Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "bc5dcaced6b5",
+      "created_at": "2026-05-30T01:28:50.040269Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 55.9892,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 59.7951,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 55.9892,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 82.3127,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-05-30T01:28:50.040300Z",
+        "fetched_at": "2026-05-30T01:28:50.040315Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "6a3554cec3f6",
+      "created_at": "2026-05-30T01:28:50.334663Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 55.9892,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 59.7951,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 55.9892,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 82.3127,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-05-30T01:28:50.334692Z",
+        "fetched_at": "2026-05-30T01:28:50.334715Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "993ea1e26871",
+      "created_at": "2026-06-10T12:48:54.902309Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 69.9838,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 48.3288,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 68.9111,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-10T12:48:54.902323Z",
+        "fetched_at": "2026-06-10T12:48:54.902325Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "dd7982c21f55",
+      "created_at": "2026-06-10T12:48:54.983698Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 69.9838,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 48.3288,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 68.9111,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-10T12:48:54.983713Z",
+        "fetched_at": "2026-06-10T12:48:54.983717Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "0798fe56736b",
+      "created_at": "2026-06-10T13:22:34.004273Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 69.9838,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 48.3288,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 68.9111,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-10T13:22:34.004281Z",
+        "fetched_at": "2026-06-10T13:22:34.004283Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "9dadf18d9647",
+      "created_at": "2026-06-10T13:22:34.116780Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 69.9838,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 48.3288,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 68.9111,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-10T13:22:34.116790Z",
+        "fetched_at": "2026-06-10T13:22:34.116792Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "87253f412b66",
+      "created_at": "2026-06-10T19:56:29.999632Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 69.9838,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 48.3288,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 68.9111,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-10T19:56:29.999647Z",
+        "fetched_at": "2026-06-10T19:56:29.999650Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "90a85cfbc9a7",
+      "created_at": "2026-06-10T19:56:30.161759Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 69.9838,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 48.3288,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 68.9111,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-10T19:56:30.161774Z",
+        "fetched_at": "2026-06-10T19:56:30.161777Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "ec15ca40fc60",
+      "created_at": "2026-06-10T19:58:01.664739Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 69.9838,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 48.3288,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 68.9111,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-10T19:58:01.664755Z",
+        "fetched_at": "2026-06-10T19:58:01.664759Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "cc328691e0f6",
+      "created_at": "2026-06-10T19:58:01.841785Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 69.9838,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 48.3288,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 68.9111,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-10T19:58:01.841801Z",
+        "fetched_at": "2026-06-10T19:58:01.841805Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "3870e90b9448",
+      "created_at": "2026-06-10T21:44:27.419562Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 69.9838,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 48.3288,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 68.9111,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-10T21:44:27.419574Z",
+        "fetched_at": "2026-06-10T21:44:27.419577Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "4500f5f4bbd4",
+      "created_at": "2026-06-10T21:44:27.571198Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 69.9838,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 48.3288,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 68.9111,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-10T21:44:27.571211Z",
+        "fetched_at": "2026-06-10T21:44:27.571215Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "144808f62ec0",
+      "created_at": "2026-06-10T22:06:15.108949Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 69.9838,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 48.3288,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 68.9111,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-10T22:06:15.108968Z",
+        "fetched_at": "2026-06-10T22:06:15.108972Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "61ddf19a884f",
+      "created_at": "2026-06-10T22:06:15.291197Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 69.9838,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 48.3288,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 68.9111,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-10T22:06:15.291215Z",
+        "fetched_at": "2026-06-10T22:06:15.291220Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "406f1f7aa064",
+      "created_at": "2026-06-10T22:19:51.186549Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 69.9838,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 48.3288,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 68.9111,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-10T22:19:51.186569Z",
+        "fetched_at": "2026-06-10T22:19:51.186573Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "2060b46bc6b5",
+      "created_at": "2026-06-10T22:19:51.356572Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 69.9838,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 48.3288,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 68.9111,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-10T22:19:51.356591Z",
+        "fetched_at": "2026-06-10T22:19:51.356595Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "093492991234",
+      "created_at": "2026-06-10T22:22:53.695443Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 69.9838,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 48.3288,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 68.9111,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-10T22:22:53.695462Z",
+        "fetched_at": "2026-06-10T22:22:53.695466Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "82c6b2c2aa5c",
+      "created_at": "2026-06-10T22:22:53.876827Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 69.9838,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 48.3288,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 68.9111,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-10T22:22:53.876844Z",
+        "fetched_at": "2026-06-10T22:22:53.876848Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "7b841a0879a8",
+      "created_at": "2026-06-11T12:59:50.027756Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 71.0566,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 52.9811,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 71.0566,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 66.1779,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-11T12:59:50.027789Z",
+        "fetched_at": "2026-06-11T12:59:50.027799Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "0c958b5e7ffb",
+      "created_at": "2026-06-11T12:59:50.197530Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 71.0566,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 52.9811,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 71.0566,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 66.1779,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-11T12:59:50.197546Z",
+        "fetched_at": "2026-06-11T12:59:50.197549Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "db17cb42c324",
+      "created_at": "2026-06-25T00:10:45.300521Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 79.5256,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 79.5256,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 66.7655,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-25T00:10:45.300596Z",
+        "fetched_at": "2026-06-25T00:10:45.300617Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "6c6d71278bf3",
+      "created_at": "2026-06-25T00:10:46.770156Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 79.5256,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 69.9838,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 79.5256,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 66.7655,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-25T00:10:46.770225Z",
+        "fetched_at": "2026-06-25T00:10:46.770244Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "a97f5c87b301",
+      "created_at": "2026-06-26T21:44:16.634844Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 81.6226,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 71.0566,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 81.6226,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 67.2992,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-26T21:44:16.634898Z",
+        "fetched_at": "2026-06-26T21:44:16.634916Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "473de24e11ef",
+      "created_at": "2026-06-26T21:44:18.162006Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 81.6226,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 71.0566,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 81.6226,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 67.2992,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-26T21:44:18.162056Z",
+        "fetched_at": "2026-06-26T21:44:18.162070Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "7ca2e1e73efd",
+      "created_at": "2026-06-26T21:52:11.766666Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 81.6226,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 71.0566,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 81.6226,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 67.2992,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-26T21:52:11.766723Z",
+        "fetched_at": "2026-06-26T21:52:11.766740Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "95f31b52b854",
+      "created_at": "2026-06-26T21:52:13.167493Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 81.6226,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 71.0566,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 81.6226,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 67.2992,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-26T21:52:13.167548Z",
+        "fetched_at": "2026-06-26T21:52:13.167562Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "40c010632eda",
+      "created_at": "2026-06-27T15:40:08.335634Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 83.3315,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 69.7358,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 83.3315,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 67.062,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-27T15:40:08.335647Z",
+        "fetched_at": "2026-06-27T15:40:08.335650Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "cbc7b78e35b8",
+      "created_at": "2026-06-27T15:40:08.453792Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 83.3315,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 69.7358,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 83.3315,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 67.062,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-27T15:40:08.453800Z",
+        "fetched_at": "2026-06-27T15:40:08.453801Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "87f1cb926734",
+      "created_at": "2026-06-27T15:52:34.953273Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 83.3315,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 69.7358,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 83.3315,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 67.062,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-27T15:52:34.953297Z",
+        "fetched_at": "2026-06-27T15:52:34.953304Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "31ac6ee1043c",
+      "created_at": "2026-06-27T15:52:35.490918Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 83.3315,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 69.7358,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 83.3315,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 67.062,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-27T15:52:35.490968Z",
+        "fetched_at": "2026-06-27T15:52:35.490977Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "0d383db64480",
+      "created_at": "2026-06-28T02:54:32.593704Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 83.3315,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 69.7358,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 83.3315,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 67.062,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-28T02:54:32.593720Z",
+        "fetched_at": "2026-06-28T02:54:32.593739Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "b7da43bef5cb",
+      "created_at": "2026-06-28T02:54:32.735482Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 83.3315,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 69.7358,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 83.3315,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 67.062,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-06-28T02:54:32.735491Z",
+        "fetched_at": "2026-06-28T02:54:32.735493Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "9a3ad9170196",
+      "created_at": "2026-07-01T22:33:02.406675Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 79.7466,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 79.655,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 79.7466,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 69.5849,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-07-01T22:33:02.406693Z",
+        "fetched_at": "2026-07-01T22:33:02.406697Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "bbd37ab28a20",
+      "created_at": "2026-07-01T22:33:02.491335Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 79.7466,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 79.655,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 79.7466,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 69.5849,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-07-01T22:33:02.491345Z",
+        "fetched_at": "2026-07-01T22:33:02.491347Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "65736444cd57",
+      "created_at": "2026-07-07T22:23:22.515519Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 66.7817,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 76.6792,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 66.7817,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 75.2722,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-07-07T22:23:22.515527Z",
+        "fetched_at": "2026-07-07T22:23:22.515528Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "4c2bd1b74534",
+      "created_at": "2026-07-07T22:23:22.597930Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 66.7817,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 76.6792,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 66.7817,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 75.2722,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-07-07T22:23:22.597941Z",
+        "fetched_at": "2026-07-07T22:23:22.597944Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "e017af908bbd",
+      "created_at": "2026-07-08T02:04:36.752025Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 67.655,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 75.6819,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 67.655,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 75.1806,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-07-08T02:04:36.752034Z",
+        "fetched_at": "2026-07-08T02:04:36.752036Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "5c604351379f",
+      "created_at": "2026-07-08T02:04:36.823165Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 67.655,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 75.6819,
+            "horizon_days": 10,
+            "exit_model": "fixed_horizon",
+            "role": "legacy"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 67.655,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 75.1806,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-07-08T02:04:36.823173Z",
+        "fetched_at": "2026-07-08T02:04:36.823175Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "cfd879c3a72b",
+      "created_at": "2026-07-14T00:33:41.017885Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 64.372,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 83.3315,
+            "horizon_days": 10,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-03T17:36:59.431801+00:00",
+            "exit_model": "fixed_horizon",
+            "role": "early"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 64.372,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 69.9946,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-07-14T00:33:41.017893Z",
+        "fetched_at": "2026-07-14T00:33:41.017894Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "40159de74533",
+      "created_at": "2026-07-14T00:33:41.100375Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 64.372,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 83.3315,
+            "horizon_days": 10,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-03T17:36:59.431801+00:00",
+            "exit_model": "fixed_horizon",
+            "role": "early"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 64.372,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 69.9946,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-07-14T00:33:41.100383Z",
+        "fetched_at": "2026-07-14T00:33:41.100385Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "1f490964cd23",
+      "created_at": "2026-08-26T18:41:38.121725Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 81.0889,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 76.0485,
+            "horizon_days": 10,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-03T17:36:59.431801+00:00",
+            "exit_model": "fixed_horizon",
+            "role": "early"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 81.0889,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 87.7197,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-08-26T18:41:38.121740Z",
+        "fetched_at": "2026-08-26T18:41:38.121742Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "00bd2615a3e6",
+      "created_at": "2026-08-26T18:41:38.212240Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 81.0889,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 76.0485,
+            "horizon_days": 10,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-03T17:36:59.431801+00:00",
+            "exit_model": "fixed_horizon",
+            "role": "early"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 81.0889,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 87.7197,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-08-26T18:41:38.212249Z",
+        "fetched_at": "2026-08-26T18:41:38.212250Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "232188ce4dee",
+      "created_at": "2026-08-27T17:48:45.719686Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 83.8652,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 79.1213,
+            "horizon_days": 10,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-03T17:36:59.431801+00:00",
+            "exit_model": "fixed_horizon",
+            "role": "early"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 83.8652,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 87.4528,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-08-27T17:48:45.719704Z",
+        "fetched_at": "2026-08-27T17:48:45.719709Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "efaf702790dc",
+      "created_at": "2026-08-27T17:48:45.876862Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 83.8652,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 79.1213,
+            "horizon_days": 10,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-03T17:36:59.431801+00:00",
+            "exit_model": "fixed_horizon",
+            "role": "early"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 83.8652,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 87.4528,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-08-27T17:48:45.876876Z",
+        "fetched_at": "2026-08-27T17:48:45.876879Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "0cb210baef94",
+      "created_at": "2026-08-27T18:51:15.894166Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 83.8652,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 79.1213,
+            "horizon_days": 10,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-03T17:36:59.431801+00:00",
+            "exit_model": "fixed_horizon",
+            "role": "early"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 83.8652,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 87.4528,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-08-27T18:51:15.894194Z",
+        "fetched_at": "2026-08-27T18:51:15.894202Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "2d82a41609fb",
+      "created_at": "2026-08-27T18:51:16.224160Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 83.8652,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 79.1213,
+            "horizon_days": 10,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-03T17:36:59.431801+00:00",
+            "exit_model": "fixed_horizon",
+            "role": "early"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 83.8652,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 87.4528,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-08-27T18:51:16.224186Z",
+        "fetched_at": "2026-08-27T18:51:16.224210Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "d7f3022f506e",
+      "created_at": "2026-08-27T18:53:33.754913Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 83.8652,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 79.1213,
+            "horizon_days": 10,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-03T17:36:59.431801+00:00",
+            "exit_model": "fixed_horizon",
+            "role": "early"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 83.8652,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 87.4528,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-08-27T18:53:33.754945Z",
+        "fetched_at": "2026-08-27T18:53:33.754954Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "54cafe767965",
+      "created_at": "2026-08-27T18:53:34.116329Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 83.8652,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 79.1213,
+            "horizon_days": 10,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-03T17:36:59.431801+00:00",
+            "exit_model": "fixed_horizon",
+            "role": "early"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 83.8652,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 87.4528,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-08-27T18:53:34.116361Z",
+        "fetched_at": "2026-08-27T18:53:34.116382Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "05a72c33e00c",
+      "created_at": "2026-08-27T18:59:11.012908Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 83.8652,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 79.1213,
+            "horizon_days": 10,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-03T17:36:59.431801+00:00",
+            "exit_model": "fixed_horizon",
+            "role": "early"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 83.8652,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 87.4528,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-08-27T18:59:11.012918Z",
+        "fetched_at": "2026-08-27T18:59:11.012920Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "261f94d662a8",
+      "created_at": "2026-08-27T18:59:11.120702Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 83.8652,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 79.1213,
+            "horizon_days": 10,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-03T17:36:59.431801+00:00",
+            "exit_model": "fixed_horizon",
+            "role": "early"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 83.8652,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 87.4528,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-08-27T18:59:11.120711Z",
+        "fetched_at": "2026-08-27T18:59:11.120713Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "0f39c718d748",
+      "created_at": "2026-09-03T23:03:39.329048Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 79.8868,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 81.2022,
+            "horizon_days": 10,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-03T17:36:59.431801+00:00",
+            "exit_model": "fixed_horizon",
+            "role": "early"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 79.8868,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 85.7844,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-09-03T23:03:39.329060Z",
+        "fetched_at": "2026-09-03T23:03:39.329062Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "7bb0c02c1232",
+      "created_at": "2026-09-03T23:03:39.438097Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 79.8868,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 81.2022,
+            "horizon_days": 10,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-03T17:36:59.431801+00:00",
+            "exit_model": "fixed_horizon",
+            "role": "early"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 79.8868,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 85.7844,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-09-03T23:03:39.438105Z",
+        "fetched_at": "2026-09-03T23:03:39.438107Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "7046b08e7305",
+      "created_at": "2026-09-03T23:28:33.864799Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 79.8868,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 81.2022,
+            "horizon_days": 10,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-03T17:36:59.431801+00:00",
+            "exit_model": "fixed_horizon",
+            "role": "early"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 79.8868,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 85.7844,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-09-03T23:28:33.864809Z",
+        "fetched_at": "2026-09-03T23:28:33.864810Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "1e9fedadd33c",
+      "created_at": "2026-09-03T23:28:33.974004Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "win",
+        "realized_return_pct": 79.8868,
+        "horizon_days": 20,
+        "realized_slippage_bps": null,
+        "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+        "exit_model": "fixed_horizon_no_stop",
+        "by_horizon": {
+          "10": {
+            "label": "win",
+            "realized_return_pct": 81.2022,
+            "horizon_days": 10,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-03T17:36:59.431801+00:00",
+            "exit_model": "fixed_horizon",
+            "role": "early"
+          },
+          "20": {
+            "label": "win",
+            "realized_return_pct": 79.8868,
+            "horizon_days": 20,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          },
+          "40": {
+            "label": "win",
+            "realized_return_pct": 85.7844,
+            "horizon_days": 40,
+            "realized_slippage_bps": null,
+            "resolved_at": "2026-11-09T14:48:24.230303+00:00",
+            "exit_model": "fixed_horizon_no_stop"
+          }
+        }
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled"
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-09-03T23:28:33.974013Z",
+        "fetched_at": "2026-09-03T23:28:33.974015Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "615291a83d35",
+      "created_at": "2026-11-03T19:38:43.127604Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "pending",
+        "realized_return_pct": null,
+        "horizon_days": null,
+        "realized_slippage_bps": null,
+        "resolved_at": null,
+        "exit_model": null,
+        "by_horizon": null
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled",
+        "stop_pct": null,
+        "stop_price": null,
+        "verdict": null,
+        "rationale": null,
+        "prompt_version": null,
+        "prompt_key": null,
+        "stated_confidence": null
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-11-03T19:38:43.127604Z",
+        "fetched_at": "2026-11-03T19:38:43.127604Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    },
+    {
+      "packet_id": "e25bc0688cc4",
+      "created_at": "2026-11-03T19:38:43.358038Z",
+      "ticker": "AAPL",
+      "kind": "approved",
+      "regime_state": "bearish",
+      "regime_score": null,
+      "volatility_state": "normal",
+      "setup_type": "breakout",
+      "gate_disposition": null,
+      "policy_id": null,
+      "rank_score": null,
+      "edge_score": null,
+      "p_up_calibrated": null,
+      "expected_slippage_bps": null,
+      "entry_price": 185.5,
+      "kronos": null,
+      "management_integrity": null,
+      "outcome": {
+        "label": "pending",
+        "realized_return_pct": null,
+        "horizon_days": null,
+        "realized_slippage_bps": null,
+        "resolved_at": null,
+        "exit_model": null,
+        "by_horizon": null
+      },
+      "refs": {
+        "order_ref": "ORD123",
+        "state": "filled",
+        "stop_pct": null,
+        "stop_price": null,
+        "verdict": null,
+        "rationale": null,
+        "prompt_version": null,
+        "prompt_key": null,
+        "stated_confidence": null
+      },
+      "provenance": {
+        "source": "computed",
+        "as_of": "2026-11-03T19:38:43.358038Z",
+        "fetched_at": "2026-11-03T19:38:43.358038Z",
+        "confidence": "high",
+        "is_stale": false,
+        "stale_reason": null,
+        "notes": {}
+      }
+    }
+  ],
+  "updated_at": "2026-11-09T18:57:22.968040+00:00",
+  "reason": "approve-flow fixture: AAPL entry 185.5 order_ref ORD123"
+}

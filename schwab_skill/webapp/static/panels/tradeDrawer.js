@@ -29,7 +29,7 @@
 
 import { api } from "../modules/api.js";
 import { state } from "../modules/state.js";
-import { safeText, escapeHtml, formatMoney } from "../modules/format.js";
+import { safeText, htmlText, escapeHtml, formatMoney } from "../modules/format.js";
 import { buildOperatorAlertHtml } from "../modules/asyncState.js";
 import {
   buildTicketModel,
@@ -233,9 +233,9 @@ function renderRecoveryInto(idPrefix, data, error, opts = {}) {
   if (sum) {
     sum.classList.remove("hidden");
     sum.innerHTML = `
-      <h4 class="tool-summary-title">${safeText(data.title)}</h4>
-      <p class="tool-summary-p">${safeText(data.summary)}</p>
-      <p class="tool-summary-next"><strong>Next step:</strong> ${safeText(data.fix_path)}</p>
+      <h4 class="tool-summary-title">${htmlText(data.title)}</h4>
+      <p class="tool-summary-p">${htmlText(data.summary)}</p>
+      <p class="tool-summary-next"><strong>Next step:</strong> ${htmlText(data.fix_path)}</p>
     `;
   }
 }
@@ -260,7 +260,7 @@ function renderDrawerLoading(idPrefix, text) {
   if (ph) {
     ph.innerHTML = `<span class="async-state async-state--loading muted" role="status">
       <span class="async-spinner" aria-hidden="true"></span>
-      <span>${safeText(text)}</span>
+      <span>${htmlText(text)}</span>
     </span>`;
     ph.classList.remove("hidden");
   }

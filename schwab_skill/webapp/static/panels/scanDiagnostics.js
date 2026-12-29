@@ -49,7 +49,11 @@ export function buildScanIntegrityLine(diag = {}, signals = [], shortlist = []) 
   const quality = formatGateModeLabel(diag.quality_gates_mode);
   const count = screened > 0 ? `${kept} kept of ${screened}` : `${kept} kept`;
   const regime = regimeBlocked ? "Regime is blocked." : "Regime is open.";
-  const qualityPart = quality ? ` Quality gates are ${quality}.` : "";
+  const qualityPart = regimeBlocked
+    ? " Quality gates were not evaluated."
+    : quality
+      ? ` Quality gates are ${quality}.`
+      : "";
   const fallback = safeNum(diag.provider_fallback_count, 0) + safeNum(diag.used_fallback_data_count, 0);
   const fallbackPart = fallback > 0 ? ` ${fallback} names used a fallback quote.` : "";
   return `${count}. Data is ${dq}. ${regime}${qualityPart}${fallbackPart}`;
@@ -85,6 +89,11 @@ export function renderStaleScanBanner(lastScanAt) {
 export function renderScanGateModesToolbar(diag = {}) {
   const el = document.getElementById("scanGateModesChip");
   if (!el) return;
+  if (safeNum(diag.scan_blocked, 0) > 0) {
+    el.textContent = "Active gates: scan blocked before quality/VCP evaluation";
+    el.classList.remove("hidden");
+    return;
+  }
   const quality = formatGateModeLabel(diag.quality_gates_mode);
   const vcp = formatGateModeLabel(diag.scan_vcp_gate_mode);
   el.textContent = `Active gates: quality ${quality}, VCP ${vcp}`;
@@ -218,7 +227,9 @@ export function buildDiagnosticsSummary(diag = {}) {
   funnel.watchlistReported = watchReported;
   if (!watchReported && Array.isArray(funnel.stages) && funnel.stages[0]) {
     funnel.stages[0].unreported = true;
-    funnel.stages[0].tooltip = "Universe size was not reported.";
+    funnel.stages[0].tooltip = safeNum(diag.scan_blocked, 0) > 0
+      ? "Scan blocked before the universe was screened."
+      : "Universe size was not reported.";
   }
 
   return { blockers, funnel };
@@ -595,10 +606,18 @@ function renderScanFunnelMark(summary) {
   const finalCount = Array.isArray(state.latestSignals) ? state.latestSignals.length : 0;
   const top = Array.isArray(summary?.blockers) && summary.blockers.length ? summary.blockers[0] : null;
   if (!watchReported && finalCount <= 0) {
+    const diag = state.lastScanDiagnostics || {};
+    const blocked =
+      safeNum(summary?.scan_blocked, 0) > 0 ||
+      summary?.scan_outcome === "blocked" ||
+      safeNum(diag.scan_blocked, 0) > 0;
+    const caption = blocked
+      ? "Scan blocked before the universe was screened."
+      : "Universe size was not reported.";
     el.hidden = false;
     el.setAttribute("role", "img");
-    el.setAttribute("aria-label", "Universe size was not reported.");
-    el.innerHTML = `<p class="scan-funnel-mark-caption">— Universe size was not reported.</p>`;
+    el.setAttribute("aria-label", caption);
+    el.innerHTML = `<p class="scan-funnel-mark-caption">— ${caption}</p>`;
     return;
   }
   const keptPct =
@@ -849,7 +868,7 @@ export function renderDiagnostics(diag = {}, deps = {}) {
     summary.blockers.forEach((b) => {
       const li = document.createElement("li");
       li.className = "scan-dropoff-pill";
-      li.innerHTML = `<span class="scan-dropoff-label">${escapeHtml(b.label)}</span><strong class="mono-nums">${b.value}</strong>`;
+      li.innerHTML = `<span class="scan-dropoff-label">${escapeHtml(b.label)}</span><strong class="mono-nums">${escapeHtml(b.value)}</strong>`;
       blockersEl.appendChild(li);
     });
     if (headerChip) headerChip.classList.remove("hidden");

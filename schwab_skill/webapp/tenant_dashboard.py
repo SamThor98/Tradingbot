@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session as OrmSession
 from challenger_mode import ChallengerRunner
 from core.execution_service import submit_order
 from core.scan_service import run_scan
+from env_overrides import order_env_lease, research_env_scope
 from evolve_logic import LearningEngine
 from execution import get_account_status, get_position_size_usd
 from finnhub_data import get_finnhub_research_snapshot
@@ -101,9 +102,6 @@ from .recovery_map import map_failure
 from .redaction import safe_exception_message
 from .report_trust import build_report_trust_payload
 from .report_v2 import build_report_v2
-from .route_helpers import (
-    apply_profile_to_runtime as _shared_apply_profile_to_runtime,
-)
 from .route_helpers import (
     is_loopback_host as _shared_is_loopback_host,
 )
@@ -407,7 +405,8 @@ def _challenger_summary(db: OrmSession, user_id: str) -> dict[str, Any]:
 
 
 def _apply_profile_to_runtime(profile: str) -> dict[str, str]:
-    return _shared_apply_profile_to_runtime(profile)
+    """Return a preset's values without writing them to the shared API process env."""
+    return dict(PRESET_PROFILES.get(profile, PRESET_PROFILES[DEFAULT_PROFILE]))
 
 
 def _saas_pretrade_checklist(trade: PendingTrade, signal: dict[str, Any]) -> dict[str, Any]:
@@ -1978,6 +1977,7 @@ def tenant_cockpit_market(user: User = Depends(get_current_user), db: OrmSession
         last_scan = _load_state(db, user.id, "last_scan", {})
         diagnostics = last_scan.get("diagnostics") if isinstance(last_scan, dict) else None
         diag = diagnostics if isinstance(diagnostics, dict) else {}
+        scan_at = last_scan.get("at") if isinstance(last_scan, dict) else None
         hmm = None
         try:
             from core.hmm_regime import load_spy_hmm_view
@@ -1987,7 +1987,7 @@ def tenant_cockpit_market(user: User = Depends(get_current_user), db: OrmSession
         except Exception as exc:
             LOG.warning("HMM regime view failed: %s", exc)
             hmm = None
-        return _ok(cockpit_service.build_market(diag, hmm_regime=hmm))
+        return _ok(cockpit_service.build_market(diag, hmm_regime=hmm, as_of=scan_at))
     except Exception as exc:
         return _saas_error_response(exc, source="cockpit_market", fallback="Unable to load market regime.")
 
@@ -2483,7 +2483,10 @@ def tenant_challenger_run(
                 history_loader=lambda: load_challenger_history(db, user.id),
                 history_saver=lambda comp: append_challenger_result(db, user.id, comp),
             )
-            result = runner.run()
+            overrides = update.get("env_overrides") if isinstance(update, dict) else None
+            keys = tuple(str(key) for key in overrides) if isinstance(overrides, dict) else ()
+            with research_env_scope("saas_challenger_scan", keys):
+                result = runner.run()
         save_learning_last_run(
             db,
             user.id,
@@ -3201,6 +3204,7 @@ def tenant_approve_trade(
         return ApiResponse(
             ok=False,
             error="typed_ticker must exactly match the staged trade ticker (re-type to confirm the live order).",
+            data={"blocked_by": "pending_confirmation"},
         )
 
     order_notional = float((row.price or 0) * (row.qty or 0))
@@ -3247,22 +3251,45 @@ def tenant_approve_trade(
         return ApiResponse(
             ok=False,
             error="Explicit live confirmation required. Review checklist and retry with confirm_live=true.",
-            data={"checklist": checklist, "automation_opt_in": automation_opt_in},
+            data={
+                "checklist": checklist,
+                "automation_opt_in": automation_opt_in,
+                "blocked_by": "pending_confirmation",
+            },
         )
 
-    _order_rate_limit(user.id)
+    with order_env_lease() as refusal:
+        if refusal is not None:
+            log_audit(
+                db,
+                action="trade_approve_blocked_env_override",
+                user_id=user.id,
+                detail={"trade_id": trade_id, "ticker": row.ticker, "error_excerpt": refusal[:240]},
+                request_id=_request_id(request),
+            )
+            return ApiResponse(
+                ok=False,
+                error=refusal,
+                data={"blocked_by": "env_override_interlock", "refusal_class": "temporarily_unavailable"},
+            )
+        if _global_live_trading_kill_switch_on():
+            raise HTTPException(
+                status_code=403,
+                detail="Platform kill switch is enabled. New live orders are blocked by policy.",
+            )
+        _order_rate_limit(user.id)
 
-    with tenant_skill_dir(db, user.id) as skill_dir:
-        result = submit_order(
-            ticker=row.ticker,
-            qty=row.qty,
-            side="BUY",
-            order_type="MARKET",
-            price_hint=row.price,
-            mirofish_conviction=signal.get("mirofish_conviction"),
-            sector_etf=signal.get("sector_etf"),
-            skill_dir=skill_dir,
-        )
+        with tenant_skill_dir(db, user.id) as skill_dir:
+            result = submit_order(
+                ticker=row.ticker,
+                qty=row.qty,
+                side="BUY",
+                order_type="MARKET",
+                price_hint=row.price,
+                mirofish_conviction=signal.get("mirofish_conviction"),
+                sector_etf=signal.get("sector_etf"),
+                skill_dir=skill_dir,
+            )
 
     if isinstance(result, str):
         row.status = "failed"
@@ -3407,6 +3434,8 @@ def tenant_get_profiles(
         "automation_opt_in": bool(settings.get("automation_opt_in", DEFAULT_AUTOMATION_OPT_IN)),
         "profiles": sorted(PRESET_PROFILES.keys()),
         "active_profile_settings": active,
+        "runtime_scope": "platform",
+        "runtime_applied": False,
     }
     if expert:
         payload["expert_runtime_overrides"] = {k: os.environ.get(k) for k in sorted(active.keys())}
@@ -3428,7 +3457,6 @@ def tenant_set_profile(
     mode_n = str(mode or DEFAULT_UI_MODE).strip().lower()
     if mode_n not in {"standard", "expert"}:
         return ApiResponse(ok=False, error="Invalid mode. Use standard or expert.")
-    runtime = _apply_profile_to_runtime(p)
     settings = {
         "mode": mode_n,
         "profile": p,
@@ -3436,7 +3464,16 @@ def tenant_set_profile(
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
     _save_state(db, user.id, "ui_settings", settings)
-    return _ok({"settings": settings, "runtime_overrides": runtime})
+    return _ok(
+        {
+            "settings": settings,
+            "runtime_overrides": {},
+            "profile_settings": _apply_profile_to_runtime(p),
+            "runtime_scope": "platform",
+            "runtime_applied": False,
+            "runtime_note": "Preset saved for this account. Hosted scans and orders keep the platform settings.",
+        }
+    )
 
 
 @router.get("/api/security/2fa/status", response_model=ApiResponse)
@@ -3581,7 +3618,7 @@ def tenant_onboarding_step(
             steps["test_scan"] = {"ok": False, "at": now_iso, "details": {"error": "Schwab not linked"}}
         else:
             try:
-                with tenant_skill_dir(db, user.id) as skill_dir:
+                with research_env_scope("saas_onboarding_scan"), tenant_skill_dir(db, user.id) as skill_dir:
                     scan_out = run_scan(skill_dir=skill_dir)
                     signals = scan_out.signals
                     diagnostics = scan_out.diagnostics
@@ -3609,44 +3646,51 @@ def tenant_onboarding_step(
         if not user_has_account_session(db, user.id):
             steps["test_paper_order"] = {"ok": False, "at": now_iso, "details": {"error": "Schwab not linked"}}
         else:
-            previous_shadow = os.environ.get("EXECUTION_SHADOW_MODE")
-            os.environ["EXECUTION_SHADOW_MODE"] = "1"
-            try:
-                with tenant_skill_dir(db, user.id) as skill_dir:
-                    with DualSchwabAuth(skill_dir=skill_dir, auto_refresh=False) as auth:
-                        quote = get_current_quote("AAPL", auth=auth, skill_dir=skill_dir)
-                        price = extract_schwab_last_price(quote) or 100.0
-                        result = submit_order(
-                            ticker="AAPL",
-                            qty=1,
-                            side="BUY",
-                            order_type="MARKET",
-                            price_hint=price,
-                            skill_dir=skill_dir,
-                        )
-                ok = isinstance(result, dict) and bool(result.get("shadow_mode"))
-                steps["test_paper_order"] = {
-                    "ok": ok,
-                    "at": now_iso,
-                    "details": result if isinstance(result, dict) else {"result": result},
-                }
-            except Exception as e:
-                steps["test_paper_order"] = {
-                    "ok": False,
-                    "at": now_iso,
-                    "details": {"error": str(e)},
-                    "recovery": map_failure(str(e), source="execution"),
-                }
-            finally:
-                if previous_shadow is None:
-                    os.environ.pop("EXECUTION_SHADOW_MODE", None)
-                else:
-                    os.environ["EXECUTION_SHADOW_MODE"] = previous_shadow
+            with order_env_lease({"EXECUTION_SHADOW_MODE": "1"}) as refusal:
+                if refusal is not None:
+                    steps["test_paper_order"] = {
+                        "ok": False,
+                        "at": now_iso,
+                        "details": {"error": refusal, "blocked_by": "env_override_interlock"},
+                        "fix_path": "Wait for the active scan or order to finish, then retry.",
+                    }
+                    _save_state(db, user.id, "onboarding_wizard", current)
+                    return _ok(current)
+                steps["test_paper_order"] = _tenant_paper_order_step(db, user.id, now_iso)
     else:
         return ApiResponse(ok=False, error="Unknown onboarding step.")
 
     _save_state(db, user.id, "onboarding_wizard", current)
     return _ok(current)
+
+
+def _tenant_paper_order_step(db: OrmSession, user_id: str, now_iso: str) -> dict[str, Any]:
+    """Caller must hold an exclusive ``EXECUTION_SHADOW_MODE=1`` order lease."""
+    try:
+        with tenant_skill_dir(db, user_id) as skill_dir:
+            with DualSchwabAuth(skill_dir=skill_dir, auto_refresh=False) as auth:
+                quote = get_current_quote("AAPL", auth=auth, skill_dir=skill_dir)
+                price = extract_schwab_last_price(quote) or 100.0
+                result = submit_order(
+                    ticker="AAPL",
+                    qty=1,
+                    side="BUY",
+                    order_type="MARKET",
+                    price_hint=price,
+                    skill_dir=skill_dir,
+                )
+        return {
+            "ok": isinstance(result, dict) and bool(result.get("shadow_mode")),
+            "at": now_iso,
+            "details": result if isinstance(result, dict) else {"result": result},
+        }
+    except Exception as e:
+        return {
+            "ok": False,
+            "at": now_iso,
+            "details": {"error": str(e)},
+            "recovery": map_failure(str(e), source="execution"),
+        }
 
 
 @router.get("/api/oauth/schwab/authorize-url", response_model=ApiResponse)

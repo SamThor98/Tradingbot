@@ -1,7 +1,7 @@
 ---
-source: Brain/Strategies/PEAD.md
+source: Brain/Strategies/PEAD.md (retired 2026-12-21; content merged here, see git history)
 created: 2026-04-13
-updated: 2026-10-08
+updated: 2026-12-21
 tags: [strategy, earnings]
 ---
 
@@ -11,7 +11,7 @@ tags: [strategy, earnings]
 
 ## Rationale
 
-Academic research shows stocks drift in the direction of their earnings surprise for weeks after announcement.
+Academic research shows stocks drift in the direction of their earnings surprise for weeks after announcement. Positive surprises boost momentum; negative surprises are headwinds.
 
 ## Configuration
 
@@ -50,9 +50,10 @@ python scripts/run_pead_canary_paper_session.py
 - [[multi-sleeve-trading-system-constitution]] — S1 PEAD-primary canary sleeve in target architecture
 - [[hypothesis-ledger]] — R7 scoring of S1 paper names
 - [[scan-catalog]] — PEAD listed as a daily shadow sleeve in Scan studio
+- [[invented-edge-swarm]] — Research pullback after an O'Neil C/A filing; development fail, holdout unread
 - [[horizon-strategies]] — another non-executable dual-admit family (`entry_family=horizon`)
 - [[thirty-day-signal-cut-plan]] — October–November paper harvest; N ≥ 40 at T+5 stays the bar
 
 ---
 
-*Last compiled: 2026-10-06*
+*Last compiled: 2026-12-21*

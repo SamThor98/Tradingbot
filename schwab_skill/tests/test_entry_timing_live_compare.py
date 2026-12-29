@@ -97,7 +97,11 @@ def test_empirical_band_accepts_live_enforcement_session_rate(tmp_path: Path) ->
         compute_empirical_would_filter_band,
     )
 
-    src_cache = Path(__file__).resolve().parents[1] / "validation_artifacts" / "entry_timing_replay_cache_control_legacy_aug.json"
+    src_cache = (
+        Path(__file__).resolve().parents[1]
+        / "validation_artifacts"
+        / "entry_timing_replay_cache_control_legacy_aug.json"
+    )
     if not src_cache.exists():
         return
 
@@ -265,6 +269,8 @@ def test_assess_stage2b_readiness_requires_two_pass_scans() -> None:
             {
                 "verdict": "pass",
                 "stage_a_candidates": 88,
+                "compare_denominator": 88,
+                "enforceable_stage_a_candidates": 88,
                 "entry_timing_shadow_profile": "breakout_buffer_only_0.010",
                 "watchlist_size": 1503,
             }
@@ -278,6 +284,8 @@ def test_assess_stage2b_readiness_requires_two_pass_scans() -> None:
                 "verdict": "pass",
                 "scan_at": "2026-06-28T15:20:00Z",
                 "stage_a_candidates": 35,
+                "compare_denominator": 35,
+                "enforceable_stage_a_candidates": 35,
                 "entry_timing_shadow_profile": "breakout_buffer_only_0.010",
                 "watchlist_size": 300,
             },
@@ -285,6 +293,8 @@ def test_assess_stage2b_readiness_requires_two_pass_scans() -> None:
                 "verdict": "pass",
                 "scan_at": "2026-06-28T15:37:00Z",
                 "stage_a_candidates": 88,
+                "compare_denominator": 88,
+                "enforceable_stage_a_candidates": 88,
                 "entry_timing_shadow_profile": "breakout_buffer_only_0.010",
                 "watchlist_size": 1503,
             },
@@ -303,6 +313,8 @@ def test_append_entry_timing_evidence_dedupes_scan_at(tmp_path: Path) -> None:
         "live": {
             "scan_at": "2026-06-28T15:37:00Z",
             "stage_a_candidates": 88,
+            "compare_denominator": 88,
+            "enforceable_stage_a_candidates": 88,
             "entry_shadow_would_filter_any": 41,
             "would_filter_pct": 46.6,
             "rate_source": "stage_a_candidates",

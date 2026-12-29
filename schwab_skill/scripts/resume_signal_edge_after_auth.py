@@ -34,11 +34,18 @@ from schwab_auth import _decrypt, _get_encryption_key  # noqa: E402
 SCRIPTS = SKILL_DIR / "scripts"
 ART = SKILL_DIR / "validation_artifacts"
 DEFAULT_RUN_ID = "control_legacy_aug"
+RUNNER_CONTRACT = "omega2_temporal_v1"
 ENV_OVERRIDES = ART / "phase1_env_overrides" / f"{DEFAULT_RUN_ID}_stack.json"
 FALLBACK_ENV_OVERRIDES = ART / "phase1_env_overrides" / f"{DEFAULT_RUN_ID}.json"
 # Multi-era generates baseline control trades; stack replay is offline only.
 MULTI_ERA_ENV_OVERRIDES = FALLBACK_ENV_OVERRIDES
 TOKEN_URL = "https://api.schwabapi.com/v1/oauth/token"
+
+
+def contract_run_id(run_id: str) -> str:
+    """Tag for the current runner contract, so historical runs keep their artifacts."""
+    suffix = f"_{RUNNER_CONTRACT}"
+    return run_id if run_id.endswith(suffix) else f"{run_id}{suffix}"
 
 
 def _token_dir() -> Path:
@@ -168,7 +175,11 @@ def _run_step(name: str, cmd: list[str], *, cwd: Path | None = None) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-id", default=DEFAULT_RUN_ID)
+    parser.add_argument(
+        "--run-id",
+        default=DEFAULT_RUN_ID,
+        help=f"Base run id; the pipeline writes to <run-id>_{RUNNER_CONTRACT}.",
+    )
     parser.add_argument(
         "--run",
         action="store_true",
@@ -232,6 +243,8 @@ def main() -> int:
         print(f"FAIL: missing multi-era env overrides {MULTI_ERA_ENV_OVERRIDES}")
         return 1
     multi_era_env = MULTI_ERA_ENV_OVERRIDES
+    run_id = contract_run_id(args.run_id)
+    print(f"[resume] multi-era run id: {run_id}", flush=True)
 
     steps_ok &= _run_step(
         "multi_era_resume",
@@ -239,7 +252,7 @@ def main() -> int:
             py,
             str(SCRIPTS / "run_multi_era_backtest_schwab_only.py"),
             "--run-tag",
-            args.run_id,
+            run_id,
             "--env-overrides",
             str(multi_era_env),
             "--max-workers",
@@ -255,36 +268,41 @@ def main() -> int:
             py,
             str(SCRIPTS / "analyze_entry_timing_shadow_counterfactual.py"),
             "--run-id",
-            args.run_id,
+            run_id,
             "--all",
         ],
     )
 
     steps_ok &= _run_step(
         "signal_stack_counterfactual",
-        [py, str(SCRIPTS / "analyze_signal_stack_counterfactual.py"), "--run-id", args.run_id],
+        [py, str(SCRIPTS / "analyze_signal_stack_counterfactual.py"), "--run-id", run_id],
     )
     steps_ok &= _run_step(
         "weekly_check",
-        [py, str(SCRIPTS / "entry_timing_live_weekly_check.py"), args.run_id],
+        [py, str(SCRIPTS / "entry_timing_live_weekly_check.py"), run_id],
     )
-    steps_ok &= _run_step(
-        "phase2_edge_audit_aug",
-        [
-            py,
-            str(SCRIPTS / "phase2_edge_audit.py"),
-            "--bare-run-id",
-            "stage2_only_aug",
-            "--control-run-id",
-            args.run_id,
-            "--out-prefix",
+    bare_run_id = contract_run_id("stage2_only_aug")
+    audit_prefix = f"phase2_edge_audit_aug_{RUNNER_CONTRACT}"
+    if (ART / "multi_era_chunks" / bare_run_id).is_dir():
+        steps_ok &= _run_step(
             "phase2_edge_audit_aug",
-        ],
-    )
+            [
+                py,
+                str(SCRIPTS / "phase2_edge_audit.py"),
+                "--bare-run-id",
+                bare_run_id,
+                "--control-run-id",
+                run_id,
+                "--out-prefix",
+                audit_prefix,
+            ],
+        )
+    else:
+        print(f"\n[resume] phase2_edge_audit_aug: SKIPPED (no {bare_run_id} chunks for {RUNNER_CONTRACT})")
 
     print("\n=== Resume summary ===")
     if steps_ok:
-        print("All steps passed. Review validation_artifacts/phase2_edge_audit_aug.json")
+        print(f"All steps passed. Review validation_artifacts/multi_era_backtest_schwab_only_{run_id}.json")
         return 0
     print("One or more steps failed — inspect logs above.")
     return 2

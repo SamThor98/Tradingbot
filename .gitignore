@@ -126,3 +126,32 @@ schwab_skill/.mirofish_model_log.jsonl
 
 *.db-shm
 *.db-wal
+
+# Local-only data, backups and private investor letter (added 2026-12-28 pre-push)
+old-logan-capital/investorletter/2026/
+old-logan-capital/investorletter/2026-public/
+/data/
+/backups/
+/price_cache/
+schwab_skill/logs/
+*.bak-*
+schwab_skill/tmp_scan_body.json
+__pycache__/
+
+# Secrets: env files (templates allowed), encrypted tokens, keys and certificates
+.env
+.env.*
+*.env
+!env.example
+!.env.example
+!*.env.example
+*.enc
+tokens_*
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+*.cer
+# Local pickled bar cache (196 MB, over GitHub's 100 MB file limit)
+schwab_skill/.tab_agent_rebuild/bars.pkl

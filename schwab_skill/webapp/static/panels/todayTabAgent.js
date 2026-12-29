@@ -5,6 +5,7 @@
 
 import { api } from "../modules/api.js";
 import { escapeHtml } from "../modules/format.js";
+import { loadWhenFoldOpens } from "../modules/afterTodayBoot.js";
 
 function num(value, digits = 3) {
   const n = Number(value);
@@ -14,7 +15,7 @@ function num(value, digits = 3) {
 function statCell(block) {
   if (!block || block.mean == null) return "—";
   const weeks = block.n_weeks ?? "—";
-  return `${num(block.shrunk, 4)} <span class="muted small">${escapeHtml(block.status || "")} w${weeks}</span>`;
+  return `${num(block.shrunk, 4)} <span class="muted small">${escapeHtml(block.status || "")} w${escapeHtml(weeks)}</span>`;
 }
 
 function renderInto(panelId, data, changes, onText) {
@@ -26,7 +27,7 @@ function renderInto(panelId, data, changes, onText) {
     .map((row) => `<tr>
       <td><code>${escapeHtml(row.version_id)}</code></td>
       <td>${escapeHtml(row.prompt_key || "")}</td>
-      <td>${row.n ?? "—"} <span class="muted small">live ${row.n_live ?? row.n ?? "—"} / replay ${row.n_replay ?? 0}</span></td>
+      <td>${escapeHtml(row.n ?? "—")} <span class="muted small">live ${escapeHtml(row.n_live ?? row.n ?? "—")} / replay ${escapeHtml(row.n_replay ?? 0)}</span></td>
       <td>${escapeHtml(row.sample_status || (row.sufficient ? "readable" : "insufficient"))}</td>
       <td>${row.not_scored_reason ? escapeHtml(row.not_scored_reason) : row.primary_unbounded ? "unbounded" : num(row.primary_score)} <span class="muted small">${escapeHtml(row.primary_metric || "")}</span></td>
       <td>${row.primary_metric === "brier" ? "—" : num(row.spy_sortino)}</td>
@@ -35,13 +36,13 @@ function renderInto(panelId, data, changes, onText) {
       <td>${statCell(row.selection_vs_pool)}</td>
       <td>${num(row.max_drawdown, 3)}</td>
       <td>${row.primary_metric === "brier" ? "—" : num(row.spy_max_drawdown, 3)}</td>
-      <td>${row.max_drawdown_duration_days ?? "—"}</td>
+      <td>${escapeHtml(row.max_drawdown_duration_days ?? "—")}</td>
       <td>${row.win_rate == null ? "—" : `${(Number(row.win_rate) * 100).toFixed(1)}%`}</td>
       <td>${num(row.avg_realized_return_pct, 2)}</td>
     </tr>`)
     .join("");
   const comparisons = ((data.score && data.score.comparisons) || [])
-    .map((row) => `${row.version_id}: ${row.edge_vs_live}`)
+    .map((row) => `${escapeHtml(row.version_id)}: ${escapeHtml(row.edge_vs_live)}`)
     .join("; ");
   const prompts = (data.prompts || [])
     .map((group) => {
@@ -89,7 +90,7 @@ async function refresh(tab, panelId, onText) {
   const panel = document.getElementById(panelId);
   if (!panel) return;
   const [out, changes] = await Promise.all([
-    api.get(`/api/tab-agent/${tab}`),
+    api.get(`/api/tab-agent/${tab}`, { timeoutMs: 420000 }),
     api.get("/api/tab-agent/changes"),
   ]);
   if (!out.ok) {
@@ -114,7 +115,10 @@ function bind(tab, refreshId, proposeId, panelId, onText) {
     });
     await refresh(tab, panelId, onText);
   });
-  void refresh(tab, panelId, onText);
+  const foldId = tab === "debate" ? "debateTabAgent" : "todayTabAgent";
+  loadWhenFoldOpens(foldId, () => {
+    void refresh(tab, panelId, onText);
+  });
 }
 
 export function bindTodayTabAgent() {

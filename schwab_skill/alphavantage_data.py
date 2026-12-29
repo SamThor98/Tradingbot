@@ -88,7 +88,11 @@ def get_alphavantage_earnings_history(
                                 "date": date_str[:10],
                                 "actual_eps": actual,
                                 "estimate_eps": estimate,
-                                "source": "alphavantage/EARNINGS",
+                                "source": (
+                                    "alphavantage/EARNINGS"
+                                    if row.get("reportedDate")
+                                    else "alphavantage/EARNINGS_fiscal_end"
+                                ),
                             }
                         )
     except Exception as exc:

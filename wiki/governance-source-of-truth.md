@@ -1,8 +1,8 @@
 ---
 source: n/a (repository governance policy)
 created: 2026-04-30
-updated: 2026-10-10
-tags: [governance, docs, rules, skills]
+updated: 2026-12-21
+tags: [governance, docs, rules, skills, obsidian]
 ---
 
 # Governance Source Of Truth
@@ -26,6 +26,16 @@ tags: [governance, docs, rules, skills]
 - Canonical Schwab architecture contract: `.cursor/skills/schwab-api/SKILL.md`.
 - OpenClaw execution specialization: `schwab_skill/SKILL.md`.
 - Skill frontmatter `name:` values must remain unique across active skills.
+
+## Obsidian Vault and `Brain/`
+
+- The Obsidian vault lives outside the repo at `%USERPROFILE%\Documents\TradingBot Vault`. It holds only `.obsidian/` config plus directory junctions: `wiki` → `D:\TradingBot\wiki`, `Brain` → `D:\TradingBot\Brain`, `schwab_skill-docs` → `D:\TradingBot\schwab_skill\docs`. Edits in Obsidian write to the repo files.
+- Why not the repo root: `schwab_skill/` holds ~90k data files (`mirofish_sims/`, `validation_artifacts/`, `research_store/`) that Obsidian scans even when excluded, and `D:` does not support junctions, so the vault and its links must sit on `C:`.
+- Search and graph exclude wiki backup copies (`index_backup_*`, `*.backup-*`, `*_backup_*`).
+- `wiki/` is the only home for system knowledge. Agents compile and lint it; edit system facts here, not in `Brain/`.
+- `Brain/` is personal working space only: `Home.md`, `Journal/` (daily notes), `Decisions/`, `Inbox/` (default new-note folder), and `Templates/`. Settled conclusions get folded into the matching wiki page.
+- 2026-12-21: the 38 duplicate `Brain/` notes (Architecture, Config, API, Runbooks, Strategies) and their MOCs were retired after their still-true content was merged into the wiki pages that cite them in `source:`. Recover originals from git history if needed.
+- `schwab_skill/core/catalyst_scorecard.py` still reads `Brain/catalyst-scorecard.json` and `Brain/catalyst-journal.json` as candidate paths; keep the `Brain/` folder.
 
 ## Drift Prevention
 

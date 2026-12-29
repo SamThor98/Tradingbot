@@ -251,7 +251,7 @@ def portfolio_curve_by_date(
     ordered = sorted(curves, key=lambda row: row[0])
     r = pd.Series([x[1] for x in ordered], dtype=float)
     eq = (1.0 + r).cumprod()
-    peak = eq.cummax()
+    peak = eq.cummax().clip(lower=1.0)
     dd = (eq / peak) - 1.0
     wins = float(r[r > 0].sum())
     losses = float(-r[r <= 0].sum())

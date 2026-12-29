@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import os
 import queue
 import re
@@ -21,9 +22,10 @@ from typing import Any
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 from sqlalchemy import func
 from sqlalchemy.orm import Session
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.responses import StreamingResponse
 
 # Promote schwab_skill/.env values into os.environ before any module that
@@ -37,6 +39,7 @@ bootstrap_dotenv_into_environ()
 from core.scan_service import run_scan, summarize_live_strategy
 from data_health import quote_as_of_iso, scan_quote_max_age_sec
 from data_provenance import oldest_iso, operator_provenance
+from env_overrides import active_env_overrides, order_env_lease, research_env_scope
 from execution import get_account_status, get_position_size_usd, place_order
 from market_data import (
     extract_schwab_last_price,
@@ -69,6 +72,7 @@ from .backtest_hub import (
     annotate_run_list_item,
     artifact_detail,
     build_hub,
+    compact_hub_payload,
     list_artifact_catalog,
     previous_summary_map,
     public_trade_progress,
@@ -94,6 +98,17 @@ from .decision_dashboard_service import (
 )
 from .decision_dashboard_service import (
     signal_edge_shadow_summary as _signal_edge_shadow_summary,
+)
+from .local_auth import (
+    LocalOperatorAuthMiddleware,
+    attach_session_cookie,
+    authenticate_operator,
+    clear_session_cookie,
+    configured_operator_secret,
+    issue_session_token,
+    operator_key_matches,
+    public_auth_flags,
+    request_is_authenticated,
 )
 from .models import AppState, BacktestRun, PendingTrade, ScanResult, User
 from .oauth_schwab import exchange_schwab_code_for_tokens, schwab_authorize_url
@@ -133,8 +148,19 @@ from .routes.research import router as research_router
 from .routes.retest_status import router as retest_status_router
 from .routes.sharadar import router as sharadar_router
 from .routes.theme_stage2 import router as theme_stage2_router
+from .routes.three_minds_paper import router as three_minds_paper_router
 from .routes.trading_os import router as trading_os_router
 from .routes.weekly_holdings import router as weekly_holdings_router
+from .runtime_identity import (
+    METHODOLOGY_KEY,
+    UI_CONTRACT_VERSION,
+    backend_drift,
+    derived_cache_is_current,
+    describe_methodology,
+    methodology_id,
+    methodology_stamp,
+    runtime_identity,
+)
 from .scan_payload import parse_scan_run_body, scan_runtime_kwargs
 from .schemas import (
     ApiResponse,
@@ -146,7 +172,7 @@ from .schemas import (
     QueueUserBacktestRequest,
 )
 from .security_headers import SecurityHeadersMiddleware
-from .static_assets import NoCacheStaticFiles, render_dashboard_html
+from .static_assets import NoCacheStaticFiles, asset_manifest, render_dashboard_html
 
 LOCAL_DASHBOARD_USER_ID = (os.getenv("WEB_LOCAL_USER_ID", "local") or "local").strip() or "local"
 
@@ -382,6 +408,12 @@ async def _lifespan(_app: "FastAPI"):
             db.close()
     except Exception as exc:
         LOG.debug("startup backtest kick failed: %s", exc)
+    try:
+        from core.ops_automation import recover_interrupted_scan
+
+        recover_interrupted_scan(SKILL_DIR)
+    except Exception as exc:
+        LOG.warning("Interrupted scan recovery failed: %s", exc)
     desk_stop = threading.Event()
 
     def _operator_desk_clock() -> None:
@@ -433,6 +465,8 @@ app.add_middleware(
 )
 
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(LocalOperatorAuthMiddleware)
+app.add_middleware(GZipMiddleware, minimum_size=800)
 
 app.mount("/static", NoCacheStaticFiles(directory=STATIC_DIR), name="static")
 
@@ -453,6 +487,7 @@ app.include_router(theme_stage2_router)
 app.include_router(weekly_holdings_router)
 app.include_router(retest_status_router)
 app.include_router(trading_os_router)
+app.include_router(three_minds_paper_router)
 
 
 @app.exception_handler(HTTPException)
@@ -605,6 +640,11 @@ async def metrics_middleware(request: Request, call_next):
     if request.url.path.startswith("/api/"):
         response.headers["X-Response-Time"] = f"{elapsed_ms:.1f}ms"
         response.headers["Cache-Control"] = "no-store"
+        manifest = asset_manifest(STATIC_DIR)
+        response.headers["X-Runtime-Tree"] = manifest.identity.backend_tree
+        response.headers["X-Runtime-Build"] = manifest.build
+        response.headers["X-Asset-Version"] = manifest.version
+        response.headers["X-UI-Contract"] = UI_CONTRACT_VERSION
     return response
 
 
@@ -647,6 +687,21 @@ def _load_ui_settings(db: Session) -> dict[str, Any]:
             "automation_opt_in": DEFAULT_AUTOMATION_OPT_IN,
         },
     )
+
+
+def _pending_trade_qty(ticker: str, last_price: float, signal: dict[str, Any]) -> int:
+    usd_size = get_position_size_usd(
+        ticker=ticker,
+        price=last_price if last_price > 0 else None,
+        skill_dir=SKILL_DIR,
+    )
+    try:
+        pm_mult = float(signal.get("prediction_market_size_multiplier") or 1.0)
+    except (TypeError, ValueError):
+        pm_mult = 1.0
+    pm_mult = max(0.85, min(1.15, pm_mult))
+    usd_size = int(round(float(usd_size) * pm_mult))
+    return max(1, int(usd_size / last_price)) if last_price > 0 else 1
 
 
 def _apply_profile_to_runtime(profile: str) -> dict[str, str]:
@@ -1045,6 +1100,12 @@ def _scan_lifecycle_payload(
         diag = last_scan.get("diagnostics") or {}
         if isinstance(diag, dict):
             out["scan_id"] = diag.get("scan_id")
+        weekly = last_scan.get("_last_scan_weekly")
+        daily = last_scan.get("_last_scan_daily")
+        if isinstance(weekly, dict):
+            out["last_scan_weekly"] = weekly
+        if isinstance(daily, dict):
+            out["last_scan_daily"] = daily
     if status == "failed":
         out["error"] = snapshot.get("error")
     if status in {"completed", "failed"}:
@@ -1184,9 +1245,27 @@ def _diagnostics_summary(diag: dict[str, Any] | None, signals: list[dict[str, An
     ranked.sort(key=lambda x: int(x.get("value") or 0), reverse=True)
     final_count = len(signals or [])
     funnel = _build_funnel_stages(diagnostics, final_count)
+    dq = str(diagnostics.get("data_quality") or "").strip().lower()
+    blocked = bool(diagnostics.get("scan_blocked"))
+    partial = False
+    try:
+        partial = int(diagnostics.get("scan_partial") or 0) > 0
+    except (TypeError, ValueError):
+        partial = False
+    if blocked:
+        scan_outcome = "blocked"
+    elif final_count <= 0 and dq in {"stale", "fail", "failed", "missing", "error", "conflict"}:
+        scan_outcome = "insufficient_data"
+    elif final_count <= 0 and partial:
+        scan_outcome = "partial_coverage"
+    elif final_count <= 0:
+        scan_outcome = "qualified_zero"
+    else:
+        scan_outcome = "qualified"
     return {
-        "scan_blocked": bool(diagnostics.get("scan_blocked")),
+        "scan_blocked": blocked,
         "scan_blocked_reason": blocked_reason,
+        "scan_outcome": scan_outcome,
         "headline": blocked_human or (str(diagnostics.get("coverage_note") or "").strip() or None),
         "top_blockers": ranked[:5],
         "data_quality": diagnostics.get("data_quality"),
@@ -1532,6 +1611,8 @@ def _persist_scan_results_local(
             payload_obj = {"ticker": ticker}
         if isinstance(payload_obj, dict) and "scanner_signal_score" not in payload_obj:
             payload_obj["scanner_signal_score"] = payload_obj.get("signal_score")
+        if isinstance(payload_obj, dict):
+            payload_obj.setdefault("methodology_id", methodology_id("scan"))
         db.add(
             ScanResult(
                 user_id=LOCAL_DASHBOARD_USER_ID,
@@ -1650,11 +1731,32 @@ def _record_scan_outcomes(signals: list[dict[str, Any]] | None, diagnostics: Any
         LOG.warning("Scan outcome pass failed: %s", exc)
 
 
+def _run_dashboard_scan(skw: dict[str, Any]) -> Any:
+    overrides = skw.get("env_overrides") or {}
+    if not overrides:
+        return run_scan(skill_dir=SKILL_DIR, **skw)
+    with research_env_scope("dashboard_scan", tuple(str(key) for key in overrides)):
+        return run_scan(skill_dir=SKILL_DIR, **skw)
+
+
+def _scan_methodology(skw: dict[str, Any]) -> dict[str, Any]:
+    return methodology_stamp(
+        "scan",
+        overrides=skw.get("env_overrides") or None,
+        labels={
+            "scan_timeframe": skw.get("scan_timeframe"),
+            "universe_preset": skw.get("universe_preset"),
+            "strategy_ids": list(skw.get("strategy_ids") or []) or None,
+        },
+    )
+
+
 def _scan_worker(job_id: str, scan_kwargs: dict[str, Any] | None = None) -> None:
     try:
         _sse_publish("scan_started", {"job_id": job_id})
         skw = scan_kwargs or {}
-        scan_out = run_scan(skill_dir=SKILL_DIR, **skw)
+        methodology = _scan_methodology(skw)
+        scan_out = _run_dashboard_scan(skw)
         signals = scan_out.signals
         diagnostics = scan_out.diagnostics
         shortlist_signals = scan_out.shortlist_signals
@@ -1671,12 +1773,14 @@ def _scan_worker(job_id: str, scan_kwargs: dict[str, Any] | None = None) -> None
             shortlist_persist = shortlist_signals[:_LAST_SCAN_SIGNALS_CAP]
             last_scan = {
                 "at": finished_at,
+                "job_id": job_id,
                 "signals_found": len(signals),
                 "signals": signals_persist,
                 "shortlist_signals": shortlist_persist,
                 "diagnostics": diagnostics,
                 "diagnostics_summary": diagnostics_summary,
                 "strategy_summary": strategy_summary,
+                METHODOLOGY_KEY: methodology,
             }
             with _scan_lock:
                 still_current = _scan_job.get("job_id") == job_id
@@ -1721,6 +1825,12 @@ def _scan_worker(job_id: str, scan_kwargs: dict[str, Any] | None = None) -> None
                     }
                 )
                 published = True
+        try:
+            from core.ops_automation import clear_active_scan
+
+            clear_active_scan(SKILL_DIR)
+        except Exception as exc:
+            LOG.debug("Active scan marker clear failed: %s", exc)
         if published:
             _sse_publish(
                 "scan_completed",
@@ -1742,23 +1852,29 @@ def _scan_worker(job_id: str, scan_kwargs: dict[str, Any] | None = None) -> None
                         "error": str(e),
                     }
                 )
+        try:
+            from core.ops_automation import clear_active_scan
+
+            clear_active_scan(SKILL_DIR)
+        except Exception as exc:
+            LOG.debug("Active scan marker clear failed: %s", exc)
         _sse_publish("scan_failed", {"job_id": job_id, "error": str(e)})
         _record_endpoint_error("scan_worker")
 
 
-def _safe_telemetry_float(value: Any, default: float = 0.0) -> float:
+def _safe_telemetry_float(value: Any) -> float | None:
     try:
         out = float(value)
-    except (TypeError, ValueError):
-        return float(default)
-    return float(out)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return out if math.isfinite(out) else None
 
 
-def _safe_telemetry_int(value: Any, default: int = 0) -> int:
+def _safe_telemetry_int(value: Any) -> int | None:
     try:
         return int(value)
-    except (TypeError, ValueError):
-        return int(default)
+    except (TypeError, ValueError, OverflowError):
+        return None
 
 
 def _build_standard_telemetry(signal: dict[str, Any]) -> dict[str, Any]:
@@ -1815,9 +1931,20 @@ def _save_state(db: Session, key: str, value: dict[str, Any]) -> None:
     db.commit()
 
 
+def _scan_timeframe_of(last_scan: dict[str, Any] | None) -> str:
+    payload = last_scan if isinstance(last_scan, dict) else {}
+    diagnostics = payload.get("diagnostics") if isinstance(payload.get("diagnostics"), dict) else {}
+    raw = diagnostics.get("scan_timeframe") or payload.get("scan_timeframe") or "daily"
+    return str(raw or "daily").strip().lower() or "daily"
+
+
 def _save_last_scan(db: Session, last_scan: dict[str, Any]) -> None:
     """Persist the new scan and roll the previous one into ``prev_scan`` so the
-    cockpit can compute "what changed since last cycle" deltas."""
+    cockpit can compute "what changed since last cycle" deltas.
+
+    Weekly and daily jobs also write isolated keys so a later daily default
+    scan cannot erase the operator weekly list.
+    """
     try:
         existing = _load_state(db, "last_scan", {})
         if isinstance(existing, dict) and existing.get("signals"):
@@ -1825,6 +1952,35 @@ def _save_last_scan(db: Session, last_scan: dict[str, Any]) -> None:
     except Exception:
         pass
     _save_state(db, "last_scan", last_scan)
+    timeframe = _scan_timeframe_of(last_scan)
+    if timeframe == "weekly":
+        _save_state(db, "last_scan_weekly", last_scan)
+    elif timeframe == "monthly":
+        _save_state(db, "last_scan_monthly", last_scan)
+    else:
+        _save_state(db, "last_scan_daily", last_scan)
+
+
+def _load_isolated_last_scans(db: Session) -> dict[str, Any]:
+    empty = {
+        "at": None,
+        "signals_found": None,
+        "signals": [],
+        "diagnostics": None,
+        "diagnostics_summary": None,
+        "strategy_summary": None,
+    }
+    last_scan = _load_state(db, "last_scan", empty)
+    weekly = _load_state(db, "last_scan_weekly", {})
+    daily = _load_state(db, "last_scan_daily", {})
+    if isinstance(last_scan, dict):
+        if isinstance(weekly, dict) and weekly.get("at"):
+            last_scan = dict(last_scan)
+            last_scan["_last_scan_weekly"] = weekly
+        if isinstance(daily, dict) and daily.get("at"):
+            last_scan = dict(last_scan)
+            last_scan["_last_scan_daily"] = daily
+    return last_scan if isinstance(last_scan, dict) else empty
 
 
 def _harvest_experiment_scan(
@@ -1889,32 +2045,8 @@ def require_trade_api_key(
     x_api_key: str | None = Header(default=None),
     x_user: str | None = Header(default=None),
 ) -> dict[str, str]:
-    """Require a configured API key for trade-grade mutating operations."""
-    configured = os.getenv("WEB_API_KEY", "").strip()
-    if not configured:
-        render_env = (os.getenv("RENDER") or "").strip()
-        # Local/dev workflows should keep working without a server-side API key.
-        # Enforce strict missing-key failures only on hosted deployments.
-        if not render_env:
-            return {"actor": (x_user or "unsafe-local-user").strip() or "unsafe-local-user"}
-        production_like = _is_production_like()
-        unsafe = (os.getenv("WEB_ALLOW_UNSAFE_LOCAL_WRITES") or "").strip().lower() in (
-            "1",
-            "true",
-            "yes",
-            "on",
-        )
-        # Local/dev runs should work without WEB_API_KEY; production-like hosts still
-        # require explicit opt-in (unsafe flag) or strict loopback-only origin.
-        if unsafe or (not production_like) or _request_is_loopback(request):
-            return {"actor": (x_user or "unsafe-local-user").strip() or "unsafe-local-user"}
-        raise HTTPException(
-            status_code=503,
-            detail="WEB_API_KEY is required for write operations. Configure WEB_API_KEY on the server.",
-        )
-    if not x_api_key or x_api_key != configured:
-        raise HTTPException(status_code=401, detail="Invalid or missing X-API-Key.")
-    return {"actor": (x_user or "web-user").strip() or "web-user"}
+    """Require a configured operator secret for trade-grade mutating operations."""
+    return authenticate_operator(request, x_api_key=x_api_key, x_user=x_user, write=True)
 
 
 def require_api_key_if_set(
@@ -1927,18 +2059,15 @@ def require_api_key_if_set(
 
 
 def require_api_key_if_set_or_query(
+    request: Request,
     api_key: str | None = None,
     x_api_key: str | None = Header(default=None),
     x_user: str | None = Header(default=None),
 ) -> dict[str, str]:
-    """SSE-compatible auth: allow API key in query string when headers are unavailable."""
-    configured = os.getenv("WEB_API_KEY", "").strip()
-    if not configured:
-        return {"actor": (x_user or "web-user").strip() or "web-user"}
-    provided = (x_api_key or api_key or "").strip()
-    if not provided or provided != configured:
-        raise HTTPException(status_code=401, detail="Invalid or missing API key.")
-    return {"actor": (x_user or "web-user").strip() or "web-user"}
+    """SSE-compatible auth. Query-string keys are rejected so secrets stay out of URLs."""
+    if api_key:
+        raise HTTPException(status_code=401, detail="API keys are not accepted in query strings.")
+    return authenticate_operator(request, x_api_key=x_api_key, x_user=x_user, write=False)
 
 
 @app.get("/", response_model=None)
@@ -1996,6 +2125,55 @@ def login_page() -> RedirectResponse:
 _STARTUP_TIME = datetime.now(timezone.utc)
 
 
+def _runtime_revision() -> str:
+    """Short git revision of the loaded tree. Never returns a filesystem path."""
+    try:
+        import subprocess
+
+        proc = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=str(SKILL_DIR.parent),
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
+        )
+        revision = (proc.stdout or "").strip()
+        if proc.returncode == 0 and revision:
+            return revision
+    except Exception:
+        return "unknown"
+    return "unknown"
+
+
+def _runtime_tree_fingerprint() -> str:
+    """Content hash of the backend source tree. Never returns a filesystem path."""
+    return runtime_identity().backend_tree
+
+
+def _runtime_uncommitted() -> bool:
+    try:
+        import subprocess
+
+        proc = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=str(SKILL_DIR.parent),
+            capture_output=True,
+            text=True,
+            timeout=3,
+            check=False,
+        )
+        return bool((proc.stdout or "").strip())
+    except Exception:
+        return False
+
+
+_RUNTIME_REVISION = _runtime_revision()
+_RUNTIME_TREE = _runtime_tree_fingerprint()
+_RUNTIME_UNCOMMITTED = _runtime_uncommitted()
+asset_manifest(STATIC_DIR)
+
+
 @app.get("/api/health", response_model=ApiResponse)
 def health() -> ApiResponse:
     now = datetime.now(timezone.utc)
@@ -2006,6 +2184,11 @@ def health() -> ApiResponse:
             "time": now.isoformat(),
             "uptime_seconds": uptime_seconds,
             "version": app.version,
+            "revision": _RUNTIME_REVISION,
+            "tree": _RUNTIME_TREE,
+            "uncommitted": _RUNTIME_UNCOMMITTED,
+            "identity": asset_manifest(STATIC_DIR).public(),
+            "started_at": _STARTUP_TIME.isoformat(),
         }
     )
 
@@ -2065,7 +2248,6 @@ def public_config() -> ApiResponse:
     """Non-secret client config (optional Supabase browser sign-in)."""
     url = (os.getenv("SUPABASE_URL") or "").strip().rstrip("/")
     anon = (os.getenv("SUPABASE_ANON_KEY") or "").strip()
-    configured_api_key = (os.getenv("WEB_API_KEY") or "").strip()
     supabase: dict[str, str] | None = None
     # Local dashboard uses API-key / loopback auth. Supabase browser sign-in
     # needs SaaS session routes (/api/auth/session); keep it off unless opted in.
@@ -2089,7 +2271,8 @@ def public_config() -> ApiResponse:
         "supabase": supabase,
         "saas_mode": False,
         "runtime_mode": "local",
-        "ui_contract_version": "2026-04-webapp-stabilization",
+        "ui_contract_version": UI_CONTRACT_VERSION,
+        "identity": asset_manifest(STATIC_DIR).public(),
         "scan_transport": "local_thread",
         "backtest_transport": "local_thread",
         "sse_enabled": True,
@@ -2097,11 +2280,12 @@ def public_config() -> ApiResponse:
         "schwab_market_oauth": schwab_market_oauth,
         "manual_jwt_entry_enabled": _manual_jwt_entry_enabled(default=True),
         "platform_live_trading_kill_switch": plat_kill,
-        "api_key_required": bool(configured_api_key),
+        "api_key_required": True,
         "plugin_mode_writes_enabled": True,
         "ablation_writes_enabled": True,
         "scan_studio": _scan_studio_public_config(),
     }
+    data.update(public_auth_flags())
     if account_callback:
         data["schwab_account_callback_url"] = account_callback
     if market_callback:
@@ -2110,6 +2294,41 @@ def public_config() -> ApiResponse:
     if impl.startswith(("http://", "https://")):
         data["implementation_guide_url"] = impl
     return _ok(data)
+
+
+@app.get("/api/auth/session", response_model=ApiResponse)
+def get_operator_session(request: Request) -> ApiResponse:
+    flags = public_auth_flags()
+    flags["authenticated"] = request_is_authenticated(request)
+    return _ok(flags)
+
+
+@app.post("/api/auth/session", response_model=None)
+def create_operator_session(request: Request, body: dict[str, Any] = Body(default={})) -> Response:
+    secret = configured_operator_secret()
+    if not secret:
+        raise HTTPException(
+            status_code=503,
+            detail="Operator authentication is not configured. Private data and trade writes are locked.",
+        )
+    provided = str((body or {}).get("api_key") or "").strip()
+    if not operator_key_matches(provided, secret):
+        raise HTTPException(status_code=401, detail="Invalid or missing operator credentials.")
+    token = issue_session_token(secret)
+    payload = _ok({"authenticated": True, "actor": "web-user"})
+    response = JSONResponse(payload.model_dump())
+    attach_session_cookie(response, token, secure=request.url.scheme == "https")
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
+
+
+@app.delete("/api/auth/session", response_model=None)
+def delete_operator_session(request: Request) -> Response:
+    payload = _ok({"authenticated": False})
+    response = JSONResponse(payload.model_dump())
+    clear_session_cookie(response, secure=request.url.scheme == "https")
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
 
 
 @app.get("/api/scan-catalog", response_model=ApiResponse)
@@ -2135,9 +2354,35 @@ def runtime_contract() -> ApiResponse:
             "scan_transport": "local_thread",
             "sse_enabled": True,
             "api_envelope": "ApiResponse",
-            "ui_contract_version": "2026-04-webapp-stabilization",
+            "ui_contract_version": UI_CONTRACT_VERSION,
+            "identity": asset_manifest(STATIC_DIR).public(),
         }
     )
+
+
+@app.get("/api/runtime-identity", response_model=ApiResponse)
+def runtime_identity_detail(
+    check_drift: bool = False,
+    _auth: dict[str, str] = Depends(require_api_key_if_set),
+) -> ApiResponse:
+    """Content identity of the loaded backend and the static asset manifest."""
+    try:
+        identity = runtime_identity()
+        manifest = asset_manifest(STATIC_DIR, refresh=check_drift)
+        payload: dict[str, Any] = {
+            **manifest.public(),
+            "methodology": dict(identity.methodology),
+            "css_imports": {rel: list(refs) for rel, refs in manifest.css_imports.items()},
+            "assets": {rel: digest[:12] for rel, digest in sorted(manifest.assets.items())},
+            "active_env_overrides": [
+                {"source": item.source, "keys": list(item.keys)} for item in active_env_overrides()
+            ],
+        }
+        if check_drift:
+            payload["backend_drift"] = backend_drift(identity)
+        return _ok(payload)
+    except Exception as e:
+        return _err("runtime_identity", e)
 
 
 @app.get("/api/oauth/schwab/authorize-url", response_model=ApiResponse)
@@ -2309,11 +2554,90 @@ def local_schwab_market_oauth_callback(
     return red("schwab_market_oauth=ok")
 
 
+_HEALTH_DEEP_TTL_SEC = 20.0
+_health_deep_lock = threading.Lock()
+_health_deep_cache: dict[str, Any] = {"at": 0.0, "payload": None, "refreshing": False}
+
+
 @app.get("/api/health/deep", response_model=ApiResponse)
 def health_deep(
-    db: Session = Depends(get_db),
     _auth: dict[str, str] = Depends(require_api_key_if_set),
 ) -> ApiResponse:
+    now = time.monotonic()
+    with _health_deep_lock:
+        cached = _health_deep_cache.get("payload")
+        cached_at = float(_health_deep_cache.get("at") or 0.0)
+        refreshing = bool(_health_deep_cache.get("refreshing"))
+        if isinstance(cached, dict) and (now - cached_at) < _HEALTH_DEEP_TTL_SEC:
+            payload = json.loads(json.dumps(cached))
+            provenance = payload.get("provenance")
+            if isinstance(provenance, dict):
+                provenance["fallback"] = provenance.get("fallback") or "health_deep_cache"
+                note = str(provenance.get("note") or "").strip()
+                cache_note = "Served from a 20s health-deep cache. Quote as_of is the original probe clock."
+                provenance["note"] = f"{note} {cache_note}".strip()
+            payload["freshness"] = "cached"
+            return _ok(payload)
+        stale = json.loads(json.dumps(cached)) if isinstance(cached, dict) else None
+    if stale is not None:
+        if not refreshing:
+            _kick_health_deep_refresh()
+        stale["freshness"] = "stale"
+        provenance = stale.get("provenance")
+        if isinstance(provenance, dict):
+            provenance["stale"] = True
+            provenance["fallback"] = provenance.get("fallback") or "health_deep_stale"
+        return _ok(stale)
+    if not refreshing:
+        _kick_health_deep_refresh()
+    pending = {
+        "db_ok": None,
+        "market_token_ok": None,
+        "account_token_ok": None,
+        "quote_ok": False,
+        "checked_at": datetime.now(timezone.utc).isoformat(),
+        "connection_state": "unverified",
+        "freshness": "pending",
+        "quote_health": {
+            "symbol": "AAPL",
+            "ok": False,
+            "reason": "probe_pending",
+            "operator_hint": "Deep health probe is running. This is not a healthy mark.",
+            "price_basis": "missing",
+        },
+        "metrics": {},
+        "provenance": operator_provenance(
+            kind="missing",
+            source="schwab quote AAPL",
+            as_of=None,
+            note="First deep probe is still running. Untested dependencies are not marked healthy.",
+            fallback="health_deep_pending",
+        ),
+    }
+    return _ok(pending)
+
+
+def _kick_health_deep_refresh() -> None:
+    with _health_deep_lock:
+        if _health_deep_cache.get("refreshing"):
+            return
+        _health_deep_cache["refreshing"] = True
+
+    def _run() -> None:
+        db = SessionLocal()
+        try:
+            _store_health_deep_payload(db)
+        except Exception as exc:
+            LOG.warning("Background health-deep refresh failed: %s", exc)
+        finally:
+            db.close()
+            with _health_deep_lock:
+                _health_deep_cache["refreshing"] = False
+
+    threading.Thread(target=_run, daemon=True, name="health-deep-refresh").start()
+
+
+def _store_health_deep_payload(db: Session) -> dict[str, Any]:
     try:
         db_ok = bool(db.query(PendingTrade).limit(1).all() is not None)
         auth = get_shared_auth()
@@ -2374,43 +2698,57 @@ def health_deep(
         else:
             quote_note = "No usable AAPL price on the quote probe."
         checked_at = datetime.now(timezone.utc).isoformat()
-        return _ok(
-            {
-                "db_ok": db_ok,
-                "market_token_ok": market_token_ok,
-                "account_token_ok": account_token_ok,
-                "quote_ok": quote_ok,
-                "checked_at": checked_at,
-                # Honest tri-state for the diagnostics ribbon. "connected" only
-                # when the live quote probe actually succeeded (see
-                # rollup_connection_state); otherwise "unverified"/"disconnected".
-                "connection_state": _rollup_connection_state(market_token_ok, account_token_ok, quote_ok),
-                "quote_health": qh,
-                "metrics": metrics,
-                "provenance": operator_provenance(
-                    kind=quote_kind,
-                    source="schwab quote AAPL",
-                    as_of=quote_as_of,
-                    fetched_at=checked_at,
-                    stale=quote_stale,
-                    stale_after_sec=quote_budget if quote_as_of else None,
-                    note=quote_note,
-                    fallback="prior_close" if price_basis == "prior_close" else None,
-                ),
-            }
-        )
+        payload = {
+            "db_ok": db_ok,
+            "market_token_ok": market_token_ok,
+            "account_token_ok": account_token_ok,
+            "quote_ok": quote_ok,
+            "checked_at": checked_at,
+            # Honest tri-state for the diagnostics ribbon. "connected" only
+            # when the live quote probe actually succeeded (see
+            # rollup_connection_state); otherwise "unverified"/"disconnected".
+            "connection_state": _rollup_connection_state(market_token_ok, account_token_ok, quote_ok),
+            "quote_health": qh,
+            "metrics": metrics,
+            "provenance": operator_provenance(
+                kind=quote_kind,
+                source="schwab quote AAPL",
+                as_of=quote_as_of,
+                fetched_at=checked_at,
+                stale=quote_stale,
+                stale_after_sec=quote_budget if quote_as_of else None,
+                note=quote_note,
+                fallback="prior_close" if price_basis == "prior_close" else None,
+            ),
+        }
+        payload["freshness"] = "fresh"
+        with _health_deep_lock:
+            _health_deep_cache["at"] = time.monotonic()
+            _health_deep_cache["payload"] = json.loads(json.dumps(payload))
+        return payload
     except Exception as e:
-        return _err("health_deep", e)
+        LOG.warning("health_deep probe failed: %s", e)
+        raise
 
 
 @app.get("/api/config", response_model=ApiResponse)
 def config() -> ApiResponse:
     return _ok(
         {
-            "trade_api_key_required": bool(os.getenv("WEB_API_KEY", "").strip()),
+            "trade_api_key_required": True,
             "allowed_origins": allowed_origins,
         }
     )
+
+
+@app.get("/api/config/effective", response_model=ApiResponse)
+def effective_config(_auth: dict[str, str] = Depends(require_api_key_if_set)) -> ApiResponse:
+    try:
+        from core.effective_config import inspect_effective_config
+
+        return _ok(inspect_effective_config(SKILL_DIR))
+    except Exception as e:
+        return _err("effective_config", e)
 
 
 @app.get("/api/prob-rank/shadow-evidence", response_model=ApiResponse)
@@ -2504,6 +2842,12 @@ def status(
                 "strategy_summary": None,
             },
         )
+        if isinstance(last_scan, dict) and isinstance(last_scan.get("diagnostics"), dict):
+            last_scan = dict(last_scan)
+            last_scan["diagnostics_summary"] = _diagnostics_summary(
+                last_scan.get("diagnostics"),
+                last_scan.get("signals") if isinstance(last_scan.get("signals"), list) else [],
+            )
         scan_at = last_scan.get("at") if isinstance(last_scan, dict) else None
         return _ok(
             {
@@ -2605,11 +2949,12 @@ def scan(
                     pass
                 else:
                     job_id = uuid.uuid4().hex[:10]
+                    started_at = datetime.now(timezone.utc).isoformat()
                     _scan_job.update(
                         {
                             "job_id": job_id,
                             "status": "running",
-                            "started_at": datetime.now(timezone.utc).isoformat(),
+                            "started_at": started_at,
                             "finished_at": None,
                             "signals_found": None,
                             "diagnostics": None,
@@ -2618,8 +2963,25 @@ def scan(
                             "signals": [],
                             "shortlist_signals": [],
                             "error": None,
+                            "scan_timeframe": skw.get("scan_timeframe"),
+                            "strategy_ids": list(skw.get("strategy_ids") or []),
                         }
                     )
+                    try:
+                        from core.ops_automation import write_active_scan
+
+                        write_active_scan(
+                            SKILL_DIR,
+                            {
+                                "job_id": job_id,
+                                "started_at": started_at,
+                                "scan_timeframe": skw.get("scan_timeframe"),
+                                "strategy_ids": list(skw.get("strategy_ids") or []),
+                                "universe_preset": skw.get("universe_preset"),
+                            },
+                        )
+                    except Exception as exc:
+                        LOG.warning("Active scan marker write failed: %s", exc)
                     thread = threading.Thread(
                         target=_scan_worker,
                         args=(job_id, skw),
@@ -2633,7 +2995,8 @@ def scan(
             snapshot = _scan_snapshot()
             return _ok({"started": started, **snapshot})
 
-        scan_out = run_scan(skill_dir=SKILL_DIR, **skw)
+        methodology = _scan_methodology(skw)
+        scan_out = _run_dashboard_scan(skw)
         signals = scan_out.signals
         diagnostics = scan_out.diagnostics
         shortlist_signals = scan_out.shortlist_signals
@@ -2649,12 +3012,14 @@ def scan(
         shortlist_persist = shortlist_signals[:_LAST_SCAN_SIGNALS_CAP]
         last_scan = {
             "at": now_iso,
+            "job_id": sync_job_id,
             "signals_found": len(signals),
             "signals": signals_persist,
             "shortlist_signals": shortlist_persist,
             "diagnostics": diagnostics,
             "diagnostics_summary": diagnostics_summary,
             "strategy_summary": strategy_summary,
+            METHODOLOGY_KEY: methodology,
         }
         _save_last_scan(db, last_scan)
         _harvest_experiment_scan(diagnostics, signals, now_iso)
@@ -2677,19 +3042,17 @@ def scan(
 def scan_status(db: Session = Depends(get_db)) -> ApiResponse:
     snapshot = _scan_snapshot()
     if snapshot.get("status") == "idle":
-        last_scan = _load_state(
-            db,
-            key="last_scan",
-            default={
-                "at": None,
-                "signals_found": None,
-                "signals": [],
-                "diagnostics": None,
-                "diagnostics_summary": None,
-                "strategy_summary": None,
-            },
-        )
-        return _ok({"status": "idle", "last_scan": last_scan})
+        last_scan = _load_isolated_last_scans(db)
+        weekly = last_scan.pop("_last_scan_weekly", None) if isinstance(last_scan, dict) else None
+        daily = last_scan.pop("_last_scan_daily", None) if isinstance(last_scan, dict) else None
+        payload: dict[str, Any] = {"status": "idle", "last_scan": last_scan}
+        if isinstance(last_scan, dict) and last_scan.get("at"):
+            payload["last_scan_methodology"] = describe_methodology(last_scan, "scan")
+        if isinstance(weekly, dict):
+            payload["last_scan_weekly"] = weekly
+        if isinstance(daily, dict):
+            payload["last_scan_daily"] = daily
+        return _ok(payload)
     return _ok(snapshot)
 
 
@@ -2698,19 +3061,20 @@ def scan_lifecycle(db: Session = Depends(get_db)) -> ApiResponse:
     snapshot = _scan_snapshot()
     last_scan = None
     if snapshot.get("status") == "idle":
-        last_scan = _load_state(
-            db,
-            key="last_scan",
-            default={
-                "at": None,
-                "signals_found": None,
-                "signals": [],
-                "diagnostics": None,
-                "diagnostics_summary": None,
-                "strategy_summary": None,
-            },
-        )
-    return _ok(_scan_lifecycle_payload(snapshot, last_scan=last_scan))
+        last_scan = _load_isolated_last_scans(db)
+    payload = _scan_lifecycle_payload(snapshot, last_scan=last_scan)
+    if isinstance(last_scan, dict):
+        weekly = last_scan.get("_last_scan_weekly")
+        daily = last_scan.get("_last_scan_daily")
+        if isinstance(weekly, dict):
+            payload["last_scan_weekly"] = weekly
+        if isinstance(daily, dict):
+            payload["last_scan_daily"] = daily
+        if isinstance(payload.get("last_scan"), dict):
+            payload["last_scan"] = {
+                key: value for key, value in payload["last_scan"].items() if not str(key).startswith("_last_scan_")
+            }
+    return _ok(payload)
 
 
 def _queued_backtest_count(db: Session) -> int:
@@ -2841,7 +3205,19 @@ def _local_backtest_worker(run_id: str) -> None:
                     db.rollback()
                     LOG.warning("Could not save live backtest tape for %s", run_id)
 
-            result = run_strategy_backtest(SKILL_DIR, spec, on_progress=_on_progress)
+            overrides = spec.env_overrides_merged() if hasattr(spec, "env_overrides_merged") else {}
+            overrides = dict(overrides or {})
+            methodology = methodology_stamp("backtest", overrides=overrides or None)
+            with research_env_scope("local_backtest", tuple(str(key) for key in overrides)):
+                result = run_strategy_backtest(SKILL_DIR, spec, on_progress=_on_progress)
+            if isinstance(result, dict) and METHODOLOGY_KEY not in result:
+                diag = result.get("diagnostics") if isinstance(result.get("diagnostics"), dict) else {}
+                labels = {
+                    "execution_clock": result.get("execution_clock") or diag.get("execution_clock"),
+                    "entry_fill": result.get("entry_fill") or diag.get("entry_fill"),
+                }
+                methodology["labels"] = {key: value for key, value in labels.items() if value is not None}
+                result = {**result, METHODOLOGY_KEY: methodology}
             row.status = "success"
             row.result_json = json.dumps(result, default=_json_default)
             row.error_message = None
@@ -2928,6 +3304,7 @@ def queue_local_backtest_run(
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Invalid strategy spec: {exc}") from exc
     run_id = _enqueue_local_backtest(db, spec)
+    _invalidate_backtest_hub_cache()
     return _ok({"ok": True, "run_id": run_id, "task_id": run_id, "preview": spec_preview_dict(spec)})
 
 
@@ -3018,16 +3395,111 @@ def _serialize_local_run(
         tape = public_trade_progress(progress)
         if tape is not None:
             item["progress"] = tape
+    if include_result and final is not None:
+        item["methodology_status"] = describe_methodology(final, "backtest")
     return item
 
 
-@app.get("/api/backtest-hub", response_model=ApiResponse)
-def local_backtest_hub(
-    limit: int = Query(default=15, ge=1, le=50),
-    db: Session = Depends(get_db),
-) -> ApiResponse:
-    # Take the worker lock once, before the read, so serializing each row
-    # cannot wait on the backtest thread while this session holds SQLite.
+_BACKTEST_HUB_TTL_SEC = 15.0
+_BACKTEST_HUB_SNAPSHOT = SKILL_DIR / ".runtime" / "backtest_hub_summary.json"
+_backtest_hub_lock = threading.Lock()
+_backtest_hub_cache: dict[str, Any] = {
+    "at": 0.0,
+    "limit": None,
+    "view": None,
+    "payload": None,
+    "refreshing": False,
+    "loaded_disk": False,
+    "generation": 0,
+}
+_board_parse_cache: dict[str, tuple[str, dict[str, Any] | None]] = {}
+
+
+def _hub_snapshot_enabled() -> bool:
+    return "PYTEST_CURRENT_TEST" not in os.environ
+
+
+def _invalidate_backtest_hub_cache() -> None:
+    with _backtest_hub_lock:
+        _backtest_hub_cache["at"] = 0.0
+        _backtest_hub_cache["payload"] = None
+        _backtest_hub_cache["limit"] = None
+        _backtest_hub_cache["view"] = None
+        _backtest_hub_cache["generation"] = int(_backtest_hub_cache.get("generation") or 0) + 1
+        _board_parse_cache.clear()
+
+
+def _board_result_summary(row: BacktestRun) -> dict[str, Any] | None:
+    stamp = row.updated_at.isoformat() if getattr(row, "updated_at", None) else ""
+    fingerprint = f"{stamp}|{row.status}"
+    cached = _board_parse_cache.get(str(row.id))
+    if cached and cached[0] == fingerprint:
+        return cached[1]
+    summary = _backtest_run_result_summary(_coerce_json_dict(row.result_json) if row.result_json else {})
+    _board_parse_cache[str(row.id)] = (fingerprint, summary)
+    return summary
+
+
+def _read_hub_snapshot() -> dict[str, Any] | None:
+    if not _hub_snapshot_enabled():
+        return None
+    try:
+        if not _BACKTEST_HUB_SNAPSHOT.exists():
+            return None
+        payload = json.loads(_BACKTEST_HUB_SNAPSHOT.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _write_hub_snapshot(payload: dict[str, Any], *, limit: int, view: str) -> None:
+    if not _hub_snapshot_enabled() or view != "summary":
+        return
+    try:
+        _BACKTEST_HUB_SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
+        blob = {
+            "limit": limit,
+            "view": view,
+            "tree": _RUNTIME_TREE,
+            METHODOLOGY_KEY: methodology_stamp("backtest_hub"),
+            "payload": payload,
+        }
+        _BACKTEST_HUB_SNAPSHOT.write_text(json.dumps(blob, default=str), encoding="utf-8")
+    except Exception:
+        LOG.warning("Could not persist backtest-hub snapshot")
+
+
+def _hydrate_hub_snapshot(limit: int, view: str) -> None:
+    if not _hub_snapshot_enabled():
+        return
+    with _backtest_hub_lock:
+        if _backtest_hub_cache.get("loaded_disk"):
+            return
+        _backtest_hub_cache["loaded_disk"] = True
+        if isinstance(_backtest_hub_cache.get("payload"), dict):
+            return
+    snap = _read_hub_snapshot()
+    if not isinstance(snap, dict):
+        return
+    payload = snap.get("payload")
+    if not isinstance(payload, dict):
+        return
+    if int(snap.get("limit") or 0) != limit or str(snap.get("view") or "") != view:
+        return
+    if not derived_cache_is_current(snap):
+        return
+    with _backtest_hub_lock:
+        if isinstance(_backtest_hub_cache.get("payload"), dict):
+            return
+        _backtest_hub_cache["payload"] = payload
+        _backtest_hub_cache["limit"] = limit
+        _backtest_hub_cache["view"] = view
+        _backtest_hub_cache["at"] = 0.0
+
+
+def _assemble_local_backtest_hub(db: Session, *, limit: int, view_key: str) -> dict[str, Any]:
+    with _backtest_hub_lock:
+        start_generation = int(_backtest_hub_cache.get("generation") or 0)
     busy = _local_queue_busy()
     rows = (
         db.query(BacktestRun)
@@ -3064,24 +3536,94 @@ def local_backtest_hub(
             run_id=row.id,
             status=row.status,
             spec=_coerce_json_dict(row.spec_json),
-            summary=_backtest_run_result_summary(_coerce_json_dict(row.result_json) if row.result_json else {}),
+            summary=_board_result_summary(row),
             created_at=row.created_at.isoformat() if row.created_at else None,
         )
         for row in board_rows
     ]
-    # File assembly does not need the connection. End the read now so the
-    # rest of the dashboard is not stuck behind this snapshot.
     db.rollback()
-    return _ok(
-        build_hub(
-            skill_dir=SKILL_DIR,
-            runs=runs,
-            queue_busy=busy,
-            concurrency_note="This computer runs one backtest at a time. Extra jobs wait in line.",
-            last_scan=last_scan if isinstance(last_scan, dict) else {},
-            leaderboard_runs=leaderboard_runs,
-        )
+    hub = build_hub(
+        skill_dir=SKILL_DIR,
+        runs=runs,
+        queue_busy=busy,
+        concurrency_note="This computer runs one backtest at a time. Extra jobs wait in line.",
+        last_scan=last_scan if isinstance(last_scan, dict) else {},
+        leaderboard_runs=leaderboard_runs,
     )
+    if not isinstance(hub, dict):
+        hub = {}
+    hub["freshness"] = "fresh"
+    hub["universe_disclosure"] = (
+        "Leaderboard rows inherit each run's membership_filter_mode. "
+        "Live-watchlist or current-constituent runs are survivorship-biased and are not point-in-time validated."
+    )
+    if view_key != "full":
+        hub = compact_hub_payload(hub)
+    else:
+        hub["view"] = "full"
+    stored = json.loads(json.dumps(hub))
+    with _backtest_hub_lock:
+        current_generation = int(_backtest_hub_cache.get("generation") or 0)
+        if current_generation == start_generation:
+            _backtest_hub_cache["at"] = time.monotonic()
+            _backtest_hub_cache["limit"] = limit
+            _backtest_hub_cache["view"] = view_key
+            _backtest_hub_cache["payload"] = stored
+            write_snapshot = True
+        else:
+            write_snapshot = False
+    if write_snapshot:
+        _write_hub_snapshot(stored, limit=limit, view=view_key)
+    return stored
+
+
+def _rebuild_hub_async(limit: int, view_key: str) -> None:
+    db = SessionLocal()
+    try:
+        _assemble_local_backtest_hub(db, limit=limit, view_key=view_key)
+    except Exception:
+        LOG.exception("Background backtest-hub rebuild failed")
+    finally:
+        db.close()
+        with _backtest_hub_lock:
+            _backtest_hub_cache["refreshing"] = False
+
+
+def _kick_hub_rebuild(limit: int, view_key: str) -> None:
+    with _backtest_hub_lock:
+        if _backtest_hub_cache.get("refreshing"):
+            return
+        _backtest_hub_cache["refreshing"] = True
+    threading.Thread(target=_rebuild_hub_async, args=(limit, view_key), daemon=True).start()
+
+
+@app.get("/api/backtest-hub", response_model=ApiResponse)
+def local_backtest_hub(
+    limit: int = Query(default=15, ge=1, le=50),
+    view: str = Query(default="summary"),
+    db: Session = Depends(get_db),
+) -> ApiResponse:
+    view_key = "full" if str(view or "").strip().lower() == "full" else "summary"
+    _hydrate_hub_snapshot(limit, view_key)
+    now = time.monotonic()
+    with _backtest_hub_lock:
+        cached = _backtest_hub_cache.get("payload")
+        cached_at = float(_backtest_hub_cache.get("at") or 0.0)
+        cached_limit = _backtest_hub_cache.get("limit")
+        cached_view = _backtest_hub_cache.get("view")
+        cache_ok = isinstance(cached, dict) and cached_limit == limit and cached_view == view_key
+        fresh = cache_ok and cached_at > 0 and (now - cached_at) < _BACKTEST_HUB_TTL_SEC
+        if fresh:
+            payload = json.loads(json.dumps(cached))
+            payload["freshness"] = "cached"
+            return _ok(payload)
+        stale_payload = json.loads(json.dumps(cached)) if cache_ok else None
+    if stale_payload is not None and _hub_snapshot_enabled():
+        _kick_hub_rebuild(limit, view_key)
+        stale_payload["freshness"] = "stale"
+        return _ok(stale_payload)
+    hub = _assemble_local_backtest_hub(db, limit=limit, view_key=view_key)
+    return _ok(hub)
 
 
 def _study_runs_by_id(db: Session, study: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
@@ -3219,6 +3761,7 @@ def cancel_local_backtest_run(
     row.status = "cancelled"
     row.error_message = "Cancelled before start."
     db.commit()
+    _invalidate_backtest_hub_cache()
     return _ok({"id": row.id, "status": row.status})
 
 
@@ -3721,12 +4264,18 @@ def cockpit_market(db: Session = Depends(get_db)) -> ApiResponse:
     try:
         from core import cockpit_service
 
+        requested_at = datetime.now(timezone.utc).isoformat()
         snapshot = _scan_snapshot()
         diagnostics = snapshot.get("diagnostics")
+        last_scan = _load_state(db, "last_scan", {})
         if not isinstance(diagnostics, dict):
-            last_scan = _load_state(db, "last_scan", {})
             diagnostics = (last_scan or {}).get("diagnostics") if isinstance(last_scan, dict) else None
         diag = diagnostics if isinstance(diagnostics, dict) else {}
+        scan_at = None
+        if isinstance(last_scan, dict):
+            scan_at = last_scan.get("at") or last_scan.get("finished_at")
+        if not scan_at:
+            scan_at = snapshot.get("finished_at")
         try:
             from core.hmm_regime import load_spy_hmm_view
 
@@ -3734,7 +4283,7 @@ def cockpit_market(db: Session = Depends(get_db)) -> ApiResponse:
         except Exception as exc:
             LOG.warning("HMM regime view failed: %s", exc)
             hmm = None
-        return _ok(cockpit_service.build_market(diag, hmm_regime=hmm))
+        return _ok(cockpit_service.build_market(diag, hmm_regime=hmm, as_of=scan_at, requested_at=requested_at))
     except Exception as e:
         return _err("cockpit_market", e)
 
@@ -3747,6 +4296,7 @@ def cockpit_opportunities(
     try:
         from core import cockpit_service
 
+        requested_at = datetime.now(timezone.utc).isoformat()
         snapshot = _scan_snapshot()
         cards = cockpit_service.build_opportunities(
             snapshot.get("signals"),
@@ -3754,6 +4304,8 @@ def cockpit_opportunities(
             skill_dir=SKILL_DIR,
             include_filtered=include_filtered,
             limit=limit,
+            scan_at=snapshot.get("finished_at"),
+            requested_at=requested_at,
         )
         return _ok({"opportunities": cards, "count": len(cards)})
     except Exception as e:
@@ -3765,8 +4317,10 @@ def cockpit_portfolio() -> ApiResponse:
     try:
         from core import cockpit_service
 
+        requested_at = datetime.now(timezone.utc).isoformat()
         auth = get_shared_auth()
         status_data = get_account_status(auth=auth, skill_dir=SKILL_DIR)
+        retrieved_at = datetime.now(timezone.utc).isoformat()
         if isinstance(status_data, str):
             _record_endpoint_error("cockpit_portfolio")
             return ApiResponse(ok=False, error=status_data)
@@ -3776,6 +4330,8 @@ def cockpit_portfolio() -> ApiResponse:
                 sector_lookup=_cockpit_sector_lookup(),
                 stop_lookup=_cockpit_stop_lookup(),
                 skill_dir=SKILL_DIR,
+                retrieved_at=retrieved_at,
+                requested_at=requested_at,
             )
         )
     except Exception as e:
@@ -3845,11 +4401,34 @@ def _tab_agent_call(tab_id: str, action: str, version_id: str) -> ApiResponse:
 
     try:
         row = getattr(get_tab_agent(tab_id), action)(SKILL_DIR, version_id)
+        _tab_agent_cache_clear()
         return _ok({"version": row, "auto_promote": False})
     except TabAgentError as exc:
         return ApiResponse(ok=False, error=str(exc))
     except Exception as e:
         return _err(f"tab_agent_{action}", e)
+
+
+_TAB_AGENT_TTL_SEC = 60.0
+_tab_agent_lock = threading.Lock()
+_tab_agent_cache: dict[str, tuple[float, Any]] = {}
+
+
+def _tab_agent_cached(key: str, builder):
+    now = time.monotonic()
+    with _tab_agent_lock:
+        hit = _tab_agent_cache.get(key)
+        if hit and (now - hit[0]) < _TAB_AGENT_TTL_SEC:
+            return hit[1]
+    payload = builder()
+    with _tab_agent_lock:
+        _tab_agent_cache[key] = (time.monotonic(), payload)
+    return payload
+
+
+def _tab_agent_cache_clear() -> None:
+    with _tab_agent_lock:
+        _tab_agent_cache.clear()
 
 
 @app.get("/api/tab-agents", response_model=ApiResponse)
@@ -3858,9 +4437,23 @@ def tab_agents_board() -> ApiResponse:
     try:
         from core.tab_agent_override import board
 
-        return _ok(board(SKILL_DIR))
+        cached = _tab_agent_cached("board", lambda: board(SKILL_DIR))
+        return _ok(json.loads(json.dumps(cached, default=str)))
     except Exception as e:
         return _err("tab_agents_board", e)
+
+
+@app.get("/api/tab-agents/monitor", response_model=ApiResponse)
+def tab_agents_monitor(db: Session = Depends(get_db)) -> ApiResponse:
+    """Read-only agent monitor: task, objective, last work, wait and drift flags."""
+    try:
+        from core.tab_agent_monitor import build_agent_monitor
+
+        last_scan = _load_state(db, "last_scan", {})
+        payload = last_scan if isinstance(last_scan, dict) else {}
+        return _ok(build_agent_monitor(SKILL_DIR, last_scan=payload))
+    except Exception as e:
+        return _err("tab_agents_monitor", e)
 
 
 @app.post("/api/tab-agents/{tab_id}/approve", response_model=ApiResponse)
@@ -3895,7 +4488,9 @@ def tab_agents_rollback(
         from core.tab_agent import TabAgentError
         from core.tab_agent_override import rollback_version
 
-        return _ok(rollback_version(SKILL_DIR, tab_id, version_id))
+        result = rollback_version(SKILL_DIR, tab_id, version_id)
+        _tab_agent_cache_clear()
+        return _ok(result)
     except TabAgentError as exc:
         return ApiResponse(ok=False, error=str(exc))
     except Exception as e:
@@ -3909,7 +4504,9 @@ def _tab_agent_verdict(tab_id: str, verdict: str, body: dict[str, Any]) -> ApiRe
         from core.tab_agent import TabAgentError
         from core.tab_agent_override import record_verdict
 
-        return _ok(record_verdict(SKILL_DIR, tab_id, version_id, verdict, notes=notes))
+        result = record_verdict(SKILL_DIR, tab_id, version_id, verdict, notes=notes)
+        _tab_agent_cache_clear()
+        return _ok(result)
     except TabAgentError as exc:
         return ApiResponse(ok=False, error=str(exc))
     except Exception as e:
@@ -3977,9 +4574,13 @@ def tab_agent_status(tab_id: str) -> ApiResponse:
         )
         from core.tab_agent import TabAgentError, get_tab_agent
 
-        agent = get_tab_agent(tab_id)
-        payload = agent.status(SKILL_DIR)
-        payload["score"] = agent.score(SKILL_DIR)
+        def _build_status() -> dict[str, Any]:
+            agent = get_tab_agent(tab_id)
+            built = agent.status(SKILL_DIR)
+            built["score"] = agent.score(SKILL_DIR)
+            return built
+
+        payload = dict(_tab_agent_cached(f"status:{tab_id}", _build_status))
         if tab_id == "debate":
             enabled = bool(get_tab_agent_debate_enabled(SKILL_DIR))
             shadow_enabled = bool(get_tab_agent_debate_shadow_enabled(SKILL_DIR))
@@ -4006,7 +4607,9 @@ def tab_agent_propose(
     try:
         from core.tab_agent import TabAgentError, get_tab_agent
 
-        return _ok(get_tab_agent(tab_id).propose(SKILL_DIR, prompt_key=prompt_key))
+        result = get_tab_agent(tab_id).propose(SKILL_DIR, prompt_key=prompt_key)
+        _tab_agent_cache_clear()
+        return _ok(result)
     except TabAgentError as exc:
         return ApiResponse(ok=False, error=str(exc))
     except Exception as e:
@@ -4172,6 +4775,7 @@ def cockpit_order_intent_preview(payload: CreatePendingTrade) -> ApiResponse:
     try:
         from core import cockpit_service
 
+        requested_at = datetime.now(timezone.utc).isoformat()
         symbol = payload.ticker.upper().strip()
         signal = payload.signal or {}
         if not signal:
@@ -4185,12 +4789,23 @@ def cockpit_order_intent_preview(payload: CreatePendingTrade) -> ApiResponse:
 
         bid = ask = None
         quote_age_sec = None
+        quote_retrieved_at = None
         try:
             auth = get_shared_auth()
             quote = get_current_quote(symbol, auth=auth, skill_dir=SKILL_DIR)
+            if quote is not None:
+                quote_retrieved_at = datetime.now(timezone.utc).isoformat()
             bid, ask = _extract_bid_ask(quote)
         except Exception:
             quote = None
+            quote_retrieved_at = None
+        quote_as_of = None
+        try:
+            from data_health import quote_as_of_iso
+
+            quote_as_of = quote_as_of_iso(quote) if isinstance(quote, dict) else None
+        except Exception as exc:
+            LOG.debug("Order preview quote time unavailable: %s", exc)
 
         preview = cockpit_service.build_order_intent_preview(
             ticker=symbol,
@@ -4201,6 +4816,9 @@ def cockpit_order_intent_preview(payload: CreatePendingTrade) -> ApiResponse:
             ask=ask,
             quote_age_sec=quote_age_sec,
             skill_dir=SKILL_DIR,
+            quote_as_of=quote_as_of,
+            quote_retrieved_at=quote_retrieved_at,
+            requested_at=requested_at,
         )
         return _ok(preview)
     except Exception as e:
@@ -4240,18 +4858,11 @@ def create_pending_trade(
 
         qty = payload.qty
         if qty is None:
-            usd_size = get_position_size_usd(
-                ticker=ticker,
-                price=last_price if last_price > 0 else None,
-                skill_dir=SKILL_DIR,
-            )
-            try:
-                pm_mult = float(signal.get("prediction_market_size_multiplier") or 1.0)
-            except (TypeError, ValueError):
-                pm_mult = 1.0
-            pm_mult = max(0.85, min(1.15, pm_mult))
-            usd_size = int(round(float(usd_size) * pm_mult))
-            qty = max(1, int(usd_size / last_price)) if last_price > 0 else 1
+            qty = _pending_trade_qty(ticker, float(last_price or 0), signal if isinstance(signal, dict) else {})
+            if isinstance(signal, dict):
+                signal = {**signal, "qty_source": "auto"}
+        elif isinstance(signal, dict):
+            signal = {**signal, "qty_source": "operator"}
 
         trade_id = uuid.uuid4().hex[:8]
         row = PendingTrade(
@@ -4343,6 +4954,16 @@ def delete_trade(
     return _ok({"deleted": trade_id})
 
 
+def _classify_execution_block(result: str) -> str:
+    """Map an execution refusal onto an operator-facing approval class."""
+    text = str(result or "").strip().lower()
+    if "data_quality" in text or "stale" in text:
+        return "stale_data"
+    if "guardrail" in text or "kill switch" in text or "halt" in text or "daily loss" in text:
+        return "risk_policy"
+    return "execution_rejected"
+
+
 @app.post("/api/trades/{trade_id}/approve", response_model=ApiResponse)
 def approve_trade(
     trade_id: str,
@@ -4355,6 +4976,7 @@ def approve_trade(
         return ApiResponse(
             ok=False,
             error="Platform kill switch is enabled. New live orders are blocked until cleared.",
+            data={"blocked_by": "configuration"},
         )
     row = (
         db.query(PendingTrade)
@@ -4374,34 +4996,64 @@ def approve_trade(
         return ApiResponse(
             ok=False,
             error="typed_ticker must exactly match the staged trade ticker (re-type to confirm the live order).",
+            data={"blocked_by": "pending_confirmation"},
         )
 
-    signal = _coerce_json_dict(row.signal_json)
-    telemetry = _build_standard_telemetry(signal if isinstance(signal, dict) else {})
-    ui_settings = _load_ui_settings(db)
-    automation_opt_in = bool(ui_settings.get("automation_opt_in", DEFAULT_AUTOMATION_OPT_IN))
-    if not automation_opt_in and not confirm_live:
-        checklist = _build_pretrade_checklist(row, signal)
-        return ApiResponse(
-            ok=False,
-            error="Explicit live confirmation required. Review checklist and retry with confirm_live=true.",
-            data={"checklist": checklist, "automation_opt_in": automation_opt_in},
-        )
+    with order_env_lease() as refusal:
+        if refusal is not None:
+            _record_endpoint_error("approve_trade")
+            _audit_event(
+                "trade_approve_blocked_env_override",
+                auth_ctx.get("actor", "web-user"),
+                {"trade_id": trade_id, "ticker": row.ticker, "error": refusal},
+            )
+            return ApiResponse(
+                ok=False,
+                error=refusal,
+                data={"blocked_by": "env_override_interlock", "refusal_class": "temporarily_unavailable"},
+            )
+        if (os.getenv("LIVE_TRADING_KILL_SWITCH") or "").strip().lower() in ("1", "true", "yes", "on"):
+            return ApiResponse(
+                ok=False,
+                error="Platform kill switch is enabled. New live orders are blocked until cleared.",
+                data={"blocked_by": "configuration"},
+            )
+        signal = _coerce_json_dict(row.signal_json)
+        telemetry = _build_standard_telemetry(signal if isinstance(signal, dict) else {})
+        ui_settings = _load_ui_settings(db)
+        automation_opt_in = bool(ui_settings.get("automation_opt_in", DEFAULT_AUTOMATION_OPT_IN))
+        if not automation_opt_in and not confirm_live:
+            checklist = _build_pretrade_checklist(row, signal)
+            return ApiResponse(
+                ok=False,
+                error="Explicit live confirmation required. Review checklist and retry with confirm_live=true.",
+                data={
+                    "checklist": checklist,
+                    "automation_opt_in": automation_opt_in,
+                    "blocked_by": "pending_confirmation",
+                },
+            )
 
-    result = place_order(
-        ticker=row.ticker,
-        qty=row.qty,
-        side="BUY",
-        order_type="MARKET",
-        price_hint=row.price,
-        mirofish_conviction=signal.get("mirofish_conviction"),
-        advisory_prob=(signal.get("advisory") or {}).get("p_up_10d"),
-        agent_uncertainty=(signal.get("meta_policy") or {}).get("uncertainty_score"),
-        vcp_volume_ratio=(signal.get("score_components") or {}).get("avg_vcp_volume_ratio"),
-        sector_rs_rank=signal.get("sector_rs_rank", signal.get("sector_relative_strength_rank")),
-        sector_etf=signal.get("sector_etf"),
-        skill_dir=SKILL_DIR,
-    )
+        qty = int(row.qty)
+        if isinstance(signal, dict) and signal.get("qty_source") != "operator":
+            last_price = float(row.price or 0)
+            qty = _pending_trade_qty(row.ticker, last_price, signal)
+            row.qty = qty
+
+        result = place_order(
+            ticker=row.ticker,
+            qty=qty,
+            side="BUY",
+            order_type="MARKET",
+            price_hint=row.price,
+            mirofish_conviction=signal.get("mirofish_conviction"),
+            advisory_prob=(signal.get("advisory") or {}).get("p_up_10d"),
+            agent_uncertainty=(signal.get("meta_policy") or {}).get("uncertainty_score"),
+            vcp_volume_ratio=(signal.get("score_components") or {}).get("avg_vcp_volume_ratio"),
+            sector_rs_rank=signal.get("sector_rs_rank", signal.get("sector_relative_strength_rank")),
+            sector_etf=signal.get("sector_etf"),
+            skill_dir=SKILL_DIR,
+        )
 
     actor = auth_ctx.get("actor", "web-user")
     if isinstance(result, str):
@@ -4434,6 +5086,7 @@ def approve_trade(
             data={
                 "trade": _trade_to_dict(row),
                 "recovery": _map_failure(result, source="execution"),
+                "blocked_by": _classify_execution_block(result),
             },
         )
 
@@ -4561,7 +5214,10 @@ def set_profile(
     mode_n = str(mode or DEFAULT_UI_MODE).strip().lower()
     if mode_n not in {"standard", "expert"}:
         return ApiResponse(ok=False, error="Invalid mode. Use standard or expert.")
-    runtime = _apply_profile_to_runtime(p)
+    try:
+        runtime = _apply_profile_to_runtime(p)
+    except RuntimeError as e:
+        return ApiResponse(ok=False, error=str(e), data={"blocked_by": "env_override_interlock"})
     settings = {
         "mode": mode_n,
         "profile": p,
@@ -4651,7 +5307,8 @@ def onboarding_step(
             }
     elif step_key == "test_scan":
         try:
-            scan_out = run_scan(skill_dir=SKILL_DIR)
+            with research_env_scope("onboarding_scan"):
+                scan_out = run_scan(skill_dir=SKILL_DIR)
             signals = scan_out.signals
             diagnostics = scan_out.diagnostics
             ok = diagnostics.get("scan_blocked", 0) == 0 and diagnostics.get("exceptions", 0) == 0
@@ -4672,48 +5329,51 @@ def onboarding_step(
                 "recovery": _map_failure(str(e), source="signal_scanner"),
             }
     elif step_key == "test_paper_order":
-        previous_shadow = os.environ.get("EXECUTION_SHADOW_MODE")
-        os.environ["EXECUTION_SHADOW_MODE"] = "1"
-        try:
-            auth = get_shared_auth()
-            quote = get_current_quote("AAPL", auth=auth, skill_dir=SKILL_DIR)
-            price = extract_schwab_last_price(quote)
-            if price is None:
+        with order_env_lease({"EXECUTION_SHADOW_MODE": "1"}) as refusal:
+            if refusal is not None:
                 steps["test_paper_order"] = {
                     "ok": False,
                     "at": now_iso,
-                    "details": {"error": "Quote unavailable, can't size a shadow order right now"},
-                    "fix_path": "Quote unavailable, can't size a shadow order right now",
+                    "details": {"error": refusal, "blocked_by": "env_override_interlock"},
+                    "fix_path": "Wait for the active scan or backtest to finish, then retry.",
                 }
                 _save_state(db, "onboarding", current)
                 return _ok(current)
-            result = place_order(
-                ticker="AAPL",
-                qty=1,
-                side="BUY",
-                order_type="MARKET",
-                price_hint=price,
-                skill_dir=SKILL_DIR,
-            )
-            ok = isinstance(result, dict) and bool(result.get("shadow_mode"))
-            steps["test_paper_order"] = {
-                "ok": ok,
-                "at": now_iso,
-                "details": result if isinstance(result, dict) else {"result": result},
-                "fix_path": "Keep execution in shadow mode and retry the paper-order test.",
-            }
-        except Exception as e:
-            steps["test_paper_order"] = {
-                "ok": False,
-                "at": now_iso,
-                "details": {"error": str(e)},
-                "recovery": _map_failure(str(e), source="execution"),
-            }
-        finally:
-            if previous_shadow is None:
-                os.environ.pop("EXECUTION_SHADOW_MODE", None)
-            else:
-                os.environ["EXECUTION_SHADOW_MODE"] = previous_shadow
+            try:
+                auth = get_shared_auth()
+                quote = get_current_quote("AAPL", auth=auth, skill_dir=SKILL_DIR)
+                price = extract_schwab_last_price(quote)
+                if price is None:
+                    steps["test_paper_order"] = {
+                        "ok": False,
+                        "at": now_iso,
+                        "details": {"error": "Quote unavailable, can't size a shadow order right now"},
+                        "fix_path": "Quote unavailable, can't size a shadow order right now",
+                    }
+                    _save_state(db, "onboarding", current)
+                    return _ok(current)
+                result = place_order(
+                    ticker="AAPL",
+                    qty=1,
+                    side="BUY",
+                    order_type="MARKET",
+                    price_hint=price,
+                    skill_dir=SKILL_DIR,
+                )
+                ok = isinstance(result, dict) and bool(result.get("shadow_mode"))
+                steps["test_paper_order"] = {
+                    "ok": ok,
+                    "at": now_iso,
+                    "details": result if isinstance(result, dict) else {"result": result},
+                    "fix_path": "Keep execution in shadow mode and retry the paper-order test.",
+                }
+            except Exception as e:
+                steps["test_paper_order"] = {
+                    "ok": False,
+                    "at": now_iso,
+                    "details": {"error": str(e)},
+                    "recovery": _map_failure(str(e), source="execution"),
+                }
     else:
         return ApiResponse(ok=False, error="Unknown onboarding step.")
 

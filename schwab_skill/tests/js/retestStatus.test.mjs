@@ -44,3 +44,29 @@ test("a failed load does not invent a retest", () => {
   assert.equal(view.rows.length, 0);
   assert.match(retestStatusHtml(view), /data-retest-retry/);
 });
+
+test("stale retest snapshots are labeled stale", () => {
+  const view = retestStatusView({
+    ok: true,
+    data: {
+      freshness: "stale",
+      band_pct: 0.03,
+      rows: [{ symbol: "NVDA", sources: ["scan"], breakout_level: 100, status: "bounce", label: "Bounce (bullish)" }],
+    },
+  });
+  assert.equal(view.state, "partial");
+  assert.match(view.detail, /stale snapshot/);
+});
+
+test("cached retest snapshots are not painted ready", () => {
+  const view = retestStatusView({
+    ok: true,
+    data: {
+      freshness: "cached",
+      band_pct: 0.03,
+      rows: [{ symbol: "NVDA", sources: ["scan"], breakout_level: 100, status: "bounce", label: "Bounce (bullish)" }],
+    },
+  });
+  assert.equal(view.state, "partial");
+  assert.match(view.detail, /cached snapshot/);
+});

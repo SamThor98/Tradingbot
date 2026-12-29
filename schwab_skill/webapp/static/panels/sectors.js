@@ -8,7 +8,7 @@
  */
 
 import { api } from "../modules/api.js";
-import { safeText, safeNum, formatDecimal } from "../modules/format.js";
+import { htmlText, safeText, safeNum, formatDecimal } from "../modules/format.js";
 import { applyProvenance } from "../modules/freshness.js";
 import { logEvent } from "../modules/logger.js";
 import { setResearchStatusStrip } from "../modules/researchStatus.js";
@@ -52,11 +52,11 @@ export async function refreshSectors() {
       );
       return;
     }
-    const hintHtml = out.hint ? `<div class="muted small">${safeText(out.hint)}</div>` : "";
+    const hintHtml = out.hint ? `<div class="muted small">${htmlText(out.hint)}</div>` : "";
     setAsyncState(grid, ASYNC_ERROR, {
       html: `<div class="async-state async-state--error" role="alert">
         <div>
-          <div>Sectors unavailable: ${safeText(msg)}</div>
+          <div>Sectors unavailable: ${htmlText(msg)}</div>
           ${hintHtml}
         </div>
         <button class="btn small secondary" type="button" data-async-retry>Retry</button>
@@ -124,7 +124,7 @@ export async function refreshSectors() {
     const tone = row.winning === true ? "sector-winning" : row.winning === false ? "sector-lagging" : "";
     const vsText = vsKnown ? `vs SPY ${formatDecimal(vs, 2, "—")}%` : "vs SPY —";
     card.innerHTML = `
-      <div class="${tone} sector-card-title"><strong>${safeText(row.etf)}</strong> <span>${safeText(row.name || "")}</span></div>
+      <div class="${tone} sector-card-title"><strong>${htmlText(row.etf)}</strong> <span>${htmlText(row.name || "")}</span></div>
       <div class="${tone} sector-card-metric mono-nums">${formatDecimal(row.return_pct, 2, "—")}% ${vsText}</div>
       <div class="sector-bar-track" aria-hidden="true" title="Relative strength vs SPY (within this grid)">
         <div class="sector-bar-fill ${row.winning === true ? "sector-bar-fill--win" : "sector-bar-fill--loss"}" style="width:${barPct}%"></div>

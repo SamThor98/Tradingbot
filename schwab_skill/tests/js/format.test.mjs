@@ -7,7 +7,9 @@ import assert from "node:assert/strict";
 
 import {
   safeText,
+  htmlText,
   escapeHtml,
+  safeHttpUrl,
   safeNum,
   pct,
   formatPercentPoints,
@@ -19,6 +21,7 @@ import {
   formatInt,
   formatCount,
   formatCents,
+  formatMoney,
   formatSignedDelta,
   formatDecimal,
   formatStrategyLabel,
@@ -39,6 +42,21 @@ test("escapeHtml escapes markup-significant characters", () => {
   assert.equal(escapeHtml("plain"), "plain");
 });
 
+test("htmlText escapes display values for HTML interpolation", () => {
+  assert.equal(htmlText(null), "—");
+  assert.equal(htmlText('<img src=x onerror=alert(1)>'), "&lt;img src=x onerror=alert(1)&gt;");
+  assert.equal(htmlText('"onclick="alert(1)'), "&quot;onclick=&quot;alert(1)");
+  assert.equal(htmlText("a&b"), "a&amp;b");
+  assert.equal(htmlText("O'Reilly"), "O&#39;Reilly");
+  assert.equal(htmlText("&lt;already&gt;"), "&amp;lt;already&amp;gt;");
+});
+
+test("safeHttpUrl allows only http(s) URLs", () => {
+  assert.equal(safeHttpUrl("https://example.com/a"), "https://example.com/a");
+  assert.equal(safeHttpUrl("javascript:alert(1)"), "");
+  assert.equal(safeHttpUrl(""), "");
+});
+
 test("safeNum falls back on non-finite input", () => {
   assert.equal(safeNum("42.5"), 42.5);
   assert.equal(safeNum("not-a-number"), 0);
@@ -51,14 +69,16 @@ test("pct formats 0-1 ratios as percentages", () => {
   assert.equal(pct(0.423), "42.3%");
   assert.equal(pct(1), "100.0%");
   assert.equal(pct("bad"), "—");
+  assert.equal(pct(null), "—");
+  assert.equal(pct(undefined), "—");
 });
 
 test("formatPercentPoints leaves percent-point values unscaled", () => {
   assert.equal(formatPercentPoints(55.2), "55.20%");
-  // Number(null) coerces to 0 — only truly non-numeric input gets the em-dash.
-  assert.equal(formatPercentPoints(null), "0.00%");
+  assert.equal(formatPercentPoints(null), "—");
   assert.equal(formatPercentPoints("junk"), "—");
   assert.equal(formatPercentPoints(undefined), "—");
+  assert.equal(formatPercentPoints(0), "0.00%");
 });
 
 test("clampPct clamps into [0, 100]", () => {
@@ -106,9 +126,19 @@ test("formatInt and formatCount distinguish missing from zero", () => {
   assert.equal(formatCount(-3), "0");
 });
 
+test("formatMoney distinguishes missing values from a real zero", () => {
+  assert.equal(formatMoney(null), "—");
+  assert.equal(formatMoney(undefined), "—");
+  assert.equal(formatMoney(""), "—");
+  assert.equal(formatMoney("junk"), "—");
+  assert.equal(formatMoney(0), `$${(0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+  assert.equal(formatMoney(12.5), `$${(12.5).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+});
+
 test("formatCents converts integer cents to dollars", () => {
   assert.equal(formatCents(12345), `$${(123.45).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
   assert.equal(formatCents("bad"), "—");
+  assert.equal(formatCents(null), "—");
 });
 
 test("formatSignedDelta signs positive and negative values", () => {

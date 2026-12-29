@@ -1,7 +1,7 @@
 ---
-source: Brain/API/Local Dashboard Endpoints.md
+source: Brain/API/Local Dashboard Endpoints.md (retired 2026-12-21; content merged here, see git history)
 created: 2026-04-13
-updated: 2026-12-15
+updated: 2026-12-28
 tags: [api, local, endpoints]
 ---
 
@@ -9,7 +9,15 @@ tags: [api, local, endpoints]
 
 > All routes from `webapp/main.py` plus included routers — single-user FastAPI app served at **https://127.0.0.1:8182/** (`python scripts/start_local_dashboard.py`). Port 8000 is not the operator dashboard.
 
-Auth: optional `WEB_API_KEY` (`X-API-Key`) on mutating routes. Read-only GETs are typically open on loopback.
+Auth: optional `WEB_API_KEY` (`X-API-Key`) on mutating routes. Read-only GETs are typically open on loopback. Persistence is SQLite.
+
+## Pages
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/` | Main dashboard (index.html) |
+| GET | `/simple` | Simple scan + diagnostics UI |
+| GET | `/login` | Sign-in page |
 
 ## Health & config
 
@@ -42,7 +50,8 @@ Auth: optional `WEB_API_KEY` (`X-API-Key`) on mutating routes. Read-only GETs ar
 | GET | `/api/report/{ticker}` | Full multi-section report |
 | GET | `/api/decision-card/{ticker}` | Scan-row decision card (`brief`, rank v2) |
 | GET | `/api/sec/analyze/{ticker}` | Latest filing analysis |
-| GET | `/api/sec/compare` | Filing compare |
+| GET | `/api/sec/compare` | Filing compare (`ticker_vs_ticker` or `ticker_over_time`) |
+| GET | `/sec/analyze/{ticker}`, `/sec/compare` | Aliases of the SEC routes above |
 | GET | `/api/research/dossier/{ticker}` | Research dossier |
 | GET | `/api/position-intel` | Intel tab tables (held positions, ~5 min cache) |
 | GET | `/api/position-intel/lookup` | Single-ticker Intel lookup |
@@ -54,6 +63,8 @@ Auth: optional `WEB_API_KEY` (`X-API-Key`) on mutating routes. Read-only GETs ar
 | POST | `/api/research/pricing/{ticker}/recompute` | Local growth/WACC/terminal overlay (no network) |
 | GET | `/api/research/sharadar/{ticker}` | Sharadar Bundle PIT snapshot (`?refresh=1` bypasses cache) |
 | GET | `/api/research/sharadar-compare/{ticker_a}/{ticker_b}` | Ticker vs ticker daily + latest ART (research only) |
+
+Query params for `/api/report/{ticker}`: `section` (`tech`/`dcf`/`comps`/`health`/`edgar`/`mirofish`), `skip_mirofish`, `skip_edgar`. Query params for `/api/sec/compare`: `mode`, `ticker`, `ticker_b`, `form_type`, `highlight_changes_only`.
 
 Event-probability, pricing, and Sharadar routes are deliberately **not** folded into
 `/api/check/{ticker}` so Quick Check stays fast; the panels load in parallel. See
@@ -73,14 +84,32 @@ Event-probability, pricing, and Sharadar routes are deliberately **not** folded 
 | GET | `/api/book/tax` | ST/LT realized + tax estimate |
 | GET | `/api/sectors` | Sector heatmap |
 | GET | `/api/theme-stage2` | Read-only Stage 2 for each theme basket and sector ETF |
-| POST | `/api/trades/{id}/approve` | Approve + execute (API key if set) |
+| GET | `/api/pending-trades` | List trades (filter by `status`, `sort=newest`/`oldest`) |
+| POST | `/api/pending-trades` | Create pending trade (body: `ticker`, `qty`, `price`, `signal`, `note`) |
+| POST | `/api/pending-trades/clear-pending` | Reject all pending trades (trade API key) |
+| POST | `/api/pending-trades/delete-all` | Delete all trades from history |
+| POST | `/api/trades/{id}/delete` | Delete single trade |
+| POST | `/api/trades/{id}/approve` | Approve + execute (trade API key; body `typed_ticker`, optional `otp_code`; `confirm_live` query param) |
+| POST | `/api/trades/{id}/reject` | Reject trade (trade API key) |
 | GET | `/api/trades/{id}/preflight` | Pre-trade checklist |
+
+## Settings & onboarding
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/settings/profiles` | Current profile + catalog |
+| POST | `/api/settings/profile` | Set profile, mode (`standard`/`expert`), automation opt-in |
+| POST | `/api/onboarding/start` | Initialize onboarding state |
+| POST | `/api/onboarding/step/{step}` | Run step: `connect`, `verify_token_health`, `test_scan`, `test_paper_order` |
+| GET | `/api/onboarding/status` | Onboarding progress |
+| GET | `/api/recovery/map` | Map an error string to recovery steps |
 
 ## Learning / operator
 
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/api/decision-dashboard` | System decision snapshot |
+| GET | `/api/performance` | Backtest, shadow/paper, and live metrics reported separately |
 | GET | `/api/calibration/summary` | Calibration strip |
 | GET | `/api/settled-lessons` | Today card: settled evidence, pocket label, current proposal |
 | POST | `/api/settled-lessons/decision` | Record keep / sharpen / revert (does not apply settings or place orders) |
@@ -89,6 +118,7 @@ Event-probability, pricing, and Sharadar routes are deliberately **not** folded 
 | GET | `/api/ablation/status` | Strategy-comparison cycle status |
 | POST | `/api/ablation/run` | Start in-process ablation |
 | GET | `/api/prob-rank/shadow-evidence` | Prob-rank vs rank-v2 ledger |
+| GET | `/api/tab-agents/monitor` | Read-only agent monitor: task, objective, last work, wait and drift |
 | GET | `/api/agents/grok/capabilities` | Grok agent mode, model, and published card (no secrets) |
 | POST | `/api/agents/grok` | One hybrid handoff. Default mode `off` does not call xAI |
 | GET/POST/PATCH | `/api/os/journal` | Took / Passed catalyst journal (SQLite; Pending until local bars exist) |
@@ -110,4 +140,4 @@ Event-probability, pricing, and Sharadar routes are deliberately **not** folded 
 
 ---
 
-*Last compiled: 2026-09-21*
+*Last compiled: 2026-12-28*

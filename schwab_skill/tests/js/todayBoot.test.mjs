@@ -62,6 +62,41 @@ test("scan table does not show a progress bar until a scan is running", () => {
   assert.equal(noneKept.headline, "Scan finished with no qualified names.");
   assert.equal(noneKept.showProgress, false);
 
+  const blocked = scanSurface({
+    phase: "ready",
+    scanAt: "2026-12-15T14:00:00Z",
+    rowCount: 0,
+    blocked: true,
+    blockedReason: "regime",
+  });
+  assert.equal(blocked.headline, "Scan blocked.");
+  assert.match(blocked.detail, /regime/);
+  const coded = scanSurface({
+    phase: "ready",
+    scanAt: "2026-12-15T14:00:00Z",
+    rowCount: 0,
+    blocked: true,
+    blockedReason: "bear_regime_spy_below_200sma",
+  });
+  assert.match(coded.detail, /bear regime spy below 200sma/);
+  assert.equal(coded.detail.includes("_"), false);
+
+  const thin = scanSurface({
+    phase: "ready",
+    scanAt: "2026-12-15T14:00:00Z",
+    rowCount: 0,
+    dataQuality: "stale",
+  });
+  assert.equal(thin.headline, "Scan finished with insufficient data.");
+
+  const incomplete = scanSurface({
+    phase: "ready",
+    scanAt: "2026-12-15T14:00:00Z",
+    rowCount: 0,
+    incomplete: true,
+  });
+  assert.equal(incomplete.headline, "Scan incomplete.");
+
   const loaded = scanSurface({ phase: "ready", scanAt: "2026-12-15T14:00:00Z", rowCount: 3 });
   assert.equal(loaded.phase, "success");
   assert.equal(loaded.showProgress, false);

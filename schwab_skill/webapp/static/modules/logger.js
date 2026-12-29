@@ -18,7 +18,7 @@
  * they're consumed by the same callers as `logEvent`/`updateActionCenter`.
  */
 
-import { safeText } from "./format.js";
+import { htmlText, safeText } from "./format.js";
 
 /**
  * Optional intercept for action-center writes. The priority feed
@@ -83,9 +83,9 @@ export function logEvent({ message, kind = "system", severity = "info" } = {}) {
   const item = document.createElement("li");
   item.innerHTML = `
     <div class="log-item">
-      <span class="log-kind ${kind} ${severity === "error" ? "error" : ""}">${kind}</span>
-      <span class="${statusClass(severity)}">${severity}</span>
-      <span>${new Date().toLocaleTimeString()} - ${safeText(message)}</span>
+      <span class="log-kind ${htmlText(kind)} ${severity === "error" ? "error" : ""}">${htmlText(kind)}</span>
+      <span class="${statusClass(severity)}">${htmlText(severity)}</span>
+      <span>${new Date().toLocaleTimeString()} - ${htmlText(message)}</span>
     </div>
   `;
   list.prepend(item);
@@ -144,7 +144,7 @@ export function setStatusPill(el, label, title = "") {
   } else if (status.includes("connect")) {
     dotClass = "good";
   }
-  el.innerHTML = `<span class="status-dot ${dotClass}"></span>${safeText(label)}`;
+  el.innerHTML = `<span class="status-dot ${dotClass}"></span>${htmlText(label)}`;
   // Optional hover tooltip explaining the state (e.g. why quotes are degraded).
   // Clear any stale tooltip when no title is supplied so it never lingers.
   if (title) {

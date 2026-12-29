@@ -7,7 +7,7 @@
 
 import { api } from "../modules/api.js";
 import { applyProvenance } from "../modules/freshness.js";
-import { safeText, formatMoney, formatCount, formatDecimal } from "../modules/format.js";
+import { escapeHtml, htmlText, safeText, formatMoney, formatCount, formatDecimal } from "../modules/format.js";
 import { definitionListHtml } from "../modules/typedView.js";
 import { humanizeFieldLabel } from "../modules/humanize.js";
 
@@ -264,7 +264,7 @@ async function loadCalendar() {
   grid.innerHTML = `<div class="muted">Loading calendar…</div>`;
   const out = await api.get(`/api/book/calendar?year=${year}&month=${month}`);
   if (!out.ok) {
-    grid.innerHTML = `<div class="muted">${safeText(out.user_message || out.error || "Failed")}</div>`;
+    grid.innerHTML = `<div class="muted">${htmlText(out.user_message || out.error || "Failed")}</div>`;
     return;
   }
   calendarCache = out.data;
@@ -323,18 +323,18 @@ function renderDayDetail() {
     .map(
       (f) => `
       <tr>
-        <td>${safeText(f.symbol)}</td>
+        <td>${htmlText(f.symbol)}</td>
         <td>${formatDecimal(f.qty, 2)}</td>
         <td class="${moneyTone(Number(f.realized_pl))}">${fmtPl(Number(f.realized_pl))}</td>
-        <td>${safeText(f.holding?.toUpperCase() || "—")}</td>
-        <td><button type="button" class="btn small secondary" data-book-add-note="${safeText(f.symbol)}" data-fill-id="${safeText(f.activity_id || "")}">Add note</button></td>
+        <td>${htmlText(safeText(f.holding || "—").toUpperCase())}</td>
+        <td><button type="button" class="btn small secondary" data-book-add-note="${htmlText(f.symbol)}" data-fill-id="${htmlText(f.activity_id || "")}">Add note</button></td>
       </tr>`,
     )
     .join("");
   el.innerHTML = `
     <div class="book-day-card">
       <div class="book-day-summary">
-        <div class="book-day-summary-title">${safeText(selectedDay)}</div>
+        <div class="book-day-summary-title">${htmlText(selectedDay)}</div>
         <div class="book-day-summary-metrics">
           <span>Realized <strong class="${moneyTone(Number(day?.realized_pl || 0))}">${fmtPl(Number(day?.realized_pl || 0))}</strong></span>
           <span>MTM <strong>${day?.mtm_pl == null ? "—" : fmtPl(Number(day.mtm_pl))}</strong></span>
@@ -373,7 +373,7 @@ async function loadTax() {
   body.innerHTML = `<div class="muted">Loading tax…</div>`;
   const out = await api.get("/api/book/tax");
   if (!out.ok) {
-    body.innerHTML = `<div class="muted">${safeText(out.user_message || out.error)}</div>`;
+    body.innerHTML = `<div class="muted">${htmlText(out.user_message || out.error)}</div>`;
     return;
   }
   const d = out.data || {};
@@ -385,9 +385,9 @@ async function loadTax() {
   const est = d.estimate;
   const pct = (r) => (r == null || r === "" ? "" : String(Math.round(Number(r) * 10000) / 100));
   const fetchBanner = meta.error
-    ? `<div class="book-banner book-banner--warn" role="status">Trade history unavailable: ${safeText(meta.error)}. Totals may be incomplete.</div>`
+    ? `<div class="book-banner book-banner--warn" role="status">Trade history unavailable: ${htmlText(meta.error)}. Totals may be incomplete.</div>`
     : meta.count != null
-      ? `<p class="book-meta">FIFO from ${safeText(meta.count)} Schwab TRADE rows · ${safeText(meta.start || "?")} → ${safeText(meta.end || "?")}${d.closes_unmatched ? ` · ${safeText(d.closes_unmatched)} unmatched closes` : ""}</p>`
+      ? `<p class="book-meta">FIFO from ${htmlText(meta.count)} Schwab TRADE rows · ${htmlText(meta.start || "?")} → ${htmlText(meta.end || "?")}${d.closes_unmatched ? ` · ${htmlText(d.closes_unmatched)} unmatched closes` : ""}</p>`
       : "";
   const estimateBlock = est
     ? `<div class="book-estimate-card">
@@ -427,7 +427,7 @@ async function loadTax() {
         <form id="bookTaxForm" class="book-tax-form">
           <label class="book-field">
             <span class="book-field-label">Tax year</span>
-            <input type="number" id="bookTaxYear" class="book-input book-input--year" value="${safeText(prefs.tax_year || d.tax_year)}">
+            <input type="number" id="bookTaxYear" class="book-input book-input--year" value="${htmlText(prefs.tax_year || d.tax_year)}">
           </label>
           <label class="book-field">
             <span class="book-field-label">Fed ST %</span>
@@ -446,7 +446,7 @@ async function loadTax() {
           </div>
         </form>
       </section>
-      <p class="book-disclaimer">${safeText(d.disclaimer || "Estimate only — not tax advice.")}</p>
+      <p class="book-disclaimer">${htmlText(d.disclaimer || "Estimate only — not tax advice.")}</p>
     </div>`;
   $("bookTaxForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -479,7 +479,7 @@ async function loadJournalList() {
   list.innerHTML = `<div class="muted">Loading…</div>`;
   const out = await api.get("/api/book/journal");
   if (!out.ok) {
-    list.innerHTML = `<div class="muted">${safeText(out.user_message || out.error)}</div>`;
+    list.innerHTML = `<div class="muted">${htmlText(out.user_message || out.error)}</div>`;
     return;
   }
   applyProvenance($("bookJournalProvenance"), out.data?.provenance);
@@ -491,9 +491,9 @@ async function loadJournalList() {
   list.innerHTML = tickers
     .map(
       (t) => `
-      <button type="button" class="book-journal-item${journalSymbol === t.symbol ? " active" : ""}" data-book-journal-sym="${safeText(t.symbol)}">
-        <strong>${safeText(t.symbol)}</strong>
-        <span class="muted small">${safeText(t.status)} · ${formatCount(t.note_count, "0")} note(s)</span>
+      <button type="button" class="book-journal-item${journalSymbol === t.symbol ? " active" : ""}" data-book-journal-sym="${htmlText(t.symbol)}">
+        <strong>${htmlText(t.symbol)}</strong>
+        <span class="muted small">${htmlText(t.status)} · ${formatCount(t.note_count, "0")} note(s)</span>
       </button>`,
     )
     .join("");
@@ -503,10 +503,10 @@ async function loadJournalList() {
 async function loadJournalDetail(symbol) {
   const detail = $("bookJournalDetail");
   if (!detail || !symbol) return;
-  detail.innerHTML = `<div class="muted">Loading ${safeText(symbol)}…</div>`;
+  detail.innerHTML = `<div class="muted">Loading ${htmlText(symbol)}…</div>`;
   const out = await api.get(`/api/book/journal/${encodeURIComponent(symbol)}`);
   if (!out.ok) {
-    detail.innerHTML = `<div class="muted">${safeText(out.user_message || out.error)}</div>`;
+    detail.innerHTML = `<div class="muted">${htmlText(out.user_message || out.error)}</div>`;
     return;
   }
   const d = out.data || {};
@@ -514,8 +514,8 @@ async function loadJournalDetail(symbol) {
     .map(
       (n) => `
       <article class="book-note">
-        <header><strong>${safeText(n.note_date)}</strong> · ${safeText(n.mode)} · ${safeText(n.note_type)}</header>
-        <p>${safeText(n.body || "(no body)")}</p>
+        <header><strong>${htmlText(n.note_date)}</strong> · ${htmlText(n.mode)} · ${htmlText(n.note_type)}</header>
+        <p>${htmlText(n.body || "(no body)")}</p>
         ${n.mode === "full" && n.template && typeof n.template === "object" ? definitionListFromTemplate(n.template) : ""}
       </article>`,
     )
@@ -523,12 +523,12 @@ async function loadJournalDetail(symbol) {
   detail.innerHTML = `
     <div class="book-journal-detail-inner">
       <header class="book-journal-header">
-        <h3 class="book-journal-symbol">${safeText(d.symbol)}</h3>
+        <h3 class="book-journal-symbol">${htmlText(d.symbol)}</h3>
       </header>
       <section class="book-thesis-panel">
         <h4 class="book-section-title">Thesis / plan</h4>
         <label class="book-field book-field--block">
-          <textarea id="bookThesis" class="book-textarea" rows="3">${safeText(d.thesis || "")}</textarea>
+          <textarea id="bookThesis" class="book-textarea" rows="3">${escapeHtml(d.thesis || "")}</textarea>
         </label>
         <div class="book-form-actions">
           <button type="button" id="bookSaveThesis" class="btn small secondary">Save thesis</button>

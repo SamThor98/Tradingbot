@@ -1,0 +1,2 @@
+# Vendored assets are pinned by SRI hash and must keep their exact bytes.
+webapp/static/vendor/** -text

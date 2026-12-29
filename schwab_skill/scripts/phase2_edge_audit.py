@@ -53,7 +53,7 @@ import argparse
 import json
 import logging
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -64,6 +64,7 @@ if str(SKILL_DIR) not in sys.path:
 
 from scripts.phase2_common import (  # noqa: E402
     ARTIFACT_DIR,
+    CHUNKS_DIR,
     ERA_BOUNDS,
     EraStats,
     Trade,
@@ -98,6 +99,7 @@ class RunSummary:
     pf_mean: float | None
     worst_era_pf: float | None
     n_total: int
+    empty_eras: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -105,34 +107,53 @@ class RunSummary:
             "n_total": self.n_total,
             "pf_mean": self.pf_mean,
             "worst_era_pf": self.worst_era_pf,
+            "empty_eras": list(self.empty_eras),
             "eras": [e.to_dict() for e in self.eras],
         }
 
 
-def _summarise(run_id: str, trades: list[Trade]) -> RunSummary:
+def _ran_eras(run_id: str, chunks_root: Path | None = None) -> list[str]:
+    """Eras that have chunk files, including eras that produced no trades."""
+    root = chunks_root or CHUNKS_DIR
+    base = root / run_id
+    if not base.exists() and run_id == "control_legacy":
+        base = root
+    return [
+        era
+        for era in ERA_BOUNDS
+        if any(not p.name.endswith("_tickers.json") for p in (base / era).glob("chunk_*.json"))
+    ]
+
+
+def _summarise(run_id: str, trades: list[Trade], ran_eras: list[str] | None = None) -> RunSummary:
     eras = per_era_stats(trades)
+    present = {s.era for s in eras}
+    empty_eras = [era for era in (ran_eras or []) if era not in present]
     pfs: list[float] = []
+    unmeasured = list(empty_eras)
     for s in eras:
-        if s.pf is None:
-            continue
-        if isinstance(s.pf, float) and s.pf == float("inf"):
+        if s.pf is None or (isinstance(s.pf, float) and (s.pf != s.pf or s.pf == float("inf"))):
+            if s.era not in unmeasured:
+                unmeasured.append(s.era)
             continue
         pfs.append(float(s.pf))
-    pf_mean = sum(pfs) / len(pfs) if pfs else None
-    worst = min(pfs) if pfs else None
+    measured = bool(pfs) and not unmeasured
+    pf_mean = sum(pfs) / len(pfs) if measured else None
+    worst = min(pfs) if measured else None
     return RunSummary(
         run_id=run_id,
         eras=eras,
         pf_mean=pf_mean,
         worst_era_pf=worst,
         n_total=sum(s.n for s in eras),
+        empty_eras=unmeasured,
     )
 
 
 def _verdict(stage2: RunSummary) -> str:
     pf = stage2.pf_mean
     worst = stage2.worst_era_pf
-    if pf is None or worst is None:
+    if pf is None or worst is None or stage2.empty_eras:
         return "halt_insufficient_data"
     # Hard floor on era coverage: single-era audits are not honest enough to
     # justify funding three to four days of Optuna compute, regardless of PF.
@@ -162,11 +183,11 @@ def _aligned_pf_means(stage2: RunSummary, control: RunSummary) -> tuple[float | 
         sp = s_eras[era].pf
         cp = c_eras[era].pf
         if sp is None or cp is None:
-            continue
-        if isinstance(sp, float) and sp == float("inf"):
-            continue
-        if isinstance(cp, float) and cp == float("inf"):
-            continue
+            return None, None, common
+        if isinstance(sp, float) and (sp != sp or sp == float("inf")):
+            return None, None, common
+        if isinstance(cp, float) and (cp != cp or cp == float("inf")):
+            return None, None, common
         s_pfs.append(float(sp))
         c_pfs.append(float(cp))
     s_mean = sum(s_pfs) / len(s_pfs) if s_pfs else None
@@ -366,8 +387,8 @@ def main() -> int:
     control_trades = load_trades(args.control_run_id)
     LOG.info("Loaded %d trades for %s", len(control_trades), args.control_run_id)
 
-    bare_summary = _summarise(args.bare_run_id, bare_trades)
-    control_summary = _summarise(args.control_run_id, control_trades)
+    bare_summary = _summarise(args.bare_run_id, bare_trades, _ran_eras(args.bare_run_id))
+    control_summary = _summarise(args.control_run_id, control_trades, _ran_eras(args.control_run_id))
 
     verdict = _verdict(bare_summary)
     finding = _overlay_finding(bare_summary, control_summary)

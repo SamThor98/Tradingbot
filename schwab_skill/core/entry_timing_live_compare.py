@@ -157,7 +157,9 @@ def offline_entry_timing_targets(
 ) -> dict[str, Any]:
     """Extract offline experiment targets from entry-timing counterfactual JSON."""
     rec = entry_artifact.get("recommendation") if isinstance(entry_artifact.get("recommendation"), dict) else {}
-    replay = entry_artifact.get("live_shadow_replay") if isinstance(entry_artifact.get("live_shadow_replay"), dict) else {}
+    replay = (
+        entry_artifact.get("live_shadow_replay") if isinstance(entry_artifact.get("live_shadow_replay"), dict) else {}
+    )
 
     experiment_row: dict[str, Any] | None = None
     if isinstance(rec.get("breakout_buffer_only"), dict):
@@ -212,9 +214,38 @@ def offline_entry_timing_targets(
     }
 
 
+def exempt_stage_a_admits(diagnostics: dict[str, Any]) -> dict[str, int]:
+    """Count Stage A admits that bypass live entry-timing enforcement.
+
+    ``signal_scanner`` skips ``entry_timing_blocks_stage_a`` for horizon-only and
+    PEAD-only admits, yet both families are counted in ``stage_a_candidates``.
+    ``horizon_admitted`` is recorded after the cross-section trim, so trimmed
+    names are added back.
+    """
+    horizon = max(0, _safe_int(diagnostics.get("horizon_admitted"))) + max(
+        0, _safe_int(diagnostics.get("horizon_cross_section_trimmed"))
+    )
+    pead_only = max(
+        0, _safe_int(diagnostics.get("pead_primary_admitted")) - _safe_int(diagnostics.get("overlap_with_stage2"))
+    )
+    return {"horizon": horizon, "pead_only": pead_only, "total": horizon + pead_only}
+
+
 def extract_live_entry_shadow_metrics(diagnostics: dict[str, Any]) -> dict[str, Any]:
     """Pull live scan entry-timing shadow counters from scanner diagnostics."""
     stage_a = _safe_int(diagnostics.get("stage_a_candidates"))
+    exempt = exempt_stage_a_admits(diagnostics)
+    exempt_total = min(stage_a, exempt["total"])
+    enforceable_stage_a = stage_a - exempt_total
+    explicit = (
+        diagnostics.get("stage_a_enforceable_candidates") is not None
+        and diagnostics.get("entry_shadow_enforceable_would_filter") is not None
+    )
+    enforceable_would_filter: int | None = None
+    if explicit:
+        enforceable_stage_a = max(0, _safe_int(diagnostics.get("stage_a_enforceable_candidates")))
+        enforceable_would_filter = max(0, _safe_int(diagnostics.get("entry_shadow_enforceable_would_filter")))
+        exempt_total = max(0, stage_a - enforceable_stage_a)
     would_filter_stage_a = _safe_int(diagnostics.get("entry_shadow_would_filter_any"))
     stage_a_pct = (would_filter_stage_a / stage_a * 100.0) if stage_a > 0 else None
 
@@ -231,13 +262,30 @@ def extract_live_entry_shadow_metrics(diagnostics: dict[str, Any]) -> dict[str, 
     would_filter = would_filter_stage_a
     denominator = stage_a
 
-    if live_enforced and blocked > 0:
-        denominator = blocked + stage_a
+    legacy_denominator = blocked + stage_a if live_enforced and blocked > 0 else stage_a
+    legacy_pct = (
+        blocked / legacy_denominator * 100.0
+        if live_enforced and blocked > 0 and legacy_denominator > 0
+        else stage_a_pct
+    )
+
+    if live_enforced and (blocked > 0 or (exempt_total > 0 and enforceable_stage_a > 0)):
+        denominator = blocked + enforceable_stage_a
         if denominator > 0:
             rate_source = "live_enforcement"
             would_filter = blocked
             would_filter_pct = blocked / denominator * 100.0
-    elif stage_a < 10 and stage2_eval >= 10 and stage2_pct is not None:
+    elif (
+        explicit
+        and not live_enforced
+        and enforceable_stage_a > 0
+        and not (enforceable_stage_a < 10 and stage2_eval >= 10 and stage2_pct is not None)
+    ):
+        rate_source = "stage_a_enforceable_candidates"
+        would_filter = int(enforceable_would_filter or 0)
+        denominator = enforceable_stage_a
+        would_filter_pct = would_filter / denominator * 100.0
+    elif (enforceable_stage_a if explicit else stage_a) < 10 and stage2_eval >= 10 and stage2_pct is not None:
         rate_source = "stage2_universe"
         would_filter_pct = stage2_pct
         would_filter = would_filter_stage2
@@ -261,6 +309,24 @@ def extract_live_entry_shadow_metrics(diagnostics: dict[str, Any]) -> dict[str, 
         "rate_source": rate_source,
         "compare_denominator": denominator,
         "compare_would_filter": would_filter,
+        "exempt_horizon_admits": exempt["horizon"],
+        "exempt_pead_only_admits": exempt["pead_only"],
+        "exempt_stage_a_admits": exempt_total,
+        "enforceable_stage_a_candidates": enforceable_stage_a,
+        "enforceable_counter_source": "explicit" if explicit else "derived",
+        "entry_shadow_enforceable_would_filter": enforceable_would_filter,
+        "breakout_confirm_applied": (
+            bool(_safe_int(diagnostics.get("breakout_confirm_applied")))
+            if diagnostics.get("breakout_confirm_applied") is not None
+            else None
+        ),
+        "legacy_compare_denominator": legacy_denominator,
+        "legacy_would_filter_pct": legacy_pct,
+        "breakout_confirm_arm": (
+            bool(diagnostics["scan_arm_flags"].get("want_breakout_quotes"))
+            if isinstance(diagnostics.get("scan_arm_flags"), dict)
+            else None
+        ),
         "entry_timing_shadow_mode": mode,
         "entry_timing_shadow_profile": str(diagnostics.get("entry_timing_shadow_profile") or "").strip(),
         "entry_timing_live_enforced": live_enforced,
@@ -319,6 +385,12 @@ def compare_live_to_offline(
         warnings.append(f"stage_a_candidates={stage_a} below min={min_stage_a}; rate comparison low confidence")
 
     rate_source = str(live.get("rate_source") or "stage_a_candidates")
+    exempt_total = _safe_int(live.get("exempt_stage_a_admits"))
+    if exempt_total > 0 and rate_source == "stage_a_candidates":
+        warnings.append(
+            f"stage_a_candidates includes {exempt_total} horizon/PEAD-only research admits; "
+            "the Stage A would-filter rate mixes them with Stage 2 names"
+        )
     if rate_source == "stage2_universe":
         stage2_eval = _safe_int(live.get("entry_shadow_stage2_evaluated"))
         warnings.append(
@@ -357,16 +429,17 @@ def compare_live_to_offline(
         errors.append("live would_filter_pct unavailable (stage_a_candidates=0)")
     elif not (band_low <= live_pct <= band_high):
         pooled = _safe_float(offline.get("pooled_would_filter_pct"))
-        offline_hint = f"pooled {pooled:.1f}%" if pooled is not None else (
-            f"{offline_pct:.1f}%" if offline_pct is not None else "offline target"
+        offline_hint = (
+            f"pooled {pooled:.1f}%"
+            if pooled is not None
+            else (f"{offline_pct:.1f}%" if offline_pct is not None else "offline target")
         )
         # Single-session live_enforcement rates are noisier than decade pooled;
         # allow 1pp slack at the empirical band edge (still counts as pass).
         edge_slack = 1.0 if rate_source == "live_enforcement" else 0.0
         if not ((band_low - edge_slack) <= live_pct <= (band_high + edge_slack)):
             errors.append(
-                f"live would_filter_pct={live_pct:.1f}% outside band [{band_low:.0f},{band_high:.0f}] "
-                f"({offline_hint})"
+                f"live would_filter_pct={live_pct:.1f}% outside band [{band_low:.0f},{band_high:.0f}] ({offline_hint})"
             )
 
     delta_pp: float | None = None
@@ -441,11 +514,7 @@ def load_last_scan_diagnostics(
             Session = sessionmaker(bind=engine)
             db = Session()
             try:
-                row = (
-                    db.query(AppState)
-                    .filter(AppState.user_id == "local", AppState.key == "last_scan")
-                    .first()
-                )
+                row = db.query(AppState).filter(AppState.user_id == "local", AppState.key == "last_scan").first()
                 if not row:
                     return None, {"source": "sqlite", "path": str(sqlite_path), "error": "no last_scan row"}
                 raw = row.value_json
@@ -540,7 +609,36 @@ def evidence_record_from_compare_report(report: dict[str, Any]) -> dict[str, Any
         "entry_timing_shadow_mode": live.get("entry_timing_shadow_mode"),
         "verdict": comparison.get("verdict"),
         "delta_would_filter_pp": _safe_float(comparison.get("delta_would_filter_pp")),
+        **_evidence_attribution_fields(live if isinstance(live, dict) else {}),
     }
+
+
+def _evidence_attribution_fields(live: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "entry_timing_blocked": _safe_int(live.get("entry_timing_blocked")),
+        "compare_denominator": _safe_int(live.get("compare_denominator")),
+        "compare_would_filter": _safe_int(live.get("compare_would_filter")),
+        "exempt_stage_a_admits": _safe_int(live.get("exempt_stage_a_admits")),
+        "legacy_would_filter_pct": _safe_float(live.get("legacy_would_filter_pct")),
+        "breakout_confirm_arm": live.get("breakout_confirm_arm"),
+        "breakout_confirm_applied": live.get("breakout_confirm_applied"),
+        "enforceable_counter_source": live.get("enforceable_counter_source"),
+        "enforceable_stage_a_candidates": _safe_int(live.get("enforceable_stage_a_candidates")),
+    }
+
+
+def _row_has_corrected_denominator(row: dict[str, Any]) -> bool:
+    return row.get("compare_denominator") is not None and _safe_int(row.get("compare_denominator")) > 0
+
+
+def _enforceable_sample(row: dict[str, Any]) -> int:
+    if row.get("enforceable_stage_a_candidates") is not None:
+        return max(0, _safe_int(row.get("enforceable_stage_a_candidates")))
+    denominator = _safe_int(row.get("compare_denominator"))
+    blocked = _safe_int(row.get("entry_timing_blocked"))
+    if denominator > 0 and blocked > 0 and denominator >= blocked:
+        return denominator - blocked
+    return denominator
 
 
 def assess_stage2b_readiness(
@@ -550,12 +648,13 @@ def assess_stage2b_readiness(
     min_stage_a: int = STAGE2B_MIN_STAGE_A,
     expected_profile: str = EXPECTED_EXPERIMENT_PROFILE,
 ) -> dict[str, Any]:
-    """Stage 2b go/no-go: >= min_pass_scans aligned pass scans with sufficient Stage A sample."""
+    """Stage 2b go/no-go: >= min_pass_scans aligned pass scans with a corrected enforceable sample."""
     qualifying = [
         row
         for row in records
         if row.get("verdict") == "pass"
-        and _safe_int(row.get("stage_a_candidates")) >= min_stage_a
+        and _row_has_corrected_denominator(row)
+        and _enforceable_sample(row) >= min_stage_a
         and str(row.get("entry_timing_shadow_profile") or "") == expected_profile
     ]
     full_universe = [row for row in qualifying if _safe_int(row.get("watchlist_size")) >= 500]
@@ -564,13 +663,13 @@ def assess_stage2b_readiness(
     if ready:
         messages.append(
             f"Stage 2b shadow alignment met ({len(qualifying)}/{min_pass_scans} pass scans, "
-            f"stage_a>={min_stage_a})."
+            f"enforceable>={min_stage_a})."
         )
     else:
         need = min_pass_scans - len(qualifying)
         messages.append(
-            f"Stage 2b needs {need} more pass scan(s) with stage_a>={min_stage_a} "
-            f"and profile={expected_profile}."
+            f"Stage 2b needs {need} more pass scan(s) with a corrected denominator, "
+            f"enforceable>={min_stage_a} and profile={expected_profile}."
         )
     if ready and len(full_universe) == 0:
         messages.append("No pass scan yet on watchlist>=500; run full SP1500 for highest confidence.")
@@ -587,6 +686,8 @@ def assess_stage2b_readiness(
                 "scan_at": row.get("scan_at"),
                 "watchlist_size": row.get("watchlist_size"),
                 "stage_a_candidates": row.get("stage_a_candidates"),
+                "compare_denominator": row.get("compare_denominator"),
+                "enforceable_stage_a_candidates": _enforceable_sample(row),
                 "would_filter_pct": row.get("would_filter_pct"),
                 "verdict": row.get("verdict"),
             }
@@ -598,16 +699,24 @@ def assess_stage2b_readiness(
 def load_entry_timing_evidence_log(skill_dir: Path, run_id: str = DEFAULT_RUN_ID) -> dict[str, Any]:
     path = entry_timing_evidence_log_path(skill_dir, run_id)
     if not path.exists():
-        return {"run_id": run_id, "records": []}
+        empty = {"run_id": run_id, "records": []}
+        empty["stage2b"] = assess_stage2b_readiness([])
+        return empty
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except Exception:
-        return {"run_id": run_id, "records": []}
+        empty = {"run_id": run_id, "records": []}
+        empty["stage2b"] = assess_stage2b_readiness([])
+        return empty
     if not isinstance(payload, dict):
-        return {"run_id": run_id, "records": []}
+        empty = {"run_id": run_id, "records": []}
+        empty["stage2b"] = assess_stage2b_readiness([])
+        return empty
     records = payload.get("records")
     if not isinstance(records, list):
         payload["records"] = []
+        records = payload["records"]
+    payload["stage2b"] = assess_stage2b_readiness(records)
     return payload
 
 
@@ -688,6 +797,142 @@ def write_live_entry_shadow_compare_report(
     return report
 
 
+_POST_ENTRY_TIMING_BLOCKS = frozenset(
+    {"pts_52w_cap_blocked", "early_stop_gate_blocked", "weekly_swing_entry_buffer_blocked"}
+)
+_PRE_ENTRY_TIMING_STAGE2_BLOCKS = frozenset(
+    {"vcp_fail", "no_sector_etf", "sector_not_winning", "breakout_not_confirmed", "self_study_low_cached_conviction"}
+)
+
+
+def attribute_stage_a_observations(rows: list[dict[str, Any]], *, mode: str = "live") -> list[dict[str, Any]]:
+    """Attribute each ticker of one scan from ``feature_store`` Stage A rows.
+
+    ``rows`` must be in write order. The first Stage A row for a ticker is the
+    executable pass; a later ``pass`` row after ``stage2_fail`` is a horizon
+    sidecar admit.
+    """
+    by_ticker: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        raw = row.get("raw_features")
+        if raw is None:
+            try:
+                raw = json.loads(row.get("raw_features_json") or "{}")
+            except (TypeError, ValueError):
+                raw = {}
+        if not isinstance(raw, dict):
+            raw = {}
+        record_type = raw.get("record_type")
+        if record_type == "stage_b" or (record_type is None and row.get("signal_score") is not None):
+            continue
+        ticker = str(row.get("ticker") or "").upper()
+        if ticker:
+            by_ticker.setdefault(ticker, []).append({**row, "raw_features": raw})
+
+    out: list[dict[str, Any]] = []
+    live = mode == "live"
+    for ticker in sorted(by_ticker):
+        seq = by_ticker[ticker]
+        first = seq[0]
+        decision = str(first.get("decision") or "")
+        sidecar = next((r for r in seq[1:] if r.get("decision") == "pass"), None) if decision != "pass" else None
+        source = sidecar if sidecar is not None else first
+        raw = source["raw_features"]
+        shadow = raw.get("entry_timing_shadow") if isinstance(raw.get("entry_timing_shadow"), dict) else None
+        if shadow is None and isinstance(raw.get("entry_timing_at_stage2"), dict):
+            shadow = raw["entry_timing_at_stage2"]
+        stored_family = str(raw.get("entry_family") or "").strip().lower()
+        buffer_pct = _safe_float(shadow.get("breakout_buffer_pct")) if shadow else None
+        would_filter: bool | None = bool(shadow.get("would_filter")) if shadow else None
+
+        family: str | None = None
+        in_legacy = in_corrected = in_numerator = False
+        if sidecar is not None:
+            family = "horizon"
+            in_legacy = True
+            outcome = "exempt_would_filter" if would_filter else "exempt_pass"
+            reason = f"horizon sidecar admit after {decision}; exempt from live entry-timing enforcement"
+        elif decision == "entry_timing_blocked":
+            family = "stage2"
+            in_legacy = in_corrected = in_numerator = True
+            would_filter = True
+            outcome = "blocked"
+            reason = "Stage 2 pass rejected by live entry-timing enforcement"
+        elif decision == "pass" and stored_family in {"horizon", "pead_primary"}:
+            family = stored_family
+            in_legacy = True
+            outcome = "exempt_would_filter" if would_filter else "exempt_pass"
+            reason = f"{stored_family} admit; exempt from live entry-timing enforcement"
+        elif decision == "pass":
+            family = stored_family or "stage2"
+            in_legacy = in_corrected = True
+            if would_filter and live and not stored_family:
+                family = "pead_only_inferred"
+                in_corrected = False
+                outcome = "exempt_would_filter"
+                reason = "executable-pass admit kept despite would_filter in live mode; PEAD-only exemption inferred"
+            elif would_filter:
+                in_numerator = True
+                outcome = "would_filter"
+                reason = "Stage 2 admit flagged by shadow entry timing"
+            else:
+                outcome = "passed"
+                reason = "Stage 2 admit passed entry timing"
+        elif decision in _POST_ENTRY_TIMING_BLOCKS:
+            family = "stage2"
+            would_filter = False if live and decision != "weekly_swing_entry_buffer_blocked" else would_filter
+            outcome = "passed_then_blocked_later"
+            reason = f"reached entry timing, then rejected by {decision}; absent from both denominators"
+        elif decision in _PRE_ENTRY_TIMING_STAGE2_BLOCKS:
+            family = "stage2"
+            outcome = "excluded_before_entry_timing"
+            reason = f"Stage 2 pass rejected by {decision} before entry timing"
+        elif decision == "stage2_fail":
+            outcome = "excluded_not_stage2"
+            reason = "failed Stage 2 and no research sleeve admitted it"
+        else:
+            outcome = "excluded_data_or_error"
+            reason = f"no Stage A evaluation: {decision}"
+
+        out.append(
+            {
+                "ticker": ticker,
+                "scan_ts": source.get("scan_ts"),
+                "executable_decision": decision,
+                "entry_family": family,
+                "outcome": outcome,
+                "reason": reason,
+                "in_legacy_denominator": in_legacy,
+                "in_corrected_denominator": in_corrected,
+                "in_numerator": in_numerator,
+                "would_filter": would_filter,
+                "breakout_buffer_pct": buffer_pct,
+                "buffer_recorded": buffer_pct is not None,
+                "price": _safe_float(source.get("price")),
+                "horizon_hits": list(raw.get("horizon_hits") or []),
+                "stage_a_penalties": list(raw.get("stage_a_penalties") or []),
+            }
+        )
+    return out
+
+
+def load_stage_a_feature_rows(sqlite_path: Path, scan_id: str) -> list[dict[str, Any]]:
+    """Read one scan's ``feature_store`` rows without writing to the database."""
+    import sqlite3
+
+    conn = sqlite3.connect(f"{sqlite_path.resolve().as_uri()}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    try:
+        cur = conn.execute(
+            "SELECT ticker, scan_ts, decision, price, signal_score, raw_features_json "
+            "FROM feature_store WHERE scan_id = ? ORDER BY scan_ts, rowid",
+            (scan_id,),
+        )
+        return [dict(r) for r in cur.fetchall()]
+    finally:
+        conn.close()
+
+
 def assess_entry_timing_live_promotion_readiness(
     skill_dir: Path,
     *,
@@ -737,7 +982,9 @@ def assess_entry_timing_live_promotion_readiness(
 
     diagnostics, meta = load_last_scan_diagnostics(sqlite_path=skill_dir / "webapp" / "webapp.db")
     compare_verdict = None
-    env_ready_for_compare = get_entry_timing_shadow_mode(skill_dir) in {"shadow", "live"} and profile == EXPECTED_EXPERIMENT_PROFILE
+    env_ready_for_compare = (
+        get_entry_timing_shadow_mode(skill_dir) in {"shadow", "live"} and profile == EXPECTED_EXPERIMENT_PROFILE
+    )
     if diagnostics is None:
         errors.append(f"no last_scan diagnostics ({meta.get('error')})")
     else:

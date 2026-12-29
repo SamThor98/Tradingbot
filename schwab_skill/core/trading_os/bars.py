@@ -60,16 +60,21 @@ def cache_dirs(skill_dir: Path | None = None) -> list[Path]:
     return _unique_dirs(dirs)
 
 
+def _compact_layout_dirs(base: Path) -> list[Path]:
+    """Root plus the nightly refresh layout (`eod/`, `eod_extra/`)."""
+    return [base, base / "eod", base / "eod_extra"]
+
+
 def compact_dirs(skill_dir: Path | None = None) -> list[Path]:
     """EODHD/Schwab compact daily-bar folders written by the nightly refresh."""
     root = skill_dir or SKILL_DIR
     dirs: list[Path] = []
     env = (os.getenv("EODHD_COMPACT_DIR") or "").strip()
     if env:
-        dirs.append(Path(env))
-    dirs.append(root / "data" / "eodhd" / "compact")
+        dirs.extend(_compact_layout_dirs(Path(env)))
+    dirs.extend(_compact_layout_dirs(root / "data" / "eodhd" / "compact"))
     if _using_default_skill_dir(skill_dir):
-        dirs.append(SKILL_DIR.parent / "data" / "eodhd" / "compact")
+        dirs.extend(_compact_layout_dirs(SKILL_DIR.parent / "data" / "eodhd" / "compact"))
     return _unique_dirs(dirs)
 
 

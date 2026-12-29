@@ -49,7 +49,7 @@ from research.counterfactual import (  # noqa: E402
     select_by_percentile,
     select_top_n_by_day,
 )
-from research.labels import LABEL_COLUMNS  # noqa: E402
+from research.labels import LABEL_COLUMNS, trade_decision_dates  # noqa: E402
 from research.leakage import assert_no_label_columns_in_features  # noqa: E402
 from research.pit_fundamentals import (  # noqa: E402
     attach_fundamentals_asof,
@@ -57,7 +57,13 @@ from research.pit_fundamentals import (  # noqa: E402
     derive_fundamental_ratios,
 )
 from research.report import bootstrap_pf_ci, bootstrap_pf_ci_blocked  # noqa: E402
-from scripts.build_analog_library import load_analog_source_frame  # noqa: E402
+from scripts.build_analog_library import (  # noqa: E402
+    DEFAULT_PANEL,
+    _chunk_dirs,
+    _load_trade_frame,
+    _merge_chunk_extras,
+    _merge_labeled_panel,
+)
 
 ART = SKILL_DIR / "validation_artifacts" / "scan_confidence"
 PANEL_DIR = SKILL_DIR / "research_store" / "panels"
@@ -108,6 +114,7 @@ META_COLUMNS = frozenset(
     {
         "ticker",
         "entry_date",
+        "signal_date",
         "exit_date",
         "entry_iso",
         "era",
@@ -141,7 +148,64 @@ def _numeric(df: pd.DataFrame, col: str) -> pd.Series:
 # ── panel ──────────────────────────────────────────────────────────────────
 
 
+def _attach_signal_dates(trades: pd.DataFrame, run_id: str) -> pd.DataFrame:
+    """Recover ``signal_date`` from the chunk payloads that produced ``trades``."""
+    if "signal_date" in trades.columns or trades.empty:
+        return trades
+    rows: list[dict[str, Any]] = []
+    for base in _chunk_dirs(run_id):
+        if not base.is_dir():
+            continue
+        for era_dir in sorted(p for p in base.iterdir() if p.is_dir()):
+            for chunk_path in sorted(era_dir.glob("chunk_*.json")):
+                if chunk_path.name.endswith("_tickers.json"):
+                    continue
+                try:
+                    payload = json.loads(chunk_path.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    continue
+                for raw in payload.get("trades", []) if isinstance(payload, dict) else []:
+                    if not isinstance(raw, dict) or not raw.get("signal_date") or not raw.get("ticker"):
+                        continue
+                    rows.append(
+                        {
+                            "ticker": str(raw["ticker"]).upper(),
+                            "_entry_key": raw.get("entry_date"),
+                            "signal_date": raw.get("signal_date"),
+                        }
+                    )
+    if not rows:
+        return trades
+    keys = pd.DataFrame(rows)
+    keys["_entry_key"] = pd.to_datetime(keys["_entry_key"], errors="coerce", format="mixed").dt.normalize()
+    keys["signal_date"] = pd.to_datetime(keys["signal_date"], errors="coerce", format="mixed").dt.normalize()
+    keys = keys.dropna().drop_duplicates(subset=["ticker", "_entry_key"], keep="last")
+    out = trades.copy()
+    out["_entry_key"] = pd.to_datetime(out["entry_date"], errors="coerce").dt.normalize()
+    out["_ticker_key"] = out["ticker"].astype(str).str.upper()
+    keys = keys.rename(columns={"ticker": "_ticker_key"})
+    merged = out.merge(keys, on=["_ticker_key", "_entry_key"], how="left")
+    return merged.drop(columns=["_ticker_key", "_entry_key"])
+
+
+def _on_decision_dates(trades: pd.DataFrame, join: Any) -> tuple[pd.DataFrame, Any]:
+    """Run an ``entry_date`` join against each trade's decision date."""
+    if "signal_date" not in trades.columns or trades.empty:
+        return join(trades)
+    work = trades.copy()
+    work["_fill_date"] = work["entry_date"]
+    work["entry_date"] = trade_decision_dates(work).dt.normalize()
+    merged, source = join(work)
+    merged = merged.copy()
+    merged["entry_date"] = merged["_fill_date"]
+    return merged.drop(columns=["_fill_date"]), source
+
+
 def _merge_full_labeled_panel(trades: pd.DataFrame) -> tuple[pd.DataFrame, str | None]:
+    return _on_decision_dates(trades, _merge_full_labeled_panel_on_entry)
+
+
+def _merge_full_labeled_panel_on_entry(trades: pd.DataFrame) -> tuple[pd.DataFrame, str | None]:
     """Attach every PIT research column, not just the analog subset."""
     if not LABELED_PANEL.is_file():
         return trades, None
@@ -156,7 +220,7 @@ def _merge_full_labeled_panel(trades: pd.DataFrame) -> tuple[pd.DataFrame, str |
     )
     # Labels must never survive the merge: a suffixed copy (ret_40d_fwd_panel)
     # would slip past a name-based leakage guard and score like an oracle.
-    drop = {"era", "asof_date", "dataset_id", "bar_provider", "confidence", *LABEL_COLUMNS}
+    drop = {"era", "asof_date", "signal_date", "dataset_id", "bar_provider", "confidence", *LABEL_COLUMNS}
     out = trades.copy()
     out["entry_date"] = pd.to_datetime(out["entry_date"], errors="coerce").dt.normalize()
     out["ticker"] = out["ticker"].astype(str).str.upper()
@@ -195,7 +259,12 @@ def _attach_pit_fundamentals(trades: pd.DataFrame, run_id: str) -> tuple[pd.Data
 
 
 def load_panel(run_id: str) -> tuple[pd.DataFrame, dict[str, Any]]:
-    trades, sources = load_analog_source_frame(run_id)
+    sources = [f"multi_era_chunks/{run_id}"]
+    trades = _merge_chunk_extras(_load_trade_frame(run_id), run_id)
+    trades = _attach_signal_dates(trades, run_id)
+    trades, analog_src = _on_decision_dates(trades, lambda frame: _merge_labeled_panel(frame, DEFAULT_PANEL))
+    if analog_src:
+        sources.append(analog_src)
     trades, panel_src = _merge_full_labeled_panel(trades)
     if panel_src:
         sources.append(f"{panel_src} (full column set)")

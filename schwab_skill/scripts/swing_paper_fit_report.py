@@ -35,7 +35,7 @@ def _frames_from_rows(raw: dict[str, list[dict[str, object]]]) -> dict[str, pd.D
 
 
 def _load_fixture() -> dict[str, object]:
-    with gzip.open(FIXTURE, "rt") as handle:
+    with gzip.open(FIXTURE, "rt", encoding="utf-8") as handle:
         payload = json.load(handle)
     if not isinstance(payload, dict):
         raise ValueError("swing paper fixture is not an object")
@@ -129,12 +129,15 @@ def _cache_note(skill_dir: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Write the swing paper fit check.")
     parser.add_argument("--out", default="", help="Optional markdown path.")
+    parser.add_argument("--skill-dir", type=Path, default=SKILL_DIR, help="Directory whose .env names the price cache.")
     args = parser.parse_args()
-    text = _fixture_report() + "\n" + _cache_note(SKILL_DIR) + "\n"
+    text = _fixture_report() + "\n" + _cache_note(args.skill_dir) + "\n"
     if args.out:
         path = Path(args.out)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
+        path.write_text(text, encoding="utf-8")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     sys.stdout.write(text)
     return 0
 

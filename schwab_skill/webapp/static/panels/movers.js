@@ -9,7 +9,7 @@
  */
 
 import { api } from "../modules/api.js";
-import { safeText } from "../modules/format.js";
+import { safeText, htmlText } from "../modules/format.js";
 import { logEvent } from "../modules/logger.js";
 import { setResearchStatusStrip } from "../modules/researchStatus.js";
 import {
@@ -24,9 +24,9 @@ import {
 function moverColumn(title, tickers, cls) {
   const items = (tickers || []).slice(0, 8);
   const body = items.length
-    ? items.map((t) => `<span class="pill ${cls}">${safeText(t)}</span>`).join(" ")
+    ? items.map((t) => `<span class="pill ${cls}">${htmlText(t)}</span>`).join(" ")
     : '<span class="muted small">—</span>';
-  return `<div class="mover-col"><div class="mover-col-title">${safeText(title)}</div><div class="mover-col-body">${body}</div></div>`;
+  return `<div class="mover-col"><div class="mover-col-title">${htmlText(title)}</div><div class="mover-col-body">${body}</div></div>`;
 }
 
 export async function refreshMovers() {
@@ -55,7 +55,7 @@ export async function refreshMovers() {
     }
     setAsyncState(grid, ASYNC_ERROR, {
       html: `<div class="async-state async-state--error" role="alert">
-        <div>Movers unavailable: ${safeText(msg)}</div>
+        <div>Movers unavailable: ${htmlText(msg)}</div>
         <button class="btn small secondary" type="button" data-async-retry>Retry</button>
       </div>`,
       onRetry: () => void refreshMovers(),
@@ -87,7 +87,9 @@ export async function refreshMovers() {
     "moversStatusStrip",
     "success",
     `${total} mover names loaded.`,
-    `Market context only · updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`,
+    movers.as_of || movers.generated_at
+      ? `Market context only · as of ${safeText(movers.as_of || movers.generated_at)}.`
+      : "Market context only · API as-of was not returned. Freshness is unknown.",
   );
   grid.innerHTML = `
     <div class="mover-grid">

@@ -1,7 +1,7 @@
 ---
-source: Brain/Runbooks/Signal Quality Rollout.md
+source: Brain/Runbooks/Signal Quality Rollout.md (retired 2026-12-21; content merged here, see git history)
 created: 2026-04-13
-updated: 2026-10-08
+updated: 2026-12-21
 tags: [runbook, quality]
 ---
 
@@ -9,12 +9,14 @@ tags: [runbook, quality]
 
 > Plan for rolling out quality gates from shadow to enforced mode.
 
+Full plan: `schwab_skill/SIGNAL_QUALITY_ROLLOUT.md`.
+
 ## Sequence
 
-1. `QUALITY_GATES_MODE=shadow` — track would-filter counts
-2. Review diagnostics — analyze which signals would have been filtered
+1. `QUALITY_GATES_MODE=shadow` — track would-filter counts, no behavior change
+2. Review diagnostics — analyze which signals would have been filtered and their outcomes
 3. `QUALITY_GATES_MODE=soft` — filter when 2+ weak reasons
-4. Monitor signal quality and false positive rate
+4. Monitor signal quality, false positive rate, and funnel conversion
 5. `QUALITY_GATES_MODE=hard` — filter on any single weak reason
 6. Evaluate hit rates pre/post
 
@@ -30,4 +32,4 @@ tags: [runbook, quality]
 
 ---
 
-*Last compiled: 2026-09-26*
+*Last compiled: 2026-12-21*

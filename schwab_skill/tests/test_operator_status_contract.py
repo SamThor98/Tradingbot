@@ -119,6 +119,7 @@ def test_status_details_snapshot_in_app() -> None:
     src = (ROOT / "webapp" / "static" / "app.js").read_text(encoding="utf-8")
     assert "statusDetailsSnapshot" in src
     assert "paintSystemPanelSnapshot" in src
+    assert "Blockers unverified until health probes finish." in src
 
 
 def test_command_palette_system_jumps() -> None:

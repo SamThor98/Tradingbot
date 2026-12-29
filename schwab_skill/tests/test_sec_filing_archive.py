@@ -85,7 +85,9 @@ class _Response:
         return self._body
 
 
-def test_backfill_refuses_a_placeholder_user_agent(tmp_path) -> None:
+def test_backfill_refuses_a_placeholder_user_agent(tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("EDGAR_USER_AGENT", raising=False)
+    monkeypatch.delenv("SEC_USER_AGENT", raising=False)
     calls: list[str] = []
 
     def _refuse(*_args: object, **_kwargs: object) -> _Response:

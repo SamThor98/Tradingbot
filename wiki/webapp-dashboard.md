@@ -1,5 +1,5 @@
 ---
-source: Brain/Architecture/WebApp Dashboard.md
+source: Brain/Architecture/WebApp Dashboard.md (retired 2026-12-21; content merged here, see git history)
 created: 2026-04-13
 updated: 2026-12-26
 tags: [architecture, webapp, dashboard, ux]
@@ -8,6 +8,28 @@ tags: [architecture, webapp, dashboard, ux]
 # WebApp Dashboard
 
 > FastAPI local dashboard for scanning, trade approval, portfolio, and system health.
+
+```mermaid
+flowchart LR
+    Browser[Browser] --> StaticFiles[index.html / app.js]
+    StaticFiles --> API[FastAPI Backend]
+    API --> SQLite[(SQLite DB)]
+    API --> SchwabAPI[Schwab API]
+    API --> ScanPipeline[Signal Scanner]
+```
+
+## Run
+
+From `schwab_skill/`: `python scripts/start_local_dashboard.py`, then open **https://127.0.0.1:8182/**. Do not use port 8000 for the operator dashboard.
+
+## Daily Workflow
+
+1. **Health check** — token health, quote probe, blockers
+2. **Run scan** — async scan with status polling
+3. **Review signals** — scores, advisory confidence, event risk
+4. **Queue trades** — pending trades from signals or manual entry
+5. **Approve/reject** — pre-trade checklist; live approval requires `typed_ticker` to exactly match the staged ticker
+6. **Portfolio, sectors, quick check, full report** — positions with P&L, sector heatmap vs SPY, one-ticker technicals, multi-section research
 
 ## Navigation (locked 2026-06-26)
 
@@ -27,10 +49,24 @@ See [[frontend-route-contract]] and [[section-migration-map]] for deep links and
 
 Display modes: Simple / Standard / Pro (`?display=` or header selector). Simple hides advanced scan columns and Settings risk presets.
 
-## Two UIs
+## Settings Profiles and Expert Mode
 
-- `app.js` + `index.html` — full-featured dashboard
-- `simple.js` + `simple.html` — lightweight scan + diagnostics
+- `POST /api/settings/profile` takes `profile` (preset bundle of config overrides; default `balanced`), `mode` (`standard` or `expert`), and `automation_opt_in`; settings are stored server-side in `app_state`
+- `GET /api/settings/profiles?expert=true` also returns `expert_runtime_overrides` for the active profile's keys
+
+## Onboarding
+
+Four steps via `POST /api/onboarding/start` and `POST /api/onboarding/step/{step}`, targeting 20-minute completion (`ONBOARDING_TARGET_MINUTES`):
+
+1. `connect` — both token files exist
+2. `verify_token_health` — market token, account token, and an AAPL quote probe
+3. `test_scan` — full scan with no `scan_blocked` and no exceptions
+4. `test_paper_order` — 1-share AAPL market BUY forced through `EXECUTION_SHADOW_MODE=1`
+
+## Display Modes
+
+- `app.js` + `index.html` — single dashboard UI
+- `GET /simple` — legacy path; 302 redirect to `/?display=simple` (focused scan display preset, not a separate page)
 
 ## Key Route Groups
 
@@ -54,6 +90,14 @@ All API routes return `ApiResponse(ok, data, error)` via `_ok()` / `_err()` help
 - Request metrics and timing (`X-Response-Time` header)
 - `Cache-Control: no-store` on `/api/` routes
 
+## Key Files
+
+- `schwab_skill/webapp/main.py` — FastAPI app and route handlers
+- `schwab_skill/webapp/static/index.html` — main dashboard HTML
+- `schwab_skill/webapp/static/app.js` — frontend JavaScript
+- `schwab_skill/webapp/db.py` — SQLAlchemy engine and session
+- `schwab_skill/webapp/models.py` — database tables (see [[database-schema]])
+
 ## Related Pages
 
 - [[local-ops-box]] — dedicated host that keeps this UI up on 8182
@@ -68,4 +112,4 @@ All API routes return `ApiResponse(ok, data, error)` via `_ok()` / `_err()` help
 
 ---
 
-*Last compiled: 2026-09-08*
+*Last compiled: 2026-12-21*

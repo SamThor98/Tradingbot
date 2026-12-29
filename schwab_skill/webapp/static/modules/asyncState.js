@@ -12,7 +12,7 @@
  * mutations stay one-shot and surface their error to the user.
  */
 
-import { safeText } from "./format.js";
+import { escapeHtml, htmlText, safeText } from "./format.js";
 
 /**
  * Build structured operator-alert markup (headline + detail + optional retry).
@@ -37,14 +37,16 @@ export function buildOperatorAlertHtml(opts = {}) {
   const alertClass = tone === "neutral" ? "operator-alert--neutral" : "operator-alert--bad";
   const role = tone === "neutral" ? "status" : "alert";
   const live = tone === "neutral" ? "polite" : "assertive";
-  const retryAttr = safeText(opts.retryAttr || "data-async-retry");
+  const retryAttr = /^data-[a-z0-9-]+$/.test(String(opts.retryAttr || ""))
+    ? String(opts.retryAttr)
+    : "data-async-retry";
   const retryHtml = opts.retry
     ? `<button type="button" class="btn small secondary" ${retryAttr}>Retry</button>`
     : "";
   return `<div class="async-state ${asyncClass} operator-alert ${alertClass}" role="${role}" aria-live="${live}">
     <div class="operator-alert__body">
-      <strong class="operator-alert__headline">${headline}</strong>
-      <p class="operator-alert__detail">${detail}</p>
+      <strong class="operator-alert__headline">${escapeHtml(headline)}</strong>
+      <p class="operator-alert__detail">${escapeHtml(detail)}</p>
     </div>
     ${retryHtml}
   </div>`;
@@ -94,7 +96,7 @@ export function setAsyncState(el, stateName, opts = {}) {
   if (state === ASYNC_LOADING) {
     el.innerHTML = `<div class="async-state async-state--loading muted" role="status" aria-live="polite">
       <span class="async-spinner" aria-hidden="true"></span>
-      <span>${safeText(opts.message || "Loading…")}</span>
+      <span>${escapeHtml(safeText(opts.message || "Loading…"))}</span>
     </div>`;
     return;
   }
@@ -121,11 +123,12 @@ export function setAsyncState(el, stateName, opts = {}) {
   }
   if (state === ASYNC_SIGNED_OUT) {
     const reason = safeText(opts.message || "Sign in to load this data.");
-    const href = safeText(opts.signInHref || "#supabaseAuthBlock");
+    const hrefRaw = safeText(opts.signInHref || "#supabaseAuthBlock");
+    const href = hrefRaw.startsWith("#") || hrefRaw.startsWith("/") ? hrefRaw : "#supabaseAuthBlock";
     el.innerHTML = `<div class="signed-out-banner" role="status">
       <strong>Signed out.</strong>
-      <span>${reason}</span>
-      <a class="btn small secondary" href="${href}">Sign in</a>
+      <span>${escapeHtml(reason)}</span>
+      <a class="btn small secondary" href="${escapeHtml(href)}">Sign in</a>
     </div>`;
     return;
   }
@@ -288,7 +291,7 @@ export function busyButton(btn, busyLabel = "Working…") {
   btn.dataset.asyncOriginalText = btn.textContent || "";
   btn.dataset.asyncOriginalDisabled = btn.disabled ? "true" : "false";
   btn.disabled = true;
-  btn.innerHTML = `<span class="async-spinner" aria-hidden="true"></span><span>${safeText(busyLabel)}</span>`;
+  btn.innerHTML = `<span class="async-spinner" aria-hidden="true"></span><span>${htmlText(busyLabel)}</span>`;
   return () => {
     if (btn.dataset.asyncBusy !== "true") return;
     btn.disabled = btn.dataset.asyncOriginalDisabled === "true";

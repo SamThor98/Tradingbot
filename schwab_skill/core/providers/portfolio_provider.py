@@ -49,7 +49,9 @@ class PortfolioProvider:
         sec = acct.get("securitiesAccount", acct) if isinstance(acct, dict) else {}
         balances = sec.get("currentBalances") or sec.get("initialBalances") or {}
         equity = _f(balances.get("liquidationValue")) or _f(balances.get("equity"))
-        cash = _f(balances.get("cashBalance")) or _f(balances.get("totalCash"))
+        cash = _f(balances.get("cashBalance"))
+        if cash is None:
+            cash = _f(balances.get("totalCash"))
         buying_power = _f(balances.get("buyingPower"))
 
         raw_positions = sec.get("positions") or []
@@ -122,13 +124,19 @@ class PortfolioProvider:
     def _concentration(positions: list[Position], equity: float | None) -> ConcentrationStats:
         if not equity:
             return ConcentrationStats()
-        weights = sorted((abs(p.market_value or 0.0) / equity for p in positions), reverse=True)
+        valued = [p for p in positions if p.market_value is not None]
+        unvalued = len(positions) - len(valued)
+        weights = sorted((abs(p.market_value or 0.0) / equity for p in valued), reverse=True)
         if not weights:
-            return ConcentrationStats(top1_pct=0.0, top5_pct=0.0, herfindahl=0.0)
+            return ConcentrationStats(
+                top1_pct=0.0, top5_pct=0.0, herfindahl=0.0, unvalued_count=unvalued, complete=unvalued == 0
+            )
         return ConcentrationStats(
             top1_pct=round(weights[0] * 100, 4),
             top5_pct=round(sum(weights[:5]) * 100, 4),
             herfindahl=round(sum(w * w for w in weights), 6),
+            unvalued_count=unvalued,
+            complete=unvalued == 0,
         )
 
     def build(self, skill_dir: Any, auth: Any = None) -> PortfolioRiskState:  # pragma: no cover

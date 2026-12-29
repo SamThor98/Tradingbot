@@ -15,7 +15,7 @@
 import { state } from "../modules/state.js";
 import { api } from "../modules/api.js";
 import { getApiAccessToken } from "../modules/auth.js";
-import { safeText } from "../modules/format.js";
+import { htmlText, safeText } from "../modules/format.js";
 import { logEvent, updateActionCenter } from "../modules/logger.js";
 import {
   setAsyncState,
@@ -41,7 +41,7 @@ export function presetSettingLabel(key) {
 export function renderProfilePanel(rootEl, data, { error } = {}) {
   if (!rootEl) return;
   if (error) {
-    rootEl.innerHTML = `<div class="panel-error">${safeText(error)}</div>`;
+    rootEl.innerHTML = `<div class="panel-error">${htmlText(error)}</div>`;
     return;
   }
   if (!data || typeof data !== "object") {
@@ -68,8 +68,8 @@ export function renderProfilePanel(rootEl, data, { error } = {}) {
       const label = safeText(d.label || presetSettingLabel(k));
       const plain = safeText(d.plain || active[k]);
       const raw = safeText(d.raw != null ? d.raw : active[k]);
-      const valueCell = expertUi && raw && raw !== plain ? `${plain} · ${safeText(raw)}` : plain;
-      return `<tr><th scope="row">${label}</th><td>${valueCell}</td></tr>`;
+      const valueCell = expertUi && raw && raw !== plain ? `${htmlText(plain)} · ${htmlText(raw)}` : htmlText(plain);
+      return `<tr><th scope="row">${htmlText(label)}</th><td>${valueCell}</td></tr>`;
     })
     .join("");
 
@@ -78,7 +78,7 @@ export function renderProfilePanel(rootEl, data, { error } = {}) {
   if (expert) {
     const ek = Object.keys(expert).sort();
     const expertRows = ek
-      .map((k) => `<tr><th scope="row">${safeText(presetSettingLabel(k))}</th><td>${safeText(expert[k])}</td></tr>`)
+      .map((k) => `<tr><th scope="row">${htmlText(presetSettingLabel(k))}</th><td>${htmlText(expert[k])}</td></tr>`)
       .join("");
     expertBlock = `
       <div class="preset-subsection preset-expert">
@@ -91,12 +91,12 @@ export function renderProfilePanel(rootEl, data, { error } = {}) {
 
   rootEl.innerHTML = `
     <div class="preset-chips">
-      <span class="preset-chip">Profile: ${profile}</span>
-      <span class="preset-chip muted-chip">Mode: ${mode}</span>
+      <span class="preset-chip">Profile: ${htmlText(profile)}</span>
+      <span class="preset-chip muted-chip">Mode: ${htmlText(mode)}</span>
       <span class="preset-chip ${autoOn ? "" : "muted-chip"}">${autoOn ? "Automation: on" : "Automation: off"}</span>
     </div>
     <div class="preset-subsection">
-      <h3>Active preset parameters</h3>
+      <h3>${data.runtime_applied === false ? "Saved preset parameters (not applied to hosted scans or orders)" : "Active preset parameters"}</h3>
       <table class="preset-kv-table">
         <tbody>${
           settingsRows || `<tr><td colspan="2" class="muted">No parameters in response.</td></tr>`
@@ -130,7 +130,7 @@ export function renderPresetApplyPreview() {
   if (next !== cur) {
     const blurb = safeText(catalog[next]?.blurb || "");
     parts.push(
-      `<li><strong>Profile:</strong> ${safeText(cur)} → ${safeText(next)}.${blurb ? ` ${blurb}` : ""}</li>`
+      `<li><strong>Profile:</strong> ${htmlText(cur)} → ${htmlText(next)}.${blurb ? ` ${htmlText(blurb)}` : ""}</li>`
     );
   }
   keys.forEach((k) => {
@@ -140,13 +140,13 @@ export function renderPresetApplyPreview() {
       const label = safeText(d1.label || d0.label || presetSettingLabel(k));
       const fromPlain = safeText(d0.plain || curSet[k]);
       const toPlain = safeText(d1.plain || nextSet[k]);
-      parts.push(`<li><strong>${label}:</strong> ${fromPlain} → ${toPlain}</li>`);
+      parts.push(`<li><strong>${htmlText(label)}:</strong> ${htmlText(fromPlain)} → ${htmlText(toPlain)}</li>`);
     }
   });
   if (String(selMode) !== String(saved.mode)) {
     const hint =
       selMode === "expert" ? "You will see raw env values under presets." : "Raw env values stay hidden.";
-    parts.push(`<li><strong>Dashboard mode:</strong> ${safeText(saved.mode)} → ${safeText(selMode)}. ${hint}</li>`);
+    parts.push(`<li><strong>Dashboard mode:</strong> ${htmlText(saved.mode)} → ${htmlText(selMode)}. ${hint}</li>`);
   }
   if (selAuto !== Boolean(saved.automation_opt_in)) {
     parts.push(

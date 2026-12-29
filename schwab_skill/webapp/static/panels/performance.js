@@ -19,7 +19,7 @@
 
 import { state } from "../modules/state.js";
 import { api } from "../modules/api.js";
-import { safeText, formatPercentPoints, formatDecimal } from "../modules/format.js";
+import { htmlText, safeText, formatPercentPoints, formatDecimal } from "../modules/format.js";
 import { humanizeEnvParam, humanizeVerdict } from "../modules/humanize.js";
 import { buildOperatorAlertHtml } from "../modules/asyncState.js";
 
@@ -72,16 +72,16 @@ function normalizeRows(input) {
 function renderAttributionTable({ title, rows, valueFormatter = (value) => safeText(value), valueLabel = "Value" }) {
   if (!rows.length) return "";
   const bodyRows = rows.slice(0, 8).map((row) => {
-    const label = safeText(row.setup_type ?? row.bucket ?? row.strategy_tag ?? row.label ?? row.name ?? "—");
-    const value = valueFormatter(row.hit_rate ?? row.expectancy ?? row.drawdown_pct ?? row.value ?? row.realized_return ?? "—");
+    const label = htmlText(row.setup_type ?? row.bucket ?? row.strategy_tag ?? row.label ?? row.name ?? "—");
+    const value = htmlText(valueFormatter(row.hit_rate ?? row.expectancy ?? row.drawdown_pct ?? row.value ?? row.realized_return ?? "—"));
     return `<tr><td>${label}</td><td>${value}</td></tr>`;
   }).join("");
   return `
     <div class="perf-attribution-card">
-      <h3>${safeText(title)}</h3>
+      <h3>${htmlText(title)}</h3>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Bucket</th><th>${safeText(valueLabel)}</th></tr></thead>
+          <thead><tr><th>Bucket</th><th>${htmlText(valueLabel)}</th></tr></thead>
           <tbody>${bodyRows}</tbody>
         </table>
       </div>
@@ -93,8 +93,8 @@ function renderThesisQuality(rows) {
   if (!rows.length) return "";
   const body = rows.slice(0, 8).map((row) => `
     <tr>
-      <td>${safeText(row.thesis_quality ?? row.bucket ?? row.label ?? "—")}</td>
-      <td>${safeText(row.outcome ?? row.realized_outcome ?? "—")}</td>
+      <td>${htmlText(row.thesis_quality ?? row.bucket ?? row.label ?? "—")}</td>
+      <td>${htmlText(row.outcome ?? row.realized_outcome ?? "—")}</td>
       <td>${row.realized_return != null ? formatPercentPoints(row.realized_return, 2) : "—"}</td>
     </tr>
   `).join("");
@@ -203,9 +203,9 @@ export function renderPerformancePanel(rootEl, data, { error, getDisplayMode = (
     valBadgeText = "Running";
   }
   const valMetaParts = [];
-  if (vstat.source) valMetaParts.push(`Source: ${prettifySourceName(vstat.source)}`);
-  if (vstat.progress_pct != null && vstat.progress_pct !== "") valMetaParts.push(`Progress: ${safeText(vstat.progress_pct)}%`);
-  if (vstat.generated_at) valMetaParts.push(`Updated: ${formatGeneratedAt(vstat.generated_at)}`);
+  if (vstat.source) valMetaParts.push(`Source: ${htmlText(prettifySourceName(vstat.source))}`);
+  if (vstat.progress_pct != null && vstat.progress_pct !== "") valMetaParts.push(`Progress: ${htmlText(vstat.progress_pct)}%`);
+  if (vstat.generated_at) valMetaParts.push(`Updated: ${htmlText(formatGeneratedAt(vstat.generated_at))}`);
   const valMeta = valMetaParts.length ? `<span class="muted">${valMetaParts.join(" · ")}</span>` : "";
   const artifacts = val.artifacts_present === true ? "Available" : val.artifacts_present === false ? "Missing" : "Unknown";
 
@@ -216,13 +216,13 @@ export function renderPerformancePanel(rootEl, data, { error, getDisplayMode = (
       .map((row) => {
         const o = row && typeof row === "object" ? row : {};
         return `<tr>
-          <td>${safeText(o.ticker)}</td>
-          <td>${safeText(o.side)}</td>
-          <td>${safeText(o.qty)}</td>
+          <td>${htmlText(o.ticker)}</td>
+          <td>${htmlText(o.side)}</td>
+          <td>${htmlText(o.qty)}</td>
           <td>${o.fill_price != null && o.fill_price !== "" ? formatDecimal(o.fill_price, 2) : "—"}</td>
-          <td>${safeText(o.date)}</td>
+          <td>${htmlText(o.date)}</td>
           <td>${o.mirofish_conviction != null ? formatDecimal(o.mirofish_conviction, 1) : "—"}</td>
-          <td>${safeText(o.sector_etf)}</td>
+          <td>${htmlText(o.sector_etf)}</td>
         </tr>`;
       })
       .join("");
@@ -249,7 +249,7 @@ export function renderPerformancePanel(rootEl, data, { error, getDisplayMode = (
       </div>`;
   }
 
-  const calloutMsg = sg.message != null && String(sg.message).trim() ? safeText(sg.message) : "";
+  const calloutMsg = sg.message != null && String(sg.message).trim() ? htmlText(sg.message) : "";
   const callout = calloutMsg
     ? `<div class="async-state operator-alert operator-alert--warn performance-callout" role="note">
         <div class="operator-alert__body">
@@ -263,29 +263,29 @@ export function renderPerformancePanel(rootEl, data, { error, getDisplayMode = (
     <div class="performance-buckets">
       <div class="perf-bucket">
         <h3>Backtest</h3>
-        <div class="perf-source">Data source: ${safeText(prettifySourceName(bt.source))}</div>
-        <div class="perf-metric"><span class="label">Run at</span><span class="value">${safeText(bt.run_at)}</span></div>
-        <div class="perf-metric"><span class="label">Trades</span><span class="value">${safeText(bt.total_trades)}</span></div>
+        <div class="perf-source">Data source: ${htmlText(prettifySourceName(bt.source))}</div>
+        <div class="perf-metric"><span class="label">Run at</span><span class="value">${htmlText(bt.run_at)}</span></div>
+        <div class="perf-metric"><span class="label">Trades</span><span class="value">${htmlText(bt.total_trades)}</span></div>
         <div class="perf-metric"><span class="label">Win rate</span><span class="value">${formatPercentPoints(bt.win_rate)}</span></div> <!-- points: learning.py aliases win_rate_net -->
         <div class="perf-metric"><span class="label">Avg return</span><span class="value">${formatPercentPoints(bt.avg_return_pct)}</span></div> <!-- points: avg_return_net_pct -->
         <div class="perf-metric"><span class="label">Max drawdown</span><span class="value">${formatPercentPoints(bt.max_drawdown_pct)}</span></div> <!-- signed points: max_drawdown_net_pct -->
       </div>
       <div class="perf-bucket">
         <h3>Shadow / paper</h3>
-        <div class="perf-source">Data source: ${safeText(prettifySourceName(sp.source))}</div>
-        <div class="perf-metric"><span class="label">Trial-run actions</span><span class="value">${safeText(sp.shadow_actions)}</span></div>
-        <p class="perf-bucket-note">${safeText(sp.notes)}</p>
+        <div class="perf-source">Data source: ${htmlText(prettifySourceName(sp.source))}</div>
+        <div class="perf-metric"><span class="label">Trial-run actions</span><span class="value">${htmlText(sp.shadow_actions)}</span></div>
+        <p class="perf-bucket-note">${htmlText(sp.notes)}</p>
       </div>
       <div class="perf-bucket">
         <h3>Live</h3>
-        <div class="perf-source">Data source: ${safeText(prettifySourceName(lv.source))}</div>
-        <div class="perf-metric"><span class="label">Live actions</span><span class="value">${safeText(lv.live_actions)}</span></div>
-        <div class="perf-metric"><span class="label">Recorded outcomes</span><span class="value">${safeText(lv.recorded_outcomes)}</span></div>
+        <div class="perf-source">Data source: ${htmlText(prettifySourceName(lv.source))}</div>
+        <div class="perf-metric"><span class="label">Live actions</span><span class="value">${htmlText(lv.live_actions)}</span></div>
+        <div class="perf-metric"><span class="label">Recorded outcomes</span><span class="value">${htmlText(lv.recorded_outcomes)}</span></div>
       </div>
     </div>
     <div class="performance-validation">
-      <span class="health-badge ${valBadgeClass}">${safeText(valBadgeText)}</span>
-      <span class="muted">Validation artifacts: <strong>${safeText(artifacts)}</strong></span>
+      <span class="health-badge ${valBadgeClass}">${htmlText(valBadgeText)}</span>
+      <span class="muted">Validation artifacts: <strong>${htmlText(artifacts)}</strong></span>
       ${valMeta}
     </div>
     ${callout}
@@ -316,12 +316,12 @@ export function renderChallengerPanel(rootEl, ch) {
   else if (v === "champion_better") verdictClass = "bg-red-900";
 
   const overrides = latest.env_overrides && typeof latest.env_overrides === "object"
-    ? Object.entries(latest.env_overrides).map(([k, val]) => `${safeText(humanizeEnvParam(k))}: ${safeText(val)}`).join(", ")
+    ? Object.entries(latest.env_overrides).map(([k, val]) => `${htmlText(humanizeEnvParam(k))}: ${htmlText(val)}`).join(", ")
     : "none";
 
   let wrLine = "";
   if (wr.total_runs > 0) {
-    wrLine = `<p class="muted">Overall: ${safeText(wr.total_runs)} runs — Challenger wins ${safeText(wr.challenger_wins)}, Champion wins ${safeText(wr.champion_wins)}, Ties ${safeText(wr.ties)} (${safeText(wr.challenger_win_rate_pct)}% challenger win rate)</p>`;
+    wrLine = `<p class="muted">Overall: ${htmlText(wr.total_runs)} runs — Challenger wins ${htmlText(wr.challenger_wins)}, Champion wins ${htmlText(wr.champion_wins)}, Ties ${htmlText(wr.ties)} (${htmlText(wr.challenger_win_rate_pct)}% challenger win rate)</p>`;
   }
 
   rootEl.innerHTML = `
@@ -329,21 +329,21 @@ export function renderChallengerPanel(rootEl, ch) {
     <div class="performance-buckets">
       <div class="perf-bucket">
         <h3>Champion (current)</h3>
-        <div class="perf-metric"><span class="label">Signals</span><span class="value">${safeText(champ.count)}</span></div>
-        <div class="perf-metric"><span class="label">Avg score</span><span class="value">${safeText(champ.avg_score)}</span></div>
-        <div class="perf-metric"><span class="label">Top ticker</span><span class="value">${safeText(champ.top_ticker || "—")}</span></div>
+        <div class="perf-metric"><span class="label">Signals</span><span class="value">${htmlText(champ.count)}</span></div>
+        <div class="perf-metric"><span class="label">Avg score</span><span class="value">${htmlText(champ.avg_score)}</span></div>
+        <div class="perf-metric"><span class="label">Top ticker</span><span class="value">${htmlText(champ.top_ticker || "—")}</span></div>
       </div>
       <div class="perf-bucket">
         <h3>Challenger (suggested)</h3>
-        <div class="perf-metric"><span class="label">Signals</span><span class="value">${safeText(chall.count)}</span></div>
-        <div class="perf-metric"><span class="label">Avg score</span><span class="value">${safeText(chall.avg_score)}</span></div>
-        <div class="perf-metric"><span class="label">Top ticker</span><span class="value">${safeText(chall.top_ticker || "—")}</span></div>
+        <div class="perf-metric"><span class="label">Signals</span><span class="value">${htmlText(chall.count)}</span></div>
+        <div class="perf-metric"><span class="label">Avg score</span><span class="value">${htmlText(chall.avg_score)}</span></div>
+        <div class="perf-metric"><span class="label">Top ticker</span><span class="value">${htmlText(chall.top_ticker || "—")}</span></div>
       </div>
     </div>
     <div class="performance-validation">
-      <span class="health-badge ${verdictClass}">${safeText(humanizeVerdict(v))}</span>
+      <span class="health-badge ${verdictClass}">${htmlText(humanizeVerdict(v))}</span>
       <span class="muted">Score delta: <strong>${delta}</strong></span>
-      <span class="muted">Run: ${safeText(latest.run_at || "?")}</span>
+      <span class="muted">Run: ${htmlText(latest.run_at || "?")}</span>
     </div>
     <p class="muted" style="margin-top:0.5rem">Settings tested: ${overrides}</p>
     ${wrLine}
@@ -357,7 +357,7 @@ export function renderEvolvePanel(rootEl, data) {
     return;
   }
   if (data.status !== "ok") {
-    rootEl.innerHTML = `<div class="panel-error">${safeText(data.message || data.error || data.status)}</div>`;
+    rootEl.innerHTML = `<div class="panel-error">${htmlText(data.message || data.error || data.status)}</div>`;
     return;
   }
 
@@ -373,23 +373,23 @@ export function renderEvolvePanel(rootEl, data) {
   const impRows = importance.slice(0, 10).map((f) => {
     const barW = Math.min(100, Math.round((f.importance || 0) * 200));
     return `<tr>
-      <td>${safeText(f.feature)}</td>
+      <td>${htmlText(f.feature)}</td>
       <td>${Number(f.importance).toFixed(4)}</td>
       <td><div style="background:var(--accent);height:12px;width:${barW}%;border-radius:4px;"></div></td>
     </tr>`;
   }).join("");
 
   const updateRows = updates.map((u) => `<tr>
-    <td>${safeText(humanizeEnvParam(u.env_key))}</td>
-    <td>${safeText(u.current_value)}</td>
-    <td><strong>${safeText(u.suggested_value)}</strong></td>
+    <td>${htmlText(humanizeEnvParam(u.env_key))}</td>
+    <td>${htmlText(u.current_value)}</td>
+    <td><strong>${htmlText(u.suggested_value)}</strong></td>
     <td>${Number(u.importance).toFixed(3)}</td>
-    <td class="muted">${safeText(u.rationale).substring(0, 120)}</td>
+    <td class="muted">${htmlText(safeText(u.rationale).substring(0, 120))}</td>
   </tr>`).join("");
 
   rootEl.innerHTML = `
     <div class="perf-bucket" style="margin-bottom:1rem">
-      <h3>What drove results (${r2Label.replace("train R²", "fit").replace("val R²", "validation fit")}, ${safeText(training.n_samples)} samples)</h3>
+      <h3>What drove results (${r2Label.replace("train R²", "fit").replace("val R²", "validation fit")}, ${htmlText(training.n_samples)} samples)</h3>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Factor</th><th>Weight</th><th></th></tr></thead>

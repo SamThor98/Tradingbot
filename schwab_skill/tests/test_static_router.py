@@ -95,12 +95,16 @@ EXPECTED_ALIASES = {
     "debate-agent": "debateTabAgent",
     "tabagents": "tabAgentsSection",
     "tab-agents": "tabAgentsSection",
+    "monitor": "agentMonitorSection",
+    "agent-monitor": "agentMonitorSection",
     "peadcanary": "peadCanarySection",
     "canary": "peadCanarySection",
     "pead-canary": "peadCanarySection",
     "scorecard": "catalystScorecardSection",
     "catalyst-scorecard": "catalystScorecardSection",
     "retest": "retestStatusSection",
+    "three-minds-paper": "threeMindsPaperSection",
+    "paper": "threeMindsPaperSection",
     "retest-status": "retestStatusSection",
     "lessons": "settledLessonsSection",
     "settled-lessons": "settledLessonsSection",
@@ -234,7 +238,10 @@ def test_app_js_checks_runtime_contract(app_source: str) -> None:
 
 def test_app_js_sse_uses_builder_for_api_key_compat(app_source: str) -> None:
     assert "function buildSseUrl()" in app_source
-    assert "new EventSource(buildSseUrl())" in app_source
+    builder = app_source.split("function buildSseUrl()", 1)[1].split("\n}", 1)[0]
+    # /api/events rejects query-string keys; the session cookie carries auth.
+    assert "api_key" not in builder
+    assert "new EventSource(buildSseUrl(), { withCredentials: true })" in app_source
 
 
 def test_app_js_does_not_redefine_router_helpers(app_source: str) -> None:

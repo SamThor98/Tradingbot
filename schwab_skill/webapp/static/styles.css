@@ -5360,7 +5360,7 @@ body.ui-screen-backtest #backtestLeaderboard { order: 1; }
   .bt-live-metrics,
   .bt-live-charts,
   .bt-tape {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .bt-bar-row { grid-template-columns: 5.2rem minmax(0, 1fr) 2rem; }
 }
@@ -7589,15 +7589,16 @@ html, body {
   overflow: visible;
 }
 
-/* Empty qualified state: fill the allotted table shell and center the message. */
+/* Empty qualified state: compact message, not a blank table shell. */
 #scanSection .qualified-table-wrap:has(tr.scan-row--empty) {
-  min-height: clamp(220px, 30vh, 480px);
+  min-height: 0;
 }
 #scanSection .qualified-table-wrap #scanTableBody tr.scan-row--empty td {
-  height: 100%;
-  min-height: clamp(200px, 26vh, 360px);
+  height: auto;
+  min-height: 0;
   vertical-align: middle;
   text-align: center;
+  padding: 1.25rem 0.75rem;
 }
 #scanSection .qualified-table-wrap #scanTableBody .empty-state-cell {
   display: flex;
@@ -8699,8 +8700,8 @@ body[data-theme="editorial"] .queue-scan-headline {
   overflow: auto;
 }
 .scan-list-pane:has(tr.scan-row--empty) .qualified-table-wrap {
-  flex: 1 1 auto;
-  min-height: clamp(220px, 30vh, 480px);
+  flex: 0 1 auto;
+  min-height: 0;
 }
 .scan-list-pane:not(:has(tr.scan-row--empty)) .qualified-table-wrap {
   flex: 0 1 auto;

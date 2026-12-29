@@ -1132,6 +1132,24 @@ def _is_research_entry_family(entry_family: str | None) -> bool:
     return str(entry_family or "").strip().lower() in {"horizon", "pead_primary"}
 
 
+def _enforceable_entry_timing_counts(
+    candidates: list[dict[str, Any]],
+    breakout_enabled: Any,
+    scan_arms: dict[str, Any],
+) -> dict[str, int]:
+    """Stage A counts limited to names subject to entry-timing enforcement."""
+    enforced = [c for c in candidates if not _is_research_entry_family(c.get("entry_family"))]
+    return {
+        "stage_a_enforceable_candidates": len(enforced),
+        "entry_shadow_enforceable_would_filter": sum(
+            1
+            for c in enforced
+            if isinstance(c.get("entry_timing_shadow"), dict) and c["entry_timing_shadow"].get("would_filter")
+        ),
+        "breakout_confirm_applied": int(bool(breakout_enabled) and bool(scan_arms.get("want_breakout_quotes"))),
+    }
+
+
 def _horizon_stage_a_sort_key(cand: dict[str, Any]) -> tuple[float, str]:
     """Horizon Stage A shortlist: best triggered plugin raw_score, not Stage 2 score."""
     hits = cand.get("horizon_plugin_hits") if isinstance(cand.get("horizon_plugin_hits"), list) else []
@@ -4114,6 +4132,52 @@ def _apply_post_stage_b_chain(
     return signals
 
 
+_REGIME_PROVENANCE_KEYS = ("regime_market_cutoff", "spy_prev_bar_date", "spy_retrieved_at", "regime_calculated_at")
+_REGIME_V2_PROVENANCE_KEYS = ("regime_v2_market_cutoff", "regime_v2_calculated_at", "vix_market_cutoff")
+
+
+def _frame_bar_date(frame: Any) -> str | None:
+    """Session date of the last bar in a daily frame."""
+    try:
+        raw = frame.index[-1]
+        if isinstance(raw, date):
+            text = raw.isoformat()[:10]
+        elif isinstance(raw, str):
+            text = raw.strip()[:10]
+        else:
+            return None
+        return date.fromisoformat(text).isoformat()
+    except Exception:
+        return None
+
+
+def _record_provenance(diagnostics: dict[str, Any], source: Any, keys: tuple[str, ...]) -> None:
+    if not isinstance(source, dict):
+        return
+    for key in keys:
+        value = source.get(key)
+        if isinstance(value, str) and value:
+            diagnostics[key] = value
+
+
+def _winning_sectors_with_cutoff(fetch: Any, auth: Any, skill_dir: Path) -> tuple[Any, str | None]:
+    """Run the sector filter and report the oldest bar date it read."""
+    import sys
+
+    module = sys.modules.get("sector_strength")
+    capture = getattr(module, "capture_sector_cutoffs", None)
+    summarize = getattr(module, "sector_market_cutoff", None)
+    if not callable(capture) or not callable(summarize):
+        return fetch(auth, skill_dir), None
+    with capture() as captured:
+        winning = fetch(auth, skill_dir)
+    try:
+        cutoff = summarize(captured)
+    except Exception:
+        cutoff = None
+    return winning, cutoff if isinstance(cutoff, str) else None
+
+
 def scan_for_signals_detailed(
     skill_dir: Path | None = None,
     env_overrides: dict[str, str] | None = None,
@@ -4529,6 +4593,7 @@ def scan_for_signals_detailed(
         diagnostics["regime_data_unavailable"] = int(bool(regime_ctx.get("data_unavailable")))
         diagnostics["regime_history_bars"] = regime_ctx.get("regime_history_bars")
         diagnostics["regime_history_provider"] = regime_ctx.get("regime_history_provider")
+        _record_provenance(diagnostics, regime_ctx, _REGIME_PROVENANCE_KEYS)
         if not regime_bullish and not allow_bear_regime and not counter_trend_bypass:
             data_unavailable = bool(regime_ctx.get("data_unavailable"))
             diagnostics["scan_blocked"] = 1
@@ -4585,7 +4650,9 @@ def scan_for_signals_detailed(
 
     # Sector performance - notify on failure
     try:
-        winning_etfs = get_winning_sector_etfs(auth, skill_dir)
+        winning_etfs, sector_cutoff = _winning_sectors_with_cutoff(get_winning_sector_etfs, auth, skill_dir)
+        if sector_cutoff:
+            diagnostics["sector_market_cutoff"] = sector_cutoff
     except Exception as e:
         data_failures.append(f"Sector data: {e}")
         diagnostics["data_failure_count"] = len(data_failures)
@@ -4857,6 +4924,8 @@ def scan_for_signals_detailed(
         regime_unavailable = regime_v2_is_unavailable(regime_v2_snapshot)
         if regime_unavailable:
             diagnostics["regime_v2_unavailable"] = 1
+        else:
+            _record_provenance(diagnostics, regime_v2_snapshot.get("context"), _REGIME_V2_PROVENANCE_KEYS)
         if regime_v2_mode == "live" and regime_unavailable:
             diagnostics["regime_v2_blocked"] = 1
             send_alert(
@@ -4936,6 +5005,7 @@ def scan_for_signals_detailed(
     )
     diagnostics["scan_stage_a_ms"] = int((time.perf_counter() - stage_a_start) * 1000)
     diagnostics["stage_a_candidates"] = len(stage_a_candidates)
+    diagnostics.update(_enforceable_entry_timing_counts(stage_a_candidates, breakout_enabled, scan_arms))
     stage_a_candidates.sort(key=lambda c: c.get("stage_a_score", 0), reverse=True)
     provider_mode = _scan_primary_provider_mode()
     diagnostics["scan_primary_provider_mode"] = provider_mode
@@ -5037,6 +5107,7 @@ def scan_for_signals_detailed(
     # Stage B: expensive enrichment/ranking on shortlist only.
     stage_b_start = time.perf_counter()
     future_map_b: dict[cf.Future[Any], str] = {}
+    bar_dates_b = {str(c.get("ticker") or ""): _frame_bar_date(c.get("df")) for c in shortlist}
     stage_b_timed_out = False
     ex = cf.ThreadPoolExecutor(max_workers=max(1, stage_b_workers))
     try:
@@ -5099,6 +5170,9 @@ def scan_for_signals_detailed(
                     if out.get("ok"):
                         sig = dict(out["signal"])
                         sig["_data_quality"] = diagnostics.get("data_quality")
+                        bar_date = bar_dates_b.get(ticker)
+                        if bar_date:
+                            sig["bar_date"] = bar_date
                         signals.append(sig)
                         if sig.get("weak_breakout_volume_shadow"):
                             _note_shadow_ticker(diagnostics, "weak_breakout_volume", ticker)

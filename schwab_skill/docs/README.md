@@ -20,6 +20,16 @@ specs, checklists, and runbooks that are too detailed for top-level READMEs.
 | `CONNECT_SCHWAB_END_USERS.md` | End-user Schwab connect flow and implementation guide |
 | `LEGAL_DISCLOSURES.md` | Legal/disclaimer language for UI and docs |
 | `FRONTEND_DESIGN_SYSTEM.md` | Dashboard UI design conventions |
+| `apex/SYSTEM_AUDIT.md` | Project Apex wave-1 forensic audit and issue register |
+| `apex/REMAINING_ISSUES.md` | Open Apex work after wave 1 |
+| `apex/PERFORMANCE_BENCHMARKS.md` | Measured local dashboard timings |
+| `apex/QA_REPORT.md` | Wave-1 tests, browser checks, rollback |
+| `apex/WAVE_3_STATUS.md` | Wave III status |
+| `apex/WAVE_III_EVIDENCE.md` | Wave III evidence package |
+| `apex/WAVE_III_ISSUE_REGISTER.md` | Wave III issue register |
+| `apex/WAVE_IV_STATUS.md` | Wave IV status |
+| `apex/WAVE_IV_EVIDENCE.md` | Wave IV evidence package |
+| `apex/WAVE_IV_ISSUE_REGISTER.md` | Wave IV issue dispositions |
 | `AGENT_INTELLIGENCE_IMPLEMENTATION_PLAN.md` | Agent-intelligence rollout and implementation plan |
 | `STRATEGY_PROMOTION_OPERATOR_CHECKLIST.md` | Promotion gate and operator checklist |
 | `RELEASE_NOTES_PLUGIN_PROMOTIONS.md` | Historical plugin promotion notes |

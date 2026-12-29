@@ -167,7 +167,10 @@ def test_saas_decision_card_includes_brief(saas_client: TestClient, test_db: ses
     assert data["size"]["qty"] == 100
 
 
-def test_saas_position_intel_shape_and_cache(saas_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_saas_position_intel_shape_and_cache(
+    saas_client: TestClient, test_db: sessionmaker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from webapp.position_intel_service import get_service
     from webapp.routes import tenant_position_intel as tpi
 
     calls = {"n": 0}
@@ -178,7 +181,8 @@ def test_saas_position_intel_shape_and_cache(saas_client: TestClient, monkeypatc
 
     monkeypatch.setattr(tpi, "compute_position_intel_payload", _fake_compute)
     monkeypatch.setattr(tpi, "user_has_account_session", lambda _db, _uid: True)
-    tpi._cache.clear()
+    monkeypatch.setattr(tpi, "SessionLocal", test_db)
+    get_service().reset()
 
     class _Auth:
         def __enter__(self):
@@ -201,7 +205,10 @@ def test_saas_position_intel_shape_and_cache(saas_client: TestClient, monkeypatc
 
         second = saas_client.get("/api/position-intel", headers=headers).json()
         assert second["data"]["meta"]["cache_hit"] is True
+        assert second["data"]["meta"]["cache"]["status"] == "hit"
+        assert second["data"]["meta"]["scope_id"] == first["data"]["meta"]["scope_id"]
         assert calls["n"] == 1
+    get_service().reset()
 
 
 def test_saas_position_intel_lookup_validates_ticker(saas_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -36,6 +36,8 @@ def test_resolve_openai_default(monkeypatch) -> None:
     monkeypatch.delenv("LLM_MODEL_NAME", raising=False)
     monkeypatch.delenv("LLM_BASE_URL", raising=False)
     monkeypatch.delenv("XAI_API_KEY", raising=False)
+    monkeypatch.delenv("MIROFISH_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_KEY", raising=False)
     monkeypatch.setenv("OPENAI_API_KEY", "sk-openai")
     endpoint = resolve_llm_endpoint({})
     assert endpoint.provider == "openai"

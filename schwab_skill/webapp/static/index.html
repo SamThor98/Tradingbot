@@ -4,7 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Old Logan Capital workspace — operations-first scanning, research, diagnostics, and settings." />
-    <meta name="theme-color" content="#e9ebef" />
+    <meta name="theme-color" content="#f5f1e8" />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem("tradingbot.ui.color_theme") || "system";
+          var dark = pref === "dark" || (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+          document.documentElement.dataset.colorTheme = dark ? "dark" : "light";
+        } catch (e) {}
+      })();
+    </script>
     <title>Old Logan Capital Dashboard</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%2314352c'/><text x='50' y='68' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='58' fill='%23f4f6f5'>O</text></svg>" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -13,6 +23,8 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+    <script type="importmap">__ASSET_IMPORT_MAP__</script>
+    <script type="application/json" id="runtimeIdentity">__RUNTIME_IDENTITY_JSON__</script>
     <link rel="stylesheet" href="/static/styles.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/overhaul.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/readability.css?v=__APP_VERSION__" />
@@ -27,6 +39,17 @@
             onerror="(function(s){if(s.dataset.fallbackApplied)return;s.dataset.fallbackApplied='1';s.removeAttribute('integrity');s.removeAttribute('crossorigin');s.src=s.getAttribute('data-fallback-src');})(this)"></script>
   </head>
   <body data-theme="editorial" data-density="comfortable" data-research-check-mode="brief">
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem("tradingbot.ui.color_theme") || "system";
+          var dark = pref === "dark" || (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.body.dataset.colorTheme = dark ? "dark" : "light";
+          var density = localStorage.getItem("tradingbot.ui.density") || "comfortable";
+          document.body.dataset.density = density === "compact" || density === "dense" ? "compact" : "comfortable";
+        } catch (e) {}
+      })();
+    </script>
     <a class="skip-link" href="#mainContent">Skip to main content</a>
     <div class="bg-blur bg1"></div>
     <div class="bg-blur bg2"></div>
@@ -132,9 +155,27 @@
             <option value="pro" selected>Pro</option>
           </select>
         </label>
+        <label class="topbar-detail" for="colorThemeSelect">
+          <span class="visually-hidden">Color theme</span>
+          <select id="colorThemeSelect" title="Light, dark, or system color theme">
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+        <label class="topbar-detail" for="densitySelect">
+          <span class="visually-hidden">Density</span>
+          <select id="densitySelect" title="Comfortable or compact density">
+            <option value="comfortable">Comfortable</option>
+            <option value="compact">Compact</option>
+          </select>
+        </label>
         <a href="/?screen=backtest&amp;section=os" class="btn secondary small" title="TradingBot OS home and backtest library">OS</a>
         <button id="refreshBtn" class="btn secondary small" type="button">Refresh</button>
         <button id="scanBtn" class="btn primary small" type="button">Run Scan</button>
+        <span id="deskMarketStatus" class="desk-status-chip" data-state="unknown">Market —</span>
+        <span id="deskHealthStatus" class="desk-status-chip" data-state="unknown">Health —</span>
+        <button id="deskCommandBtn" class="btn secondary small" type="button" title="Command palette (Ctrl/Cmd+K)">Search</button>
         <button id="notifBellBtn" class="btn icon-btn" type="button" aria-label="Notifications" data-tooltip="Notifications">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span id="notifBadge" class="notif-badge hidden">0</span>
@@ -206,6 +247,7 @@
               <a href="#scanStudioPanel" data-nav-screens="operations">Scan studio</a>
               <a href="#operatorAgentsSection" data-nav-screens="operations">Operator desk</a>
               <a href="#grokReviewSection" data-nav-screens="operations">Grok review</a>
+              <a href="#agentMonitorSection" data-nav-screens="operations">Agent monitor</a>
           <a href="#scanDetailPanel" data-nav-screens="operations">Review setup</a>
           <a href="#pendingSection" data-nav-screens="operations">Approve trades</a>
           <a href="#catalystScorecardSection" data-nav-screens="operations">Scorecard</a>
@@ -216,6 +258,7 @@
           <a href="#osHome" data-nav-screens="backtest">OS</a>
           <a href="#osLibrary" data-nav-screens="backtest">Library</a>
           <a href="#backtestSummaryLanding" data-nav-screens="backtest">Home</a>
+          <a href="#threeMindsPaperSection" data-nav-screens="backtest">Paper</a>
           <a href="#backtestLiveMonitor" data-nav-screens="backtest">Live</a>
           <a href="#backtestQueuePanel" data-nav-screens="backtest">Queue</a>
           <a href="#backtestSection" data-nav-screens="backtest">Settings</a>
@@ -870,6 +913,23 @@
           import { bindGrokReview } from "/static/panels/grokReview.js?v=__APP_VERSION__";
           bindGrokReview();
         </script>
+        <details id="agentMonitorSection" class="today-fold operations-surface" open>
+          <summary class="today-fold-summary">
+            <span>Agent monitor</span>
+            <span class="muted today-fold-hint">Task, objective, last work, wait and drift. Read-only.</span>
+          </summary>
+          <section class="card operations-surface" aria-label="Agent monitor">
+            <p class="muted small">Each card is one prompt worker. Status is on task, waiting for you, drifted, stale, or off. This panel does not place orders.</p>
+            <div class="inline-form compact">
+              <button id="agentMonitorRefreshBtn" type="button" class="btn small secondary">Refresh</button>
+            </div>
+            <div id="agentMonitorPanel" aria-live="polite"><p class="muted small">Loading agent monitor…</p></div>
+          </section>
+        </details>
+        <script type="module">
+          import { bindAgentMonitor } from "/static/panels/agentMonitor.js?v=__APP_VERSION__";
+          bindAgentMonitor();
+        </script>
         <details id="todayTabAgent" class="today-fold operations-surface">
           <summary class="today-fold-summary">
             <span>Prompt agent</span>
@@ -900,7 +960,7 @@
             <div id="debateTabAgentPanel" aria-live="polite"><p class="muted small">Loading debate prompts…</p></div>
           </section>
         </details>
-        <details id="tabAgentsSection" class="today-fold operations-surface" open>
+        <details id="tabAgentsSection" class="today-fold operations-surface">
           <summary class="today-fold-summary">
             <span>Tab agents</span>
             <span class="muted today-fold-hint">Manual approve, reject, and rollback. Analysis prompts only.</span>
@@ -973,11 +1033,26 @@
           <strong id="researchTriageStatusTitle">No portfolio loaded.</strong>
           <span id="researchTriageStatusDetail" class="muted">Open Portfolio or connect Schwab to triage holdings.</span>
         </div>
-        <div class="research-summary-grid research-summary-grid--triage">
+        <div class="research-summary-grid research-summary-grid--desk">
+          <div class="research-summary-kpi">
+            <span class="research-summary-label">Portfolio value</span>
+            <strong id="researchSummaryValue" class="research-summary-value mono-nums" data-unavailable="true">—</strong>
+            <small id="researchSummaryValueHint" class="muted">market value</small>
+          </div>
           <div class="research-summary-kpi">
             <span class="research-summary-label">Positions</span>
             <strong id="researchSummaryPositions" class="research-summary-value mono-nums" data-unavailable="true">—</strong>
             <small id="researchSummaryPositionsHint" class="muted">positions</small>
+          </div>
+          <div class="research-summary-kpi">
+            <span class="research-summary-label">Day P/L</span>
+            <strong id="researchSummaryDayPl" class="research-summary-value mono-nums" data-unavailable="true">—</strong>
+            <small id="researchSummaryDayPlHint" class="muted">session mark</small>
+          </div>
+          <div class="research-summary-kpi">
+            <span class="research-summary-label">Concentration</span>
+            <strong id="researchSummaryConc" class="research-summary-value mono-nums" data-unavailable="true">—</strong>
+            <small id="researchSummaryConcHint" class="muted">largest weight</small>
           </div>
           <div class="research-summary-kpi">
             <span class="research-summary-label">Top alert</span>
@@ -988,6 +1063,11 @@
             <span class="research-summary-label">Book P/L</span>
             <strong id="researchSummaryBook" class="research-summary-value mono-nums" data-unavailable="true">—</strong>
             <small id="researchSummaryBookHint" class="muted">MTD when book loads</small>
+          </div>
+          <div class="research-summary-kpi">
+            <span class="research-summary-label">Freshness</span>
+            <strong id="researchSummaryFresh" class="research-summary-value">—</strong>
+            <small id="researchSummaryFreshHint" class="muted">quote / book time</small>
           </div>
           <div class="research-summary-kpi">
             <span class="research-summary-label">Next action</span>
@@ -1201,7 +1281,21 @@
           <button id="intelRefreshBtn" type="button" class="btn small secondary">Refresh</button>
         </div>
         <div id="intelDataQuality" class="intel-data-quality hidden" aria-live="polite"></div>
-        <div id="intelBody" data-async-state="idle"></div>
+        <div id="intelBody" data-async-state="idle">
+          <div class="intel-workspace-shell">
+            <p class="muted" id="intelWorkspaceStatus">Research workspace is loading. The first compute can take tens of seconds and fills as one payload, not independent sections.</p>
+            <div class="intel-progress-grid">
+              <article class="intel-progress-card"><h3>Overview</h3><p class="muted">Holdings and lookup context arrive with the Intel payload.</p></article>
+              <article class="intel-progress-card"><h3>Thesis</h3><p class="muted">Model interpretation stays separate from verified facts.</p></article>
+              <article class="intel-progress-card"><h3>Conviction</h3><p class="muted">Indicator votes, not a trade ticket.</p></article>
+              <article class="intel-progress-card"><h3>Volatility</h3><p class="muted">HV20 versus GARCH forecast.</p></article>
+              <article class="intel-progress-card"><h3>Options</h3><p class="muted">Chain context when quotes exist.</p></article>
+              <article class="intel-progress-card"><h3>Evidence</h3><p class="muted">Verified facts stay separate from model interpretation.</p></article>
+              <article class="intel-progress-card"><h3>Contrary</h3><p class="muted">Disagreement and missing coverage stay visible.</p></article>
+              <article class="intel-progress-card"><h3>Sources</h3><p class="muted">Provenance and freshness travel with the payload.</p></article>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="settingsSummaryLanding" class="card settings-summary-landing settings-surface" aria-label="Settings overview" data-settings-state="unknown">
@@ -1531,6 +1625,21 @@
             <strong id="systemSummaryValidation" class="system-summary-value" data-unavailable="true">—</strong>
             <small id="systemSummaryValidationHint" class="muted">last validation run</small>
           </div>
+          <div class="system-summary-kpi">
+            <span class="system-summary-label">Jobs</span>
+            <strong id="systemSummaryJobs" class="system-summary-value" data-unavailable="true">—</strong>
+            <small id="systemSummaryJobsHint" class="muted">scan and backtest queue</small>
+          </div>
+          <div class="system-summary-kpi">
+            <span class="system-summary-label">Blocked</span>
+            <strong id="systemSummaryBlocked" class="system-summary-value" data-unavailable="true">—</strong>
+            <small id="systemSummaryBlockedHint" class="muted">actionable blockers</small>
+          </div>
+          <div class="system-summary-kpi">
+            <span class="system-summary-label">Health probe</span>
+            <strong id="systemSummaryProbe" class="system-summary-value" data-unavailable="true">—</strong>
+            <small id="systemSummaryProbeHint" class="muted">unverified until deep check finishes</small>
+          </div>
         </div>
         <nav class="system-summary-actions inline-form compact" aria-label="System shortcuts">
           <a class="btn small secondary" href="#healthRibbon" data-system-lane-jump="ready">Health tiles</a>
@@ -1818,6 +1927,7 @@
           <div class="section-title">
             <h2>Portfolio triage</h2>
             <small id="portfolioMeta" class="muted">Positions · Risk (correlation) · Book — Research home.</small>
+            <div id="portfolioProvenance" class="provenance-host" hidden></div>
           </div>
           <div id="portfolioStatusStrip" class="research-status-strip" data-state="empty" aria-live="polite">
             <span class="research-status-pill">Clear</span>
@@ -1852,19 +1962,20 @@
                 <caption class="visually-hidden">Portfolio positions table</caption>
                 <thead>
                   <tr>
-                    <th>Symbol</th>
+                    <th>Security</th>
                     <th>Qty</th>
                     <th>Last</th>
-                    <th>Market Value</th>
-                    <th>Weight %</th>
+                    <th>Market value</th>
+                    <th>Weight</th>
                     <th>Day P/L</th>
-                    <th>P/L %</th>
+                    <th>Total P/L</th>
+                    <th>Trend</th>
                     <th>Stop</th>
-                    <th></th>
+                    <th>Research</th>
                   </tr>
                 </thead>
                 <tbody id="portfolioBody">
-                  <tr><td colspan="9" class="muted">Open Portfolio screen or click Refresh.</td></tr>
+                  <tr><td colspan="10" class="muted">Open Portfolio screen or click Refresh.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -2085,7 +2196,7 @@
             <h3>Trading</h3>
             <p class="os-muted" id="tradingRelevance">Loading latest results…</p>
             <dl class="os-metrics" id="tradingMetrics"></dl>
-            <div class="os-chart" id="tradingChart" aria-label="Latest equity curve"></div>
+            <div class="os-chart" id="tradingChart"></div>
             <p><strong>Next:</strong> <span id="tradingNext">—</span></p>
             <p class="os-muted" id="loopStatus">Loop: —</p>
           </article>
@@ -2131,6 +2242,12 @@
             <p class="system-zone-label">Backtest</p>
             <strong id="backtestZoneVerdict">Loading backtests…</strong>
             <p id="backtestZoneDetail" class="muted">Ranked by trust, then robustness, then PF. Not LIVE-ready.</p>
+            <dl id="backtestMethodStrip" class="bt-method-strip">
+              <div><dt>Universe</dt><dd id="btMethodUniverse">Labeled per run</dd></div>
+              <div><dt>Membership</dt><dd id="btMethodMembership">Point-in-time when the file is present</dd></div>
+              <div><dt>Fills</dt><dd id="btMethodFills">Next open; gap-through stop at the open</dd></div>
+              <div><dt>Sample</dt><dd id="btMethodSample">One window; not in-sample / out-of-sample split</dd></div>
+            </dl>
             <div class="muted bt-home-next">Next: <button type="button" class="btn small secondary" id="backtestLandingNext">Queue last 5 years</button></div>
             <p id="backtestPromotionChip" class="bt-promo-chip" hidden></p>
           </div>
@@ -2251,6 +2368,16 @@
         </details>
       </section>
       </div>
+
+      <section id="threeMindsPaperSection" class="card backtest-surface" aria-label="Three minds paper book" data-state="loading">
+        <div class="section-title">
+          <h2>Three minds paper book</h2>
+          <small class="muted">Locked Weinstein, Minervini, and O'Neil rules. Forward paper only. No orders. The backtest did not clear the bar.</small>
+        </div>
+        <div id="threeMindsPaperBody" role="status">
+          <p class="muted">Loading the forward paper record.</p>
+        </div>
+      </section>
 
       <section id="backtestRelatedPanel" class="card backtest-surface" aria-label="Related backtest evidence">
         <details class="advanced-details">
@@ -3041,13 +3168,6 @@
       // assignment produced `window.<version> = "<version>"` — an invalid
       // identifier that threw and killed this block.
       window.appVersion = "__APP_VERSION__";
-    </script>
-    <script type="importmap">
-      {
-        "imports": {
-          "/static/panels/scanStudio.js": "/static/panels/scanStudio.js?v=__APP_VERSION__"
-        }
-      }
     </script>
     <script type="application/json" id="scanCatalogBootstrap">__SCAN_CATALOG_JSON__</script>
     <script src="/static/auth-jwt-utils.js?v=__APP_VERSION__"></script>

@@ -14,7 +14,9 @@ import {
 } from "./modules/state.js";
 import {
   safeText,
+  htmlText,
   escapeHtml,
+  safeHttpUrl,
   safeNum,
   formatMoney,
   formatDecimal,
@@ -53,6 +55,8 @@ import {
   approveTradeById,
 } from "./panels/approveDialog.js";
 import { api, ensureApiKeyOnLoad } from "./modules/api.js";
+import { afterTodayBoot } from "./modules/afterTodayBoot.js";
+import { setupDeskPreferences } from "./modules/deskPreferences.js";
 import {
   applyFreshness,
   applyProvenance,
@@ -62,7 +66,10 @@ import {
   isoFromPayload,
   scanAsOfFrom,
 } from "./modules/freshness.js";
-import { resolveLandingFrameState as resolveLandingTrust } from "./modules/landingTrust.js";
+import {
+  resolveLandingFrameState as resolveLandingTrust,
+  systemHealthWarnings,
+} from "./modules/landingTrust.js";
 import { getPortfolioSource } from "./panels/portfolioManual.js";
 import { retryGet } from "./modules/asyncState.js";
 import {
@@ -324,6 +331,9 @@ import { refreshBacktestHub, getSelectedBacktestRun } from "./panels/backtestHub
 import { refreshOsLibrary } from "./panels/osLibrary.js";
 import { refreshCatalystScorecard } from "./panels/catalystScorecard.js";
 import { refreshRetestStatus } from "./panels/retestStatus.js";
+import { refreshThreeMindsPaper } from "./panels/threeMindsPaper.js";
+import { refreshGovernmentNews } from "./panels/governmentNews.js";
+import { refreshJobHeartbeat } from "./panels/jobHeartbeat.js";
 
 if (typeof window !== "undefined") window.__todayBootOwned = true;
 
@@ -515,7 +525,19 @@ let lastHealthSnapshot = {
   probeError: "",
   quoteHint: "",
   marketTokenOk: null,
+  deepPending: false,
+  validation: null,
 };
+let healthDeepPendingTries = 0;
+
+function isDeepHealthPending(deepRes) {
+  const data = deepRes?.data;
+  if (!deepRes?.ok || !data || typeof data !== "object") return false;
+  if (String(data.freshness || "").toLowerCase() === "pending") return true;
+  if (String(data.quote_health?.reason || "") === "probe_pending") return true;
+  if (String(data.provenance?.fallback || "") === "health_deep_pending") return true;
+  return false;
+}
 const todayBoot = {
   startedAt: Date.now(),
   generation: 0,
@@ -524,6 +546,7 @@ const todayBoot = {
   scanPhase: "checking",
   scanError: "",
   signedOut: false,
+  sidePanelsReleased: false,
 };
 const SCREEN_NUDGE_KEY_PREFIX = "tradingbot.ui.screen_seen.";
 const FEATURE_GUIDE_SEEN_KEY = "tradingbot.ui.feature_guide_seen";
@@ -537,6 +560,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "scanStudioPanel",
     "operatorAgentsSection",
     "grokReviewSection",
+    "agentMonitorSection",
     "todayTabAgent",
     "debateTabAgent",
     "tabAgentsSection",
@@ -603,6 +627,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "osDrift",
     "osLibrary",
     "backtestSummaryLanding",
+    "threeMindsPaperSection",
     "backtestLeaderboard",
     "backtestLiveMonitor",
     "backtestWorkspace",
@@ -795,17 +820,24 @@ function collectSystemBlockers(health = lastHealthSnapshot) {
   const auth = safeText(health.authState).toLowerCase();
   if (auth === "disconnected") {
     blockers.push("Schwab auth disconnected — reconnect account and market sessions.");
-  } else if (auth === "unverified") {
+  } else if (auth === "unverified" && !health.deepPending) {
     blockers.push("Schwab auth unverified — confirm broker API reachability.");
   }
-  if (health.quoteOk === false) {
+  if (health.deepPending) {
+    blockers.push("Deep health probe is still running. Quotes are unverified.");
+  } else if (health.quoteOk === false) {
     blockers.push("Quote feed degraded — data quality may fail closed.");
   }
-  if (typeof health.errRate === "number" && health.errRate >= 3.0) {
+  if (!health.deepPending && typeof health.errRate === "number" && health.errRate >= 3.0) {
     blockers.push(`API error rate elevated (${health.errRate.toFixed(1)}%).`);
   }
   if (health.deepReachable === false) {
     blockers.push("Deep health probe unreachable.");
+  }
+  if (state.lastScanAt && safeNum(state.lastScanDiagnostics?.scan_blocked, 0) > 0) {
+    const rawReason = state.lastScanDiagnostics?.scan_blocked_reason || "regime gate";
+    const reason = String(rawReason).replace(/[_-]+/g, " ");
+    blockers.push(`Last scan blocked: ${reason}. New entries stay blocked until the regime gate clears.`);
   }
   const scanDq = safeText(state.lastScanDiagnostics?.data_quality || "").toLowerCase();
   const scanBlocker = state.lastScanAt ? scanQualityBlocker(state.lastScanDiagnostics) : "";
@@ -870,7 +902,13 @@ function renderLandingChips(chips) {
   const retryBtn = needsRetry
     ? `<button type="button" id="todayBootRetry" class="btn small secondary">Retry</button>`
     : "";
-  host.innerHTML = `<span class="tab-landing-chip tab-landing-chip--${tone}"${titleAttr}><span class="tab-landing-chip-dot" aria-hidden="true"></span>${escapeHtml(primary.label)}</span>${freshness}${retryBtn}`;
+  const primaryFresh = primary.freshness ? ` data-freshness="${escapeHtml(primary.freshness)}"` : "";
+  const restFresh = rest.find((chip) => chip.freshness)?.freshness;
+  const restHtml = restFresh
+    ? freshness.replace('class="tab-landing-freshness"', `class="tab-landing-freshness" data-freshness="${escapeHtml(restFresh)}"`)
+    : freshness;
+  const primaryDetail = title && title !== "—" ? `<span class="visually-hidden"> ${escapeHtml(title)}</span>` : "";
+  host.innerHTML = `<span class="tab-landing-chip tab-landing-chip--${tone}"${titleAttr}${primaryFresh}><span class="tab-landing-chip-dot" aria-hidden="true"></span>${escapeHtml(primary.label)}${primaryDetail}</span>${restHtml}${retryBtn}`;
   document.getElementById("todayBootRetry")?.addEventListener("click", () => {
     void retryTodayBoot();
   });
@@ -1016,6 +1054,10 @@ function applyScreenMode(mode, { updateUrl = false, resetHash = false } = {}) {
   refreshScreenSwitchUi(m);
   refreshSectionNavForScreen(m);
   renderScreenContext(m);
+  if (m === "diagnostics") {
+    void refreshGovernmentNews();
+    void refreshJobHeartbeat();
+  }
   maybePrimeScreenData(m);
   maybeShowScreenNudge(m);
   if (m === "research") {
@@ -1265,7 +1307,7 @@ async function beginBillingCheckout() {
       logEvent({ kind: "system", severity: "error", message: `Billing checkout failed: ${out.error}` });
       return;
     }
-    const url = safeText(out.data?.url || "");
+    const url = safeHttpUrl(out.data?.url || "");
     if (!url) {
       updateActionCenter({ title: "Billing checkout failed", message: "Missing checkout URL.", severity: "error" });
       return;
@@ -1287,7 +1329,7 @@ async function openBillingPortal() {
       logEvent({ kind: "system", severity: "error", message: `Billing portal failed: ${out.error}` });
       return;
     }
-    const url = safeText(out.data?.url || "");
+    const url = safeHttpUrl(out.data?.url || "");
     if (!url) {
       updateActionCenter({ title: "Billing portal failed", message: "Missing portal URL.", severity: "error" });
       return;
@@ -1563,15 +1605,89 @@ function paintScanBootState(surface) {
   if (emptyRow && surface.tableMessage) emptyRow.textContent = surface.tableMessage;
 }
 
+function scanCompletionNotice(payload, count) {
+  const diag = payload?.diagnostics_summary || payload?.diagnostics || payload || {};
+  const n = Number(count);
+  const found = Number.isFinite(n) ? n : 0;
+  if (safeNum(diag.scan_blocked, 0) > 0) {
+    return {
+      title: "Scan blocked",
+      message: diagnosticsHeadline(diag) || "The scan was blocked before it finished.",
+      severity: "warn",
+      toast: "Scan blocked. This is not a verified empty book.",
+    };
+  }
+  const dq = safeText(diag.data_quality || "").trim().toLowerCase();
+  if (found <= 0 && ["stale", "fail", "failed", "missing", "error", "conflict"].includes(dq)) {
+    return {
+      title: "Scan finished with insufficient data",
+      message: `Data quality is ${dq}. Zero signals is not a verified empty book.`,
+      severity: "warn",
+      toast: `Scan finished with insufficient data (${dq}).`,
+    };
+  }
+  if (found <= 0) {
+    return {
+      title: "Scan finished with no qualified names",
+      message: "The scan completed and kept nothing.",
+      severity: "info",
+      toast: "Scan finished with no qualified names.",
+    };
+  }
+  return {
+    title: "Scan Complete",
+    message: `Found ${found} signal(s). Review queue candidates in Scan Results.`,
+    severity: "success",
+    toast: `Scan complete: ${found} signal(s) found`,
+  };
+}
+
+function paintDeskChrome() {
+  const market = document.getElementById("deskMarketStatus");
+  const health = document.getElementById("deskHealthStatus");
+  if (market) {
+    const connected = safeText(lastHealthSnapshot.authState).toLowerCase() === "connected";
+    market.dataset.state = connected ? "ok" : lastHealthSnapshot.authState === "unknown" ? "unknown" : "warn";
+    market.textContent = connected ? "Broker linked" : lastHealthSnapshot.authState === "unknown" ? "Market —" : "Broker offline";
+  }
+  if (health) {
+    const pending =
+      lastHealthSnapshot.deepPending ||
+      (lastHealthSnapshot.deepReachable == null && !lastHealthSnapshot.probeFailed);
+    const warnings = systemHealthWarnings(lastHealthSnapshot);
+    health.dataset.state = pending ? "unknown" : warnings.length ? "bad" : "ok";
+    health.textContent = pending
+      ? "Health checking"
+      : warnings.length
+        ? "Health degraded"
+        : "Health checked";
+    if (!pending && warnings.length) health.title = warnings.join(" ");
+    else health.removeAttribute("title");
+  }
+}
+
 function paintTodayBoot() {
+  const scanDiag = state.lastScanDiagnostics && typeof state.lastScanDiagnostics === "object"
+    ? state.lastScanDiagnostics
+    : {};
   const surface = scanSurface({
     phase: todayBoot.scanPhase,
     scanAt: state.lastScanAt || "",
     rowCount: Array.isArray(state.latestSignals) ? state.latestSignals.length : 0,
     error: todayBoot.scanError,
     running: localScanPollActive,
+    blocked: safeNum(scanDiag.scan_blocked, 0) > 0,
+    blockedReason: safeText(scanDiag.scan_blocked_reason || ""),
+    dataQuality: safeText(scanDiag.data_quality || ""),
+    diagnostics: scanDiag,
+    incomplete: Boolean(
+      scanDiag.scan_incomplete ||
+        scanDiag.incomplete ||
+        safeNum(scanDiag.scan_partial, 0) > 0,
+    ),
   });
   paintScanBootState(surface);
+  paintDeskChrome();
   const note = document.getElementById("morningNote");
   if (note) note.setAttribute("data-resolved", todayBoot.connectionPhase === "checking" ? "false" : "true");
   const chips = document.getElementById("screenContextChips");
@@ -1584,6 +1700,15 @@ function paintTodayBoot() {
   }
   updateMorningNote();
   refreshLandingFrameState();
+  const pending =
+    todayBoot.connectionPhase === "checking" ||
+    todayBoot.queuePhase === "checking" ||
+    todayBoot.scanPhase === "checking";
+  if (!pending && !todayBoot.sidePanelsReleased) {
+    todayBoot.sidePanelsReleased = true;
+    window.__todayBootSettled = true;
+    window.dispatchEvent(new Event("today_boot_settled"));
+  }
 }
 
 function armTodayBootWatchdog() {
@@ -1616,13 +1741,20 @@ function retryTodayBoot() {
   todayBoot.scanPhase = "checking";
   todayBoot.scanError = "";
   todayBoot.signedOut = false;
+  todayBoot.sidePanelsReleased = false;
+  window.__todayBootSettled = false;
   state.lastPendingError = "";
   lastHealthSnapshot = {
     ...lastHealthSnapshot,
     authState: "unknown",
+    quoteOk: null,
+    errRate: null,
+    deepReachable: null,
     probeFailed: false,
     probeError: "",
+    deepPending: false,
   };
+  healthDeepPendingTries = 0;
   paintTodayBoot();
   armTodayBootWatchdog();
   const tokenPromise = getApiAccessToken();
@@ -1850,7 +1982,49 @@ function updateSystemSummaryLanding() {
     "systemSummaryValidationHint",
     "last validation run",
   );
-  const systemState = blockers.length ? "blocked" : lastHealthSnapshot.authState === "unknown" ? "unknown" : "healthy";
+  const jobsEl = document.getElementById("systemSummaryJobs");
+  const jobsHint = document.getElementById("systemSummaryJobsHint");
+  const blockedEl = document.getElementById("systemSummaryBlocked");
+  const blockedHint = document.getElementById("systemSummaryBlockedHint");
+  const probeEl = document.getElementById("systemSummaryProbe");
+  const probeHint = document.getElementById("systemSummaryProbeHint");
+  if (jobsEl) {
+    const scanBusy = Boolean(localScanPollActive);
+    jobsEl.textContent = scanBusy ? "Scan running" : "Idle";
+    clearUnavailable(jobsEl);
+    if (jobsHint) jobsHint.textContent = scanBusy ? "interactive scan in flight" : "no scan in flight";
+  }
+  if (blockedEl) {
+    blockedEl.textContent = String(blockers.length);
+    blockedEl.dataset.tone = blockers.length ? "bad" : "ok";
+    clearUnavailable(blockedEl);
+    if (blockedHint) blockedHint.textContent = blockers.length ? "open System blockers" : "none";
+  }
+  if (probeEl) {
+    const pending =
+      lastHealthSnapshot.deepPending ||
+      (lastHealthSnapshot.deepReachable == null && !lastHealthSnapshot.probeFailed);
+    const bad = Boolean(lastHealthSnapshot.probeFailed) || lastHealthSnapshot.deepReachable === false;
+    probeEl.textContent = pending ? "Unverified" : bad ? "Failed" : "Checked";
+    probeEl.dataset.tone = pending ? "neutral" : bad ? "bad" : "ok";
+    if (pending) markUnavailable(probeEl, "deep health not finished");
+    else clearUnavailable(probeEl);
+    if (probeHint) {
+      probeHint.textContent = pending
+        ? "first response is not a completed probe"
+        : bad
+          ? "dependency check failed"
+          : "dependency check finished";
+    }
+  }
+  const healthWarnings = lastHealthSnapshot.deepPending ? [] : systemHealthWarnings(lastHealthSnapshot);
+  const systemState = blockers.length
+    ? "blocked"
+    : lastHealthSnapshot.authState === "unknown"
+      ? "unknown"
+      : healthWarnings.length
+        ? "degraded"
+        : "healthy";
   if (landing) landing.setAttribute("data-system-state", systemState);
   if (verdictEl) {
     const scanMs = Date.parse(state.lastScanAt || "");
@@ -1862,6 +2036,9 @@ function updateSystemSummaryLanding() {
     } else if (systemState === "unknown") {
       verdictEl.textContent = "CHECKING…";
       tone = "neutral";
+    } else if (systemState === "degraded") {
+      verdictEl.textContent = "HEALTH DEGRADED";
+      tone = "warn";
     } else if (scanStale) {
       verdictEl.textContent = "SCAN STALE";
       tone = "warn";
@@ -1872,7 +2049,16 @@ function updateSystemSummaryLanding() {
     verdictEl.setAttribute("data-tone", tone);
   }
   if (blockersEl) {
-    if (!blockers.length) {
+    if (!blockers.length && systemState === "unknown") {
+      blockersEl.innerHTML = `<li class="system-blocker-item system-blocker-item--clear"><span class="muted">Blockers unverified until health probes finish.</span></li>`;
+    } else if (systemState === "degraded") {
+      blockersEl.innerHTML = healthWarnings
+        .map(
+          (w) =>
+            `<li class="system-blocker-item"><span class="tab-landing-chip tab-landing-chip--attention"><span class="tab-landing-chip-dot" aria-hidden="true"></span>!</span><span>${escapeHtml(w)}</span></li>`,
+        )
+        .join("");
+    } else if (!blockers.length) {
       blockersEl.innerHTML = `<li class="system-blocker-item system-blocker-item--clear"><span class="muted">No actionable blockers.</span></li>`;
     } else {
       blockersEl.innerHTML = blockers
@@ -1900,6 +2086,7 @@ function updateSystemSummaryLanding() {
     authState: lastHealthSnapshot.authState,
     quoteOk: lastHealthSnapshot.quoteOk,
     systemState,
+    healthWarning: healthWarnings[0] || "",
     marketData: market,
   });
   if (nextCard) {
@@ -1972,7 +2159,7 @@ function showSystemAlertBanner({ title = "", message = "", severity = "warn", hr
   titleEl.textContent = safeText(title) || "System alert";
   textEl.textContent = safeText(message);
   if (linkEl) {
-    const target = safeText(href);
+    const target = safeHttpUrl(href);
     if (target) {
       linkEl.classList.remove("hidden");
       linkEl.href = target;
@@ -1983,7 +2170,7 @@ function showSystemAlertBanner({ title = "", message = "", severity = "warn", hr
   }
 }
 
-function refreshSystemAlertBanner(health = {}) {
+function refreshSystemAlertBanner(health = lastHealthSnapshot) {
   if (state.publicConfig?.platform_live_trading_kill_switch) {
     showSystemAlertBanner({
       title: "Platform kill switch active",
@@ -2015,7 +2202,7 @@ function refreshSystemAlertBanner(health = {}) {
     });
     return;
   }
-  if (authState === "unverified") {
+  if (authState === "unverified" && !health.deepPending) {
     showSystemAlertBanner({
       title: "Broker connection unverified",
       message:
@@ -2023,6 +2210,16 @@ function refreshSystemAlertBanner(health = {}) {
       severity: "warn",
       href: "#healthRibbon",
       hrefLabel: "Health tiles",
+    });
+    return;
+  }
+  if (health.deepPending) {
+    showSystemAlertBanner({
+      title: "Health check still running",
+      message: "Quote and API tiles stay unverified until the deep probe finishes.",
+      severity: "warn",
+      href: "#statusDetailsPanel",
+      hrefLabel: "Detailed status",
     });
     return;
   }
@@ -2193,6 +2390,70 @@ function updateResearchSummaryLanding() {
     if (rows.length) positionCount = rows.length;
   }
 
+  const valueEl = document.getElementById("researchSummaryValue");
+  const valueHint = document.getElementById("researchSummaryValueHint");
+  const dayEl = document.getElementById("researchSummaryDayPl");
+  const dayHint = document.getElementById("researchSummaryDayPlHint");
+  const concEl = document.getElementById("researchSummaryConc");
+  const concHint = document.getElementById("researchSummaryConcHint");
+  const freshEl = document.getElementById("researchSummaryFresh");
+  const freshHint = document.getElementById("researchSummaryFreshHint");
+  const markNumber = (value) => (value == null || value === "" ? NaN : Number(value));
+  const totalValue = markNumber(pdata?.total_market_value);
+  if (valueEl) {
+    if (!Number.isFinite(totalValue)) {
+      markUnavailable(valueEl, "portfolio not loaded");
+    } else {
+      clearUnavailable(valueEl);
+      valueEl.textContent = formatMoney(totalValue);
+    }
+    if (valueHint) valueHint.textContent = Number.isFinite(totalValue) ? "broker or manual marks" : "market value";
+  }
+  let dayPl = markNumber(pdata?.day_pl_total);
+  if (!Number.isFinite(dayPl) && Array.isArray(pdata?.positions)) {
+    const marks = pdata.positions.map((row) => markNumber(row?.day_pl)).filter((n) => Number.isFinite(n));
+    if (marks.length) dayPl = marks.reduce((sum, n) => sum + n, 0);
+  }
+  if (dayEl) {
+    if (!Number.isFinite(dayPl)) {
+      markUnavailable(dayEl, "day P/L not in payload");
+    } else {
+      clearUnavailable(dayEl);
+      dayEl.textContent = `${dayPl > 0 ? "+" : ""}${formatMoney(dayPl)}`;
+      dayEl.dataset.tone = dayPl > 0 ? "ok" : dayPl < 0 ? "bad" : "neutral";
+    }
+    if (dayHint) dayHint.textContent = Number.isFinite(dayPl) ? "session mark" : "session mark";
+  }
+  let topWeight = null;
+  if (Array.isArray(pdata?.positions) && Number.isFinite(totalValue) && totalValue > 0) {
+    topWeight = pdata.positions.reduce((best, row) => {
+      const mv = markNumber(row?.market_value);
+      if (!Number.isFinite(mv)) return best;
+      return Math.max(best, (mv / totalValue) * 100);
+    }, 0);
+  }
+  if (concEl) {
+    if (topWeight == null) {
+      markUnavailable(concEl, "weights unavailable");
+    } else {
+      clearUnavailable(concEl);
+      concEl.textContent = `${topWeight.toFixed(1)}%`;
+    }
+    if (concHint) concHint.textContent = topWeight == null ? "largest weight" : "largest position weight";
+  }
+  if (freshEl) {
+    const asOf = pdata?.provenance?.as_of || null;
+    freshEl.textContent = asOf ? "Loaded" : "—";
+    if (!asOf) markUnavailable(freshEl, "freshness unknown");
+    else clearUnavailable(freshEl);
+    applyFreshness(freshHint, {
+      asOf,
+      source: pdata?.provenance?.source || "/api/portfolio",
+      surface: "portfolio",
+      unavailable: "open Portfolio",
+    });
+  }
+
   if (posEl) {
     if (positionCount === null) {
       markUnavailable(posEl, "portfolio not loaded");
@@ -2219,11 +2480,11 @@ function updateResearchSummaryLanding() {
       alertEl.textContent = "—";
       if (alertHint) alertHint.textContent = "awaiting portfolio";
     } else if (alertCount == null) {
-      alertEl.textContent = "None";
-      if (alertHint) alertHint.textContent = "no alert feed yet";
+      alertEl.textContent = "—";
+      if (alertHint) alertHint.textContent = "alert feed not loaded";
     } else if (alertCount === 0) {
-      alertEl.textContent = "None";
-      if (alertHint) alertHint.textContent = "concentration OK";
+      alertEl.textContent = "0";
+      if (alertHint) alertHint.textContent = "no flags";
     } else {
       alertEl.textContent = formatCount(alertCount);
       if (alertHint) alertHint.textContent = alertCount === 1 ? "flag to review" : "flags to review";
@@ -2259,8 +2520,14 @@ function updateResearchSummaryLanding() {
 
   if (nextEl) {
     if (positionCount === null) {
-      nextEl.textContent = "Connect";
-      if (nextHint) nextHint.textContent = "link Schwab or add manual book";
+      const auth = safeText(lastHealthSnapshot.authState).toLowerCase();
+      if (auth === "connected") {
+        nextEl.textContent = "Load book";
+        if (nextHint) nextHint.textContent = "open Portfolio to fetch positions";
+      } else {
+        nextEl.textContent = "Connect";
+        if (nextHint) nextHint.textContent = "link Schwab or add manual book";
+      }
     } else if (alertCount > 0) {
       nextEl.textContent = "Review";
       if (nextHint) nextHint.textContent = "Risk tab · open flags";
@@ -2278,7 +2545,10 @@ function updateResearchSummaryLanding() {
       statusStrip.dataset.state = "empty";
       if (statusPill) statusPill.textContent = "Empty";
       statusTitle.textContent = "No portfolio loaded.";
-      statusDetail.textContent = "Connect Schwab or add a manual portfolio to unlock Research home.";
+      statusDetail.textContent =
+        safeText(lastHealthSnapshot.authState).toLowerCase() === "connected"
+          ? "Schwab is connected. Open Portfolio to load positions."
+          : "Connect Schwab or add a manual portfolio to unlock Research home.";
     } else if (alertCount > 0 || bookPnl == null) {
       statusStrip.dataset.state = "partial";
       if (statusPill) statusPill.textContent = "Partial";
@@ -2300,7 +2570,58 @@ function setLoading(textMap = {}) {
   if (textMap.portfolio) document.getElementById("portfolioMeta").textContent = textMap.portfolio;
 }
 
+const RUNTIME_IDENTITY_RECHECK_MS = 60000;
+let _runtimeIdentityWarned = "";
+let _runtimeIdentityWatching = false;
+
+function pageRuntimeIdentity() {
+  let embedded = {};
+  try {
+    embedded = JSON.parse(document.getElementById("runtimeIdentity")?.textContent || "{}") || {};
+  } catch { /* unrendered template */ }
+  const version = String(window.appVersion || embedded.asset_version || "");
+  return {
+    asset_version: version.startsWith("__") ? "" : version,
+    backend_tree: String(embedded.backend_tree || ""),
+  };
+}
+
+function checkRuntimeIdentity(server) {
+  if (!server || typeof server !== "object") return false;
+  const page = pageRuntimeIdentity();
+  const serverVersion = String(server.asset_version || "");
+  const serverTree = String(server.backend_tree || "");
+  const versionDiffers = Boolean(page.asset_version && serverVersion && page.asset_version !== serverVersion);
+  const treeDiffers = Boolean(page.backend_tree && serverTree && page.backend_tree !== serverTree);
+  if (!versionDiffers && !treeDiffers) return false;
+  const key = `${serverVersion}|${serverTree}`;
+  if (_runtimeIdentityWarned === key) return true;
+  _runtimeIdentityWarned = key;
+  const shown = versionDiffers
+    ? `${page.asset_version} vs server ${serverVersion}`
+    : `${page.backend_tree} vs server ${serverTree}`;
+  const message = `This tab is running an older dashboard build (${shown}). Reload the page to continue.`;
+  logEvent({ kind: "system", severity: "warn", message });
+  updateActionCenter({ title: "App version mismatch", message, severity: "warn" });
+  showToast(message, "warn", 0);
+  return true;
+}
+
+async function recheckRuntimeIdentity() {
+  if (document.hidden) return;
+  const out = await api.get("/api/runtime-contract", { timeoutMs: 10000 });
+  if (out?.ok) checkRuntimeIdentity(out.data?.identity);
+}
+
+function watchRuntimeIdentity() {
+  if (_runtimeIdentityWatching) return;
+  _runtimeIdentityWatching = true;
+  window.setInterval(() => { void recheckRuntimeIdentity(); }, RUNTIME_IDENTITY_RECHECK_MS);
+  document.addEventListener("visibilitychange", () => { void recheckRuntimeIdentity(); });
+}
+
 function validateRuntimeContract(publicCfg, runtimeContract) {
+  checkRuntimeIdentity(runtimeContract?.identity || publicCfg?.identity);
   const cfgMode = safeText(publicCfg?.runtime_mode || (publicCfg?.saas_mode ? "saas" : "local")).toLowerCase();
   const contractMode = safeText(runtimeContract?.runtime_mode || "").toLowerCase();
   const cfgTransport = safeText(publicCfg?.scan_transport || "").toLowerCase();
@@ -2444,7 +2765,7 @@ function renderScanDetailChartMessage(message, detail) {
   const body = detail == null
     ? "Price overlays need daily bars in the same units as SMA and stop."
     : detail;
-  container.innerHTML = `<div class="operator-alert operator-alert--neutral"><div class="operator-alert__body"><strong class="operator-alert__headline">${safeText(message || "Chart unavailable.")}</strong><p class="operator-alert__detail">${safeText(body)}</p></div></div>`;
+  container.innerHTML = `<div class="operator-alert operator-alert--neutral"><div class="operator-alert__body"><strong class="operator-alert__headline">${htmlText(message || "Chart unavailable.")}</strong><p class="operator-alert__detail">${htmlText(body)}</p></div></div>`;
 }
 
 function buildScanBriefNoteText(row, sections) {
@@ -3334,7 +3655,9 @@ async function loadConfig() {
     validateRuntimeContract(publicCfg, runtimeOut.data);
   } else {
     state.runtimeContract = null;
+    checkRuntimeIdentity(publicCfg?.identity);
   }
+  watchRuntimeIdentity();
   state.publicConfig = publicCfg;
   state.sseEnabled = publicCfg?.sse_enabled === true;
   paintLiveUpdatesNote();
@@ -3343,7 +3666,7 @@ async function loadConfig() {
   renderLiveTradingSaasPanel();
 
   const implLink = document.getElementById("implementationGuideLink");
-  const implUrl = (publicCfg?.implementation_guide_url || "").trim();
+  const implUrl = safeHttpUrl(publicCfg?.implementation_guide_url || "");
   if (implLink) {
     if (implUrl) {
       implLink.href = implUrl;
@@ -3434,19 +3757,26 @@ async function loadConfig() {
       message: "Use Verify email when prompted. Your session token is handled automatically.",
       severity: "info",
     });
+  } else if (publicCfg?.private_data_locked) {
+    const keyFile = publicCfg?.local_operator_key_file || "schwab_skill/.runtime/local_operator_key";
+    updateActionCenter({
+      title: "Desk locked",
+      message: `Operator authentication is not configured. Private portfolio data and trade writes are locked. Set WEB_API_KEY or use the local operator key file at ${keyFile}, then reload.`,
+      severity: "warn",
+    });
   } else if (publicCfg?.api_key_required) {
     const hasKey = Boolean((localStorage.getItem("tradingbot.api_key") || "").trim());
     updateActionCenter({
       title: hasKey ? "Local mode" : "API key required",
       message: hasKey
-        ? "Local dashboard — WEB_API_KEY saved in this browser. Run Scan to load candidates."
-        : "Local dashboard — enter your WEB_API_KEY when prompted (same value as in schwab_skill/.env).",
+        ? "Local dashboard — operator key saved in this browser. Run Scan to load candidates."
+        : "Local dashboard — enter the operator key when prompted. It is the WEB_API_KEY value, or the local operator key file if WEB_API_KEY is unset.",
       severity: hasKey ? "info" : "warn",
     });
   } else {
     updateActionCenter({
       title: "Local mode",
-      message: "No sign-in required on localhost. Run Scan to load candidates.",
+      message: "Operator authentication is required for private data and trade writes.",
       severity: "info",
     });
   }
@@ -3555,8 +3885,23 @@ async function loadConfig() {
  * Restore scan table + diagnostics from persisted last_scan (local) or scan-results (SaaS).
  * Without this, the UI stayed empty after refresh even when a scan had completed.
  */
+function preferredLastScan(status) {
+  const last = status && status.last_scan;
+  const weekly = status && status.last_scan_weekly;
+  if (!weekly || !weekly.at) return last;
+  if (!last || !last.at) return weekly;
+  const lastTf = String(((last.diagnostics || {}).scan_timeframe) || "daily").toLowerCase();
+  if (lastTf === "weekly") return last;
+  const lastAt = Date.parse(last.at);
+  const weeklyAt = Date.parse(weekly.at);
+  if (!Number.isFinite(lastAt) || !Number.isFinite(weeklyAt) || lastAt <= weeklyAt) return last;
+  const lastDay = new Date(lastAt).toISOString().slice(0, 10);
+  const weeklyDay = new Date(weeklyAt).toISOString().slice(0, 10);
+  return lastDay === weeklyDay ? weekly : last;
+}
+
 async function hydrateScanTableFromStatus(status) {
-  const ls = status.last_scan;
+  const ls = preferredLastScan(status);
   if (!ls || !ls.at) return;
   const persistedMs = Date.parse(ls.at);
   if (Number.isFinite(persistedMs)) state.lastScanAt = new Date(persistedMs).toISOString();
@@ -3584,7 +3929,13 @@ async function hydrateScanTableFromStatus(status) {
       ? `/api/scan-results?limit=5000&job_id=${encodeURIComponent(jobId)}`
       : `/api/scan-results?limit=5000`;
     const listOut = await api.get(url);
-    if (!listOut.ok) return;
+    if (!listOut.ok) {
+      const err = safeText(listOut.error || "Scan results could not be loaded.");
+      if (metaEl) metaEl.textContent = err;
+      setScanStatusError("Scan results failed.", err);
+      updateActionCenter({ title: "Scan results failed", message: err, severity: "error" });
+      return;
+    }
     const rows = Array.isArray(listOut.data) ? listOut.data : [];
     const signals = rows.map((r) => signalFromScanResultRow(r)).filter((p) => p && typeof p === "object");
     // SaaS path persists kept-only signals via /api/scan-results; the
@@ -3786,6 +4137,7 @@ async function refreshStatus() {
       probeError: statusUiError,
       quoteHint: "",
       marketTokenOk: null,
+      deepPending: false,
     };
     updateSystemSummaryLanding();
     refreshLandingFrameState();
@@ -3875,7 +4227,12 @@ async function refreshStatus() {
     }
   }
   renderValidationRecentSteps(validation);
-  if (deepRes.ok) {
+  const deepPending = isDeepHealthPending(deepRes);
+  if (deepPending) {
+    setStatusPill(quoteEl, "Checking", "Deep health probe is still running. This is not a healthy mark.");
+    errEl.className = "pill neutral";
+    errEl.textContent = "--";
+  } else if (deepRes.ok) {
     const qh = deepRes.data.quote_health;
     // Surface the operator hint (e.g. Schwab 401 market-data entitlement) on the
     // pill tooltip so "Degraded" is actionable at a glance, not just in the log.
@@ -3914,7 +4271,9 @@ async function refreshStatus() {
   // so a saved-but-revoked token no longer reads as Connected.
   const authPresent = Boolean(status.market_token_ok && status.account_token_ok);
   let authState; // "connected" | "unverified" | "disconnected"
-  if (deepRes.ok && deepRes.data && typeof deepRes.data.connection_state === "string") {
+  if (deepPending) {
+    authState = authPresent ? "unverified" : "disconnected";
+  } else if (deepRes.ok && deepRes.data && typeof deepRes.data.connection_state === "string") {
     authState = deepRes.data.connection_state;
   } else if (deepRes.ok && deepRes.data) {
     const liveOk = Boolean(
@@ -3926,10 +4285,10 @@ async function refreshStatus() {
     authState = authPresent ? "unverified" : "disconnected";
   }
   const authOk = authState === "connected";
-  const quoteOk = Boolean(deepRes.ok && deepRes.data?.quote_ok);
+  const quoteOk = deepPending ? null : Boolean(deepRes.ok && deepRes.data?.quote_ok);
   const req = safeNum(deepRes?.data?.metrics?.requests_total, 0);
   const srvErrRibbon = safeNum(deepRes?.data?.metrics?.errors_total, 0);
-  const errRate = req > 0 ? (srvErrRibbon / req) * 100 : 0;
+  const errRate = deepPending ? null : req > 0 ? (srvErrRibbon / req) * 100 : 0;
 
   const ribbonAuth = document.getElementById("ribbonAuth");
   const ribbonQuotes = document.getElementById("ribbonQuotes");
@@ -3970,7 +4329,11 @@ async function refreshStatus() {
   });
   if (ribbonQuotes) {
     clearUnavailable(ribbonQuotes);
-    if (deepRes.ok) {
+    if (deepPending) {
+      markUnavailable(ribbonQuotes, "deep health probe still running");
+      ribbonQuotes.className = "health-badge bg-slate-900";
+      ribbonQuotes.textContent = "Checking";
+    } else if (deepRes.ok) {
       ribbonQuotes.className = healthBadgeClass(quoteOk);
       ribbonQuotes.textContent = quoteOk ? "Healthy" : "Degraded";
     } else {
@@ -3982,7 +4345,9 @@ async function refreshStatus() {
   const ribbonQuotesReason = document.getElementById("ribbonQuotesReason");
   if (ribbonQuotesReason) {
     const qh = deepRes?.data?.quote_health || {};
-    if (!deepRes.ok) {
+    if (deepPending) {
+      ribbonQuotesReason.textContent = "Deep health probe is still running. Quotes are unverified.";
+    } else if (!deepRes.ok) {
       ribbonQuotesReason.textContent = "Live market-data probe is unreachable.";
     } else if (quoteOk && qh.price_basis === "prior_close") {
       ribbonQuotesReason.textContent = "AAPL probe is the prior close, not a live print.";
@@ -4016,7 +4381,11 @@ async function refreshStatus() {
   }
   applyProvenance(quoteProvenanceHost, deepRes.ok ? quoteProvenance : null);
   if (ribbonApi) {
-    if (deepRes.ok) {
+    if (deepPending) {
+      markUnavailable(ribbonApi, "deep health probe still running");
+      ribbonApi.className = "health-badge bg-slate-900";
+      ribbonApi.textContent = "—";
+    } else if (deepRes.ok) {
       clearUnavailable(ribbonApi);
       const apiHealthy = errRate < 2.0;
       ribbonApi.className = healthBadgeClass(apiHealthy);
@@ -4038,7 +4407,11 @@ async function refreshStatus() {
       clearUnavailable(ribbonValidation);
       const validOk = validation.passed === true;
       ribbonValidation.className = healthBadgeClass(validOk);
-      ribbonValidation.textContent = validOk ? "Pass" : safeText(validation.run_status || "Fail");
+      ribbonValidation.textContent = validOk
+        ? "Pass"
+        : validation.passed === false
+          ? "Fail"
+          : safeText(validation.run_status || "Fail");
     } else {
       const noArtifactHint =
         state.publicConfig?.saas_mode
@@ -4056,25 +4429,42 @@ async function refreshStatus() {
     budgetSec: 24 * 3600,
     unavailable: "no validation artifact",
   });
-  setHealthRibbonTiles(authState, quoteOk, errRate, validation);
+  setHealthRibbonTiles(authState, quoteOk, errRate, validation, deepPending);
+  const probeHealth = deepRes?.data?.quote_health;
+  const quoteHealth = probeHealth && typeof probeHealth === "object"
+    ? {
+        ...probeHealth,
+        as_of: probeHealth.as_of || quoteProvenance?.as_of || null,
+        fallback: probeHealth.fallback || quoteProvenance?.fallback || null,
+      }
+    : null;
   renderHealthRibbonSummary({
     authState,
     quoteOk,
-    deepReachable: deepRes.ok,
+    quoteHealth,
+    deepReachable: deepRes.ok && !deepPending,
     lastScan: status?.last_scan,
     errRate,
+    deepPending,
+    validation,
   });
-  const statusState =
-    authState === "connected" && quoteOk && errRate < 2.0
-      ? "success"
-      : authState === "disconnected" || !deepRes.ok
-        ? "error"
-        : "partial";
+  const validationFailed = Boolean(validation.exists && validation.passed === false);
+  const statusState = deepPending
+    ? "loading"
+    : validationFailed
+      ? "partial"
+      : authState === "connected" && quoteOk && errRate < 2.0
+        ? "success"
+        : authState === "disconnected" || !deepRes.ok
+          ? "error"
+          : "partial";
   setSystemStatusStrip(
     "statusDetailsStatusStrip",
     statusState,
-    "Detailed system status loaded.",
-    `Auth ${authState} · quotes ${quoteOk ? "healthy" : "degraded"} · API errors ${errRate.toFixed(1)}%.`,
+    deepPending ? "Deep health probe still running." : "Detailed system status loaded.",
+    deepPending
+      ? `Auth ${authState} · quotes checking · API errors unverified.`
+      : `Auth ${authState} · quotes ${quoteOk ? "healthy" : "degraded"} · API errors ${Number(errRate || 0).toFixed(1)}%.`,
   );
   paintSystemPanelSnapshot("statusDetailsSnapshot", "statusDetailsPanel", statusState, {
     hint: "Tokens · last scan · quotes · validation",
@@ -4088,19 +4478,21 @@ async function refreshStatus() {
       {
         label: "QUOTES",
         sub: "market data",
-        value: quoteOk ? "live" : "degraded",
-        tone: quoteOk ? "success" : "warn",
+        value: deepPending ? "checking" : quoteOk ? "live" : "degraded",
+        tone: deepPending ? "neutral" : quoteOk ? "success" : "warn",
       },
       {
         label: "API",
         sub: "error rate",
-        value: `${errRate.toFixed(1)}%`,
-        tone: errRate < 2 ? "success" : errRate < 8 ? "warn" : "bad",
+        value: deepPending || errRate == null ? "—" : `${errRate.toFixed(1)}%`,
+        tone: deepPending || errRate == null ? "neutral" : errRate < 2 ? "success" : errRate < 8 ? "warn" : "bad",
       },
     ],
     lines: [
-      "Detailed system status loaded.",
-      `Auth ${authState} · quotes ${quoteOk ? "healthy" : "degraded"} · API errors ${errRate.toFixed(1)}%.`,
+      deepPending ? "Deep health probe still running." : "Detailed system status loaded.",
+      deepPending
+        ? `Auth ${authState} · quotes checking · API errors unverified.`
+        : `Auth ${authState} · quotes ${quoteOk ? "healthy" : "degraded"} · API errors ${Number(errRate || 0).toFixed(1)}%.`,
     ],
   });
   const quoteHealthPayload = deepRes?.data?.quote_health || {};
@@ -4109,14 +4501,26 @@ async function refreshStatus() {
     authState,
     quoteOk,
     errRate,
-    deepReachable: deepRes.ok,
+    deepReachable: deepRes.ok && !deepPending,
     probeFailed: false,
     probeError: "",
     quoteHint: quoteHintRaw === "—" ? "" : quoteHintRaw,
     marketTokenOk: Boolean(status.market_token_ok),
+    deepPending,
+    validation,
   };
   updateSystemSummaryLanding();
-  refreshSystemAlertBanner({ authState, quoteOk, errRate });
+  refreshSystemAlertBanner({ authState, quoteOk, errRate, deepPending });
+  if (deepPending) {
+    healthDeepPendingTries += 1;
+    if (healthDeepPendingTries <= 8) {
+      window.setTimeout(() => {
+        void refreshStatus();
+      }, 1500);
+    }
+  } else {
+    healthDeepPendingTries = 0;
+  }
   // Mark the ribbon container as success now that it has rendered real data.
   const ribbonContainer = document.getElementById("healthRibbon");
   if (ribbonContainer) ribbonContainer.setAttribute("data-async-state", "success");
@@ -4125,9 +4529,10 @@ async function refreshStatus() {
   prioritizeActionCenterFromHealth({
     authState,
     quoteOk,
-    errRate,
+    errRate: errRate == null ? 0 : errRate,
     validation,
     quoteHealth: deepRes?.data?.quote_health || null,
+    deepPending,
     scanNotice: {
       blockers: Array.isArray(scanSummary.top_blockers) ? scanSummary.top_blockers : [],
       headline: scanSummary.headline || "",
@@ -4653,11 +5058,7 @@ async function waitForSaaScanCompletion(taskId) {
         transport: "saas_celery",
         signals_found: n,
       });
-      updateActionCenter({
-        title: "Scan Complete",
-        message: `Found ${n} signal(s). Review queue candidates in Scan Results.`,
-        severity: "success",
-      });
+      updateActionCenter(scanCompletionNotice(result, n));
       setJobProgress("scanJobProgress", "scanJobProgressLabel", 1, "Complete");
       return;
     }
@@ -4807,11 +5208,7 @@ async function runScan() {
         transport: state.publicConfig?.saas_mode ? "saas_inline" : "local",
         signals_found: safeNum(d.signals_found, state.latestSignals.length),
       });
-      updateActionCenter({
-        title: "Scan Complete",
-        message: `Found ${d.signals_found} signal(s). Review queue candidates in Scan Results.`,
-        severity: "success",
-      });
+      updateActionCenter(scanCompletionNotice(d, d.signals_found));
       return;
     }
     scanMetaEl.textContent = "Unexpected scan response; try Refresh or check API version.";
@@ -4945,11 +5342,9 @@ async function waitForScanCompletion() {
         transport: "local_polling",
         signals_found: safeNum(data.signals_found, state.latestSignals.length),
       });
-      updateActionCenter({
-        title: "Scan Complete",
-        message: `Found ${data.signals_found ?? state.latestSignals.length} signal(s).`,
-        severity: "success",
-      });
+      updateActionCenter(
+        scanCompletionNotice(data, data.signals_found ?? state.latestSignals.length),
+      );
       void refreshDecisionDashboard();
       return;
     }
@@ -5399,6 +5794,7 @@ function buildScreenControllers() {
     state,
     api,
     safeText,
+    htmlText,
     logEvent,
     updateActionCenter,
     runLazyApi,
@@ -5470,7 +5866,20 @@ function buildScreenControllers() {
     runReviewBackfill,
     refreshDecisionDashboard,
     // Settings
-    applyProfile,
+    applyProfile: async (...args) => {
+      const before = state.profile;
+      await applyProfile(...args);
+      if (state.profile !== before && state.profile?.runtime_applied === false) {
+        const message = "Preset saved for this account. Hosted scans and orders keep the platform settings.";
+        updateActionCenter({
+          title: "Preset saved for this account",
+          message,
+          severity: "warn",
+        });
+        logEvent({ kind: "system", severity: "warn", message });
+        showToast(message, "warn", 6000);
+      }
+    },
     openFeatureGuide,
     closeFeatureGuide,
     markFeatureGuideSeen,
@@ -5683,12 +6092,7 @@ function wireEvents() {
 /* ── Server-Sent Events ───────────────────────── */
 let _sseSource = null;
 function buildSseUrl() {
-  const u = new URL("/api/events", window.location.origin);
-  if (state.publicConfig?.api_key_required) {
-    const key = (localStorage.getItem("tradingbot.api_key") || "").trim();
-    if (key) u.searchParams.set("api_key", key);
-  }
-  return `${u.pathname}${u.search}`;
+  return "/api/events";
 }
 function paintLiveUpdatesNote() {
   const btn = document.getElementById("refreshBtn");
@@ -5738,9 +6142,13 @@ function handleDashboardSseMessage(msg) {
     const btn = document.getElementById("scanBtn");
     if (btn) { btn.disabled = false; btn.textContent = "Run Scan"; }
     const count = msg.signals_found ?? 0;
-    showToast(`Scan complete: ${count} signal(s) found`, "success", 4000);
-    addNotification(`Scan complete: ${count} signal(s) found`, "success");
-    updateActionCenter({ title: "Scan Complete", message: `Found ${count} signal(s). Refreshing data...`, severity: "success" });
+    const notice = scanCompletionNotice(
+      { diagnostics: state.lastScanDiagnostics, diagnostics_summary: msg.diagnostics_summary },
+      count,
+    );
+    showToast(notice.toast, notice.severity === "success" ? "success" : "warn", 4000);
+    addNotification(notice.toast, notice.severity === "success" ? "success" : "warn");
+    updateActionCenter(notice);
     refreshStatus();
     void refreshDecisionDashboard();
     return;
@@ -5782,9 +6190,10 @@ function handleDashboardSseMessage(msg) {
 function connectSSE() {
   if (!state.sseEnabled) return;
   if (_sseSource) return;
-  _sseSource = new EventSource(buildSseUrl());
+  _sseSource = new EventSource(buildSseUrl(), { withCredentials: true });
   _sseSource.addEventListener("connected", () => {
     logEvent({ kind: "system", severity: "info", message: "Live connection established." });
+    if (_runtimeIdentityWatching) void recheckRuntimeIdentity();
   });
   _sseSource.addEventListener("message", (ev) => {
     try {
@@ -5804,8 +6213,15 @@ function connectSSE() {
   // downstream init (and leave the page looking dead with no buttons working).
   armTodayBootWatchdog();
   paintTodayBoot();
-  void refreshCatalystScorecard();
-  void refreshRetestStatus();
+  const startTodayOpeningPanels = () => {
+    void refreshCatalystScorecard();
+    void refreshRetestStatus();
+  };
+  const deferTodaySidePanels = () => {
+    afterTodayBoot(() => {
+      void refreshThreeMindsPaper();
+    });
+  };
   function safeInit(label, fn) {
     try {
       const result = fn();
@@ -5911,6 +6327,9 @@ function connectSSE() {
   safeInit("setupCommandPalette", () =>
     setupCommandPalette({ runLazyApi, applyDisplayMode, applyScreenMode, openTradeDrawer }),
   );
+  safeInit("deskCommandBtn", () => {
+    document.getElementById("deskCommandBtn")?.addEventListener("click", () => openCommandPalette());
+  });
   safeInit("shadowWorkbenchJump", () => {
     window.addEventListener("shadow_workbench_open", () => {
       applyScreenMode("diagnostics", { updateUrl: true });
@@ -5961,13 +6380,16 @@ function connectSSE() {
   safeInit("applySecCompareMode", applySecCompareMode);
   safeInit("updateScanModeHelperText", updateScanModeHelperText);
   safeInit("applyRankExplainModeSelection", applyRankExplainModeSelection);
+  safeInit("setupDeskPreferences", setupDeskPreferences);
   await safeInit("loadConfig", loadConfig);
   if (state.sseEnabled) safeInit("connectSSE", connectSSE);
   await authSessionReady;
   const token = await getApiAccessToken();
   if (token) {
     scheduleRetainedSessionTracking();
+    startTodayOpeningPanels();
     await safeInit("refreshCritical", refreshCritical);
+    deferTodaySidePanels();
     await safeInit("maybeAutoRunScanOnLoad", maybeAutoRunScanOnLoad);
     safeInit("markDeferredDataPlaceholders", markDeferredDataPlaceholders);
     safeInit("setupLazySectionLoading", setupLazySectionLoading);
@@ -5981,9 +6403,13 @@ function connectSSE() {
       severity: "info",
     });
     settleTodayBootSignedOut();
+    startTodayOpeningPanels();
+    deferTodaySidePanels();
     safeInit("setupLazySectionLoading", setupLazySectionLoading);
   } else {
+    startTodayOpeningPanels();
     await safeInit("refreshAll", refreshAll);
+    deferTodaySidePanels();
     await safeInit("maybeAutoRunScanOnLoad", maybeAutoRunScanOnLoad);
     safeInit("markDeferredDataPlaceholders", markDeferredDataPlaceholders);
     safeInit("setupLazySectionLoading", setupLazySectionLoading);

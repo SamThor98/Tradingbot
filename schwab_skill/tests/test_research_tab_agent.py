@@ -93,7 +93,7 @@ def test_enabled_prompt_can_raise_the_strong_setup_bar(tmp_path: Path, monkeypat
     assert verdict is None
     request = json.loads((tmp_path / ".tab_agent_reviews" / f"research-{shadow_id}.json").read_text(encoding="utf-8"))
     assert "STRONG_SETUP_MIN_SCORE=80" in request["diff"]
-    agent.approve(tmp_path, shadow_id)
+    agent.registry(tmp_path).promote("research", shadow_id)
     monkeypatch.setenv("TAB_AGENT_RESEARCH_ENABLED", "true")
     decision = resolve_quick_check_decision(
         ticker="AAPL",

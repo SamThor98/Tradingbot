@@ -7,6 +7,9 @@ This guideline standardizes style tokens and component primitives for
 
 Single source: `webapp/static/readability.css` for canonical Old Logan readability
 tokens, with `webapp/static/styles.css` `:root` providing base fallbacks.
+Apex desk (2026-12-28) restores ivory `#f5f1e8`, surface `#fffefb`, forest
+`#14352c`, and graphite text. The sage wash `#e4efe8` is not the active page
+background.
 
 Core tokens:
 
