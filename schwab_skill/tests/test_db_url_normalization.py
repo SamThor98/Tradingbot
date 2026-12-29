@@ -153,3 +153,32 @@ def test_sqlite_disk_io_error_marks_connection_dead() -> None:
     healthy.original_exception = Exception("database is locked")
     _sqlite_disk_io_is_disconnect(healthy)
     assert healthy.is_disconnect is False
+
+
+def test_file_sqlite_uses_wal_and_busy_timeout(tmp_path) -> None:
+    engine = create_engine(
+        f"sqlite:///{(tmp_path / 'desk.db').as_posix()}",
+        connect_args={"check_same_thread": False, "timeout": 30},
+    )
+
+    @event.listens_for(engine, "connect")
+    def _configure(dbapi_conn, _record) -> None:
+        configure_sqlite_connection(dbapi_conn)
+
+    with engine.connect() as conn:
+        mode = conn.execute(text("PRAGMA journal_mode")).scalar()
+        timeout = conn.execute(text("PRAGMA busy_timeout")).scalar()
+    assert str(mode).lower() == "wal"
+    assert int(timeout) == 5000
+
+
+def test_memory_sqlite_skips_wal() -> None:
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+
+    @event.listens_for(engine, "connect")
+    def _configure(dbapi_conn, _record) -> None:
+        configure_sqlite_connection(dbapi_conn)
+
+    with engine.connect() as conn:
+        mode = str(conn.execute(text("PRAGMA journal_mode")).scalar()).lower()
+    assert mode != "wal"
