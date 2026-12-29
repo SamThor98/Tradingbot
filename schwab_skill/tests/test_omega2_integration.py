@@ -234,6 +234,13 @@ def phase1_root(monkeypatch, tmp_path) -> Path:
     for name in ("ARTIFACT_DIR", "RESULTS_DIR", "DEFAULT_PROGRESS_PATH", "ENV_DIR"):
         monkeypatch.setattr(phase1, name, getattr(phase1, name))
     monkeypatch.setattr(runner, "_auth_preflight_ok", lambda: True)
+    # phase1 prefers the bare module name when an earlier test puts scripts/ on sys.path.
+    scripts_dir = str(SKILL_DIR / "scripts")
+    if scripts_dir in sys.path:
+        import run_multi_era_backtest_schwab_only as bare_runner
+
+        if bare_runner is not runner:
+            monkeypatch.setattr(bare_runner, "_auth_preflight_ok", lambda: True)
     return tmp_path
 
 

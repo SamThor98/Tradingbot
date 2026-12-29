@@ -130,6 +130,8 @@ EXPECTED_ALIASES = {
     "movers": "moversSection",
     "sec": "secCompareSection",
     "seccompare": "secCompareSection",
+    "filings": "filingIntelSection",
+    "filing-intel": "filingIntelSection",
     "event-risk": "eventProbabilitySection",
     "eventrisk": "eventProbabilitySection",
     "event-probability": "eventProbabilitySection",

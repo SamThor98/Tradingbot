@@ -122,6 +122,8 @@ export const SECTION_ALIASES = Object.freeze({
   cockpit: "cockpitWorkspaceIntro",
   sec: "secCompareSection",
   seccompare: "secCompareSection",
+  filings: "filingIntelSection",
+  "filing-intel": "filingIntelSection",
   "event-risk": "eventProbabilitySection",
   eventrisk: "eventProbabilitySection",
   "event-probability": "eventProbabilitySection",

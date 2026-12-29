@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from core.price_cache_sync import (
     load_mismatch_tickers,
@@ -130,61 +131,71 @@ def test_sync_ignores_tickers_absent_from_price_cache(tmp_path: Path) -> None:
     assert not (cache / "SPY.csv").exists()
 
 
-def test_refresh_writes_compact_and_syncs_existing_cache(tmp_path: Path) -> None:
+def _schwab_frame(history: pd.DataFrame) -> pd.DataFrame:
+    frame = history.copy()
+    frame["date"] = pd.to_datetime(frame["date"])
+    return frame.set_index("date")[["open", "high", "low", "close", "volume"]]
+
+
+def test_refresh_appends_new_compact_bars(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     module = _load_refresh_module()
-    compact = tmp_path / "compact"
-    cache = tmp_path / "cache"
+    data_dir = tmp_path / "compact"
+    (data_dir / "eod").mkdir(parents=True)
     history = _bars(date(2026, 12, 1), 10)
-    _write_csv(cache, "SPY", history.iloc[:8].copy())
+    stored = history.iloc[:8].copy()
+    stored["date"] = pd.to_datetime(stored["date"])
+    stored = stored.set_index("date")
+    stored.index.name = "Date"
+    stored["adjusted_close"] = stored["close"]
+    module.write_atomic(stored, data_dir / "eod" / "SPY.parquet")
+    schwab = _schwab_frame(history)
+    monkeypatch.setattr(module, "fetch", lambda *args, **kwargs: (schwab, "SPY", None))
 
-    def _fetch(ticker: str) -> pd.DataFrame:
-        assert ticker == "SPY"
-        frame = history.copy()
-        frame["date"] = pd.to_datetime(frame["date"])
-        return frame.set_index("date")
-
-    result = module.run_refresh(
-        compact_dir=compact,
-        cache_dir=cache,
-        tickers=["SPY"],
-        fetch=_fetch,
-        dry_run=False,
-        sync_price_cache=True,
-        sync_only=False,
+    result = module.process_ticker(
+        "SPY",
+        "etf",
+        data_dir,
+        None,
+        date(2026, 12, 14),
+        None,
+        {},
+        {},
+        [],
+        False,
     )
-    assert result["errors"] == []
-    assert result["places_orders"] is False
-    compact_frame = read_ohlcv(compact / "SPY.parquet")
-    assert compact_frame is not None
+    assert result["status"] == "updated"
+    assert result["new_bars"] == 2
+    compact_frame = module.read_bars(data_dir / "eod" / "SPY.parquet")
     assert compact_frame.index[-1].date() == date(2026, 12, 14)
-    cache_frame = read_ohlcv(cache / "SPY.csv")
-    assert cache_frame is not None
-    assert cache_frame.index[-1].date() == date(2026, 12, 14)
-    assert result["sync"]["updated"] == ["SPY"]
 
 
-def test_refresh_dry_run_leaves_compact_and_cache_untouched(tmp_path: Path) -> None:
+def test_refresh_dry_run_leaves_compact_untouched(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     module = _load_refresh_module()
-    compact = tmp_path / "compact"
-    cache = tmp_path / "cache"
+    data_dir = tmp_path / "compact"
+    (data_dir / "eod").mkdir(parents=True)
     history = _bars(date(2026, 12, 1), 10)
-    cache_path = _write_csv(cache, "SPY", history.iloc[:8].copy())
-    before = cache_path.read_text(encoding="utf-8")
+    stored = history.iloc[:8].copy()
+    stored["date"] = pd.to_datetime(stored["date"])
+    stored = stored.set_index("date")
+    stored.index.name = "Date"
+    stored["adjusted_close"] = stored["close"]
+    path = data_dir / "eod" / "SPY.parquet"
+    module.write_atomic(stored, path)
+    before = path.read_bytes()
+    schwab = _schwab_frame(history)
+    monkeypatch.setattr(module, "fetch", lambda *args, **kwargs: (schwab, "SPY", None))
 
-    def _fetch(ticker: str) -> pd.DataFrame:
-        frame = history.copy()
-        frame["date"] = pd.to_datetime(frame["date"])
-        return frame.set_index("date")
-
-    result = module.run_refresh(
-        compact_dir=compact,
-        cache_dir=cache,
-        tickers=["SPY"],
-        fetch=_fetch,
-        dry_run=True,
-        sync_price_cache=True,
-        sync_only=False,
+    result = module.process_ticker(
+        "SPY",
+        "etf",
+        data_dir,
+        None,
+        date(2026, 12, 14),
+        None,
+        {},
+        {},
+        [],
+        True,
     )
-    assert result["dry_run"] is True
-    assert not compact.exists() or not any(compact.iterdir())
-    assert cache_path.read_text(encoding="utf-8") == before
+    assert result["status"] == "updated"
+    assert path.read_bytes() == before

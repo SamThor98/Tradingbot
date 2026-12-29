@@ -129,7 +129,7 @@ class _Db:
 
 
 def test_route_is_get_only(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("WEB_API_KEY", raising=False)
+    monkeypatch.setenv("WEB_API_KEY", "pytest-operator-key")
     monkeypatch.delenv("RENDER", raising=False)
     import execution
     import market_data

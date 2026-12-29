@@ -1,0 +1,207 @@
+"""Fixture and live orchestration helpers for Filing Intelligence."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from sec_filing_reader import _normalize_text
+from webapp.models import FiFiling, FiFloorScreen, FiFundamentals
+
+from .chart_floor import evaluate_chart_floor
+from .dilution import detect_dilution, shelf_hits
+from .earnings import estimate_next_earnings, gap_stats, trim_flags
+from .eightk import classify_8k
+from .floor_screen import regime_from_iwm, screen_ticker
+from .fundamentals import compute_fundamentals, load_overrides
+from .ingest import ingest_tickers
+from .prices import adv50_usd, last_completed_close, load_daily_bars
+from .settings import cache_root, ensure_cache_dirs, sha256_text
+from .store import model_to_dict, seed_watchlist, upsert_event, upsert_filing
+
+EVAL_TICKERS = ["NTCT", "KLIC", "PLAB", "STAA", "PEGA", "USLM", "COLM", "UFPI", "BOOT", "ITRI"]
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    import gzip
+
+    if path.is_file():
+        return json.loads(path.read_text(encoding="utf-8"))
+    gz = Path(str(path) + ".gz")
+    return json.loads(gzip.open(gz, "rt", encoding="utf-8").read())
+
+
+def _load_text(path: Path) -> str:
+    import gzip
+
+    if path.suffix == ".gz" and path.is_file():
+        return gzip.open(path, "rt", encoding="utf-8", errors="replace").read()
+    if path.is_file():
+        return path.read_text(encoding="utf-8", errors="replace")
+    gz = Path(str(path) + ".gz")
+    if gz.is_file():
+        return gzip.open(gz, "rt", encoding="utf-8", errors="replace").read()
+    return ""
+
+
+def seed_from_fixtures(
+    session: Session,
+    fixture_dir: Path,
+    *,
+    skill_dir: Path,
+    as_of: str = "2026-12-28",
+    tickers: list[str] | None = None,
+) -> dict[str, Any]:
+    ensure_cache_dirs(skill_dir)
+    seed_watchlist(session)
+    tickers = tickers or EVAL_TICKERS
+    submissions = {}
+    cik_by = {}
+    for ticker in tickers:
+        sub = _load_json(fixture_dir / ticker / "submissions.json")
+        submissions[ticker] = sub
+        cik_by[ticker] = str(sub.get("cik")).zfill(10)
+    from .edgar_client import EdgarClient
+
+    class _NoNet:
+        def get(self, *args, **kwargs):
+            raise RuntimeError("network disabled in fixture seed")
+
+    client = EdgarClient("Desk research bot desk@examplecorp.com", session=_NoNet(), rps=8.0)
+    ingest_tickers(
+        session,
+        client,
+        tickers,
+        skill_dir=skill_dir,
+        submissions_by_ticker=submissions,
+        cik_by_ticker=cik_by,
+        fetch_docs=False,
+    )
+    events = []
+    for ticker in tickers:
+        tdir = fixture_dir / ticker
+        cik = cik_by[ticker]
+        # Attach recorded documents onto filing rows.
+        for path in list(tdir.glob("*.html")) + list(tdir.glob("*.html.gz")) + list(tdir.glob("*.xml")):
+            name = path.name[:-3] if path.name.endswith(".gz") else path.name
+            accession = None
+            for part in name.replace(".html", "").replace(".xml", "").split("_"):
+                if part.count("-") == 2:
+                    accession = part
+            if not accession:
+                continue
+            raw = _load_text(path)
+            text = raw if name.endswith(".xml") else _normalize_text(raw)
+            dest = cache_root(skill_dir) / "filings" / cik / f"{accession}.txt"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(text, encoding="utf-8")
+            row = session.get(FiFiling, accession)
+            filing_date = row.filing_date if row else as_of
+            form = row.form if row else name.split("_")[0]
+            items = row.items if row else None
+            upsert_filing(
+                session,
+                {
+                    "accession": accession,
+                    "cik": cik,
+                    "ticker": ticker,
+                    "form": form,
+                    "items": items,
+                    "filing_date": filing_date,
+                    "text_path": str(dest),
+                    "text_sha256": sha256_text(text),
+                    "parse_status": "ok",
+                    "filing_url": f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-', '')}/",
+                },
+            )
+            if str(form).startswith("8-K"):
+                for event in classify_8k(
+                    ticker=ticker,
+                    cik=cik,
+                    accession=accession,
+                    filing_date=filing_date,
+                    items=items,
+                    text=text,
+                ):
+                    upsert_event(session, event)
+                    events.append(event)
+        session.commit()
+    screens = run_screen(session, fixture_dir=fixture_dir, skill_dir=skill_dir, as_of=as_of, tickers=tickers)
+    return {"tickers": tickers, "events": len(events), "screens": len(screens)}
+
+
+def run_screen(
+    session: Session,
+    *,
+    fixture_dir: Path | None,
+    skill_dir: Path,
+    as_of: str,
+    tickers: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    tickers = tickers or EVAL_TICKERS
+    overrides = load_overrides(skill_dir)
+    iwm = load_daily_bars("IWM", skill_dir=skill_dir, as_of=as_of, fixture_dir=fixture_dir)
+    regime = regime_from_iwm(iwm)
+    out = []
+    for ticker in tickers:
+        facts_path = (fixture_dir / ticker / "companyfacts.json") if fixture_dir else None
+        facts = _load_json(facts_path) if facts_path else {}
+        bars = load_daily_bars(ticker, skill_dir=skill_dir, as_of=as_of, fixture_dir=fixture_dir)
+        price, price_date = last_completed_close(bars)
+        filings = [
+            model_to_dict(row) for row in session.scalars(select(FiFiling).where(FiFiling.ticker == ticker)).all()
+        ]
+        text = ""
+        for filing in sorted(filings, key=lambda r: r.get("filing_date") or "", reverse=True):
+            if filing.get("text_path") and str(filing.get("form") or "").startswith("10-"):
+                try:
+                    text = Path(filing["text_path"]).read_text(encoding="utf-8")
+                    break
+                except OSError:
+                    continue
+        fund = compute_fundamentals(
+            facts,
+            ticker=ticker,
+            price=price,
+            price_date=price_date,
+            adv50=adv50_usd(bars),
+            filing_text=text,
+            cutoff=as_of,
+            overrides=overrides,
+        )
+        if bars is not None and len(bars) >= 2 and price:
+            high = float(bars["high"].iloc[-252:].max())
+            fund["drawdown_52w_pct"] = 100.0 * (price / high - 1.0) if high else None
+        chart = evaluate_chart_floor(bars, skill_dir=skill_dir)
+        stats = gap_stats(filings, bars, last_n=8)
+        nxt = estimate_next_earnings(filings, as_of)
+        earnings = {
+            **stats,
+            **nxt,
+            "pre_earnings_trim": trim_flags(stats),
+            "pre_earnings_trim_date": None,
+        }
+        dilution = detect_dilution(filings, ticker=ticker, cik=str(facts.get("cik") or "").zfill(10), as_of=as_of)
+        shelf = shelf_hits(filings, as_of, 1095)
+        fund["shelf_hits_json"] = shelf
+        screen = screen_ticker(
+            ticker=ticker,
+            fund=fund,
+            chart=chart,
+            earnings=earnings,
+            dilution_events=dilution,
+            shelf=shelf,
+            regime=regime,
+            skill_dir=skill_dir,
+        )
+        fund_cols = {col.name for col in FiFundamentals.__table__.columns}
+        screen_cols = {col.name for col in FiFloorScreen.__table__.columns}
+        session.merge(FiFundamentals(**{k: fund.get(k) for k in fund_cols if k != "as_of"}, as_of=as_of))
+        session.merge(FiFloorScreen(**{k: screen.get(k) for k in screen_cols if k != "screen_date"}, screen_date=as_of))
+        out.append({"fundamentals": fund, "screen": screen, "chart": chart, "regime": regime})
+    session.commit()
+    return out

@@ -421,3 +421,302 @@ class PendingTrade(Base):
     note: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class FiCompany(Base):
+    """Filing Intelligence issuer identity and universe membership."""
+
+    __tablename__ = "fi_companies"
+
+    cik: Mapped[str] = mapped_column(String(10), primary_key=True)
+    ticker: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    sic: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    in_universe: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, index=True)
+    universe_reason: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    bench_role: Mapped[str] = mapped_column(String(16), nullable=False, default="none")
+    last_seen_accession: Mapped[str | None] = mapped_column(String(25), nullable=True)
+    last_seen_accepted_at: Mapped[str | None] = mapped_column(String(25), nullable=True)
+    facts_refreshed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class FiFiling(Base):
+    """One EDGAR filing stored for Filing Intelligence."""
+
+    __tablename__ = "fi_filings"
+    __table_args__ = (
+        Index("ix_fi_filings_cik_form_date", "cik", "form", "filing_date"),
+        Index("ix_fi_filings_date_form", "filing_date", "form"),
+    )
+
+    accession: Mapped[str] = mapped_column(String(25), primary_key=True)
+    cik: Mapped[str] = mapped_column(String(10), ForeignKey("fi_companies.cik"), nullable=False, index=True)
+    ticker: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    form: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    items: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    filing_date: Mapped[str] = mapped_column(String(10), nullable=False, index=True)
+    accepted_at: Mapped[str | None] = mapped_column(String(25), nullable=True)
+    report_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    primary_document: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    filing_url: Mapped[str | None] = mapped_column(String(400), nullable=True)
+    text_path: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    text_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    parse_status: Mapped[str] = mapped_column(String(16), nullable=False, default="ok")
+
+
+class FiSection(Base):
+    """Extracted filing section offsets and hashes."""
+
+    __tablename__ = "fi_sections"
+    __table_args__ = (UniqueConstraint("accession", "section_key", name="uq_fi_sections_accession_key"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    accession: Mapped[str] = mapped_column(String(25), ForeignKey("fi_filings.accession"), nullable=False, index=True)
+    section_key: Mapped[str] = mapped_column(String(32), nullable=False)
+    start_char: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    end_char: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    char_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    section_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    extractor: Mapped[str] = mapped_column(String(24), nullable=False, default="missing")
+    text_path: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+
+class FiSectionDiff(Base):
+    """Paragraph diff between a filing section and its comparable prior."""
+
+    __tablename__ = "fi_section_diffs"
+    __table_args__ = (UniqueConstraint("accession", "prior_accession", "section_key", name="uq_fi_section_diffs_key"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    accession: Mapped[str] = mapped_column(String(25), nullable=False, index=True)
+    prior_accession: Mapped[str] = mapped_column(String(25), nullable=False)
+    section_key: Mapped[str] = mapped_column(String(32), nullable=False)
+    added_json: Mapped[list[Any] | None] = mapped_column(JSON_VARIANT, nullable=True)
+    removed_json: Mapped[list[Any] | None] = mapped_column(JSON_VARIANT, nullable=True)
+    change_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+    diff_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+class FiEvent(Base):
+    """Detected filing change or classified event. Identity is event_key."""
+
+    __tablename__ = "fi_events"
+    __table_args__ = (
+        UniqueConstraint("event_key", name="uq_fi_events_event_key"),
+        Index("ix_fi_events_ticker_date", "ticker", "event_date"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    event_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    ticker: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    cik: Mapped[str] = mapped_column(String(10), nullable=False)
+    accession: Mapped[str] = mapped_column(String(25), nullable=False, index=True)
+    event_date: Mapped[str] = mapped_column(String(10), nullable=False, index=True)
+    source: Mapped[str] = mapped_column(String(16), nullable=False)
+    section_key: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    change_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    direction: Mapped[str] = mapped_column(String(8), nullable=False, default="neutral")
+    severity: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    summary: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    evidence: Mapped[str | None] = mapped_column(Text, nullable=True)
+    amount_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    tags_json: Mapped[list[Any] | None] = mapped_column(JSON_VARIANT, nullable=True)
+    llm_used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class FiLlmCache(Base):
+    """Cached LLM responses keyed by prompt, model, accession, and diff hash."""
+
+    __tablename__ = "fi_llm_cache"
+
+    cache_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(24), nullable=False, default="")
+    response_json: Mapped[dict[str, Any] | None] = mapped_column(JSON_VARIANT, nullable=True)
+    prompt_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    completion_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class FiInsiderTrade(Base):
+    """Parsed Form 4 non-derivative transaction."""
+
+    __tablename__ = "fi_insider_trades"
+    __table_args__ = (
+        UniqueConstraint(
+            "accession",
+            "owner_cik",
+            "transaction_date",
+            "code",
+            "shares",
+            "price",
+            name="uq_fi_insider_trades_ident",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    accession: Mapped[str] = mapped_column(String(25), nullable=False, index=True)
+    ticker: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    owner_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    owner_cik: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    is_director: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_officer: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    officer_title: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    transaction_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    code: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    shares: Mapped[float | None] = mapped_column(Float, nullable=True)
+    price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    value_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    shares_after: Mapped[float | None] = mapped_column(Float, nullable=True)
+    is_10b5_1: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class FiFundamentals(Base):
+    """Latest Filing Intelligence fundamentals snapshot per ticker and as-of date."""
+
+    __tablename__ = "fi_fundamentals"
+
+    ticker: Mapped[str] = mapped_column(String(16), primary_key=True)
+    as_of: Mapped[str] = mapped_column(String(10), primary_key=True)
+    period_end: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    price_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    shares_basic: Mapped[float | None] = mapped_column(Float, nullable=True)
+    shares_diluted: Mapped[float | None] = mapped_column(Float, nullable=True)
+    shares_yoy_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    market_cap: Mapped[float | None] = mapped_column(Float, nullable=True)
+    adv50_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    cash_sti: Mapped[float | None] = mapped_column(Float, nullable=True)
+    sti_included: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    attributable_net_cash: Mapped[float | None] = mapped_column(Float, nullable=True)
+    debt_total: Mapped[float | None] = mapped_column(Float, nullable=True)
+    debt_components_json: Mapped[dict[str, Any] | None] = mapped_column(JSON_VARIANT, nullable=True)
+    net_cash: Mapped[float | None] = mapped_column(Float, nullable=True)
+    net_cash_pct_mcap: Mapped[float | None] = mapped_column(Float, nullable=True)
+    cash_per_share: Mapped[float | None] = mapped_column(Float, nullable=True)
+    equity: Mapped[float | None] = mapped_column(Float, nullable=True)
+    equity_attributable: Mapped[float | None] = mapped_column(Float, nullable=True)
+    minority_interest: Mapped[float | None] = mapped_column(Float, nullable=True)
+    goodwill: Mapped[float | None] = mapped_column(Float, nullable=True)
+    intangibles: Mapped[float | None] = mapped_column(Float, nullable=True)
+    tbv_per_share: Mapped[float | None] = mapped_column(Float, nullable=True)
+    book_per_share: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ttm_revenue: Mapped[float | None] = mapped_column(Float, nullable=True)
+    revenue_yoy_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ttm_gross_profit: Mapped[float | None] = mapped_column(Float, nullable=True)
+    gross_margin_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ttm_operating_income: Mapped[float | None] = mapped_column(Float, nullable=True)
+    operating_margin_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ttm_net_income: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ttm_eps_diluted: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ttm_ocf: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ttm_capex: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ttm_fcf: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fcf_yield_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    buyback_remaining_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    buyback_source: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    buyback_pct_mcap: Mapped[float | None] = mapped_column(Float, nullable=True)
+    shelf_hits_json: Mapped[list[Any] | None] = mapped_column(JSON_VARIANT, nullable=True)
+    concepts_used_json: Mapped[dict[str, Any] | None] = mapped_column(JSON_VARIANT, nullable=True)
+    facts_filed_through: Mapped[str | None] = mapped_column(String(10), nullable=True)
+
+
+class FiFloorScreen(Base):
+    """One floor-screen verdict per ticker per screen date."""
+
+    __tablename__ = "fi_floor_screen"
+
+    screen_date: Mapped[str] = mapped_column(String(10), primary_key=True)
+    ticker: Mapped[str] = mapped_column(String(16), primary_key=True)
+    tier: Mapped[str] = mapped_column(String(24), nullable=False, default="insufficient_data")
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rules_json: Mapped[list[Any] | None] = mapped_column(JSON_VARIANT, nullable=True)
+    fundamental_floor: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fundamental_floor_basis: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    chart_floor_low: Mapped[float | None] = mapped_column(Float, nullable=True)
+    chart_floor_high: Mapped[float | None] = mapped_column(Float, nullable=True)
+    chart_floor_weeks: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    chart_floor_proved: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    hard_floor: Mapped[float | None] = mapped_column(Float, nullable=True)
+    hard_floor_type: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    pct_above_floor: Mapped[float | None] = mapped_column(Float, nullable=True)
+    drawdown_52w_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    starter_low: Mapped[float | None] = mapped_column(Float, nullable=True)
+    starter_high: Mapped[float | None] = mapped_column(Float, nullable=True)
+    stop_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    add_trigger: Mapped[float | None] = mapped_column(Float, nullable=True)
+    add_basis: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    position_cap_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    next_earnings_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    next_earnings_estimated: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    earnings_gap_avg_abs_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    earnings_gap_worst_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    pre_earnings_trim: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    pre_earnings_trim_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    why_beaten_down: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    temporary_vs_structural: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    regime_open: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    action: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    is_new_entrant: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+
+
+class FiWatchlist(Base):
+    """Operator bench and watch membership. Visibility only."""
+
+    __tablename__ = "fi_watchlist"
+
+    ticker: Mapped[str] = mapped_column(String(16), primary_key=True)
+    role: Mapped[str] = mapped_column(String(16), nullable=False, default="watch")
+    added_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+
+class FiRun(Base):
+    """Filing Intelligence job run ledger."""
+
+    __tablename__ = "fi_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    job: Mapped[str] = mapped_column(String(16), nullable=False)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="ok")
+    reason: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    requests: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    filings_new: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    llm_calls: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    llm_cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    details_json: Mapped[dict[str, Any] | None] = mapped_column(JSON_VARIANT, nullable=True)
+
+
+class FiBriefLog(Base):
+    """Daily brief payload and posted-event identity set."""
+
+    __tablename__ = "fi_brief_log"
+
+    brief_date: Mapped[str] = mapped_column(String(10), primary_key=True)
+    posted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    reason: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    payload_json: Mapped[dict[str, Any] | None] = mapped_column(JSON_VARIANT, nullable=True)
+    event_ids_json: Mapped[list[Any] | None] = mapped_column(JSON_VARIANT, nullable=True)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class FiQaLog(Base):
+    """Ask-filings question log."""
+
+    __tablename__ = "fi_qa_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    asked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    question: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    tickers_json: Mapped[list[Any] | None] = mapped_column(JSON_VARIANT, nullable=True)
+    answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    citations_json: Mapped[list[Any] | None] = mapped_column(JSON_VARIANT, nullable=True)
+    prompt_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    completion_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    status: Mapped[str | None] = mapped_column(String(24), nullable=True)

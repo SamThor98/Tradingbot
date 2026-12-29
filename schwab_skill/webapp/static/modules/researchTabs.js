@@ -29,6 +29,7 @@ const TAB_SECTIONS = Object.freeze({
     "pricingModelSection",
     "sharadarBundleSection",
     "reportSectionCard",
+    "filingIntelSection",
     "secCompareSection",
     "sharadarCompareSection",
   ],
