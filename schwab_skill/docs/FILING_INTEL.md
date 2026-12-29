@@ -10,6 +10,7 @@ Package: `core/filing_intel/`
 - `universe.py` / `ingest.py` — universe and incremental filing store
 - `sections.py` / `diff.py` / `eightk.py` / `form4.py` / `dilution.py` / `changes.py` — change detection
 - `fundamentals.py` / `chart_floor.py` / `earnings.py` / `floor_screen.py` — floor screen
+- `filing_intel_overrides.json` — per-ticker floor method; `"cyclical": true` scores the FCF rule on 5-year (or 3-year) average annual FCF
 - `llm.py` / `qa.py` — optional model calls and local retrieval
 - `brief.py` / `jobs.py` — quiet brief and shared job entry
 

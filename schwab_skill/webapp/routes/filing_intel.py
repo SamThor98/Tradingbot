@@ -131,6 +131,14 @@ def filing_intel_floor_screen(
                 continue
             payload = model_to_dict(row)
             payload["role"] = roles.get(row.ticker, "none")
+            fund = db.get(FiFundamentals, {"ticker": row.ticker, "as_of": row.screen_date})
+            concepts = (fund.concepts_used_json or {}) if fund is not None else {}
+            payload["ttm_fcf"] = fund.ttm_fcf if fund is not None else concepts.get("ttm_fcf")
+            payload["through_cycle_fcf"] = concepts.get("through_cycle_fcf")
+            payload["through_cycle_fcf_years"] = concepts.get("through_cycle_fcf_years")
+            payload["cyclical"] = bool(concepts.get("cyclical"))
+            fcf_rule = next((item for item in (row.rules_json or []) if item.get("rule") == "fcf_positive"), None)
+            payload["fcf_rule_reason"] = (fcf_rule or {}).get("reason")
             out.append(payload)
         screen_date = date or (out[0]["screen_date"] if out else None)
         iwm = load_daily_bars("IWM", skill_dir=skill_root())
