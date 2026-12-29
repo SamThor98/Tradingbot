@@ -1,0 +1,526 @@
+{
+  "fetched_at": "2026-12-29T04:27:44.826116+00:00",
+  "user_agent_note": "public EDGAR fixture recorder",
+  "tickers": {
+    "NTCT": {
+      "ticker": "NTCT",
+      "bars": {
+        "path": "NTCT/bars.csv",
+        "source": "https://query1.finance.yahoo.com/v8/finance/chart/NTCT?interval=1d&range=2y",
+        "note": "Recorded evaluation bars because the VM had no on-disk price cache. Product code does not call this source.",
+        "rows": 500
+      },
+      "cik": "0001078075",
+      "submissions": {
+        "url": "https://data.sec.gov/submissions/CIK0001078075.json",
+        "path": "NTCT/submissions.json"
+      },
+      "companyfacts": {
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001078075.json",
+        "path": "NTCT/companyfacts.json",
+        "trimmed": true
+      },
+      "documents": [
+        {
+          "form": "10-K",
+          "accession": "0001078075-26-000050",
+          "url": "https://www.sec.gov/Archives/edgar/data/1078075/000107807526000050/ntct-20260331.htm",
+          "path": "NTCT/10-K_0001078075-26-000050.html",
+          "filing_date": "2026-05-14"
+        },
+        {
+          "form": "10-Q",
+          "accession": "0001078075-26-000157",
+          "url": "https://www.sec.gov/Archives/edgar/data/1078075/000107807526000157/ntct-20260930.htm",
+          "path": "NTCT/10-Q_0001078075-26-000157.html",
+          "filing_date": "2026-11-05"
+        },
+        {
+          "form": "4",
+          "accession": "0001078075-26-000163",
+          "url": "https://www.sec.gov/Archives/edgar/data/1078075/000107807526000163/form4.xml",
+          "path": "NTCT/4_0001078075-26-000163.xml"
+        }
+      ]
+    },
+    "KLIC": {
+      "ticker": "KLIC",
+      "bars": {
+        "path": "KLIC/bars.csv",
+        "source": "https://query1.finance.yahoo.com/v8/finance/chart/KLIC?interval=1d&range=2y",
+        "note": "Recorded evaluation bars because the VM had no on-disk price cache. Product code does not call this source.",
+        "rows": 500
+      },
+      "cik": "0000056978",
+      "submissions": {
+        "url": "https://data.sec.gov/submissions/CIK0000056978.json",
+        "path": "KLIC/submissions.json"
+      },
+      "companyfacts": {
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000056978.json",
+        "path": "KLIC/companyfacts.json",
+        "trimmed": true
+      },
+      "documents": [
+        {
+          "form": "10-K",
+          "accession": "0000056978-26-000040",
+          "url": "https://www.sec.gov/Archives/edgar/data/56978/000005697826000040/klic-20261003.htm",
+          "path": "KLIC/10-K_0000056978-26-000040.html",
+          "filing_date": "2026-11-19"
+        },
+        {
+          "form": "10-Q",
+          "accession": "0000056978-26-000032",
+          "url": "https://www.sec.gov/Archives/edgar/data/56978/000005697826000032/klic-20260704.htm",
+          "path": "KLIC/10-Q_0000056978-26-000032.html",
+          "filing_date": "2026-08-06"
+        },
+        {
+          "form": "4",
+          "accession": "0001848475-26-000008",
+          "url": "https://www.sec.gov/Archives/edgar/data/56978/000184847526000008/wk-form4_1797602399.xml",
+          "path": "KLIC/4_0001848475-26-000008.xml"
+        }
+      ]
+    },
+    "PLAB": {
+      "ticker": "PLAB",
+      "bars": {
+        "path": "PLAB/bars.csv",
+        "source": "https://query1.finance.yahoo.com/v8/finance/chart/PLAB?interval=1d&range=2y",
+        "note": "Recorded evaluation bars because the VM had no on-disk price cache. Product code does not call this source.",
+        "rows": 500
+      },
+      "cik": "0000810136",
+      "submissions": {
+        "url": "https://data.sec.gov/submissions/CIK0000810136.json",
+        "path": "PLAB/submissions.json"
+      },
+      "companyfacts": {
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000810136.json",
+        "path": "PLAB/companyfacts.json",
+        "trimmed": true
+      },
+      "documents": [
+        {
+          "form": "10-K",
+          "accession": "0001140361-26-048501",
+          "url": "https://www.sec.gov/Archives/edgar/data/810136/000114036126048501/ef20083462_10k.htm",
+          "path": "PLAB/10-K_0001140361-26-048501.html",
+          "filing_date": "2026-12-17"
+        },
+        {
+          "form": "10-Q",
+          "accession": "0001140361-26-036138",
+          "url": "https://www.sec.gov/Archives/edgar/data/810136/000114036126036138/plab-20260802.htm",
+          "path": "PLAB/10-Q_0001140361-26-036138.html",
+          "filing_date": "2026-09-10"
+        },
+        {
+          "form": "8-K",
+          "accession": "0000810136-26-000013",
+          "url": "https://www.sec.gov/Archives/edgar/data/810136/000081013626000013/plab-20261222.htm",
+          "path": "PLAB/8-K_0000810136-26-000013.html",
+          "items": "8.01"
+        },
+        {
+          "form": "4",
+          "accession": "0001140361-26-047260",
+          "url": "https://www.sec.gov/Archives/edgar/data/810136/000114036126047260/form4.xml",
+          "path": "PLAB/4_0001140361-26-047260.xml"
+        }
+      ]
+    },
+    "STAA": {
+      "ticker": "STAA",
+      "bars": {
+        "path": "STAA/bars.csv",
+        "source": "https://query1.finance.yahoo.com/v8/finance/chart/STAA?interval=1d&range=2y",
+        "note": "Recorded evaluation bars because the VM had no on-disk price cache. Product code does not call this source.",
+        "rows": 500
+      },
+      "cik": "0000718937",
+      "submissions": {
+        "url": "https://data.sec.gov/submissions/CIK0000718937.json",
+        "path": "STAA/submissions.json"
+      },
+      "companyfacts": {
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000718937.json",
+        "path": "STAA/companyfacts.json",
+        "trimmed": true
+      },
+      "documents": [
+        {
+          "form": "10-K",
+          "accession": "0000718937-26-000004",
+          "url": "https://www.sec.gov/Archives/edgar/data/718937/000071893726000004/staa-20260102.htm",
+          "path": "STAA/10-K_0000718937-26-000004.html",
+          "filing_date": "2026-03-03"
+        },
+        {
+          "form": "10-Q",
+          "accession": "0000718937-26-000041",
+          "url": "https://www.sec.gov/Archives/edgar/data/718937/000071893726000041/staa-20261002.htm",
+          "path": "STAA/10-Q_0000718937-26-000041.html",
+          "filing_date": "2026-11-04"
+        },
+        {
+          "form": "4",
+          "accession": "0001970778-26-000014",
+          "url": "https://www.sec.gov/Archives/edgar/data/718937/000197077826000014/ownership.xml",
+          "path": "STAA/4_0001970778-26-000014.xml"
+        }
+      ]
+    },
+    "PEGA": {
+      "ticker": "PEGA",
+      "bars": {
+        "path": "PEGA/bars.csv",
+        "source": "https://query1.finance.yahoo.com/v8/finance/chart/PEGA?interval=1d&range=2y",
+        "note": "Recorded evaluation bars because the VM had no on-disk price cache. Product code does not call this source.",
+        "rows": 500
+      },
+      "cik": "0001013857",
+      "submissions": {
+        "url": "https://data.sec.gov/submissions/CIK0001013857.json",
+        "path": "PEGA/submissions.json"
+      },
+      "companyfacts": {
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001013857.json",
+        "path": "PEGA/companyfacts.json",
+        "trimmed": true
+      },
+      "documents": [
+        {
+          "form": "10-K",
+          "accession": "0001013857-26-000017",
+          "url": "https://www.sec.gov/Archives/edgar/data/1013857/000101385726000017/pega-20251231.htm",
+          "path": "PEGA/10-K_0001013857-26-000017.html",
+          "filing_date": "2026-02-10"
+        },
+        {
+          "form": "10-Q",
+          "accession": "0001013857-26-000058",
+          "url": "https://www.sec.gov/Archives/edgar/data/1013857/000101385726000058/pega-20260930.htm",
+          "path": "PEGA/10-Q_0001013857-26-000058.html",
+          "filing_date": "2026-10-20"
+        },
+        {
+          "form": "4",
+          "accession": "0001032235-26-000018",
+          "url": "https://www.sec.gov/Archives/edgar/data/1013857/000103223526000018/wk-form4_1798060448.xml",
+          "path": "PEGA/4_0001032235-26-000018.xml"
+        }
+      ]
+    },
+    "USLM": {
+      "ticker": "USLM",
+      "bars": {
+        "path": "USLM/bars.csv",
+        "source": "https://query1.finance.yahoo.com/v8/finance/chart/USLM?interval=1d&range=2y",
+        "note": "Recorded evaluation bars because the VM had no on-disk price cache. Product code does not call this source.",
+        "rows": 500
+      },
+      "cik": "0000082020",
+      "submissions": {
+        "url": "https://data.sec.gov/submissions/CIK0000082020.json",
+        "path": "USLM/submissions.json"
+      },
+      "companyfacts": {
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000082020.json",
+        "path": "USLM/companyfacts.json",
+        "trimmed": true
+      },
+      "documents": [
+        {
+          "form": "10-K",
+          "accession": "0001104659-26-020480",
+          "url": "https://www.sec.gov/Archives/edgar/data/82020/000110465926020480/uslm-20251231x10k.htm",
+          "path": "USLM/10-K_0001104659-26-020480.html",
+          "filing_date": "2026-02-26"
+        },
+        {
+          "form": "10-Q",
+          "accession": "0001104659-26-120712",
+          "url": "https://www.sec.gov/Archives/edgar/data/82020/000110465926120712/uslm-20260930x10q.htm",
+          "path": "USLM/10-Q_0001104659-26-120712.html",
+          "filing_date": "2026-10-30"
+        },
+        {
+          "form": "4",
+          "accession": "0001204975-26-000024",
+          "url": "https://www.sec.gov/Archives/edgar/data/82020/000120497526000024/primary_doc.xml",
+          "path": "USLM/4_0001204975-26-000024.xml"
+        }
+      ]
+    },
+    "COLM": {
+      "ticker": "COLM",
+      "bars": {
+        "path": "COLM/bars.csv",
+        "source": "https://query1.finance.yahoo.com/v8/finance/chart/COLM?interval=1d&range=2y",
+        "note": "Recorded evaluation bars because the VM had no on-disk price cache. Product code does not call this source.",
+        "rows": 500
+      },
+      "cik": "0001050797",
+      "submissions": {
+        "url": "https://data.sec.gov/submissions/CIK0001050797.json",
+        "path": "COLM/submissions.json"
+      },
+      "companyfacts": {
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001050797.json",
+        "path": "COLM/companyfacts.json",
+        "trimmed": true
+      },
+      "documents": [
+        {
+          "form": "10-K",
+          "accession": "0001050797-26-000028",
+          "url": "https://www.sec.gov/Archives/edgar/data/1050797/000105079726000028/colm-20251231.htm",
+          "path": "COLM/10-K_0001050797-26-000028.html",
+          "filing_date": "2026-02-25"
+        },
+        {
+          "form": "10-Q",
+          "accession": "0001050797-26-000162",
+          "url": "https://www.sec.gov/Archives/edgar/data/1050797/000105079726000162/colm-20260930.htm",
+          "path": "COLM/10-Q_0001050797-26-000162.html",
+          "filing_date": "2026-11-05"
+        },
+        {
+          "form": "4",
+          "accession": "0001050797-26-000172",
+          "url": "https://www.sec.gov/Archives/edgar/data/1050797/000105079726000172/wk-form4_1797983941.xml",
+          "path": "COLM/4_0001050797-26-000172.xml"
+        }
+      ]
+    },
+    "UFPI": {
+      "ticker": "UFPI",
+      "bars": {
+        "path": "UFPI/bars.csv",
+        "source": "https://query1.finance.yahoo.com/v8/finance/chart/UFPI?interval=1d&range=2y",
+        "note": "Recorded evaluation bars because the VM had no on-disk price cache. Product code does not call this source.",
+        "rows": 500
+      },
+      "cik": "0000912767",
+      "submissions": {
+        "url": "https://data.sec.gov/submissions/CIK0000912767.json",
+        "path": "UFPI/submissions.json"
+      },
+      "companyfacts": {
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000912767.json",
+        "path": "UFPI/companyfacts.json",
+        "trimmed": true
+      },
+      "documents": [
+        {
+          "form": "10-K",
+          "accession": "0001104659-26-019567",
+          "url": "https://www.sec.gov/Archives/edgar/data/912767/000110465926019567/ufpi-20251227x10k.htm",
+          "path": "UFPI/10-K_0001104659-26-019567.html",
+          "filing_date": "2026-02-25"
+        },
+        {
+          "form": "10-Q",
+          "accession": "0001104659-26-122507",
+          "url": "https://www.sec.gov/Archives/edgar/data/912767/000110465926122507/ufpi-20260926x10q.htm",
+          "path": "UFPI/10-Q_0001104659-26-122507.html",
+          "filing_date": "2026-11-04"
+        },
+        {
+          "form": "4",
+          "accession": "0002058079-26-000015",
+          "url": "https://www.sec.gov/Archives/edgar/data/912767/000205807926000015/primary_doc.xml",
+          "path": "UFPI/4_0002058079-26-000015.xml"
+        }
+      ]
+    },
+    "BOOT": {
+      "ticker": "BOOT",
+      "bars": {
+        "path": "BOOT/bars.csv",
+        "source": "https://query1.finance.yahoo.com/v8/finance/chart/BOOT?interval=1d&range=2y",
+        "note": "Recorded evaluation bars because the VM had no on-disk price cache. Product code does not call this source.",
+        "rows": 500
+      },
+      "cik": "0001610250",
+      "submissions": {
+        "url": "https://data.sec.gov/submissions/CIK0001610250.json",
+        "path": "BOOT/submissions.json"
+      },
+      "companyfacts": {
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001610250.json",
+        "path": "BOOT/companyfacts.json",
+        "trimmed": true
+      },
+      "documents": [
+        {
+          "form": "10-K",
+          "accession": "0001104659-26-061346",
+          "url": "https://www.sec.gov/Archives/edgar/data/1610250/000110465926061346/boot-20260328x10k.htm",
+          "path": "BOOT/10-K_0001104659-26-061346.html",
+          "filing_date": "2026-05-14"
+        },
+        {
+          "form": "10-Q",
+          "accession": "0001104659-26-119705",
+          "url": "https://www.sec.gov/Archives/edgar/data/1610250/000110465926119705/boot-20260926x10q.htm",
+          "path": "BOOT/10-Q_0001104659-26-119705.html",
+          "filing_date": "2026-10-28"
+        },
+        {
+          "form": "4",
+          "accession": "0001219766-26-000004",
+          "url": "https://www.sec.gov/Archives/edgar/data/1610250/000121976626000004/form4-11242026_041124.xml",
+          "path": "BOOT/4_0001219766-26-000004.xml"
+        }
+      ]
+    },
+    "ITRI": {
+      "ticker": "ITRI",
+      "bars": {
+        "path": "ITRI/bars.csv",
+        "source": "https://query1.finance.yahoo.com/v8/finance/chart/ITRI?interval=1d&range=2y",
+        "note": "Recorded evaluation bars because the VM had no on-disk price cache. Product code does not call this source.",
+        "rows": 500
+      },
+      "cik": "0000780571",
+      "submissions": {
+        "url": "https://data.sec.gov/submissions/CIK0000780571.json",
+        "path": "ITRI/submissions.json"
+      },
+      "companyfacts": {
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000780571.json",
+        "path": "ITRI/companyfacts.json",
+        "trimmed": true
+      },
+      "documents": [
+        {
+          "form": "10-K",
+          "accession": "0000780571-26-000033",
+          "url": "https://www.sec.gov/Archives/edgar/data/780571/000078057126000033/itri-20251231.htm",
+          "path": "ITRI/10-K_0000780571-26-000033.html",
+          "filing_date": "2026-02-17"
+        },
+        {
+          "form": "10-Q",
+          "accession": "0000780571-26-000233",
+          "url": "https://www.sec.gov/Archives/edgar/data/780571/000078057126000233/itri-20260930.htm",
+          "path": "ITRI/10-Q_0000780571-26-000233.html",
+          "filing_date": "2026-10-27"
+        },
+        {
+          "form": "4",
+          "accession": "0000780571-26-000275",
+          "url": "https://www.sec.gov/Archives/edgar/data/780571/000078057126000275/form4.xml",
+          "path": "ITRI/4_0000780571-26-000275.xml"
+        }
+      ]
+    },
+    "ATEX": {
+      "ticker": "ATEX",
+      "bars": {
+        "path": "ATEX/bars.csv",
+        "source": "https://query1.finance.yahoo.com/v8/finance/chart/ATEX?interval=1d&range=2y",
+        "note": "Recorded evaluation bars because the VM had no on-disk price cache. Product code does not call this source.",
+        "rows": 500
+      },
+      "cik": "0001304492",
+      "submissions": {
+        "url": "https://data.sec.gov/submissions/CIK0001304492.json",
+        "path": "ATEX/submissions.json"
+      },
+      "companyfacts": {
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001304492.json",
+        "path": "ATEX/companyfacts.json",
+        "trimmed": true
+      },
+      "documents": [
+        {
+          "form": "10-K",
+          "accession": "0001304492-26-000027",
+          "url": "https://www.sec.gov/Archives/edgar/data/1304492/000130449226000027/atex-20260331.htm",
+          "path": "ATEX/10-K_0001304492-26-000027.html",
+          "filing_date": "2026-06-25"
+        },
+        {
+          "form": "10-Q",
+          "accession": "0001304492-26-000057",
+          "url": "https://www.sec.gov/Archives/edgar/data/1304492/000130449226000057/atex-20260930.htm",
+          "path": "ATEX/10-Q_0001304492-26-000057.html",
+          "filing_date": "2026-11-10"
+        },
+        {
+          "form": "4",
+          "accession": "0001571521-26-000007",
+          "url": "https://www.sec.gov/Archives/edgar/data/1304492/000157152126000007/wk-form4_1797986064.xml",
+          "path": "ATEX/4_0001571521-26-000007.xml"
+        }
+      ]
+    },
+    "NPK": {
+      "ticker": "NPK",
+      "bars": {
+        "path": "NPK/bars.csv",
+        "source": "https://query1.finance.yahoo.com/v8/finance/chart/NPK?interval=1d&range=2y",
+        "note": "Recorded evaluation bars because the VM had no on-disk price cache. Product code does not call this source.",
+        "rows": 500
+      },
+      "cik": "0000080172",
+      "submissions": {
+        "url": "https://data.sec.gov/submissions/CIK0000080172.json",
+        "path": "NPK/submissions.json"
+      },
+      "companyfacts": {
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000080172.json",
+        "path": "NPK/companyfacts.json",
+        "trimmed": true
+      },
+      "documents": [
+        {
+          "form": "10-K",
+          "accession": "0001437749-26-008214",
+          "url": "https://www.sec.gov/Archives/edgar/data/80172/000143774926008214/npk20251231_10k.htm",
+          "path": "NPK/10-K_0001437749-26-008214.html",
+          "filing_date": "2026-03-13"
+        },
+        {
+          "form": "10-Q",
+          "accession": "0001437749-26-036864",
+          "url": "https://www.sec.gov/Archives/edgar/data/80172/000143774926036864/npk20261101_10q.htm",
+          "path": "NPK/10-Q_0001437749-26-036864.html",
+          "filing_date": "2026-11-13"
+        },
+        {
+          "form": "4",
+          "accession": "0001437749-26-014586",
+          "url": "https://www.sec.gov/Archives/edgar/data/80172/000143774926014586/rdgdoc.xml",
+          "path": "NPK/4_0001437749-26-014586.xml"
+        }
+      ]
+    },
+    "IWM": {
+      "ticker": "IWM",
+      "bars": {
+        "path": "IWM/bars.csv",
+        "source": "https://query1.finance.yahoo.com/v8/finance/chart/IWM?interval=1d&range=2y",
+        "note": "Recorded evaluation bars because the VM had no on-disk price cache. Product code does not call this source.",
+        "rows": 500
+      }
+    }
+  },
+  "sources": [
+    {
+      "url": "https://www.sec.gov/files/company_tickers.json",
+      "path": "company_tickers.json"
+    },
+    {
+      "url": "https://www.sec.gov/files/company_tickers_exchange.json",
+      "path": "company_tickers_exchange.json"
+    }
+  ],
+  "compression": "Large HTML and ticker indexes stored as .gz; loaders accept either form.",
+  "price_note": "Bars recorded from a public chart snapshot because this environment had no on-disk price cache. Production Filing Intelligence reads disk bars only unless FILING_INTEL_ALLOW_PRICE_FETCH=true."
+}
