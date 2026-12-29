@@ -318,6 +318,14 @@ MODE_SPECS: tuple[ModeSpec, ...] = (
         ("core/grok_agent.py", "core/hybrid_orchestrator.py", "webapp/strategy_chat.py"),
         note="Never places orders.",
     ),
+    _m(
+        "SECTOR_MAP_OVERRIDE_MODE",
+        "off",
+        "scan_selection",
+        "scan",
+        (S, B, "sector_strength.py"),
+        note="Point-in-time sponsor map. Off keeps the yfinance ETF, including Consumer Defensive to XLP.",
+    ),
 )
 
 SPEC_BY_KEY: dict[str, ModeSpec] = {spec.key: spec for spec in MODE_SPECS}

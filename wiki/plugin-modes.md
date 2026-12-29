@@ -1,7 +1,7 @@
 ---
 source: Brain/Strategies/Plugin Modes.md (retired 2026-12-21; content merged here, see git history)
 created: 2026-04-13
-updated: 2026-12-21
+updated: 2026-12-29
 tags: [strategy, plugins, risk]
 ---
 
@@ -47,6 +47,8 @@ tags: [strategy, plugins, risk]
 | Correlation Guard | `CORRELATION_GUARD_MAX_PER_SECTOR` | 2 | Same-sector names allowed before the overflow is demoted (live) or flagged (shadow) in final ranking |
 | Correlation Guard | `CORRELATION_GUARD_MAX_PAIR_CORR` | 0.85 | Pairwise-return threshold retained for a future true-correlation implementation; the guard currently uses the sector-diversity proxy |
 
+`SECTOR_MAP_OVERRIDE_MODE` is config-ready and defaults to `off`. It is not part of the rollout sequence above. The map is a point-in-time sponsor classification (not historical). Shadow records disagreements; live uses the sponsor ETF. See [[sector-strength]].
+
 ## Recommended Rollout Sequence
 
 1. `EXEC_QUALITY_MODE` shadow → live
@@ -82,7 +84,8 @@ backtest-only (not wired into `execution.py`) for the same reason.
 - [[scan-catalog]] — Scan studio can filter shadow sleeves without promoting them to LIVE
 - [[horizon-strategies]] — new timeframe sleeves stay shadow/research
 - [[grok-agent-orchestration]] — `GROK_AGENT_MODE` defaults off and does not place orders
+- [[sector-strength]] — `SECTOR_MAP_OVERRIDE_MODE` ticker ETF map
 
 ---
 
-*Last compiled: 2026-12-21*
+*Last compiled: 2026-12-29*
