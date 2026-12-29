@@ -464,6 +464,8 @@ class FiFiling(Base):
     text_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
     fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     parse_status: Mapped[str] = mapped_column(String(16), nullable=False, default="ok")
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    processing_version: Mapped[str | None] = mapped_column(String(16), nullable=True)
 
 
 class FiSection(Base):

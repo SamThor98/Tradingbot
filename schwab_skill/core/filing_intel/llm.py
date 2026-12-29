@@ -28,6 +28,8 @@ QA_PROMPT_VERSION = "fi-qa-v1"
 
 _BUDGET_LOCK = threading.Lock()
 _BUDGET: dict[str, dict[str, float]] = {}
+_RUN_LOCK = threading.Lock()
+_RUN_STATS: dict[str, float] = {"calls": 0.0, "cost_usd": 0.0, "cache_hits": 0.0}
 
 CHANGE_TYPES = {
     "buyback",
@@ -172,14 +174,70 @@ def reset_budget(scope: str | None = None) -> None:
             _BUDGET.pop(scope, None)
 
 
-def deterministic_change_summary(added: list[str], removed: list[str]) -> dict[str, Any]:
+def reset_run_stats() -> None:
+    with _RUN_LOCK:
+        _RUN_STATS["calls"] = 0.0
+        _RUN_STATS["cost_usd"] = 0.0
+        _RUN_STATS["cache_hits"] = 0.0
+
+
+def run_stats() -> dict[str, float]:
+    with _RUN_LOCK:
+        return dict(_RUN_STATS)
+
+
+def _note_llm_call(*, cost_usd: float, cache_hit: bool = False) -> None:
+    with _RUN_LOCK:
+        if cache_hit:
+            _RUN_STATS["cache_hits"] += 1
+            return
+        _RUN_STATS["calls"] += 1
+        _RUN_STATS["cost_usd"] += float(cost_usd or 0.0)
+
+
+def magnitude_severity(added: list[str], removed: list[str], change_ratio: float | None = None) -> int:
+    passages = list(added or []) + list(removed or [])
+    chars = sum(len(item) for item in passages)
+    ratio = float(change_ratio or 0.0)
+    if ratio >= 0.35 or chars >= 8000 or len(passages) >= 20:
+        return 4
+    if ratio >= 0.15 or chars >= 2500 or len(passages) >= 8:
+        return 3
+    if ratio >= 0.04 or chars >= 400 or len(passages) >= 2:
+        return 2
+    return 1
+
+
+def _guess_change_type(text: str) -> tuple[str, str]:
+    blob = (text or "").lower()
+    if any(token in blob for token in ("repurchase", "buyback", "buy back")):
+        return "buyback", "bullish"
+    if "going concern" in blob:
+        return "going_concern", "bearish"
+    if any(token in blob for token in ("convertible", "senior notes", "credit facility")):
+        return "debt_increase", "bearish"
+    if any(token in blob for token in ("at-the-market", "at the market", "sales agreement")):
+        return "dilution_or_offering", "bearish"
+    if "guidance" in blob or "outlook" in blob:
+        return "other", "neutral"
+    return "other", "neutral"
+
+
+def deterministic_change_summary(
+    added: list[str],
+    removed: list[str],
+    *,
+    change_ratio: float | None = None,
+) -> dict[str, Any]:
     first = (added or removed or ["No material change."])[0]
+    change_type, direction = _guess_change_type(first)
+    severity = magnitude_severity(added, removed, change_ratio)
     return {
         "changes": [
             {
-                "change_type": "other",
-                "direction": "neutral",
-                "severity": 2,
+                "change_type": change_type,
+                "direction": direction,
+                "severity": severity,
                 "temporary_vs_structural": "unclear",
                 "floor_impact": "none",
                 "summary": first[:200],
@@ -191,6 +249,20 @@ def deterministic_change_summary(added: list[str], removed: list[str]) -> dict[s
         "section_summary": "Deterministic summary; LLM unavailable or capped.",
         "llm_used": False,
     }
+
+
+def _fallback_summary(
+    added: list[str] | None,
+    removed: list[str] | None,
+    *,
+    reason: str,
+    change_ratio: float | None = None,
+    cost_usd: float = 0.0,
+) -> dict[str, Any]:
+    fallback = deterministic_change_summary(added or [], removed or [], change_ratio=change_ratio)
+    fallback["reason"] = reason
+    fallback["cost_usd"] = cost_usd
+    return fallback
 
 
 def _call_llm(system: str, user: str, max_tokens: int = 700) -> tuple[str, int, int]:
@@ -229,46 +301,59 @@ def complete_json(
     scope: str = "nightly",
     caller: Callable[..., tuple[str, int, int]] | None = None,
     model_name: str = "resolved",
+    fallback_added: list[str] | None = None,
+    fallback_removed: list[str] | None = None,
+    change_ratio: float | None = None,
 ) -> dict[str, Any]:
-    key = cache_key(prompt_version, model_name, accession, section_key, diff_sha256)
+    resolved_model = model_name
+    if resolved_model == "resolved":
+        resolved_model = _resolved_model_name() or "resolved"
+    key = cache_key(prompt_version, resolved_model, accession, section_key, diff_sha256)
+    added = list(fallback_added or [])
+    removed = list(fallback_removed or [])
     if session is not None:
         cached = session.get(FiLlmCache, key)
         if cached and cached.response_json:
             payload = dict(cached.response_json)
             payload["cache_hit"] = True
             payload["cost_usd"] = 0.0
+            _note_llm_call(cost_usd=0.0, cache_hit=True)
+            if not payload.get("changes") and (added or removed):
+                filled = _fallback_summary(added, removed, reason="cache_empty_changes", change_ratio=change_ratio)
+                filled["cache_hit"] = True
+                filled["llm_used"] = bool(payload.get("llm_used"))
+                return filled
             return payload
     if not get_filing_intel_llm_enabled(skill_dir) or not _prices_available(skill_dir):
-        fallback = deterministic_change_summary([], [])
-        fallback["reason"] = "llm_unavailable_or_unpriced"
-        return fallback
+        return _fallback_summary(added, removed, reason="llm_unavailable_or_unpriced", change_ratio=change_ratio)
     if caller is None:
         from core.llm_endpoint import resolve_llm_endpoint
 
         if not resolve_llm_endpoint().api_key:
-            fallback = deterministic_change_summary([], [])
-            fallback["reason"] = "llm_unavailable"
-            return fallback
+            return _fallback_summary(added, removed, reason="llm_unavailable", change_ratio=change_ratio)
     reserved = estimate_cost(4000, 700, skill_dir)
     if not reserve_budget(scope, reserved, 1, skill_dir):
-        fallback = deterministic_change_summary([], [])
-        fallback["reason"] = "llm_cap_reached"
-        return fallback
+        return _fallback_summary(added, removed, reason="llm_cap_reached", change_ratio=change_ratio)
     invoke = caller or _call_llm
-    text, pin, pout = invoke(system, user)
-    parsed = parse_json_object(text)
-    if parsed is None:
-        text, pin2, pout2 = invoke(system, user + "\nReturn valid JSON only.")
-        pin += pin2
-        pout += pout2
+    try:
+        text, pin, pout = invoke(system, user)
         parsed = parse_json_object(text)
+        if parsed is None:
+            text, pin2, pout2 = invoke(system, user + "\nReturn valid JSON only.")
+            pin += pin2
+            pout += pout2
+            parsed = parse_json_object(text)
+    except Exception as exc:
+        LOG.warning("Filing Intelligence LLM call failed: %s", exc)
+        reconcile_budget(scope, reserved, 0.0)
+        _note_llm_call(cost_usd=0.0)
+        return _fallback_summary(added, removed, reason="llm_unreachable", change_ratio=change_ratio)
     actual = estimate_cost(pin, pout, skill_dir)
     reconcile_budget(scope, reserved, actual)
+    _note_llm_call(cost_usd=actual)
+    LOG.info("Filing Intelligence LLM call kind=%s accession=%s cost_usd=%.6f", kind, accession, actual)
     if parsed is None:
-        fallback = deterministic_change_summary([], [])
-        fallback["reason"] = "invalid_json"
-        fallback["cost_usd"] = actual
-        return fallback
+        return _fallback_summary(added, removed, reason="invalid_json", change_ratio=change_ratio, cost_usd=actual)
     changes = []
     for item in parsed.get("changes") or []:
         if not isinstance(item, dict):
@@ -291,6 +376,16 @@ def complete_json(
                 "tags": tags,
             }
         )
+    if not changes and (added or removed):
+        filled = _fallback_summary(
+            added, removed, reason="llm_empty_changes", change_ratio=change_ratio, cost_usd=actual
+        )
+        filled["llm_used"] = True
+        filled["prompt_tokens"] = pin
+        filled["completion_tokens"] = pout
+        filled["cache_hit"] = False
+        filled["section_summary"] = parsed.get("section_summary") or filled.get("section_summary")
+        changes = list(filled.get("changes") or [])
     result = {
         "changes": changes,
         "section_summary": parsed.get("section_summary") or "",

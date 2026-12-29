@@ -24,6 +24,65 @@ from .llm import (
 from .store import utcnow
 
 TOKEN_RE = re.compile(r"[A-Za-z0-9]+")
+XBRL_MEMBER_RE = re.compile(r"\b[a-z]{2,6}:[A-Za-z0-9]+Member\b")
+STOPWORDS = {
+    "a",
+    "about",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "be",
+    "by",
+    "did",
+    "do",
+    "does",
+    "for",
+    "from",
+    "had",
+    "has",
+    "have",
+    "how",
+    "in",
+    "into",
+    "is",
+    "it",
+    "its",
+    "of",
+    "on",
+    "or",
+    "say",
+    "said",
+    "says",
+    "that",
+    "the",
+    "their",
+    "them",
+    "there",
+    "these",
+    "this",
+    "to",
+    "was",
+    "were",
+    "what",
+    "when",
+    "where",
+    "which",
+    "who",
+    "why",
+    "with",
+}
+SYNONYMS: dict[str, tuple[str, ...]] = {
+    "buyback": ("repurchase", "repurchases", "buybacks", "authorization"),
+    "buybacks": ("repurchase", "repurchases", "buyback", "authorization"),
+    "repurchase": ("buyback", "buybacks", "repurchases", "authorization"),
+    "repurchases": ("buyback", "repurchase", "buybacks"),
+    "authorization": ("repurchase", "buyback", "authorized"),
+    "atm": ("atthemarket", "offering", "sales"),
+    "convertible": ("convertibles", "notes", "debt"),
+    "debt": ("notes", "convertible", "facility"),
+}
 
 QA_SYSTEM = (
     "Answer only from the supplied filing passages. "
@@ -33,13 +92,84 @@ QA_SYSTEM = (
 )
 
 
-def tokenize(text: str) -> list[str]:
-    return [tok.lower() for tok in TOKEN_RE.findall(text or "")]
+def tokenize(text: str, *, drop_stopwords: bool = True) -> list[str]:
+    tokens = [tok.lower() for tok in TOKEN_RE.findall(text or "")]
+    if not drop_stopwords:
+        return tokens
+    return [tok for tok in tokens if tok not in STOPWORDS and len(tok) > 1]
+
+
+def expand_query_tokens(question: str) -> list[str]:
+    tokens = tokenize(question)
+    expanded: list[str] = []
+    seen: set[str] = set()
+    blob = (question or "").lower()
+    extras: list[str] = []
+    if "buyback" in blob or "repurchase" in blob:
+        extras.extend(["repurchase", "buyback", "authorization", "repurchases"])
+    if "atm" in blob or "at-the-market" in blob or "at the market" in blob:
+        extras.extend(["market", "offering", "sales", "agreement"])
+    if "convertible" in blob:
+        extras.extend(["convertible", "notes", "debt"])
+    for tok in tokens + extras:
+        for item in (tok, *SYNONYMS.get(tok, ())):
+            if item not in seen and item not in STOPWORDS:
+                seen.add(item)
+                expanded.append(item)
+    return expanded
+
+
+def chunk_document(
+    text: str,
+    *,
+    target_min: int = 800,
+    target_max: int = 1500,
+    overlap: int = 200,
+) -> list[str]:
+    raw_parts = [re.sub(r"\s+", " ", part).strip() for part in re.split(r"\n\s*\n", text or "") if part.strip()]
+    parts: list[str] = []
+    for part in raw_parts:
+        if XBRL_MEMBER_RE.search(part) and len(part) < 240:
+            continue
+        if len(part) <= target_max:
+            parts.append(part)
+            continue
+        sentences = re.split(r"(?<=[.!?])\s+", part)
+        buf = ""
+        for sentence in sentences:
+            if buf and len(buf) + 1 + len(sentence) > target_max:
+                parts.append(buf.strip())
+                buf = sentence
+            else:
+                buf = f"{buf} {sentence}".strip()
+        if buf:
+            parts.append(buf.strip())
+    chunks: list[str] = []
+    buf = ""
+    for part in parts:
+        if not buf:
+            buf = part
+            continue
+        if len(buf) < target_min or len(buf) + 1 + len(part) <= target_max:
+            buf = f"{buf} {part}".strip()
+            if len(buf) >= target_max:
+                chunks.append(buf[:target_max] if len(buf) > target_max + 200 else buf)
+                buf = buf[-overlap:] if overlap and len(buf) > overlap else ""
+            continue
+        chunks.append(buf)
+        tail = buf[-overlap:] if overlap else ""
+        buf = f"{tail} {part}".strip()
+    if buf:
+        if chunks and len(buf) < 240:
+            chunks[-1] = f"{chunks[-1]} {buf}".strip()
+        else:
+            chunks.append(buf)
+    return [chunk for chunk in chunks if len(chunk) >= 40] or ([text[:target_max]] if text else [])
 
 
 def bm25_rank(query: str, docs: list[str], k1: float = 1.5, b: float = 0.75) -> list[tuple[int, float]]:
     tokenized = [tokenize(doc) for doc in docs]
-    q = tokenize(query)
+    q = expand_query_tokens(query)
     n = len(docs) or 1
     avgdl = sum(len(doc) for doc in tokenized) / n
     df: Counter[str] = Counter()
@@ -94,33 +224,52 @@ def retrieve_passages(
     if "10-q" in question.lower():
         filings = [f for f in filings if str(f.form).startswith("10-Q")] or filings
     passages = []
+    dates = [str(f.filing_date or "") for f in filings if f.filing_date]
+    newest = max(dates) if dates else ""
     for filing in filings:
         text = _read_text(filing.text_path)
+        if filing.text_path:
+            exhibit = _read_text(str(filing.text_path).replace(".txt", "_ex99.txt"))
+            if exhibit:
+                text = f"{text}\n\n{exhibit}".strip()
         if not text:
             continue
-        paras = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
-        for para in paras:
+        for chunk in chunk_document(text):
             passages.append(
                 {
                     "accession": filing.accession,
                     "form": filing.form,
                     "filing_date": filing.filing_date,
                     "section_key": "document",
-                    "text": para[:1500],
+                    "text": chunk[:1800],
                     "ticker": filing.ticker,
                 }
             )
     if not passages:
         return []
     ranked = bm25_rank(question, [p["text"] for p in passages])
+    boosted: list[tuple[int, float]] = []
+    for idx, score in ranked:
+        item = passages[idx]
+        form = str(item.get("form") or "")
+        boost = 1.0
+        if form.startswith("8-K"):
+            boost *= 1.45
+        elif form.startswith("10-Q"):
+            boost *= 1.08
+        filed = str(item.get("filing_date") or "")
+        if newest and filed:
+            boost *= 1.20 if filed == newest else 1.05 if filed >= newest[:4] + "-01-01" else 1.0
+        boosted.append((idx, score * boost))
+    boosted.sort(key=lambda row: row[1], reverse=True)
     cap = max_tokens or get_filing_intel_qa_max_tokens(skill_dir)
     kept = []
     used = 0
-    for idx, score in ranked:
+    for idx, score in boosted:
         if score <= 0 and kept:
             break
         item = dict(passages[idx])
-        tokens = max(1, len(tokenize(item["text"])))
+        tokens = max(1, len(tokenize(item["text"], drop_stopwords=False)))
         if used + tokens > cap and kept:
             break
         item["score"] = score

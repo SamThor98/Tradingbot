@@ -44,15 +44,15 @@ def test_create_all_makes_filing_intel_tables(tmp_path: Path) -> None:
         assert watch.role == "bench"
 
 
-def _apply_saas013(engine) -> None:
-    """Run the saas013 upgrade without Alembic fileConfig, which disables suite loggers."""
+def _apply_revision(engine, filename: str, revision: str) -> None:
+    """Run one Alembic upgrade without fileConfig, which disables suite loggers."""
     import importlib.util
 
     from alembic.operations import Operations
     from alembic.runtime.migration import MigrationContext
 
-    path = SKILL / "alembic" / "versions" / "saas013_filing_intel.py"
-    spec = importlib.util.spec_from_file_location("saas013_filing_intel", path)
+    path = SKILL / "alembic" / "versions" / filename
+    spec = importlib.util.spec_from_file_location(revision, path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -62,7 +62,12 @@ def _apply_saas013(engine) -> None:
             module.upgrade()
         conn.execute(text("CREATE TABLE IF NOT EXISTS alembic_version (version_num VARCHAR(32) NOT NULL)"))
         conn.execute(text("DELETE FROM alembic_version"))
-        conn.execute(text("INSERT INTO alembic_version (version_num) VALUES ('saas013')"))
+        conn.execute(text("INSERT INTO alembic_version (version_num) VALUES (:rev)"), {"rev": revision})
+
+
+def _apply_saas013(engine) -> None:
+    _apply_revision(engine, "saas013_filing_intel.py", "saas013")
+    _apply_revision(engine, "saas014_filing_intel_processed.py", "saas014")
 
 
 def test_alembic_upgrade_head_is_idempotent_on_fresh_and_preupgrade(tmp_path: Path) -> None:
@@ -85,7 +90,10 @@ def test_alembic_upgrade_head_is_idempotent_on_fresh_and_preupgrade(tmp_path: Pa
     assert FI_TABLES <= names_again
     with engine.connect() as conn:
         heads = [row[0] for row in conn.execute(text("SELECT version_num FROM alembic_version"))]
-    assert heads == ["saas013"]
+    assert heads == ["saas014"]
+    cols = {col["name"] for col in inspect(engine).get_columns("fi_filings")}
+    assert "processed_at" in cols
+    assert "processing_version" in cols
 
 
 def test_filing_intel_flags_default_off(monkeypatch) -> None:
