@@ -1,0 +1,59 @@
+{
+  "PLAB": {
+    "floor_method": "eps_floor",
+    "multiple": 5,
+    "attributable_eps": 2.09,
+    "attributable_net_cash_usd": 435000000,
+    "attributable_net_cash_ps": 7.40,
+    "source": "10-K liquidity text and FY26 attributable EPS transcribed from research notes",
+    "effective_date": "2026-12-28"
+  },
+  "STAA": {
+    "floor_method": "default",
+    "source": "Research target $19.65 does not specify a method; default candidates apply",
+    "effective_date": "2026-12-28",
+    "target_unverified": true
+  },
+  "PEGA": {
+    "floor_method": "fcf_floor",
+    "multiple": 8,
+    "source": "Research FCF floor multiple transcribed from cited filings",
+    "effective_date": "2026-12-28"
+  },
+  "USLM": {
+    "floor_method": "fcf_floor",
+    "multiple": 20,
+    "source": "Research FCF floor multiple transcribed from cited filings",
+    "effective_date": "2026-12-28"
+  },
+  "UFPI": {
+    "floor_method": "fcf_floor",
+    "multiple": 13,
+    "source": "Research FCF floor multiple transcribed from cited filings",
+    "effective_date": "2026-12-28"
+  },
+  "COLM": {
+    "floor_method": "fcf_floor",
+    "multiple": 10,
+    "source": "Research FCF floor multiple transcribed from cited filings",
+    "effective_date": "2026-12-28"
+  },
+  "BOOT": {
+    "floor_method": "ocf_floor",
+    "multiple": 10,
+    "source": "Research 10x OCF floor transcribed from cited filings",
+    "effective_date": "2026-12-28"
+  },
+  "NTCT": {
+    "floor_method": "fcf_floor",
+    "multiple": 8,
+    "source": "Research FCF floor multiple transcribed from cited filings",
+    "effective_date": "2026-12-28"
+  },
+  "KLIC": {
+    "floor_method": "eps_floor",
+    "multiple": 11,
+    "source": "Research EPS floor multiple transcribed from cited filings",
+    "effective_date": "2026-12-28"
+  }
+}
