@@ -67,6 +67,7 @@ python3 scripts/filing_intel.py seed-demo
 python3 scripts/filing_intel.py backfill --tickers NTCT,KLIC,PLAB,STAA,PEGA,USLM,COLM,UFPI,BOOT,ITRI --days 400 --no-llm
 python3 scripts/filing_intel.py backfill --tickers PLAB --dry-run
 python3 scripts/filing_intel.py run-nightly
+python3 scripts/filing_intel.py run-nightly --full
 python3 scripts/filing_intel.py run --job screen --as-of 2026-12-28
 python3 scripts/filing_intel.py brief --set-baseline
 python3 scripts/filing_intel.py brief --dry-run
@@ -74,6 +75,8 @@ python3 scripts/filing_intel.py brief --send
 ```
 
 `backfill` writes by default. Live jobs skip with `edgar_user_agent_missing` when the SEC user agent is empty. Operator POST `/api/filing-intel/run` uses the same pipeline.
+
+Nightly change processing is incremental: filings with `processed_at` and the current processing version are skipped. Event extraction looks back 3 years; 10-Q/10-K diffs run on the latest comparable pair unless `--full` is set. After pulling this change, run `python3 scripts/filing_intel.py brief --set-baseline` if needed, then one `run-nightly` so missing section-diff events are created. Backfilled events dated before the brief watermark stay out of the next brief.
 
 ## Cost
 

@@ -57,3 +57,32 @@ def test_unpriced_llm_uses_default_prices_and_calls_model(tmp_path, monkeypatch)
     assert result["llm_used"] is True
     assert calls["n"] == 1
     assert result["cost_usd"] > 0
+
+
+def test_unavailable_llm_keeps_deterministic_changes(tmp_path, monkeypatch) -> None:
+    from core.filing_intel.llm import reset_run_stats
+
+    monkeypatch.setattr(
+        "core.llm_endpoint.resolve_llm_endpoint", lambda: type("E", (), {"api_key": "", "model": "x"})()
+    )
+    reset_budget()
+    reset_run_stats()
+    session = make_session(f"sqlite:///{tmp_path / 'fi.db'}")
+    result = complete_json(
+        session=session,
+        kind="change",
+        prompt_version="fi-change-v1",
+        accession="a",
+        section_key="mda",
+        diff_sha256="d",
+        system="s",
+        user="u",
+        passages="Board authorized a repurchase of $50 million.",
+        fallback_added=["Board authorized a repurchase of $50 million."],
+        fallback_removed=[],
+        change_ratio=0.2,
+    )
+    assert result["llm_used"] is False
+    assert result["changes"]
+    assert "repurchase" in result["changes"][0]["evidence"].lower()
+    session.close()

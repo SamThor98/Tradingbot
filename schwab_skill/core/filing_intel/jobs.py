@@ -50,6 +50,8 @@ def _log_run(
     reason: str | None = None,
     requests: int = 0,
     filings_new: int = 0,
+    llm_calls: int = 0,
+    llm_cost_usd: float = 0.0,
     details: dict[str, Any] | None = None,
 ) -> None:
     session.add(
@@ -61,6 +63,8 @@ def _log_run(
             reason=(reason or "")[:120] or None,
             requests=requests,
             filings_new=filings_new,
+            llm_calls=int(llm_calls or 0),
+            llm_cost_usd=float(llm_cost_usd or 0.0),
             details_json=details or {},
         )
     )
@@ -129,6 +133,7 @@ def run_nightly(
     tickers: list[str] | None = None,
     use_llm: bool = True,
     fetch_docs: bool = True,
+    full: bool = False,
 ) -> dict[str, Any]:
     return run_job(
         "nightly",
@@ -142,6 +147,7 @@ def run_nightly(
         tickers=tickers,
         use_llm=use_llm,
         fetch_docs=fetch_docs,
+        full=full,
     )
 
 
@@ -202,6 +208,7 @@ def run_job(
     fetch_docs: bool = True,
     send: bool = False,
     sender=None,
+    full: bool = False,
 ) -> dict[str, Any]:
     clock = clock or Clock()
     now_ct = clock.chicago()
@@ -260,9 +267,19 @@ def run_job(
             session.close()
             return payload
         if job == "changes":
-            changes = process_changes(session, skill_dir=skill_dir, tickers=chosen, as_of=as_of, use_llm=use_llm)
+            changes = process_changes(
+                session, skill_dir=skill_dir, tickers=chosen, as_of=as_of, use_llm=use_llm, full=full
+            )
             payload = {"status": "ok", "job": job, "dry_run": False, **changes}
-            _log_run(session, job=job, started_at=started, status="ok", details=payload)
+            _log_run(
+                session,
+                job=job,
+                started_at=started,
+                status="ok",
+                llm_calls=int(changes.get("llm_calls") or 0),
+                llm_cost_usd=float(changes.get("llm_cost_usd") or 0.0),
+                details=payload,
+            )
             session.close()
             return payload
         if job == "screen":
@@ -292,7 +309,9 @@ def run_job(
                 )
                 session.close()
                 return payload
-            changes = process_changes(session, skill_dir=skill_dir, tickers=chosen, as_of=as_of, use_llm=use_llm)
+            changes = process_changes(
+                session, skill_dir=skill_dir, tickers=chosen, as_of=as_of, use_llm=use_llm, full=full
+            )
             rows = run_screen(session, fixture_dir=None, skill_dir=skill_dir, as_of=as_of, tickers=chosen)
             no_bars = [row["screen"]["ticker"] for row in rows if (row.get("chart") or {}).get("reason") == "no_bars"]
             payload = {
@@ -303,6 +322,8 @@ def run_job(
                 "changes": changes,
                 "rows": len(rows),
                 "no_bars": no_bars,
+                "llm_calls": int(changes.get("llm_calls") or 0),
+                "llm_cost_usd": float(changes.get("llm_cost_usd") or 0.0),
             }
             _log_run(
                 session,
@@ -311,7 +332,14 @@ def run_job(
                 status="ok",
                 requests=int(ingest.get("requests") or 0),
                 filings_new=int(ingest.get("filings_new") or 0),
-                details={"rows": len(rows), "no_bars": no_bars, "filings_new": ingest.get("filings_new")},
+                llm_calls=int(changes.get("llm_calls") or 0),
+                llm_cost_usd=float(changes.get("llm_cost_usd") or 0.0),
+                details={
+                    "rows": len(rows),
+                    "no_bars": no_bars,
+                    "filings_new": ingest.get("filings_new"),
+                    "changes": changes,
+                },
             )
             session.close()
             return payload

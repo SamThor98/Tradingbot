@@ -214,11 +214,13 @@ def test_identity_is_independent_of_replay_end() -> None:
     src.attach_membership(book, index_name="sp1500", include_excluded=True)
     nile_short, nile_short_meta = src.history("NILE", "2013-11-07", "2015-12-31", replay_start="2015-01-01")
     nile_long, nile_long_meta = src.history("NILE", "2013-11-07", "2017-12-31", replay_start="2015-01-01")
+    cutoff = "2015-12-31"
+    clipped_long = nile_long.loc[nile_long.index.astype(str) <= cutoff]
     assert nile_short_meta.get("reason") == nile_long_meta.get("reason") or (
-        nile_short.empty and nile_long.loc[:"2015-12-31"].empty
+        nile_short.empty and clipped_long.empty
     )
     if not nile_short.empty and not nile_long.empty:
-        clipped = nile_long.loc[:"2015-12-31"]
+        clipped = clipped_long
         assert list(nile_short.index) == list(clipped.index)
         assert nile_short_meta.get("security") == nile_long_meta.get("security")
         assert float(nile_short["close"].max()) < 1000

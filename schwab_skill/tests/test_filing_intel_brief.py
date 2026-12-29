@@ -81,7 +81,9 @@ def test_watermark_skips_old_items_and_first_brief_uses_baseline(tmp_path) -> No
     seed_watchlist(session)
     now = datetime(2026, 12, 29, 13, 45, tzinfo=timezone.utc)
     session.add(_event(event_key="old", created_at=now - timedelta(days=10), event_date="2026-12-01"))
-    session.add(_event(event_key="fresh", created_at=now - timedelta(hours=2), summary="Fresh buyback"))
+    session.add(
+        _event(event_key="fresh", created_at=now - timedelta(hours=2), event_date="2026-12-29", summary="Fresh buyback")
+    )
     session.commit()
     assert brief_watermark(session, now) is None
     before = preview_brief(session, "2026-12-29", {"open": True, "iwm_close": 1, "iwm_sma200": 1, "pct": 0}, now=now)
@@ -126,7 +128,7 @@ def test_empty_brief_posts_nothing_and_discord_is_mocked(tmp_path, monkeypatch) 
 
     session = make_session(db_url)
     set_brief_baseline(session, now=datetime.now(timezone.utc) - timedelta(minutes=5))
-    session.add(_event(created_at=datetime.now(timezone.utc)))
+    session.add(_event(created_at=datetime.now(timezone.utc), event_date=datetime.now(timezone.utc).date().isoformat()))
     session.commit()
     session.close()
     posted = run_brief(skill_dir=tmp_path, dry_run=False, send=True, db_url=db_url, as_of="2026-12-29", sender=sender)
@@ -156,3 +158,28 @@ def test_baseline_compares_floor_screen_to_snapshot(tmp_path) -> None:
     )
     assert preview["would_post"] is True
     assert "PLAB" in preview["tickers"]
+
+
+def test_backfilled_events_before_watermark_stay_out_of_brief(tmp_path) -> None:
+    session = make_session(f"sqlite:///{tmp_path / 'fi.db'}")
+    seed_watchlist(session)
+    baseline_at = datetime(2026, 12, 29, 13, 0, tzinfo=timezone.utc)
+    set_brief_baseline(session, now=baseline_at, brief_date="2026-12-29")
+    session.add(
+        _event(
+            event_key="backfill",
+            event_date="2026-09-10",
+            created_at=datetime(2026, 12, 29, 18, 0, tzinfo=timezone.utc),
+            source="diff",
+            summary="Historical MD&A change",
+        )
+    )
+    session.commit()
+    preview = preview_brief(
+        session,
+        "2026-12-30",
+        {"open": True, "iwm_close": 1, "iwm_sma200": 1, "pct": 0},
+        now=datetime(2026, 12, 30, 13, 45, tzinfo=timezone.utc),
+    )
+    assert preview["would_post"] is False
+    assert preview["event_ids"] == []

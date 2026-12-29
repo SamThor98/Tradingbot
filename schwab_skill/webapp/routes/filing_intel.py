@@ -53,6 +53,7 @@ class RunBody(BaseModel):
     dry_run: bool = False
     send: bool = False
     tickers: list[str] | None = None
+    full: bool = False
 
 
 class WatchBody(BaseModel):
@@ -314,5 +315,6 @@ def filing_intel_run(body: RunBody) -> ApiResponse:
         dry_run=bool(body.dry_run),
         send=bool(body.send),
         tickers=body.tickers,
+        full=bool(body.full),
     )
     return _ok(result)

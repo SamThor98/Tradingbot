@@ -24,17 +24,20 @@ def main() -> int:
     backfill.add_argument("--tickers", required=True)
     backfill.add_argument("--days", type=int, default=400)
     backfill.add_argument("--no-llm", action="store_true")
+    backfill.add_argument("--full", action="store_true")
     backfill.add_argument("--dry-run", action="store_true")
     backfill.add_argument("--db", default=None)
     run = sub.add_parser("run")
     run.add_argument("--job", required=True, choices=["ingest", "changes", "screen", "brief", "nightly"])
     run.add_argument("--as-of", default=None)
     run.add_argument("--dry-run", action="store_true")
+    run.add_argument("--full", action="store_true")
     run.add_argument("--db", default=None)
     nightly = sub.add_parser("run-nightly")
     nightly.add_argument("--as-of", default=None)
     nightly.add_argument("--dry-run", action="store_true")
     nightly.add_argument("--no-llm", action="store_true")
+    nightly.add_argument("--full", action="store_true")
     nightly.add_argument("--db", default=None)
     brief = sub.add_parser("brief")
     brief.add_argument("--dry-run", action="store_true")
@@ -72,6 +75,7 @@ def main() -> int:
                 tickers=tickers,
                 days=args.days,
                 use_llm=not args.no_llm,
+                full=bool(args.full),
             )
             changes = run_job(
                 "changes",
@@ -80,6 +84,7 @@ def main() -> int:
                 db_url=db_url,
                 tickers=tickers,
                 use_llm=not args.no_llm,
+                full=bool(args.full),
             )
             screen = run_job(
                 "screen",
@@ -104,6 +109,7 @@ def main() -> int:
             as_of=args.as_of,
             db_url=db_url,
             use_llm=not args.no_llm,
+            full=bool(args.full),
         )
         print(json.dumps(result, indent=2, default=str))
         return 0 if result.get("status") in {"ok", "skipped"} else 1
@@ -129,6 +135,7 @@ def main() -> int:
         as_of=args.as_of,
         db_url=db_url,
         send=args.job == "brief",
+        full=bool(getattr(args, "full", False)),
     )
     print(json.dumps(result, indent=2, default=str))
     return 0 if result.get("status") in {"ok", "skipped"} else 1

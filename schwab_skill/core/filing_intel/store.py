@@ -26,9 +26,30 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _ensure_filing_columns(engine) -> None:
+    """Add processed_at / processing_version on existing SQLite filing tables."""
+    from sqlalchemy import inspect, text
+
+    insp = inspect(engine)
+    if "fi_filings" not in insp.get_table_names():
+        return
+    cols = {col["name"] for col in insp.get_columns("fi_filings")}
+    statements = []
+    if "processed_at" not in cols:
+        statements.append("ALTER TABLE fi_filings ADD COLUMN processed_at DATETIME")
+    if "processing_version" not in cols:
+        statements.append("ALTER TABLE fi_filings ADD COLUMN processing_version VARCHAR(16)")
+    if not statements:
+        return
+    with engine.begin() as conn:
+        for stmt in statements:
+            conn.execute(text(stmt))
+
+
 def make_session(db_url: str) -> Session:
     engine = create_engine(db_url, future=True)
     Base.metadata.create_all(bind=engine)
+    _ensure_filing_columns(engine)
     factory = sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True)
     return factory()
 
@@ -75,6 +96,7 @@ def upsert_filing(session: Session, payload: dict[str, Any]) -> tuple[FiFiling, 
     if row is None:
         row = FiFiling(accession=accession, cik=str(payload["cik"]).zfill(10), ticker=str(payload["ticker"]).upper())
         session.add(row)
+    previous_sha = row.text_sha256
     for key in (
         "cik",
         "ticker",
@@ -89,9 +111,15 @@ def upsert_filing(session: Session, payload: dict[str, Any]) -> tuple[FiFiling, 
         "text_sha256",
         "fetched_at",
         "parse_status",
+        "processed_at",
+        "processing_version",
     ):
         if key in payload:
             setattr(row, key, payload[key])
+    new_sha = payload.get("text_sha256")
+    if new_sha and previous_sha and new_sha != previous_sha:
+        row.processed_at = None
+        row.processing_version = None
     return row, created
 
 

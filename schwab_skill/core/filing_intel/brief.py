@@ -83,7 +83,12 @@ def _after_watermark(row: FiEvent, watermark: datetime) -> bool:
     instant = _event_instant(row)
     if instant is None:
         return False
-    return instant > watermark
+    if instant <= watermark:
+        return False
+    event_date = str(row.event_date or "")
+    if event_date and event_date < watermark.date().isoformat():
+        return False
+    return True
 
 
 def _latest_screen_date(session: Session, brief_date: str) -> str | None:
