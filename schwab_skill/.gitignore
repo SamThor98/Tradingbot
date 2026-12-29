@@ -46,6 +46,7 @@ trading_bot.log*
 .sector_map_cache.json
 .sec_cache.json
 .sec_filing_cache.json
+.filing_intel/
 .self_study.json
 .signal_alert_history.json
 .signal_quality_metrics.json

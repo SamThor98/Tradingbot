@@ -4055,3 +4055,101 @@ def get_grok_agent_max_retries(skill_dir: Path | None = None) -> int:
 def get_grok_agent_deferred_polls(skill_dir: Path | None = None) -> int:
     """How many times to GET a deferred chat completion after the first 202."""
     return max(1, min(20, _get_int("GROK_AGENT_DEFERRED_POLLS", 5, skill_dir)))
+
+
+def get_filing_intel_enabled(skill_dir: Path | None = None) -> bool:
+    """Master switch for Filing Intelligence jobs. Default off."""
+    return _get_bool("FILING_INTEL_ENABLED", False, skill_dir)
+
+
+def get_filing_intel_discord_enabled(skill_dir: Path | None = None) -> bool:
+    """Discord brief posting. Default off. Independent of the master switch."""
+    return _get_bool("FILING_INTEL_DISCORD_ENABLED", False, skill_dir)
+
+
+def get_filing_intel_edgar_rps(skill_dir: Path | None = None) -> float:
+    """Shared EDGAR request rate. Stay at or under 8 requests/second."""
+    val = _get_float("FILING_INTEL_EDGAR_RPS", 6.0, skill_dir)
+    return max(0.5, min(8.0, val))
+
+
+def get_filing_intel_backfill_days(skill_dir: Path | None = None) -> int:
+    return max(30, min(2000, _get_int("FILING_INTEL_BACKFILL_DAYS", 400, skill_dir)))
+
+
+def get_filing_intel_min_mcap_usd(skill_dir: Path | None = None) -> float:
+    return max(0.0, _get_float("FILING_INTEL_MIN_MCAP_USD", 50_000_000.0, skill_dir))
+
+
+def get_filing_intel_min_adv_usd(skill_dir: Path | None = None) -> float:
+    return max(0.0, _get_float("FILING_INTEL_MIN_ADV_USD", 2_000_000.0, skill_dir))
+
+
+def get_filing_intel_allow_price_fetch(skill_dir: Path | None = None) -> bool:
+    """Network daily-history fetch for the floor screen. Default off."""
+    return _get_bool("FILING_INTEL_ALLOW_PRICE_FETCH", False, skill_dir)
+
+
+def get_filing_intel_shelf_lookback_days(skill_dir: Path | None = None) -> int:
+    return max(30, min(4000, _get_int("FILING_INTEL_SHELF_LOOKBACK_DAYS", 1095, skill_dir)))
+
+
+def get_filing_intel_fcf_floor_multiple(skill_dir: Path | None = None) -> float:
+    return max(1.0, min(40.0, _get_float("FILING_INTEL_FCF_FLOOR_MULTIPLE", 10.0, skill_dir)))
+
+
+def get_filing_intel_shelf_band(skill_dir: Path | None = None) -> float:
+    return max(0.01, min(0.25, _get_float("FILING_INTEL_SHELF_BAND", 0.08, skill_dir)))
+
+
+def get_filing_intel_min_shelf_weeks(skill_dir: Path | None = None) -> int:
+    return max(2, min(20, _get_int("FILING_INTEL_MIN_SHELF_WEEKS", 5, skill_dir)))
+
+
+def get_filing_intel_llm_enabled(skill_dir: Path | None = None) -> bool:
+    return _get_bool("FILING_INTEL_LLM_ENABLED", True, skill_dir)
+
+
+def get_filing_intel_llm_nightly_usd(skill_dir: Path | None = None) -> float:
+    return max(0.0, _get_float("FILING_INTEL_LLM_NIGHTLY_USD", 1.00, skill_dir))
+
+
+def get_filing_intel_llm_max_calls(skill_dir: Path | None = None) -> int:
+    env = _load_env(skill_dir)
+    raw = _env_value("FILING_INTEL_LLM_MAX_CALLS", env).strip()
+    if not raw:
+        return 400
+    try:
+        return max(0, min(5000, int(float(raw))))
+    except (TypeError, ValueError):
+        return 400
+
+
+def get_filing_intel_llm_price_in_per_m(skill_dir: Path | None = None) -> float:
+    """USD per million input tokens. 0 means no safe price bound."""
+    return max(0.0, _get_float("FILING_INTEL_LLM_PRICE_IN_PER_M", 0.0, skill_dir))
+
+
+def get_filing_intel_llm_price_out_per_m(skill_dir: Path | None = None) -> float:
+    """USD per million output tokens. 0 means no safe price bound."""
+    return max(0.0, _get_float("FILING_INTEL_LLM_PRICE_OUT_PER_M", 0.0, skill_dir))
+
+
+def get_filing_intel_qa_max_tokens(skill_dir: Path | None = None) -> int:
+    return max(500, min(20000, _get_int("FILING_INTEL_QA_MAX_TOKENS", 6000, skill_dir)))
+
+
+def get_filing_intel_qa_daily_usd(skill_dir: Path | None = None) -> float:
+    return max(0.0, _get_float("FILING_INTEL_QA_DAILY_USD", 0.50, skill_dir))
+
+
+def get_filing_intel_nightly_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    raw = _env_value("FILING_INTEL_NIGHTLY_TIME_CT", env).strip() or "18:15"
+    return raw if len(raw) == 5 and raw[2] == ":" else "18:15"
+
+
+def get_filing_intel_brief_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    raw = _env_value("FILING_INTEL_BRIEF_TIME_CT", env).strip() or "07:45"
+    return raw if len(raw) == 5 and raw[2] == ":" else "07:45"
