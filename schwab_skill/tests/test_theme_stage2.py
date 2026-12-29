@@ -139,7 +139,7 @@ def test_default_sector_list_is_the_existing_sector_etf_set() -> None:
 
 
 def test_route_is_get_only(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("WEB_API_KEY", raising=False)
+    monkeypatch.setenv("WEB_API_KEY", "pytest-operator-key")
     monkeypatch.delenv("RENDER", raising=False)
     import market_data
     import schwab_auth

@@ -99,7 +99,7 @@ def test_monitor_fetches_each_symbol_once() -> None:
 
 
 def test_route_reads_account_equities_and_never_posts(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("WEB_API_KEY", raising=False)
+    monkeypatch.setenv("WEB_API_KEY", "pytest-operator-key")
     monkeypatch.delenv("RENDER", raising=False)
     import execution
     import market_data

@@ -96,7 +96,7 @@ def test_missing_file_is_empty_and_a_bad_file_is_an_error(tmp_path: Path, monkey
 
 
 def test_route_is_get_only_and_returns_the_summary(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("WEB_API_KEY", raising=False)
+    monkeypatch.setenv("WEB_API_KEY", "pytest-operator-key")
     monkeypatch.delenv("RENDER", raising=False)
     path = tmp_path / "catalyst_scorecard.json"
     path.write_text(json.dumps({"calls": [_returns(0.01)]}), encoding="utf-8")
