@@ -1,6 +1,6 @@
 # Filing Intelligence
 
-Read-only research on free SEC EDGAR filings and cached daily bars. It does not place orders, change scanner ranking, or enable Discord by default.
+Read-only research on free SEC EDGAR filings and local daily bars. It does not place orders, change scanner ranking, or enable Discord by default.
 
 ## Modules
 
@@ -8,7 +8,7 @@ Package: `core/filing_intel/`
 
 - `edgar_client.py` — shared EDGAR client, ≤8 req/s, retry on 429/5xx
 - `universe.py` / `ingest.py` — universe and incremental filing store
-- `sections.py` / `diff.py` / `eightk.py` / `form4.py` / `dilution.py` — change detection
+- `sections.py` / `diff.py` / `eightk.py` / `form4.py` / `dilution.py` / `changes.py` — change detection
 - `fundamentals.py` / `chart_floor.py` / `earnings.py` / `floor_screen.py` — floor screen
 - `llm.py` / `qa.py` — optional model calls and local retrieval
 - `brief.py` / `jobs.py` — quiet brief and shared job entry
@@ -17,27 +17,57 @@ Dashboard: research screen, Quick check, `#filingIntelSection`. Deep links: `?sc
 
 ## Config
 
-All flags default off except the LLM helper, which still needs a key and token prices:
+Jobs stay off until enabled. Discord stays off until `FILING_INTEL_DISCORD_ENABLED=true`.
 
 - `FILING_INTEL_ENABLED=false`
 - `FILING_INTEL_DISCORD_ENABLED=false`
 - `FILING_INTEL_ALLOW_PRICE_FETCH=false`
+- `FILING_INTEL_NIGHTLY_TIME_CT=18:15`
+- `FILING_INTEL_BRIEF_TIME_CT=07:45`
 - `SEC_USER_AGENT` / `EDGAR_USER_AGENT` required before any live EDGAR request
+- `FILING_INTEL_LLM_PRICE_IN_PER_M` / `FILING_INTEL_LLM_PRICE_OUT_PER_M` optional; unset keys use conservative defaults for the configured model so the $1.00 nightly and per-query caps still apply
 
-## Backfill
+Do not change `LLM_MODEL_NAME` or `LLM_BASE_URL` for this feature. Filing Intelligence uses `core.llm_endpoint.resolve_llm_endpoint`.
+
+## Schedule
+
+On weekdays, when `FILING_INTEL_ENABLED=true`:
+
+- **18:15 CT** — incremental EDGAR ingest (new filings since the last accession per CIK) → sections/diffs/8-K/Form 4/dilution → fundamentals → floor screen
+- **07:45 CT** — build the brief; send Discord only when `FILING_INTEL_DISCORD_ENABLED=true` and something is new
+
+Jobs claim a once-per-day slot, skip 15:00–16:45 CT, and write `fi_runs`. The brief watermark lives in `fi_brief_log`. The first live brief uses the last 24 hours. If nothing is new, nothing is posted.
+
+## Price fallbacks
+
+The floor screen reads local bars only unless `FILING_INTEL_ALLOW_PRICE_FETCH=true`:
+
+1. Fixture `bars.csv` (tests / seed-demo)
+2. Backtest price cache (`BACKTEST_PRICE_CACHE_DIR`)
+3. Dashboard / OS bar cache (`validation_artifacts/price_cache`, `research/cache`, `.price_cache`, `price_cache`)
+4. Local EODHD compact files (`data/eodhd/compact`, including `eod/` and `eod_extra/`)
+5. Local EODHD US-all compact files (`data/eodhd/us_all/compact`)
+6. Optional network history only when price fetch is allowed
+
+`no_bars` is reported for a ticker only when every local source is empty.
+
+## CLI
 
 ```bash
 python3 scripts/filing_intel.py seed-demo
 python3 scripts/filing_intel.py backfill --tickers NTCT,KLIC,PLAB,STAA,PEGA,USLM,COLM,UFPI,BOOT,ITRI --days 400 --no-llm
+python3 scripts/filing_intel.py backfill --tickers PLAB --dry-run
+python3 scripts/filing_intel.py run-nightly
 python3 scripts/filing_intel.py run --job screen --as-of 2026-12-28
 python3 scripts/filing_intel.py brief --dry-run
+python3 scripts/filing_intel.py brief --send
 ```
 
-Live jobs skip with `edgar_user_agent_missing` when the SEC user agent is empty. Weekday blackout is 15:00–16:45 CT.
+`backfill` writes by default. Live jobs skip with `edgar_user_agent_missing` when the SEC user agent is empty. Operator POST `/api/filing-intel/run` uses the same pipeline.
 
 ## Cost
 
-Fixture runs make no live model calls. Without `FILING_INTEL_LLM_PRICE_IN_PER_M` and `FILING_INTEL_LLM_PRICE_OUT_PER_M`, summaries stay deterministic. Nightly caps default to $1.00 and 400 calls.
+Fixture runs make no live model calls. Nightly caps default to $1.00 and 400 calls. Ask-your-filings falls back to `passages_only` only when the LLM is unreachable or a cap is hit.
 
 ## Reviewer captures
 

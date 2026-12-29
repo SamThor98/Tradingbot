@@ -84,13 +84,60 @@ def evidence_verified(evidence: str, passages: str) -> bool:
     return bool(needle) and needle in hay
 
 
+# Conservative USD per million tokens when operator price keys are unset.
+# Caps still apply; unknown models use the high bound so the $1 nightly cap binds early.
+_DEFAULT_PRICES_PER_M: dict[str, tuple[float, float]] = {
+    "gpt-4o-mini": (0.15, 0.60),
+    "gpt-4o": (2.50, 10.00),
+    "gpt-4.1-mini": (0.40, 1.60),
+    "gpt-4.1": (2.00, 8.00),
+    "grok-4.6": (5.00, 15.00),
+    "grok-4": (5.00, 15.00),
+    "grok-3": (3.00, 15.00),
+    "grok-3-mini": (0.30, 0.50),
+}
+_CONSERVATIVE_DEFAULT = (10.00, 30.00)
+
+
+def _resolved_model_name() -> str:
+    try:
+        from core.llm_endpoint import resolve_llm_endpoint
+
+        return str(resolve_llm_endpoint().model or "").strip().lower()
+    except Exception:
+        return ""
+
+
+def default_token_prices(model: str | None = None) -> tuple[float, float]:
+    name = (model or _resolved_model_name()).strip().lower()
+    if name in _DEFAULT_PRICES_PER_M:
+        return _DEFAULT_PRICES_PER_M[name]
+    for key, prices in _DEFAULT_PRICES_PER_M.items():
+        if name.startswith(key):
+            return prices
+    if name.startswith("grok"):
+        return _DEFAULT_PRICES_PER_M["grok-4.6"]
+    if name.startswith("gpt-4o-mini"):
+        return _DEFAULT_PRICES_PER_M["gpt-4o-mini"]
+    return _CONSERVATIVE_DEFAULT
+
+
+def token_prices(skill_dir=None) -> tuple[float, float]:
+    pin = get_filing_intel_llm_price_in_per_m(skill_dir)
+    pout = get_filing_intel_llm_price_out_per_m(skill_dir)
+    if pin > 0 and pout > 0:
+        return pin, pout
+    default_in, default_out = default_token_prices()
+    return (pin if pin > 0 else default_in, pout if pout > 0 else default_out)
+
+
 def _prices_available(skill_dir=None) -> bool:
-    return get_filing_intel_llm_price_in_per_m(skill_dir) > 0 and get_filing_intel_llm_price_out_per_m(skill_dir) > 0
+    pin, pout = token_prices(skill_dir)
+    return pin > 0 and pout > 0
 
 
 def estimate_cost(prompt_tokens: int, completion_tokens: int, skill_dir=None) -> float:
-    pin = get_filing_intel_llm_price_in_per_m(skill_dir)
-    pout = get_filing_intel_llm_price_out_per_m(skill_dir)
+    pin, pout = token_prices(skill_dir)
     return (prompt_tokens / 1_000_000.0) * pin + (completion_tokens / 1_000_000.0) * pout
 
 
@@ -195,6 +242,13 @@ def complete_json(
         fallback = deterministic_change_summary([], [])
         fallback["reason"] = "llm_unavailable_or_unpriced"
         return fallback
+    if caller is None:
+        from core.llm_endpoint import resolve_llm_endpoint
+
+        if not resolve_llm_endpoint().api_key:
+            fallback = deterministic_change_summary([], [])
+            fallback["reason"] = "llm_unavailable"
+            return fallback
     reserved = estimate_cost(4000, 700, skill_dir)
     if not reserve_budget(scope, reserved, 1, skill_dir):
         fallback = deterministic_change_summary([], [])

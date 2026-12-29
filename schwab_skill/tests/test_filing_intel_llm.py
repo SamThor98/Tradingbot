@@ -30,7 +30,7 @@ def test_invalid_json_and_evidence() -> None:
     assert not evidence_verified("invented quote", "actual passage")
 
 
-def test_unpriced_llm_uses_deterministic_path(tmp_path, monkeypatch) -> None:
+def test_unpriced_llm_uses_default_prices_and_calls_model(tmp_path, monkeypatch) -> None:
     from conftest import isolate_repo_dotenv
 
     isolate_repo_dotenv(monkeypatch, "FILING_INTEL_LLM_PRICE_IN_PER_M", "FILING_INTEL_LLM_PRICE_OUT_PER_M")
@@ -40,7 +40,7 @@ def test_unpriced_llm_uses_deterministic_path(tmp_path, monkeypatch) -> None:
 
     def caller(system, user, max_tokens=700):
         calls["n"] += 1
-        return "{}", 1, 1
+        return '{"changes": [], "section_summary": "ok"}', 10, 4
 
     result = complete_json(
         session=session,
@@ -54,5 +54,6 @@ def test_unpriced_llm_uses_deterministic_path(tmp_path, monkeypatch) -> None:
         passages="p",
         caller=caller,
     )
-    assert result["llm_used"] is False
-    assert calls["n"] == 0
+    assert result["llm_used"] is True
+    assert calls["n"] == 1
+    assert result["cost_usd"] > 0

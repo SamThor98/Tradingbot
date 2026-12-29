@@ -16,6 +16,10 @@ def test_status_and_watchlist_shapes() -> None:
     assert body["ok"] is True
     assert "regime" in body["data"]
     assert "counts" in body["data"]
+    assert "enabled" in body["data"]
+    assert "next_nightly_ct" in body["data"]
+    assert "next_brief_ct" in body["data"]
+    assert "last_brief_posted" in body["data"]
     watch = client.get("/api/filing-intel/watchlist")
     assert watch.json()["ok"] is True
     assert any(row["ticker"] == "PLAB" for row in watch.json()["data"]["bench"])
@@ -41,9 +45,12 @@ def test_run_defaults_dry_and_blackout(monkeypatch) -> None:
     assert blocked.json()["ok"] is False
     assert blocked.json()["error"] == "blocked_window"
     monkeypatch.setattr(routes, "in_blackout", lambda now: False)
-    ok = client.post("/api/filing-intel/run", json={"job": "screen"})
-    assert ok.json()["ok"] is True
-    assert ok.json()["data"]["dry_run"] is True
+    dry = client.post("/api/filing-intel/run", json={"job": "screen", "dry_run": True})
+    assert dry.json()["ok"] is True
+    assert dry.json()["data"]["dry_run"] is True
+    live = client.post("/api/filing-intel/run", json={"job": "screen", "dry_run": False})
+    assert live.json()["ok"] is True
+    assert live.json()["data"].get("dry_run") is not True
 
 
 @pytest.mark.raw_auth
