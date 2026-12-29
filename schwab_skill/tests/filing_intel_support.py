@@ -11,6 +11,8 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures" / "filing_intel"
 
 
 def load_json(path: Path) -> Any:
+    if path.suffix == ".gz" and path.is_file():
+        return json.loads(gzip.open(path, "rt", encoding="utf-8").read())
     if path.is_file():
         return json.loads(path.read_text(encoding="utf-8"))
     gz = Path(str(path) + ".gz")
@@ -20,6 +22,8 @@ def load_json(path: Path) -> Any:
 
 
 def load_text(path: Path) -> str:
+    if path.suffix == ".gz" and path.is_file():
+        return gzip.open(path, "rt", encoding="utf-8", errors="replace").read()
     if path.is_file():
         return path.read_text(encoding="utf-8", errors="replace")
     gz = Path(str(path) + ".gz")

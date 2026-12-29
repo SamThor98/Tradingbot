@@ -169,8 +169,8 @@ def ingest_cik(
         try:
             extra = client.get_json(f"https://data.sec.gov/submissions/{name}")
             rows.extend(_rows_from_block(extra))
-        except EdgarError as exc:
-            LOG.warning("Submission shard %s failed: %s", name, exc.code)
+        except Exception as exc:
+            LOG.warning("Submission shard %s failed: %s", name, exc)
     rows = [row for row in rows if row["form"] in STORE_FORMS]
     rows.sort(key=lambda row: (row.get("accepted_at") or "", row.get("accession") or ""))
     days = backfill_days if backfill_days is not None else get_filing_intel_backfill_days(skill_dir)
