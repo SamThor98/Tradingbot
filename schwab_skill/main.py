@@ -1266,6 +1266,18 @@ def run_scheduler() -> None:
             log.warning("Ops automation tick failed: %s", e)
 
     schedule.every().minute.do(_run_ops_automation_if_scheduled)
+
+    def _run_filing_intel_if_scheduled() -> None:
+        """Chicago-clock Filing Intelligence tick. Disabled unless FILING_INTEL_ENABLED."""
+        try:
+            from core.filing_intel.jobs import tick_filing_intel
+            from core.ops_automation import chicago_now
+
+            tick_filing_intel(SKILL_DIR, chicago_now())
+        except Exception as e:
+            log.warning("Filing Intelligence tick failed: %s", e)
+
+    schedule.every().minute.do(_run_filing_intel_if_scheduled)
     try:
         from core.ops_automation import chicago_now, tick_weekly_scan_desk
 
