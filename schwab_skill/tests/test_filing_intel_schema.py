@@ -44,18 +44,30 @@ def test_create_all_makes_filing_intel_tables(tmp_path: Path) -> None:
         assert watch.role == "bench"
 
 
-def test_alembic_upgrade_head_is_idempotent_on_fresh_and_preupgrade(tmp_path: Path, monkeypatch) -> None:
-    from alembic.config import Config
+def _apply_saas013(engine) -> None:
+    """Run the saas013 upgrade without Alembic fileConfig, which disables suite loggers."""
+    import importlib.util
 
-    from alembic import command
+    from alembic.operations import Operations
+    from alembic.runtime.migration import MigrationContext
 
+    path = SKILL / "alembic" / "versions" / "saas013_filing_intel.py"
+    spec = importlib.util.spec_from_file_location("saas013_filing_intel", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    with engine.begin() as conn:
+        context = MigrationContext.configure(conn)
+        with Operations.context(context):
+            module.upgrade()
+        conn.execute(text("CREATE TABLE IF NOT EXISTS alembic_version (version_num VARCHAR(32) NOT NULL)"))
+        conn.execute(text("DELETE FROM alembic_version"))
+        conn.execute(text("INSERT INTO alembic_version (version_num) VALUES ('saas013')"))
+
+
+def test_alembic_upgrade_head_is_idempotent_on_fresh_and_preupgrade(tmp_path: Path) -> None:
     db_path = tmp_path / "upgrade.db"
-    url = f"sqlite:///{db_path}"
-    monkeypatch.setenv("DATABASE_URL", url)
-    import webapp.db as webapp_db
-
-    monkeypatch.setattr(webapp_db, "DATABASE_URL", url)
-    engine = create_engine(url)
+    engine = create_engine(f"sqlite:///{db_path}")
     Base.metadata.create_all(bind=engine)
     # Simulate a pre-upgrade file that already has saas012 tables but not fi_*.
     with engine.begin() as conn:
@@ -65,13 +77,10 @@ def test_alembic_upgrade_head_is_idempotent_on_fresh_and_preupgrade(tmp_path: Pa
         conn.execute(text("DELETE FROM alembic_version"))
         conn.execute(text("INSERT INTO alembic_version (version_num) VALUES ('saas012')"))
 
-    cfg = Config(str(SKILL / "alembic.ini"))
-    cfg.set_main_option("sqlalchemy.url", url)
-    cfg.set_main_option("script_location", str(SKILL / "alembic"))
-    command.upgrade(cfg, "head")
+    _apply_saas013(engine)
     names = set(inspect(engine).get_table_names())
     assert FI_TABLES <= names
-    command.upgrade(cfg, "head")
+    _apply_saas013(engine)
     names_again = set(inspect(engine).get_table_names())
     assert FI_TABLES <= names_again
     with engine.connect() as conn:
