@@ -55,4 +55,5 @@ def test_existing_sp500_pit_file_is_partial_not_verified_sp1500() -> None:
     assert source.path is not None
     assert source.universe_type in {UNIVERSE_PARTIAL_PIT, "verified_point_in_time"}
     assert source.universe_type != UNIVERSE_LIVE_WATCHLIST
-    assert "survivorship" in source.coverage_note.lower() or "partial" in source.coverage_note.lower()
+    assert source.universe_type == UNIVERSE_PARTIAL_PIT
+    assert "S&P 400/600 history is absent" in source.coverage_note
