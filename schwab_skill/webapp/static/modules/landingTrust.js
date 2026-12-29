@@ -204,6 +204,8 @@ function operationsChips(ctx) {
     scanChip = chip("Scan status timed out", "blocked", "Scan status did not answer in time. Press Retry.", true);
   } else if (scanPhase === "error" || scanError) {
     scanChip = chip("Scan status failed", "blocked", scanError || "The last scan could not be loaded. Press Retry.", true);
+  } else if (ctx.scanRunning) {
+    scanChip = chip("Scan running", "neutral", "Results replace the last scan when this run finishes.");
   } else if (scanPhase !== "ready" || !scanAt) {
     scanChip =
       scanPhase === "ready"
@@ -236,7 +238,7 @@ function operationsChips(ctx) {
     scanChip = chip(`Last scan ${age}`, "neutral", sourceTitle("/api/scan", "data quality not reported"));
   }
 
-  if (scanPhase === "ready" && !scanError && scanAt) {
+  if (!ctx.scanRunning && scanPhase === "ready" && !scanError && scanAt) {
     const budget = FRESHNESS_BUDGETS_SEC.scan_results;
     const { state } = classifyFreshness(scanAt, budget);
     scanChip.freshness = state;

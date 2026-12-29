@@ -155,3 +155,7 @@ tokens_*
 *.cer
 # Local pickled bar cache (196 MB, over GitHub's 100 MB file limit)
 schwab_skill/.tab_agent_rebuild/bars.pkl
+
+# Runtime slot state rewritten by the dashboard
+/schwab_skill/operator_desk_slot.txt
+/schwab_skill/tradeable_brief_slot.txt

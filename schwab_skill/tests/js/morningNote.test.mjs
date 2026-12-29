@@ -23,6 +23,12 @@ test("empty book is three sentences and does not invent a ticker", () => {
   });
 });
 
+test("a running scan does not tell the operator to start another scan", () => {
+  const note = morningNoteCopy({ statusChecked: true, scanRunning: true });
+  assert.equal(note.risk, "Scan running. Results appear when it finishes.");
+  assert.equal(note.name, "No name to open yet.");
+});
+
 test("blockers win in halt, then Schwab, then regime order", () => {
   assert.equal(
     morningNoteCopy({ statusChecked: true, killSwitch: true, schwabDisconnected: true, scanBlocked: true }).allow,

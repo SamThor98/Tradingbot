@@ -47,6 +47,7 @@ S&P 500 membership is a **current** flag for the ticker, not a replacement for t
 - [[local-dashboard-endpoints]] — `/api/research/sharadar/{ticker}`
 - [[forensic-accounting]] — Scanner path stays yfinance; research overlay may use ART
 - [[signal-scanner]] — Explicitly untouched
+- [[research-desk]] — Company file consumes the Sharadar snapshot and ART history
 
 ---
 

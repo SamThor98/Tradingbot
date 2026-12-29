@@ -1,7 +1,7 @@
 ---
 source: Brain/API/Tenant Dashboard Endpoints.md (retired 2026-12-21; content merged here, see git history)
 created: 2026-04-13
-updated: 2026-12-21
+updated: 2026-12-29
 tags: [api, tenant, endpoints]
 ---
 
@@ -15,7 +15,7 @@ These are the hosted equivalents of the local operator dashboard. Decision-card 
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/api/status` | Token presence, last scan, validation |
+| GET | `/api/status` | Token presence, last scan, validation. `?view=summary` slims `last_scan` and drops the diagnostics blob. Default remains full. |
 | GET | `/api/health/deep` | Cached quote-health snapshot |
 | GET | `/api/validation/status` | Platform validation artifact |
 | GET | `/api/oauth/schwab/authorize-url` | Account OAuth authorize URL |
@@ -28,7 +28,7 @@ These are the hosted equivalents of the local operator dashboard. Decision-card 
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/api/scan/status` | Last-scan shape (no in-process worker) |
+| GET | `/api/scan/status` | Last-scan shape (no in-process worker). Disk handler does not take `view=summary`. |
 | GET | `/api/decision-card/{ticker}` | Scan-row decision card (`brief`, rank v2) |
 | GET | `/api/check/{ticker}` | Quick technical check |
 | GET | `/api/chart/{ticker}` | OHLC |
@@ -38,6 +38,22 @@ These are the hosted equivalents of the local operator dashboard. Decision-card 
 | GET | `/api/research/dossier/{ticker}` | Research dossier |
 | GET | `/api/research/sharadar/{ticker}` | Sharadar Bundle PIT snapshot (`?refresh=1` bypasses cache) |
 | GET | `/api/research/sharadar-compare/{ticker_a}/{ticker_b}` | Ticker vs ticker daily + latest ART (research only) |
+| GET | `/api/research-desk/brief` | Tenant brief from that user's scan and book. Filing rows stay empty (`filing_scope`). Attaches tenant heatmap `cache` metadata. |
+| GET | `/api/research-desk/company/{ticker}` | Tenant company file. Filing payload stays empty (`filing_scope`). |
+| GET | `/api/research-desk/map` | Measured sector map for the tenant session. Theme Stage 2 rows are currently empty. |
+| GET | `/api/research-desk/sectors` | Tenant sector board; `?etf=` drills into names |
+| GET | `/api/research-desk/screener` | Tenant screener. Filing floor rows stay empty (`filing_scope`). |
+| GET | `/api/research-desk/earnings` | Tenant earnings from PEAD cache. Filing floor stays empty. |
+| GET | `/api/research-desk/financing` | Empty filing events plus `filing_scope` |
+| GET | `/api/research-desk/following` | Tenant holdings and last-scan names. Watchlist stays empty. |
+| GET | `/api/research-desk/notes` | Tenant-scoped notes |
+| POST | `/api/research-desk/notes` | Store a tenant note |
+| GET | `/api/research-desk/library` | Tenant-scoped library |
+| POST | `/api/research-desk/library` | Tenant library upload |
+| GET | `/api/research-desk/guide` | Desk how-to steps |
+| GET | `/api/research-desk/edge` | Read-only stored edge-discovery dossier. Shared study file; missing file returns `status=missing`. |
+| GET | `/api/decision-inbox` | Tenant decision inbox. Filing events stay empty. `places_order` is false. Records stay in that tenant desk dir. |
+| POST | `/api/decision-inbox` | Store a tenant human decision. Does not place an order. |
 | GET | `/api/position-intel` | Intel tab (per-tenant cache) |
 | GET | `/api/position-intel/lookup` | Single-ticker Intel lookup |
 
@@ -82,7 +98,11 @@ These are the hosted equivalents of the local operator dashboard. Decision-card 
 - [[local-dashboard-endpoints]] — local equivalents
 - [[schwab-auth]] — OAuth flow
 - [[sharadar-bundle]] — Sharadar research snapshot + compare
+- [[research-desk]] — tenant-scoped `/api/research-desk/*` and `/api/decision-inbox`
+- [[cio-brain-evidence]] — tenant filing fail-closed and inbox contract
+- [[cio-brain-gaps]] — hosted tenant runtime unverified in this pass
+- [[edge-discovery]] — `GET /api/research-desk/edge`
 
 ---
 
-*Last compiled: 2026-12-21*
+*Last compiled: 2026-12-29*

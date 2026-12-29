@@ -107,6 +107,8 @@ def test_future_announcement_does_not_leak_into_distance(tmp_path: Path, monkeyp
     assert left["days_since_earnings"] == right["days_since_earnings"] == 13
     assert left["days_until_earnings"] is None and right["days_until_earnings"] is None
     assert policy["flagged"] is False
+    assert policy["pre_report_unmodelled"] is True
+    assert policy["event_risk_window"] == "post_report_only"
 
 
 def test_series_corruption_rejects_unreversed_collapse() -> None:
@@ -237,6 +239,30 @@ def test_identity_is_independent_of_replay_end() -> None:
         view = src.membership_view(book)
         assert not view.allows("TIVO", date(2015, 6, 1))
         assert tivo_long.empty or tivo_long_meta.get("security") == "TIVO"
+
+
+@pytest.mark.skipif(not _research_available(), reason="local research stores missing")
+def test_tivo_prior_spell_eligibility_is_prefix_invariant() -> None:
+    import backtest as bt
+    from research.price_source import ResearchPriceSource
+
+    _, book = bt.resolve_pit_membership("sp1500")
+    allows: dict[str, tuple[bool, bool, bool]] = {}
+    for end in ("2015-12-31", "2016-07-01", "2016-09-08", "2017-12-31"):
+        src = ResearchPriceSource()
+        src.attach_membership(book, index_name="sp1500", include_excluded=True)
+        src.history("TIVO", "2013-11-07", end, replay_start="2015-01-01")
+        view = src.membership_view(book)
+        allows[end] = (
+            view.allows("TIVO", date(2015, 6, 1)),
+            view.allows("TIVO", date(2016, 6, 1)),
+            view.allows("TIVO", date(2016, 9, 8)),
+        )
+    assert allows["2015-12-31"] == allows["2016-07-01"] == allows["2016-09-08"] == allows["2017-12-31"]
+    prior_unresolved, gap_before_later_spell, later_spell_start = allows["2017-12-31"]
+    assert prior_unresolved is False
+    assert gap_before_later_spell is False
+    assert later_spell_start is True
 
 
 @pytest.mark.skipif(not _research_available(), reason="local research stores missing")

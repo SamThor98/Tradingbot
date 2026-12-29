@@ -103,6 +103,7 @@ def test_sse_refreshes_scan_health_and_decision_gate(app_js: str) -> None:
     completed = app_js.split('if (event === "scan_completed")', 1)[1].split('if (event === "scan_failed")', 1)[0]
     assert "refreshStatus();" in completed
     assert "refreshDecisionDashboard();" in completed
+    assert "refreshResearchDeskStreams" in completed
     assert "refreshPending();" not in completed
     failed = app_js.split('if (event === "scan_failed")', 1)[1].split('if (event === "trade_created")', 1)[0]
     assert "refreshScanFailure" in failed

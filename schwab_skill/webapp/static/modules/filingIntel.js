@@ -37,7 +37,22 @@ export function filingIntelHtml(view) {
     .join("");
   const feed = view.events
     .map((event) => {
-      return `<li><strong>${escapeHtml(event.ticker)}</strong> · ${escapeHtml(event.event_date)} · sev ${escapeHtml(event.severity)} · ${escapeHtml(event.summary)}<br><span class="muted">${escapeHtml(event.evidence || "")}</span></li>`;
+      const evidence = String(event.evidence || "").replace(/\s+/g, " ").trim();
+      const excerpt = evidence.length > 220 ? `${evidence.slice(0, 220)}…` : evidence;
+      const source = event.source || "filing_intel";
+      const cik = String(event.cik || "").replace(/^0+/, "");
+      const accession = String(event.accession || "");
+      const secUrl =
+        cik && accession
+          ? `https://www.sec.gov/Archives/edgar/data/${cik}/${accession.replace(/-/g, "")}/${accession}-index.html`
+          : "";
+      const detail = evidence
+        ? `<details class="filing-intel-evidence"><summary>Stored excerpt</summary><p class="muted">${escapeHtml(excerpt)}</p></details>`
+        : "";
+      const doc = secUrl
+        ? ` · <a href="${escapeHtml(secUrl)}" target="_blank" rel="noopener">Full document</a>`
+        : " · Full document Unknown";
+      return `<li><strong>${escapeHtml(event.ticker)}</strong> · ${escapeHtml(event.event_date || "Unknown date")} · ${escapeHtml(source)} · sev ${escapeHtml(event.severity)} · ${escapeHtml(event.summary)}${accession ? ` · ${escapeHtml(accession)}` : ""}${doc}${detail}</li>`;
     })
     .join("");
   return `${header}

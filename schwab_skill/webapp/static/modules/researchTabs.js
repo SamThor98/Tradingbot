@@ -1,6 +1,6 @@
 /**
- * Research workspace sub-tabs — Portfolio → Quick check.
- * Diligence (dossier / SEC) lives under Quick check Brief/Deep.
+ * Research workspace sub-tabs — Portfolio, then the research desk loop,
+ * then Quick check. Diligence (dossier / SEC) lives under Quick check Brief/Deep.
  * Backtest lives on its own top-level screen (Ctrl+5).
  *
  * Parked sections stay in the DOM for frozen ?section= aliases but are hidden
@@ -21,6 +21,18 @@ const TAB_SECTIONS = Object.freeze({
     "cockpitMergedPanel",
     "cockpitSection",
   ],
+  brief: ["researchBriefSection"],
+  map: ["researchMapSection"],
+  sectors: ["researchSectorsSection"],
+  earnings: ["researchEarningsSection"],
+  financing: ["researchFinancingSection"],
+  company: ["researchCompanySection"],
+  screener: ["researchScreenerSection"],
+  notes: ["researchNotesSection"],
+  library: ["researchLibrarySection"],
+  following: ["researchFollowingSection"],
+  edge: ["researchEdgeSection"],
+  guide: ["researchGuideSection"],
   check: [
     "researchCheckPanel",
     "quickCheckSection",
@@ -44,16 +56,16 @@ const CHECK_DEEP_SECTIONS = Object.freeze(["reportSectionCard", "secCompareSecti
  */
 const PARKED_SECTIONS = Object.freeze([
   "researchAdvancedTools",
-  "sectorsSection",
   "moversSection",
+  "sectorsSection",
 ]);
 
 const PARKED_REVEAL = Object.freeze({
   researchAdvancedTools: "researchAdvancedTools",
   recoverySection: "researchAdvancedTools",
   learningSection: "researchAdvancedTools",
-  sectorsSection: "sectorsSection",
   moversSection: "moversSection",
+  sectorsSection: "sectorsSection",
 });
 
 /** Legacy stored tab keys from older layouts. */
@@ -72,7 +84,7 @@ const SECTION_TO_TAB = Object.freeze({
   recoverySection: "check",
   learningSection: "check",
   researchAdvancedTools: "check",
-  sectorsSection: "check",
+  sectorsSection: "sectors",
   moversSection: "check",
   // Portfolio sub-tab panels live inside portfolioSection.
   portfolioPanelRisk: "portfolio",
@@ -243,6 +255,12 @@ function setResearchTab(tab, { checkMode } = {}) {
   revealParkedFromUrl();
   const mode = checkMode != null ? normalizeCheckMode(checkMode) : readStoredCheckMode();
   applyCheckModeVisibility(key, mode);
+  const sectionId = (TAB_SECTIONS[key] || [])[0];
+  if (sectionId && typeof window !== "undefined" && window.history?.replaceState) {
+    const url = new URL(window.location.href);
+    url.hash = sectionId;
+    window.history.replaceState(window.history.state, "", url);
+  }
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("research_tab_change", { detail: { tab: key } }));
   }
@@ -262,12 +280,12 @@ export function initResearchTabs() {
   });
   // Arrow-key navigation between tabs (same pattern as the topbar screen tabs).
   nav.addEventListener("keydown", (e) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
     const btns = Array.from(nav.querySelectorAll("[data-research-tab-btn]"));
     const cur = btns.indexOf(document.activeElement);
     if (cur === -1) return;
     e.preventDefault();
-    const delta = e.key === "ArrowRight" ? 1 : -1;
+    const delta = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
     const next = btns[(cur + delta + btns.length) % btns.length];
     setResearchTab(next.getAttribute("data-research-tab-btn") || DEFAULT_RESEARCH_TAB);
     next.focus();

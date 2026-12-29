@@ -1,7 +1,7 @@
 ---
 source: n/a (wiki catalog)
 created: 2026-04-30
-updated: 2026-12-21
+updated: 2026-12-29
 tags: [wiki, index, catalog]
 ---
 
@@ -42,6 +42,10 @@ tags: [wiki, index, catalog]
 - [[database-schema]] — SQLAlchemy tables and relationships
 - [[discord-integration]] — Webhook alerts and notification types
 - [[webapp-dashboard]] — FastAPI local dashboard
+- [[research-desk]] — Research Brief, Map, Company file, Today CIO briefing, and decision inbox
+- [[cio-brain-evidence]] — Disk evidence manifest for Research desk / CIO brain work
+- [[cio-brain-gaps]] — Live-versus-disk, Playwright, and authority gaps for that work
+- [[edge-discovery]] — Stored edge-discovery dossier on the Research Edge tab
 - [[tradingbot-os]] — Catalog, run folders, keep/purge bar, research loop, OS home, journal, risk, health, and drift
 - [[portfolio-book]] — Portfolio Book: P/L calendar, tax estimate, journal
 - [[saas-api]] — Multi-tenant production API
@@ -147,6 +151,7 @@ tags: [wiki, index, catalog]
 - [[scan-quality-2026-12-28]] - Scan desk readout 12-28: weekly job f836fb5b54 gate open (SPY 740.23 above both unadj 737.04 and adj 732.85 SMA200), 12 completed-bar TB/both confirmed within 8% (only IQV kept by scanner; 11 dropped), 35 WS qualifiers; last completed session still 12-24; Altman/Beneish null; past-pick follow-up unchanged through 12-24
 - [[alex-strategy]] - Shelved RSI mean-reversion research sleeve; does not change the live Stage 2 scanner
 - [[signal-edge-ledger]] - Signed scoreboard in signal_edge_ledger.json: floors, regime_v2_only, overlays_neutral
+- [[edge-discovery]] — Isolated discovery study; the desk reads the stored dossier
 - [[pead]] — Post-earnings announcement drift scoring
 - [[forensic-accounting]] — Sloan, Beneish, Altman financial checks
 - [[quality-gates]] — Weak signal filtering modes

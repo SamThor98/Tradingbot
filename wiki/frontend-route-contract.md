@@ -1,7 +1,7 @@
 ---
 source: schwab_skill/webapp/static/modules/router.js, schwab_skill/webapp/static/app.js
 created: 2026-06-10
-updated: 2026-12-28
+updated: 2026-12-29
 tags: [frontend, routing, deep-links, contract]
 ---
 
@@ -46,8 +46,8 @@ top-level tab via `SCREEN_ALIASES` in `app.js` (e.g. `cockpit` → `research`,
 
 | Order / shortcut | Screen mode | Tab label | Purpose |
 |------------------|-------------|-----------|---------|
-| 1 | `operations` | Today | Summary landing + scan → review → approve kanban |
-| 2 | `research` | Research | Sub-tabs: Portfolio → Quick check. Default Portfolio. Brief = one ticker; Deep = dossier + SEC. Sectors/movers/recovery stay reachable via `?section=` aliases but are parked off the default workspace. |
+| 1 | `operations` | Today | CIO briefing, decision inbox, morning note, catalyst/retest, then scan → review → approve kanban |
+| 2 | `research` | Research | Sub-tabs: Portfolio, Brief, Map, Sectors, Earnings, Financing, Company, Screener, Notes, Library, Following, Edge, Guide, Quick check. Default Portfolio. Quick check Brief = one ticker; Deep = dossier + SEC. `?section=sectors` still targets `#sectorsSection`. Movers/recovery stay parked. See [[research-desk]]. |
 | 3 | `intel` | Intel | Position Intelligence: conviction scorecard, GARCH volatility signals, long-call and covered-call tables (`/api/position-intel`) |
 | 4 | `diagnostics` | System | Summary + health ribbon; collapsed status/decision/quality panels; settings sections re-homed below (overview, connect, presets, account security) |
 | 5 | `backtest` | Backtest | OS home and library (`#osHome`, `#osLibrary`), then leaderboard + compact worker + queue + briefing (`#backtestLeaderboard`, `#backtestLiveMonitor`, `#backtestWorkspace`). Edit settings reuses Scan studio indexes/strategies/variables. Optional `?run=<id>` loads a job. `/os` redirects to `?screen=backtest&section=os`. |
@@ -68,9 +68,22 @@ Default landing: `operations` (Today).
 | `scorecard`, `catalyst-scorecard` | `catalystScorecardSection` | operations (read-only catalyst calls; mean excess vs SPY after 24 resolved calls) |
 | `retest`, `retest-status` | `retestStatusSection` | operations (read-only retest status for holdings and scan candidates) |
 | `pending`, `queue`, `approvals`, `trades` | `pendingSection` | operations |
+| `inbox`, `decision-inbox` | `decisionInboxSection` | operations (human decision records; no orders) |
 | `workflow` | `workflowPrimary` | operations |
 | `operations` | `operationsWorkspaceIntro` | operations |
 | `sectors` | `sectorsSection` | research |
+| `brief`, `research-brief` | `researchBriefSection` | research |
+| `research-map`, `map` | `researchMapSection` | research (measured sector vs-SPY map) |
+| `research-sectors` | `researchSectorsSection` | research |
+| `earnings` | `researchEarningsSection` | research |
+| `financing` | `researchFinancingSection` | research |
+| `company` | `researchCompanySection` | research (`?ticker=` fills the company search and loads that file) |
+| `screener` | `researchScreenerSection` | research |
+| `research-notes` | `researchNotesSection` | research |
+| `research-library` | `researchLibrarySection` | research (local vault; `library` stays `#osLibrary`) |
+| `following` | `researchFollowingSection` | research |
+| `research-guide` | `researchGuideSection` | research |
+| `edge`, `research-edge` | `researchEdgeSection` | research (stored edge-discovery dossier) |
 | `themes`, `theme-stage2` | `themeStage2Section` | research (read-only Stage 2 for each theme and sector ETF) |
 | `movers` | `moversSection` | research |
 | `research` | `researchWorkspaceIntro` | research |
@@ -117,7 +130,7 @@ compatibility; they are hidden. Prefer canonical section ids in new links.
 - CSS visibility (`body.ui-screen-*` rules in `styles.css`) must agree with
   `SCREEN_SECTIONS`; a section listed for a screen must be visible on that
   screen.
-- Research sub-tab visibility is owned by `modules/researchTabs.js` (`research-tab-hidden`). Parked sections (`#sectorsSection`, `#moversSection`, `#researchAdvancedTools`) stay in the DOM for frozen aliases and are revealed only by `activateResearchTabForSection()`.
+- Research sub-tab visibility is owned by `modules/researchTabs.js` (`research-tab-hidden`). `#sectorsSection` is on the Sectors tab. Parked sections (`#moversSection`, `#researchAdvancedTools`) stay in the DOM for frozen aliases and are revealed only by `activateResearchTabForSection()`.
 - Layout wrappers (`#researchCheckPanel`, `#researchPortfolioPrimary`, `#researchPortfolioSecondary`) hide with their Research tab. `#backtestWorkspace`, `#researchBacktestWrap` and `#backtestSection` live on the Backtest screen. Research grids are one full-width column so hidden siblings cannot leave a vacant second track.
 
 ## Related Pages
@@ -134,8 +147,12 @@ compatibility; they are hidden. Prefer canonical section ids in new links.
 - [[event-probability-layer]] — `event-risk` alias target
 - [[companyfacts-pricing]] — `pricing` alias target
 - [[sharadar-bundle]] — `sharadar` / `pit` / `sharadar-compare` alias targets
+- [[research-desk]] — Research Brief, Map, Company file, CIO briefing, and decision inbox
+- [[cio-brain-evidence]] — disk evidence for those surfaces
+- [[cio-brain-gaps]] — Playwright and live 8182 gaps
+- [[edge-discovery]] — `edge` / `research-edge` alias target
 - [[theme-baskets]] — `themes` / `theme-stage2` alias target
 
 ---
 
-*Last compiled: 2026-12-28*
+*Last compiled: 2026-12-29*

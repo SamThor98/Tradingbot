@@ -27,6 +27,9 @@ The capped replay block quotes `overlay_finding`: `overlays_neutral`. That is th
 - [[hypothesis-cards]] — One-change cards bounded by these floors
 - [[thirty-day-signal-cut-plan]] — Window that keeps the live Stage 2 stack
 - [[plugin-modes]] — What `plugin_live` allows
+- [[edge-discovery]] — Discovery dossier inspected on the Research Edge tab
+- [[cio-brain-evidence]] — quotes `plugin_live: regime_v2_only` for desk work
+- [[cio-brain-gaps]] — plugin LIVE remains blocked
 
 ---
 

@@ -67,6 +67,7 @@ export function morningNoteCopy({
   killSwitch = false,
   schwabDisconnected = false,
   scanBlocked = false,
+  scanRunning = false,
   row = null,
   strategyLabel = "",
 } = {}) {
@@ -100,6 +101,13 @@ export function morningNoteCopy({
   }
   const allow = allowance({ killSwitch, schwabDisconnected, scanBlocked });
   const ticker = clean(row?.ticker || row?.symbol).toUpperCase();
+  if (scanRunning) {
+    return {
+      allow,
+      name: ticker ? `Last scan opened ${ticker}.` : "No name to open yet.",
+      risk: "Scan running. Results appear when it finishes.",
+    };
+  }
   if (!row || !ticker) {
     const blocked = killSwitch || schwabDisconnected || scanBlocked;
     return {

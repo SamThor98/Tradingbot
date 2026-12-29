@@ -94,6 +94,8 @@ From `schwab_skill/`:
 - [[schwab-auth]] — OAuth in SaaS context
 - [[deployment]] — how to deploy
 - [[system-overview]] — architecture context
+- [[research-desk]] — tenant-scoped Research desk loaders
+- [[cio-brain-gaps]] — tenant filing fail-closed and unverified hosted runtime
 
 ---
 

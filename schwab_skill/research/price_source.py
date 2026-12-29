@@ -340,7 +340,36 @@ class ResearchPriceSource:
                 all_spells.append(spell)
         self._resolve(all_spells)
         self._collapse_permanent_ids()
+        self._publish_resolved_membership()
         return MembershipBook(intervals)
+
+    def _spell_interval(self, spell: _Spell) -> tuple[date, date]:
+        return (
+            date.min if spell.start is None else _to_date(spell.start),
+            date.max if spell.end is None else _to_date(spell.end),
+        )
+
+    def _publish_resolved_membership(self) -> None:
+        """Allow only spells whose own identity is resolved.
+
+        Eligibility for a spell must not depend on whether a later replay
+        window reaches a subsequent spell of the same ticker.
+        """
+        self._allowed = {}
+        for code, spells in self._spells.items():
+            if code in self._alias_drop or code in self._blocked_tickers:
+                self._allowed[code] = []
+                continue
+            spans: list[tuple[date, date]] = []
+            for spell in spells:
+                ident = spell.identity or {}
+                if ident.get("status") != "resolved":
+                    continue
+                sec = str(ident.get("ticker") or "").upper()
+                if (code, sec) in self._blocked_pairs:
+                    continue
+                spans.append(self._spell_interval(spell))
+            self._allowed[code] = spans
 
     def _security_key(self, ident: dict[str, Any], fallback: str) -> str:
         perma = str(ident.get("permaticker") or "").strip()
@@ -590,10 +619,7 @@ class ResearchPriceSource:
                 if id(s) in chosen_ids
                 or (sec and s.identity.get("status") == "resolved" and str(s.identity.get("ticker")).upper() == sec)
             ]
-            self._allowed[code] = [
-                (date.min if s.start is None else _to_date(s.start), date.max if s.end is None else _to_date(s.end))
-                for s in keep
-            ]
+            self._allowed[code] = [self._spell_interval(s) for s in keep]
             ident = members[0][0].identity
             info = {
                 "security": sec or None,

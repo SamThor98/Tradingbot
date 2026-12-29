@@ -273,6 +273,85 @@ def test_stale_methodology_stamp_is_superseded() -> None:
     assert entry["class"] == "superseded" and not entry["ranking"]["eligible"]
 
 
+@pytest.mark.parametrize(
+    ("label", "second_pf"),
+    (
+        ("null", None),
+        ("inf", float("inf")),
+        ("str_inf", "inf"),
+        ("invalid", "bad"),
+    ),
+)
+def test_unmeasured_era_profit_factor_kinds_are_not_averaged(label: str, second_pf: object) -> None:
+    metrics = reg._metrics(
+        {
+            "results": [
+                {"era": "a", "profit_factor_net": 1.3, "total_trades": 100},
+                {"era": "b", "profit_factor_net": second_pf, "total_trades": 100},
+            ]
+        }
+    )
+    assert metrics["pf_mean"] is None, label
+    assert metrics["worst_era_pf"] is None, label
+    assert metrics["unmeasured_eras"] == 1, label
+
+
+def test_no_loss_era_stored_as_null_is_unmeasured() -> None:
+    metrics = reg._metrics(
+        {
+            "results": [
+                {"era": "a", "profit_factor_net": None, "total_trades": 40, "wins": 40, "losses": 0},
+            ]
+        }
+    )
+    assert metrics["pf_mean"] is None
+    assert metrics["worst_era_pf"] is None
+    assert metrics["unmeasured_eras"] == 1
+
+
+def test_zero_trade_era_is_empty_not_a_profit_factor() -> None:
+    metrics = reg._metrics(
+        {
+            "results": [
+                {"era": "a", "profit_factor_net": 1.3, "total_trades": 0},
+                {"era": "b", "profit_factor_net": 1.1, "total_trades": 80},
+            ]
+        }
+    )
+    assert metrics["empty_eras"] == 1
+    assert metrics["pf_mean"] == 1.1
+    payload = {
+        "runner_contract": reg.MULTI_ERA_CONTRACT,
+        "execution_clock": "next_open_pending",
+        "entry_fill": "next_open",
+        "universe_methodology": "pit_membership",
+        "results": [
+            {"era": "a", "profit_factor_net": 1.3, "total_trades": 0},
+            {"era": "b", "profit_factor_net": 1.1, "total_trades": 80},
+            {"era": "c", "profit_factor_net": 1.2, "total_trades": 80},
+        ],
+        "trades": [{"ticker": f"T{i}"} for i in range(160)],
+    }
+    entry = reg.classify_artifact(payload, kind="multi_era", engine="multi_era_replay")
+    assert entry["promotion_consideration"]["eligible"] is False
+    assert "empty eras" in entry["promotion_consideration"]["blockers"]
+
+
+def test_valid_mixed_eras_keep_measured_mean_and_worst() -> None:
+    metrics = reg._metrics(
+        {
+            "results": [
+                {"era": "a", "profit_factor_net": 1.3, "total_trades": 100},
+                {"era": "b", "profit_factor_net": 1.1, "total_trades": 80},
+            ]
+        }
+    )
+    assert metrics["pf_mean"] == 1.2
+    assert metrics["worst_era_pf"] == 1.1
+    assert "unmeasured_eras" not in metrics
+    assert "empty_eras" not in metrics
+
+
 def test_unmeasured_era_profit_factor_is_not_averaged() -> None:
     metrics = reg._metrics(
         {

@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session as OrmSession
 from challenger_mode import ChallengerRunner
 from core.execution_service import submit_order
 from core.scan_service import run_scan
+from data_provenance import operator_provenance
 from env_overrides import order_env_lease, research_env_scope
 from evolve_logic import LearningEngine
 from execution import get_account_status, get_position_size_usd
@@ -1714,7 +1715,11 @@ def _text_to_simple_pdf_sd(text: str) -> bytes:
 
 
 @router.get("/api/status", response_model=ApiResponse)
-def tenant_status(user: User = Depends(get_current_user), db: OrmSession = Depends(_db)) -> ApiResponse:
+def tenant_status(
+    user: User = Depends(get_current_user),
+    db: OrmSession = Depends(_db),
+    view: str = Query(default="full"),
+) -> ApiResponse:
     try:
         checked_at = datetime.now(timezone.utc).isoformat()
         # Pure-DB presence read: no live Schwab probe on the polled status path
@@ -1735,19 +1740,51 @@ def tenant_status(user: User = Depends(get_current_user), db: OrmSession = Depen
                 "strategy_summary": None,
             },
         )
-        return _ok(
-            {
-                "market_token_ok": market_token_ok,
-                "account_token_ok": account_token_ok,
-                "market_state": "Connected" if market_token_ok else "Disconnected",
-                "account_state": "Connected" if account_token_ok else "Disconnected",
-                "checked_at": checked_at,
-                "last_scan": last_scan,
-                "validation_status": latest_validation_status(SKILL_DIR),
-                "connection_status": "connected" if snap.get("schwab_linked") else "disconnected",
-                "api_health": snap,
-            }
+        payload = {
+            "market_token_ok": market_token_ok,
+            "account_token_ok": account_token_ok,
+            "market_state": "Connected" if market_token_ok else "Disconnected",
+            "account_state": "Connected" if account_token_ok else "Disconnected",
+            "checked_at": checked_at,
+            "last_scan": last_scan,
+            "validation_status": latest_validation_status(SKILL_DIR),
+            "connection_status": "connected" if snap.get("schwab_linked") else "disconnected",
+            "api_health": snap,
+        }
+        scan_at = last_scan.get("at") if isinstance(last_scan, dict) else None
+        payload["provenance"] = operator_provenance(
+            kind="cached" if scan_at else "missing",
+            source="last_scan",
+            as_of=scan_at if isinstance(scan_at, str) else None,
+            fetched_at=checked_at,
+            stale_after_sec=3600 if scan_at else None,
+            note=(
+                "Connection flags are this request. Scan rows are the stored last scan, not a new market pull. "
+                "Scan freshness budget is 3600s, matching local scan-lifecycle."
+                if scan_at
+                else "No stored scan yet."
+            ),
         )
+        if str(view or "full").strip().lower() == "summary" and isinstance(last_scan, dict):
+            slim = dict(last_scan)
+            for key in ("signals", "shortlist_signals"):
+                rows = slim.get(key)
+                if isinstance(rows, list):
+                    slim[f"{key}_count"] = len(rows)
+                    slim[key] = [
+                        {
+                            "ticker": row.get("ticker") or row.get("symbol"),
+                            "signal_score": row.get("signal_score"),
+                            "strategy": row.get("strategy") or row.get("strategy_id"),
+                        }
+                        for row in rows
+                        if isinstance(row, dict)
+                    ]
+            slim.pop("diagnostics", None)
+            slim["view"] = "summary"
+            payload["last_scan"] = slim
+            payload["view"] = "summary"
+        return _ok(payload)
     except Exception as exc:
         return _saas_error_response(exc, source="status", fallback="Unable to load tenant status.")
 
@@ -2552,7 +2589,20 @@ def tenant_scan_status(user: User = Depends(get_current_user), db: OrmSession = 
             "strategy_summary": None,
         },
     )
-    return _ok({"status": "idle", "last_scan": last_scan})
+    scan_at = last_scan.get("at") if isinstance(last_scan, dict) else None
+    return _ok(
+        {
+            "status": "idle",
+            "last_scan": last_scan,
+            "provenance": operator_provenance(
+                kind="computed" if scan_at else "missing",
+                source="last_scan",
+                as_of=scan_at if isinstance(scan_at, str) else None,
+                stale_after_sec=3600 if scan_at else None,
+                note="Scan completion time from the last finished job. This is not a live quote clock.",
+            ),
+        }
+    )
 
 
 @router.get("/api/decision-card/{ticker}", response_model=ApiResponse)

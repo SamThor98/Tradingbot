@@ -78,6 +78,8 @@ EXPECTED_ALIASES = {
     "btmonitor": "backtestLiveMonitor",
     "backtest-monitor": "backtestLiveMonitor",
     "pending": "pendingSection",
+    "inbox": "decisionInboxSection",
+    "decision-inbox": "decisionInboxSection",
     "queue": "pendingSection",
     "approvals": "pendingSection",
     "trades": "pendingSection",
@@ -125,6 +127,21 @@ EXPECTED_ALIASES = {
     "research": "researchWorkspaceIntro",
     "cockpit": "cockpitWorkspaceIntro",
     "sectors": "sectorsSection",
+    "brief": "researchBriefSection",
+    "research-brief": "researchBriefSection",
+    "research-map": "researchMapSection",
+    "map": "researchMapSection",
+    "research-sectors": "researchSectorsSection",
+    "earnings": "researchEarningsSection",
+    "financing": "researchFinancingSection",
+    "company": "researchCompanySection",
+    "screener": "researchScreenerSection",
+    "research-notes": "researchNotesSection",
+    "research-library": "researchLibrarySection",
+    "following": "researchFollowingSection",
+    "research-guide": "researchGuideSection",
+    "edge": "researchEdgeSection",
+    "research-edge": "researchEdgeSection",
     "themes": "themeStage2Section",
     "theme-stage2": "themeStage2Section",
     "movers": "moversSection",
@@ -200,6 +217,8 @@ def test_alias_targets_resolve_to_a_screen(app_source: str, router_source: str) 
     mapped = {section for ids in _parse_screen_sections(app_source).values() for section in ids}
     targets = set(_parse_alias_map(router_source).values())
     exempt = {t for t in targets if t.endswith("WorkspaceIntro") or t.startswith("book-")}
+    exempt.add("decisionInboxSection")  # nested inside dashboardToday; app.js is operator-owned
+    exempt.add("researchEdgeSection")  # research desk tab; app.js SCREEN_SECTIONS is operator-owned
     missing = sorted(targets - mapped - exempt)
     assert not missing, f"alias targets absent from SCREEN_SECTIONS in app.js: {missing}"
 

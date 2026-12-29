@@ -39,6 +39,11 @@ bootstrap_dotenv_into_environ()
 from core.scan_service import run_scan, summarize_live_strategy
 from data_health import quote_as_of_iso, scan_quote_max_age_sec
 from data_provenance import oldest_iso, operator_provenance
+
+# Scan freshness budget used by scan-lifecycle, /api/status provenance, and the
+# CIO briefing (freshness.js scan_results). 36h was an undocumented status-only
+# window and is not a separate clock.
+_SCAN_STALE_AFTER_SEC = 3600
 from env_overrides import active_env_overrides, order_env_lease, research_env_scope
 from execution import get_account_status, get_position_size_usd, place_order
 from market_data import (
@@ -146,6 +151,7 @@ from .routes.operator_desk import router as operator_desk_router
 from .routes.position_intel import router as position_intel_router
 from .routes.pricing import router as pricing_router
 from .routes.research import router as research_router
+from .routes.research_desk import router as research_desk_router
 from .routes.retest_status import router as retest_status_router
 from .routes.sharadar import router as sharadar_router
 from .routes.theme_stage2 import router as theme_stage2_router
@@ -472,6 +478,7 @@ app.add_middleware(GZipMiddleware, minimum_size=800)
 app.mount("/static", NoCacheStaticFiles(directory=STATIC_DIR), name="static")
 
 app.include_router(research_router)
+app.include_router(research_desk_router)
 app.include_router(operator_desk_router)
 app.include_router(learning_router)
 app.include_router(book_router)
@@ -1120,6 +1127,18 @@ def _scan_lifecycle_payload(
     # status polls do not compete with Stage A on the single uvicorn thread.
     if status != "running":
         out["signal_edge_preflight"] = _signal_edge_scan_preflight(SKILL_DIR)
+    as_of = None
+    if status in {"completed", "failed"}:
+        as_of = snapshot.get("finished_at") or snapshot.get("started_at")
+    elif isinstance(last_scan, dict):
+        as_of = last_scan.get("at") or last_scan.get("finished_at")
+    out["provenance"] = operator_provenance(
+        kind="computed" if as_of else "missing",
+        source="last_scan",
+        as_of=str(as_of) if as_of else None,
+        stale_after_sec=_SCAN_STALE_AFTER_SEC if as_of else None,
+        note="Scan completion time from the last finished job. This is not a live quote clock.",
+    )
     return out
 
 
@@ -2803,6 +2822,7 @@ def prob_rank_shadow_evidence(
 def status(
     db: Session = Depends(get_db),
     _auth: dict[str, str] = Depends(require_api_key_if_set),
+    view: str = Query(default="full"),
 ) -> ApiResponse:
     try:
         auth = get_shared_auth()
@@ -2851,30 +2871,32 @@ def status(
                 last_scan.get("signals") if isinstance(last_scan.get("signals"), list) else [],
             )
         scan_at = last_scan.get("at") if isinstance(last_scan, dict) else None
-        return _ok(
-            {
-                "market_token_ok": market_token_ok,
-                "account_token_ok": account_token_ok,
-                "market_state": market_state,
-                "account_state": account_state,
-                "checked_at": checked_at,
-                "last_scan": last_scan,
-                "validation_status": _latest_validation_status(SKILL_DIR),
-                "schwab_token_health": schwab_token_health,
-                "provenance": operator_provenance(
-                    kind="cached" if scan_at else "missing",
-                    source="last_scan",
-                    as_of=scan_at if isinstance(scan_at, str) else None,
-                    fetched_at=checked_at,
-                    stale_after_sec=36 * 3600,
-                    note=(
-                        "Connection flags are this request. Scan rows are the stored last scan, not a new market pull."
-                        if scan_at
-                        else "No stored scan yet."
-                    ),
+        payload = {
+            "market_token_ok": market_token_ok,
+            "account_token_ok": account_token_ok,
+            "market_state": market_state,
+            "account_state": account_state,
+            "checked_at": checked_at,
+            "last_scan": last_scan,
+            "validation_status": _latest_validation_status(SKILL_DIR),
+            "schwab_token_health": schwab_token_health,
+            "provenance": operator_provenance(
+                kind="cached" if scan_at else "missing",
+                source="last_scan",
+                as_of=scan_at if isinstance(scan_at, str) else None,
+                fetched_at=checked_at,
+                stale_after_sec=_SCAN_STALE_AFTER_SEC if scan_at else None,
+                note=(
+                    "Connection flags are this request. Scan rows are the stored last scan, not a new market pull. "
+                    "Scan freshness budget is 3600s, matching scan-lifecycle."
+                    if scan_at
+                    else "No stored scan yet."
                 ),
-            }
-        )
+            ),
+        }
+        if str(view or "full").strip().lower() == "summary":
+            payload = _status_summary(payload)
+        return _ok(payload)
     except Exception as e:
         return _err("status", e)
 
@@ -3040,8 +3062,57 @@ def scan(
         return _err("scan", e)
 
 
+def _status_summary(payload: dict[str, Any]) -> dict[str, Any]:
+    """Keep connection clocks; drop full last-scan signal and diagnostics blobs."""
+    out = dict(payload)
+    last_scan = out.get("last_scan")
+    if isinstance(last_scan, dict):
+        slim = _scan_status_summary(last_scan)
+        slim.pop("diagnostics", None)
+        out["last_scan"] = slim
+    out["view"] = "summary"
+    return out
+
+
+def _scan_status_summary(payload: dict[str, Any]) -> dict[str, Any]:
+    """Keep scan-status consumers' keys while dropping repeated full signal blobs."""
+    out = dict(payload)
+    for key in ("signals", "shortlist_signals"):
+        rows = out.get(key)
+        if isinstance(rows, list):
+            out[f"{key}_count"] = len(rows)
+            out[key] = [
+                {
+                    "ticker": row.get("ticker") or row.get("symbol"),
+                    "signal_score": row.get("signal_score"),
+                    "strategy": row.get("strategy") or row.get("strategy_id"),
+                }
+                for row in rows
+                if isinstance(row, dict)
+            ]
+    diagnostics = out.get("diagnostics")
+    if isinstance(diagnostics, dict) and "shadow_tickers" in diagnostics:
+        slim = dict(diagnostics)
+        tickers = slim.get("shadow_tickers")
+        slim["shadow_ticker_count"] = len(tickers) if isinstance(tickers, list) else 0
+        slim.pop("shadow_tickers", None)
+        out["diagnostics"] = slim
+    last_scan = out.get("last_scan")
+    if isinstance(last_scan, dict):
+        out["last_scan"] = _scan_status_summary(last_scan)
+    for key in ("last_scan_weekly", "last_scan_daily"):
+        nested = out.get(key)
+        if isinstance(nested, dict):
+            out[key] = _scan_status_summary(nested)
+    out["view"] = "summary"
+    return out
+
+
 @app.get("/api/scan/status", response_model=ApiResponse)
-def scan_status(db: Session = Depends(get_db)) -> ApiResponse:
+def scan_status(
+    db: Session = Depends(get_db),
+    view: str = Query(default="full"),
+) -> ApiResponse:
     snapshot = _scan_snapshot()
     if snapshot.get("status") == "idle":
         last_scan = _load_isolated_last_scans(db)
@@ -3054,12 +3125,32 @@ def scan_status(db: Session = Depends(get_db)) -> ApiResponse:
             payload["last_scan_weekly"] = weekly
         if isinstance(daily, dict):
             payload["last_scan_daily"] = daily
-        return _ok(payload)
-    return _ok(snapshot)
+    else:
+        payload = snapshot
+    as_of = None
+    status_name = str(payload.get("status") or "")
+    if status_name in {"completed", "failed"}:
+        as_of = payload.get("finished_at") or payload.get("started_at")
+    last_scan_row = payload.get("last_scan")
+    if not as_of and isinstance(last_scan_row, dict):
+        as_of = last_scan_row.get("at") or last_scan_row.get("finished_at")
+    payload["provenance"] = operator_provenance(
+        kind="computed" if as_of else "missing",
+        source="last_scan",
+        as_of=str(as_of) if as_of else None,
+        stale_after_sec=_SCAN_STALE_AFTER_SEC if as_of else None,
+        note="Scan completion time from the last finished job. This is not a live quote clock.",
+    )
+    if str(view or "full").strip().lower() == "summary":
+        payload = _scan_status_summary(payload if isinstance(payload, dict) else {})
+    return _ok(payload)
 
 
 @app.get("/api/scan-lifecycle", response_model=ApiResponse)
-def scan_lifecycle(db: Session = Depends(get_db)) -> ApiResponse:
+def scan_lifecycle(
+    db: Session = Depends(get_db),
+    view: str = Query(default="full"),
+) -> ApiResponse:
     snapshot = _scan_snapshot()
     last_scan = None
     if snapshot.get("status") == "idle":
@@ -3076,6 +3167,8 @@ def scan_lifecycle(db: Session = Depends(get_db)) -> ApiResponse:
             payload["last_scan"] = {
                 key: value for key, value in payload["last_scan"].items() if not str(key).startswith("_last_scan_")
             }
+    if str(view or "full").strip().lower() == "summary":
+        payload = _scan_status_summary(payload if isinstance(payload, dict) else {})
     return _ok(payload)
 
 

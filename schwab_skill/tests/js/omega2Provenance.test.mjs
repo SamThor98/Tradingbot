@@ -153,6 +153,13 @@ test("Today, Research and Intel share the same vocabulary", () => {
   assert.equal(today.regime.state, "fresh");
 
   assert.equal(researchPortfolioFreshness({ provenance: { kind: "live", as_of: null } }, MONDAY_OPEN).value, "Unknown");
+  const recorded = researchPortfolioFreshness(
+    { provenance: { kind: "live", as_of: null, fetched_at: "2026-12-28T15:59:00Z", source: "schwab account positions" } },
+    MONDAY_OPEN,
+  );
+  assert.equal(recorded.value, "Loaded");
+  assert.equal(recorded.obs.clock, "recorded_at");
+  assert.match(observationLabel(recorded.obs), /^Recorded /);
   assert.equal(researchCheckFreshness({ ticker: "AAPL", asOf: "2026-12-24" }, MONDAY_OPEN).obs.state, "fresh");
   assert.equal(researchCheckFreshness({ asOf: "2026-12-28T16:00:00.000Z" }, MONDAY_OPEN).obs.state, "unknown");
 

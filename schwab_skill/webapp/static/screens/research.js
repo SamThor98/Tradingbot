@@ -28,6 +28,7 @@ import {
 } from "../panels/sharadarFundamentals.js";
 import { initSharadarComparePanel } from "../panels/sharadarCompare.js";
 import { applyQuickCheckTickerStale } from "../panels/quickCheck.js";
+import { refreshResearchDeskTab } from "../panels/researchDesk.js";
 import { applyDossierTickerStale, loadResearchDossierPreflight, syncDossierExportEnabled } from "../panels/dossier.js";
 import { applyReportTickerStale } from "../panels/report.js";
 import { applySecCompareTickerStale } from "../panels/sec.js";
@@ -35,6 +36,7 @@ import {
   applyObservation,
   applyProvenance,
   clearUnavailable,
+  clockObservation,
   dailyBarObservation,
   markUnavailable,
   observationLabel,
@@ -48,13 +50,26 @@ export function researchPortfolioFreshness(portfolio, now = Date.now()) {
   if (!portfolio || typeof portfolio !== "object") return { value: "—", obs: null, loaded: false };
   const provenance = portfolio.provenance && typeof portfolio.provenance === "object" ? portfolio.provenance : {};
   const read = readProvenance(provenance);
-  const obs = quoteObservation(provenance.as_of || null, {
-    name: "account_marks",
-    source: provenance.source || portfolio.source || "/api/portfolio",
-    now,
-  });
+  const source = provenance.source || portfolio.source || "/api/portfolio";
+  const obs = provenance.as_of
+    ? quoteObservation(provenance.as_of, { name: "account_marks", source, now })
+    : clockObservation("recorded_at", provenance.fetched_at || null, {
+        name: "account_marks",
+        source,
+        budgetSec: 300,
+        now,
+      });
   if (read?.stale && obs.sourceAt) obs.state = "stale";
-  const value = obs.state === "fresh" ? (obs.live ? "Live" : "Closed") : obs.state === "stale" ? "Stale" : "Unknown";
+  const value =
+    obs.state === "fresh"
+      ? provenance.as_of
+        ? obs.live
+          ? "Live"
+          : "Closed"
+        : "Loaded"
+      : obs.state === "stale"
+        ? "Stale"
+        : "Unknown";
   return { value, obs, loaded: true };
 }
 
@@ -214,6 +229,16 @@ export function createResearchController(ctx) {
       void runLazyApi("portfolio");
       ctx.updateResearchSummaryLanding?.();
     }
+    if (key === "sectors") {
+      const fold = document.getElementById("sectorsSection");
+      if (fold && fold.tagName === "DETAILS") fold.open = true;
+      void runLazyApi("sectors");
+    }
+    if (key === "company") {
+      const ticker = String(document.getElementById("researchCompanyTicker")?.value || "").trim();
+      if (!ticker) document.getElementById("researchDeskSearchInput")?.focus();
+    }
+    void refreshResearchDeskTab(key);
   }
 
   function init() {

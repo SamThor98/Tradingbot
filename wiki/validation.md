@@ -50,6 +50,7 @@ Written to `schwab_skill/validation_artifacts/`:
 - [[signal-quality-rollout]] — quality-specific validation
 - [[agent-session-handoff]] — handoff notes must cite validators that actually ran
 - [[hypothesis-cards]] — schema check inside `validate_all`; scoring does not replay history
+- [[cio-brain-gaps]] — `validate_backtest.py` not run for the CIO brain pass
 
 ---
 

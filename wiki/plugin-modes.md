@@ -82,6 +82,7 @@ backtest-only (not wired into `execution.py`) for the same reason.
 - [[scan-catalog]] — Scan studio can filter shadow sleeves without promoting them to LIVE
 - [[horizon-strategies]] — new timeframe sleeves stay shadow/research
 - [[grok-agent-orchestration]] — `GROK_AGENT_MODE` defaults off and does not place orders
+- [[cio-brain-gaps]] — plugin LIVE stays `regime_v2_only`
 
 ---
 

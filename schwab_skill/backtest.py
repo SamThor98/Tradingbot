@@ -2700,6 +2700,7 @@ def _run_backtest_core(
         "event_risk_shadow_flagged": 0,
         "event_risk_shadow_would_block": 0,
         "event_risk_shadow_would_downsize": 0,
+        "event_risk_pre_report_unmodelled": 0,
         "exit_manager_partial_done": 0,
         "exit_manager_simulated": 0,
         "exit_manager_shadow_would_differ": 0,
@@ -3843,6 +3844,7 @@ def _run_backtest_core(
                 if not meta_allow:
                     continue
             if overlay_cfg.event_risk != "off":
+                diagnostics["event_risk_pre_report_unmodelled"] = 1
                 event_policy = evaluate_event_risk_for_backtest(
                     ticker=ticker,
                     entry_date=day_ts,

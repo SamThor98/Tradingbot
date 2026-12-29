@@ -22,6 +22,8 @@ export const state = {
   /** ISO timestamp of the most recent scan response that populated
    *  `latestSignals` / `lastWatchlistSize`. Used for freshness labels. */
   lastScanAt: null,
+  /** Provenance badge payload from /api/scan-lifecycle or last_scan. */
+  lastScanProvenance: null,
   /** Most recent integer pending-trades count from /api/pending-trades.
    *  `null` means we have not loaded yet — render "—". */
   lastPendingCount: null,

@@ -185,6 +185,36 @@ class TestScanEndpoint:
         data = resp.json()
         assert data["ok"] is True
 
+    def test_scan_status_summary_view_keeps_keys_and_drops_signal_blobs(self, client: TestClient):
+        from webapp.main import _scan_status_summary
+
+        full = {
+            "status": "completed",
+            "signals": [{"ticker": "AAPL", "signal_score": 81, "nested": {"blob": "x" * 50}}],
+            "shortlist_signals": [{"ticker": "MSFT", "signal_score": 77, "nested": {"blob": "y" * 50}}],
+            "diagnostics": {"shadow_tickers": ["AAPL", "MSFT"], "entry_timing_blocked": 2},
+        }
+        summary = _scan_status_summary(full)
+        assert summary["view"] == "summary"
+        assert summary["signals_count"] == 1
+        assert summary["shortlist_signals_count"] == 1
+        assert summary["signals"][0]["ticker"] == "AAPL"
+        assert "nested" not in summary["signals"][0]
+        assert summary["diagnostics"]["entry_timing_blocked"] == 2
+        assert summary["diagnostics"]["shadow_ticker_count"] == 2
+        assert "shadow_tickers" not in summary["diagnostics"]
+        resp = client.get("/api/scan/status?view=summary")
+        data = resp.json()
+        assert data["ok"] is True
+        summary_data = data.get("data") or {}
+        assert summary_data.get("view") == "summary"
+        provenance = summary_data.get("provenance") or {}
+        assert provenance.get("source") == "last_scan"
+        scan_at = (summary_data.get("last_scan") or {}).get("at") or summary_data.get("finished_at")
+        if scan_at:
+            assert provenance.get("stale_after_sec") == 3600
+            assert provenance.get("as_of") == scan_at
+
     def test_scan_lifecycle_idle_initially(self, client: TestClient):
         resp = client.get("/api/scan-lifecycle")
         data = resp.json()
@@ -194,6 +224,11 @@ class TestScanEndpoint:
         assert lifecycle["transport"] == "local_thread"
         assert lifecycle["status"] in {"idle", "running", "completed", "failed"}
         assert lifecycle["task_id"] is None
+        assert isinstance(lifecycle.get("provenance"), dict)
+        assert lifecycle["provenance"]["source"] == "last_scan"
+        summary = client.get("/api/scan-lifecycle?view=summary").json()
+        assert summary["ok"] is True
+        assert (summary.get("data") or {}).get("view") == "summary"
 
     def test_scan_lifecycle_completed_includes_signal_payload(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
@@ -606,10 +641,7 @@ class TestHealthAndStatus:
         )
         login_resp = client.get("/login", follow_redirects=False)
         assert login_resp.status_code == 302
-        assert (
-            login_resp.headers.get("location")
-            == "https://olc-screener.onrender.com/?screen=operations"
-        )
+        assert login_resp.headers.get("location") == "https://olc-screener.onrender.com/?screen=operations"
 
 
 class TestLocalOAuthEndpoints:

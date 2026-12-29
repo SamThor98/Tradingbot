@@ -12,6 +12,11 @@ INDEX = STATIC / "index.html"
 def test_research_tabs_default_portfolio() -> None:
     src = TABS_JS.read_text(encoding="utf-8")
     assert 'DEFAULT_RESEARCH_TAB = "portfolio"' in src
+    assert 'brief: ["researchBriefSection"]' in src
+    assert 'map: ["researchMapSection"]' in src
+    assert 'edge: ["researchEdgeSection"]' in src
+    assert "researchSectorsSection" in src
+    assert 'sectorsSection: "sectors"' in src
     assert 'diligence: "check"' in src
     assert "reportSectionCard" in src
     assert "secCompareSection" in src
@@ -40,7 +45,18 @@ def test_research_tabs_default_portfolio() -> None:
 def test_index_research_tab_order_and_no_diligence_tab() -> None:
     html = INDEX.read_text(encoding="utf-8")
     assert 'data-research-tab-btn="portfolio"' in html
+    assert 'data-research-tab-btn="brief"' in html
+    assert 'data-research-tab-btn="map"' in html
+    assert 'data-research-tab-btn="sectors"' in html
+    assert 'data-research-tab-btn="company"' in html
+    assert 'data-research-tab-btn="screener"' in html
     assert 'data-research-tab-btn="check"' in html
+    assert 'data-research-tab-btn="edge"' in html
+    assert 'id="researchEdgeSection"' in html
+    assert 'id="researchDeskSearch"' in html
+    assert 'id="researchBriefSection"' in html
+    assert 'id="researchMapSection"' in html
+    assert 'id="researchCompanySection"' in html
     assert 'data-research-tab-btn="backtest"' not in html
     assert 'data-screen-mode="backtest"' in html
     assert 'id="backtestSummaryLanding"' in html
@@ -88,6 +104,8 @@ def test_research_layout_is_single_column() -> None:
     assert "minmax(0, 1.08fr) minmax(0, 0.92fr)" not in css
     assert "minmax(0, 0.95fr) minmax(0, 1.05fr)" not in css
     assert 'body[data-theme="editorial"].ui-screen-research .layout-2' in editorial
+    assert "grid-row: 2 / span 80" not in editorial
+    assert "research-desk-searchbar" in editorial
     assert "minmax(0, 1.08fr) minmax(0, 0.92fr)" not in editorial
     assert "minmax(0, 0.95fr) minmax(0, 1.05fr)" not in editorial
 

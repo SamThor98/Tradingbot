@@ -219,8 +219,12 @@ export const api = {
     delete fetchOptions.timeoutMs;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    const rawBody =
+      (typeof FormData !== "undefined" && fetchOptions.body instanceof FormData) ||
+      (typeof ArrayBuffer !== "undefined" && fetchOptions.body instanceof ArrayBuffer) ||
+      (typeof Blob !== "undefined" && fetchOptions.body instanceof Blob);
     const headers = {
-      "Content-Type": "application/json",
+      ...(rawBody ? {} : { "Content-Type": "application/json" }),
       ...(fetchOptions.headers || {}),
     };
     const authed = await this._authHeaders(headers);
@@ -327,7 +331,8 @@ export const api = {
   },
 
   post(path, body = {}, options = {}) {
-    return this.request(path, { method: "POST", body: JSON.stringify(body), ...options });
+    const payload = typeof FormData !== "undefined" && body instanceof FormData ? body : JSON.stringify(body);
+    return this.request(path, { method: "POST", body: payload, ...options });
   },
 
   patch(path, body = {}, options = {}) {

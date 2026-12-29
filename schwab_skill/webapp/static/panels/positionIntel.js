@@ -857,12 +857,23 @@ export async function loadPositionIntel({ refresh = false } = {}) {
   );
   body.dataset.intelShell = "1";
   body.setAttribute("data-async-state", ASYNC_LOADING);
+  const started = Date.now();
+  const tick = window.setInterval(() => {
+    const elapsed = Math.round((Date.now() - started) / 1000);
+    const status = body.querySelector("[role='status']");
+    if (!status) return;
+    status.textContent =
+      elapsed >= 8
+        ? `Intel is still computing (${elapsed}s). The first payload can take tens of seconds.`
+        : `Loading Intel (${elapsed}s)…`;
+  }, 1000);
   const result = await runResearch(_portfolioLane, {
     path: "/api/position-intel",
     key: "portfolio",
     refresh,
     render: renderPayload,
   });
+  window.clearInterval(tick);
   if (!result) return;
   if (btn) btn.disabled = false;
   const { out } = result;

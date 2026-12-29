@@ -312,7 +312,7 @@ async function loadMarket() {
   if (!body) return;
   setAsyncState(body, ASYNC_LOADING, { message: "Loading…" });
   const requestedAt = new Date().toISOString();
-  const [mkt, status] = await Promise.all([api.get("/api/cockpit/market"), api.get("/api/status")]);
+  const [mkt, status] = await Promise.all([api.get("/api/cockpit/market"), api.get("/api/status?view=summary")]);
   if (!mkt.ok) {
     setAsyncState(body, ASYNC_ERROR, {
       message: mkt.user_message || mkt.error || "Unavailable",

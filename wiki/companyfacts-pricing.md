@@ -59,6 +59,7 @@ aliases: `pricing`, `pricing-model`, `companyfacts` (see
 - [[pit-research-platform]] — Separate PIT Sharadar path; dashboard snapshot is [[sharadar-bundle]]
 - [[sharadar-bundle]] — Labeled Sharadar EV/FCF column beside this DCF
 - [[signal-scanner]] — Explicitly untouched
+- [[research-desk]] — Company file shows this DCF as a separate column
 
 ---
 

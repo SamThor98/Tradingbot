@@ -72,6 +72,7 @@ from .routes.tenant_event_probability import router as tenant_event_probability_
 from .routes.tenant_manual_portfolio import router as tenant_manual_portfolio_router
 from .routes.tenant_position_intel import router as tenant_position_intel_router
 from .routes.tenant_pricing import router as tenant_pricing_router
+from .routes.tenant_research_desk import router as research_desk_router
 from .routes.tenant_sharadar import router as tenant_sharadar_router
 from .saas_redis import acquire_scan_cooldown, fixed_window_rate_limit, redis_ping, worker_busy_hint
 from .scan_payload import parse_scan_run_body
@@ -234,6 +235,7 @@ app.include_router(tenant_manual_portfolio_router)
 app.include_router(tenant_event_probability_router)
 app.include_router(tenant_pricing_router)
 app.include_router(tenant_sharadar_router)
+app.include_router(research_desk_router)
 
 
 @app.exception_handler(HTTPException)

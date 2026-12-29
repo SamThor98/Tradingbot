@@ -19,7 +19,7 @@ import {
   renderOperationsPanelSnapshot,
 } from "../modules/operationsPanelSnapshot.js";
 import { getExecutionScore, getReliabilityScore } from "../modules/signalScores.js";
-import { applyFreshness } from "../modules/freshness.js";
+import { applyFreshness, applyProvenance } from "../modules/freshness.js";
 import { flattenDiagnosticValue } from "../modules/typedView.js";
 import { renderPeadCanarySleeve } from "./peadCanary.js";
 import { renderCanActStrips } from "../modules/canActStrip.js";
@@ -944,6 +944,7 @@ export function renderDiagnostics(diag = {}, deps = {}) {
     surface: "scan_results",
     unavailable: "scan time missing",
   });
+  paintScanProvenance(state.lastScanProvenance);
   renderScanIntegrityBanner(diag, state.latestSignals, state.latestShortlistSignals);
   renderCanActStrips();
   renderPeadCanarySleeve(diag);
@@ -964,5 +965,24 @@ export function renderDiagnostics(diag = {}, deps = {}) {
       }
     });
     headerChip.dataset.boundExpand = "1";
+  }
+}
+
+/** Paint the last-scan provenance badge and stale warning on Today. */
+export function paintScanProvenance(provenance) {
+  const freshEl = document.getElementById("scanFresh");
+  let host = document.getElementById("scanProvenance");
+  if (!host && freshEl?.parentElement) {
+    host = document.createElement("div");
+    host.id = "scanProvenance";
+    host.className = "provenance-host";
+    freshEl.insertAdjacentElement("afterend", host);
+  }
+  applyProvenance(host, provenance);
+  if (freshEl && provenance && (provenance.stale === true || provenance.is_stale === true)) {
+    freshEl.setAttribute("data-freshness", "stale");
+    if (!/\bstale\b/i.test(freshEl.textContent || "")) {
+      freshEl.textContent = `${freshEl.textContent || "Scan"} · stale`.trim();
+    }
   }
 }

@@ -38,14 +38,14 @@ Five top-level tabs in `index.html` / `app.js`:
 | Tab | Mode | Focus |
 |-----|------|-------|
 | Today | `operations` | Scan workflow + pending queue |
-| Research | `research` | Portfolio book and one-ticker check (Brief/Deep) |
+| Research | `research` | Portfolio book, measured desk (Brief/Map/Company), and one-ticker check (Brief/Deep) |
 | Intel | `intel` | Position conviction, volatility, options |
 | System | `diagnostics` | Health, validation, calibration, settings |
 | Backtest | `backtest` | Leaderboard, one-click 5y/8y queue, next steps, related evidence |
 
 Research sub-tabs are exclusive (Portfolio → Quick check). Cards stack full-width so hidden tab siblings do not leave a vacant grid column. Backtest lives on its own tab (Ctrl+5). Results surface net profit factor against the mean PF ≥ 1.20 promotion bar; a single window is not LIVE-ready. Settings stay merged into System; old `?screen=settings` links still work.
 
-See [[frontend-route-contract]] and [[section-migration-map]] for deep links and section ids.
+See [[frontend-route-contract]], [[research-desk]], and [[section-migration-map]] for deep links and section ids.
 
 Display modes: Simple / Standard / Pro (`?display=` or header selector). Simple hides advanced scan columns and Settings risk presets.
 
@@ -109,6 +109,9 @@ All API routes return `ApiResponse(ok, data, error)` via `_ok()` / `_err()` help
 - [[tenant-dashboard-endpoints]] — SaaS per-tenant routes (same dashboard, JWT + Celery)
 - [[system-overview]] — architecture context
 - [[tradingbot-os]] — OS home and backtest library on the Backtest tab
+- [[research-desk]] — Brief, Map, Company file, CIO briefing, and decision inbox
+- [[cio-brain-evidence]] — disk evidence for those surfaces
+- [[cio-brain-gaps]] — live 8182 verification still open
 
 ---
 

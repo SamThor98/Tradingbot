@@ -253,7 +253,11 @@
           <a href="#catalystScorecardSection" data-nav-screens="operations">Scorecard</a>
           <a href="#retestStatusSection" data-nav-screens="operations">Retest</a>
           <a href="#portfolioSection" data-nav-screens="research">Portfolio</a>
+          <a href="#researchBriefSection" data-nav-screens="research">Brief</a>
+          <a href="#researchMapSection" data-nav-screens="research">Map</a>
+          <a href="#researchSectorsSection" data-nav-screens="research">Sectors</a>
           <a href="#themeStage2Section" data-nav-screens="research">Themes</a>
+          <a href="#researchCompanySection" data-nav-screens="research">Company</a>
           <a href="#quickCheckSection" data-nav-screens="research">Quick check</a>
           <a href="#osHome" data-nav-screens="backtest">OS</a>
           <a href="#osLibrary" data-nav-screens="backtest">Library</a>
@@ -325,6 +329,20 @@
       </section>
 
       <div id="dashboardToday" class="dashboard-today-stack">
+      <section id="cioBriefingSection" class="card cio-briefing operations-surface" aria-label="CIO briefing" data-state="loading">
+        <div id="cioBriefingBody" aria-live="polite">
+          <p class="cio-briefing-kicker">CIO briefing</p>
+          <h2 class="cio-briefing-headline">Checking what matters today.</h2>
+          <p class="muted">Loading scan, portfolio, pending decisions, and health clocks.</p>
+        </div>
+      </section>
+      <section id="decisionInboxSection" class="card decision-inbox operations-surface" aria-label="Decision inbox" data-state="loading">
+        <div id="decisionInboxBody" aria-live="polite">
+          <p class="cio-briefing-kicker">Decision inbox</p>
+          <h2 class="cio-briefing-headline">Loading market change, holdings, evidence, and review triggers.</h2>
+          <p class="muted">Human records only. Nothing here places or prepares an order.</p>
+        </div>
+      </section>
       <section id="morningNote" class="morning-note" aria-label="Morning note" aria-live="polite" data-resolved="false">
         <p id="morningNoteAllow" data-resolved="false">Checking whether scans are allowed.</p>
         <p id="morningNoteName">No name to open yet.</p>
@@ -998,15 +1016,71 @@
       </section>
       </section>
 
-      <div class="research-chrome-row research-surface">
-        <nav id="researchTabNav" class="research-tab-nav research-mode-chips" role="tablist" aria-label="Research sections">
+      <form id="researchDeskSearch" class="research-desk-searchbar research-surface" role="search">
+        <label class="research-desk-searchbar-label" for="researchDeskSearchInput">Company</label>
+        <input id="researchDeskSearchInput" maxlength="10" autocomplete="off" spellcheck="false" placeholder="Search ticker, e.g. DRI" />
+        <button type="submit" class="btn">Open file</button>
+      </form>
+      <div class="research-chrome-row research-surface research-desk-shell">
+        <nav id="researchTabNav" class="research-tab-nav research-mode-chips research-desk-rail" role="tablist" aria-label="Research sections">
+          <p class="research-desk-rail-label">Desk</p>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="brief" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Brief</span>
+            <span class="research-tab-hint" aria-hidden="true">What changed on the desk</span>
+          </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="company" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Company</span>
+            <span class="research-tab-hint" aria-hidden="true">Sharadar file, chart, and filings</span>
+          </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="map" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Map</span>
+            <span class="research-tab-hint" aria-hidden="true">Measured sector vs SPY</span>
+          </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="sectors" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Sectors</span>
+            <span class="research-tab-hint" aria-hidden="true">Leadership versus SPY</span>
+          </button>
+          <p class="research-desk-rail-label">Book</p>
           <button type="button" class="research-tab-btn active" role="tab" data-research-tab-btn="portfolio" aria-selected="true">
             <span class="research-tab-label">Portfolio</span>
             <span class="research-tab-hint" aria-hidden="true">Book, risk, and positions</span>
           </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="following" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Following</span>
+            <span class="research-tab-hint" aria-hidden="true">Watchlist, book, and scan</span>
+          </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="screener" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Screener</span>
+            <span class="research-tab-hint" aria-hidden="true">Ready screens with live counts</span>
+          </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="earnings" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Earnings</span>
+            <span class="research-tab-hint" aria-hidden="true">Dates and first-session reaction</span>
+          </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="financing" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Financing</span>
+            <span class="research-tab-hint" aria-hidden="true">Offerings, ATM, and dilution</span>
+          </button>
+          <p class="research-desk-rail-label">Tools</p>
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="check" aria-selected="false" tabindex="-1">
             <span class="research-tab-label">Quick check</span>
             <span class="research-tab-hint" aria-hidden="true">Brief or deep diligence on a ticker</span>
+          </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="notes" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Notes</span>
+            <span class="research-tab-hint" aria-hidden="true">Published, observation, inside</span>
+          </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="library" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Library</span>
+            <span class="research-tab-hint" aria-hidden="true">Local research vault</span>
+          </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="edge" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Edge</span>
+            <span class="research-tab-hint" aria-hidden="true">Stored discovery dossier</span>
+          </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="guide" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Guide</span>
+            <span class="research-tab-hint" aria-hidden="true">How the research loop works</span>
           </button>
           <a class="research-tab-btn research-tab-link research-tab-link--quiet" href="#backtestSummaryLanding">
             <span class="research-tab-label">Open Backtest</span>
@@ -1018,6 +1092,98 @@
           <button type="button" class="research-density-btn" data-research-density-btn="dense" aria-pressed="false">Dense</button>
         </div>
       </div>
+
+      <section id="researchBriefSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Daily brief">
+        <h2 class="visually-hidden">Daily brief</h2>
+        <div id="researchBriefBody"><p class="muted">Open Brief to load measured sector, scan, and book facts.</p></div>
+      </section>
+      <section id="researchMapSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Measured market map">
+        <h2 class="visually-hidden">Measured market map</h2>
+        <div id="researchMapBody"><p class="muted">Open Map to load the sector heatmap. Missing rows stay empty.</p></div>
+      </section>
+      <section id="researchSectorsSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Sector board">
+        <h2 class="visually-hidden">Sector board</h2>
+        <div id="researchSectorsBody"><p class="muted">Open Sectors to load 21-session leadership versus SPY.</p></div>
+      </section>
+      <details id="sectorsSection" class="card section-advanced panel-disclosure research-market-disclosure research-surface research-tab-hidden" data-lazy-api="sectors">
+        <summary class="panel-disclosure-summary">
+          <span class="ops-disclosure-title">Sector Performance</span>
+          <span class="disclosure-hint muted">21-day relative performance vs SPY</span>
+          <span id="sectorSummaryMeta" class="disclosure-hint sector-summary-meta muted hidden" aria-live="polite"></span>
+        </summary>
+        <div id="sectorsStatusStrip" class="research-status-strip" data-state="empty" aria-live="polite">
+          <span class="research-status-pill">Clear</span>
+          <strong>Sector leadership not loaded.</strong>
+          <span class="muted">Open this disclosure to load 21-day relative strength.</span>
+        </div>
+        <div id="sectorGrid" class="sector-grid"></div>
+      </details>
+      <section id="researchEarningsSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Earnings desk">
+        <h2 class="visually-hidden">Earnings desk</h2>
+        <div id="researchEarningsBody"><p class="muted">Open Earnings to load stored dates and cached bars.</p></div>
+      </section>
+      <section id="researchFinancingSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Financing desk">
+        <h2 class="visually-hidden">Financing desk</h2>
+        <div id="researchFinancingBody"><p class="muted">Open Financing to load stored filing events.</p></div>
+      </section>
+      <section id="researchCompanySection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Company desk">
+        <h2 class="visually-hidden">Company file</h2>
+        <form id="researchCompanyForm" class="visually-hidden" hidden>
+          <label class="field-label" for="researchCompanyTicker">Ticker</label>
+          <input id="researchCompanyTicker" maxlength="10" autocomplete="off" spellcheck="false" placeholder="AAPL" />
+          <button type="submit" class="btn small">Open file</button>
+        </form>
+        <div id="researchCompanyBody"><p class="muted">Search a ticker above to open the company file.</p></div>
+      </section>
+      <section id="researchScreenerSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Screener">
+        <h2 class="visually-hidden">Screener</h2>
+        <div id="researchScreenerBody"><p class="muted">Open Screener to load live counts.</p></div>
+      </section>
+      <section id="researchNotesSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Research notes">
+        <p class="research-desk-kicker">Notes</p>
+        <h2 class="research-desk-headline">Published view, filing observation, and inside view.</h2>
+        <form id="researchNoteForm" class="research-desk-note-form">
+          <label class="field-label" for="researchNoteColumn">Column</label>
+          <select id="researchNoteColumn">
+            <option value="published">Published view</option>
+            <option value="observation">Filing or expert observation</option>
+            <option value="inside" selected>Inside view</option>
+          </select>
+          <label class="field-label" for="researchNoteTicker">Ticker</label>
+          <input id="researchNoteTicker" maxlength="10" autocomplete="off" spellcheck="false" />
+          <label class="field-label" for="researchNoteBody">Note</label>
+          <textarea id="researchNoteBody" rows="3" maxlength="4000"></textarea>
+          <button type="submit" class="btn small">Save note</button>
+          <p id="researchNoteStatus" class="muted small" aria-live="polite"></p>
+        </form>
+        <div id="researchNotesBody"><p class="muted">Open Notes to load the local research book.</p></div>
+      </section>
+      <section id="researchLibrarySection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Research library">
+        <p class="research-desk-kicker">Library</p>
+        <h2 class="research-desk-headline">A local vault for the files you actually have.</h2>
+        <form id="researchLibraryForm" class="inline-form compact">
+          <label class="field-label" for="researchLibraryFile">Upload</label>
+          <input id="researchLibraryFile" type="file" accept=".pdf,.txt,.md,.csv" />
+          <button type="submit" class="btn small">Store file</button>
+        </form>
+        <label class="field-label" for="researchLibraryQuery">Search</label>
+        <input id="researchLibraryQuery" maxlength="120" />
+        <p id="researchLibraryStatus" class="muted small" aria-live="polite"></p>
+        <div id="researchLibraryBody"><p class="muted">Open Library to list local uploads.</p></div>
+      </section>
+      <section id="researchFollowingSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Following">
+        <h2 class="visually-hidden">Following</h2>
+        <div id="researchFollowingBody"><p class="muted">Open Following to unify the local lists.</p></div>
+      </section>
+      <section id="researchEdgeSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Edge discovery dossier">
+        <h2 class="visually-hidden">Edge discovery dossier</h2>
+        <div id="researchEdgeBody"><p class="muted">Open Edge to read the stored discovery dossier. Missing files stay missing.</p></div>
+      </section>
+      <section id="researchGuideSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Research guide">
+        <p class="research-desk-kicker">Guide</p>
+        <h2 class="research-desk-headline">See what changed, open a sector, screen names, then record a view.</h2>
+        <div id="researchGuideBody"><p class="muted">Open Guide for the research loop.</p></div>
+      </section>
 
       <div id="researchCheckModeBar" class="research-check-mode-bar research-surface" hidden aria-hidden="true">
         <span class="research-check-mode-label muted">Mode</span>
@@ -1190,19 +1356,6 @@
           </div>
         </details>
 
-        <details id="sectorsSection" class="card section-advanced panel-disclosure research-market-disclosure research-tab-hidden" data-lazy-api="sectors">
-          <summary class="panel-disclosure-summary">
-            <span class="ops-disclosure-title">Sector Performance</span>
-            <span class="disclosure-hint muted">21-day relative performance vs SPY</span>
-            <span id="sectorSummaryMeta" class="disclosure-hint sector-summary-meta muted hidden" aria-live="polite"></span>
-          </summary>
-          <div id="sectorsStatusStrip" class="research-status-strip" data-state="empty" aria-live="polite">
-            <span class="research-status-pill">Clear</span>
-            <strong>Sector leadership not loaded.</strong>
-            <span class="muted">Open this disclosure to load 21-day relative strength.</span>
-          </div>
-          <div id="sectorGrid" class="sector-grid"></div>
-        </details>
         <details id="moversSection" class="card section-advanced panel-disclosure research-market-disclosure research-surface research-tab-hidden" data-lazy-api="movers">
           <summary class="panel-disclosure-summary">
             <span class="ops-disclosure-title">Market Movers</span>
@@ -3225,6 +3378,8 @@
     </script>
     <script src="/static/panels/governmentNews.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/jobHeartbeat.js?v=__APP_VERSION__" type="module"></script>
+    <script src="/static/panels/cioBriefing.js?v=__APP_VERSION__" type="module"></script>
+    <script src="/static/panels/decisionInbox.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/app.js?v=__APP_VERSION__" type="module"></script>
   </body>
 </html>

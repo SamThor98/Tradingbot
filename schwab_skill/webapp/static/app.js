@@ -275,6 +275,7 @@ import {
   renderScanDeltaStrip,
   renderStaleScanBanner,
   renderDiagnostics as _renderDiagnosticsPanel,
+  paintScanProvenance,
 } from "./panels/scanDiagnostics.js";
 import { refreshPendingBoard as _refreshPendingBoardPanel } from "./panels/pendingBoard.js";
 import {
@@ -466,10 +467,10 @@ const SCREEN_CONTEXT = Object.freeze({
   },
   research: {
     title: "Research",
-    subtitle: "Portfolio and diligence",
-    text: "Triage holdings first, then dig into a name (Brief/Deep) — one focused surface at a time.",
-    ctaLabel: "Open Portfolio",
-    ctaHref: "#portfolioSection",
+    subtitle: "Brief, sectors, and company files",
+    text: "See what changed, open a sector, screen names, then record a view. Portfolio and Quick check stay on this screen.",
+    ctaLabel: "Open Brief",
+    ctaHref: "#researchBriefSection",
     altCtaLabel: "Quick check",
     altCtaHref: "#quickCheckSection",
     altCta2Label: "Backtest",
@@ -573,6 +574,17 @@ const SCREEN_SECTIONS = Object.freeze({
   ],
   research: [
     "researchTabNav",
+    "researchBriefSection",
+    "researchMapSection",
+    "researchSectorsSection",
+    "researchEarningsSection",
+    "researchFinancingSection",
+    "researchCompanySection",
+    "researchScreenerSection",
+    "researchNotesSection",
+    "researchLibrarySection",
+    "researchFollowingSection",
+    "researchGuideSection",
     "researchSummaryLanding",
     "researchCheckPanel",
     "researchPortfolioPrimary",
@@ -929,6 +941,7 @@ function resolveLandingFrameState(mode) {
     queuePhase: todayBoot.queuePhase,
     scanPhase: todayBoot.scanPhase,
     scanError: todayBoot.scanError,
+    scanRunning: Boolean(localScanPollActive),
     connectionPhase: todayBoot.connectionPhase,
     lastScanAt: state.lastScanAt,
     lastScanDiagnostics: state.lastScanDiagnostics,
@@ -1810,6 +1823,7 @@ function updateMorningNote() {
     ),
     schwabDisconnected: shouldForceConnectFirst() || auth === "disconnected" || auth === "unverified",
     scanBlocked: safeNum(state.lastScanDiagnostics?.scan_blocked, 0) > 0,
+    scanRunning: Boolean(localScanPollActive),
     row,
     strategyLabel: row
       ? formatStrategyLabel(row?.strategy_attribution?.top_live || "", state.scanCatalog)
@@ -3912,6 +3926,8 @@ async function hydrateScanTableFromStatus(status) {
   if (!ls || !ls.at) return;
   const persistedMs = Date.parse(ls.at);
   if (Number.isFinite(persistedMs)) state.lastScanAt = new Date(persistedMs).toISOString();
+  state.lastScanProvenance = status?.provenance || ls?.provenance || null;
+  paintScanProvenance(state.lastScanProvenance);
 
   const diag = ls.diagnostics || ls.diagnostics_summary || {};
   const metaEl = document.getElementById("scanMeta");
@@ -4582,7 +4598,7 @@ async function refreshStatus() {
 async function maybeResumeLocalScanPolling() {
   if (state.publicConfig?.saas_mode) return;
   if (localScanPollActive) return;
-  const lifecycle = await api.get("/api/scan-lifecycle", { timeoutMs: 20000 });
+  const lifecycle = await api.get("/api/scan-lifecycle?view=summary", { timeoutMs: 20000 });
   if (!lifecycle.ok) return;
   const data = lifecycle.data || {};
   if (!scanStillWorking(data)) return;
@@ -4591,10 +4607,20 @@ async function maybeResumeLocalScanPolling() {
   if (jobId) resumedLocalScanJobId = jobId;
   const scanBtn = document.getElementById("scanBtn");
   try {
-    if (scanBtn) scanBtn.disabled = true;
+    if (scanBtn) {
+      scanBtn.disabled = true;
+      scanBtn.textContent = "Scanning...";
+    }
+    paintTodayBoot();
+    refreshLandingFrameState();
     await waitForScanCompletion();
   } finally {
-    if (scanBtn) scanBtn.disabled = false;
+    if (scanBtn) {
+      scanBtn.disabled = false;
+      scanBtn.textContent = "Run Scan";
+    }
+    paintTodayBoot();
+    refreshLandingFrameState();
   }
 }
 
@@ -5054,6 +5080,7 @@ async function waitForSaaScanCompletion(taskId) {
       updateTopStrategyChip(strat);
       const scanAt = scanAsOfFrom(result);
       if (scanAt) state.lastScanAt = scanAt;
+      state.lastScanProvenance = result.provenance || result.last_scan?.provenance || state.lastScanProvenance;
       renderDiagnostics(diag);
       renderScanRows(tableRows);
       logEvent({
@@ -5208,6 +5235,7 @@ async function runScan() {
       updateTopStrategyChip(d.strategy_summary);
       const scanAt = scanAsOfFrom(d);
       if (scanAt) state.lastScanAt = scanAt;
+      state.lastScanProvenance = d.provenance || d.last_scan?.provenance || null;
       renderDiagnostics(d.diagnostics || d.diagnostics_summary || {});
       renderScanRows(tableRows);
       logEvent({ kind: "scan", severity: "info", message: `Scan complete: ${d.signals_found} signal(s).` });
@@ -5260,6 +5288,8 @@ async function waitForScanCompletion() {
     return;
   }
   localScanPollActive = true;
+  paintTodayBoot();
+  refreshLandingFrameState();
   // 5s polls for 3 hours. A full SP1500 scan can run past 90 minutes; the old
   // 30-minute window stopped the page while the worker was still going.
   const maxPolls = 2160;
@@ -5271,7 +5301,7 @@ async function waitForScanCompletion() {
     // Bounded per-poll timeout: a heavy in-process scan can make the single
     // web instance slow to answer status checks. Abort a stuck poll and retry
     // rather than letting the default client timeout surface as a hard failure.
-    const status = await api.get("/api/scan-lifecycle", { timeoutMs: 60000 });
+    const status = await api.get("/api/scan-lifecycle?view=summary", { timeoutMs: 60000 });
     if (!status.ok) {
       // The scan keeps running on the server even when a status poll fails
       // (timeout, gateway blip, transient network). Treat these as transient
@@ -5334,23 +5364,26 @@ async function waitForScanCompletion() {
     }
     if (data.status === "completed") {
       unknownStatusStreak = 0;
-      const tableRows = applyScanResponseSignals(data);
-      const headline = diagnosticsHeadline(data.diagnostics_summary || data.diagnostics || {});
+      const detail = await api.get("/api/scan-lifecycle", { timeoutMs: 60000 });
+      const full = detail.ok && detail.data ? detail.data : data;
+      const tableRows = applyScanResponseSignals(full);
+      const headline = diagnosticsHeadline(full.diagnostics_summary || full.diagnostics || {});
       metaEl.textContent =
-        (headline || buildScanMeta(state.latestSignals, data.signals_found ?? state.latestSignals.length))
-        + formatStrategySummary(data.strategy_summary);
-      updateTopStrategyChip(data.strategy_summary);
-      const scanAt = scanAsOfFrom(data);
+        (headline || buildScanMeta(state.latestSignals, full.signals_found ?? state.latestSignals.length))
+        + formatStrategySummary(full.strategy_summary);
+      updateTopStrategyChip(full.strategy_summary);
+      const scanAt = scanAsOfFrom(full);
       if (scanAt) state.lastScanAt = scanAt;
-      renderDiagnostics(data.diagnostics_summary || data.diagnostics || {});
+      state.lastScanProvenance = full.provenance || full.last_scan?.provenance || null;
+      renderDiagnostics(full.diagnostics_summary || full.diagnostics || {});
       renderScanRows(tableRows);
-      logEvent({ kind: "scan", severity: "info", message: `Scan complete: ${data.signals_found ?? state.latestSignals.length} signal(s).` });
+      logEvent({ kind: "scan", severity: "info", message: `Scan complete: ${full.signals_found ?? state.latestSignals.length} signal(s).` });
       void trackFunnelMilestoneOnce(FUNNEL_EVENTS.FIRST_SCAN, {
         transport: "local_polling",
-        signals_found: safeNum(data.signals_found, state.latestSignals.length),
+        signals_found: safeNum(full.signals_found, state.latestSignals.length),
       });
       updateActionCenter(
-        scanCompletionNotice(data, data.signals_found ?? state.latestSignals.length),
+        scanCompletionNotice(full, full.signals_found ?? state.latestSignals.length),
       );
       void refreshDecisionDashboard();
       return;
@@ -5407,6 +5440,8 @@ async function waitForScanCompletion() {
   });
   } finally {
     localScanPollActive = false;
+    paintTodayBoot();
+    refreshLandingFrameState();
   }
 }
 
@@ -6135,6 +6170,8 @@ async function refreshScanFailure(errorText) {
     surface: "scan_results",
     unavailable: "scan time missing",
   });
+  state.lastScanProvenance = data.provenance || data.last_scan?.provenance || state.lastScanProvenance;
+  paintScanProvenance(state.lastScanProvenance);
 }
 
 function handleDashboardSseMessage(msg) {
@@ -6158,6 +6195,7 @@ function handleDashboardSseMessage(msg) {
     updateActionCenter(notice);
     refreshStatus();
     void refreshDecisionDashboard();
+    void import("./panels/researchDesk.js").then((mod) => mod.refreshResearchDeskStreams?.());
     return;
   }
   if (event === "scan_failed") {
@@ -6307,6 +6345,9 @@ function connectSSE() {
     });
   });
   safeInit("initResearchTabs", initResearchTabs);
+  safeInit("bindResearchDesk", () => {
+    import("./panels/researchDesk.js").then((mod) => mod.bindResearchDesk());
+  });
   // Scan-table panel gets its cross-panel callbacks once, up front, so every
   // later renderScanRows() call (scan responses, SSE, sort clicks) can reach
   // the chart panel, hero KPIs, staging dialog, and trade drawer.

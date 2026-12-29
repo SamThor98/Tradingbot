@@ -1244,10 +1244,10 @@ body[data-theme="editorial"] .health-badge.bg-green-900 {
   border-color: var(--ol-accent-border) !important;
 }
 
-body[data-theme="editorial"] .health-badge.bg-red-900 {
-  background: rgba(158, 63, 54, 0.12) !important;
-  color: var(--ol-bad) !important;
-  border-color: rgba(158, 63, 54, 0.38) !important;
+html:not([data-color-theme="dark"]) body[data-theme="editorial"] .health-badge.bg-red-900 {
+  background: #f8ecec !important;
+  color: #6f1c1c !important;
+  border-color: rgba(111, 28, 28, 0.45) !important;
 }
 
 /* Action center readability: high contrast by semantic state */
@@ -11431,15 +11431,18 @@ html body[data-theme="editorial"] #portfolioSection .section-title {
   align-items: baseline;
 }
 html body[data-theme="editorial"] #portfolioMeta {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  display: block;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: unset;
   max-width: 72rem;
 }
 html body.ui-screen-research[data-theme="editorial"][data-density="compact"] #portfolioMeta,
 html body.ui-screen-research[data-theme="editorial"][data-density="dense"] #portfolioMeta {
-  -webkit-line-clamp: 1;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
 }
 html body[data-theme="editorial"] #portfolioMeta[title] {
   cursor: help;
@@ -11582,9 +11585,10 @@ html body[data-theme="editorial"] #portfolioSection .section-title:has(> #portfo
 html body[data-theme="editorial"][data-density="compact"] #researchSummaryFreshHint,
 html body[data-theme="editorial"][data-density="dense"] #researchSummaryFreshHint {
   display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: unset;
 }
 
 html body.ui-screen-operations[data-theme="editorial"] #todayTools {
@@ -11645,7 +11649,9 @@ html body[data-theme="editorial"][data-color-theme="dark"] #agentMonitorPanel .p
   color: var(--ol-text) !important;
 }
 html body[data-theme="editorial"][data-color-theme="dark"] .health-badge.bg-red-900 {
-  color: var(--ol-bad) !important;
+  background: #3a2222 !important;
+  color: #f3c4c4 !important;
+  border-color: rgba(224, 138, 138, 0.45) !important;
 }
 html body[data-theme="editorial"][data-color-theme="dark"] #scanIntegrityBanner {
   color: var(--ol-text) !important;
@@ -11842,5 +11848,438 @@ html body[data-theme="editorial"] #systemSummaryLanding[data-system-state="degra
   html body[data-theme="editorial"] .app-topbar-tabs .screen-switch-btn[data-screen-mode="backtest"] {
     flex-shrink: 0;
     overflow: visible;
+  }
+}
+
+/* Stabilization: keep overflow inside the pane, and restore light-theme AA. */
+html body[data-theme="editorial"] #scanSection,
+html body[data-theme="editorial"] #scanSection .scan-results-layout,
+html body[data-theme="editorial"] #scanSection .scan-list-pane,
+html body[data-theme="editorial"] #themeStage2Section,
+html body[data-theme="editorial"] #themeStage2Body {
+  min-width: 0;
+  max-width: 100%;
+}
+html body[data-theme="editorial"] #scanSection .scan-status-filter,
+html body[data-theme="editorial"] #scanSection .qualified-table-wrap,
+html body[data-theme="editorial"] #scanSection .near-miss-table-wrap,
+html body[data-theme="editorial"] #themeStage2Body {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+html body[data-theme="editorial"] .theme-stage2-table {
+  min-width: 36rem;
+}
+html:not([data-color-theme="dark"]) body[data-theme="editorial"] .scan-status-filter__btn {
+  opacity: 1 !important;
+  color: #2f3833 !important;
+}
+html:not([data-color-theme="dark"]) body[data-theme="editorial"] .scan-status-filter__btn.is-active {
+  color: #f4f6f5 !important;
+}
+html:not([data-color-theme="dark"]) body[data-theme="editorial"] .health-badge.bg-red-900 {
+  background: #f8ecec !important;
+  color: #6f1c1c !important;
+  border-color: rgba(111, 28, 28, 0.45) !important;
+}
+html body[data-theme="editorial"] [data-tooltip]::before {
+  content: none;
+}
+html body[data-theme="editorial"] [data-tooltip]:hover::before,
+html body[data-theme="editorial"] [data-tooltip]:focus-visible::before {
+  content: attr(data-tooltip);
+}
+html:not([data-color-theme="dark"]) body[data-theme="editorial"] .performance-validation {
+  background: #ffffff !important;
+  border-color: #d5d8de !important;
+  color: #111418 !important;
+}
+html:not([data-color-theme="dark"]) body[data-theme="editorial"] #performancePanel .muted,
+html:not([data-color-theme="dark"]) body[data-theme="editorial"] #ribbonAuthReason,
+html:not([data-color-theme="dark"]) body[data-theme="editorial"] #ribbonQuotesReason {
+  color: #3f4742 !important;
+  opacity: 1 !important;
+}
+
+/* Research desk — Old Logan ivory/forest/gold with CIO-style rail, sentence
+   headers, KPI tiles, and dense tables. Research only. */
+html:not([data-color-theme="dark"]) body[data-theme="editorial"].ui-screen-research {
+  --ol-bg: #f5f1e8;
+  background: #f5f1e8 !important;
+}
+html body[data-theme="editorial"][data-color-theme="dark"].ui-screen-research {
+  background: var(--ol-bg) !important;
+}
+html body[data-theme="editorial"].ui-screen-research #mainContent {
+  display: grid;
+  grid-template-columns: 13.75rem minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: start;
+}
+html body[data-theme="editorial"].ui-screen-research #mainContent > * {
+  grid-column: 2;
+}
+html body[data-theme="editorial"].ui-screen-research #screenContextCard,
+html body[data-theme="editorial"].ui-screen-research #supabaseAuthBlock,
+html body[data-theme="editorial"].ui-screen-research .cross-mode-banner,
+html body[data-theme="editorial"].ui-screen-research #mainContent > .research-desk-searchbar {
+  grid-column: 1 / -1;
+}
+html body[data-theme="editorial"] .research-desk-shell {
+  display: block;
+}
+html body[data-theme="editorial"].ui-screen-research #mainContent > .research-desk-shell {
+  grid-column: 1;
+  grid-row: auto;
+  align-self: start;
+  position: sticky;
+  top: 11.1rem;
+  height: 0;
+  overflow: visible;
+  z-index: 2;
+}
+html body[data-theme="editorial"].ui-screen-research .research-desk-rail {
+  position: static;
+  width: auto;
+  max-height: calc(100vh - 12rem);
+  overflow: auto;
+}
+html body[data-theme="editorial"] .research-desk-rail {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 4px;
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+}
+html body[data-theme="editorial"] .research-desk-rail .research-tab-btn {
+  width: 100%;
+  border-radius: 2px;
+  padding: 0.4rem 0.65rem;
+}
+html body[data-theme="editorial"] .research-desk-rail .research-tab-btn.active {
+  background: #14352c;
+  color: #f5f1e8;
+  box-shadow: inset 3px 0 0 #8a7340;
+}
+html body[data-theme="editorial"] .research-desk-searchbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 12px;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+  position: sticky;
+  top: 6.4rem;
+  z-index: 6;
+}
+html body[data-theme="editorial"] .research-desk-searchbar-label {
+  color: var(--ol-muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+html body[data-theme="editorial"] .research-desk-searchbar input {
+  flex: 1 1 16rem;
+  min-width: 12rem;
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface-soft);
+  color: var(--ol-text);
+  padding: 0.55rem 0.7rem;
+  font-size: 1rem;
+}
+html body[data-theme="editorial"] .research-desk-rail-label {
+  margin: 0.55rem 0 0.15rem;
+  padding: 0 0.35rem;
+  color: #8a7340;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+html body[data-theme="editorial"] .research-desk-rail .research-tab-hint {
+  display: none;
+}
+html body[data-theme="editorial"] .research-desk-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  margin: 0 0 12px;
+}
+html body[data-theme="editorial"] .research-desk-panel {
+  background: var(--ol-surface);
+  border: 1px solid var(--ol-border);
+  padding: 1rem 1.1rem 1.2rem;
+}
+html body[data-theme="editorial"] .research-desk-kicker {
+  margin: 0 0 0.25rem;
+  color: #8a7340;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+html body[data-theme="editorial"] .research-desk-headline {
+  margin: 0 0 0.85rem;
+  font-size: 1.45rem;
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--ol-text);
+}
+html body[data-theme="editorial"] .research-desk-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 1rem;
+}
+html body[data-theme="editorial"] .research-desk-kpi {
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface-soft);
+  padding: 0.55rem 0.65rem;
+}
+html body[data-theme="editorial"] .research-desk-kpi span,
+html body[data-theme="editorial"] .research-desk-kpi small {
+  display: block;
+  color: var(--ol-muted);
+  font-size: 0.75rem;
+}
+html body[data-theme="editorial"] .research-desk-kpi strong {
+  display: block;
+  margin: 0.15rem 0;
+  font-size: 1.15rem;
+}
+html body[data-theme="editorial"] .research-desk-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+html body[data-theme="editorial"] .research-desk-table th,
+html body[data-theme="editorial"] .research-desk-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ol-border);
+  text-align: left;
+  vertical-align: top;
+}
+html body[data-theme="editorial"] .research-desk-ticker,
+html body[data-theme="editorial"] .research-desk-sector {
+  border: 0;
+  background: transparent;
+  color: #14352c;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+html body[data-theme="editorial"][data-color-theme="dark"] .research-desk-ticker,
+html body[data-theme="editorial"][data-color-theme="dark"] .research-desk-sector {
+  color: var(--ol-gold, #c9a962);
+}
+html body[data-theme="editorial"] .cio-briefing {
+  margin: 0 0 0.85rem;
+  padding: 0.9rem 1rem 1rem;
+}
+html body[data-theme="editorial"] .cio-briefing-kicker {
+  margin: 0 0 0.2rem;
+  color: var(--ol-gold, #8a7340);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+html body[data-theme="editorial"] .cio-briefing-headline {
+  margin: 0 0 0.7rem;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+html body[data-theme="editorial"] .cio-briefing-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.65rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html body[data-theme="editorial"] .cio-briefing-item {
+  border-top: 1px solid var(--ol-border);
+  padding-top: 0.45rem;
+}
+html body[data-theme="editorial"] .cio-briefing-item p {
+  margin: 0.25rem 0;
+}
+html body[data-theme="editorial"] .filing-intel-evidence {
+  margin-top: 0.25rem;
+}
+html body[data-theme="editorial"] .decision-inbox {
+  margin: 0 0 0.85rem;
+  padding: 0.9rem 1rem 1rem;
+}
+html body[data-theme="editorial"] .decision-inbox-grid {
+  display: grid;
+  grid-template-columns: minmax(12rem, 16rem) 1fr;
+  gap: 0.85rem 1rem;
+}
+html body[data-theme="editorial"] .decision-inbox-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html body[data-theme="editorial"] .decision-inbox-item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-align: left;
+  margin: 0 0 0.4rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface-soft);
+  color: inherit;
+}
+html body[data-theme="editorial"] .decision-inbox-item.active {
+  border-color: var(--ol-gold, #c9a962);
+}
+html body[data-theme="editorial"] .decision-inbox-form {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+@media (max-width: 720px) {
+  html body[data-theme="editorial"] .decision-inbox-grid {
+    grid-template-columns: 1fr;
+  }
+}
+html body[data-theme="editorial"] .research-desk-screens,
+html body[data-theme="editorial"] .research-desk-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 10px;
+}
+html body[data-theme="editorial"] .research-desk-screen {
+  border: 1px solid var(--ol-border);
+  padding: 0.7rem;
+  background: var(--ol-surface-soft);
+}
+html body[data-theme="editorial"] .research-desk-chart {
+  min-height: 260px;
+  margin: 0 0 1rem;
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface-soft);
+}
+html body[data-theme="editorial"] .research-desk-map {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 1rem;
+}
+html body[data-theme="editorial"] .research-desk-map-row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1.2fr) minmax(6rem, 2fr) 5rem minmax(8rem, 1.4fr);
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface-soft);
+  color: inherit;
+  text-align: left;
+  padding: 0.45rem 0.6rem;
+  cursor: pointer;
+}
+html body[data-theme="editorial"] .research-desk-map-bar {
+  display: block;
+  height: 8px;
+  background: #8a7340;
+}
+html body[data-theme="editorial"] .research-desk-gaps {
+  margin: 0.75rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--ol-muted);
+  font-size: 0.82rem;
+}
+html body[data-theme="editorial"] .research-desk-gaps-fold {
+  margin: 0.9rem 0 0;
+  color: var(--ol-muted);
+  font-size: 0.82rem;
+}
+html body[data-theme="editorial"] .research-desk-filegrid {
+  display: grid;
+  grid-template-columns: minmax(16rem, 0.9fr) minmax(0, 1.2fr);
+  gap: 1rem;
+  margin: 0 0 1rem;
+}
+html body[data-theme="editorial"] .research-desk-table-wrap {
+  overflow-x: auto;
+}
+html body[data-theme="editorial"] .research-desk-filemeta,
+html body[data-theme="editorial"] .research-desk-fileactions {
+  margin: 0 0 0.85rem;
+}
+html body[data-theme="editorial"] .research-desk-peers .research-desk-ticker,
+html body[data-theme="editorial"] .research-desk-flag {
+  display: inline-block;
+  margin: 0 0.25rem 0.25rem 0;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface-soft);
+  font-size: 0.78rem;
+}
+html body[data-theme="editorial"] .research-desk-skeleton {
+  display: grid;
+  gap: 8px;
+}
+html body[data-theme="editorial"] .research-desk-skeleton span {
+  display: block;
+  height: 0.85rem;
+  background: linear-gradient(90deg, var(--ol-surface-soft), #efe8d8, var(--ol-surface-soft));
+  background-size: 200% 100%;
+}
+html body[data-theme="editorial"] .research-desk-skeleton span:nth-child(1) { width: 72%; }
+html body[data-theme="editorial"] .research-desk-skeleton span:nth-child(2) { width: 54%; }
+html body[data-theme="editorial"] .research-desk-skeleton span:nth-child(3) { width: 63%; }
+html body[data-theme="editorial"] .research-desk-empty {
+  padding: 0.4rem 0 0.2rem;
+}
+html body[data-theme="editorial"] .research-desk-for-you {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+  align-items: baseline;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--ol-border);
+}
+@media (max-width: 860px) {
+  html body[data-theme="editorial"].ui-screen-research #mainContent {
+    display: block !important;
+  }
+  html body[data-theme="editorial"].ui-screen-research #mainContent > *,
+  html body[data-theme="editorial"].ui-screen-research .research-desk-shell {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  html body[data-theme="editorial"].ui-screen-research #mainContent > .research-desk-searchbar {
+    order: 1;
+    position: static;
+  }
+  html body[data-theme="editorial"].ui-screen-research #mainContent > .research-desk-shell {
+    order: 2;
+    position: static;
+  }
+  html body[data-theme="editorial"].ui-screen-research .research-desk-rail {
+    position: static;
+    width: auto;
+    max-height: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  html body[data-theme="editorial"] .research-desk-rail-label {
+    flex: 1 0 100%;
+  }
+  html body[data-theme="editorial"] .research-desk-rail .research-tab-btn {
+    width: auto;
+  }
+  html body[data-theme="editorial"] .research-desk-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  html body[data-theme="editorial"] .research-desk-filegrid {
+    grid-template-columns: 1fr;
   }
 }

@@ -256,6 +256,9 @@ def evaluate_event_risk_for_backtest(
     if earnings_near:
         reasons.append(f"earnings_within_{block_window_days}d")
 
+    pre_report_unmodelled = True
+    if isinstance(pead_info, dict) and pead_info.get("days_until_earnings") is not None:
+        pre_report_unmodelled = False
     return {
         "mode": mode,
         "action": action if action in {"block", "downsize"} else "block",
@@ -267,6 +270,8 @@ def evaluate_event_risk_for_backtest(
         "reasons": reasons,
         "ticker": ticker,
         "entry_date": entry_date.isoformat() if hasattr(entry_date, "isoformat") else str(entry_date),
+        "pre_report_unmodelled": pre_report_unmodelled,
+        "event_risk_window": "post_report_only",
     }
 
 

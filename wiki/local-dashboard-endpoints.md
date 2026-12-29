@@ -1,7 +1,7 @@
 ---
 source: Brain/API/Local Dashboard Endpoints.md (retired 2026-12-21; content merged here, see git history)
 created: 2026-04-13
-updated: 2026-12-28
+updated: 2026-12-29
 tags: [api, local, endpoints]
 ---
 
@@ -27,7 +27,7 @@ Auth: optional `WEB_API_KEY` (`X-API-Key`) on mutating routes. Read-only GETs ar
 | GET | `/api/health/deep` | DB, tokens, quote probe |
 | GET | `/api/public-config` | Non-secret client config (`saas_mode=false`, SSE on, plugin/ablation writes on) |
 | GET | `/api/config` | API key required + CORS origins |
-| GET | `/api/status` | Token presence, last scan, validation |
+| GET | `/api/status` | Token presence, last scan, validation. `?view=summary` slims `last_scan` and drops the diagnostics blob. Default remains full. |
 | GET | `/api/validation/status` | Continuous validation artifact |
 | GET | `/api/runtime-contract` | Runtime mode / scan transport |
 | GET | `/api/events` | SSE live updates (local only) |
@@ -38,8 +38,8 @@ Auth: optional `WEB_API_KEY` (`X-API-Key`) on mutating routes. Read-only GETs ar
 |--------|------|-------------|
 | GET | `/api/scan-catalog` | Timeframes, strategy copy, universes |
 | POST | `/api/scan` | In-process scan (`universe_preset`, `scan_timeframe`, `strategy_ids`) |
-| GET | `/api/scan/status` | Current/last scan + signals |
-| GET | `/api/scan-lifecycle` | Running-job watchdog snapshot |
+| GET | `/api/scan/status` | Current/last scan + signals. `?view=summary` keeps ticker, score, and strategy on signal rows and drops nested blobs. Default remains full. |
+| GET | `/api/scan-lifecycle` | Running-job watchdog snapshot. `?view=summary` slims nested scan blobs the same way as `/api/scan/status`. |
 
 ## Research & Intel
 
@@ -63,6 +63,22 @@ Auth: optional `WEB_API_KEY` (`X-API-Key`) on mutating routes. Read-only GETs ar
 | POST | `/api/research/pricing/{ticker}/recompute` | Local growth/WACC/terminal overlay (no network) |
 | GET | `/api/research/sharadar/{ticker}` | Sharadar Bundle PIT snapshot (`?refresh=1` bypasses cache) |
 | GET | `/api/research/sharadar-compare/{ticker_a}/{ticker_b}` | Ticker vs ticker daily + latest ART (research only) |
+| GET | `/api/research-desk/brief` | Measured daily brief from heatmap, scan, book, filings. Attaches heatmap `cache` metadata (`stale`, `age_sec`, `stored_at`, `last_success_at`, `refresh_in_progress`, `last_error`, `ttl_sec`, `has_last_success`). |
+| GET | `/api/research-desk/map` | Measured sector vs-SPY map plus Stage 2 names. Same heatmap `cache` fields, plus `theme_cache`. |
+| GET | `/api/research-desk/company/{ticker}` | Company file from Sharadar, bars, filings, peers |
+| GET | `/api/research-desk/sectors` | Sector board; `?etf=` drills into names. Attaches heatmap `cache` metadata. |
+| GET | `/api/research-desk/screener` | Ready screens from last scan, filing floor, cached bars, and cached Sharadar |
+| GET | `/api/research-desk/earnings` | Earnings rows from filing floor and PEAD cache |
+| GET | `/api/research-desk/financing` | Offering, ATM, and dilution events from filing intel |
+| GET | `/api/research-desk/following` | Watchlist, holdings, and last-scan names |
+| GET | `/api/research-desk/notes` | Local notes columns |
+| POST | `/api/research-desk/notes` | Store a published, observation, or inside note |
+| GET | `/api/research-desk/library` | Local research files; `?q=` filters |
+| POST | `/api/research-desk/library` | Upload PDF, text, Markdown, or CSV |
+| GET | `/api/research-desk/guide` | Desk how-to steps |
+| GET | `/api/research-desk/edge` | Read-only stored edge-discovery dossier. Missing file returns `status=missing`. |
+| GET | `/api/decision-inbox` | Human decision inbox from pending, holdings, scan, filings, and stored records. `places_order` is false. Attaches heatmap `cache`. |
+| POST | `/api/decision-inbox` | Store acknowledge / defer / challenge / watch / pass. Does not place an order. |
 
 Query params for `/api/report/{ticker}`: `section` (`tech`/`dcf`/`comps`/`health`/`edgar`/`mirofish`), `skip_mirofish`, `skip_edgar`. Query params for `/api/sec/compare`: `mode`, `ticker`, `ticker_b`, `form_type`, `highlight_changes_only`.
 
@@ -136,8 +152,12 @@ Event-probability, pricing, and Sharadar routes are deliberately **not** folded 
 - [[frontend-route-contract]] — screen / `?section=` contract
 - [[theme-baskets]] — `GET /api/theme-stage2`
 - [[sharadar-bundle]] — `/api/research/sharadar/{ticker}` and compare
+- [[research-desk]] — `/api/research-desk/*` and `/api/decision-inbox`
+- [[cio-brain-evidence]] — disk evidence for desk, inbox, and summary routes
+- [[cio-brain-gaps]] — live 8182 verification still open
+- [[edge-discovery]] — `GET /api/research-desk/edge`
 - [[grok-agent-orchestration]] — `/api/agents/grok` handoff contract
 
 ---
 
-*Last compiled: 2026-12-28*
+*Last compiled: 2026-12-29*

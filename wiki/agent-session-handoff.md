@@ -40,6 +40,7 @@ The stop hook reads `git status` and a local stamp at `.cursor/handoffs/.last-pr
 - [[signal-scanner]] — pipeline a signal-edge review reads
 - [[promotion-playbook]] — OFF → SHADOW → LIVE, blocked on the profit-factor gates
 - [[hypothesis-cards]] — Pre-registered backtest the result-review skill quotes
+- [[cio-brain-evidence]] — treats 2026-12-29 handoffs as unreviewed evidence
 
 ---
 

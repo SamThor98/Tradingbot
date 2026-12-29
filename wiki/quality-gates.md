@@ -42,6 +42,7 @@ When `QUALITY_GATES_MODE` is unset, legacy `QUALITY_GATES_ENABLED=true` maps to 
 - [[signal-quality-rollout]] — rollout plan
 - [[scanner-tunables]] — env var reference
 - [[self-study]] — sibling conviction floor (shadow/live ladder)
+- [[cio-brain-gaps]] — unsigned `QUALITY_GATES_MODE=soft` remains an operator gate
 
 ---
 
