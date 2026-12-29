@@ -142,6 +142,67 @@ def _span_days(item: dict[str, Any]) -> int:
     return (end - start).days
 
 
+def _annual_by_end(ns: dict[str, Any], tags: tuple[str, ...], cutoff: str | None) -> dict[str, dict[str, Any]]:
+    """Latest filed annual fact per period end, preferring earlier tags in ``tags``."""
+    best: dict[str, dict[str, Any]] = {}
+    priority = {tag: idx for idx, tag in enumerate(tags)}
+    for tag in tags:
+        for item in _units(ns.get(tag) or {}):
+            if item.get("val") is None or not item.get("start") or not item.get("end"):
+                continue
+            if not _available(item, cutoff):
+                continue
+            if not (350 <= _span_days(item) <= 380):
+                continue
+            end = str(item["end"])[:10]
+            row = {**item, "tag": tag, "end": end}
+            prev = best.get(end)
+            if prev is None:
+                best[end] = row
+                continue
+            prev_key = (priority.get(str(prev.get("tag")), 99), str(prev.get("filed") or ""))
+            new_key = (priority.get(tag, 99), str(row.get("filed") or ""))
+            if new_key[0] < prev_key[0] or (new_key[0] == prev_key[0] and new_key[1] > prev_key[1]):
+                best[end] = row
+    return best
+
+
+def annual_fcf_series(ns: dict[str, Any], cutoff: str | None = None) -> list[dict[str, Any]]:
+    """Annual FCF = OCF - |capex| for matched fiscal year ends."""
+    ocf = _annual_by_end(ns, OCF_TAGS, cutoff)
+    capex = _annual_by_end(ns, CAPEX_TAGS, cutoff)
+    series = []
+    for end in sorted(set(ocf) & set(capex)):
+        ocf_val = float(ocf[end]["val"])
+        capex_val = float(capex[end]["val"])
+        series.append(
+            {
+                "end": end,
+                "ocf": ocf_val,
+                "capex": capex_val,
+                "fcf": ocf_val - abs(capex_val),
+                "ocf_tag": ocf[end]["tag"],
+                "capex_tag": capex[end]["tag"],
+            }
+        )
+    return series
+
+
+def through_cycle_fcf(ns: dict[str, Any], cutoff: str | None = None) -> dict[str, Any]:
+    """Average of the last 5 fiscal years of annual FCF, or 3 if 5 are unavailable."""
+    series = annual_fcf_series(ns, cutoff)
+    if len(series) >= 5:
+        window = series[-5:]
+        years = 5
+    elif len(series) >= 3:
+        window = series[-3:]
+        years = 3
+    else:
+        return {"value": None, "years": len(series), "ends": [row["end"] for row in series], "series": series}
+    avg = sum(float(row["fcf"]) for row in window) / float(years)
+    return {"value": avg, "years": years, "ends": [row["end"] for row in window], "series": window}
+
+
 def ttm_flow(ns: dict[str, Any], tags: tuple[str, ...], cutoff: str | None = None) -> dict[str, Any] | None:
     rows = _duration_rows(ns, tags, cutoff)
     if not rows:
@@ -353,6 +414,7 @@ def compute_fundamentals(
         ttm_fcf = float(ocf["val"]) - abs(float(capex["val"]))
     elif ocf:
         ttm_fcf = float(ocf["val"])
+    cycle = through_cycle_fcf(ns, cutoff)
     equity_attr = float(equity["val"]) if equity else (float(equity_all["val"]) if equity_all else None)
     book_ps = (equity_attr / shares_basic) if equity_attr is not None and shares_basic else None
     tbv = None
@@ -373,6 +435,11 @@ def compute_fundamentals(
         "revenue": revenue.get("tag") if revenue else None,
         "ocf": ocf.get("tag") if ocf else None,
         "capex": capex.get("tag") if capex else None,
+        "cyclical": bool(override.get("cyclical")),
+        "ttm_fcf": ttm_fcf,
+        "through_cycle_fcf": cycle.get("value"),
+        "through_cycle_fcf_years": cycle.get("years"),
+        "through_cycle_fcf_ends": cycle.get("ends"),
     }
     return {
         "ticker": ticker.upper(),
@@ -414,6 +481,8 @@ def compute_fundamentals(
         "ttm_ocf": float(ocf["val"]) if ocf else None,
         "ttm_capex": float(capex["val"]) if capex else None,
         "ttm_fcf": ttm_fcf,
+        "through_cycle_fcf": cycle.get("value"),
+        "through_cycle_fcf_years": cycle.get("years"),
         "fcf_yield_pct": (100.0 * ttm_fcf / mcap) if ttm_fcf is not None and mcap else None,
         "buyback_remaining_usd": buyback.get("usd"),
         "buyback_source": buyback.get("source"),

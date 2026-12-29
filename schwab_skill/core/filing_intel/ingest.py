@@ -300,6 +300,7 @@ def ingest_tickers(
     cik_by_ticker: dict[str, str] | None = None,
     fetch_docs: bool = True,
     crash_after: int | None = None,
+    backfill_days: int | None = None,
 ) -> dict[str, Any]:
     ua = get_sec_user_agent(skill_dir)
     if client is None:
@@ -329,6 +330,7 @@ def ingest_tickers(
                 submissions=sub,
                 fetch_docs=fetch_docs,
                 crash_after=remaining_crash,
+                backfill_days=backfill_days,
             )
         except EdgarError as exc:
             if exc.code == "forbidden":

@@ -76,6 +76,31 @@ def _rule(rule: str, status: str, value: Any, threshold: Any, reason: str) -> di
     return {"rule": rule, "status": status, "value": value, "threshold": threshold, "reason": reason}
 
 
+def _fmt_usd(value: float) -> str:
+    sign = "-" if value < 0 else ""
+    return f"{sign}${abs(value):,.0f}"
+
+
+def fcf_rule(fund: dict[str, Any]) -> dict[str, Any]:
+    override = fund.get("override") or {}
+    ttm = fund.get("ttm_fcf")
+    cycle = fund.get("through_cycle_fcf")
+    years = int(fund.get("through_cycle_fcf_years") or 0)
+    shown = {"ttm_fcf": ttm, "through_cycle_fcf": cycle, "through_cycle_fcf_years": years or None}
+    if override.get("cyclical"):
+        if cycle is None:
+            return _rule("fcf_positive", "na", shown, 0, "through-cycle FCF unknown")
+        label = f"FCF rule: cyclical exception, {years}y avg FCF {_fmt_usd(float(cycle))}"
+        if float(cycle) > 0:
+            return _rule("fcf_positive", "pass", shown, 0, label)
+        return _rule("fcf_positive", "fail", shown, 0, label.replace("exception", "exception not met"))
+    if ttm is None:
+        return _rule("fcf_positive", "na", shown, 0, "TTM FCF unknown")
+    if float(ttm) > 0:
+        return _rule("fcf_positive", "pass", shown, 0, "TTM FCF positive")
+    return _rule("fcf_positive", "fail", shown, 0, "TTM FCF not positive")
+
+
 def screen_ticker(
     *,
     ticker: str,
@@ -129,13 +154,7 @@ def screen_ticker(
     else:
         rules.append(_rule("debt_free", "warn", debt, 0, "debt outstanding"))
 
-    fcf = fund.get("ttm_fcf")
-    if fcf is None:
-        rules.append(_rule("fcf_positive", "na", None, 0, "TTM FCF unknown"))
-    elif fcf > 0:
-        rules.append(_rule("fcf_positive", "pass", fcf, 0, "TTM FCF positive"))
-    else:
-        rules.append(_rule("fcf_positive", "fail", fcf, 0, "TTM FCF not positive"))
+    rules.append(fcf_rule(fund))
 
     opinc = fund.get("ttm_operating_income")
     if opinc is None:

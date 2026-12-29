@@ -14,11 +14,12 @@ test("empty filing intel view renders empty state", () => {
 test("ready view escapes evidence and lists floor rows", () => {
   const view = filingIntelView(
     { ok: true, data: { llm_available: false, regime: { open: false, iwm_close: 1, iwm_sma200: 2 } } },
-    { ok: true, data: { rows: [{ ticker: "PLAB", tier: "base_watch", hard_floor: 17.85, chart_floor_weeks: 3, action: "wait_for_base" }] } },
+    { ok: true, data: { rows: [{ ticker: "PLAB", tier: "base_watch", hard_floor: 17.85, chart_floor_weeks: 3, ttm_fcf: -1, through_cycle_fcf: 10, action: "wait_for_base" }] } },
     { ok: true, data: { events: [{ ticker: "PLAB", event_date: "2026-12-28", severity: 3, summary: "Buyback", evidence: "<script>x</script>" }] } },
   );
   const html = filingIntelHtml(view);
   assert.match(html, /PLAB/);
+  assert.match(html, /Through-cycle FCF/);
   assert.match(html, /&lt;script&gt;/);
   assert.doesNotMatch(html, /<script>x<\/script>/);
 });

@@ -11,8 +11,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from config import get_filing_intel_discord_enabled, get_filing_intel_enabled
 from core.filing_intel.floor_screen import regime_from_iwm
-from core.filing_intel.jobs import run_job
+from core.filing_intel.jobs import last_run_times, run_job, schedule_status
 from core.filing_intel.prices import load_daily_bars
 from core.filing_intel.qa import ask
 from core.filing_intel.settings import Clock, in_blackout, skill_root
@@ -49,7 +50,9 @@ class AskBody(BaseModel):
 
 class RunBody(BaseModel):
     job: str
-    dry_run: bool = True
+    dry_run: bool = False
+    send: bool = False
+    tickers: list[str] | None = None
 
 
 class WatchBody(BaseModel):
@@ -68,10 +71,20 @@ def filing_intel_status() -> ApiResponse:
         from core.llm_endpoint import resolve_llm_endpoint
 
         endpoint = resolve_llm_endpoint()
+        root = skill_root()
+        times = last_run_times(db)
+        schedule = schedule_status(root, Clock().chicago())
         return _ok(
             {
-                "enabled": False,
+                "enabled": get_filing_intel_enabled(root),
+                "discord_enabled": get_filing_intel_discord_enabled(root),
                 "last_runs": [model_to_dict(row) for row in runs],
+                "last_run_times": times["last_runs"],
+                "last_brief_posted": times["last_brief_posted"],
+                "next_nightly_ct": schedule["next_nightly_ct"],
+                "next_brief_ct": schedule["next_brief_ct"],
+                "nightly_time_ct": schedule["nightly_time_ct"],
+                "brief_time_ct": schedule["brief_time_ct"],
                 "regime": regime,
                 "llm_available": bool(endpoint.api_key),
                 "counts": {
@@ -118,6 +131,14 @@ def filing_intel_floor_screen(
                 continue
             payload = model_to_dict(row)
             payload["role"] = roles.get(row.ticker, "none")
+            fund = db.get(FiFundamentals, {"ticker": row.ticker, "as_of": row.screen_date})
+            concepts = (fund.concepts_used_json or {}) if fund is not None else {}
+            payload["ttm_fcf"] = fund.ttm_fcf if fund is not None else concepts.get("ttm_fcf")
+            payload["through_cycle_fcf"] = concepts.get("through_cycle_fcf")
+            payload["through_cycle_fcf_years"] = concepts.get("through_cycle_fcf_years")
+            payload["cyclical"] = bool(concepts.get("cyclical"))
+            fcf_rule = next((item for item in (row.rules_json or []) if item.get("rule") == "fcf_positive"), None)
+            payload["fcf_rule_reason"] = (fcf_rule or {}).get("reason")
             out.append(payload)
         screen_date = date or (out[0]["screen_date"] if out else None)
         iwm = load_daily_bars("IWM", skill_dir=skill_root())
@@ -283,9 +304,15 @@ def filing_intel_ask(body: AskBody) -> ApiResponse:
 
 @router.post("/api/filing-intel/run", response_model=ApiResponse)
 def filing_intel_run(body: RunBody) -> ApiResponse:
-    if body.job not in {"ingest", "changes", "screen", "brief"}:
+    if body.job not in {"ingest", "changes", "screen", "brief", "nightly", "backfill"}:
         return _err("filing_intel: invalid job")
     if in_blackout(Clock().chicago()):
         return _err("blocked_window")
-    result = run_job(body.job, skill_dir=skill_root(), dry_run=True if body.dry_run is None else body.dry_run)
+    result = run_job(
+        body.job,
+        skill_dir=skill_root(),
+        dry_run=bool(body.dry_run),
+        send=bool(body.send),
+        tickers=body.tickers,
+    )
     return _ok(result)

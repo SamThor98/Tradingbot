@@ -32,7 +32,7 @@ export function filingIntelHtml(view) {
   }
   const tableRows = view.rows
     .map((row) => {
-      return `<tr data-ticker="${escapeHtml(row.ticker)}"><td>${escapeHtml(row.tier)}</td><td>${escapeHtml(row.ticker)}</td><td>${escapeHtml(row.hard_floor ?? "—")}</td><td>${escapeHtml(row.chart_floor_weeks ?? "—")}</td><td>${escapeHtml(row.action ?? "—")}</td></tr>`;
+      return `<tr data-ticker="${escapeHtml(row.ticker)}"><td>${escapeHtml(row.tier)}</td><td>${escapeHtml(row.ticker)}</td><td>${escapeHtml(row.hard_floor ?? "—")}</td><td>${escapeHtml(row.chart_floor_weeks ?? "—")}</td><td>${escapeHtml(row.ttm_fcf ?? "—")}</td><td>${escapeHtml(row.through_cycle_fcf ?? "—")}</td><td>${escapeHtml(row.action ?? "—")}</td></tr>`;
     })
     .join("");
   const feed = view.events
@@ -42,7 +42,7 @@ export function filingIntelHtml(view) {
     .join("");
   return `${header}
     <h4>Floor screen</h4>
-    <table class="filing-intel-table"><thead><tr><th>Tier</th><th>Ticker</th><th>Hard floor</th><th>Chart weeks</th><th>Action</th></tr></thead><tbody>${tableRows}</tbody></table>
+    <table class="filing-intel-table"><thead><tr><th>Tier</th><th>Ticker</th><th>Hard floor</th><th>Chart weeks</th><th>TTM FCF</th><th>Through-cycle FCF</th><th>Action</th></tr></thead><tbody>${tableRows}</tbody></table>
     <h4>Filing changes</h4>
     <ul class="filing-intel-feed">${feed || "<li class='muted'>No filing changes stored.</li>"}</ul>
     ${askBoxHtml()}`;
