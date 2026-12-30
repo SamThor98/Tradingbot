@@ -13,6 +13,7 @@ from core.filing_intel.brief import (
     should_post,
 )
 from core.filing_intel.jobs import run_brief
+from core.filing_intel.settings import Clock
 from core.filing_intel.store import make_session, seed_watchlist
 from webapp.models import FiEvent
 
@@ -121,17 +122,23 @@ def test_empty_brief_posts_nothing_and_discord_is_mocked(tmp_path, monkeypatch) 
         sent["n"] += 1
         return True
 
-    quiet = run_brief(skill_dir=tmp_path, dry_run=False, send=True, db_url=db_url, as_of="2026-12-29", sender=sender)
+    now = datetime(2026, 12, 29, 13, 45, tzinfo=timezone.utc)
+    clock = Clock(now_fn=lambda: now)
+    quiet = run_brief(
+        skill_dir=tmp_path, dry_run=False, send=True, db_url=db_url, as_of="2026-12-29", sender=sender, clock=clock
+    )
     assert quiet["would_post"] is False
     assert quiet["posted"] is False
     assert sent["n"] == 0
 
     session = make_session(db_url)
-    set_brief_baseline(session, now=datetime.now(timezone.utc) - timedelta(minutes=5))
-    session.add(_event(created_at=datetime.now(timezone.utc), event_date=datetime.now(timezone.utc).date().isoformat()))
+    set_brief_baseline(session, now=now - timedelta(minutes=5))
+    session.add(_event(created_at=now, event_date=now.date().isoformat()))
     session.commit()
     session.close()
-    posted = run_brief(skill_dir=tmp_path, dry_run=False, send=True, db_url=db_url, as_of="2026-12-29", sender=sender)
+    posted = run_brief(
+        skill_dir=tmp_path, dry_run=False, send=True, db_url=db_url, as_of="2026-12-29", sender=sender, clock=clock
+    )
     assert posted["would_post"] is True
     assert posted["posted"] is True
     assert sent["n"] == 1
