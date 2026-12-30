@@ -82,7 +82,9 @@ def test_status_summary_keeps_health_freshness_and_progress_fields() -> None:
     assert last["diagnostics_summary"]["entry_timing_blocked"] == 1
     assert last["strategy_summary"]["stage2"] == 2
     assert "diagnostics" not in last
-    assert payload["last_scan"]["diagnostics"]["entry_timing_blocked"] == 1
+    original_scan = payload["last_scan"]
+    assert isinstance(original_scan, dict)
+    assert original_scan["diagnostics"]["entry_timing_blocked"] == 1
     assert "view" not in payload
 
 

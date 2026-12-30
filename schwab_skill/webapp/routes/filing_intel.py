@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from config import get_filing_intel_discord_enabled, get_filing_intel_enabled
 from core.filing_intel.floor_screen import regime_from_iwm
-from core.filing_intel.jobs import last_run_times, run_job, schedule_status
+from core.filing_intel.jobs import last_run_times, llm_budget_status, run_job, schedule_status, summary_recovery_status
 from core.filing_intel.prices import load_daily_bars
 from core.filing_intel.qa import ask
 from core.filing_intel.settings import Clock, in_blackout, skill_root
@@ -65,7 +65,6 @@ class WatchBody(BaseModel):
 def filing_intel_status() -> ApiResponse:
     db = _db()
     try:
-        seed_watchlist(db)
         runs = db.scalars(select(FiRun).order_by(FiRun.id.desc()).limit(8)).all()
         iwm = load_daily_bars("IWM", skill_dir=skill_root())
         regime = regime_from_iwm(iwm)
@@ -75,6 +74,7 @@ def filing_intel_status() -> ApiResponse:
         root = skill_root()
         times = last_run_times(db)
         schedule = schedule_status(root, Clock().chicago())
+        recovery = summary_recovery_status(db)
         return _ok(
             {
                 "enabled": get_filing_intel_enabled(root),
@@ -88,11 +88,15 @@ def filing_intel_status() -> ApiResponse:
                 "brief_time_ct": schedule["brief_time_ct"],
                 "regime": regime,
                 "llm_available": bool(endpoint.api_key),
+                "llm_budget": llm_budget_status(db, root),
+                "summary_recovery": recovery,
                 "counts": {
                     "companies": db.query(FiCompany).count(),
                     "universe": db.query(FiCompany).filter(FiCompany.in_universe.is_(True)).count(),
                     "filings": db.query(FiFiling).count(),
                     "events": db.query(FiEvent).count(),
+                    "fallback_events": recovery["fallback_count"],
+                    "ai_summary_events": recovery["ai_event_count"],
                 },
             }
         )

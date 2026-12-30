@@ -5,10 +5,18 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
 import re
 import threading
+from contextvars import ContextVar
+from datetime import datetime, time, timedelta, timezone
 from typing import Any, Callable
 
+from sqlalchemy import func, select, update
+from sqlalchemy.dialects.postgresql import Insert as PgInsert
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import Insert as SQLiteInsert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from config import (
@@ -18,7 +26,9 @@ from config import (
     get_filing_intel_llm_price_in_per_m,
     get_filing_intel_llm_price_out_per_m,
 )
-from webapp.models import FiLlmCache
+from webapp.models import FiLlmCache, FiRun
+
+from .settings import CHICAGO
 
 LOG = logging.getLogger(__name__)
 
@@ -28,8 +38,14 @@ QA_PROMPT_VERSION = "fi-qa-v1"
 
 _BUDGET_LOCK = threading.Lock()
 _BUDGET: dict[str, dict[str, float]] = {}
-_RUN_LOCK = threading.Lock()
-_RUN_STATS: dict[str, float] = {"calls": 0.0, "cost_usd": 0.0, "cache_hits": 0.0}
+# Per invocation context, so concurrent dashboard requests do not reset job telemetry.
+_RUN_STATS: ContextVar[dict[str, float]] = ContextVar(
+    "filing_intel_run_stats", default={"calls": 0.0, "cost_usd": 0.0, "cache_hits": 0.0}
+)
+_BUDGET_KIND = "budget-reservation"
+_MAX_NIGHTLY_USD = 1.0
+_MAX_NIGHTLY_CALLS = 400
+_MAX_COMPLETION_TOKENS = 700
 
 CHANGE_TYPES = {
     "buyback",
@@ -143,9 +159,127 @@ def estimate_cost(prompt_tokens: int, completion_tokens: int, skill_dir=None) ->
     return (prompt_tokens / 1_000_000.0) * pin + (completion_tokens / 1_000_000.0) * pout
 
 
+def _budget_day(now: datetime | None = None) -> datetime:
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    return current.astimezone(CHICAGO)
+
+
+def _budget_key(day: datetime) -> str:
+    return hashlib.sha256(f"fi-nightly-budget-v1|{day.date().isoformat()}".encode()).hexdigest()
+
+
+def _legacy_budget_state(session: Session, day: datetime) -> dict[str, float]:
+    """Carry forward already logged usage on the first day of deployment.
+
+    Prior versions reset their process-local counters; historical logs are the
+    best available lower bound. New reservations include failed attempts and persist
+    before the model is invoked.
+    """
+    start = datetime.combine(day.date(), time.min, tzinfo=CHICAGO).astimezone(timezone.utc)
+    end = datetime.combine(day.date() + timedelta(days=1), time.min, tzinfo=CHICAGO).astimezone(timezone.utc)
+    calls, cost = session.execute(
+        select(func.coalesce(func.sum(FiRun.llm_calls), 0), func.coalesce(func.sum(FiRun.llm_cost_usd), 0.0)).where(
+            FiRun.job.in_(("nightly", "changes", "retry-summaries")), FiRun.started_at >= start, FiRun.started_at < end
+        )
+    ).one()
+    return {"calls": max(0.0, float(calls or 0)), "usd": max(0.0, float(cost or 0.0))}
+
+
+def persistent_budget_state(session: Session, *, now: datetime | None = None) -> dict[str, float]:
+    """Read-only cross-process budget usage for the actual Chicago calendar date."""
+    day = _budget_day(now)
+    key = _budget_key(day)
+    row = session.execute(
+        select(FiLlmCache.prompt_tokens, FiLlmCache.cost_usd).where(
+            FiLlmCache.cache_key == key, FiLlmCache.kind == _BUDGET_KIND
+        )
+    ).one_or_none()
+    if row is not None:
+        return {"calls": float(row[0] or 0), "usd": float(row[1] or 0)}
+    return _legacy_budget_state(session, day)
+
+
+def _reserve_persistent_budget(
+    session: Session, cost: float, skill_dir=None, *, now: datetime | None = None
+) -> str | None:
+    """Atomically reserve one attempt, before invoking a provider.
+
+    Uses a namespaced row in the existing FiLlmCache table, not a new migration:
+    prompt_tokens stores the attempt count for this dedicated kind, cost_usd the
+    spend plus outstanding reservations. Response cache keys cannot collide with
+    the daily key. Conditional UPSERT serializes concurrent SQLite and Postgres
+    writers. The reservation survives process crashes and resets.
+    """
+    day = _budget_day(now)
+    key = _budget_key(day)
+    cap = min(_MAX_NIGHTLY_USD, get_filing_intel_llm_nightly_usd(skill_dir))
+    max_calls = min(_MAX_NIGHTLY_CALLS, get_filing_intel_llm_max_calls(skill_dir))
+    if not math.isfinite(cost) or cost < 0 or cost > cap or max_calls < 1:
+        return None
+    # No provider call when the database cannot make an atomic reservation.
+    dialect = session.get_bind().dialect.name
+    ins: SQLiteInsert | PgInsert
+    if dialect == "sqlite":
+        ins = sqlite_insert(FiLlmCache)
+    elif dialect == "postgresql":
+        ins = pg_insert(FiLlmCache)
+    else:
+        return None
+    # Existing daily rows are authoritative. Include pre-upgrade run usage only
+    # when creating the first row; concurrent creation uses the conflict update.
+    first_calls, first_cost = 1, cost
+    if session.scalar(select(FiLlmCache.cache_key).where(FiLlmCache.cache_key == key)) is None:
+        seed = _legacy_budget_state(session, day)
+        first_calls += int(seed["calls"])
+        first_cost += seed["usd"]
+        if first_calls > max_calls or first_cost > cap:
+            return None
+    statement = (
+        ins.values(
+            cache_key=key,
+            kind=_BUDGET_KIND,
+            prompt_tokens=first_calls,
+            cost_usd=first_cost,
+            response_json={"date_ct": day.date().isoformat()},
+        )
+        .on_conflict_do_update(
+            index_elements=[FiLlmCache.cache_key],
+            set_={
+                "prompt_tokens": func.coalesce(FiLlmCache.prompt_tokens, 0) + 1,
+                "cost_usd": func.coalesce(FiLlmCache.cost_usd, 0.0) + cost,
+            },
+            where=(
+                (FiLlmCache.kind == _BUDGET_KIND)
+                & (func.coalesce(FiLlmCache.prompt_tokens, 0) + 1 <= max_calls)
+                & (func.coalesce(FiLlmCache.cost_usd, 0.0) + cost <= cap)
+            ),
+        )
+        .returning(FiLlmCache.cache_key)
+    )
+    reserved_key = session.execute(statement).scalar_one_or_none()
+    session.commit()
+    return reserved_key
+
+
+def _reconcile_persistent_budget(session: Session, key: str, reserved: float, actual: float) -> None:
+    # A timeout or missing usage report may still have incurred spend: never
+    # refund unknown usage. The caller may reconcile only known actual cost.
+    session.execute(
+        update(FiLlmCache)
+        .where(FiLlmCache.cache_key == key, FiLlmCache.kind == _BUDGET_KIND)
+        .values(cost_usd=FiLlmCache.cost_usd - reserved + actual)
+    )
+    session.commit()
+
+
 def reserve_budget(scope: str, cost: float, calls: int, skill_dir=None) -> bool:
     cap = get_filing_intel_llm_nightly_usd(skill_dir)
     max_calls = get_filing_intel_llm_max_calls(skill_dir)
+    if scope == "nightly":
+        cap = min(_MAX_NIGHTLY_USD, cap)
+        max_calls = min(_MAX_NIGHTLY_CALLS, max_calls)
     with _BUDGET_LOCK:
         state = _BUDGET.setdefault(scope, {"usd": 0.0, "calls": 0.0})
         if state["usd"] + cost > cap or state["calls"] + calls > max_calls:
@@ -175,24 +309,21 @@ def reset_budget(scope: str | None = None) -> None:
 
 
 def reset_run_stats() -> None:
-    with _RUN_LOCK:
-        _RUN_STATS["calls"] = 0.0
-        _RUN_STATS["cost_usd"] = 0.0
-        _RUN_STATS["cache_hits"] = 0.0
+    _RUN_STATS.set({"calls": 0.0, "cost_usd": 0.0, "cache_hits": 0.0})
 
 
 def run_stats() -> dict[str, float]:
-    with _RUN_LOCK:
-        return dict(_RUN_STATS)
+    return dict(_RUN_STATS.get())
 
 
 def _note_llm_call(*, cost_usd: float, cache_hit: bool = False) -> None:
-    with _RUN_LOCK:
-        if cache_hit:
-            _RUN_STATS["cache_hits"] += 1
-            return
-        _RUN_STATS["calls"] += 1
-        _RUN_STATS["cost_usd"] += float(cost_usd or 0.0)
+    state = run_stats()
+    if cache_hit:
+        state["cache_hits"] += 1
+    else:
+        state["calls"] += 1
+        state["cost_usd"] += float(cost_usd or 0.0)
+    _RUN_STATS.set(state)
 
 
 def magnitude_severity(added: list[str], removed: list[str], change_ratio: float | None = None) -> int:
@@ -262,6 +393,7 @@ def _fallback_summary(
     fallback = deterministic_change_summary(added or [], removed or [], change_ratio=change_ratio)
     fallback["reason"] = reason
     fallback["cost_usd"] = cost_usd
+    fallback["attempts"] = 0
     return fallback
 
 
@@ -273,7 +405,7 @@ def _call_llm(system: str, user: str, max_tokens: int = 700) -> tuple[str, int, 
         return "", 0, 0
     from openai import OpenAI
 
-    client = OpenAI(api_key=endpoint.api_key, base_url=endpoint.base_url or None)
+    client = OpenAI(api_key=endpoint.api_key, base_url=endpoint.base_url or None, max_retries=0)
     resp = client.chat.completions.create(
         model=endpoint.model,
         messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -284,6 +416,35 @@ def _call_llm(system: str, user: str, max_tokens: int = 700) -> tuple[str, int, 
     completion_tokens = int(getattr(usage, "completion_tokens", 0) or 0)
     text = (resp.choices[0].message.content or "").strip()
     return text, prompt_tokens, completion_tokens
+
+
+def _usable_cached_summary(payload: dict[str, Any], *, passages: str, added: list[str], removed: list[str]) -> bool:
+    if payload.get("llm_used") is not True or payload.get("reason"):
+        return False
+    changes = payload.get("changes")
+    if not isinstance(changes, list):
+        return False
+    if not (added or removed):
+        return True
+    # Older versions cached deterministic substitutions with llm_used=True when
+    # the model returned an empty list. They are not genuine AI summaries.
+    first = (added or removed)[0]
+    return bool(changes) and all(
+        isinstance(item, dict)
+        and item.get("evidence_verified") is True
+        and isinstance(item.get("summary"), str)
+        and bool(item["summary"].strip())
+        and evidence_verified(str(item.get("evidence") or ""), passages)
+        and (item["summary"], item.get("evidence")) != (first[:200], first[:400])
+        for item in changes
+    )
+
+
+def _reserved_cost(system: str, user: str, skill_dir=None) -> float:
+    # UTF-8 byte length bounds common model tokenizers conservatively, including
+    # extra chat framing. The configured model's prices and completion limit apply.
+    tokens = max(4000, len(system.encode("utf-8")) + len(user.encode("utf-8")) + 128)
+    return estimate_cost(tokens, _MAX_COMPLETION_TOKENS, skill_dir)
 
 
 def complete_json(
@@ -313,16 +474,16 @@ def complete_json(
     removed = list(fallback_removed or [])
     if session is not None:
         cached = session.get(FiLlmCache, key)
-        if cached and cached.response_json:
+        if (
+            cached
+            and cached.response_json
+            and _usable_cached_summary(cached.response_json, passages=passages, added=added, removed=removed)
+        ):
             payload = dict(cached.response_json)
             payload["cache_hit"] = True
             payload["cost_usd"] = 0.0
+            payload["attempts"] = 0
             _note_llm_call(cost_usd=0.0, cache_hit=True)
-            if not payload.get("changes") and (added or removed):
-                filled = _fallback_summary(added, removed, reason="cache_empty_changes", change_ratio=change_ratio)
-                filled["cache_hit"] = True
-                filled["llm_used"] = bool(payload.get("llm_used"))
-                return filled
             return payload
     if not get_filing_intel_llm_enabled(skill_dir) or not _prices_available(skill_dir):
         return _fallback_summary(added, removed, reason="llm_unavailable_or_unpriced", change_ratio=change_ratio)
@@ -331,37 +492,65 @@ def complete_json(
 
         if not resolve_llm_endpoint().api_key:
             return _fallback_summary(added, removed, reason="llm_unavailable", change_ratio=change_ratio)
-    reserved = estimate_cost(4000, 700, skill_dir)
-    if not reserve_budget(scope, reserved, 1, skill_dir):
-        return _fallback_summary(added, removed, reason="llm_cap_reached", change_ratio=change_ratio)
     invoke = caller or _call_llm
-    try:
-        text, pin, pout = invoke(system, user)
+    attempts = 0
+    cost = 0.0
+    pin = pout = 0
+    parsed = None
+
+    def fallback(reason: str) -> dict[str, Any]:
+        result = _fallback_summary(added, removed, reason=reason, change_ratio=change_ratio, cost_usd=cost)
+        result["attempts"] = attempts
+        return result
+
+    for prompt in (user, user + "\nReturn valid JSON only."):
+        reserved = _reserved_cost(system, prompt, skill_dir)
+        reservation_key = None
+        persistent = session is not None and scope == "nightly"
+        if persistent and session is not None:
+            reservation_key = _reserve_persistent_budget(session, reserved, skill_dir)
+            if reservation_key is None:
+                return fallback("llm_cap_reached")
+        elif not reserve_budget(scope, reserved, 1, skill_dir):
+            return fallback("llm_cap_reached")
+        attempts += 1
+        try:
+            text, input_tokens, output_tokens = invoke(system, prompt)
+        except Exception as exc:
+            # Exception text could contain endpoint details/headers; log its type only.
+            LOG.warning("Filing Intelligence LLM call failed: %s", type(exc).__name__)
+            cost += reserved  # unknown usage: retain the durable reservation
+            _note_llm_call(cost_usd=reserved)
+            return fallback("llm_unreachable")
+        actual = reserved
+        if input_tokens > 0 and output_tokens >= 0:
+            pin += input_tokens
+            pout += output_tokens
+            actual = estimate_cost(input_tokens, output_tokens, skill_dir)
+            if reservation_key is not None and session is not None:
+                _reconcile_persistent_budget(session, reservation_key, reserved, actual)
+            else:
+                reconcile_budget(scope, reserved, actual)
+        cost += actual
+        _note_llm_call(cost_usd=actual)
         parsed = parse_json_object(text)
-        if parsed is None:
-            text, pin2, pout2 = invoke(system, user + "\nReturn valid JSON only.")
-            pin += pin2
-            pout += pout2
-            parsed = parse_json_object(text)
-    except Exception as exc:
-        LOG.warning("Filing Intelligence LLM call failed: %s", exc)
-        reconcile_budget(scope, reserved, 0.0)
-        _note_llm_call(cost_usd=0.0)
-        return _fallback_summary(added, removed, reason="llm_unreachable", change_ratio=change_ratio)
-    actual = estimate_cost(pin, pout, skill_dir)
-    reconcile_budget(scope, reserved, actual)
-    _note_llm_call(cost_usd=actual)
-    LOG.info("Filing Intelligence LLM call kind=%s accession=%s cost_usd=%.6f", kind, accession, actual)
+        if parsed is not None:
+            break
+    LOG.info("Filing Intelligence LLM call kind=%s accession=%s cost_usd=%.6f", kind, accession, cost)
     if parsed is None:
-        return _fallback_summary(added, removed, reason="invalid_json", change_ratio=change_ratio, cost_usd=actual)
+        return fallback("invalid_json")
     changes = []
-    for item in parsed.get("changes") or []:
-        if not isinstance(item, dict):
+    raw_changes = parsed.get("changes")
+    for item in raw_changes if isinstance(raw_changes, list) else []:
+        if not isinstance(item, dict) or not isinstance(item.get("summary"), str) or not item["summary"].strip():
             continue
         change_type = str(item.get("change_type") or "other")
         if change_type not in CHANGE_TYPES:
             change_type = "other"
-        severity = int(item.get("severity") or 2)
+        try:
+            severity = int(item.get("severity") or 2)
+        except (TypeError, ValueError, OverflowError):
+            severity = 2
         severity = max(1, min(5, severity))
         evidence = str(item.get("evidence") or "")[:400]
         verified = evidence_verified(evidence, passages)
@@ -377,25 +566,18 @@ def complete_json(
             }
         )
     if not changes and (added or removed):
-        filled = _fallback_summary(
-            added, removed, reason="llm_empty_changes", change_ratio=change_ratio, cost_usd=actual
-        )
-        filled["llm_used"] = True
-        filled["prompt_tokens"] = pin
-        filled["completion_tokens"] = pout
-        filled["cache_hit"] = False
-        filled["section_summary"] = parsed.get("section_summary") or filled.get("section_summary")
-        changes = list(filled.get("changes") or [])
+        return fallback("llm_empty_changes")
     result = {
         "changes": changes,
         "section_summary": parsed.get("section_summary") or "",
         "llm_used": True,
-        "cost_usd": actual,
+        "cost_usd": cost,
         "prompt_tokens": pin,
         "completion_tokens": pout,
         "cache_hit": False,
+        "attempts": attempts,
     }
-    if session is not None:
+    if session is not None and _usable_cached_summary(result, passages=passages, added=added, removed=removed):
         session.merge(
             FiLlmCache(
                 cache_key=key,
@@ -403,7 +585,7 @@ def complete_json(
                 response_json=result,
                 prompt_tokens=pin,
                 completion_tokens=pout,
-                cost_usd=actual,
+                cost_usd=cost,
             )
         )
         session.commit()
