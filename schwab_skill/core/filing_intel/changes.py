@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import logging
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from sqlalchemy import select
+from sqlalchemy import case, func, insert, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from webapp.models import FiFiling, FiInsiderTrade
+from webapp.models import FiEvent, FiFiling, FiInsiderTrade, FiLlmCache, FiSectionDiff
 
 from .diff import diff_sections
 from .dilution import detect_dilution
@@ -20,18 +21,22 @@ from .llm import (
     CHANGE_PROMPT_VERSION,
     complete_json,
     deterministic_change_summary,
-    reset_budget,
+    evidence_verified,
     reset_run_stats,
     run_stats,
 )
 from .sections import extract_sections
 from .settings import cache_root, event_key, sha256_text
-from .store import model_to_dict, upsert_diff, upsert_event, upsert_section, utcnow
+from .store import BENCH, model_to_dict, upsert_diff, upsert_event, upsert_section, utcnow
 
 LOG = logging.getLogger(__name__)
 
 PROCESSING_VERSION = "2"
 EVENT_LOOKBACK_DAYS = 1095
+MAX_SUMMARY_RETRY_ATTEMPTS = 3
+RETRY_LIMIT = 100
+_RETRY_KIND = "summary_retry"
+_RETRY_LEASE = timedelta(minutes=30)
 
 CHANGE_SYSTEM = (
     "Classify material filing changes. Return JSON with keys changes (list) and "
@@ -108,7 +113,7 @@ def _store_insider_trade(session: Session, trade: dict[str, Any]) -> None:
     session.add(FiInsiderTrade(**{k: trade.get(k) for k in trade}))
 
 
-def _section_events(
+def _section_summary(
     *,
     session: Session,
     filing: FiFiling,
@@ -120,10 +125,10 @@ def _section_events(
     use_llm: bool,
     change_ratio: float | None = None,
     llm_caller: Callable[..., tuple[str, int, int]] | None = None,
-) -> list[dict[str, Any]]:
+) -> dict[str, Any]:
     passages = "\n".join(added + removed)
     if not (added or removed):
-        return []
+        return deterministic_change_summary(added, removed, change_ratio=change_ratio)
     if use_llm:
         summary = complete_json(
             session=session,
@@ -146,6 +151,17 @@ def _section_events(
         )
     else:
         summary = deterministic_change_summary(added, removed, change_ratio=change_ratio)
+    return summary
+
+
+def _events_from_summary(
+    filing: FiFiling,
+    section_key: str,
+    added: list[str],
+    removed: list[str],
+    summary: dict[str, Any],
+    change_ratio: float | None = None,
+) -> list[dict[str, Any]]:
     if not (summary.get("changes") or []):
         summary = deterministic_change_summary(added, removed, change_ratio=change_ratio)
     events = []
@@ -171,7 +187,338 @@ def _section_events(
                 "llm_used": bool(summary.get("llm_used")),
             }
         )
-    return events
+    return list({event["event_key"]: event for event in events}.values())
+
+
+def _section_events(
+    *,
+    session: Session,
+    filing: FiFiling,
+    section_key: str,
+    added: list[str],
+    removed: list[str],
+    diff_sha256: str,
+    skill_dir: Path,
+    use_llm: bool,
+    change_ratio: float | None = None,
+    llm_caller: Callable[..., tuple[str, int, int]] | None = None,
+) -> list[dict[str, Any]]:
+    if not (added or removed):
+        return []
+    summary = _section_summary(
+        session=session,
+        filing=filing,
+        section_key=section_key,
+        added=added,
+        removed=removed,
+        diff_sha256=diff_sha256,
+        skill_dir=skill_dir,
+        use_llm=use_llm,
+        change_ratio=change_ratio,
+        llm_caller=llm_caller,
+    )
+    return _events_from_summary(filing, section_key, added, removed, summary, change_ratio)
+
+
+def summary_event_counts(session: Session) -> dict[str, int]:
+    """Count only periodic section-diff summaries, not deterministic 8-K/Form 4 events."""
+    rows = session.execute(
+        select(FiEvent.llm_used, func.count(FiEvent.id)).where(FiEvent.source == "diff").group_by(FiEvent.llm_used)
+    )
+    counts = {bool(used): int(count) for used, count in rows}
+    return {"fallback_count": counts.get(False, 0), "ai_event_count": counts.get(True, 0)}
+
+
+def _semantic_key(event: FiEvent) -> str:
+    return event_key(
+        event.accession, "diff", str(event.section_key or ""), event.change_type, (event.evidence or "")[:80]
+    )
+
+
+def _fallback_key(filing: FiFiling, diff: FiSectionDiff) -> str | None:
+    added = diff.added_json or []
+    removed = diff.removed_json or []
+    if not isinstance(added, list) or not isinstance(removed, list):
+        return None
+    if not all(isinstance(passage, str) for passage in added + removed) or not (added or removed):
+        return None
+    if sha256_text("\n".join(added + removed)) != diff.diff_sha256:
+        return None
+    fallback = deterministic_change_summary(added, removed, change_ratio=diff.change_ratio)
+    rows = _events_from_summary(filing, diff.section_key, added, removed, fallback)
+    return rows[0]["event_key"] if rows else None
+
+
+def _retry_key(event: FiEvent, diff: FiSectionDiff) -> str:
+    return sha256_text(f"summary-retry-v1|{event.accession}|{event.section_key}|{diff.diff_sha256}")
+
+
+def _claim_retry(session: Session, key: str) -> datetime | None:
+    """Reserve a durable, expiring single-flight attempt before invoking any model.
+
+    The cache table has a unique key and existing integer columns. Retry control
+    rows use a distinct kind/key namespace; they are not model output records.
+    """
+    now = utcnow()
+    try:
+        session.execute(
+            insert(FiLlmCache).values(
+                cache_key=key,
+                kind=_RETRY_KIND,
+                response_json={"last_reason": "in_progress"},
+                prompt_tokens=1,
+                completion_tokens=1,
+                cost_usd=0,
+                created_at=now,
+            )
+        )
+        session.commit()
+        return now
+    except IntegrityError:
+        session.rollback()
+    result = session.execute(
+        update(FiLlmCache)
+        .where(
+            FiLlmCache.cache_key == key,
+            FiLlmCache.kind == _RETRY_KIND,
+            FiLlmCache.prompt_tokens < MAX_SUMMARY_RETRY_ATTEMPTS,
+            or_(FiLlmCache.completion_tokens == 0, FiLlmCache.created_at <= now - _RETRY_LEASE),
+        )
+        .values(
+            prompt_tokens=FiLlmCache.prompt_tokens + 1,
+            completion_tokens=1,
+            created_at=now,
+            response_json={"last_reason": "in_progress"},
+        )
+    )
+    session.commit()
+    return now if getattr(result, "rowcount", 0) == 1 else None
+
+
+def _finish_retry(session: Session, key: str, lease: datetime, reason: str, *, deferred: bool = False) -> None:
+    # Unavailable/capped requests never started an actual model attempt. Do
+    # not exhaust a healthy future retry merely because today's budget was spent.
+    values: dict[str, Any] = {"completion_tokens": 0, "response_json": {"last_reason": reason}}
+    if deferred:
+        values["prompt_tokens"] = FiLlmCache.prompt_tokens - 1
+    session.execute(
+        update(FiLlmCache)
+        .where(FiLlmCache.cache_key == key, FiLlmCache.kind == _RETRY_KIND, FiLlmCache.created_at == lease)
+        .values(**values)
+    )
+    session.commit()
+
+
+def _upgrade_events(session: Session, fallback: FiEvent, events: list[dict[str, Any]]) -> bool:
+    """Replace a deterministic placeholder without changing detection time or
+    overwriting genuine AI rows. Additional changes inherit its timestamp."""
+    current = session.scalars(
+        select(FiEvent).where(
+            FiEvent.accession == fallback.accession,
+            FiEvent.section_key == fallback.section_key,
+            FiEvent.source == "diff",
+        )
+    ).all()
+    good_keys = {key for row in current if row.llm_used for key in (row.event_key, _semantic_key(row))}
+    conflicting_keys = {row.event_key for row in current if not row.llm_used and row.id != fallback.id}
+    if any(event["event_key"] in conflicting_keys for event in events):
+        return False
+    fresh = [event for event in events if event["event_key"] not in good_keys]
+    if not fresh:
+        # A successful response is already fully represented by genuine AI
+        # events. Remove only the now-redundant deterministic placeholder.
+        session.delete(fallback)
+        return True
+    fresh.sort(key=lambda event: event["event_key"] != fallback.event_key)
+    stamp = fallback.created_at
+    if stamp is None:
+        stamp = datetime.fromisoformat(fallback.event_date).replace(tzinfo=timezone.utc)
+    fields = ("change_type", "direction", "severity", "summary", "evidence", "amount_usd", "tags_json", "llm_used")
+    for field in fields:
+        setattr(fallback, field, fresh[0][field])
+    for event in fresh[1:]:
+        session.add(
+            FiEvent(
+                **{
+                    **event,
+                    "created_at": stamp,
+                    "event_date": fallback.event_date,
+                    "ticker": fallback.ticker,
+                    "cik": fallback.cik,
+                }
+            )
+        )
+    return True
+
+
+def _retry_payload_is_ai(summary: dict[str, Any], passages: str) -> bool:
+    rows = summary.get("changes")
+    return bool(
+        summary.get("llm_used") is True
+        and isinstance(rows, list)
+        and rows
+        and all(
+            isinstance(row, dict)
+            and isinstance(row.get("summary"), str)
+            and row["summary"].strip()
+            and isinstance(row.get("evidence"), str)
+            and evidence_verified(row["evidence"], passages)
+            for row in rows
+        )
+    )
+
+
+def retry_summaries(
+    session: Session,
+    *,
+    skill_dir: Path,
+    dry_run: bool = False,
+    use_llm: bool = True,
+    limit: int = RETRY_LIMIT,
+    as_of: str | None = None,
+    before: datetime | None = None,
+    llm_caller: Callable[..., tuple[str, int, int]] | None = None,
+) -> dict[str, Any]:
+    """Recover only persisted fallback diff events; no EDGAR/price fetching.
+
+    The original deterministic event key binds a fallback to its comparable
+    stored section diff. Ambiguous/missing matches fail closed instead of
+    guessing which filing comparison produced the event.
+    """
+    reset_run_stats()
+    query = select(FiEvent).where(FiEvent.source == "diff", FiEvent.llm_used.is_(False))
+    if as_of is not None:
+        query = query.where(FiEvent.event_date <= as_of)
+    if before is not None:
+        query = query.where(or_(FiEvent.created_at.is_(None), FiEvent.created_at < before))
+    query = query.order_by(case((FiEvent.ticker.in_(BENCH), 0), else_=1), FiEvent.event_date.desc(), FiEvent.id.asc())
+    fallbacks = list(session.scalars(query))
+    result: dict[str, Any] = {
+        "retry_candidates": 0,
+        "retry_attempted": 0,
+        "retry_upgraded": 0,
+        "retry_failed": 0,
+        "retry_exhausted": 0,
+        "retry_unmatched": 0,
+        "retry_deferred": 0,
+        "retry_busy": 0,
+        "dry_run": dry_run,
+    }
+    candidates: list[tuple[int, str, int, str]] = []
+    for fallback in fallbacks:
+        filing = session.get(FiFiling, fallback.accession)
+        if filing is None:
+            result["retry_unmatched"] += 1
+            continue
+        matches = [
+            diff
+            for diff in session.scalars(
+                select(FiSectionDiff).where(
+                    FiSectionDiff.accession == fallback.accession,
+                    FiSectionDiff.section_key == fallback.section_key,
+                )
+            )
+            if diff.diff_sha256 and _fallback_key(filing, diff) == fallback.event_key
+        ]
+        if not matches or len({row.diff_sha256 for row in matches}) != 1:
+            result["retry_unmatched"] += 1
+            continue
+        diff = matches[0]
+        key = _retry_key(fallback, diff)
+        marker = session.get(FiLlmCache, key)
+        if marker is not None and int(marker.prompt_tokens or 0) >= MAX_SUMMARY_RETRY_ATTEMPTS:
+            result["retry_exhausted"] += 1
+            continue
+        candidates.append((fallback.id, filing.accession, diff.id, key))
+    result["retry_candidates"] = len(candidates)
+    if not dry_run and use_llm:
+        for fallback_id, accession, diff_id, key in candidates[: max(0, limit)]:
+            lease = _claim_retry(session, key)
+            if lease is None:
+                result["retry_busy"] += 1
+                continue
+            reason = "retry_failed"
+            deferred = False
+            try:
+                fallback = session.get(FiEvent, fallback_id)
+                filing = session.get(FiFiling, accession)
+                diff = session.get(FiSectionDiff, diff_id)
+                if fallback is None or fallback.llm_used:
+                    reason, deferred = "already_upgraded", True
+                    continue
+                if filing is None or diff is None or not diff.diff_sha256:
+                    reason = "missing_diff"
+                    result["retry_failed"] += 1
+                    continue
+                result["retry_attempted"] += 1
+                added, removed = diff.added_json or [], diff.removed_json or []
+                summary = _section_summary(
+                    session=session,
+                    filing=filing,
+                    section_key=diff.section_key,
+                    added=added,
+                    removed=removed,
+                    diff_sha256=diff.diff_sha256,
+                    skill_dir=skill_dir,
+                    use_llm=True,
+                    change_ratio=diff.change_ratio,
+                    llm_caller=llm_caller,
+                )
+                if not _retry_payload_is_ai(summary, "\n".join(added + removed)):
+                    reason = str(summary.get("reason") or "invalid_ai_summary")
+                    deferred = reason in {
+                        "llm_unavailable",
+                        "llm_unavailable_or_unpriced",
+                        "llm_cap_reached",
+                    } and not summary.get("attempts")
+                    result["retry_deferred" if deferred else "retry_failed"] += 1
+                    if reason == "llm_cap_reached":
+                        break
+                    continue
+                events = _events_from_summary(filing, diff.section_key, added, removed, summary)
+                # complete_json may commit its cache; re-read identity after it returns.
+                session.refresh(fallback)
+                if fallback.llm_used:
+                    reason, deferred = "already_upgraded", True
+                    continue
+                if not _upgrade_events(session, fallback, events):
+                    reason = "conflicting_fallback"
+                    result["retry_failed"] += 1
+                    continue
+                session.commit()
+                reason = "upgraded"
+                result["retry_upgraded"] += 1
+            except Exception:
+                session.rollback()
+                # Don't log model exceptions, prompt contents, or environment values.
+                result["retry_failed"] += 1
+                reason = "retry_error"
+            finally:
+                _finish_retry(session, key, lease, reason, deferred=deferred)
+                marker = session.get(FiLlmCache, key)
+                if (
+                    reason != "upgraded"
+                    and marker is not None
+                    and int(marker.prompt_tokens or 0) >= MAX_SUMMARY_RETRY_ATTEMPTS
+                ):
+                    result["retry_exhausted"] += 1
+    stats = run_stats()
+    result.update(summary_event_counts(session))
+    result.update(
+        llm_calls=int(stats.get("calls") or 0),
+        llm_cost_usd=float(stats.get("cost_usd") or 0),
+        llm_cache_hits=int(stats.get("cache_hits") or 0),
+    )
+    LOG.info(
+        "Filing Intelligence summary retries candidates=%s attempted=%s upgraded=%s failed=%s exhausted=%s fallback_count=%s",
+        result["retry_candidates"],
+        result["retry_attempted"],
+        result["retry_upgraded"],
+        result["retry_failed"],
+        result["retry_exhausted"],
+        result["fallback_count"],
+    )
+    return result
 
 
 def _mark_processed(filing: FiFiling) -> None:
@@ -234,7 +581,7 @@ def process_filing(
             )
             if diff.get("no_material_change"):
                 continue
-            for event in _section_events(
+            section_events = _section_events(
                 session=session,
                 filing=filing,
                 section_key=section["section_key"],
@@ -245,9 +592,51 @@ def process_filing(
                 use_llm=use_llm,
                 change_ratio=diff.get("change_ratio"),
                 llm_caller=llm_caller,
+            )
+            existing = list(
+                session.scalars(
+                    select(FiEvent).where(
+                        FiEvent.accession == filing.accession,
+                        FiEvent.section_key == section["section_key"],
+                        FiEvent.source == "diff",
+                    )
+                )
+            )
+            fallback_events = _events_from_summary(
+                filing,
+                section["section_key"],
+                diff["added"],
+                diff["removed"],
+                deterministic_change_summary(diff["added"], diff["removed"], change_ratio=diff["change_ratio"]),
+            )
+            deterministic_key = fallback_events[0]["event_key"] if fallback_events else None
+            fallback = next((row for row in existing if not row.llm_used and row.event_key == deterministic_key), None)
+            if fallback is not None and section_events and all(event["llm_used"] for event in section_events):
+                if all(
+                    str(event["summary"]).strip()
+                    and evidence_verified(event["evidence"], "\n".join(diff["added"] + diff["removed"]))
+                    for event in section_events
+                ) and _upgrade_events(session, fallback, section_events):
+                    events.extend(section_events)
+                continue
+            marker = session.get(
+                FiLlmCache,
+                sha256_text(f"summary-retry-v1|{filing.accession}|{section['section_key']}|{diff['diff_sha256']}"),
+            )
+            if (
+                marker is not None
+                and marker.kind == _RETRY_KIND
+                and (marker.response_json or {}).get("last_reason") == "upgraded"
             ):
-                upsert_event(session, event)
-                events.append(event)
+                # A previous recovery may have removed a redundant placeholder
+                # if every result was already represented by a genuine AI row.
+                if any(row.llm_used for row in existing) and not any(event["llm_used"] for event in section_events):
+                    continue
+            good_keys = {key for row in existing if row.llm_used for key in (row.event_key, _semantic_key(row))}
+            for event in section_events:
+                if event["event_key"] not in good_keys:
+                    upsert_event(session, event)
+                    events.append(event)
     elif form.startswith("8-K"):
         exhibit = ""
         if filing.text_path:
@@ -312,12 +701,15 @@ def process_changes(
     full: bool = False,
     llm_caller: Callable[..., tuple[str, int, int]] | None = None,
 ) -> dict[str, Any]:
-    reset_budget("nightly")
     reset_run_stats()
     query = select(FiFiling)
     if tickers:
         query = query.where(FiFiling.ticker.in_([t.upper() for t in tickers]))
-    filings = list(session.scalars(query.order_by(FiFiling.filing_date.asc())).all())
+    filings = list(
+        session.scalars(
+            query.order_by(case((FiFiling.ticker.in_(BENCH), 0), else_=1), FiFiling.filing_date.asc())
+        ).all()
+    )
     latest = _latest_periodic(filings)
     latest_accessions = set(latest.values())
     processed = 0
@@ -362,7 +754,7 @@ def process_changes(
             continue
         by_ticker.setdefault(filing.ticker, []).append(model_to_dict(filing))
     dilution_n = 0
-    cutoff = as_of or (filings[-1].filing_date if filings else "")
+    cutoff = as_of or max((filing.filing_date for filing in filings), default="")
     if cutoff:
         for ticker, rows in by_ticker.items():
             cik = str(rows[0].get("cik") or "").zfill(10)
@@ -382,6 +774,7 @@ def process_changes(
         llm_cost,
     )
     return {
+        **summary_event_counts(session),
         "processed": processed,
         "skipped": skipped,
         "events": events,

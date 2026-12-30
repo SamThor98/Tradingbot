@@ -20,6 +20,13 @@ def test_status_and_watchlist_shapes() -> None:
     assert "next_nightly_ct" in body["data"]
     assert "next_brief_ct" in body["data"]
     assert "last_brief_posted" in body["data"]
+    recovery = body["data"]["summary_recovery"]
+    assert isinstance(recovery["fallback_count"], int)
+    assert isinstance(recovery["ai_event_count"], int)
+    assert "last_retry" in recovery
+    assert body["data"]["counts"]["fallback_events"] == recovery["fallback_count"]
+    assert body["data"]["counts"]["ai_summary_events"] == recovery["ai_event_count"]
+    assert isinstance(body["data"]["llm_budget"], dict)
     watch = client.get("/api/filing-intel/watchlist")
     assert watch.json()["ok"] is True
     assert any(row["ticker"] == "PLAB" for row in watch.json()["data"]["bench"])

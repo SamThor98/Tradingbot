@@ -3,24 +3,32 @@
 from __future__ import annotations
 
 import logging
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import URL, make_url
 from sqlalchemy.orm import Session
 
 from config import (
+    get_filing_intel_allow_price_fetch,
     get_filing_intel_brief_time_ct,
     get_filing_intel_discord_enabled,
     get_filing_intel_enabled,
+    get_filing_intel_llm_enabled,
+    get_filing_intel_llm_max_calls,
+    get_filing_intel_llm_nightly_usd,
     get_filing_intel_nightly_time_ct,
     get_sec_user_agent,
 )
 from webapp.models import FiBriefLog, FiRun
 
 from .brief import preview_brief, record_brief, send_brief_embed, set_brief_baseline
-from .changes import process_changes
+from .changes import process_changes, retry_summaries, summary_event_counts
 from .floor_screen import regime_from_iwm
+from .llm import persistent_budget_state
 from .pipeline import run_live_ingest, run_screen, seed_from_fixtures, watchlist_tickers
 from .prices import load_daily_bars
 from .settings import CHICAGO, Clock, in_blackout, parse_hhmm
@@ -39,6 +47,103 @@ def _session_for(skill_dir: Path, db_url: str | None = None) -> Session:
     from webapp.db import DATABASE_URL
 
     return make_session(DATABASE_URL)
+
+
+@contextmanager
+def _read_only_session(db_url: str | None = None) -> Iterator[Session]:
+    """Open an existing database without creating tables, seeding, or writing."""
+    if db_url is None:
+        from webapp.db import DATABASE_URL
+
+        db_url = DATABASE_URL
+    url = make_url(db_url)
+    if url.get_backend_name() == "sqlite":
+        path = Path(url.database or "")
+        if not path.is_file():
+            raise FileNotFoundError("Filing Intelligence database does not exist")
+        url = URL.create("sqlite", database=f"file:{path.resolve().as_posix()}", query={"mode": "ro", "uri": "true"})
+    elif url.get_backend_name() != "postgresql":
+        raise ValueError("Unsupported database for read-only Filing Intelligence diagnostics")
+    engine = create_engine(url, future=True)
+    try:
+        with Session(engine) as session:
+            if url.get_backend_name() == "postgresql":
+                session.execute(text("SET TRANSACTION READ ONLY"))
+            yield session
+    finally:
+        engine.dispose()
+
+
+def summary_recovery_status(session: Session) -> dict[str, Any]:
+    counts = summary_event_counts(session)
+    last_retry = None
+    rows = (
+        session.query(FiRun)
+        .filter(FiRun.job.in_(["nightly", "retry-summaries"]))
+        .order_by(FiRun.id.desc())
+        .limit(40)
+        .all()
+    )
+    for row in rows:
+        retry = (row.details_json or {}).get("summary_retry")
+        if isinstance(retry, dict):
+            last_retry = {
+                "job": row.job,
+                "finished_at": row.finished_at.isoformat() if row.finished_at else None,
+                **retry,
+            }
+            break
+    return {**counts, "last_retry": last_retry}
+
+
+def llm_budget_status(session: Session, skill_dir: Path, *, now: datetime | None = None) -> dict[str, Any]:
+    return {
+        **persistent_budget_state(session, now=now),
+        "max_usd": min(1.0, get_filing_intel_llm_nightly_usd(skill_dir)),
+        "max_calls": min(400, get_filing_intel_llm_max_calls(skill_dir)),
+    }
+
+
+def doctor_status(*, skill_dir: Path, db_url: str | None = None) -> dict[str, Any]:
+    """No model calls, data fetches, seed writes, migrations, or secret values."""
+    from sqlalchemy import inspect
+
+    from core.llm_endpoint import resolve_llm_endpoint
+
+    endpoint = resolve_llm_endpoint()
+    result: dict[str, Any] = {
+        "status": "ok",
+        "llm_available": bool(endpoint.api_key and get_filing_intel_llm_enabled(skill_dir)),
+        "llm_provider": endpoint.provider,
+        "enabled": get_filing_intel_enabled(skill_dir),
+        "llm_enabled": get_filing_intel_llm_enabled(skill_dir),
+        "discord_enabled": get_filing_intel_discord_enabled(skill_dir),
+        "allow_price_fetch": get_filing_intel_allow_price_fetch(skill_dir),
+        "edgar_user_agent_configured": bool(get_sec_user_agent(skill_dir)),
+        "model_calls_made": 0,
+        "writes": False,
+    }
+    try:
+        with _read_only_session(db_url) as session:
+            tables = inspect(session.connection()).get_table_names()
+            result["migration"] = (
+                session.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
+                if "alembic_version" in tables
+                else []
+            )
+            result["summary_recovery"] = summary_recovery_status(session)
+            result["llm_budget"] = llm_budget_status(session, skill_dir)
+            times = last_run_times(session)
+            # Historic run reasons may contain raw provider exception text.
+            result["last_runs"] = {
+                job: {key: value for key, value in run.items() if key != "reason"}
+                for job, run in times["last_runs"].items()
+            }
+            result["last_brief_posted"] = times["last_brief_posted"]
+    except Exception as exc:
+        # DB exceptions may interpolate a connection URI or credentials.
+        result.update(status="failed", reason=f"database_read_failed:{type(exc).__name__}")
+    return result
 
 
 def _log_run(
@@ -225,9 +330,17 @@ def run_job(
     ):
         if live:
             return {"status": "skipped", "reason": "edgar_user_agent_missing", "job": job, "requests": 0}
-    session = _session_for(skill_dir, db_url)
-    seed_watchlist(session)
     as_of = as_of or clock.chicago().date().isoformat()
+    if dry_run and job == "retry-summaries":
+        try:
+            with _read_only_session(db_url) as session:
+                retry = retry_summaries(session, skill_dir=skill_dir, dry_run=True, as_of=as_of)
+                return {"status": "ok", "job": job, "dry_run": True, "writes": False, **retry}
+        except Exception as exc:
+            return {"status": "failed", "job": job, "reason": f"database_read_failed:{type(exc).__name__}"}
+    session = _session_for(skill_dir, db_url)
+    if job != "retry-summaries":
+        seed_watchlist(session)
     chosen = [t.upper() for t in (tickers or watchlist_tickers(session))]
     if dry_run:
         preview = {"status": "ok", "job": job, "dry_run": True, "as_of": as_of, "writes": False, "tickers": chosen}
@@ -263,6 +376,20 @@ def run_job(
                 requests=int(ingest.get("requests") or 0),
                 filings_new=int(ingest.get("filings_new") or 0),
                 details=payload,
+            )
+            session.close()
+            return payload
+        if job == "retry-summaries":
+            retry = retry_summaries(session, skill_dir=skill_dir, use_llm=use_llm, as_of=as_of)
+            payload = {"status": "ok", "job": job, "dry_run": False, **retry}
+            _log_run(
+                session,
+                job=job,
+                started_at=started,
+                status="ok",
+                llm_calls=int(retry.get("llm_calls") or 0),
+                llm_cost_usd=float(retry.get("llm_cost_usd") or 0.0),
+                details={"summary_retry": retry},
             )
             session.close()
             return payload
@@ -312,6 +439,16 @@ def run_job(
             changes = process_changes(
                 session, skill_dir=skill_dir, tickers=chosen, as_of=as_of, use_llm=use_llm, full=full
             )
+            retry = retry_summaries(session, skill_dir=skill_dir, use_llm=use_llm, as_of=as_of, before=started)
+            calls = int(changes.get("llm_calls") or 0) + int(retry.get("llm_calls") or 0)
+            cost = float(changes.get("llm_cost_usd") or 0.0) + float(retry.get("llm_cost_usd") or 0.0)
+            LOG.info(
+                "Filing Intelligence nightly fallback_count=%s retry_attempted=%s retry_upgraded=%s retry_exhausted=%s",
+                retry.get("fallback_count"),
+                retry.get("retry_attempted"),
+                retry.get("retry_upgraded"),
+                retry.get("retry_exhausted"),
+            )
             rows = run_screen(session, fixture_dir=None, skill_dir=skill_dir, as_of=as_of, tickers=chosen)
             no_bars = [row["screen"]["ticker"] for row in rows if (row.get("chart") or {}).get("reason") == "no_bars"]
             payload = {
@@ -320,10 +457,12 @@ def run_job(
                 "dry_run": False,
                 "ingest": ingest,
                 "changes": changes,
+                "summary_retry": retry,
+                "fallback_count": retry.get("fallback_count"),
                 "rows": len(rows),
                 "no_bars": no_bars,
-                "llm_calls": int(changes.get("llm_calls") or 0),
-                "llm_cost_usd": float(changes.get("llm_cost_usd") or 0.0),
+                "llm_calls": calls,
+                "llm_cost_usd": cost,
             }
             _log_run(
                 session,
@@ -332,13 +471,15 @@ def run_job(
                 status="ok",
                 requests=int(ingest.get("requests") or 0),
                 filings_new=int(ingest.get("filings_new") or 0),
-                llm_calls=int(changes.get("llm_calls") or 0),
-                llm_cost_usd=float(changes.get("llm_cost_usd") or 0.0),
+                llm_calls=calls,
+                llm_cost_usd=cost,
                 details={
                     "rows": len(rows),
                     "no_bars": no_bars,
                     "filings_new": ingest.get("filings_new"),
                     "changes": changes,
+                    "summary_retry": retry,
+                    "fallback_count": retry.get("fallback_count"),
                 },
             )
             session.close()
