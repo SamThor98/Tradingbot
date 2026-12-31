@@ -33,6 +33,7 @@ DEFAULT_FILING_DB = SKILL_DIR / "webapp" / "webapp.db"
 
 ZONE_BELOW_STOP = "below_stop"
 ZONE_BELOW_FLOOR = "below_floor"
+ZONE_BELOW_STARTER = "below_starter"
 ZONE_IN_STARTER = "in_starter_zone"
 ZONE_BETWEEN = "between_starter_and_add"
 ZONE_AT_ADD = "at_or_above_add"
@@ -41,6 +42,7 @@ ZONE_UNAVAILABLE = "unavailable"
 ZONE_META: dict[str, dict[str, str]] = {
     ZONE_BELOW_STOP: {"label": "Below stop", "color": "red"},
     ZONE_BELOW_FLOOR: {"label": "Below floor", "color": "amber"},
+    ZONE_BELOW_STARTER: {"label": "Below starter", "color": "amber"},
     ZONE_IN_STARTER: {"label": "In starter zone", "color": "green"},
     ZONE_BETWEEN: {"label": "Between starter and add", "color": "blue"},
     ZONE_AT_ADD: {"label": "At or above add", "color": "teal"},
@@ -48,6 +50,7 @@ ZONE_META: dict[str, dict[str, str]] = {
 }
 
 CASH_BANNER = "CASH — IWM below 200-day SMA"
+UNAVAILABLE_BANNER = "CASH — IWM 200-day SMA unavailable"
 
 
 def skill_dir() -> Path:
@@ -113,14 +116,18 @@ def _parse_iso_date(value: Any) -> date | None:
 
 
 def parse_as_of(value: str | date | None) -> date:
-    if isinstance(value, date) and not isinstance(value, datetime):
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
         return value
-    parsed = _parse_iso_date(value) if value else None
+    if value is None or str(value).strip() == "":
+        from core.point_in_time import market_today
+
+        return date.fromisoformat(market_today())
+    parsed = _parse_iso_date(value)
     if parsed is not None:
         return parsed
-    from core.point_in_time import market_today
-
-    return date.fromisoformat(market_today())
+    raise ValueError("as_of must be YYYY-MM-DD")
 
 
 def _normalize_ticker(value: Any) -> str:
@@ -336,6 +343,8 @@ def classify_zone(
         return ZONE_BELOW_FLOOR
     if starter_low is not None and starter_high is not None and starter_low <= last_close <= starter_high:
         return ZONE_IN_STARTER
+    if starter_low is not None and last_close < starter_low:
+        return ZONE_BELOW_STARTER
     first_add = adds[0] if adds else None
     if first_add is not None and last_close >= first_add:
         return ZONE_AT_ADD
@@ -433,7 +442,7 @@ def _empty_filing(ticker: str) -> dict[str, Any]:
         "latest_headline": None,
         "api_href": f"/api/filing-intel/ticker/{ticker}",
         "ui_anchor": "#filingIntelSection",
-        "ui_href": f"/?screen=research&section=filings#{ticker}",
+        "ui_href": f"/?screen=research&section=filings&ticker={ticker}",
     }
 
 
@@ -485,8 +494,17 @@ def build_iwm_gate(as_of: date, rails: dict[str, Any]) -> dict[str, Any]:
     pct_gap = None
     if last_close is not None and sma200:
         pct_gap = 100.0 * (float(last_close) / float(sma200) - 1.0)
-    gate_open = bool(last_close is not None and sma200 is not None and float(last_close) >= float(sma200))
-    state = "RISK_ON" if gate_open else "CASH"
+    gate_open = False
+    if last_close is None or sma200 is None:
+        state = "CASH"
+        banner = UNAVAILABLE_BANNER
+    elif float(last_close) >= float(sma200):
+        gate_open = True
+        state = "RISK_ON"
+        banner = None
+    else:
+        state = "CASH"
+        banner = CASH_BANNER
     return {
         "ticker": str(rails.get("benchmark") or "IWM"),
         "last_close": last_close,
@@ -498,7 +516,7 @@ def build_iwm_gate(as_of: date, rails: dict[str, Any]) -> dict[str, Any]:
         "as_of": series.get("last_date") or as_of.isoformat(),
         "stale": _is_stale(series.get("last_date"), as_of) if not series.get("missing") else True,
         "missing": bool(series.get("missing")),
-        "banner": None if gate_open else CASH_BANNER,
+        "banner": banner,
         "rule": rails.get("gate"),
     }
 

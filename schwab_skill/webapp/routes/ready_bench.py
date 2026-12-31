@@ -7,7 +7,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 
-from core.ready_bench import build_ready_bench
+from core.ready_bench import build_ready_bench, parse_as_of
 
 from ..route_helpers import require_api_key_if_set as _require_api_key_if_set
 from ..schemas import ApiResponse
@@ -29,6 +29,11 @@ def _err(endpoint: str, exc: Exception) -> ApiResponse:
 @router.get("/api/ready-bench", response_model=ApiResponse)
 def get_ready_bench(as_of: str | None = Query(default=None)) -> ApiResponse:
     try:
+        if as_of is not None and str(as_of).strip():
+            parse_as_of(as_of)
         return _ok(build_ready_bench(as_of=as_of))
+    except ValueError as exc:
+        LOG.warning("ready_bench rejected as_of: %s", exc)
+        return ApiResponse(ok=False, error="as_of must be YYYY-MM-DD")
     except Exception as exc:
         return _err("ready_bench", exc)
