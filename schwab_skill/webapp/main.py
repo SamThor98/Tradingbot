@@ -161,6 +161,7 @@ from .routes.research_reconciled_net_income import operator_router as reconciled
 from .routes.research_stage_digest import router as research_stage_digest_router
 from .routes.retest_status import router as retest_status_router
 from .routes.sharadar import router as sharadar_router
+from .routes.stage2_forward_scorecard import router as stage2_forward_scorecard_router
 from .routes.theme_stage2 import router as theme_stage2_router
 from .routes.three_minds_paper import router as three_minds_paper_router
 from .routes.trading_os import router as trading_os_router
@@ -493,6 +494,7 @@ app.include_router(operator_desk_router)
 app.include_router(learning_router)
 app.include_router(book_router)
 app.include_router(catalyst_scorecard_router)
+app.include_router(stage2_forward_scorecard_router)
 app.include_router(filing_intel_router)
 app.include_router(position_intel_router)
 app.include_router(event_probability_router)
