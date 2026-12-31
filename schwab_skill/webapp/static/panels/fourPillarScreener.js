@@ -22,7 +22,12 @@ function currentFilters() {
 function paint(host, section, envelope) {
   const view = fourPillarScreenerView(envelope);
   host.innerHTML = fourPillarScreenerHtml(view);
-  if (section) section.setAttribute("data-state", view.state);
+  const legend = document.getElementById("fourPillarP4Legend");
+  if (legend && view.pillar4Label) legend.textContent = `Pillar 4: ${view.pillar4Label}`;
+  if (section) {
+    section.setAttribute("data-state", view.state);
+    if (view.pillar4Label) section.setAttribute("data-pillar4-label", view.pillar4Label);
+  }
   host.querySelector("[data-four-pillar-retry]")?.addEventListener("click", () => {
     void refreshFourPillarScreener();
   });

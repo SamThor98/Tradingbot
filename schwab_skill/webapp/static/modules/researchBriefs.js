@@ -21,18 +21,47 @@ export const CRITERIA_TITLES = Object.freeze({
   technical_alignment: "Technical Alignment",
   price_action: "Price Action",
 });
+export const PILLAR4_IDS = Object.freeze(["business_about_to_inflect", "quality_growth_business", "pillar_4"]);
 export const PILLAR_ORDER = Object.freeze([
   "capital_flows",
   "price_action_confirms",
   "catalyst_significance",
-  "quality_growth_business",
+  "business_about_to_inflect",
 ]);
 export const PILLAR_TITLES = Object.freeze({
   capital_flows: "Capital flows in",
   price_action_confirms: "Price action confirms",
   catalyst_significance: "Catalyst significance",
-  quality_growth_business: "Quality growth business",
 });
+
+export function isPillar4Id(id) {
+  return PILLAR4_IDS.includes(String(id || ""));
+}
+
+export function pillar4LabelFromBrief(brief) {
+  const labels = brief?.pillar_labels && typeof brief.pillar_labels === "object" ? brief.pillar_labels : {};
+  const fromPillar = Array.isArray(brief?.pillars)
+    ? brief.pillars.find((row) => row && (isPillar4Id(row.id) || row.legacy_id === "quality_growth_business"))
+    : null;
+  const raw = brief?.pillar_4_label || labels.pillar_4 || fromPillar?.label;
+  const text = String(raw || "").trim();
+  return text || "Pillar 4";
+}
+
+export function pillarTitle(id, brief) {
+  if (isPillar4Id(id) || id === PILLAR_ORDER[3]) return pillar4LabelFromBrief(brief);
+  return PILLAR_TITLES[id] || id;
+}
+
+export function findPillarRow(pillars, id) {
+  const list = Array.isArray(pillars) ? pillars : [];
+  const exact = list.find((item) => item && item.id === id);
+  if (exact) return exact;
+  if (isPillar4Id(id) || id === PILLAR_ORDER[3]) {
+    return list.find((item) => item && (isPillar4Id(item.id) || item.legacy_id === "quality_growth_business")) || null;
+  }
+  return null;
+}
 export const PILLAR1_SUBITEM_ORDER = Object.freeze([
   "heavy_up_volume",
   "key_levels_eaten",
@@ -106,7 +135,7 @@ export function previewVerdict(brief, samConfidence) {
   }
   const pillars = Array.isArray(brief?.pillars) ? brief.pillars : [];
   const fourPass = PILLAR_ORDER.every((id) => {
-    const row = pillars.find((item) => item && item.id === id);
+    const row = findPillarRow(pillars, id);
     return row && typeof row.score === "number" && row.score >= 4;
   });
   const parsed = normalizeSamConfidence(samConfidence);
@@ -121,8 +150,8 @@ export function previewVerdict(brief, samConfidence) {
   }
   const shortfalls = [];
   PILLAR_ORDER.forEach((id) => {
-    const row = pillars.find((item) => item && item.id === id);
-    const title = PILLAR_TITLES[id];
+    const row = findPillarRow(pillars, id);
+    const title = pillarTitle(id, brief);
     if (!row || row.score === null || row.score === undefined) shortfalls.push(`${title} is unmeasured`);
     else if (!(typeof row.score === "number" && row.score >= 4)) shortfalls.push(`${title} scored ${row.score}`);
   });
@@ -298,7 +327,7 @@ function pillar1SubitemHtml(sub, id) {
 export function fourPillarScorecardHtml(brief) {
   const pillars = Array.isArray(brief?.pillars) ? brief.pillars : [];
   const cards = PILLAR_ORDER.map((id, index) => {
-    const row = pillars.find((item) => item && item.id === id) || { id, score: null, evidence: {} };
+    const row = findPillarRow(pillars, id) || { id, score: null, evidence: {} };
     const score = typeof row.score === "number" ? String(row.score) : "Unmeasured";
     const passed = row.passed ? "pass" : "short";
     let body = evidenceRows(row.evidence);
@@ -307,7 +336,7 @@ export function fourPillarScorecardHtml(brief) {
       body = PILLAR1_SUBITEM_ORDER.map((subId) => pillar1SubitemHtml(sub[subId] || { id: subId }, subId)).join("");
     }
     return `<article class="rb-card rb-pillar" data-pillar="${escapeHtml(id)}" data-passed="${passed}">
-      <p class="rb-kicker">Pillar ${index + 1}. ${escapeHtml(PILLAR_TITLES[id])}</p>
+      <p class="rb-kicker">Pillar ${index + 1}. ${escapeHtml(pillarTitle(id, brief))}</p>
       <p class="rb-score">Score ${escapeHtml(score)} / 5 · ${row.passed ? "passed" : "not passed"}</p>
       ${body}
     </article>`;
@@ -376,8 +405,8 @@ export function researchBriefMarkdown(brief, samConfidence = brief?.sam_confiden
   lines.push("## Four-pillar edge scorecard");
   const pillars = Array.isArray(brief.pillars) ? brief.pillars : [];
   PILLAR_ORDER.forEach((id, index) => {
-    const row = pillars.find((item) => item && item.id === id) || {};
-    lines.push(`### Pillar ${index + 1}. ${PILLAR_TITLES[id]}`);
+    const row = findPillarRow(pillars, id) || {};
+    lines.push(`### Pillar ${index + 1}. ${pillarTitle(id, brief)}`);
     lines.push(`Score: ${typeof row.score === "number" ? row.score : "Unmeasured"}`);
     if (id === "capital_flows") {
       const sub = row.sub_items || {};
