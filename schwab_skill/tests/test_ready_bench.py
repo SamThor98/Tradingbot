@@ -145,7 +145,7 @@ def test_config_is_versioned_and_lists_six_bench_names() -> None:
     assert klic["stop_high"] == 49.45
     assert klic["adds"] == [62.79, 66.19]
     assert klic["earnings_approx"] == "2027-02-03"
-    assert klic["action_label"] == "earnings ~Feb 3"
+    assert klic["action_label"] == "earnings ~Feb 3 (est.)"
     assert klic["tags"] == ["Cyclical exception"]
     plab = by_ticker["PLAB"]
     assert plab["floor"] == 17.85
@@ -154,7 +154,7 @@ def test_config_is_versioned_and_lists_six_bench_names() -> None:
     assert plab["stop"] is None
     assert plab["adds"] == [20.06, 25.38]
     assert plab["trim_before"] == "2027-02-24"
-    assert plab["action_label"] == "trim before ~Feb 24"
+    assert plab["action_label"] == "trim before ~Feb 24 (est.)"
     staa = by_ticker["STAA"]
     assert staa["floor"] is None
     assert staa["starter_low"] == 23.26
