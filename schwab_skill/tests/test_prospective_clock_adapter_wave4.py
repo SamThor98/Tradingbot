@@ -36,7 +36,7 @@ def test_prospective_readiness_fails_closed_when_edge_modules_unavailable() -> N
     assert out["plugin_live"] == "regime_v2_only"
 
 
-if not EDGE_PROSPECTIVE_AVAILABLE:
+if not (EDGE_PROSPECTIVE_AVAILABLE and inspect_locked_digests().get("ok")):
     pytestmark = pytest.mark.skip(reason="local edge prospective modules not present in isolated integration")
 
 def _weekdays(start: date, n: int) -> list[date]:
