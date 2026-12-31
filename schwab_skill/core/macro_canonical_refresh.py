@@ -610,9 +610,17 @@ def fetch_public(url: str, body: dict[str, Any] | None = None) -> Fetched:
     ) as response:
         final_url = response.geturl()
         check(final_url)
+        declared = response.headers.get("Content-Length") if getattr(response, "headers", None) else None
         raw = response.read(MAX_RESPONSE_BYTES + 1)
     if len(raw) > MAX_RESPONSE_BYTES:
         raise ValueError(f"Response too large: {url}")
+    if declared not in (None, ""):
+        try:
+            expected = int(declared)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Invalid Content-Length: {url}") from exc
+        if expected != len(raw):
+            raise ValueError(f"Incomplete response: {url}")
     return Fetched(final_url, raw, datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
 
 
@@ -699,6 +707,9 @@ def _read_http_cache(path: Path) -> Fetched | None:
         return None
     if hashlib.sha256(body).hexdigest() != payload.get("sha256"):
         return None
+    declared_bytes = payload.get("bytes")
+    if declared_bytes is not None and declared_bytes != len(body):
+        return None
     if _parse_utc(fetched_at) is None:
         return None
     return Fetched(url, body, fetched_at)
@@ -725,7 +736,11 @@ def _fresh(fetched_at: str, *, now: datetime, ttl_hours: float) -> bool:
 
 
 class CachingFetcher:
-    """Disk-cache wrapper. A failed download never replaces a valid cached body."""
+    """Disk-cache wrapper. Cache writes wait until the source parse succeeds.
+
+    A failed download never replaces a valid cached body. An unparseable
+    download is discarded so the last good cache stays available offline.
+    """
 
     def __init__(
         self,
@@ -742,6 +757,18 @@ class CachingFetcher:
         self.force = force
         self.now = now
         self.network_calls = 0
+        self._deferred: list[tuple[Path, Fetched, dict[str, Any] | None]] = []
+
+    def begin_source(self) -> None:
+        self._deferred = []
+
+    def commit_source(self) -> None:
+        for path, fetched, request_body in self._deferred:
+            _write_http_cache(path, fetched, request_body)
+        self._deferred = []
+
+    def discard_source(self) -> None:
+        self._deferred = []
 
     def __call__(self, url: str, body: dict[str, Any] | None = None) -> Fetched:
         path = _cache_path(self.evidence_dir, url, body)
@@ -759,8 +786,14 @@ class CachingFetcher:
             if cached is not None:
                 return cached
             raise
-        _write_http_cache(path, fetched, body)
+        self._deferred.append((path, fetched, body))
         return fetched
+
+
+def _windows_replace_blocked(exc: OSError) -> bool:
+    if isinstance(exc, PermissionError):
+        return True
+    return getattr(exc, "winerror", None) in {5, 32}
 
 
 def _write_json(path: Path, payload: Mapping[str, Any]) -> None:
@@ -772,7 +805,13 @@ def _write_json(path: Path, payload: Mapping[str, Any]) -> None:
         try:
             os.replace(temporary, path)
             return
-        except PermissionError as exc:
+        except OSError as exc:
+            if not _windows_replace_blocked(exc):
+                try:
+                    temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                raise
             last_error = exc
             time.sleep(0.05 * (attempt + 1))
     try:
@@ -860,25 +899,30 @@ def refresh_macro_canonical(
             published = stored["release"]["publication_date"]
             results[source_id] = f"ok: cached {stored['release']['title']} (published {published})"
             continue
+        if isinstance(cached_fetch, CachingFetcher):
+            cached_fetch.begin_source()
         try:
             doc = REFRESHERS[source_id](cached_fetch, today or date.today())
             reason = validate_source_document(doc, source_id)
             if reason:
                 raise MacroParseError(reason)
+            published = doc["release"]["publication_date"]
+            if stored and stored["release"]["publication_date"] > published:
+                raise MacroParseError(f"fetched release {published} is older than the stored one")
+            if isinstance(cached_fetch, CachingFetcher):
+                cached_fetch.commit_source()
+            if stored and _release_identity(stored) == _release_identity(doc):
+                results[source_id] = f"ok: unchanged {doc['release']['title']} (published {published})"
+                continue
+            _write_json(evidence_dir / f"{source_id}.json", doc)
+            manifest["sources"][source_id] = {"payload_sha256": canonical_sha256(doc)}
+            _write_json_if_changed(evidence_dir / MANIFEST_NAME, manifest)
+            results[source_id] = f"ok: {doc['release']['title']} (published {published})"
         except Exception as exc:  # one failed source must not block the others
+            if isinstance(cached_fetch, CachingFetcher):
+                cached_fetch.discard_source()
             results[source_id] = f"failed: {type(exc).__name__}: {exc}"
             continue
-        published = doc["release"]["publication_date"]
-        if stored and stored["release"]["publication_date"] > published:
-            results[source_id] = f"failed: fetched release {published} is older than the stored one"
-            continue
-        if stored and _release_identity(stored) == _release_identity(doc):
-            results[source_id] = f"ok: unchanged {doc['release']['title']} (published {published})"
-            continue
-        _write_json(evidence_dir / f"{source_id}.json", doc)
-        manifest["sources"][source_id] = {"payload_sha256": canonical_sha256(doc)}
-        _write_json_if_changed(evidence_dir / MANIFEST_NAME, manifest)
-        results[source_id] = f"ok: {doc['release']['title']} (published {published})"
     return results
 
 

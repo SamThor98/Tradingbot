@@ -561,6 +561,85 @@ def test_failed_fetch_reuses_http_cache_and_does_not_overwrite_release(snapshot:
     assert operator_canonical()["status"] == "ok"
 
 
+def test_unparseable_download_does_not_poison_last_good_http_cache(snapshot: Path) -> None:
+    before = (snapshot / "bea_gdp.json").read_bytes()
+    poisoned = refresh.refresh_macro_canonical(
+        snapshot,
+        source_ids=["bea_gdp"],
+        fetch=fake_fetch({GDP_URL: b"<html>redesigned page</html>"}),
+        today=date(2026, 12, 30),
+        force=True,
+        ttl_hours=0,
+    )
+    assert poisoned["bea_gdp"].startswith("failed: MacroParseError")
+    assert (snapshot / "bea_gdp.json").read_bytes() == before
+
+    def boom(url: str, body: dict[str, Any] | None = None) -> refresh.Fetched:
+        raise TimeoutError(f"blocked {url}")
+
+    offline = refresh.refresh_macro_canonical(
+        snapshot,
+        source_ids=["bea_gdp"],
+        fetch=boom,
+        today=date(2026, 12, 30),
+        force=True,
+        ttl_hours=0,
+        now=datetime(2026, 12, 31, 12, 0, tzinfo=timezone.utc),
+    )
+    assert offline["bea_gdp"].startswith("ok: unchanged")
+    assert (snapshot / "bea_gdp.json").read_bytes() == before
+    assert operator_canonical()["status"] == "ok"
+
+
+def test_corrupt_http_cache_is_ignored_and_does_not_erase_the_release(snapshot: Path) -> None:
+    before = (snapshot / "fed_g17.json").read_bytes()
+    for path in (snapshot / refresh.CACHE_DIRNAME).glob("*.json"):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload["sha256"] = "0" * 64
+        path.write_text(json.dumps(payload), encoding="utf-8")
+
+    def boom(url: str, body: dict[str, Any] | None = None) -> refresh.Fetched:
+        raise TimeoutError(f"blocked {url}")
+
+    results = refresh.refresh_macro_canonical(
+        snapshot, source_ids=["fed_g17"], fetch=boom, today=date(2026, 12, 30), force=True, ttl_hours=0
+    )
+    assert results["fed_g17"].startswith("failed: TimeoutError")
+    assert (snapshot / "fed_g17.json").read_bytes() == before
+    assert by_id(operator_canonical()["sources"])["fed_g17"]["status"] == "ok"
+
+    recovered = refresh.refresh_macro_canonical(
+        snapshot, source_ids=["fed_g17"], fetch=fake_fetch(), today=date(2026, 12, 30), force=True, ttl_hours=0
+    )
+    assert recovered["fed_g17"].startswith("ok: unchanged")
+    assert (snapshot / "fed_g17.json").read_bytes() == before
+
+
+def test_incomplete_http_body_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    class _Headers(dict):
+        def get(self, key: str, default: Any = None) -> Any:
+            return super().get(key, default)
+
+    class _Response:
+        headers = _Headers({"Content-Length": "12"})
+
+        def geturl(self) -> str:
+            return refresh.FED_G17_URL
+
+        def read(self, _n: int) -> bytes:
+            return b"short"
+
+        def __enter__(self) -> "_Response":
+            return self
+
+        def __exit__(self, *_args: Any) -> None:
+            return None
+
+    monkeypatch.setattr(refresh.urllib.request, "urlopen", lambda *_args, **_kwargs: _Response())
+    with pytest.raises(ValueError, match="Incomplete response"):
+        refresh.fetch_public(refresh.FED_G17_URL)
+
+
 def test_failed_fetch_without_cache_keeps_stored_release(snapshot: Path) -> None:
     before = (snapshot / "fed_g17.json").read_bytes()
     for path in (snapshot / refresh.CACHE_DIRNAME).glob("*.json"):
