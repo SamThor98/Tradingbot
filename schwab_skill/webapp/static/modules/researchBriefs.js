@@ -35,7 +35,6 @@ export const PILLAR_TITLES = Object.freeze({
   business_about_to_inflect: "Business about to inflect",
   quality_growth_business: "Business about to inflect",
 });
-
 export function isPillar4Id(id) {
   return PILLAR4_IDS.includes(String(id || ""));
 }
@@ -54,6 +53,7 @@ export function pillar4LabelFromBrief(brief) {
   return (
     usablePillar4Label(brief?.pillar_4_label) ||
     usablePillar4Label(labels.pillar_4) ||
+    usablePillar4Label(labels.business_about_to_inflect) ||
     usablePillar4Label(fromPillar?.label) ||
     PILLAR_TITLES.business_about_to_inflect
   );
@@ -553,6 +553,7 @@ export function researchBriefsShellHtml() {
     <p class="rb-kicker">Research briefs</p>
     <h2>One-page briefs for bench and scanner names</h2>
     <p class="muted">Deterministic synthesis from cached Filing Intel, fundamentals, and bars. Missing inputs stay unmeasured. $0 default spend. Display only.</p>
+    <p><a href="#catalystJournalEntrySection">Log Call</a></p>
     <form id="researchBriefsForm" class="rb-form">
       <label for="researchBriefsTicker">Ticker</label>
       <input id="researchBriefsTicker" maxlength="10" autocomplete="off" spellcheck="false" placeholder="NTCT" />

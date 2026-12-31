@@ -73,6 +73,8 @@ Default landing: `operations` (Today).
 | `operations` | `operationsWorkspaceIntro` | operations |
 | `sectors` | `sectorsSection` | research |
 | `brief`, `research-brief` | `researchBriefSection` | research |
+| `research-briefs`, `one-page-briefs` | `researchBriefsSection` | research |
+| `log-call`, `journal-entry`, `catalyst-journal` | `catalystJournalEntrySection` | research (fast catalyst journal entry; display only) |
 | `research-map`, `map` | `researchMapSection` | research (measured sector vs-SPY map) |
 | `research-sectors` | `researchSectorsSection` | research |
 | `earnings` | `researchEarningsSection` | research |

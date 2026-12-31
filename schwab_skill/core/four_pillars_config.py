@@ -21,7 +21,9 @@ from core.catalyst_tiers import (
 
 PILLAR4_LABEL_FALLBACK = PILLAR4_LABEL
 PILLAR4_LEGACY_ID = PILLAR4_LEGACY_IDS[0]
+PILLAR4_STABLE_ID = PILLAR4_ID
 PILLAR4_IDS: tuple[str, ...] = (PILLAR4_ID, PILLAR4_LEGACY_ID, "pillar_4")
+PILLAR4_ALIAS_IDS = frozenset({PILLAR4_ID, "pillar_4", "4", *PILLAR4_LEGACY_IDS})
 STATIC_PILLAR_LABELS: dict[str, str] = {
     "capital_flows": "Capital flows in",
     "price_action_confirms": "Price action confirms",
@@ -33,11 +35,25 @@ STATIC_PILLAR_LABELS: dict[str, str] = {
 
 
 def is_pillar4_id(pillar_id: Any) -> bool:
-    return str(pillar_id or "") in PILLAR4_IDS
+    raw = str(pillar_id or "").strip()
+    if raw in PILLAR4_IDS:
+        return True
+    return raw.lower() in PILLAR4_ALIAS_IDS
+
+
+def canonical_pillar_id(pillar_id: Any) -> str:
+    raw = str(pillar_id or "").strip()
+    if is_pillar4_id(raw):
+        return PILLAR4_ID
+    return raw
 
 
 def clear_four_pillars_config_cache() -> None:
     clear_catalyst_tiers_cache()
+
+
+def clear_four_pillars_cache() -> None:
+    clear_four_pillars_config_cache()
 
 
 def pillar_4_label(*, config_path: str | Path | None = None) -> str:
@@ -57,7 +73,7 @@ def pillar_label(pillar_id: str, *, config_path: str | Path | None = None) -> st
 
 def pillar_labels_map(*, config_path: str | Path | None = None) -> dict[str, str]:
     p4 = pillar_4_label(config_path=config_path)
-    return {
+    labels = {
         "pillar_1": STATIC_PILLAR_LABELS["pillar_1"],
         "pillar_2": STATIC_PILLAR_LABELS["pillar_2"],
         "pillar_3": STATIC_PILLAR_LABELS["pillar_3"],
@@ -68,6 +84,13 @@ def pillar_labels_map(*, config_path: str | Path | None = None) -> dict[str, str
         PILLAR4_ID: p4,
         PILLAR4_LEGACY_ID: p4,
     }
+    for legacy in PILLAR4_LEGACY_IDS:
+        labels[legacy] = p4
+    return labels
+
+
+def pillar_labels(*, config_path: str | Path | None = None) -> dict[str, str]:
+    return pillar_labels_map(config_path=config_path)
 
 
 def pillar_label_payload(*, config_path: str | Path | None = None) -> dict[str, Any]:

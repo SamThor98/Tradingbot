@@ -585,6 +585,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "researchTabNav",
     "researchBriefSection",
     "researchBriefsSection",
+    "catalystJournalEntrySection",
     "researchMapSection",
     "researchSectorsSection",
     "researchEarningsSection",
@@ -5672,6 +5673,7 @@ const SCREEN_REFRESH_JOBS = Object.freeze({
       mod.bindCapitalFlowScanner?.();
       return mod.refreshCapitalFlowScanner?.();
     })],
+    ["catalyst_journal_entry", () => import("./panels/catalystJournalEntry.js").then((mod) => mod.refreshCatalystJournalEntry?.())],
     ["four_pillar_screener", () => import("./panels/fourPillarScreener.js").then((mod) => {
       mod.bindFourPillarScreener?.();
       return mod.refreshFourPillarScreener?.();
