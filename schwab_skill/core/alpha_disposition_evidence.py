@@ -243,7 +243,7 @@ def _pin_ok(pin: Any, envelope: dict[str, Any], digest: str, nbytes: int) -> boo
     if pin.get("envelope_sha256") != digest:
         return False
     expected_bytes = pin.get("envelope_bytes")
-    if expected_bytes is not None and expected_bytes != nbytes:
+    if not isinstance(expected_bytes, int) or isinstance(expected_bytes, bool) or expected_bytes != nbytes:
         return False
     rows = pin.get("sources")
     if not isinstance(rows, list):
@@ -335,7 +335,9 @@ def load_alpha_disposition_evidence(requested_as_of: date | None = None) -> dict
     if pin.get("envelope_sha256") != digest:
         return closed_payload("evidence_hash_mismatch", requested_as_of=requested)
     expected_bytes = pin.get("envelope_bytes")
-    if expected_bytes is not None and expected_bytes != len(raw):
+    if not isinstance(expected_bytes, int) or isinstance(expected_bytes, bool):
+        return closed_payload("evidence_pin_invalid", requested_as_of=requested)
+    if expected_bytes != len(raw):
         return closed_payload("evidence_hash_mismatch", requested_as_of=requested)
     try:
         envelope = json.loads(raw)

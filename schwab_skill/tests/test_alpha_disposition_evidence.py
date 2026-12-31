@@ -300,6 +300,34 @@ def test_tampered_pin_sources_fail_closed(client: TestClient, workspace: Workspa
     _assert_closed(_get(client), "evidence_pin_mismatch")
 
 
+def test_malformed_pin_fails_closed(client: TestClient, workspace: Workspace) -> None:
+    pin_file = workspace.envelope_file.with_name(evidence.PIN_FILENAME)
+    pin_file.write_text("{not json", encoding="utf-8")
+    _assert_closed(_get(client), "evidence_pin_invalid")
+
+
+def test_pin_that_is_not_an_object_fails_closed(client: TestClient, workspace: Workspace) -> None:
+    pin_file = workspace.envelope_file.with_name(evidence.PIN_FILENAME)
+    pin_file.write_text("[]\n", encoding="utf-8")
+    _assert_closed(_get(client), "evidence_pin_invalid")
+
+
+def test_pin_missing_envelope_bytes_fails_closed(client: TestClient, workspace: Workspace) -> None:
+    pin_file = workspace.envelope_file.with_name(evidence.PIN_FILENAME)
+    pin = json.loads(pin_file.read_text(encoding="utf-8"))
+    del pin["envelope_bytes"]
+    pin_file.write_text(json.dumps(pin, sort_keys=True) + "\n", encoding="utf-8")
+    _assert_closed(_get(client), "evidence_pin_invalid")
+
+
+def test_pin_wrong_schema_fails_closed(client: TestClient, workspace: Workspace) -> None:
+    pin_file = workspace.envelope_file.with_name(evidence.PIN_FILENAME)
+    pin = json.loads(pin_file.read_text(encoding="utf-8"))
+    pin["schema_id"] = "other"
+    pin_file.write_text(json.dumps(pin, sort_keys=True) + "\n", encoding="utf-8")
+    _assert_closed(_get(client), "evidence_pin_invalid")
+
+
 def test_oversized_envelope_is_unreadable(
     client: TestClient, workspace: Workspace, monkeypatch: pytest.MonkeyPatch
 ) -> None:

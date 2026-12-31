@@ -11,7 +11,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
+import time
 from collections.abc import Mapping
 from datetime import datetime, timezone
 from pathlib import Path
@@ -1162,6 +1164,38 @@ def build_pin(envelope_bytes: bytes, envelope: Mapping[str, Any]) -> dict[str, A
     }
 
 
+def _windows_replace_blocked(exc: OSError) -> bool:
+    if isinstance(exc, PermissionError):
+        return True
+    return getattr(exc, "winerror", None) in {5, 32}
+
+
+def _atomic_write(path: Path, payload: bytes) -> None:
+    temporary = path.with_name(f"{path.name}.{os.getpid()}.{time.time_ns()}.tmp")
+    temporary.write_bytes(payload)
+    last_error: Exception | None = None
+    for attempt in range(8):
+        try:
+            os.replace(temporary, path)
+            return
+        except OSError as exc:
+            if not _windows_replace_blocked(exc):
+                try:
+                    temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                raise
+            last_error = exc
+            time.sleep(0.05 * (attempt + 1))
+    try:
+        temporary.unlink(missing_ok=True)
+    except OSError:
+        pass
+    if last_error is not None:
+        raise last_error
+    raise OSError(f"Could not replace {path}")
+
+
 def write_envelope_bundle(output_dir: Path, envelope: Mapping[str, Any]) -> tuple[Path, Path, str]:
     """Write envelope + companion pin. Returns envelope path, pin path, sha256."""
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -1169,6 +1203,6 @@ def write_envelope_bundle(output_dir: Path, envelope: Mapping[str, Any]) -> tupl
     pin = build_pin(envelope_bytes, envelope)
     envelope_path = output_dir / ENVELOPE_FILENAME
     pin_path = output_dir / PIN_FILENAME
-    envelope_path.write_bytes(envelope_bytes)
-    pin_path.write_bytes(serialize_json(pin))
+    _atomic_write(envelope_path, envelope_bytes)
+    _atomic_write(pin_path, serialize_json(pin))
     return envelope_path, pin_path, _sha256_bytes(envelope_bytes)
