@@ -256,7 +256,7 @@ export async function loadHelpContent(options = {}) {
 export async function loadPlatformHelp() {
   if (platformHelpModule) return platformHelpModule;
   try {
-    platformHelpModule = await import("./platformHelp.js");
+    platformHelpModule = await import("./platformHelp.js" + new URL(import.meta.url).search);
     return platformHelpModule;
   } catch {
     platformHelpModule = null;

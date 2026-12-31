@@ -286,10 +286,12 @@ def test_cli_requires_tickers_for_ticker_universe(tmp_path: Path) -> None:
 
 def test_default_cache_dir_is_outside_repo(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.delenv("TRADINGBOT_PLATFORM_CACHE_DIR", raising=False)
+    monkeypatch.delenv("TRADINGBOT_PLATFORM_DATA_DIR", raising=False)
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "AppData"))
     path = default_cache_dir()
     assert SKILL_DIR not in path.parents and path != SKILL_DIR
-    assert path == tmp_path / "AppData" / "TradingBot" / "platform_cache"
+    # One shared platform cache root for refresh, dataops, SEC, and market streams.
+    assert path == Path.home() / ".tradingbot" / "platform_data"
 
 
 def test_rate_limiter_caps_edgar_at_ten_per_second() -> None:

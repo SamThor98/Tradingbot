@@ -63,7 +63,7 @@ function buildActions({ runLazyApi, applyDisplayMode, applyScreenMode, openTrade
     { id: "ticker-hub", label: "Go to Ticker Hub", icon: "chart", action: lazyJump("ticker", "tickerHubSection", "ticker") },
     { id: "synapses", label: "Go to Synapses", icon: "pulse", action: lazyJump("operations", "synapsesSection", "operations") },
     { id: "refresh-status", label: "Go to Refresh status", icon: "refresh", action: lazyJump("diagnostics", "platformRefreshSection", "diagnostics") },
-    { id: "thesis-guide", label: "Open thesis workflow guide", icon: "doc", action: () => { import("./platformHelp.js").then((mod) => mod.openOnboardingGuide()); } },
+    { id: "thesis-guide", label: "Open thesis workflow guide", icon: "doc", action: () => { import("./platformHelp.js" + new URL(import.meta.url).search).then((mod) => mod.openOnboardingGuide()); } },
     { id: "performance", label: "Go to Performance", icon: "trending", action: lazyJump("performance", "performanceSection", "research") },
     { id: "onboarding", label: "Go to Connections & Settings", icon: "settings", action: lazyJump("onboarding", "onboardingSection", "diagnostics") },
     { id: "calibration", label: "Go to Calibration", icon: "tune", action: lazyJump("calibration", "calibrationSection", "diagnostics") },

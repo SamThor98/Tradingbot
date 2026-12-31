@@ -4306,10 +4306,10 @@ def get_dataops_cache_dir(skill_dir: Path | None = None) -> Path:
         raw = _env_value("DATAOPS_CACHE_DIR", env).strip()
     if raw:
         return Path(raw)
-    local = (os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_CACHE_HOME") or "").strip()
-    if local:
-        return Path(local) / "TradingBot" / "platform_cache"
-    return Path.home() / ".tradingbot" / "platform_cache"
+    data_dir = _env_value("TRADINGBOT_PLATFORM_DATA_DIR", env).strip()
+    if data_dir:
+        return Path(data_dir)
+    return Path.home() / ".tradingbot" / "platform_data"
 
 
 def get_dataops_form4_enabled(skill_dir: Path | None = None) -> bool:

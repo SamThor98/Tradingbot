@@ -141,7 +141,7 @@ def _resolve_roots(skill_dir: Path | None) -> dict[str, Any]:
         ),
         "secdata": _cache_root(
             "SECDATA_CACHE_DIR",
-            skill / ".secdata" if injected else Path.home() / ".tradingbot" / "secdata",
+            skill / ".secdata" if injected else _secdata_root(),
         ),
         "platform_data": _cache_root(
             "TRADINGBOT_PLATFORM_DATA_DIR",
@@ -1261,6 +1261,12 @@ def _env_or_default(name: str, default: Path, *, allow_default: bool) -> Path:
     if allow_default:
         return default
     return default
+
+
+def _secdata_root() -> Path:
+    from core.secdata.settings import cache_dir
+
+    return cache_dir()
 
 
 def _cache_root(env_name: str, default: Path) -> Path:

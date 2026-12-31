@@ -24,6 +24,7 @@ function symbolFromUrl() {
   }
 }
 
+// Section errors reach the page through emptyState(), which renders escapeHtml(message).
 function setStatus(text) {
   const status = document.getElementById("tickerHubStatus");
   if (status) status.textContent = text;

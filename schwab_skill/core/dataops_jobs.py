@@ -26,48 +26,56 @@ RefreshFn = Callable[..., Any]
 # slice lands the same function under a nearby module name.
 REFRESH_IMPORTS: dict[str, tuple[tuple[str, str], ...]] = {
     "form4": (
+        ("core.platform_refresh_adapters", "refresh_form4"),
         ("core.platform_data", "refresh_form4"),
         ("core.secdata.form4", "refresh_form4"),
         ("core.secdata_form4", "refresh_form4"),
         ("research.secdata.form4", "refresh_form4"),
     ),
     "form13f": (
+        ("core.platform_refresh_adapters", "refresh_13f"),
         ("core.platform_data", "refresh_13f"),
         ("core.secdata.institutions", "refresh_13f"),
         ("core.secdata_13f", "refresh_13f"),
         ("research.secdata.institutions", "refresh_13f"),
     ),
     "xbrl": (
+        ("core.platform_refresh_adapters", "refresh_xbrl_fundamentals"),
         ("core.platform_data", "refresh_xbrl_fundamentals"),
         ("core.secdata.fundamentals", "refresh_xbrl_fundamentals"),
         ("core.secdata_xbrl", "refresh_xbrl_fundamentals"),
         ("research.secdata.fundamentals", "refresh_xbrl_fundamentals"),
     ),
     "finra_si": (
+        ("core.platform_refresh_adapters", "refresh_short_interest"),
         ("core.platform_data", "refresh_short_interest"),
         ("core.mktdata.short_interest", "refresh_short_interest"),
         ("core.mktdata_short_interest", "refresh_short_interest"),
         ("research.mktdata.short_interest", "refresh_short_interest"),
     ),
     "earnings": (
+        ("core.platform_refresh_adapters", "refresh_earnings_dates"),
         ("core.platform_data", "refresh_earnings_dates"),
         ("core.mktdata.earnings", "refresh_earnings_dates"),
         ("core.mktdata_earnings", "refresh_earnings_dates"),
         ("research.mktdata.earnings", "refresh_earnings_dates"),
     ),
     "fred": (
+        ("core.platform_refresh_adapters", "refresh_fred_macro"),
         ("core.platform_data", "refresh_fred_macro"),
         ("core.mktdata.fred", "refresh_fred_macro"),
         ("core.mktdata_fred", "refresh_fred_macro"),
         ("research.mktdata.fred", "refresh_fred_macro"),
     ),
     "sector_strength": (
+        ("core.platform_refresh_adapters", "refresh_sector_strength"),
         ("core.platform_data", "refresh_sector_strength"),
         ("core.mktdata.sector_strength", "refresh_sector_strength"),
         ("core.mktdata_sector_strength", "refresh_sector_strength"),
         ("research.mktdata.sector_strength", "refresh_sector_strength"),
     ),
     "precompute": (
+        ("core.platform_refresh_adapters", "refresh_universe_features"),
         ("core.platform_data", "refresh_universe_features"),
         ("core.feature_store", "refresh_universe_features"),
         ("core.feature_store", "run_precompute"),

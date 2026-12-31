@@ -213,7 +213,30 @@ def _cache_candidates(root: Path, folders: tuple[str, ...], symbol: str) -> list
         for name in names:
             out.append(root / "data" / "platform_cache" / folder / name)
             out.append(root / ".platform_cache" / folder / name)
+        shared = _shared_cache_root()
+        if shared is not None:
+            for sub in _SHARED_LAYOUT.get(folder, (folder,)):
+                for name in names:
+                    out.append(shared / sub / name)
     return out
+
+
+_SHARED_LAYOUT = {
+    "short_interest": ("short_interest",),
+    "insiders": ("secdata/insiders", "insiders"),
+    "fundamentals": ("secdata/fundamentals", "fundamentals"),
+    "catalysts": ("catalysts",),
+}
+
+
+def _shared_cache_root() -> Path | None:
+    """The one platform cache root (TRADINGBOT_PLATFORM_DATA_DIR or ~/.tradingbot/platform_data)."""
+    try:
+        from core.platform_data import platform_data_dir
+
+        return platform_data_dir()
+    except Exception:
+        return None
 
 
 def _first_json(paths: list[Path]) -> tuple[dict[str, Any] | None, str | None]:
@@ -472,6 +495,9 @@ def _load_cached_facts(symbol: str, *, skill_dir: Path, session: Any | None) -> 
         except Exception as exc:
             LOG.warning("Cached companyfacts read failed for %s: %s", symbol, exc)
     paths.append(skill_dir / "data" / "platform_cache" / "companyfacts" / f"{symbol}.json")
+    shared = _shared_cache_root()
+    if shared is not None:
+        paths.append(shared / "secdata" / "facts" / f"{symbol}.json")
     for path in paths:
         payload = _read_json(path)
         if payload:
@@ -867,6 +893,9 @@ def _normalize_trade(row: dict[str, Any], as_of: str) -> dict[str, Any] | None:
     if known and known > as_of:
         return None
     if tx and tx > as_of:
+        return None
+    if as_of and not known and not tx:
+        # An undated Form 4 row cannot be proven known by as_of; fail closed.
         return None
     code = str(row.get("code") or row.get("transaction_code") or "").upper()[:1]
     return {

@@ -120,7 +120,9 @@ import {
 } from "./modules/commandPalette.js";
 import { setupKeyboardShortcuts } from "./modules/shortcuts.js";
 import { installPlatformNav, syncPlatformNav } from "./modules/platformNav.js";
-import { installPlatformHelp } from "./modules/platformHelp.js";
+import { installPlatformHelp, openOnboardingGuide } from "./modules/platformHelp.js";
+window.openOnboardingGuide = openOnboardingGuide;
+import { installHelpContent } from "./modules/helpContent.js";
 import {
   logEvent,
   updateActionCenter,
@@ -6526,6 +6528,11 @@ function connectSSE() {
   );
   safeInit("installPlatformNav", () => installPlatformNav({ applyScreenMode }));
   safeInit("installPlatformHelp", () => installPlatformHelp(document, { showOnboarding: true }));
+  safeInit("installHelpContent", () => {
+    // Panel help buttons from help_content.json. The glossary and tour stay
+    // with platformHelp so the desk has one glossary and one guide.
+    void installHelpContent(document, { mountGlossary: false, startTour: false }).catch(() => {});
+  });
   safeInit("setupNotifications", setupNotifications);
   safeInit("installRouter", () => {
     installRouter();

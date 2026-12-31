@@ -85,7 +85,25 @@
     "todayTabAgent": "todayTabAgent",
     "tradeDrawer": "pendingSection",
     "twoFa": "twoFaPanel",
-    "weeklyHoldings": "weeklyHoldingsSection"
+    "weeklyHoldings": "weeklyHoldingsSection",
+    "tickerHub": "tickerHubSection",
+    "readyBench": "readyBenchSection",
+    "benchHealth": "benchHealthSection",
+    "researchBriefs": "researchBriefsSection",
+    "iwmGate": "iwmGateSection",
+    "stage2ForwardScorecard": "stage2ForwardScorecardSection",
+    "capitalFlowScanner": "capitalFlowScannerSection",
+    "stockPersonality": "stockPersonalitySection",
+    "fourPillarScreener": "fourPillarScreenerSection",
+    "catalystCalendar": "catalystCalendarSection",
+    "catalystJournalEntry": "catalystJournalEntrySection",
+    "catalystImpact": "catalystImpactSection",
+    "secData": "secDataSection",
+    "signalLab": "signalLabSection",
+    "synapses": "synapsesSection",
+    "dataStreamsHealth": "dataStreamsHealth",
+    "platformRefresh": "platformRefreshSection",
+    "platformReview": "platformReviewSection"
   },
   "entries": {
     "operations": {
@@ -2066,6 +2084,272 @@
       "screen": "research",
       "module": "panels/weeklyHoldings.js",
       "panel_id": "weeklyHoldingsSection"
+    },
+    "tickerHub": {
+      "title": "Ticker Hub",
+      "purpose": "One page per name joining cached streams.",
+      "thesis_use": "Search a ticker, open the hub, read pillars, catalysts, filings, flows, and personality.",
+      "colors_and_scores": "Each section fails closed on its own.",
+      "source_as_of": "Ticker hub APIs when that slice is merged.",
+      "kind": "panel_module",
+      "screen": "ticker"
+    },
+    "readyBenchSection": {
+      "title": "Ready bench",
+      "purpose": "Names you approved for the bench, with entry zones, stops, and days until each pre-earnings trim.",
+      "thesis_use": "Use it to plan entries. Tier 1 catalysts use the wider -25% stop at about 0.48x size.",
+      "colors_and_scores": "Zone and stop labels are plan levels, not orders.",
+      "source_as_of": "Bench config and cached briefs.",
+      "kind": "panel"
+    },
+    "readyBench": {
+      "title": "Ready bench",
+      "purpose": "Names you approved for the bench, with entry zones, stops, and days until each pre-earnings trim.",
+      "thesis_use": "Use it to plan entries. Tier 1 catalysts use the wider -25% stop at about 0.48x size.",
+      "colors_and_scores": "Zone and stop labels are plan levels, not orders.",
+      "source_as_of": "Bench config and cached briefs.",
+      "kind": "panel_module"
+    },
+    "benchHealthSection": {
+      "title": "Bench health",
+      "purpose": "Per-name bench check: zones, days to trim, and pillar flips since the name was added.",
+      "thesis_use": "Spot bench names whose thesis weakened before you act.",
+      "colors_and_scores": "Flip markers flag a pillar that changed.",
+      "source_as_of": "Cached briefs and bench config.",
+      "kind": "panel"
+    },
+    "benchHealth": {
+      "title": "Bench health",
+      "purpose": "Per-name bench check: zones, days to trim, and pillar flips since the name was added.",
+      "thesis_use": "Spot bench names whose thesis weakened before you act.",
+      "colors_and_scores": "Flip markers flag a pillar that changed.",
+      "source_as_of": "Cached briefs and bench config.",
+      "kind": "panel_module"
+    },
+    "researchBriefsSection": {
+      "title": "Research briefs",
+      "purpose": "One-page brief per ticker scored on the four pillars, with your own confidence field.",
+      "thesis_use": "Score capital flow, price confirmation, catalyst significance, and inflection in one place.",
+      "colors_and_scores": "Pillar scores are your judgment support, not a proven edge.",
+      "source_as_of": "Cached evidence; missing inputs stay unmeasured.",
+      "kind": "panel"
+    },
+    "researchBriefs": {
+      "title": "Research briefs",
+      "purpose": "One-page brief per ticker scored on the four pillars, with your own confidence field.",
+      "thesis_use": "Score capital flow, price confirmation, catalyst significance, and inflection in one place.",
+      "colors_and_scores": "Pillar scores are your judgment support, not a proven edge.",
+      "source_as_of": "Cached evidence; missing inputs stay unmeasured.",
+      "kind": "panel_module"
+    },
+    "iwmGateSection": {
+      "title": "IWM gate",
+      "purpose": "Shows whether IWM is above or below its 200-day average.",
+      "thesis_use": "When the gate says cash, be slower to add new longs.",
+      "colors_and_scores": "Open or cash state.",
+      "source_as_of": "Local IWM daily bars.",
+      "kind": "panel"
+    },
+    "iwmGate": {
+      "title": "IWM gate",
+      "purpose": "Shows whether IWM is above or below its 200-day average.",
+      "thesis_use": "When the gate says cash, be slower to add new longs.",
+      "colors_and_scores": "Open or cash state.",
+      "source_as_of": "Local IWM daily bars.",
+      "kind": "panel_module"
+    },
+    "stage2ForwardScorecardSection": {
+      "title": "Forward Stage 2 scorecard",
+      "purpose": "Tracks forward Stage 2 calls against the log.",
+      "thesis_use": "Judge whether Stage 2 ideas worked going forward.",
+      "colors_and_scores": "Counts of resolved calls.",
+      "source_as_of": "Forward trade log.",
+      "kind": "panel"
+    },
+    "stage2ForwardScorecard": {
+      "title": "Forward Stage 2 scorecard",
+      "purpose": "Tracks forward Stage 2 calls against the log.",
+      "thesis_use": "Judge whether Stage 2 ideas worked going forward.",
+      "colors_and_scores": "Counts of resolved calls.",
+      "source_as_of": "Forward trade log.",
+      "kind": "panel_module"
+    },
+    "capitalFlowScannerSection": {
+      "title": "Capital-flow scanner",
+      "purpose": "Ranks fresh tickers by heavy up-day volume and key levels being cleared.",
+      "thesis_use": "Find where capital is flowing in before you dig into a name.",
+      "colors_and_scores": "Rank reflects volume and level behavior.",
+      "source_as_of": "Local daily bars; stale tickers are excluded.",
+      "kind": "panel"
+    },
+    "capitalFlowScanner": {
+      "title": "Capital-flow scanner",
+      "purpose": "Ranks fresh tickers by heavy up-day volume and key levels being cleared.",
+      "thesis_use": "Find where capital is flowing in before you dig into a name.",
+      "colors_and_scores": "Rank reflects volume and level behavior.",
+      "source_as_of": "Local daily bars; stale tickers are excluded.",
+      "kind": "panel_module"
+    },
+    "stockPersonalitySection": {
+      "title": "Stock personality",
+      "purpose": "How a stock tends to trade: up-day volume, gaps, and smaller-timeframe behavior.",
+      "thesis_use": "Learn a name's personality so unusual action stands out.",
+      "colors_and_scores": "Personality stats are descriptive.",
+      "source_as_of": "Local daily bars.",
+      "kind": "panel"
+    },
+    "stockPersonality": {
+      "title": "Stock personality",
+      "purpose": "How a stock tends to trade: up-day volume, gaps, and smaller-timeframe behavior.",
+      "thesis_use": "Learn a name's personality so unusual action stands out.",
+      "colors_and_scores": "Personality stats are descriptive.",
+      "source_as_of": "Local daily bars.",
+      "kind": "panel_module"
+    },
+    "fourPillarScreenerSection": {
+      "title": "Four-pillar screen",
+      "purpose": "Daily candidates ranked on capital flow, price confirmation, catalyst, and business inflection.",
+      "thesis_use": "Build a short list, then confirm each name in Ticker Hub.",
+      "colors_and_scores": "Rank uses the four pillars.",
+      "source_as_of": "Cached scans and briefs.",
+      "kind": "panel"
+    },
+    "fourPillarScreener": {
+      "title": "Four-pillar screen",
+      "purpose": "Daily candidates ranked on capital flow, price confirmation, catalyst, and business inflection.",
+      "thesis_use": "Build a short list, then confirm each name in Ticker Hub.",
+      "colors_and_scores": "Rank uses the four pillars.",
+      "source_as_of": "Cached scans and briefs.",
+      "kind": "panel_module"
+    },
+    "catalystCalendarSection": {
+      "title": "Catalyst calendar",
+      "purpose": "Upcoming Tier 1 and 2 catalyst dates.",
+      "thesis_use": "Know when a catalyst lands and how directly it hits the business.",
+      "colors_and_scores": "Tier shows catalyst significance.",
+      "source_as_of": "Free public sources.",
+      "kind": "panel"
+    },
+    "catalystCalendar": {
+      "title": "Catalyst calendar",
+      "purpose": "Upcoming Tier 1 and 2 catalyst dates.",
+      "thesis_use": "Know when a catalyst lands and how directly it hits the business.",
+      "colors_and_scores": "Tier shows catalyst significance.",
+      "source_as_of": "Free public sources.",
+      "kind": "panel_module"
+    },
+    "catalystJournalEntrySection": {
+      "title": "Catalyst journal entry",
+      "purpose": "A 30-second form to log a catalyst call, prefilled with the Pillar 4 inflection label.",
+      "thesis_use": "Record Took or Passed before the outcome so the scorecard can grade it.",
+      "colors_and_scores": "Pillar prefill is a starting point you can edit.",
+      "source_as_of": "Cached research brief.",
+      "kind": "panel"
+    },
+    "catalystJournalEntry": {
+      "title": "Catalyst journal entry",
+      "purpose": "A 30-second form to log a catalyst call, prefilled with the Pillar 4 inflection label.",
+      "thesis_use": "Record Took or Passed before the outcome so the scorecard can grade it.",
+      "colors_and_scores": "Pillar prefill is a starting point you can edit.",
+      "source_as_of": "Cached research brief.",
+      "kind": "panel_module"
+    },
+    "catalystImpactSection": {
+      "title": "Catalyst impact",
+      "purpose": "Estimates how much a Tier 1 or 2 catalyst could affect revenue, with filing citations.",
+      "thesis_use": "Judge how directly a catalyst hits the business.",
+      "colors_and_scores": "Impact ranges are estimates.",
+      "source_as_of": "Filing text.",
+      "kind": "panel"
+    },
+    "catalystImpact": {
+      "title": "Catalyst impact",
+      "purpose": "Estimates how much a Tier 1 or 2 catalyst could affect revenue, with filing citations.",
+      "thesis_use": "Judge how directly a catalyst hits the business.",
+      "colors_and_scores": "Impact ranges are estimates.",
+      "source_as_of": "Filing text.",
+      "kind": "panel_module"
+    },
+    "secDataSection": {
+      "title": "SEC data",
+      "purpose": "Free SEC streams: profile, Form 4 insiders, 13F institutions, and XBRL fundamentals.",
+      "thesis_use": "Check insider cluster buys, institutional flow, and fundamental inflection.",
+      "colors_and_scores": "Status shows ok or no data yet.",
+      "source_as_of": "SEC EDGAR cache with as-of stamps.",
+      "kind": "panel"
+    },
+    "secData": {
+      "title": "SEC data",
+      "purpose": "Free SEC streams: profile, Form 4 insiders, 13F institutions, and XBRL fundamentals.",
+      "thesis_use": "Check insider cluster buys, institutional flow, and fundamental inflection.",
+      "colors_and_scores": "Status shows ok or no data yet.",
+      "source_as_of": "SEC EDGAR cache with as-of stamps.",
+      "kind": "panel_module"
+    },
+    "signalLab": {
+      "title": "Signal Lab",
+      "purpose": "Forward-return lab for signals.",
+      "thesis_use": "Test the idea with holdout and multiple-testing guards.",
+      "colors_and_scores": "Small samples stay gated.",
+      "source_as_of": "Signal Lab when that slice is merged.",
+      "kind": "panel_module",
+      "screen": "signal-lab"
+    },
+    "synapsesSection": {
+      "title": "Synapses",
+      "purpose": "Point-in-time links the data shows between streams for a ticker.",
+      "thesis_use": "See which data streams agree or disagree for a name.",
+      "colors_and_scores": "Each link shows its evidence.",
+      "source_as_of": "Platform cache, point-in-time.",
+      "kind": "panel"
+    },
+    "synapses": {
+      "title": "Synapses",
+      "purpose": "Point-in-time links the data shows between streams for a ticker.",
+      "thesis_use": "See which data streams agree or disagree for a name.",
+      "colors_and_scores": "Each link shows its evidence.",
+      "source_as_of": "Platform cache, point-in-time.",
+      "kind": "panel_module"
+    },
+    "dataStreamsHealth": {
+      "title": "Data streams health",
+      "purpose": "One page for data health: cache completeness, as-of stamps, coverage, and which screens depend on each stream.",
+      "thesis_use": "Check data is fresh before trusting a screen.",
+      "colors_and_scores": "Freshness colors.",
+      "source_as_of": "Local caches.",
+      "kind": "panel"
+    },
+    "platformRefreshSection": {
+      "title": "Refresh status",
+      "purpose": "Last refresh result for each data stream.",
+      "thesis_use": "See whether the scheduled refreshes ran.",
+      "colors_and_scores": "Status per stream.",
+      "source_as_of": "Refresh manifest.",
+      "kind": "panel"
+    },
+    "platformRefresh": {
+      "title": "Refresh status",
+      "purpose": "Last refresh result for each data stream.",
+      "thesis_use": "See whether the scheduled refreshes ran.",
+      "colors_and_scores": "Status per stream.",
+      "source_as_of": "Refresh manifest.",
+      "kind": "panel_module"
+    },
+    "platformReviewSection": {
+      "title": "Review",
+      "purpose": "Review of recent calls and outcomes.",
+      "thesis_use": "Learn from resolved calls.",
+      "colors_and_scores": "Outcome labels.",
+      "source_as_of": "Journal and scorecard.",
+      "kind": "panel"
+    },
+    "platformReview": {
+      "title": "Review",
+      "purpose": "Review of recent calls and outcomes.",
+      "thesis_use": "Learn from resolved calls.",
+      "colors_and_scores": "Outcome labels.",
+      "source_as_of": "Journal and scorecard.",
+      "kind": "panel_module"
     }
   },
   "glossary": {

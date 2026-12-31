@@ -16,7 +16,9 @@ def skill_root(skill_dir: Path | None = None) -> Path:
 
 
 def default_cache_dir() -> Path:
-    return Path.home() / ".tradingbot" / "secdata"
+    from core.platform_data import platform_data_dir
+
+    return platform_data_dir() / "secdata"
 
 
 def cache_dir(skill_dir: Path | None = None) -> Path:

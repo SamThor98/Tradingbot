@@ -87,41 +87,48 @@ TICKER_STREAMS = frozenset({STREAM_FORM4, STREAM_13F, STREAM_XBRL, STREAM_SIC, S
 # Import paths tried in order. First callable wins.
 ADAPTER_CANDIDATES: dict[str, tuple[tuple[str, str], ...]] = {
     STREAM_FORM4: (
+        ("core.platform_refresh_adapters", "refresh_form4"),
         ("secdata", "refresh_form4"),
         ("secdata", "refresh_insiders"),
         ("core.secdata", "refresh_form4"),
         ("core.secdata.form4", "refresh"),
     ),
     STREAM_13F: (
+        ("core.platform_refresh_adapters", "refresh_13f"),
         ("secdata", "refresh_13f"),
         ("secdata", "refresh_institutions"),
         ("core.secdata", "refresh_13f"),
         ("core.secdata.form13f", "refresh"),
     ),
     STREAM_XBRL: (
+        ("core.platform_refresh_adapters", "refresh_xbrl_fundamentals"),
         ("secdata", "refresh_xbrl"),
         ("secdata", "refresh_fundamentals"),
         ("core.secdata", "refresh_xbrl"),
         ("core.secdata.xbrl", "refresh"),
     ),
     STREAM_SIC: (
+        ("core.platform_refresh_adapters", "refresh_sic"),
         ("secdata", "refresh_sic"),
         ("secdata", "refresh_profile"),
         ("core.secdata", "refresh_sic"),
         ("core.secdata.profile", "refresh"),
     ),
     STREAM_FINRA: (
+        ("core.platform_refresh_adapters", "refresh_short_interest"),
         ("mktdata", "refresh_finra"),
         ("mktdata", "refresh_short_interest"),
         ("core.mktdata", "refresh_finra"),
         ("core.mktdata.short_interest", "refresh"),
     ),
     STREAM_EARNINGS: (
+        ("core.platform_refresh_adapters", "refresh_earnings_dates"),
         ("mktdata", "refresh_earnings"),
         ("core.mktdata", "refresh_earnings"),
         ("core.mktdata.earnings", "refresh"),
     ),
     STREAM_FRED: (
+        ("core.platform_refresh_adapters", "refresh_fred_macro"),
         ("mktdata", "refresh_fred"),
         ("mktdata", "refresh_macro"),
         ("core.mktdata", "refresh_fred"),
@@ -258,10 +265,11 @@ def default_cache_dir() -> Path:
     override = (os.environ.get(CACHE_DIR_ENV) or "").strip()
     if override:
         return Path(override)
-    local = (os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_CACHE_HOME") or "").strip()
-    if local:
-        return Path(local) / "TradingBot" / "platform_cache"
-    return Path(tempfile.gettempdir()) / "tradingbot_platform_cache"
+    # One platform cache root shared by the refresh runner, dataops, SEC streams,
+    # market streams, and the synapse reader.
+    from core.platform_data import platform_data_dir
+
+    return platform_data_dir()
 
 
 def resolve_cache_dir(cache_dir: Path | str | None = None) -> Path:

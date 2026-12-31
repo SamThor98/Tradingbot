@@ -123,8 +123,14 @@ def test_due_windows(monkeypatch, tmp_path) -> None:
     assert nxt.isoformat().startswith("2027-01-01")
 
 
-def test_resolve_refresh_missing_is_none() -> None:
+def test_resolve_refresh_finds_shared_adapter() -> None:
     fn, reason = resolve_refresh("form4")
+    assert callable(fn)
+    assert reason == "core.platform_refresh_adapters.refresh_form4"
+
+
+def test_resolve_refresh_unknown_stream_is_none() -> None:
+    fn, reason = resolve_refresh("not_a_stream")
     assert fn is None
     assert reason == "module_unavailable"
 
