@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,7 @@ from core.four_pillar_screener import (
     run_four_pillar_screen,
     score_candidate,
 )
+from core.four_pillars_config import clear_four_pillars_config_cache, pillar_4_label
 from webapp.routes.four_pillar_screener import router
 
 CHICAGO = ZoneInfo("America/Chicago")
@@ -92,9 +94,13 @@ def _filing_for(summary: str, change_type: str) -> dict[str, Any]:
 
 
 @pytest.fixture(autouse=True)
-def _silence_discord_env(monkeypatch: pytest.MonkeyPatch) -> None:
+def _silence_discord_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.delenv("FOUR_PILLAR_DISCORD_ENABLED", raising=False)
+    monkeypatch.delenv("FOUR_PILLARS_CONFIG_PATH", raising=False)
     monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://example.invalid/hooks/never-send")
+    clear_four_pillars_config_cache()
+    yield
+    clear_four_pillars_config_cache()
 
 
 def test_ranking_order_instant_pass_pillars_tier_flow_ticker() -> None:
@@ -195,7 +201,7 @@ def test_tier_3_and_4_cannot_pass_pillar_3() -> None:
 
 def test_instant_pass_is_demoted_in_rank(tmp_path: Path) -> None:
     briefs = {
-        "LEAD": _brief("LEAD", instant=["shrinking_revenue"]),
+        "LEAD": _brief("LEAD", instant=["heavy_dilution"]),
         "NEXT": _brief("NEXT"),
     }
 
@@ -215,7 +221,7 @@ def test_instant_pass_is_demoted_in_rank(tmp_path: Path) -> None:
     assert [row["ticker"] for row in snapshot["rows"]] == ["NEXT", "LEAD"]
     assert snapshot["rows"][0]["instant_pass_failed"] is False
     assert snapshot["rows"][1]["instant_pass_failed"] is True
-    assert snapshot["rows"][1]["instant_pass_reasons"] == ["shrinking_revenue"]
+    assert snapshot["rows"][1]["instant_pass_reasons"] == ["heavy_dilution"]
 
 
 def test_bench_feed_structure(tmp_path: Path) -> None:
@@ -440,6 +446,9 @@ def test_api_get_filters_and_post_never_sends_discord(tmp_path: Path, monkeypatc
     assert body["ok"] is True
     assert body["data"]["discord_hook_enabled"] is False
     assert body["data"]["bench_feed"][0]["ticker"] == "NTCT"
+    assert body["data"]["pillar_4_label"]
+    assert body["data"]["pillar_labels"]["pillar_4"] == body["data"]["pillar_4_label"]
+    assert "Quality" not in str(body["data"]["pillar_4_label"])
     filtered = client.get(
         "/api/four-pillar-screener",
         params={"min_pillars": 3, "tier": 1, "bench_only": True, "hide_instant_pass": True},
@@ -493,3 +502,51 @@ def test_routes_require_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
     allowed = client.get("/api/four-pillar-screener", headers=headers)
     assert allowed.status_code == 200
     assert allowed.json()["ok"] is True
+
+
+def test_config_driven_pillar4_label_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    custom = tmp_path / "four_pillars.json"
+    custom.write_text(json.dumps({"pillar_labels": {"pillar_4": "Custom inflection"}}), encoding="utf-8")
+    monkeypatch.setenv("FOUR_PILLARS_CONFIG_PATH", str(custom))
+    clear_four_pillars_config_cache()
+    assert pillar_4_label() == "Custom inflection"
+    snapshot = run_four_pillar_screen(
+        persist=True,
+        output_path=tmp_path / "labeled.json",
+        flow_snapshot={"rows": [_flow_row("NTCT", 70.0)]},
+        brief_builder=lambda ticker: _brief(ticker),
+        filing_loader=lambda ticker: _filing_for("Phase 3 readout", "phase_3"),
+        bench_tickers=[],
+        extra_tickers=["NTCT"],
+    )
+    assert snapshot["pillar_4_label"] == "Custom inflection"
+    assert snapshot["pillar_labels"]["pillar_4"] == "Custom inflection"
+    loaded = load_latest_four_pillar_snapshot(tmp_path / "labeled.json")
+    assert loaded["pillar_4_label"] == "Custom inflection"
+
+
+def test_screener_allows_shrinking_revenue_only_with_tier1() -> None:
+    briefs = {
+        "SHRINK2": _brief("SHRINK2", instant=["shrinking_revenue"], event_summary="Company reports earnings", change_type="earnings"),
+        "SHRINK1": _brief("SHRINK1", instant=["shrinking_revenue"], event_summary="Phase 3 readout", change_type="phase_3"),
+        "DILUTE": _brief("DILUTE", instant=["heavy_dilution"], event_summary="Phase 3 readout", change_type="phase_3"),
+    }
+    filings = {
+        "SHRINK2": _filing_for("Company reports earnings", "earnings"),
+        "SHRINK1": _filing_for("Phase 3 readout", "phase_3"),
+        "DILUTE": _filing_for("Phase 3 readout", "phase_3"),
+    }
+    scored = {
+        ticker: score_candidate(ticker, brief=briefs[ticker], filing=filings[ticker], bench_members=set())
+        for ticker in briefs
+    }
+    assert scored["SHRINK2"]["catalyst_tier"] == 2
+    assert scored["SHRINK2"]["instant_pass_failed"] is True
+    assert "shrinking_revenue" in scored["SHRINK2"]["instant_pass_reasons"]
+    assert scored["SHRINK1"]["catalyst_tier"] == 1
+    assert scored["SHRINK1"]["instant_pass_failed"] is False
+    assert "shrinking_revenue" not in scored["SHRINK1"]["instant_pass_reasons"]
+    assert scored["DILUTE"]["instant_pass_failed"] is True
+    assert "heavy_dilution" in scored["DILUTE"]["instant_pass_reasons"]
+    assert scored["SHRINK1"]["pillar_4_label"]
+    assert scored["SHRINK1"]["pillar_labels"]["pillar_4"] == scored["SHRINK1"]["pillar_4_label"]

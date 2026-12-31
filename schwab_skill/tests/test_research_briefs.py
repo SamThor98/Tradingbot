@@ -15,9 +15,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
+from core.four_pillars_config import (
+    PILLAR4_LABEL_FALLBACK,
+    clear_four_pillars_config_cache,
+    pillar_4_label,
+)
 from core.research_brief_pillars import (
     DEFAULT_CAPITAL_FLOW_PROVIDER_ID,
     PILLAR_ORDER,
+    build_pillar_inflection,
     measure_key_levels_eaten,
     register_capital_flow_provider,
     reset_capital_flow_providers,
@@ -45,8 +51,10 @@ def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture(autouse=True)
 def _reset_flow_providers() -> Any:
     reset_capital_flow_providers()
+    clear_four_pillars_config_cache()
     yield
     reset_capital_flow_providers()
+    clear_four_pillars_config_cache()
 
 
 def _sessions(end: date, count: int) -> list[date]:
@@ -106,8 +114,13 @@ def _seed_world(
     with_filing: bool = True,
     dilution_event: bool = False,
     catalyst: bool = False,
+    phase3: bool = False,
     form4_buy: bool = False,
     ohlcv: list[dict[str, float]] | None = None,
+    prior_revenue_yoy_pct: float | None = 4.0,
+    prior_gross_margin_pct: float | None = 38.0,
+    prior_operating_margin_pct: float | None = 14.0,
+    shares_yoy_pct_prior: float | None = 0.8,
 ) -> Path:
     skill = tmp_path / "skill"
     compact = tmp_path / "compact"
@@ -188,6 +201,22 @@ def _seed_world(
                         tags_json=["earnings", "revenue", "guidance"],
                     )
                 )
+            if phase3:
+                session.add(
+                    FiEvent(
+                        event_key=f"{ticker}-phase3",
+                        ticker=ticker,
+                        cik="0001408356",
+                        accession="0001408356-26-000005",
+                        event_date="2026-11-09",
+                        source="8-K",
+                        change_type="phase_3",
+                        summary="Phase 3 readout pending.",
+                        direction="bullish",
+                        severity=5,
+                        tags_json=["phase_3"],
+                    )
+                )
             if form4_buy:
                 session.add(
                     FiInsiderTrade(
@@ -217,11 +246,31 @@ def _seed_world(
                     gross_margin_pct=42.0,
                     operating_margin_pct=18.0,
                     ttm_eps_diluted=2.5,
+                    ttm_net_income=80_000_000,
+                    ttm_operating_income=72_000_000,
                     net_cash=100_000_000,
                     debt_total=20_000_000,
                     fcf_yield_pct=4.0,
                 )
             )
+            if prior_revenue_yoy_pct is not None or prior_gross_margin_pct is not None:
+                session.add(
+                    FiFundamentals(
+                        ticker=ticker,
+                        as_of="2026-09-30",
+                        price=name_closes[-1],
+                        shares_diluted=49_500_000,
+                        shares_yoy_pct=shares_yoy_pct_prior,
+                        market_cap=1_900_000_000,
+                        ttm_revenue=370_000_000,
+                        revenue_yoy_pct=prior_revenue_yoy_pct,
+                        gross_margin_pct=prior_gross_margin_pct,
+                        operating_margin_pct=prior_operating_margin_pct,
+                        ttm_eps_diluted=2.0,
+                        ttm_net_income=60_000_000,
+                        ttm_operating_income=52_000_000,
+                    )
+                )
             session.add(
                 FiFundamentals(
                     ticker="KLIC",
@@ -463,7 +512,14 @@ def _four_pillar_ohlcv() -> list[dict[str, float]]:
 
 
 def _pillar(brief: dict[str, Any], pillar_id: str) -> dict[str, Any]:
-    return next(row for row in brief["pillars"] if row["id"] == pillar_id)
+    aliases = {pillar_id}
+    if pillar_id in {"quality_growth_business", "business_about_to_inflect", "pillar_4"}:
+        aliases.update({"quality_growth_business", "business_about_to_inflect", "pillar_4"})
+    return next(
+        row
+        for row in brief["pillars"]
+        if row["id"] in aliases or str(row.get("legacy_id") or "") in aliases
+    )
 
 
 def test_four_pillars_and_pillar1_subitems_are_scored(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -700,18 +756,118 @@ def test_key_level_breakout_uses_asof_volume_not_later_spike() -> None:
 
 
 def test_quality_moat_is_not_inferred_from_filing_existence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    _seed_world(tmp_path, monkeypatch)
+    _seed_world(tmp_path, monkeypatch, prior_revenue_yoy_pct=None, prior_gross_margin_pct=None, prior_operating_margin_pct=None)
     engine = create_engine(os.environ["RESEARCH_BRIEFS_DATABASE_URL"], future=True)
     try:
         with engine.begin() as conn:
             conn.execute(text("DELETE FROM fi_events"))
+            conn.execute(text("DELETE FROM fi_fundamentals WHERE as_of = '2026-09-30'"))
     finally:
         engine.dispose()
     brief = build_research_brief("NTCT")
     quality = _pillar(brief, "quality_growth_business")
     assert quality["evidence"]["filing_count"] >= 1
-    assert quality["evidence"]["moat_hits"] == []
-    assert quality["evidence"]["checks"]["moat_evidence"] is False
+    assert quality["evidence"]["revenue_yoy_pct_prior"] is None
+    assert quality["evidence"]["checks"]["revenue_accelerating"] is None
     catalyst = _pillar(brief, "catalyst_significance")
     assert catalyst["score"] is None
     assert catalyst["status"] == "unmeasured"
+
+
+def test_pillar4_label_reads_shared_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    clear_four_pillars_config_cache()
+    monkeypatch.delenv("FOUR_PILLARS_CONFIG_PATH", raising=False)
+    assert pillar_4_label() == PILLAR4_LABEL_FALLBACK
+    custom = tmp_path / "pillars.json"
+    custom.write_text(json.dumps({"pillars": {"pillar_4": {"label": "Inflection watch"}}}), encoding="utf-8")
+    monkeypatch.setenv("FOUR_PILLARS_CONFIG_PATH", str(custom))
+    clear_four_pillars_config_cache()
+    assert pillar_4_label() == "Inflection watch"
+    _seed_world(tmp_path, monkeypatch)
+    brief = build_research_brief("NTCT")
+    assert brief["pillar_4_label"] == "Inflection watch"
+    assert brief["pillar_labels"]["pillar_4"] == "Inflection watch"
+    quality = _pillar(brief, "business_about_to_inflect")
+    assert quality["label"] == "Inflection watch"
+    assert "Quality growth" not in quality["label"]
+
+
+def test_pillar4_inflection_scoring_passes_when_checks_clear() -> None:
+    scored = build_pillar_inflection(
+        {
+            "revenue_yoy_pct": 12.0,
+            "revenue_yoy_pct_prior": 6.0,
+            "gross_margin_pct": 42.0,
+            "gross_margin_pct_prior": 38.0,
+            "operating_margin_pct": 18.0,
+            "operating_margin_pct_prior": 14.0,
+            "shares_yoy_pct": 1.0,
+            "ttm_eps_diluted": 2.5,
+            "ttm_net_income": 80_000_000,
+            "source": "fixture",
+        },
+        {
+            "events": [{"summary": "Phase 3 readout pending", "change_type": "phase_3"}],
+            "filings": [{"form": "10-Q", "items": ""}],
+        },
+    )
+    assert scored["id"] == "business_about_to_inflect"
+    assert scored["legacy_id"] == "quality_growth_business"
+    assert scored["evidence"]["checks"]["revenue_accelerating"] is True
+    assert scored["evidence"]["checks"]["margins_inflecting"] is True
+    assert scored["evidence"]["checks"]["losses_narrowing"] is True
+    assert scored["evidence"]["checks"]["catalyst_tier_1_or_2"] is True
+    assert scored["score"] >= 4
+    assert scored["passed"] is True
+
+
+def test_pillar4_heavy_dilution_still_fails() -> None:
+    scored = build_pillar_inflection(
+        {
+            "revenue_yoy_pct": 12.0,
+            "revenue_yoy_pct_prior": 6.0,
+            "gross_margin_pct": 42.0,
+            "gross_margin_pct_prior": 38.0,
+            "operating_margin_pct": 18.0,
+            "operating_margin_pct_prior": 14.0,
+            "shares_yoy_pct": 5.1,
+            "ttm_eps_diluted": 2.5,
+            "source": "fixture",
+        },
+        {"events": [{"summary": "Phase 3 readout pending", "change_type": "phase_3"}], "filings": []},
+    )
+    assert scored["score"] == 1
+    assert scored["passed"] is False
+    assert "heavy_dilution" in scored["evidence"]["fail_reasons"]
+
+
+def test_shrinking_revenue_allowed_only_with_tier1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _seed_world(tmp_path, monkeypatch, revenue_yoy_pct=-3.25)
+    blocked = build_research_brief("NTCT")
+    blocked_rule = next(row for row in blocked["instant_pass_rules"] if row["id"] == "shrinking_revenue")
+    assert blocked_rule["triggered"] is True
+    assert "shrinking_revenue" in blocked["instant_pass_reasons"]
+    blocked_p4 = _pillar(blocked, "business_about_to_inflect")
+    assert blocked_p4["passed"] is False
+
+    allowed_dir = tmp_path / "tier1_shrink"
+    allowed_dir.mkdir()
+    _seed_world(allowed_dir, monkeypatch, revenue_yoy_pct=-3.25, phase3=True)
+    allowed = build_research_brief("NTCT")
+    allowed_rule = next(row for row in allowed["instant_pass_rules"] if row["id"] == "shrinking_revenue")
+    assert allowed_rule["triggered"] is False
+    assert "shrinking_revenue" not in allowed["instant_pass_reasons"]
+    allowed_p4 = _pillar(allowed, "business_about_to_inflect")
+    assert "shrinking_revenue" not in (allowed_p4["evidence"].get("fail_reasons") or [])
+    assert allowed_p4["evidence"]["shrinking_revenue_allowed"] is True
+
+
+def test_heavy_dilution_still_instant_pass_with_tier1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _seed_world(tmp_path, monkeypatch, shares_yoy_pct=5.1, phase3=True)
+    brief = build_research_brief("NTCT")
+    rule = next(row for row in brief["instant_pass_rules"] if row["id"] == "heavy_dilution")
+    assert rule["triggered"] is True
+    assert brief["verdict"] == "INSTANT_PASS"
+    quality = _pillar(brief, "business_about_to_inflect")
+    assert quality["passed"] is False
+    assert "heavy_dilution" in quality["evidence"]["fail_reasons"]
