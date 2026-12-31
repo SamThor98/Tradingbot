@@ -331,6 +331,7 @@ import { createBacktestController } from "./screens/backtest.js";
 import { refreshBacktestHub, getSelectedBacktestRun } from "./panels/backtestHub.js";
 import { refreshOsLibrary } from "./panels/osLibrary.js";
 import { refreshCatalystScorecard } from "./panels/catalystScorecard.js";
+import { initCatalystCalendarPanel } from "./panels/catalystCalendar.js";
 import { refreshFilingIntel, refreshScanDetailFilings } from "./panels/filingIntel.js";
 import { refreshRetestStatus } from "./panels/retestStatus.js";
 import { refreshThreeMindsPaper } from "./panels/threeMindsPaper.js";
@@ -578,6 +579,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "researchMapSection",
     "researchSectorsSection",
     "researchEarningsSection",
+    "catalystCalendarSection",
     "researchFinancingSection",
     "researchCompanySection",
     "researchScreenerSection",
@@ -6361,6 +6363,7 @@ function connectSSE() {
     });
   });
   safeInit("initResearchTabs", initResearchTabs);
+  safeInit("initCatalystCalendarPanel", initCatalystCalendarPanel);
   safeInit("bindResearchDesk", () => {
     import("./panels/researchDesk.js").then((mod) => mod.bindResearchDesk());
   });
