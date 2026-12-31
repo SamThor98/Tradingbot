@@ -89,3 +89,83 @@ test("missing cache and a failed load stay honest", () => {
   assert.equal(failed.state, "error");
   assert.match(stockPersonalityHtml(failed), /data-stock-personality-retry/);
 });
+
+test("null metrics stay blank and measured zeros still print", () => {
+  const view = stockPersonalityView({
+    ok: true,
+    data: {
+      ...sample,
+      level_behavior: {
+        "20d": {
+          breakout_follow_through_rate: null,
+          rejection_rate: 0,
+          avg_post_touch_return_pct: null,
+          sma_20: null,
+          sma_50: null,
+        },
+        "60d": { breakout_follow_through_rate: null },
+      },
+      pullback_depth: {
+        "20d": {
+          classification: null,
+          typical_range_pct: 0,
+          median_pullback_pct: null,
+          p75_pullback_pct: null,
+        },
+        "60d": { median_pullback_pct: null },
+      },
+      gap_behavior: {
+        "20d": {
+          avg_abs_gap_pct: 0,
+          gap_up_frequency: 0,
+          gap_and_go_rate: null,
+          gap_fade_rate: null,
+        },
+        "60d": { gap_and_go_rate: null },
+      },
+      close_location: {
+        "20d": {
+          mean_clv: 0.5,
+          top_quartile_pct: 0,
+          bottom_quartile_pct: 0,
+          up_day_mean_clv: null,
+          down_day_mean_clv: null,
+        },
+        "60d": { mean_clv: 0.5 },
+      },
+    },
+  });
+  const html = stockPersonalityHtml(view);
+  assert.match(html, /20d follow-through<\/span><strong class="mono-nums">—<\/strong>/);
+  assert.match(html, /20d rejection<\/span><strong class="mono-nums">0\.0%<\/strong>/);
+  assert.match(html, /SMA 20 \/ 50<\/span><strong class="mono-nums">— \/ —<\/strong>/);
+  assert.match(html, /Typical range<\/span><strong class="mono-nums">0\.00%<\/strong>/);
+  assert.match(html, /Gap-and-go<\/span><strong class="mono-nums">—<\/strong>/);
+  assert.match(html, /Mean CLV 20d<\/span><strong class="mono-nums">0\.500<\/strong>/);
+  assert.match(html, /Up-day vs down-day CLV<\/span><strong class="mono-nums">— \/ —<\/strong>/);
+  assert.doesNotMatch(html, /SMA 20 \/ 50<\/span><strong class="mono-nums">0\.00 \/ 0\.00<\/strong>/);
+});
+
+test("personality HTML escapes hostile summary and error text", () => {
+  const hostile = stockPersonalityView({
+    ok: true,
+    data: {
+      ...sample,
+      ticker: "PLAB",
+      personality_summary: `<img src=x onerror=alert(1)>`,
+      pullback_depth: {
+        ...sample.pullback_depth,
+        "20d": { ...sample.pullback_depth["20d"], classification: `<script>alert(1)</script>` },
+      },
+    },
+  });
+  const html = stockPersonalityHtml(hostile);
+  assert.doesNotMatch(html, /<img src=x/);
+  assert.doesNotMatch(html, /<script>alert/);
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  const failed = stockPersonalityView({ ok: false, error: `<img src=x onerror=alert(1)>` });
+  const failedHtml = stockPersonalityHtml(failed);
+  assert.doesNotMatch(failedHtml, /<img src=x/);
+  assert.match(failedHtml, /&lt;img src=x onerror=alert\(1\)&gt;/);
+});

@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from core.stock_personality import (
     INTRADAY_TODO,
+    _gap_behavior,
     compute_stock_personality,
     normalize_ticker,
 )
@@ -179,6 +180,55 @@ def test_invalid_ticker_is_rejected() -> None:
     assert payload["status"] == "invalid"
     assert payload["reason"] == "invalid_ticker"
     assert payload["display_only"] is True
+
+
+def test_flat_range_clv_is_midpoint_without_dividing_by_zero() -> None:
+    stamps = _weekdays(date(2026, 12, 30), 8)
+    bars = [_bar(stamp, 10.0, 10.0, 10.0, 10.0) for stamp in stamps]
+    payload = compute_stock_personality("PLAB", bars=bars)
+    assert payload["status"] == "ok"
+    clv20 = payload["close_location"]["20d"]
+    assert clv20["mean_clv"] == pytest.approx(0.5)
+    assert clv20["top_quartile_pct"] == pytest.approx(0.0)
+    assert clv20["bottom_quartile_pct"] == pytest.approx(0.0)
+    assert payload["pullback_depth"]["20d"]["typical_range_pct"] == pytest.approx(0.0)
+    assert payload["gap_behavior"]["20d"]["avg_abs_gap_pct"] == pytest.approx(0.0)
+
+
+def test_zero_prev_close_does_not_divide_and_fail_softs() -> None:
+    stamps = _weekdays(date(2026, 12, 30), 4)
+    bars = [
+        _bar(stamps[0], 10.0, 11.0, 9.0, 10.0),
+        _bar(stamps[1], 10.0, 11.0, 9.0, 0.0),
+        _bar(stamps[2], 10.0, 11.0, 9.0, 10.5),
+        _bar(stamps[3], 10.5, 11.0, 10.0, 10.6),
+    ]
+    payload = compute_stock_personality("PLAB", bars=bars)
+    assert payload["status"] == "unavailable"
+    assert payload["reason"] == "bars_unreadable"
+    raw = [
+        {"date": stamps[0].isoformat(), "open": 10.0, "high": 10.0, "low": 10.0, "close": 0.0},
+        {"date": stamps[1].isoformat(), "open": 10.0, "high": 11.0, "low": 9.0, "close": 10.5},
+        {"date": stamps[2].isoformat(), "open": 10.5, "high": 11.0, "low": 10.0, "close": 10.6},
+    ]
+    gaps = _gap_behavior(raw, 20)
+    assert gaps["status"] == "ok"
+    assert gaps["sample_bars"] == 1
+    assert gaps["avg_abs_gap_pct"] == pytest.approx(0.0)
+
+
+def test_unfinished_breakout_is_not_scored_as_a_failed_hold() -> None:
+    stamps = _weekdays(date(2026, 12, 30), 16)
+    bars: list[dict] = []
+    for idx, stamp in enumerate(stamps):
+        bars.append(_bar(stamp, 100.0, 101.0, 99.0, 100.0))
+        if idx == 6:
+            bars[-1] = _bar(stamp, 100.0, 110.0, 99.5, 101.0)
+    bars[-1] = _bar(stamps[-1], 109.0, 112.0, 108.5, 111.0)
+    payload = compute_stock_personality("PEGA", bars=bars)
+    levels = payload["level_behavior"]["20d"]
+    assert levels["breakout_count"] == 1
+    assert levels["breakout_follow_through_rate"] is None
 
 
 def _client() -> TestClient:
