@@ -125,8 +125,10 @@ def test_compute_ohlcv_features_produces_continuous_scores() -> None:
         assert key in feats
         assert feats[key] is not None
     # Scores are continuous in [0, 1]
-    assert 0.0 <= float(feats["stage_score"]) <= 1.0
-    assert 0.0 <= float(feats["vcp_score"]) <= 1.0
+    stage_score, vcp_score = feats["stage_score"], feats["vcp_score"]
+    assert stage_score is not None and vcp_score is not None
+    assert 0.0 <= float(stage_score) <= 1.0
+    assert 0.0 <= float(vcp_score) <= 1.0
 
 
 def test_compute_feature_row_stage2_gate() -> None:

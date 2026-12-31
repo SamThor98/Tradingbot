@@ -138,6 +138,7 @@ from .route_helpers import (
 from .route_helpers import (
     resolve_schwab_redirect_uri as _shared_resolve_schwab_redirect_uri,
 )
+from .routes.alpha_disposition_evidence import router as alpha_disposition_evidence_router
 from .routes.book import router as book_router
 from .routes.catalyst_scorecard import router as catalyst_scorecard_router
 from .routes.event_probability import router as event_probability_router
@@ -151,7 +152,13 @@ from .routes.operator_desk import router as operator_desk_router
 from .routes.position_intel import router as position_intel_router
 from .routes.pricing import router as pricing_router
 from .routes.research import router as research_router
+from .routes.research_amd_tagged_cash_scopes import operator_router as amd_tagged_cash_scopes_router
+from .routes.research_candidate_company_operating_history import operator_router as candidate_history_operator_router
+from .routes.research_company_evidence import operator_router as research_company_evidence_router
 from .routes.research_desk import router as research_desk_router
+from .routes.research_macro_canonical import operator_router as macro_canonical_router
+from .routes.research_reconciled_net_income import operator_router as reconciled_net_income_router
+from .routes.research_stage_digest import router as research_stage_digest_router
 from .routes.retest_status import router as retest_status_router
 from .routes.sharadar import router as sharadar_router
 from .routes.theme_stage2 import router as theme_stage2_router
@@ -399,13 +406,12 @@ except Exception:
     pass
 _run_alembic_upgrade_head_for_sqlite()
 _ensure_local_dashboard_user()
-_fail_orphaned_local_backtest_runs()
 _validate_startup_configuration()
 
 
-@asynccontextmanager
-async def _lifespan(_app: "FastAPI"):
-    """App lifespan: drain a waiting local backtest, then stop background threads."""
+def _run_startup_job_recovery() -> None:
+    """Settle jobs that died with the previous process. Changes job rows and scan markers."""
+    _fail_orphaned_local_backtest_runs()
     try:
         db = SessionLocal()
         try:
@@ -421,28 +427,27 @@ async def _lifespan(_app: "FastAPI"):
         recover_interrupted_scan(SKILL_DIR)
     except Exception as exc:
         LOG.warning("Interrupted scan recovery failed: %s", exc)
-    desk_stop = threading.Event()
 
-    def _operator_desk_clock() -> None:
-        while True:
-            try:
-                from operator_desk import tick_operator_desk
 
-                tick_operator_desk(SKILL_DIR)
-            except Exception as exc:
-                LOG.warning("Operator desk clock failed: %s", exc)
-            try:
-                from core.tradeable_brief import tick_tradeable_brief
+@asynccontextmanager
+async def _lifespan(_app: "FastAPI"):
+    """Serve the app. Job recovery and the operator clock run only when their flags are on."""
+    from config import (
+        get_webapp_startup_job_recovery_enabled,
+        get_webapp_startup_operator_clock_enabled,
+    )
 
-                tick_tradeable_brief(SKILL_DIR)
-            except Exception as exc:
-                LOG.warning("Tradeable brief clock failed: %s", exc)
-            if desk_stop.wait(20):
-                break
+    if get_webapp_startup_job_recovery_enabled(SKILL_DIR):
+        _run_startup_job_recovery()
+    clock = None
+    if get_webapp_startup_operator_clock_enabled(SKILL_DIR):
+        from core.operator_clock import OperatorClock
 
-    threading.Thread(target=_operator_desk_clock, daemon=True, name="operator-desk-clock").start()
+        clock = OperatorClock(SKILL_DIR, owner="dashboard")
+        clock.start()
     yield
-    desk_stop.set()
+    if clock is not None:
+        clock.stop()
     if _shared_auth is not None:
         try:
             _shared_auth.close()
@@ -477,8 +482,13 @@ app.add_middleware(GZipMiddleware, minimum_size=800)
 
 app.mount("/static", NoCacheStaticFiles(directory=STATIC_DIR), name="static")
 
+app.include_router(alpha_disposition_evidence_router)
 app.include_router(research_router)
 app.include_router(research_desk_router)
+app.include_router(amd_tagged_cash_scopes_router)
+app.include_router(candidate_history_operator_router)
+app.include_router(research_company_evidence_router)
+app.include_router(research_stage_digest_router)
 app.include_router(operator_desk_router)
 app.include_router(learning_router)
 app.include_router(book_router)
@@ -497,6 +507,8 @@ app.include_router(weekly_holdings_router)
 app.include_router(retest_status_router)
 app.include_router(trading_os_router)
 app.include_router(three_minds_paper_router)
+app.include_router(macro_canonical_router)
+app.include_router(reconciled_net_income_router)
 
 
 @app.exception_handler(HTTPException)

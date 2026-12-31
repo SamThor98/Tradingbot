@@ -13,7 +13,12 @@ from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pandas as pd
-from hypothesis import given, settings
+import pytest
+
+# A blocked DLL raises ImportError, which importorskip re-raises by default since pytest 9.1.
+pytest.importorskip("hypothesis", exc_type=ImportError)
+
+from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from core.conviction_paper import conviction_paper_job_due, paper_cut_price
@@ -27,6 +32,9 @@ settings.register_profile(
     max_examples=50,
     deadline=None,
     derandomize=True,
+    database=None,
+    # too_slow measures wall time, so a loaded machine could fail a passing property.
+    suppress_health_check=(HealthCheck.too_slow,),
 )
 settings.load_profile("tradingbot_properties")
 

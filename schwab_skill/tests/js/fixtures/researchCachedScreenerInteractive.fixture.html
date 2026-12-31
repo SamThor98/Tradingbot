@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cached screener interactive fixture</title>
+  <link rel="stylesheet" href="../../../webapp/static/researchCachedScreener.css">
+  <style>
+    body { margin: 0; padding: 12px; font-family: Georgia, serif; }
+  </style>
+</head>
+<body>
+  <p>OFFLINE INTERACTIVE FIXTURE — actual stored 2026-12-29 payload. Not a live dashboard.</p>
+  <div id="researchCachedScreenerHost">Loading fixture…</div>
+  <script type="module">
+    import {
+      bindCachedScreener,
+      captureCachedScreenerFocus,
+      defaultCachedScreenerUi,
+      evaluateCachedScreener,
+      exportCachedScreener,
+      focusCachedScreenerDetail,
+      paginateCachedMatches,
+      reduceCachedScreenerUi,
+      renderCachedScreener,
+      restoreCachedScreenerFocus,
+      restoreCachedScreenerTickerFocus,
+    } from "../../../webapp/static/modules/researchCachedScreener.js";
+
+    const host = document.getElementById("researchCachedScreenerHost");
+    const payload = await fetch("../../../validation_artifacts/omega2/report97_cached_screener_redteam/cached_screener_actual.json").then((res) => res.json());
+    let state = defaultCachedScreenerUi();
+    let focusIntent = null;
+
+    function mount() {
+      const focusSnapshot = captureCachedScreenerFocus(host);
+      host.innerHTML = renderCachedScreener(payload, state);
+      bindCachedScreener(host, {
+        onAction(action) {
+          const previousTicker = state.selectedTicker;
+          state = reduceCachedScreenerUi(state, action);
+          if (action?.type === "draftValue") return;
+          if (action?.type === "select") focusIntent = { type: "detail" };
+          else if (action?.type === "clearSelect") focusIntent = { type: "ticker", ticker: previousTicker };
+          mount();
+        },
+        onPage(dir) {
+          const result = evaluateCachedScreener(payload, state);
+          const page = paginateCachedMatches(result.matches, state.page, state.pageSize);
+          const next = dir === "next" ? page.page + 1 : page.page - 1;
+          state = reduceCachedScreenerUi(state, { type: "page", page: next });
+          mount();
+        },
+        onExport() {
+          const exported = exportCachedScreener(payload, state);
+          host.dataset.exported = String(exported.exported);
+        },
+      });
+      if (focusIntent?.type === "detail") focusCachedScreenerDetail(host);
+      else if (focusIntent?.type === "ticker") restoreCachedScreenerTickerFocus(host, focusIntent.ticker);
+      else restoreCachedScreenerFocus(host, focusSnapshot);
+      focusIntent = null;
+    }
+
+    mount();
+  </script>
+</body>
+</html>

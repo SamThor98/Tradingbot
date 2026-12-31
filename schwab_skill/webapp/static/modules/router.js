@@ -17,7 +17,11 @@
  *                                       params off the URL once we've consumed
  *                                       them, again via ``replaceState`` so
  *                                       no history entry is added.
- *   4. `installRouter`                — wire the ``hashchange`` listener and
+ *   4. `canonicalizeResearchDeepLink` — rewrite explicitly known Research
+ *                                       section ids / aliases to
+ *                                       ``?screen=research#canonicalId``
+ *                                       before ``app.js`` infers the screen.
+ *   5. `installRouter`                — wire the ``hashchange`` listener and
  *                                       run the initial pass. Returns an
  *                                       uninstall fn for tests / hot-reload.
  *
@@ -132,6 +136,21 @@ export const SECTION_ALIASES = Object.freeze({
   "research-guide": "researchGuideSection",
   edge: "researchEdgeSection",
   "research-edge": "researchEdgeSection",
+  drivers: "researchDriverStudiesSection",
+  "driver-studies": "researchDriverStudiesSection",
+  "research-drivers": "researchDriverStudiesSection",
+  "research-driver-studies": "researchDriverStudiesSection",
+  foundations: "researchFoundationsSection",
+  "research-foundations": "researchFoundationsSection",
+  sources: "researchSourceCoverageSection",
+  "source-coverage": "researchSourceCoverageSection",
+  "data-sources": "researchSourceCoverageSection",
+  terrain: "researchMarketTerrainSection",
+  "market-sandbox": "researchMarketTerrainSection",
+  "research-terrain": "researchMarketTerrainSection",
+  valuation: "researchValuationWorkbookSection",
+  "valuation-workbooks": "researchValuationWorkbookSection",
+  "research-valuation": "researchValuationWorkbookSection",
   themes: "themeStage2Section",
   "theme-stage2": "themeStage2Section",
   movers: "moversSection",
@@ -180,6 +199,187 @@ export const SECTION_ALIASES = Object.freeze({
   "book-tax": "book-tax",
   "book-journal": "book-journal",
 });
+
+/**
+ * Explicit Research hosts whose cold deep links must land on ``?screen=research``.
+ * ``app.js`` ``SCREEN_SECTIONS`` is operator-owned and currently omits Edge,
+ * Drivers, Foundations, and Data Sources; this map is the router-owned
+ * guarantee for those ids and the other frozen Research aliases.
+ */
+export const RESEARCH_CANONICAL_SECTION_IDS = Object.freeze([
+  "researchTabNav",
+  "researchBriefSection",
+  "researchMapSection",
+  "researchSectorsSection",
+  "researchEarningsSection",
+  "researchFinancingSection",
+  "researchCompanySection",
+  "researchScreenerSection",
+  "researchNotesSection",
+  "researchLibrarySection",
+  "researchFollowingSection",
+  "researchEdgeSection",
+  "researchDriverStudiesSection",
+  "researchFoundationsSection",
+  "researchSourceCoverageSection",
+  "researchGuideSection",
+  "researchMarketTerrainSection",
+  "researchValuationWorkbookSection",
+  "researchSummaryLanding",
+  "researchCheckPanel",
+  "researchPortfolioPrimary",
+  "researchPortfolioSecondary",
+  "quickCheckSection",
+  "eventProbabilitySection",
+  "liquidPositioningSection",
+  "pricingModelSection",
+  "sharadarBundleSection",
+  "sectorsSection",
+  "themeStage2Section",
+  "moversSection",
+  "reportSectionCard",
+  "filingIntelSection",
+  "secCompareSection",
+  "sharadarCompareSection",
+  "portfolioSection",
+  "weeklyHoldingsSection",
+  "portfolioPanelRisk",
+  "portfolioPanelBook",
+  "performanceSection",
+  "cockpitMergedPanel",
+  "cockpitSection",
+  "recoverySection",
+  "learningSection",
+  "researchWorkspaceIntro",
+  "cockpitWorkspaceIntro",
+  "portfolioPanelPositions",
+  "book-calendar",
+  "book-tax",
+  "book-journal",
+]);
+
+const RESEARCH_CANONICAL_SECTION_SET = new Set(RESEARCH_CANONICAL_SECTION_IDS);
+
+let researchScreenSwitching = false;
+
+/**
+ * Resolve a hash or ``?section=`` value to a canonical Research element id.
+ * Unknown ids and unrelated aliases return ``""``.
+ */
+export function resolveResearchCanonicalId(value, aliases = SECTION_ALIASES) {
+  const raw = String(value || "")
+    .replace(/^#/, "")
+    .trim();
+  if (!raw) return "";
+  if (RESEARCH_CANONICAL_SECTION_SET.has(raw)) return raw;
+  const aliased = aliases[raw.toLowerCase()];
+  if (aliased && RESEARCH_CANONICAL_SECTION_SET.has(aliased)) return aliased;
+  return "";
+}
+
+function researchScreenActive() {
+  return Boolean(window.document?.body?.classList?.contains("ui-screen-research"));
+}
+
+function screenModeApplied() {
+  const body = window.document?.body;
+  if (!body?.classList) return false;
+  return ["operations", "research", "intel", "diagnostics", "backtest"].some((mode) =>
+    body.classList.contains(`ui-screen-${mode}`),
+  );
+}
+
+function writeCanonicalResearchUrl(id) {
+  const u = new URL(window.location.href);
+  u.searchParams.delete("section");
+  u.searchParams.set("screen", "research");
+  const q = u.searchParams.toString();
+  const next = `${u.pathname}${q ? `?${q}` : ""}#${id}`;
+  const currentUrl = new URL(window.location.href);
+  const current = `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`;
+  if (next !== current) {
+    window.history.replaceState({}, "", next);
+  }
+  return next;
+}
+
+/**
+ * If the URL names an explicitly known Research section or alias, rewrite it
+ * to ``?screen=research#canonicalId`` via ``replaceState``. Other query
+ * parameters stay. OAuth / magic-link hashes are left untouched.
+ */
+export function canonicalizeResearchDeepLink(aliases = SECTION_ALIASES) {
+  if (typeof window === "undefined" || !window.location) return "";
+  try {
+    const u = new URL(window.location.href);
+    if (isSupabaseAuthCallbackHash(u.hash)) return "";
+    const sectionRaw = (u.searchParams.get("section") || "").trim();
+    const hashRaw = String(u.hash || "")
+      .replace(/^#/, "")
+      .trim();
+    const id = resolveResearchCanonicalId(sectionRaw || hashRaw, aliases);
+    if (!id) return "";
+    if (window.document?.getElementById && !window.document.getElementById(id)) return "";
+    writeCanonicalResearchUrl(id);
+    return id;
+  } catch (_err) {
+    return "";
+  }
+}
+
+function dispatchSafeResearchScreenShortcut() {
+  const doc = window.document;
+  if (!doc || typeof doc.dispatchEvent !== "function") return false;
+  let event;
+  try {
+    event = new KeyboardEvent("keydown", {
+      key: "2",
+      code: "Digit2",
+      ctrlKey: true,
+      bubbles: true,
+    });
+  } catch (_err) {
+    event = {
+      type: "keydown",
+      key: "2",
+      ctrlKey: true,
+      metaKey: false,
+      bubbles: true,
+      preventDefault() {},
+    };
+  }
+  doc.dispatchEvent(event);
+  return researchScreenActive();
+}
+
+function clickResearchScreenButtonKeepingHash(id) {
+  const btn = window.document?.querySelector?.('.screen-switch-btn[data-screen-mode="research"]');
+  if (!btn || typeof btn.click !== "function") return false;
+  btn.click();
+  writeCanonicalResearchUrl(id);
+  return researchScreenActive();
+}
+
+/**
+ * After boot, a Research hash that ``app.js`` cannot infer still needs the
+ * Research screen. Prefer the Ctrl+2 path (``applyScreenMode`` without
+ * ``resetHash``). Fall back to the Research tab button and restore the
+ * canonical hash if that click cleared it.
+ */
+function ensureResearchScreenForDeepLink(id) {
+  if (!resolveResearchCanonicalId(id)) return;
+  if (!screenModeApplied()) return;
+  if (researchScreenActive()) return;
+  if (researchScreenSwitching) return;
+  researchScreenSwitching = true;
+  try {
+    writeCanonicalResearchUrl(id);
+    if (dispatchSafeResearchScreenShortcut()) return;
+    clickResearchScreenButtonKeepingHash(id);
+  } finally {
+    researchScreenSwitching = false;
+  }
+}
 
 /**
  * Walk up from ``el`` and force-open any ancestor ``<details>``. Without
@@ -238,11 +438,13 @@ export function handleRouteHash() {
   const hash = window.location?.hash || "";
   // Magic-link / OAuth callback hashes are not section ids — leave them for Supabase.
   if (isSupabaseAuthCallbackHash(hash)) return;
-  const id = hash.slice(1);
+  canonicalizeResearchDeepLink();
+  const id = (window.location?.hash || "").slice(1);
   if (!id) return;
   const el = window.document.getElementById?.(id);
   if (!el) return;
   activateResearchTabForSection(id);
+  ensureResearchScreenForDeepLink(id);
   // Panels with in-card sub-tabs (e.g. Portfolio → Risk) listen for this to
   // activate the right sub-tab. `replaceState` never fires `hashchange`, so
   // an explicit event is the only reliable signal on first load.
@@ -296,6 +498,9 @@ export function applyQuerySectionDeepLink(aliases = SECTION_ALIASES) {
     if (!id) return "";
     if (!window.document?.getElementById?.(id)) return "";
     u.searchParams.delete("section");
+    if (resolveResearchCanonicalId(id, aliases)) {
+      u.searchParams.set("screen", "research");
+    }
     const q = u.searchParams.toString();
     if (isSupabaseAuthCallbackHash(u.hash)) {
       // Preserve magic-link tokens; only strip the ?section= query param.
@@ -358,6 +563,7 @@ export function installRouter({ aliases = SECTION_ALIASES } = {}) {
   }
   const onHashChange = () => handleRouteHash();
   window.addEventListener("hashchange", onHashChange);
+  canonicalizeResearchDeepLink(aliases);
   applyQuerySectionDeepLink(aliases);
   handleRouteHash();
   return () => window.removeEventListener("hashchange", onHashChange);

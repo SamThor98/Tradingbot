@@ -32,7 +32,12 @@ const TAB_SECTIONS = Object.freeze({
   library: ["researchLibrarySection"],
   following: ["researchFollowingSection"],
   edge: ["researchEdgeSection"],
+  drivers: ["researchDriverStudiesSection"],
+  foundations: ["researchFoundationsSection"],
+  sources: ["researchSourceCoverageSection"],
   guide: ["researchGuideSection"],
+  terrain: ["researchMarketTerrainSection"],
+  valuation: ["researchValuationWorkbookSection"],
   check: [
     "researchCheckPanel",
     "quickCheckSection",
@@ -72,6 +77,16 @@ const PARKED_REVEAL = Object.freeze({
 const TAB_ALIASES = Object.freeze({
   advanced: "check",
   diligence: "check",
+  "driver-studies": "drivers",
+  "research-drivers": "drivers",
+  "research-driver-studies": "drivers",
+  "research-foundations": "foundations",
+  "source-coverage": "sources",
+  "data-sources": "sources",
+  "market-sandbox": "terrain",
+  "research-terrain": "terrain",
+  "valuation-workbooks": "valuation",
+  "research-valuation": "valuation",
 });
 
 const SECTION_TO_TAB = Object.freeze({
@@ -234,7 +249,7 @@ function revealParkedFromUrl() {
   }
 }
 
-function setResearchTab(tab, { checkMode } = {}) {
+function setResearchTab(tab, { checkMode, syncUrl = true } = {}) {
   const key = normalizeResearchTab(tab);
   document.querySelectorAll("[data-research-tab-btn]").forEach((btn) => {
     const active = btn.getAttribute("data-research-tab-btn") === key;
@@ -256,7 +271,7 @@ function setResearchTab(tab, { checkMode } = {}) {
   const mode = checkMode != null ? normalizeCheckMode(checkMode) : readStoredCheckMode();
   applyCheckModeVisibility(key, mode);
   const sectionId = (TAB_SECTIONS[key] || [])[0];
-  if (sectionId && typeof window !== "undefined" && window.history?.replaceState) {
+  if (syncUrl && sectionId && typeof window !== "undefined" && window.history?.replaceState) {
     const url = new URL(window.location.href);
     url.hash = sectionId;
     window.history.replaceState(window.history.state, "", url);
@@ -266,27 +281,41 @@ function setResearchTab(tab, { checkMode } = {}) {
   }
 }
 
+/** Tie each tab to the sections it shows. Ids missing from this build are skipped. */
+function linkTabsToPanels(nav) {
+  nav.querySelectorAll("[data-research-tab-btn]").forEach((btn) => {
+    const key = btn.getAttribute("data-research-tab-btn");
+    const panels = (TAB_SECTIONS[key] || []).filter((id) => document.getElementById(id));
+    if (!btn.id) btn.id = `researchTab-${key}`;
+    if (panels.length) btn.setAttribute("aria-controls", panels.join(" "));
+  });
+}
+
+const TAB_KEY_STEP = Object.freeze({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 });
+
 export function initResearchTabs() {
   const nav = document.getElementById("researchTabNav");
   if (!nav || nav.dataset.wired) return;
   nav.dataset.wired = "1";
 
   applyResearchDensity(readStoredDensity(), { persist: false });
+  linkTabsToPanels(nav);
 
   nav.querySelectorAll("[data-research-tab-btn]").forEach((btn) => {
     btn.addEventListener("click", () => {
       setResearchTab(btn.getAttribute("data-research-tab-btn") || DEFAULT_RESEARCH_TAB);
     });
   });
-  // Arrow-key navigation between tabs (same pattern as the topbar screen tabs).
+  // Arrow, Home and End navigation between tabs (same pattern as the topbar screen tabs).
   nav.addEventListener("keydown", (e) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    const delta = TAB_KEY_STEP[e.key];
+    if (!delta && e.key !== "Home" && e.key !== "End") return;
     const btns = Array.from(nav.querySelectorAll("[data-research-tab-btn]"));
     const cur = btns.indexOf(document.activeElement);
     if (cur === -1) return;
     e.preventDefault();
-    const delta = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
-    const next = btns[(cur + delta + btns.length) % btns.length];
+    const target = e.key === "Home" ? 0 : e.key === "End" ? btns.length - 1 : cur + delta;
+    const next = btns[(target + btns.length) % btns.length];
     setResearchTab(next.getAttribute("data-research-tab-btn") || DEFAULT_RESEARCH_TAB);
     next.focus();
   });
@@ -316,7 +345,9 @@ export function initResearchTabs() {
   const preselected = document
     .querySelector("[data-research-tab-btn].active")
     ?.getAttribute("data-research-tab-btn");
-  setResearchTab(preselected || DEFAULT_RESEARCH_TAB);
+  // Leave the URL alone here. A Research hash written on every page load reads
+  // as a deep link to the router, which then opens Research instead of Today.
+  setResearchTab(preselected || DEFAULT_RESEARCH_TAB, { syncUrl: false });
 }
 
 export function applyResearchTab(tab) {

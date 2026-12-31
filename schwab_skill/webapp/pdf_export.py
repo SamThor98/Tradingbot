@@ -26,6 +26,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
+from core.json_shapes import dict_or_empty
+
 # ---------------------------------------------------------------------------
 # Standard Helvetica advance-width tables (1/1000 em) for ASCII 32..126.
 # Embedded so we can wrap text accurately without parsing AFM files.
@@ -780,7 +782,7 @@ def dossier_to_pdf(dossier: dict[str, Any]) -> bytes:
     sec_narr = sections.get("sec_narrative") or {}
     sec_analyze = sec_narr.get("analyze") or {}
     sec_compare_root = sec_narr.get("compare") or {}
-    sec_compare = sec_compare_root.get("compare") if isinstance(sec_compare_root.get("compare"), dict) else {}
+    sec_compare = dict_or_empty(sec_compare_root.get("compare"))
     portfolio = sections.get("portfolio_and_sector_context") or {}
     portfolio_summary = portfolio.get("portfolio_summary") or {}
     portfolio_risk = portfolio.get("portfolio_risk") or {}

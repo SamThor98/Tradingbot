@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import Any
 
+import pandas as pd
 import pytest
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -47,10 +49,19 @@ def test_synthetic_universe_and_trades() -> None:
     assert len(bars["SYN0"]) > 200
 
 
-def test_smoke_ops_pipeline(tmp_path: Path) -> None:
+def _every_20th_session(df: pd.DataFrame, *, start: str, end: str, **_kwargs: Any) -> list[str]:
+    """Candidate dates only. ``compute_feature_row`` still applies the real Stage 2 check to each."""
+    return [str(stamp.date()) for stamp in df.loc[start:end].index[200::20]]
+
+
+def test_smoke_ops_pipeline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Features are recomputed over the full history for every candidate date, so
+    # walking each session of the default ten-year universe takes minutes.
+    monkeypatch.setattr("research.dataset.iter_stage2_asof_dates", _every_20th_session)
     result = run_ops_pipeline(
         skill_dir=tmp_path,
         mode="smoke",
+        ticker_bars=make_synthetic_universe(n_tickers=3, start="2016-01-04", end="2023-06-01"),
         date_start="2017-01-01",
         date_end="2023-06-01",
         top_n=3,
@@ -71,8 +82,6 @@ def test_smoke_ops_pipeline(tmp_path: Path) -> None:
 
 
 def test_trades_from_dataset_sample() -> None:
-    import pandas as pd
-
     ds = pd.DataFrame(
         {
             "ticker": ["A", "B", "C"] * 40,

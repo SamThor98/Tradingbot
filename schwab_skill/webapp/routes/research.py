@@ -1022,7 +1022,7 @@ def _dossier_to_markdown(dossier: dict[str, Any]) -> str:
         return f"{v:,.0f} shares"
 
     def _cite(*names: str) -> str:
-        ids = [source_index.get(name) for name in names if source_index.get(name)]
+        ids = [source_index[name] for name in names if source_index.get(name)]
         if not ids:
             return ""
         return " " + "".join(f"[{idx}]" for idx in sorted(set(ids)))

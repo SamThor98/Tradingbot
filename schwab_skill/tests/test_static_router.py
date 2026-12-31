@@ -142,6 +142,21 @@ EXPECTED_ALIASES = {
     "research-guide": "researchGuideSection",
     "edge": "researchEdgeSection",
     "research-edge": "researchEdgeSection",
+    "drivers": "researchDriverStudiesSection",
+    "driver-studies": "researchDriverStudiesSection",
+    "research-drivers": "researchDriverStudiesSection",
+    "research-driver-studies": "researchDriverStudiesSection",
+    "foundations": "researchFoundationsSection",
+    "research-foundations": "researchFoundationsSection",
+    "sources": "researchSourceCoverageSection",
+    "source-coverage": "researchSourceCoverageSection",
+    "data-sources": "researchSourceCoverageSection",
+    "terrain": "researchMarketTerrainSection",
+    "market-sandbox": "researchMarketTerrainSection",
+    "research-terrain": "researchMarketTerrainSection",
+    "valuation": "researchValuationWorkbookSection",
+    "valuation-workbooks": "researchValuationWorkbookSection",
+    "research-valuation": "researchValuationWorkbookSection",
     "themes": "themeStage2Section",
     "theme-stage2": "themeStage2Section",
     "movers": "moversSection",
@@ -190,6 +205,19 @@ EXPECTED_ALIASES = {
 }
 
 
+def _parse_research_canonical_ids(source: str) -> set[str]:
+    """Pull the explicit Research canonical id list out of router.js."""
+    match = re.search(
+        r"export const RESEARCH_CANONICAL_SECTION_IDS = Object\.freeze\(\[(.*?)\]\)",
+        source,
+        re.DOTALL,
+    )
+    assert match, "RESEARCH_CANONICAL_SECTION_IDS literal block not found in router.js"
+    ids = set(re.findall(r'"([\w-]+)"', match.group(1)))
+    assert ids, "RESEARCH_CANONICAL_SECTION_IDS body parsed to zero entries"
+    return ids
+
+
 def _parse_screen_sections(source: str) -> dict[str, list[str]]:
     match = re.search(r"const SCREEN_SECTIONS = Object\.freeze\(\{(.*?)\n\}\);", source, re.DOTALL)
     assert match, "SCREEN_SECTIONS literal block not found in app.js"
@@ -218,9 +246,33 @@ def test_alias_targets_resolve_to_a_screen(app_source: str, router_source: str) 
     targets = set(_parse_alias_map(router_source).values())
     exempt = {t for t in targets if t.endswith("WorkspaceIntro") or t.startswith("book-")}
     exempt.add("decisionInboxSection")  # nested inside dashboardToday; app.js is operator-owned
-    exempt.add("researchEdgeSection")  # research desk tab; app.js SCREEN_SECTIONS is operator-owned
-    missing = sorted(targets - mapped - exempt)
-    assert not missing, f"alias targets absent from SCREEN_SECTIONS in app.js: {missing}"
+    canonical = _parse_research_canonical_ids(router_source)
+    required_research = {
+        "researchEdgeSection",
+        "researchDriverStudiesSection",
+        "researchFoundationsSection",
+        "researchSourceCoverageSection",
+        "researchMarketTerrainSection",
+        "researchValuationWorkbookSection",
+    }
+    missing_canonical = sorted(required_research - canonical)
+    assert not missing_canonical, (
+        "router.js RESEARCH_CANONICAL_SECTION_IDS must list the Research hosts "
+        f"omitted from operator-owned SCREEN_SECTIONS: {missing_canonical}"
+    )
+    assert 'searchParams.set("screen", "research")' in router_source, (
+        "router.js must canonicalize known Research deep links to ?screen=research"
+    )
+    missing = sorted((targets - mapped - exempt) - canonical)
+    assert not missing, (
+        "alias targets absent from SCREEN_SECTIONS in app.js and not guaranteed "
+        f"by router Research canonical mapping: {missing}"
+    )
+    unmapped_required = sorted(required_research - mapped - canonical)
+    assert not unmapped_required, (
+        "Research hosts omitted from SCREEN_SECTIONS must be in the explicit "
+        f"router canonical mapping: {unmapped_required}"
+    )
 
 
 def test_router_exposes_public_surface(router_source: str) -> None:
@@ -228,10 +280,13 @@ def test_router_exposes_public_surface(router_source: str) -> None:
     for name in (
         "export function handleRouteHash",
         "export function applyQuerySectionDeepLink",
+        "export function canonicalizeResearchDeepLink",
         "export function clearOAuthQueryParams",
         "export function installRouter",
         "export function resolveSectionAlias",
+        "export function resolveResearchCanonicalId",
         "export const SECTION_ALIASES",
+        "export const RESEARCH_CANONICAL_SECTION_IDS",
     ):
         assert name in router_source, f"router.js missing public export: {name!r}"
 
@@ -303,12 +358,12 @@ def test_scan_studio_sits_on_today_after_the_shortlist() -> None:
         "Scan studio stays on Today, after the shortlist, not above the kanban"
     )
     assert html.count('id="scanStudioPanel"') == 1
-    assert "scan-studio-title" in html[studio:studio + 600]
+    assert "scan-studio-title" in html[studio : studio + 600]
     pending = html.find('id="pendingSection"')
     history = html.find('id="pendingHistoryFold"')
     assert pending != -1 and history != -1
     assert "deleteAllTradesBtn" not in html[pending:history]
-    assert 'id="deleteAllTradesBtn"' in html[history:history + 800]
+    assert 'id="deleteAllTradesBtn"' in html[history : history + 800]
     assert 'id="pendingLaneToggle"' in html
     editorial = (STATIC / "readability.css").read_text(encoding="utf-8")
     assert "today-decision-desk" in editorial

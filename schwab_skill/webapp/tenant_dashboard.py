@@ -2573,8 +2573,37 @@ def tenant_validation_status(_user: User = Depends(get_current_user)) -> ApiResp
     return _ok(latest_validation_status(SKILL_DIR))
 
 
+def _tenant_scan_status_summary(payload: dict[str, Any]) -> dict[str, Any]:
+    out = dict(payload)
+    last_scan = out.get("last_scan")
+    if isinstance(last_scan, dict):
+        slim = dict(last_scan)
+        for key in ("signals", "shortlist_signals"):
+            rows = slim.get(key)
+            if isinstance(rows, list):
+                slim[f"{key}_count"] = len(rows)
+                slim[key] = [
+                    {
+                        "ticker": row.get("ticker") or row.get("symbol"),
+                        "signal_score": row.get("signal_score"),
+                        "strategy": row.get("strategy") or row.get("strategy_id"),
+                    }
+                    for row in rows
+                    if isinstance(row, dict)
+                ]
+        slim.pop("diagnostics", None)
+        slim["view"] = "summary"
+        out["last_scan"] = slim
+    out["view"] = "summary"
+    return out
+
+
 @router.get("/api/scan/status", response_model=ApiResponse)
-def tenant_scan_status(user: User = Depends(get_current_user), db: OrmSession = Depends(_db)) -> ApiResponse:
+def tenant_scan_status(
+    user: User = Depends(get_current_user),
+    db: OrmSession = Depends(_db),
+    view: str = Query(default="full"),
+) -> ApiResponse:
     """SaaS has no in-process scan worker; expose last_scan so the dashboard refresh path matches local shape."""
     last_scan = _load_state(
         db,
@@ -2590,19 +2619,20 @@ def tenant_scan_status(user: User = Depends(get_current_user), db: OrmSession = 
         },
     )
     scan_at = last_scan.get("at") if isinstance(last_scan, dict) else None
-    return _ok(
-        {
-            "status": "idle",
-            "last_scan": last_scan,
-            "provenance": operator_provenance(
-                kind="computed" if scan_at else "missing",
-                source="last_scan",
-                as_of=scan_at if isinstance(scan_at, str) else None,
-                stale_after_sec=3600 if scan_at else None,
-                note="Scan completion time from the last finished job. This is not a live quote clock.",
-            ),
-        }
-    )
+    payload = {
+        "status": "idle",
+        "last_scan": last_scan,
+        "provenance": operator_provenance(
+            kind="computed" if scan_at else "missing",
+            source="last_scan",
+            as_of=scan_at if isinstance(scan_at, str) else None,
+            stale_after_sec=3600 if scan_at else None,
+            note="Scan completion time from the last finished job. This is not a live quote clock.",
+        ),
+    }
+    if str(view or "full").strip().lower() == "summary":
+        payload = _tenant_scan_status_summary(payload)
+    return _ok(payload)
 
 
 @router.get("/api/decision-card/{ticker}", response_model=ApiResponse)

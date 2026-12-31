@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -14,8 +15,8 @@ from core.research_tab_agent import ResearchTabAgent
 from core.tab_agent_review import read_verdict
 
 
-def _decision(**kwargs: object) -> dict:
-    base = dict(
+def _decision(**kwargs: Any) -> dict[str, Any]:
+    base: dict[str, Any] = dict(
         ticker="AAPL",
         has_price_data=True,
         stage_2=True,
@@ -55,6 +56,7 @@ def test_hold_off_scores_as_cash_and_a_long_uses_the_scale_out(tmp_path: Path, m
     monkeypatch.setenv("TAB_AGENT_RESEARCH_ENABLED", "true")
     agent = ResearchTabAgent()
     live = agent.registry(tmp_path).live_version("research", "verdict_rules")
+    assert live is not None
     packets = [
         {
             "ticker": "AAPL",
@@ -82,6 +84,7 @@ def test_enabled_prompt_can_raise_the_strong_setup_bar(tmp_path: Path, monkeypat
     monkeypatch.setenv("TAB_AGENT_RESEARCH_ENABLED", "true")
     agent = ResearchTabAgent()
     live = agent.registry(tmp_path).live_version("research", "verdict_rules")
+    assert live is not None
     revised = live["text"].replace("STRONG_SETUP_MIN_SCORE=60", "STRONG_SETUP_MIN_SCORE=80")
     created = agent.propose(
         tmp_path,

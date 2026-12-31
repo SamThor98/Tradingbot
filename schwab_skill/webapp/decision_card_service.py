@@ -12,6 +12,8 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
+from core.json_shapes import dict_or_empty
+
 HARD_STOP_CAP_PCT = 0.12
 POSITION_MV_CAP_PCT = 0.20
 WEAK_VOLUME_RATIO = 1.0
@@ -142,7 +144,7 @@ def _build_key_risks(
         key_risks.append(f"SEC risk tag: {sec_risk_tag}.")
     if confidence_bucket in {"low", "unknown"}:
         key_risks.append("Advisory confidence is low/unknown.")
-    event_risk = signal.get("event_risk") if isinstance(signal.get("event_risk"), dict) else {}
+    event_risk = dict_or_empty(signal.get("event_risk"))
     if event_risk.get("flagged"):
         event_reasons = ", ".join([str(x) for x in list(event_risk.get("reasons") or []) if str(x).strip()])
         key_risks.append(f"Event risk flagged{': ' + event_reasons if event_reasons else ''}.")
@@ -211,7 +213,7 @@ def _build_catalyst_notes(signal: dict[str, Any]) -> list[str]:
     rs = signal.get("sector_rs_rank", signal.get("sector_relative_strength_rank"))
     if rs is not None:
         notes.append(f"Sector relative-strength rank: {rs}.")
-    attr = signal.get("strategy_attribution") if isinstance(signal.get("strategy_attribution"), dict) else {}
+    attr = dict_or_empty(signal.get("strategy_attribution"))
     tf = str(attr.get("timeframe") or signal.get("scan_timeframe") or signal.get("timeframe") or "").strip()
     if tf:
         notes.append(f"Scan horizon: {tf}.")
@@ -250,9 +252,9 @@ def _build_forensic_notes_from_research(snapshot: dict[str, Any], signal: dict[s
         lines.extend(flags)
     else:
         lines.append("No forensic flags on this scan row.")
-    sloan = snapshot.get("sloan") if isinstance(snapshot.get("sloan"), dict) else {}
-    beneish = snapshot.get("beneish") if isinstance(snapshot.get("beneish"), dict) else {}
-    altman = snapshot.get("altman") if isinstance(snapshot.get("altman"), dict) else {}
+    sloan = dict_or_empty(snapshot.get("sloan"))
+    beneish = dict_or_empty(snapshot.get("beneish"))
+    altman = dict_or_empty(snapshot.get("altman"))
     sloan_n = _safe_float(sloan.get("sloan_ratio"))
     beneish_n = _safe_float(beneish.get("m_score"))
     altman_n = _safe_float(altman.get("z_score"))
@@ -273,13 +275,13 @@ def _build_forensic_notes_from_research(snapshot: dict[str, Any], signal: dict[s
 def _build_sec_notes(signal: dict[str, Any], *, sec_risk_tag: str) -> list[str]:
     notes: list[str] = [f"SEC risk tag: {sec_risk_tag}."]
     recency = signal.get("filing_recency_days")
-    recency_n = None
+    recency_n: int | None = None
     try:
         if recency is not None and recency != "":
             recency_n = int(recency)
     except (TypeError, ValueError):
-        recency_n = _safe_float(recency)
-        recency_n = int(recency_n) if recency_n is not None else None
+        recency_f = _safe_float(recency)
+        recency_n = int(recency_f) if recency_f is not None else None
     if recency_n is not None:
         notes.append(f"Most recent filing context age: {recency_n} day(s).")
     if signal.get("recent_8k"):
@@ -291,7 +293,7 @@ def _build_sec_notes(signal: dict[str, Any], *, sec_risk_tag: str) -> list[str]:
     guidance = str(signal.get("guidance_signal") or "").strip().lower()
     if guidance and guidance not in {"neutral", "unknown", "", "none"}:
         notes.append(f"Guidance from latest 10-Q compare: {guidance}.")
-    mgmt = signal.get("management_integrity") if isinstance(signal.get("management_integrity"), dict) else {}
+    mgmt = dict_or_empty(signal.get("management_integrity"))
     bucket = str(mgmt.get("score_bucket") or "").strip().lower()
     if bucket:
         notes.append(f"Management integrity bucket: {bucket}.")
@@ -363,7 +365,7 @@ def _capped_hard_stop(price: float, technical_stop: float | None) -> dict[str, A
 
 
 def _earnings_distance_days(signal: dict[str, Any]) -> int | None:
-    event = signal.get("event_risk") if isinstance(signal.get("event_risk"), dict) else {}
+    event = dict_or_empty(signal.get("event_risk"))
     for raw in (
         event.get("earnings_distance_days"),
         signal.get("days_to_earnings"),
@@ -423,7 +425,7 @@ def _build_trade_brief(
             f"Pre-earnings trim warning: earnings in {earn_days} day(s). Trim or stand aside even if the trade is working."
         )
         red_flags.append(timing[-1])
-    event = signal.get("event_risk") if isinstance(signal.get("event_risk"), dict) else {}
+    event = dict_or_empty(signal.get("event_risk"))
     if event.get("flagged") and not any("earnings" in x.lower() for x in timing):
         bits = ", ".join(str(x) for x in list(event.get("reasons") or []) if str(x).strip())
         timing.append(f"Event risk flagged{': ' + bits if bits else ''}.")
@@ -530,9 +532,9 @@ def _build_entry_stop_ideas(
         ideas.append(f"50-day SMA: {round(sma50, 2)}.")
     if sma200 and sma200 > 0:
         ideas.append(f"200-day SMA: {round(sma200, 2)}.")
-    shadow = signal.get("entry_timing_shadow") if isinstance(signal.get("entry_timing_shadow"), dict) else {}
+    shadow = dict_or_empty(signal.get("entry_timing_shadow"))
     if not shadow:
-        shadow = signal.get("entry_timing_at_stage2") if isinstance(signal.get("entry_timing_at_stage2"), dict) else {}
+        shadow = dict_or_empty(signal.get("entry_timing_at_stage2"))
     buf = _as_percent_points(shadow.get("breakout_buffer_pct"))
     if buf is not None:
         ideas.append(f"Breakout buffer vs prior high: {round(buf, 1)}%.")
@@ -566,7 +568,7 @@ def build_decision_card_payload(
     entry_zone = (
         {"low": round(price * 0.995, 2), "high": round(price * 1.005, 2)} if price > 0 else {"low": None, "high": None}
     )
-    advisory = signal.get("advisory") if isinstance(signal.get("advisory"), dict) else {}
+    advisory = dict_or_empty(signal.get("advisory"))
     confidence_bucket = str((advisory.get("confidence_bucket") or signal.get("confidence_bucket") or "unknown")).lower()
     signal_score = _safe_float(signal.get("signal_score"))
     composite_score = _safe_float(signal.get("composite_score"))
@@ -611,7 +613,7 @@ def build_decision_card_payload(
         reasons.append(f"Conviction {conviction}")
     else:
         reasons.append("Conviction —")
-    event_risk = signal.get("event_risk") if isinstance(signal.get("event_risk"), dict) else {}
+    event_risk = dict_or_empty(signal.get("event_risk"))
     if event_risk.get("flagged"):
         event_bits = ",".join(event_risk.get("reasons") or [])
         reasons.append(f"Event risk flagged{f' ({event_bits})' if event_bits else ''}")
@@ -632,7 +634,7 @@ def build_decision_card_payload(
     )
     key_risks = _build_key_risks(
         signal,
-        checklist if isinstance(checklist, dict) else {},
+        dict_or_empty(checklist),
         sec_risk_tag=sec_risk_tag,
         confidence_bucket=confidence_bucket,
     )
@@ -702,7 +704,7 @@ def build_decision_card_payload(
         key_risks=key_risks,
         vol=vol,
         conviction=conviction,
-        checklist=checklist if isinstance(checklist, dict) else {},
+        checklist=dict_or_empty(checklist),
     )
     if trade_brief.get("timing"):
         for line in trade_brief["timing"]:

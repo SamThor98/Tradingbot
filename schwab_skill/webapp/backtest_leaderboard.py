@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from core.artifact_registry import RANKING_CLASS, aggregate_by_family
+from core.json_shapes import dict_or_empty
 
 from .backtest_labels import attach_run_labels, format_backtest_label, window_years_from_spec
 from .backtest_outcomes import (
@@ -71,7 +72,7 @@ def _strategy_ids(spec: dict[str, Any], labels: dict[str, Any]) -> list[str]:
         ids = [str(s).strip().lower() for s in raw if str(s).strip()]
         if ids:
             return ids
-    parts = labels.get("parts") if isinstance(labels.get("parts"), dict) else {}
+    parts = dict_or_empty(labels.get("parts"))
     extra = parts.get("strategy_ids")
     if isinstance(extra, list):
         return [str(s).strip().lower() for s in extra if str(s).strip()]
@@ -138,10 +139,10 @@ def trust_tier(*, trades: int, universe_id: str) -> int:
 
 
 def _row_payload(run: dict[str, Any], *, reason: str | None = None) -> dict[str, Any]:
-    spec = run.get("spec") if isinstance(run.get("spec"), dict) else {}
-    summary = run.get("result_summary") if isinstance(run.get("result_summary"), dict) else {}
+    spec = dict_or_empty(run.get("spec"))
+    summary = dict_or_empty(run.get("result_summary"))
     labels = format_backtest_label(spec)
-    parts = labels.get("parts") if isinstance(labels.get("parts"), dict) else {}
+    parts = dict_or_empty(labels.get("parts"))
     years = run.get("window_years")
     if years is None:
         years = parts.get("window_years")
@@ -255,12 +256,12 @@ def classify_run(run: dict[str, Any]) -> str:
         return "excluded"
     if not run.get("has_result") and not run.get("result_summary"):
         return "excluded"
-    summary = run.get("result_summary") if isinstance(run.get("result_summary"), dict) else {}
+    summary = dict_or_empty(run.get("result_summary"))
     pf = _finite_pf(summary)
     if pf is None:
         return "excluded"
     trades = _intish(summary.get("total_trades"))
-    spec = run.get("spec") if isinstance(run.get("spec"), dict) else {}
+    spec = dict_or_empty(run.get("spec"))
     years = run.get("window_years")
     if years is None:
         years = window_years_from_spec(spec)
@@ -274,9 +275,9 @@ def classify_run(run: dict[str, Any]) -> str:
 
 
 def _thin_reason(run: dict[str, Any]) -> str:
-    spec = run.get("spec") if isinstance(run.get("spec"), dict) else {}
+    spec = dict_or_empty(run.get("spec"))
     labels = format_backtest_label(spec)
-    parts = labels.get("parts") if isinstance(labels.get("parts"), dict) else {}
+    parts = dict_or_empty(labels.get("parts"))
     universe_id = str(parts.get("universe_id") or spec.get("universe_preset") or "").strip().lower()
     if universe_id in THIN_UNIVERSES:
         return "Thin index — too few trades to rank."

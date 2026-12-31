@@ -99,8 +99,18 @@ export function clearNotifications() {
   _notifications.length = 0;
   saveNotifications();
   renderNotifications();
+  setPanelOpen(false, { returnFocus: true });
+}
+
+/** Show or hide the panel and keep the bell's expanded state in step. */
+function setPanelOpen(open, { returnFocus = false } = {}) {
   const panel = document.getElementById("notifPanel");
-  if (panel) panel.classList.add("hidden");
+  const bell = document.getElementById("notifBellBtn");
+  if (!panel) return;
+  const hadFocus = panel.contains(document.activeElement);
+  panel.classList.toggle("hidden", !open);
+  bell?.setAttribute("aria-expanded", open ? "true" : "false");
+  if (!open && returnFocus && hadFocus) bell?.focus();
 }
 
 export function setupNotifications() {
@@ -110,8 +120,9 @@ export function setupNotifications() {
   document.getElementById("notifBellBtn")?.addEventListener("click", () => {
     const panel = document.getElementById("notifPanel");
     if (!panel) return;
-    panel.classList.toggle("hidden");
-    if (!panel.classList.contains("hidden")) {
+    const open = panel.classList.contains("hidden");
+    setPanelOpen(open);
+    if (open) {
       _notifications.forEach((n) => { n.read = true; });
       saveNotifications();
       renderNotifications();
@@ -124,7 +135,13 @@ export function setupNotifications() {
     const panel = document.getElementById("notifPanel");
     const bell = document.getElementById("notifBellBtn");
     if (panel && !panel.classList.contains("hidden") && !panel.contains(e.target) && !bell?.contains(e.target)) {
-      panel.classList.add("hidden");
+      setPanelOpen(false);
     }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (document.getElementById("notifPanel")?.classList.contains("hidden") !== false) return;
+    setPanelOpen(false, { returnFocus: true });
   });
 }

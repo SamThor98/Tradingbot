@@ -1,0 +1,59 @@
+/* Scoped Drivers/Data Sources hosts for frozen risk and benchmark cards. */
+
+.research-risk-benchmark-host {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.research-risk-benchmark-host h3 {
+  margin: 0;
+}
+
+.research-risk-benchmark-host .rrb-panel-picker fieldset {
+  margin: 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 0.5rem;
+  min-width: 0;
+}
+
+.research-risk-benchmark-host .rrb-panel-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.9rem;
+}
+
+.research-risk-benchmark-host .rrb-panel-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.research-risk-benchmark-host .rrb-panel-benchmark {
+  margin: 0.65rem 0 0;
+}
+
+.research-risk-benchmark-host .rrb-panel-pill:focus-visible {
+  outline: 2px solid #8a7340;
+  outline-offset: 2px;
+}
+
+html[data-color-theme="dark"] .research-risk-benchmark-host .rrb-panel-pill:focus-visible,
+body[data-color-theme="dark"] .research-risk-benchmark-host .rrb-panel-pill:focus-visible {
+  outline-color: #e0c27a;
+}
+
+@media (max-width: 720px) {
+  .research-risk-benchmark-host .rrb-panel-names {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

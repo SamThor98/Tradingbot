@@ -1,0 +1,571 @@
+/* APEX market terrain. Tokens come from readability.css (--ol-*). Original SVG/CSS only. */
+
+.market-terrain {
+  --mt-gap: clamp(0.75rem, 1.4vw, 1.35rem);
+  --mt-radius: 0.65rem;
+  --mt-xlb: #6b5a3e;
+  --mt-xlc: #3d5a73;
+  --mt-xle: #8a4b2f;
+  --mt-xlf: #2f5d50;
+  --mt-xli: #4d5c6b;
+  --mt-xlk: #2c4c7c;
+  --mt-xlp: #5c6b3a;
+  --mt-xlre: #6a4d62;
+  --mt-xlu: #3f6a78;
+  --mt-xlv: #3d6a58;
+  --mt-xly: #7a5340;
+  --mt-theme: #5a5348;
+  color: var(--ol-text, #111418);
+  background: transparent;
+  display: grid;
+  gap: var(--mt-gap);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.mt-hero h2 {
+  margin: 0.15rem 0 0.4rem;
+  font-size: clamp(1.7rem, 3vw, 2.6rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.mt-kicker {
+  margin: 0;
+  color: var(--ol-gold, #8a7340);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mt-lead,
+.mt-meta,
+.mt-note,
+.mt-chart figcaption {
+  margin: 0.35rem 0 0;
+  color: var(--ol-muted, #5e6772);
+}
+
+.mt-banner,
+.mt-sandbox-banner {
+  margin: 0.7rem 0 0;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface, #fff);
+}
+
+.mt-banner[data-terrain-state="stale"],
+.mt-banner[data-terrain-state="partial"],
+.mt-banner[data-terrain-state="unknown"] {
+  border-color: var(--ol-warn, #8a5c1f);
+}
+
+.mt-banner[data-terrain-state="error"],
+.mt-banner[data-terrain-state="unavailable"] {
+  border-color: var(--ol-bad, #9f2d2d);
+}
+
+.mt-sandbox-banner {
+  border-color: var(--ol-gold, #8a7340);
+  font-weight: 600;
+}
+
+.mt-controls,
+.mt-sandbox-form,
+.mt-choice-row,
+.mt-export,
+.mt-kpis,
+.mt-detail-grid,
+.mt-macro-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 0.9rem;
+}
+
+.mt-controls,
+.mt-sandbox,
+.mt-detail,
+.mt-compare,
+.mt-table-section,
+.mt-macro,
+.mt-limits,
+.mt-chart {
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface, #fff);
+  border-radius: var(--mt-radius);
+}
+
+.mt-controls {
+  align-items: end;
+}
+
+.mt-controls fieldset,
+.mt-sandbox-form {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mt-sandbox-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  width: 100%;
+  min-width: 0;
+}
+
+.mt-controls label,
+.mt-sandbox-form label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.84rem;
+  color: var(--ol-muted, #5e6772);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mt-controls select,
+.mt-sandbox-form input,
+.mt-sandbox-form select,
+.mt-export button,
+.mt-sandbox-form button,
+.mt-compare-add {
+  min-height: 2.25rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface-soft, #f6f7f9);
+  color: var(--ol-text, #111418);
+  padding: 0.35rem 0.55rem;
+}
+
+.mt-sandbox,
+.mt-sandbox-form label {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mt-sandbox-form label {
+  width: 100%;
+}
+
+.mt-sandbox-form select,
+.mt-sandbox-form input,
+.mt-controls select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.mt-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  margin: 0;
+}
+
+.mt-kpi {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface, #fff);
+  border-radius: var(--mt-radius);
+}
+
+.mt-kpi dt {
+  color: var(--ol-muted, #5e6772);
+  font-size: 0.78rem;
+}
+
+.mt-kpi dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.15rem;
+}
+
+.mt-kpi p {
+  margin: 0.2rem 0 0;
+  color: var(--ol-muted, #5e6772);
+  font-size: 0.78rem;
+}
+
+.mt-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 0.9fr);
+  gap: var(--mt-gap);
+  min-width: 0;
+}
+
+.mt-chart {
+  margin: 0;
+}
+
+.mt-chart-scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.mt-terrain-svg,
+.mt-bars {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+}
+
+.mt-terrain-svg {
+  display: block;
+  min-width: 28rem;
+}
+
+.mt-bars-fallback,
+.mt-mobile-note {
+  display: none;
+}
+
+.mt-label-note {
+  margin: 0.45rem 0 0;
+  color: var(--ol-muted, #5e6772);
+  font-size: 0.84rem;
+}
+
+.mt-zero-plane {
+  fill: color-mix(in srgb, var(--ol-border, #d5d8de) 55%, transparent);
+  stroke: var(--ol-border-strong, #c5cad3);
+}
+
+.mt-prism {
+  cursor: pointer;
+}
+
+.mt-prism-top,
+.mt-prism-left,
+.mt-prism-right,
+.mt-bar-fill {
+  fill: var(--mt-theme);
+  background: var(--mt-theme);
+}
+
+.mt-prism-left { fill: color-mix(in srgb, var(--mt-theme) 72%, #000); }
+.mt-prism-right { fill: color-mix(in srgb, var(--mt-theme) 84%, #000); }
+
+.mt-prism[data-selected="true"] .mt-prism-top,
+.mt-bar-tile[data-selected="true"] {
+  stroke: var(--ol-accent, #14352c);
+  stroke-width: 2;
+  outline: 2px solid var(--ol-accent, #14352c);
+}
+
+.mt-prism[data-status="unknown"] .mt-prism-top,
+.mt-prism[data-status="unavailable"] .mt-prism-top,
+.mt-bar-tile[data-status="unknown"],
+.mt-bar-tile[data-status="unavailable"] {
+  opacity: 0.55;
+}
+
+.mt-prism[data-status="stale"] .mt-prism-top,
+.mt-bar-tile[data-status="stale"] {
+  stroke: var(--ol-warn, #8a5c1f);
+  stroke-dasharray: 3 2;
+}
+
+.mt-prism-label,
+.mt-prism-value,
+.mt-scale-label {
+  fill: var(--ol-text, #111418);
+  font-size: 11px;
+}
+
+.mt-prism-value,
+.mt-scale-label {
+  fill: var(--ol-muted, #5e6772);
+  font-size: 10px;
+}
+
+.mt-bars {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.mt-bar-tile {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto auto;
+  gap: 0.55rem;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface-soft, #f6f7f9);
+  color: inherit;
+  padding: 0.45rem 0.55rem;
+}
+
+.mt-bar-track {
+  position: relative;
+  display: block;
+  height: 0.85rem;
+  background: color-mix(in srgb, var(--ol-border, #d5d8de) 70%, transparent);
+}
+
+.mt-bar-track::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ol-text, #111418);
+}
+
+.mt-bar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  max-width: 50%;
+}
+
+.mt-bar-pos { left: 50%; }
+.mt-bar-neg { right: 50%; }
+.mt-bar-flat { left: 50%; width: 0 !important; }
+
+.mt-flag {
+  display: inline-block;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface-soft, #f6f7f9);
+  font-size: 0.75rem;
+}
+
+.mt-flag[data-terrain-state="stale"],
+.mt-flag[data-terrain-state="partial"],
+.mt-flag[data-terrain-state="unknown"],
+.mt-macro-item[data-terrain-state="stale"] {
+  border-color: var(--ol-warn, #8a5c1f);
+  color: var(--ol-warn, #8a5c1f);
+}
+
+.mt-flag[data-terrain-state="unavailable"],
+.mt-flag[data-terrain-state="error"],
+.mt-flag[data-terrain-state="hypothetical"],
+.mt-macro-item[data-terrain-state="unavailable"] {
+  border-color: var(--ol-bad, #9f2d2d);
+  color: var(--ol-bad-text, #8d2424);
+}
+
+.mt-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  margin: 0.7rem 0;
+}
+
+.mt-detail-grid dt {
+  color: var(--ol-muted, #5e6772);
+  font-size: 0.78rem;
+}
+
+.mt-detail-grid dd {
+  margin: 0.1rem 0 0;
+}
+
+.mt-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.mt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.mt-table th,
+.mt-table td {
+  border-bottom: 1px solid var(--ol-border, #d5d8de);
+  padding: 0.4rem 0.45rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.mt-table tr[data-selected="true"] {
+  background: var(--ol-accent-soft, rgba(20, 53, 44, 0.08));
+}
+
+.mt-macro-list {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.mt-macro-item {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface-soft, #f6f7f9);
+}
+
+.mt-limits ul {
+  margin: 0.45rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.market-terrain :focus-visible {
+  outline: 2px solid var(--ol-accent, #14352c);
+  outline-offset: 2px;
+}
+
+.mono-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.mt-prism-top[data-ticker="XLB"], .mt-bar-fill[data-ticker="XLB"] { fill: var(--mt-xlb); background: var(--mt-xlb); }
+.mt-prism-top[data-ticker="XLC"], .mt-bar-fill[data-ticker="XLC"] { fill: var(--mt-xlc); background: var(--mt-xlc); }
+.mt-prism-top[data-ticker="XLE"], .mt-bar-fill[data-ticker="XLE"] { fill: var(--mt-xle); background: var(--mt-xle); }
+.mt-prism-top[data-ticker="XLF"], .mt-bar-fill[data-ticker="XLF"] { fill: var(--mt-xlf); background: var(--mt-xlf); }
+.mt-prism-top[data-ticker="XLI"], .mt-bar-fill[data-ticker="XLI"] { fill: var(--mt-xli); background: var(--mt-xli); }
+.mt-prism-top[data-ticker="XLK"], .mt-bar-fill[data-ticker="XLK"] { fill: var(--mt-xlk); background: var(--mt-xlk); }
+.mt-prism-top[data-ticker="XLP"], .mt-bar-fill[data-ticker="XLP"] { fill: var(--mt-xlp); background: var(--mt-xlp); }
+.mt-prism-top[data-ticker="XLRE"], .mt-bar-fill[data-ticker="XLRE"] { fill: var(--mt-xlre); background: var(--mt-xlre); }
+.mt-prism-top[data-ticker="XLU"], .mt-bar-fill[data-ticker="XLU"] { fill: var(--mt-xlu); background: var(--mt-xlu); }
+.mt-prism-top[data-ticker="XLV"], .mt-bar-fill[data-ticker="XLV"] { fill: var(--mt-xlv); background: var(--mt-xlv); }
+.mt-prism-top[data-ticker="XLY"], .mt-bar-fill[data-ticker="XLY"] { fill: var(--mt-xly); background: var(--mt-xly); }
+
+.mt-prism:has(.mt-prism-top[data-ticker="XLB"]) .mt-prism-left,
+.mt-prism:has(.mt-prism-top[data-ticker="XLB"]) .mt-prism-right { fill: color-mix(in srgb, var(--mt-xlb) 70%, #000); }
+.mt-prism:has(.mt-prism-top[data-ticker="XLC"]) .mt-prism-left,
+.mt-prism:has(.mt-prism-top[data-ticker="XLC"]) .mt-prism-right { fill: color-mix(in srgb, var(--mt-xlc) 70%, #000); }
+.mt-prism:has(.mt-prism-top[data-ticker="XLE"]) .mt-prism-left,
+.mt-prism:has(.mt-prism-top[data-ticker="XLE"]) .mt-prism-right { fill: color-mix(in srgb, var(--mt-xle) 70%, #000); }
+.mt-prism:has(.mt-prism-top[data-ticker="XLF"]) .mt-prism-left,
+.mt-prism:has(.mt-prism-top[data-ticker="XLF"]) .mt-prism-right { fill: color-mix(in srgb, var(--mt-xlf) 70%, #000); }
+.mt-prism:has(.mt-prism-top[data-ticker="XLI"]) .mt-prism-left,
+.mt-prism:has(.mt-prism-top[data-ticker="XLI"]) .mt-prism-right { fill: color-mix(in srgb, var(--mt-xli) 70%, #000); }
+.mt-prism:has(.mt-prism-top[data-ticker="XLK"]) .mt-prism-left,
+.mt-prism:has(.mt-prism-top[data-ticker="XLK"]) .mt-prism-right { fill: color-mix(in srgb, var(--mt-xlk) 70%, #000); }
+.mt-prism:has(.mt-prism-top[data-ticker="XLP"]) .mt-prism-left,
+.mt-prism:has(.mt-prism-top[data-ticker="XLP"]) .mt-prism-right { fill: color-mix(in srgb, var(--mt-xlp) 70%, #000); }
+.mt-prism:has(.mt-prism-top[data-ticker="XLRE"]) .mt-prism-left,
+.mt-prism:has(.mt-prism-top[data-ticker="XLRE"]) .mt-prism-right { fill: color-mix(in srgb, var(--mt-xlre) 70%, #000); }
+.mt-prism:has(.mt-prism-top[data-ticker="XLU"]) .mt-prism-left,
+.mt-prism:has(.mt-prism-top[data-ticker="XLU"]) .mt-prism-right { fill: color-mix(in srgb, var(--mt-xlu) 70%, #000); }
+.mt-prism:has(.mt-prism-top[data-ticker="XLV"]) .mt-prism-left,
+.mt-prism:has(.mt-prism-top[data-ticker="XLV"]) .mt-prism-right { fill: color-mix(in srgb, var(--mt-xlv) 70%, #000); }
+.mt-prism:has(.mt-prism-top[data-ticker="XLY"]) .mt-prism-left,
+.mt-prism:has(.mt-prism-top[data-ticker="XLY"]) .mt-prism-right { fill: color-mix(in srgb, var(--mt-xly) 70%, #000); }
+
+@media (max-width: 1024px) {
+  .mt-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mt-bar-tile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .mt-kpis,
+  .mt-macro-list,
+  .mt-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .market-terrain[data-mt-view="terrain"] .mt-terrain-svg,
+  .market-terrain[data-mt-view="terrain"] .mt-chart-scroll,
+  .market-terrain[data-mt-view="terrain"] .mt-label-note {
+    display: none;
+  }
+
+  .market-terrain[data-mt-view="terrain"] .mt-bars-fallback,
+  .market-terrain[data-mt-view="terrain"] .mt-mobile-note {
+    display: grid;
+  }
+
+  .mt-mobile-note {
+    margin: 0.45rem 0;
+    color: var(--ol-muted, #5e6772);
+  }
+}
+
+@media (max-width: 390px) {
+  .mt-hero h2 {
+    font-size: 1.55rem;
+  }
+
+  .mt-controls,
+  .mt-sandbox,
+  .mt-detail,
+  .mt-compare,
+  .mt-table-section,
+  .mt-macro,
+  .mt-limits,
+  .mt-chart {
+    padding: 0.7rem;
+  }
+
+  .mt-sandbox-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mt-sandbox-form select,
+  .mt-sandbox-form input {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+}
+
+@media (min-width: 1920px) {
+  .market-terrain {
+    max-width: 110rem;
+  }
+
+  .mt-stage {
+    grid-template-columns: minmax(0, 2fr) minmax(18rem, 0.8fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mt-prism,
+  .mt-bar-tile {
+    transition: none;
+  }
+}
+
+html[data-color-theme="dark"] .market-terrain,
+body[data-color-theme="dark"] .market-terrain {
+  color: var(--ol-text, #f3efe6);
+}
+
+html[data-color-theme="dark"] .mt-prism-label,
+body[data-color-theme="dark"] .mt-prism-label {
+  fill: var(--ol-text, #f3efe6);
+}
+
+html[data-color-theme="dark"] .mt-controls,
+html[data-color-theme="dark"] .mt-sandbox,
+html[data-color-theme="dark"] .mt-detail,
+html[data-color-theme="dark"] .mt-compare,
+html[data-color-theme="dark"] .mt-table-section,
+html[data-color-theme="dark"] .mt-macro,
+html[data-color-theme="dark"] .mt-limits,
+html[data-color-theme="dark"] .mt-chart,
+html[data-color-theme="dark"] .mt-kpi,
+body[data-color-theme="dark"] .mt-controls,
+body[data-color-theme="dark"] .mt-sandbox,
+body[data-color-theme="dark"] .mt-detail,
+body[data-color-theme="dark"] .mt-compare,
+body[data-color-theme="dark"] .mt-table-section,
+body[data-color-theme="dark"] .mt-macro,
+body[data-color-theme="dark"] .mt-limits,
+body[data-color-theme="dark"] .mt-chart,
+body[data-color-theme="dark"] .mt-kpi {
+  background: var(--ol-surface, #191c1a);
+  border-color: var(--ol-border, #343a35);
+}

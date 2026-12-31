@@ -1,0 +1,89 @@
+/* Reconciled net income card. Tokens come from readability.css (--ol-*). */
+
+.rni-root {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.1rem 0 0;
+  padding: clamp(0.8rem, 1.5vw, 1.2rem);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  color: var(--ol-text, #111418);
+  background: var(--ol-surface, #fff);
+  border: 1px solid var(--ol-border, #d5d8de);
+  border-radius: 0.65rem;
+  line-height: 1.45;
+}
+
+.rni-root > *,
+.rni-root details {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rni-root h3,
+.rni-root p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.rni-scroll {
+  overflow: auto;
+}
+
+.rni-scroll:focus-visible,
+.rni-root summary:focus-visible,
+.rni-root a:focus-visible {
+  outline: 2px solid var(--ol-gold, #8a7340);
+  outline-offset: 2px;
+}
+
+.rni-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rni-table th,
+.rni-table td {
+  padding: 0.4rem 0.55rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--ol-border, #d5d8de);
+}
+
+.rni-table .rni-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rni-table small {
+  color: var(--ol-muted, #5c6570);
+}
+
+.rni-table .rni-num small {
+  display: block;
+  min-width: 9rem;
+  white-space: normal;
+}
+
+.rni-status {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rni-status[data-rni-status="reconciled"] {
+  color: var(--ol-ok, #2d5a4a);
+}
+
+.rni-status[data-rni-status="xbrl_only"] {
+  color: var(--ol-warn, #8a5c1f);
+}
+
+.rni-status[data-rni-status="mismatch"] {
+  color: var(--ol-bad, #c94949);
+}
+
+.rni-root summary {
+  cursor: pointer;
+}

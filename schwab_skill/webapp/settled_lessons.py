@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from core.json_shapes import dict_or_empty, list_or_empty
 from core.multi_sleeve_constitution import R7_MIN_N, R7_PRIMARY_HORIZON
 from core.pead_canary_splits import summarize_s1_splits
 from core.r7_promotion import summarize_sleeve_local
@@ -168,8 +169,8 @@ def _finite(value: Any) -> float | None:
 
 
 def _pocket(study: dict[str, Any] | None, *, evidence_ready: bool, gate_passes: bool) -> dict[str, Any]:
-    study = study if isinstance(study, dict) else {}
-    by_conviction = study.get("by_conviction") if isinstance(study.get("by_conviction"), dict) else {}
+    study = dict_or_empty(study)
+    by_conviction = dict_or_empty(study.get("by_conviction"))
     global_avg = float(study.get("avg_return_pct") or 0.0)
     suggested = suggest_min_conviction_from_bands(by_conviction, global_avg) if by_conviction else None
 
@@ -199,7 +200,7 @@ def _pocket(study: dict[str, Any] | None, *, evidence_ready: bool, gate_passes: 
         samples, shrunk = _band_shrunk_avg(chosen_band, global_avg)
         expectancy = round(shrunk, 2)
     else:
-        by_sector = study.get("by_sector") if isinstance(study.get("by_sector"), dict) else {}
+        by_sector = dict_or_empty(study.get("by_sector"))
         best_sector = None
         best_count = -1
         for name, band in by_sector.items():
@@ -257,7 +258,7 @@ def _proposal_id(identity: dict[str, Any]) -> str:
 def _proposal_from_strategy_update(raw: Any) -> dict[str, Any] | None:
     if not isinstance(raw, dict):
         return None
-    updates = raw.get("updates") if isinstance(raw.get("updates"), list) else []
+    updates = list_or_empty(raw.get("updates"))
     first = next((u for u in updates if isinstance(u, dict)), None)
     if first is not None:
         target = str(first.get("env_key") or first.get("feature") or "threshold")
@@ -277,7 +278,7 @@ def _proposal_from_strategy_update(raw: Any) -> dict[str, Any] | None:
             "target": target,
             "summary": summary,
         }
-    overrides = raw.get("env_overrides") if isinstance(raw.get("env_overrides"), dict) else {}
+    overrides = dict_or_empty(raw.get("env_overrides"))
     if not overrides:
         return None
     target, value = next(iter(overrides.items()))
@@ -377,7 +378,7 @@ def build_settled_lessons(skill_dir: Path) -> dict[str, Any]:
     """Card payload. Missing files yield an empty, still-paper snapshot."""
     skill_dir = Path(skill_dir)
     study_raw = _read_json(skill_dir / ".self_study.json")
-    study = study_raw if isinstance(study_raw, dict) else {}
+    study = dict_or_empty(study_raw)
     demo = bool(study) and is_demo_calibration_seed(study)
     try:
         round_trips = int(study.get("round_trips_count") or 0)

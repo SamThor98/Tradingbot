@@ -22,15 +22,17 @@ a dashboard process.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import ssl
 import urllib.request
+from pathlib import Path
 
 import pytest
 
 pytest.importorskip("playwright.sync_api")
-from playwright.sync_api import Page, expect  # noqa: E402
+from playwright.sync_api import BrowserContext, Page, expect  # noqa: E402
 
 BASE_URL = os.environ.get("E2E_BASE_URL", "https://127.0.0.1:8182").rstrip("/")
 
@@ -88,6 +90,26 @@ def browser_context_args(browser_context_args: dict) -> dict:
     return browser_context_args
 
 
+def _operator_key() -> str:
+    env_key = (os.environ.get("WEB_API_KEY") or os.environ.get("E2E_API_KEY") or "").strip()
+    if env_key:
+        return env_key
+    key_path = Path(__file__).resolve().parents[2] / ".runtime" / "local_operator_key"
+    if key_path.is_file():
+        return key_path.read_text(encoding="utf-8").strip()
+    return ""
+
+
+@pytest.fixture()
+def context(context: BrowserContext) -> BrowserContext:
+    """Seed the operator key before any document script runs."""
+    key = _operator_key()
+    if key:
+        context.add_init_script(f"localStorage.setItem('tradingbot.api_key', {json.dumps(key)});")
+        context.set_extra_http_headers({"X-API-Key": key})
+    return context
+
+
 @pytest.fixture()
 def errors(page: Page) -> list[str]:
     """Collect uncaught page exceptions so every test can assert clean boot."""
@@ -122,10 +144,13 @@ def test_invalid_screen_falls_back_to_operations(page: Page) -> None:
 @pytest.mark.parametrize(("alias", "dom_id"), ALIAS_CASES)
 def test_section_alias_rewrites_to_hash(page: Page, alias: str, dom_id: str) -> None:
     page.goto(f"{BASE_URL}/?section={alias}")
-    # applyQuerySectionDeepLink runs during boot: the friendly alias is
-    # replaced (history.replaceState) by the canonical #id hash and the
-    # ?section param must not linger in the address bar.
-    page.wait_for_url(f"**/*#{dom_id}", timeout=10_000)
+    # applyQuerySectionDeepLink rewrites via history.replaceState, which does
+    # not fire a navigation. Wait on the hash itself.
+    page.wait_for_function(
+        "(id) => window.location.hash === '#' + id && !window.location.search.includes('section=')",
+        arg=dom_id,
+        timeout=10_000,
+    )
     assert "section=" not in page.url, f"?section param leaked into URL: {page.url}"
     assert page.locator(f"#{dom_id}").count() == 1
 

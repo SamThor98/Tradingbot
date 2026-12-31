@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from core.json_shapes import dict_or_empty, list_or_empty
+
 
 def _read_json_file(path: Path, default: Any) -> Any:
     if not path.exists():
@@ -96,7 +98,7 @@ def latest_validation_status(skill_dir: Path) -> dict[str, Any]:
                     "total_steps": data.get("total_steps"),
                     "progress_pct": data.get("progress_pct"),
                     "failed_steps": list(data.get("failed_steps") or []),
-                    "latest_artifacts": latest_artifacts if isinstance(latest_artifacts, dict) else {},
+                    "latest_artifacts": dict_or_empty(latest_artifacts),
                 }
         except Exception:
             pass
@@ -183,8 +185,8 @@ def latest_ablation_status(skill_dir: Path) -> dict[str, Any]:
             generated_at = datetime.fromtimestamp(report_path.stat().st_mtime, tz=timezone.utc).isoformat()
         except Exception:
             generated_at = None
-    leaderboard = payload.get("leaderboard") if isinstance(payload.get("leaderboard"), list) else []
-    summary_raw = payload.get("summary") if isinstance(payload.get("summary"), dict) else {}
+    leaderboard = list_or_empty(payload.get("leaderboard"))
+    summary_raw = dict_or_empty(payload.get("summary"))
     variants = [row for row in leaderboard if isinstance(row, dict)]
     method = _shared_methodology(_artifact_methodology(skill_dir, report_path, payload), variants)
     tagged = [{**row, "methodology": _row_methodology(row, method)} for row in variants]
@@ -331,13 +333,13 @@ def summarize_book_width_artifact(artifact: dict[str, Any] | None) -> dict[str, 
     }
     if not isinstance(artifact, dict):
         return empty
-    raw_arms = artifact.get("arms") if isinstance(artifact.get("arms"), dict) else {}
+    raw_arms = dict_or_empty(artifact.get("arms"))
     arms: list[dict[str, Any]] = []
     for key, label, role in _BOOK_WIDTH_ARMS:
         row = raw_arms.get(key)
         if not isinstance(row, dict):
             continue
-        ci = row.get("pf_pooled_ci") if isinstance(row.get("pf_pooled_ci"), dict) else {}
+        ci = dict_or_empty(row.get("pf_pooled_ci"))
         pf_mean = row.get("pf_mean")
         worst = row.get("worst_era_pf")
         arms.append(
@@ -354,8 +356,8 @@ def summarize_book_width_artifact(artifact: dict[str, Any] | None) -> dict[str, 
                 "selection": row.get("selection"),
             }
         )
-    capacity = artifact.get("capacity") if isinstance(artifact.get("capacity"), dict) else {}
-    capped_rank = artifact.get("capped_rank") if isinstance(artifact.get("capped_rank"), dict) else {}
+    capacity = dict_or_empty(artifact.get("capacity"))
+    capped_rank = dict_or_empty(artifact.get("capped_rank"))
     note = str(capped_rank.get("note") or capacity.get("note") or artifact.get("note") or "")
     if arms and not capacity:
         note = (
@@ -460,8 +462,8 @@ def signal_edge_validation_status(skill_dir: Path, run_id: str = "control_legacy
     live_compare = load_validation_artifact(skill_dir, f"live_entry_shadow_compare_{run_id}.json")
     live_compare_summary = None
     if isinstance(live_compare, dict):
-        comparison = live_compare.get("comparison") if isinstance(live_compare.get("comparison"), dict) else {}
-        live_metrics = live_compare.get("live") if isinstance(live_compare.get("live"), dict) else {}
+        comparison = dict_or_empty(live_compare.get("comparison"))
+        live_metrics = dict_or_empty(live_compare.get("live"))
         live_compare_summary = {
             "verdict": comparison.get("verdict"),
             "generated_at": live_compare.get("generated_at"),
@@ -481,10 +483,10 @@ def signal_edge_validation_status(skill_dir: Path, run_id: str = "control_legacy
 
     stack_summary = None
     if isinstance(stack_art, dict):
-        scenarios = stack_art.get("scenarios") if isinstance(stack_art.get("scenarios"), dict) else {}
+        scenarios = dict_or_empty(stack_art.get("scenarios"))
         headline_scenario_key = "exit_grace_breakout_buffer_0.010"
         stack_row = scenarios.get(headline_scenario_key) or {}
-        stack_rec = stack_art.get("recommendation") if isinstance(stack_art.get("recommendation"), dict) else {}
+        stack_rec = dict_or_empty(stack_art.get("recommendation"))
         promotion_gates = stack_art.get("promotion_gates")
         if not isinstance(promotion_gates, dict):
             promotion_gates = {"pf_mean_min": 1.20, "worst_era_pf_min": 1.00}
@@ -537,7 +539,7 @@ def signal_edge_validation_status(skill_dir: Path, run_id: str = "control_legacy
     book_width = summarize_book_width_artifact(book_art)
     book_method = methods.get("book_width")
     if book_method is not None and isinstance(book_art, dict):
-        raw_arms = book_art.get("arms") if isinstance(book_art.get("arms"), dict) else {}
+        raw_arms = dict_or_empty(book_art.get("arms"))
         book_method = _shared_methodology(book_method, [r for r in raw_arms.values() if isinstance(r, dict)])
         methods["book_width"] = book_method
         arms = [
@@ -600,8 +602,8 @@ def signal_edge_scan_preflight(skill_dir: Path, run_id: str = "control_legacy_au
     from core.env_local import entry_timing_experiment_file_readiness
 
     edge = signal_edge_validation_status(skill_dir, run_id)
-    experiment_env = edge.get("experiment_env") if isinstance(edge.get("experiment_env"), dict) else {}
-    live_compare = edge.get("live_entry_shadow_compare") if isinstance(edge.get("live_entry_shadow_compare"), dict) else {}
+    experiment_env = dict_or_empty(edge.get("experiment_env"))
+    live_compare = dict_or_empty(edge.get("live_entry_shadow_compare"))
     entry_rec = edge.get("entry_timing_recommendation")
     experiment_recommended = entry_rec == "experiment_breakout_buffer_only"
     profile_status = get_entry_timing_breakout_buffer_readiness(skill_dir)
@@ -697,20 +699,10 @@ def build_decision_dashboard_snapshot(*, skill_dir: Path, last_scan: dict[str, A
     ablation = latest_ablation_status(skill_dir)
     slo = latest_slo_gate_status(skill_dir)
     diagnostics_summary = (
-        last_scan.get("diagnostics_summary")
-        if isinstance(last_scan, dict) and isinstance(last_scan.get("diagnostics_summary"), dict)
-        else {}
+        dict_or_empty(last_scan.get("diagnostics_summary")) if isinstance(last_scan, dict) else {}
     )
-    last_scan_diagnostics = (
-        last_scan.get("diagnostics")
-        if isinstance(last_scan, dict) and isinstance(last_scan.get("diagnostics"), dict)
-        else {}
-    )
-    strategy_summary = (
-        last_scan.get("strategy_summary")
-        if isinstance(last_scan, dict) and isinstance(last_scan.get("strategy_summary"), dict)
-        else {}
-    )
+    last_scan_diagnostics = dict_or_empty(last_scan.get("diagnostics")) if isinstance(last_scan, dict) else {}
+    strategy_summary = dict_or_empty(last_scan.get("strategy_summary")) if isinstance(last_scan, dict) else {}
     validation_passed = validation.get("passed") is True
     ablation_best = ablation.get("best") if isinstance(ablation, dict) else None
     ablation_exists = bool(isinstance(ablation, dict) and ablation.get("exists") is True)
@@ -739,8 +731,8 @@ def build_decision_dashboard_snapshot(*, skill_dir: Path, last_scan: dict[str, A
             "state": "healthy" if gate_ready else "at_risk",
         },
         "strategy_quality": {
-            "last_scan_at": last_scan.get("at") if isinstance(last_scan, dict) else None,
-            "signals_found": last_scan.get("signals_found") if isinstance(last_scan, dict) else None,
+            "last_scan_at": dict_or_empty(last_scan).get("at") if isinstance(last_scan, dict) else None,
+            "signals_found": dict_or_empty(last_scan).get("signals_found") if isinstance(last_scan, dict) else None,
             "dominant_strategy": strategy_summary.get("dominant_live_strategy"),
             "dominant_count": strategy_summary.get("dominant_count"),
             "data_quality": diagnostics_summary.get("data_quality"),
@@ -751,7 +743,7 @@ def build_decision_dashboard_snapshot(*, skill_dir: Path, last_scan: dict[str, A
                 else None
             ),
             "signal_edge_shadow": diagnostics_summary.get("signal_edge_shadow")
-            or signal_edge_shadow_summary(last_scan_diagnostics),
+            or signal_edge_shadow_summary(dict_or_empty(last_scan_diagnostics)),
         },
         "signal_edge": signal_edge_validation_status(skill_dir),
         "scan_preflight": signal_edge_scan_preflight(skill_dir),
@@ -782,7 +774,7 @@ def build_shadow_scoreboard_payload(
     summary = get_execution_safety_summary(skill_dir=skill_dir, days=7)
     return build_workbench_payload(
         skill_dir=skill_dir,
-        diagnostics=diagnostics if isinstance(diagnostics, dict) else {},
+        diagnostics=dict_or_empty(diagnostics),
         execution_summary=summary,
         scan_at=scan_at,
         writes_enabled=writes_enabled,

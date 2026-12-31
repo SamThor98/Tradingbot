@@ -1,0 +1,107 @@
+/* Weekly stage view and alpha digest card. Tokens come from readability.css (--ol-*). */
+
+.rsd {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+  margin: 1.1rem 0 0;
+  padding: clamp(0.85rem, 1.6vw, 1.25rem);
+  color: var(--ol-text, #111418);
+  background: var(--ol-surface, #fff);
+  border: 1px solid var(--ol-border, #d5d8de);
+  border-radius: 0.65rem;
+}
+
+.rsd h3,
+.rsd h4,
+.rsd p,
+.rsd ul,
+.rsd ol {
+  margin: 0;
+}
+
+.rsd ul,
+.rsd ol {
+  padding-left: 1.2rem;
+}
+
+.rsd-headline {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.rsd-muted {
+  color: var(--ol-muted, #5e6772);
+}
+
+.rsd-warn {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--ol-warn, #8a5c1f);
+  background: var(--ol-surface-soft, #f6f7f9);
+}
+
+.rsd-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.rsd label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.rsd input,
+.rsd select {
+  max-width: 100%;
+}
+
+.rsd-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.rsd table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.rsd caption {
+  padding-bottom: 0.4rem;
+  color: var(--ol-muted, #5e6772);
+  text-align: left;
+}
+
+.rsd th,
+.rsd td {
+  padding: 0.4rem 0.45rem;
+  border-bottom: 1px solid var(--ol-border, #d5d8de);
+  text-align: left;
+  vertical-align: top;
+}
+
+.rsd-tag {
+  font-weight: 600;
+}
+
+.rsd-tag[data-context="stage2_compatible"] {
+  color: var(--ol-ok, #2d5a4a);
+}
+
+.rsd-tag[data-context="stage4_compatible"] {
+  color: var(--ol-bad, #b03a3a);
+}
+
+.rsd-tag[data-context="unknown"] {
+  color: var(--ol-muted, #5e6772);
+}
+
+.rsd :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

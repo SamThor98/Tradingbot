@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from core.grok_agent import public_capabilities
 from core.hybrid_orchestrator import run_handoff
+from core.json_shapes import dict_or_empty
 
 from ..recovery_map import map_failure as _map_failure
 from ..route_helpers import require_api_key_if_set as _require_api_key_if_set
@@ -89,7 +90,7 @@ def grok_consult(body: GrokConsultBody) -> ApiResponse:
         model = ""
         for stage in envelope.get("stages") or []:
             if isinstance(stage, dict) and stage.get("stage") == "grok":
-                result = stage.get("result") if isinstance(stage.get("result"), dict) else {}
+                result = dict_or_empty(stage.get("result"))
                 model = str(result.get("model") or "")
                 break
         generated = datetime.now(timezone.utc).isoformat()

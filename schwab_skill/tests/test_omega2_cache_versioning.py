@@ -198,7 +198,8 @@ def test_dashboard_modules_have_single_identity() -> None:
         if rel.startswith("vendor/"):
             continue
         base = imports[f"/static/{rel}"]
-        for match in spec_re.finditer(path.read_text(encoding="utf-8")):
+        raw_js = re.sub(r"/\*[\s\S]*?\*/|//[^\n]*", "", path.read_text(encoding="utf-8"))
+        for match in spec_re.finditer(raw_js):
             spec = next(group for group in match.groups() if group)
             if spec.startswith((".", "/static/")):
                 record(urljoin(base, spec))

@@ -1,0 +1,159 @@
+/* Locked research-evidence audit cards. Tokens come from readability.css (--ol-*). */
+
+.reac {
+  --reac-gap: clamp(0.7rem, 1.3vw, 1.2rem);
+  --reac-radius: 0.65rem;
+  color: var(--ol-text, #111418);
+  background: var(--ol-surface, #fff);
+  border: 1px solid var(--ol-border, #d5d8de);
+  border-radius: var(--reac-radius);
+  display: grid;
+  gap: var(--reac-gap);
+  margin: 1.1rem 0 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  padding: clamp(0.85rem, 1.6vw, 1.25rem);
+}
+
+.reac h3 {
+  margin: 0;
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.reac h4 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+}
+
+.reac-kicker {
+  margin: 0;
+  color: var(--ol-gold, #8a7340);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reac-lead,
+.reac-limits,
+.reac-provenance,
+.reac p {
+  margin: 0;
+  color: var(--ol-muted, #5e6772);
+}
+
+.reac-banner {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface-soft, #f6f7f9);
+}
+
+.reac-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.25rem, 1fr));
+  gap: 0.65rem;
+}
+
+.reac-kpi {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-bg, #f5f1e8);
+  border-radius: var(--reac-radius);
+  min-width: 0;
+}
+
+.reac-kpi span {
+  display: block;
+  color: var(--ol-muted, #5e6772);
+  font-size: 0.78rem;
+}
+
+.reac-kpi strong {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 1.15rem;
+}
+
+.reac-tone-bad,
+.reac-kpi.reac-tone-bad,
+.reac-banner.reac-tone-bad,
+tr[data-reac-tone="bad"] {
+  border-color: var(--ol-bad, #c94949);
+}
+
+.reac-tone-warn,
+.reac-kpi.reac-tone-warn,
+.reac-banner.reac-tone-warn,
+tr[data-reac-tone="warn"] {
+  border-color: var(--ol-warn, #8a5c1f);
+}
+
+.reac-tone-unknown,
+.reac-kpi.reac-tone-unknown,
+.reac-banner.reac-tone-unknown,
+tr[data-reac-tone="unknown"] {
+  border-color: var(--ol-muted, #5e6772);
+}
+
+.reac-tone-ok,
+.reac-kpi.reac-tone-ok,
+tr[data-reac-tone="ok"] {
+  border-color: var(--ol-ok, #2d5a4a);
+}
+
+.reac-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.reac-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.reac-table th,
+.reac-table td {
+  border-bottom: 1px solid var(--ol-border, #d5d8de);
+  padding: 0.4rem 0.45rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.reac-table caption {
+  caption-side: top;
+  text-align: left;
+  color: var(--ol-muted, #5e6772);
+  margin-bottom: 0.4rem;
+}
+
+.reac-provenance ul,
+.reac-blockers ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.reac .itre {
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .reac-kpis {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .reac-table th,
+  .reac-table td {
+    font-size: 0.84rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .reac-kpis {
+    grid-template-columns: 1fr;
+  }
+}

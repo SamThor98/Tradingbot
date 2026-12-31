@@ -18,6 +18,10 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import pytest
+
+# A blocked DLL raises ImportError, which importorskip re-raises by default since pytest 9.1.
+pytest.importorskip("hypothesis", exc_type=ImportError)
+
 from hypothesis import HealthCheck, Phase, example, given, seed, settings
 from hypothesis import strategies as st
 
@@ -30,11 +34,11 @@ from backtest_intelligence import BacktestIntelligenceConfig  # noqa: E402
 from core import neutral_rank  # noqa: E402
 from core.paper_book_ledger import score_book  # noqa: E402
 from tests import test_omega2_temporal as temporal  # noqa: E402
+from tests.omega2_replay_helpers import START_EQUITY, _limits, _replay  # noqa: E402
 from tests.test_next_open_clock import _ctx, _curve_map, _ohlc  # noqa: E402
 from tests.test_omega2_temporal import _day, _trend, _upto, replay  # noqa: E402,F401
 
 OMEGA2_SEED = 20261228
-START_EQUITY = 100_000.0
 _REAL_POSITION = backtest.ActivePosition
 _REAL_COSTS = backtest._net_return_after_costs
 _REAL_STAMP = neutral_rank.stamp_neutral_rank
@@ -174,19 +178,6 @@ class Probe:
         monkeypatch.setattr(backtest, "_net_return_after_costs", costs)
         monkeypatch.setattr(neutral_rank, "stamp_neutral_rank", stamp)
         return self
-
-
-def _limits(monkeypatch, *, slots: int = 10, equity: float = START_EQUITY, size: float = 0.05, risk: float = 0.0):
-    monkeypatch.setattr(backtest, "get_backtest_portfolio_max_positions", lambda _sd: slots)
-    monkeypatch.setattr(backtest, "get_backtest_portfolio_starting_equity", lambda _sd: equity)
-    monkeypatch.setattr(backtest, "get_backtest_position_size_pct", lambda _sd: size)
-    monkeypatch.setattr(backtest, "get_backtest_risk_per_trade_pct", lambda _sd: risk)
-    monkeypatch.setattr(backtest, "_load_adaptive_guardrail_policy", lambda _sd: None)
-
-
-def _replay(run, frames: dict[str, pd.DataFrame], start: int = 200, end: int = -1, **kw):
-    first = next(iter(frames.values()))
-    return run(frames, start=_day(first, start), end=_day(first, end), **kw)
 
 
 def _mark(frame: pd.DataFrame, day: pd.Timestamp, entry: float) -> float:
@@ -450,7 +441,8 @@ def test_aggregate_book_respects_capacity_and_reconciles(trades, slots, size, ri
         win, loss = win + max(pnl, 0.0), loss + max(-pnl, 0.0)
     assert sim["ending_equity"] == pytest.approx(equity, rel=1e-9, abs=1e-6)
     if loss > 0:
-        assert sim["profit_factor_dollar"] == pytest.approx(win / loss, abs=1e-4)
+        # A denormal-sized loss gives a ratio near 1e282, where abs alone is below one ulp.
+        assert sim["profit_factor_dollar"] == pytest.approx(win / loss, rel=1e-9, abs=1e-4)
     else:
         assert sim["profit_factor_dollar"] is None
 

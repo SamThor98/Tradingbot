@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NVDA operating history fixture</title>
+  <script>
+    const theme = new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light";
+    document.documentElement.dataset.colorTheme = theme;
+    document.addEventListener("DOMContentLoaded", () => {
+      document.body.dataset.theme = "editorial";
+      document.body.dataset.colorTheme = theme;
+    });
+  </script>
+  <link rel="stylesheet" href="../../../webapp/static/readability.css">
+  <link rel="stylesheet" href="../../../webapp/static/researchCompanyOperatingHistory.css">
+  <style>body { margin: 0; padding: 12px; }</style>
+</head>
+<body data-theme="editorial">
+  <p>OFFLINE FIXTURE — actual stored company-operating-history route payload. Not a live dashboard.</p>
+  <div class="research-company-operating-history" data-rcoh-status="ok">
+    <header class="rcoh-hero">
+      <p class="rcoh-kicker">APEX Company Operating History</p>
+      <h2>What did this company actually report, quarter by quarter?</h2>
+      <p class="rcoh-lead">NVIDIA CORP · CIK 0001045810 · identity latest-known, not historical PIT</p>
+      <p class="rcoh-banner" data-rcoh-banner="ok">Latest-vintage companyfacts operating history. Identity is latest-known, not historical point-in-time. Original filed-date cutoff. Not consensus, not a recommendation, not alpha, and not a promotion.</p>
+      <p class="rcoh-asof">As of <time datetime="2026-12-29" title="2026-12-29">2026-12-29</time> · 12 quarters · vintage latest_vintage_non_pit</p>
+    </header>
+    <div class="rcoh-kpis">
+      <article class="rcoh-kpi"><span>Ticker</span><strong>NVDA</strong></article>
+      <article class="rcoh-kpi"><span>Quarters</span><strong class="mono-nums">12</strong></article>
+      <article class="rcoh-kpi"><span>As-of cutoff</span><strong>2026-12-29</strong></article>
+      <article class="rcoh-kpi"><span>PIT certified</span><strong>no</strong></article>
+      <article class="rcoh-kpi"><span>PIT / backtest eligible</span><strong>no</strong></article>
+    </div>
+    <section class="rcoh-latest" aria-labelledby="rcoh-latest-heading">
+    <h3 id="rcoh-latest-heading">Latest quarter and filing proof</h3>
+    <p class="rcoh-latest-period">Q3 2027 ending <time datetime="2026-10-25" title="2026-10-25">2026-10-25</time> · derived</p>
+    <div class="rcoh-kpis">
+      <article class="rcoh-kpi"><span>Revenue</span><strong class="mono-nums">115844m</strong></article>
+      <article class="rcoh-kpi"><span>Operating income</span><strong class="mono-nums">77520m</strong></article>
+      <article class="rcoh-kpi"><span>Net income</span><strong class="mono-nums">65287m</strong></article>
+      <article class="rcoh-kpi"><span>Operating cash flow</span><strong class="mono-nums">48254m</strong></article>
+    </div>
+    <p class="rcoh-proof">Accession 0001045810-26-000101 · filed <time datetime="2026-12-09" title="2026-12-09">2026-12-09</time> · accepted <time datetime="2026-12-09T21:41:29.000Z">2026-12-09T21:41:29.000Z</time> · date-only filing and intraday acceptance stay distinct · not PIT/backtest eligible</p>
+  </section>
+    <section class="rcoh-chart-section" aria-labelledby="rcoh-chart-heading">
+    <h3 id="rcoh-chart-heading">Twelve-quarter revenue and net income</h3>
+    <p class="rcoh-chart-legend"><span class="rcoh-swatch rcoh-bar-revenue"></span> Revenue <span class="rcoh-swatch rcoh-bar-income"></span> Net income <span class="rcoh-swatch rcoh-bar-unknown"></span> Unknown</p>
+    <div class="rcoh-chart-wrap" tabindex="0" role="region" aria-label="Twelve-quarter operating chart">
+      <svg class="rcoh-chart" viewBox="0 0 640 220" role="img" aria-label="Signed revenue and net income by quarter. Negative net income plots below the zero baseline. Unknown values stay blank in the table."><line class="rcoh-baseline" x1="58" y1="186" x2="630" y2="186"></line>
+    <text class="rcoh-axis-label" x="52" y="18" text-anchor="end">115844m</text>
+    <text class="rcoh-axis-label" x="52" y="190" text-anchor="end">0</text>
+    <rect class="rcoh-bar-revenue" data-rcoh-sign="nonnegative" x="62" y="153.18245226338868" width="17.833333333333332" height="32.81754773661132"><title>Q4 2024 revenue 22103000000</title></rect><rect class="rcoh-bar-income" data-rcoh-sign="nonnegative" x="81.83333333333333" y="167.75829563896275" width="17.833333333333332" height="18.24170436103725"><title>Q4 2024 net income 12286000000</title></rect><text class="rcoh-axis-label" x="81.83333333333333" y="208" text-anchor="middle">Q4&#39;24</text><rect class="rcoh-bar-revenue" data-rcoh-sign="nonnegative" x="109.66666666666666" y="147.33103138703774" width="17.833333333333332" height="38.66896861296226"><title>Q1 2025 revenue 26044000000</title></rect><rect class="rcoh-bar-income" data-rcoh-sign="nonnegative" x="129.5" y="163.9053554780567" width="17.833333333333332" height="22.09464452194331"><title>Q1 2025 net income 14881000000</title></rect><text class="rcoh-axis-label" x="129.5" y="208" text-anchor="middle">Q1&#39;25</text><rect class="rcoh-bar-revenue" data-rcoh-sign="nonnegative" x="157.33333333333331" y="141.39794896585062" width="17.833333333333332" height="44.60205103414938"><title>Q2 2025 revenue 30040000000</title></rect><rect class="rcoh-bar-income" data-rcoh-sign="nonnegative" x="177.16666666666666" y="161.35454576844722" width="17.833333333333332" height="24.645454231552776"><title>Q2 2025 net income 16599000000</title></rect><text class="rcoh-axis-label" x="177.16666666666666" y="208" text-anchor="middle">Q2&#39;25</text><rect class="rcoh-bar-revenue" data-rcoh-sign="nonnegative" x="205" y="133.91181243741585" width="17.833333333333332" height="52.08818756258415"><title>Q3 2025 revenue 35082000000</title></rect><rect class="rcoh-bar-income" data-rcoh-sign="nonnegative" x="224.83333333333334" y="157.33085874106555" width="17.833333333333332" height="28.669141258934445"><title>Q3 2025 net income 19309000000</title></rect><text class="rcoh-axis-label" x="224.83333333333334" y="208" text-anchor="middle">Q3&#39;25</text><rect class="rcoh-bar-revenue" data-rcoh-sign="nonnegative" x="252.66666666666666" y="127.6030869099824" width="17.833333333333332" height="58.396913090017605"><title>Q4 2025 revenue 39331000000</title></rect><rect class="rcoh-bar-income" data-rcoh-sign="nonnegative" x="272.5" y="153.2002693277166" width="17.833333333333332" height="32.7997306722834"><title>Q4 2025 net income 22091000000</title></rect><text class="rcoh-axis-label" x="272.5" y="208" text-anchor="middle">Q4&#39;25</text><rect class="rcoh-bar-revenue" data-rcoh-sign="nonnegative" x="300.3333333333333" y="120.57870929871206" width="17.833333333333332" height="65.42129070128794"><title>Q1 2026 revenue 44062000000</title></rect><rect class="rcoh-bar-income" data-rcoh-sign="nonnegative" x="320.16666666666663" y="158.12371810365664" width="17.833333333333332" height="27.876281896343357"><title>Q1 2026 net income 18775000000</title></rect><text class="rcoh-axis-label" x="320.16666666666663" y="208" text-anchor="middle">Q1&#39;26</text><rect class="rcoh-bar-revenue" data-rcoh-sign="nonnegative" x="348" y="116.59808017678948" width="17.833333333333332" height="69.40191982321052"><title>Q2 2026 revenue 46743000000</title></rect><rect class="rcoh-bar-income" data-rcoh-sign="nonnegative" x="367.8333333333333" y="146.76979386070923" width="17.833333333333332" height="39.23020613929077"><title>Q2 2026 net income 26422000000</title></rect><text class="rcoh-axis-label" x="367.8333333333333" y="208" text-anchor="middle">Q2&#39;26</text><rect class="rcoh-bar-revenue" data-rcoh-sign="nonnegative" x="395.66666666666663" y="101.36003591036221" width="17.833333333333332" height="84.63996408963779"><title>Q3 2026 revenue 57006000000</title></rect><rect class="rcoh-bar-income" data-rcoh-sign="nonnegative" x="415.49999999999994" y="138.62145644142123" width="17.833333333333332" height="47.37854355857877"><title>Q3 2026 net income 31910000000</title></rect><text class="rcoh-axis-label" x="415.49999999999994" y="208" text-anchor="middle">Q3&#39;26</text><rect class="rcoh-bar-revenue" data-rcoh-sign="nonnegative" x="443.3333333333333" y="84.84807154449086" width="17.833333333333332" height="101.15192845550914"><title>Q4 2026 revenue 68127000000</title></rect><rect class="rcoh-bar-income" data-rcoh-sign="nonnegative" x="463.16666666666663" y="122.21490970615655" width="17.833333333333332" height="63.78509029384345"><title>Q4 2026 net income 42960000000</title></rect><text class="rcoh-axis-label" x="463.16666666666663" y="208" text-anchor="middle">Q4&#39;26</text><rect class="rcoh-bar-revenue" data-rcoh-sign="nonnegative" x="491" y="64.82169123994338" width="17.833333333333332" height="121.17830876005662"><title>Q1 2027 revenue 81615000000</title></rect><rect class="rcoh-bar-income" data-rcoh-sign="nonnegative" x="510.8333333333333" y="99.40758261109768" width="17.833333333333332" height="86.59241738890232"><title>Q1 2027 net income 58321000000</title></rect><text class="rcoh-axis-label" x="510.8333333333333" y="208" text-anchor="middle">Q1&#39;27</text><rect class="rcoh-bar-revenue" data-rcoh-sign="nonnegative" x="538.6666666666666" y="43.13535444218087" width="17.833333333333332" height="142.86464555781913"><title>Q2 2027 revenue 96221000000</title></rect><rect class="rcoh-bar-income" data-rcoh-sign="nonnegative" x="558.5" y="97.37792203307896" width="17.833333333333332" height="88.62207796692104"><title>Q2 2027 net income 59688000000</title></rect><text class="rcoh-axis-label" x="558.5" y="208" text-anchor="middle">Q2&#39;27</text><rect class="rcoh-bar-revenue" data-rcoh-sign="nonnegative" x="586.3333333333333" y="14" width="17.833333333333332" height="172"><title>Q3 2027 revenue 115844000000</title></rect><rect class="rcoh-bar-income" data-rcoh-sign="nonnegative" x="606.1666666666666" y="89.06477676875798" width="17.833333333333332" height="96.93522323124202"><title>Q3 2027 net income 65287000000</title></rect><text class="rcoh-axis-label" x="606.1666666666666" y="208" text-anchor="middle">Q3&#39;27</text></svg>
+    </div>
+  </section>
+    <p class="rcoh-scroll-hint">Scroll sideways to see all columns.</p>
+  <div class="rcoh-table-wrap" tabindex="0" role="region" aria-label="Quarterly operating drivers">
+    <table class="rcoh-table">
+      <caption>Original 10-Q/10-K prints cut off by filed date. Derived quarters stay labeled. Missing stays Unknown.</caption>
+      <thead>
+        <tr>
+          <th scope="col">Fiscal period</th>
+          <th scope="col">Start</th>
+          <th scope="col">End</th>
+          <th scope="col" class="rcoh-num">Revenue</th><th scope="col" class="rcoh-num">Operating income</th><th scope="col" class="rcoh-num">Operating margin</th><th scope="col" class="rcoh-num">Net income</th><th scope="col" class="rcoh-num">Operating cash flow</th><th scope="col" class="rcoh-num">Capex</th>
+          <th scope="col">Print</th>
+        </tr>
+      </thead>
+      <tbody><tr data-period-end="2026-10-25" data-fiscal-period="Q3">
+        <th scope="row">Q3 2027</th>
+        <td><time datetime="2026-07-27" title="2026-07-27">2026-07-27</time></td>
+        <td><time datetime="2026-10-25" title="2026-10-25">2026-10-25</time></td>
+        <td class="mono-nums">115844m</td><td class="mono-nums">77520m</td><td class="mono-nums">66.92%</td><td class="mono-nums">65287m</td><td class="mono-nums">48254m <small class="rcoh-derived">derived_ytd_minus_prior_same_fiscal_year</small></td><td class="mono-nums">4422m <small class="rcoh-derived">derived_ytd_minus_prior_same_fiscal_year</small></td>
+        <td>derived</td>
+      </tr><tr data-period-end="2026-07-26" data-fiscal-period="Q2">
+        <th scope="row">Q2 2027</th>
+        <td><time datetime="2026-04-27" title="2026-04-27">2026-04-27</time></td>
+        <td><time datetime="2026-07-26" title="2026-07-26">2026-07-26</time></td>
+        <td class="mono-nums">96221m</td><td class="mono-nums">63734m</td><td class="mono-nums">66.24%</td><td class="mono-nums">59688m</td><td class="mono-nums">24077m <small class="rcoh-derived">derived_ytd_minus_prior_same_fiscal_year</small></td><td class="mono-nums">2677m <small class="rcoh-derived">derived_ytd_minus_prior_same_fiscal_year</small></td>
+        <td>derived</td>
+      </tr><tr data-period-end="2026-04-26" data-fiscal-period="Q1">
+        <th scope="row">Q1 2027</th>
+        <td><time datetime="2026-01-26" title="2026-01-26">2026-01-26</time></td>
+        <td><time datetime="2026-04-26" title="2026-04-26">2026-04-26</time></td>
+        <td class="mono-nums">81615m</td><td class="mono-nums">53536m</td><td class="mono-nums">65.6%</td><td class="mono-nums">58321m</td><td class="mono-nums">50344m</td><td class="mono-nums">1757m</td>
+        <td>reported</td>
+      </tr><tr data-period-end="2026-01-25" data-fiscal-period="Q4">
+        <th scope="row">Q4 2026</th>
+        <td><time datetime="2025-10-27" title="2025-10-27">2025-10-27</time></td>
+        <td><time datetime="2026-01-25" title="2026-01-25">2026-01-25</time></td>
+        <td class="mono-nums">68127m <small class="rcoh-derived">derived_q4_annual_minus_first_three</small></td><td class="mono-nums">44299m <small class="rcoh-derived">derived_q4_annual_minus_first_three</small></td><td class="mono-nums">65.02% <small class="rcoh-derived">operating_income/revenue</small></td><td class="mono-nums">42960m <small class="rcoh-derived">derived_q4_annual_minus_first_three</small></td><td class="mono-nums">36188m <small class="rcoh-derived">derived_q4_annual_minus_first_three</small></td><td class="mono-nums">1284m <small class="rcoh-derived">derived_q4_annual_minus_first_three</small></td>
+        <td>derived</td>
+      </tr><tr data-period-end="2025-10-26" data-fiscal-period="Q3">
+        <th scope="row">Q3 2026</th>
+        <td><time datetime="2025-07-28" title="2025-07-28">2025-07-28</time></td>
+        <td><time datetime="2025-10-26" title="2025-10-26">2025-10-26</time></td>
+        <td class="mono-nums">57006m</td><td class="mono-nums">36010m</td><td class="mono-nums">63.17%</td><td class="mono-nums">31910m</td><td class="mono-nums">23751m <small class="rcoh-derived">derived_ytd_minus_prior_same_fiscal_year</small></td><td class="mono-nums">1636m <small class="rcoh-derived">derived_ytd_minus_prior_same_fiscal_year</small></td>
+        <td>derived</td>
+      </tr><tr data-period-end="2025-07-27" data-fiscal-period="Q2">
+        <th scope="row">Q2 2026</th>
+        <td><time datetime="2025-04-28" title="2025-04-28">2025-04-28</time></td>
+        <td><time datetime="2025-07-27" title="2025-07-27">2025-07-27</time></td>
+        <td class="mono-nums">46743m</td><td class="mono-nums">28440m</td><td class="mono-nums">60.84%</td><td class="mono-nums">26422m</td><td class="mono-nums">15365m <small class="rcoh-derived">derived_ytd_minus_prior_same_fiscal_year</small></td><td class="mono-nums">1895m <small class="rcoh-derived">derived_ytd_minus_prior_same_fiscal_year</small></td>
+        <td>derived</td>
+      </tr><tr data-period-end="2025-04-27" data-fiscal-period="Q1">
+        <th scope="row">Q1 2026</th>
+        <td><time datetime="2025-01-27" title="2025-01-27">2025-01-27</time></td>
+        <td><time datetime="2025-04-27" title="2025-04-27">2025-04-27</time></td>
+        <td class="mono-nums">44062m</td><td class="mono-nums">21638m</td><td class="mono-nums">49.11%</td><td class="mono-nums">18775m</td><td class="mono-nums">27414m</td><td class="mono-nums">1227m</td>
+        <td>reported</td>
+      </tr><tr data-period-end="2025-01-26" data-fiscal-period="Q4">
+        <th scope="row">Q4 2025</th>
+        <td><time datetime="2024-10-28" title="2024-10-28">2024-10-28</time></td>
+        <td><time datetime="2025-01-26" title="2025-01-26">2025-01-26</time></td>
+        <td class="mono-nums">39331m <small class="rcoh-derived">derived_q4_annual_minus_first_three</small></td><td class="mono-nums">24033m <small class="rcoh-derived">derived_q4_annual_minus_first_three</small> <small class="rcoh-residual">basis annual_minus_first_three; nine-month residual -1000000; method not switched</small></td><td class="mono-nums">61.1% <small class="rcoh-derived">operating_income/revenue</small></td><td class="mono-nums">22091m <small class="rcoh-derived">derived_q4_annual_minus_first_three</small></td><td class="mono-nums">16629m <small class="rcoh-derived">derived_q4_annual_minus_first_three</small></td><td class="mono-nums">1077m <small class="rcoh-derived">derived_q4_annual_minus_first_three</small></td>
+        <td>derived</td>
+      </tr><tr data-period-end="2024-10-27" data-fiscal-period="Q3">
+        <th scope="row">Q3 2025</th>
+        <td><time datetime="2024-07-29" title="2024-07-29">2024-07-29</time></td>
+        <td><time datetime="2024-10-27" title="2024-10-27">2024-10-27</time></td>
+        <td class="mono-nums">35082m</td><td class="mono-nums">21869m</td><td class="mono-nums">62.34%</td><td class="mono-nums">19309m</td><td class="mono-nums">17627m <small class="rcoh-derived">derived_ytd_minus_prior_same_fiscal_year</small></td><td class="mono-nums">813m <small class="rcoh-derived">derived_ytd_minus_prior_same_fiscal_year</small></td>
+        <td>derived</td>
+      </tr><tr data-period-end="2024-07-28" data-fiscal-period="Q2">
+        <th scope="row">Q2 2025</th>
+        <td><time datetime="2024-04-29" title="2024-04-29">2024-04-29</time></td>
+        <td><time datetime="2024-07-28" title="2024-07-28">2024-07-28</time></td>
+        <td class="mono-nums">30040m</td><td class="mono-nums">18642m</td><td class="mono-nums">62.06%</td><td class="mono-nums">16599m</td><td class="mono-nums">14488m <small class="rcoh-derived">derived_ytd_minus_prior_same_fiscal_year</small></td><td class="mono-nums">977m <small class="rcoh-derived">derived_ytd_minus_prior_same_fiscal_year</small></td>
+        <td>derived</td>
+      </tr><tr data-period-end="2024-04-28" data-fiscal-period="Q1">
+        <th scope="row">Q1 2025</th>
+        <td><time datetime="2024-01-29" title="2024-01-29">2024-01-29</time></td>
+        <td><time datetime="2024-04-28" title="2024-04-28">2024-04-28</time></td>
+        <td class="mono-nums">26044m</td><td class="mono-nums">16909m</td><td class="mono-nums">64.92%</td><td class="mono-nums">14881m</td><td class="mono-nums">15345m</td><td class="mono-nums">369m</td>
+        <td>reported</td>
+      </tr><tr data-period-end="2024-01-28" data-fiscal-period="Q4">
+        <th scope="row">Q4 2024</th>
+        <td><time datetime="2023-10-30" title="2023-10-30">2023-10-30</time></td>
+        <td><time datetime="2024-01-28" title="2024-01-28">2024-01-28</time></td>
+        <td class="mono-nums">22103m <small class="rcoh-derived">derived_q4_annual_minus_first_three</small></td><td class="mono-nums">13615m <small class="rcoh-derived">derived_q4_annual_minus_first_three</small> <small class="rcoh-residual">basis annual_minus_first_three; nine-month residual 1000000; method not switched</small></td><td class="mono-nums">61.6% <small class="rcoh-derived">operating_income/revenue</small></td><td class="mono-nums">12286m <small class="rcoh-derived">derived_q4_annual_minus_first_three</small> <small class="rcoh-residual">basis annual_minus_first_three; nine-month residual 1000000; method not switched</small></td><td class="mono-nums">11499m <small class="rcoh-derived">derived_q4_annual_minus_first_three</small></td><td class="mono-nums">Unknown <small class="rcoh-reason">q4_derivation_unavailable</small></td>
+        <td>derived</td>
+      </tr></tbody>
+    </table>
+  </div>
+    <section class="rcoh-section" aria-labelledby="rcoh-receipts">
+    <h3 id="rcoh-receipts">Filing receipts</h3>
+    <p>Each measured point keeps accession, tag, period, original filed date, and date-only versus intraday availability. Availability is not PIT or backtest eligible. Friday UTC acceptance and Monday filing stay distinct.</p>
+    <ul class="rcoh-receipt-list"><li>
+        <strong>0001045810-26-000101</strong>
+        · filed <time datetime="2026-12-09" title="2026-12-09">2026-12-09</time>
+        · date-only <time datetime="2026-12-09" title="2026-12-09">2026-12-09</time> · intraday <time datetime="2026-12-09T21:41:29.000Z" title="2026-12-09T21:41:29.000Z">2026-12-09T21:41:29.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-Q
+        · Revenues
+        · Q3 ending <time datetime="2026-10-25" title="2026-10-25">2026-10-25</time>
+        
+      </li><li>
+        <strong>0001045810-26-000101</strong>
+        · filed <time datetime="2026-12-09" title="2026-12-09">2026-12-09</time>
+        · date-only <time datetime="2026-12-09" title="2026-12-09">2026-12-09</time> · intraday <time datetime="2026-12-09T21:41:29.000Z" title="2026-12-09T21:41:29.000Z">2026-12-09T21:41:29.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-Q
+        · OperatingIncomeLoss
+        · Q3 ending <time datetime="2026-10-25" title="2026-10-25">2026-10-25</time>
+        
+      </li><li>
+        <strong>0001045810-26-000101</strong>
+        · filed <time datetime="2026-12-09" title="2026-12-09">2026-12-09</time>
+        · date-only <time datetime="2026-12-09" title="2026-12-09">2026-12-09</time> · intraday <time datetime="2026-12-09T21:41:29.000Z" title="2026-12-09T21:41:29.000Z">2026-12-09T21:41:29.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-Q
+        · NetIncomeLoss
+        · Q3 ending <time datetime="2026-10-25" title="2026-10-25">2026-10-25</time>
+        
+      </li><li>
+        <strong>0001045810-26-000101</strong>
+        · filed <time datetime="2026-12-09" title="2026-12-09">2026-12-09</time>
+        · date-only <time datetime="2026-12-09" title="2026-12-09">2026-12-09</time> · intraday <time datetime="2026-12-09T21:41:29.000Z" title="2026-12-09T21:41:29.000Z">2026-12-09T21:41:29.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-Q
+        · NetCashProvidedByUsedInOperatingActivities
+        · Q3 ending <time datetime="2026-10-25" title="2026-10-25">2026-10-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-26-000101</strong>
+        · filed <time datetime="2026-12-09" title="2026-12-09">2026-12-09</time>
+        · date-only <time datetime="2026-12-09" title="2026-12-09">2026-12-09</time> · intraday <time datetime="2026-12-09T21:41:29.000Z" title="2026-12-09T21:41:29.000Z">2026-12-09T21:41:29.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-Q
+        · PaymentsToAcquireProductiveAssets
+        · Q3 ending <time datetime="2026-10-25" title="2026-10-25">2026-10-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-26-000075</strong>
+        · filed <time datetime="2026-08-26" title="2026-08-26">2026-08-26</time>
+        · date-only <time datetime="2026-08-26" title="2026-08-26">2026-08-26</time> · intraday <time datetime="2026-08-26T20:36:00.000Z" title="2026-08-26T20:36:00.000Z">2026-08-26T20:36:00.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-Q
+        · NetCashProvidedByUsedInOperatingActivities
+        · Q3 ending <time datetime="2026-10-25" title="2026-10-25">2026-10-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-26-000075</strong>
+        · filed <time datetime="2026-08-26" title="2026-08-26">2026-08-26</time>
+        · date-only <time datetime="2026-08-26" title="2026-08-26">2026-08-26</time> · intraday <time datetime="2026-08-26T20:36:00.000Z" title="2026-08-26T20:36:00.000Z">2026-08-26T20:36:00.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-Q
+        · PaymentsToAcquireProductiveAssets
+        · Q3 ending <time datetime="2026-10-25" title="2026-10-25">2026-10-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-26-000075</strong>
+        · filed <time datetime="2026-08-26" title="2026-08-26">2026-08-26</time>
+        · date-only <time datetime="2026-08-26" title="2026-08-26">2026-08-26</time> · intraday <time datetime="2026-08-26T20:36:00.000Z" title="2026-08-26T20:36:00.000Z">2026-08-26T20:36:00.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-Q
+        · Revenues
+        · Q2 ending <time datetime="2026-07-26" title="2026-07-26">2026-07-26</time>
+        
+      </li><li>
+        <strong>0001045810-26-000075</strong>
+        · filed <time datetime="2026-08-26" title="2026-08-26">2026-08-26</time>
+        · date-only <time datetime="2026-08-26" title="2026-08-26">2026-08-26</time> · intraday <time datetime="2026-08-26T20:36:00.000Z" title="2026-08-26T20:36:00.000Z">2026-08-26T20:36:00.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-Q
+        · OperatingIncomeLoss
+        · Q2 ending <time datetime="2026-07-26" title="2026-07-26">2026-07-26</time>
+        
+      </li><li>
+        <strong>0001045810-26-000075</strong>
+        · filed <time datetime="2026-08-26" title="2026-08-26">2026-08-26</time>
+        · date-only <time datetime="2026-08-26" title="2026-08-26">2026-08-26</time> · intraday <time datetime="2026-08-26T20:36:00.000Z" title="2026-08-26T20:36:00.000Z">2026-08-26T20:36:00.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-Q
+        · NetIncomeLoss
+        · Q2 ending <time datetime="2026-07-26" title="2026-07-26">2026-07-26</time>
+        
+      </li><li>
+        <strong>0001045810-26-000052</strong>
+        · filed <time datetime="2026-05-20" title="2026-05-20">2026-05-20</time>
+        · date-only <time datetime="2026-05-20" title="2026-05-20">2026-05-20</time> · intraday <time datetime="2026-05-20T20:35:52.000Z" title="2026-05-20T20:35:52.000Z">2026-05-20T20:35:52.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-Q
+        · NetCashProvidedByUsedInOperatingActivities
+        · Q2 ending <time datetime="2026-07-26" title="2026-07-26">2026-07-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-26-000052</strong>
+        · filed <time datetime="2026-05-20" title="2026-05-20">2026-05-20</time>
+        · date-only <time datetime="2026-05-20" title="2026-05-20">2026-05-20</time> · intraday <time datetime="2026-05-20T20:35:52.000Z" title="2026-05-20T20:35:52.000Z">2026-05-20T20:35:52.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-Q
+        · PaymentsToAcquireProductiveAssets
+        · Q2 ending <time datetime="2026-07-26" title="2026-07-26">2026-07-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-26-000052</strong>
+        · filed <time datetime="2026-05-20" title="2026-05-20">2026-05-20</time>
+        · date-only <time datetime="2026-05-20" title="2026-05-20">2026-05-20</time> · intraday <time datetime="2026-05-20T20:35:52.000Z" title="2026-05-20T20:35:52.000Z">2026-05-20T20:35:52.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-Q
+        · Revenues
+        · Q1 ending <time datetime="2026-04-26" title="2026-04-26">2026-04-26</time>
+        
+      </li><li>
+        <strong>0001045810-26-000052</strong>
+        · filed <time datetime="2026-05-20" title="2026-05-20">2026-05-20</time>
+        · date-only <time datetime="2026-05-20" title="2026-05-20">2026-05-20</time> · intraday <time datetime="2026-05-20T20:35:52.000Z" title="2026-05-20T20:35:52.000Z">2026-05-20T20:35:52.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-Q
+        · OperatingIncomeLoss
+        · Q1 ending <time datetime="2026-04-26" title="2026-04-26">2026-04-26</time>
+        
+      </li><li>
+        <strong>0001045810-26-000052</strong>
+        · filed <time datetime="2026-05-20" title="2026-05-20">2026-05-20</time>
+        · date-only <time datetime="2026-05-20" title="2026-05-20">2026-05-20</time> · intraday <time datetime="2026-05-20T20:35:52.000Z" title="2026-05-20T20:35:52.000Z">2026-05-20T20:35:52.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-Q
+        · NetIncomeLoss
+        · Q1 ending <time datetime="2026-04-26" title="2026-04-26">2026-04-26</time>
+        
+      </li><li>
+        <strong>0001045810-26-000021</strong>
+        · filed <time datetime="2026-02-25" title="2026-02-25">2026-02-25</time>
+        · date-only <time datetime="2026-02-25" title="2026-02-25">2026-02-25</time> · intraday <time datetime="2026-02-25T21:42:19.000Z" title="2026-02-25T21:42:19.000Z">2026-02-25T21:42:19.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · Revenues
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-26-000021</strong>
+        · filed <time datetime="2026-02-25" title="2026-02-25">2026-02-25</time>
+        · date-only <time datetime="2026-02-25" title="2026-02-25">2026-02-25</time> · intraday <time datetime="2026-02-25T21:42:19.000Z" title="2026-02-25T21:42:19.000Z">2026-02-25T21:42:19.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · OperatingIncomeLoss
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-26-000021</strong>
+        · filed <time datetime="2026-02-25" title="2026-02-25">2026-02-25</time>
+        · date-only <time datetime="2026-02-25" title="2026-02-25">2026-02-25</time> · intraday <time datetime="2026-02-25T21:42:19.000Z" title="2026-02-25T21:42:19.000Z">2026-02-25T21:42:19.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetIncomeLoss
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-26-000021</strong>
+        · filed <time datetime="2026-02-25" title="2026-02-25">2026-02-25</time>
+        · date-only <time datetime="2026-02-25" title="2026-02-25">2026-02-25</time> · intraday <time datetime="2026-02-25T21:42:19.000Z" title="2026-02-25T21:42:19.000Z">2026-02-25T21:42:19.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetCashProvidedByUsedInOperatingActivities
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-26-000021</strong>
+        · filed <time datetime="2026-02-25" title="2026-02-25">2026-02-25</time>
+        · date-only <time datetime="2026-02-25" title="2026-02-25">2026-02-25</time> · intraday <time datetime="2026-02-25T21:42:19.000Z" title="2026-02-25T21:42:19.000Z">2026-02-25T21:42:19.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · PaymentsToAcquireProductiveAssets
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000230</strong>
+        · filed <time datetime="2025-11-19" title="2025-11-19">2025-11-19</time>
+        · date-only <time datetime="2025-11-19" title="2025-11-19">2025-11-19</time> · intraday <time datetime="2025-11-19T21:36:17.000Z" title="2025-11-19T21:36:17.000Z">2025-11-19T21:36:17.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · Revenues
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000230</strong>
+        · filed <time datetime="2025-11-19" title="2025-11-19">2025-11-19</time>
+        · date-only <time datetime="2025-11-19" title="2025-11-19">2025-11-19</time> · intraday <time datetime="2025-11-19T21:36:17.000Z" title="2025-11-19T21:36:17.000Z">2025-11-19T21:36:17.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · OperatingIncomeLoss
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000230</strong>
+        · filed <time datetime="2025-11-19" title="2025-11-19">2025-11-19</time>
+        · date-only <time datetime="2025-11-19" title="2025-11-19">2025-11-19</time> · intraday <time datetime="2025-11-19T21:36:17.000Z" title="2025-11-19T21:36:17.000Z">2025-11-19T21:36:17.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetIncomeLoss
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000230</strong>
+        · filed <time datetime="2025-11-19" title="2025-11-19">2025-11-19</time>
+        · date-only <time datetime="2025-11-19" title="2025-11-19">2025-11-19</time> · intraday <time datetime="2025-11-19T21:36:17.000Z" title="2025-11-19T21:36:17.000Z">2025-11-19T21:36:17.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetCashProvidedByUsedInOperatingActivities
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000230</strong>
+        · filed <time datetime="2025-11-19" title="2025-11-19">2025-11-19</time>
+        · date-only <time datetime="2025-11-19" title="2025-11-19">2025-11-19</time> · intraday <time datetime="2025-11-19T21:36:17.000Z" title="2025-11-19T21:36:17.000Z">2025-11-19T21:36:17.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · PaymentsToAcquireProductiveAssets
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000209</strong>
+        · filed <time datetime="2025-08-27" title="2025-08-27">2025-08-27</time>
+        · date-only <time datetime="2025-08-27" title="2025-08-27">2025-08-27</time> · intraday <time datetime="2025-08-27T20:52:07.000Z" title="2025-08-27T20:52:07.000Z">2025-08-27T20:52:07.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · Revenues
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000209</strong>
+        · filed <time datetime="2025-08-27" title="2025-08-27">2025-08-27</time>
+        · date-only <time datetime="2025-08-27" title="2025-08-27">2025-08-27</time> · intraday <time datetime="2025-08-27T20:52:07.000Z" title="2025-08-27T20:52:07.000Z">2025-08-27T20:52:07.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · OperatingIncomeLoss
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000209</strong>
+        · filed <time datetime="2025-08-27" title="2025-08-27">2025-08-27</time>
+        · date-only <time datetime="2025-08-27" title="2025-08-27">2025-08-27</time> · intraday <time datetime="2025-08-27T20:52:07.000Z" title="2025-08-27T20:52:07.000Z">2025-08-27T20:52:07.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetIncomeLoss
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000209</strong>
+        · filed <time datetime="2025-08-27" title="2025-08-27">2025-08-27</time>
+        · date-only <time datetime="2025-08-27" title="2025-08-27">2025-08-27</time> · intraday <time datetime="2025-08-27T20:52:07.000Z" title="2025-08-27T20:52:07.000Z">2025-08-27T20:52:07.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetCashProvidedByUsedInOperatingActivities
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000209</strong>
+        · filed <time datetime="2025-08-27" title="2025-08-27">2025-08-27</time>
+        · date-only <time datetime="2025-08-27" title="2025-08-27">2025-08-27</time> · intraday <time datetime="2025-08-27T20:52:07.000Z" title="2025-08-27T20:52:07.000Z">2025-08-27T20:52:07.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · PaymentsToAcquireProductiveAssets
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000116</strong>
+        · filed <time datetime="2025-05-28" title="2025-05-28">2025-05-28</time>
+        · date-only <time datetime="2025-05-28" title="2025-05-28">2025-05-28</time> · intraday <time datetime="2025-05-28T20:32:57.000Z" title="2025-05-28T20:32:57.000Z">2025-05-28T20:32:57.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · Revenues
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000116</strong>
+        · filed <time datetime="2025-05-28" title="2025-05-28">2025-05-28</time>
+        · date-only <time datetime="2025-05-28" title="2025-05-28">2025-05-28</time> · intraday <time datetime="2025-05-28T20:32:57.000Z" title="2025-05-28T20:32:57.000Z">2025-05-28T20:32:57.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · OperatingIncomeLoss
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000116</strong>
+        · filed <time datetime="2025-05-28" title="2025-05-28">2025-05-28</time>
+        · date-only <time datetime="2025-05-28" title="2025-05-28">2025-05-28</time> · intraday <time datetime="2025-05-28T20:32:57.000Z" title="2025-05-28T20:32:57.000Z">2025-05-28T20:32:57.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetIncomeLoss
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000116</strong>
+        · filed <time datetime="2025-05-28" title="2025-05-28">2025-05-28</time>
+        · date-only <time datetime="2025-05-28" title="2025-05-28">2025-05-28</time> · intraday <time datetime="2025-05-28T20:32:57.000Z" title="2025-05-28T20:32:57.000Z">2025-05-28T20:32:57.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetCashProvidedByUsedInOperatingActivities
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000116</strong>
+        · filed <time datetime="2025-05-28" title="2025-05-28">2025-05-28</time>
+        · date-only <time datetime="2025-05-28" title="2025-05-28">2025-05-28</time> · intraday <time datetime="2025-05-28T20:32:57.000Z" title="2025-05-28T20:32:57.000Z">2025-05-28T20:32:57.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · PaymentsToAcquireProductiveAssets
+        · Q4 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000023</strong>
+        · filed <time datetime="2025-02-26" title="2025-02-26">2025-02-26</time>
+        · date-only <time datetime="2025-02-26" title="2025-02-26">2025-02-26</time> · intraday <time datetime="2025-02-26T21:48:33.000Z" title="2025-02-26T21:48:33.000Z">2025-02-26T21:48:33.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · Revenues
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000023</strong>
+        · filed <time datetime="2025-02-26" title="2025-02-26">2025-02-26</time>
+        · date-only <time datetime="2025-02-26" title="2025-02-26">2025-02-26</time> · intraday <time datetime="2025-02-26T21:48:33.000Z" title="2025-02-26T21:48:33.000Z">2025-02-26T21:48:33.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · OperatingIncomeLoss
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000023</strong>
+        · filed <time datetime="2025-02-26" title="2025-02-26">2025-02-26</time>
+        · date-only <time datetime="2025-02-26" title="2025-02-26">2025-02-26</time> · intraday <time datetime="2025-02-26T21:48:33.000Z" title="2025-02-26T21:48:33.000Z">2025-02-26T21:48:33.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetIncomeLoss
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000023</strong>
+        · filed <time datetime="2025-02-26" title="2025-02-26">2025-02-26</time>
+        · date-only <time datetime="2025-02-26" title="2025-02-26">2025-02-26</time> · intraday <time datetime="2025-02-26T21:48:33.000Z" title="2025-02-26T21:48:33.000Z">2025-02-26T21:48:33.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetCashProvidedByUsedInOperatingActivities
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-25-000023</strong>
+        · filed <time datetime="2025-02-26" title="2025-02-26">2025-02-26</time>
+        · date-only <time datetime="2025-02-26" title="2025-02-26">2025-02-26</time> · intraday <time datetime="2025-02-26T21:48:33.000Z" title="2025-02-26T21:48:33.000Z">2025-02-26T21:48:33.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · PaymentsToAcquireProductiveAssets
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000316</strong>
+        · filed <time datetime="2024-11-20" title="2024-11-20">2024-11-20</time>
+        · date-only <time datetime="2024-11-20" title="2024-11-20">2024-11-20</time> · intraday <time datetime="2024-11-20T21:31:22.000Z" title="2024-11-20T21:31:22.000Z">2024-11-20T21:31:22.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · Revenues
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000316</strong>
+        · filed <time datetime="2024-11-20" title="2024-11-20">2024-11-20</time>
+        · date-only <time datetime="2024-11-20" title="2024-11-20">2024-11-20</time> · intraday <time datetime="2024-11-20T21:31:22.000Z" title="2024-11-20T21:31:22.000Z">2024-11-20T21:31:22.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · OperatingIncomeLoss
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000316</strong>
+        · filed <time datetime="2024-11-20" title="2024-11-20">2024-11-20</time>
+        · date-only <time datetime="2024-11-20" title="2024-11-20">2024-11-20</time> · intraday <time datetime="2024-11-20T21:31:22.000Z" title="2024-11-20T21:31:22.000Z">2024-11-20T21:31:22.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetIncomeLoss
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000316</strong>
+        · filed <time datetime="2024-11-20" title="2024-11-20">2024-11-20</time>
+        · date-only <time datetime="2024-11-20" title="2024-11-20">2024-11-20</time> · intraday <time datetime="2024-11-20T21:31:22.000Z" title="2024-11-20T21:31:22.000Z">2024-11-20T21:31:22.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetCashProvidedByUsedInOperatingActivities
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000316</strong>
+        · filed <time datetime="2024-11-20" title="2024-11-20">2024-11-20</time>
+        · date-only <time datetime="2024-11-20" title="2024-11-20">2024-11-20</time> · intraday <time datetime="2024-11-20T21:31:22.000Z" title="2024-11-20T21:31:22.000Z">2024-11-20T21:31:22.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · PaymentsToAcquireProductiveAssets
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000264</strong>
+        · filed <time datetime="2024-08-28" title="2024-08-28">2024-08-28</time>
+        · date-only <time datetime="2024-08-28" title="2024-08-28">2024-08-28</time> · intraday <time datetime="2024-08-28T21:05:08.000Z" title="2024-08-28T21:05:08.000Z">2024-08-28T21:05:08.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · Revenues
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000264</strong>
+        · filed <time datetime="2024-08-28" title="2024-08-28">2024-08-28</time>
+        · date-only <time datetime="2024-08-28" title="2024-08-28">2024-08-28</time> · intraday <time datetime="2024-08-28T21:05:08.000Z" title="2024-08-28T21:05:08.000Z">2024-08-28T21:05:08.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · OperatingIncomeLoss
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000264</strong>
+        · filed <time datetime="2024-08-28" title="2024-08-28">2024-08-28</time>
+        · date-only <time datetime="2024-08-28" title="2024-08-28">2024-08-28</time> · intraday <time datetime="2024-08-28T21:05:08.000Z" title="2024-08-28T21:05:08.000Z">2024-08-28T21:05:08.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetIncomeLoss
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000264</strong>
+        · filed <time datetime="2024-08-28" title="2024-08-28">2024-08-28</time>
+        · date-only <time datetime="2024-08-28" title="2024-08-28">2024-08-28</time> · intraday <time datetime="2024-08-28T21:05:08.000Z" title="2024-08-28T21:05:08.000Z">2024-08-28T21:05:08.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetCashProvidedByUsedInOperatingActivities
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000264</strong>
+        · filed <time datetime="2024-08-28" title="2024-08-28">2024-08-28</time>
+        · date-only <time datetime="2024-08-28" title="2024-08-28">2024-08-28</time> · intraday <time datetime="2024-08-28T21:05:08.000Z" title="2024-08-28T21:05:08.000Z">2024-08-28T21:05:08.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · PaymentsToAcquireProductiveAssets
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000124</strong>
+        · filed <time datetime="2024-05-29" title="2024-05-29">2024-05-29</time>
+        · date-only <time datetime="2024-05-29" title="2024-05-29">2024-05-29</time> · intraday <time datetime="2024-05-29T20:36:32.000Z" title="2024-05-29T20:36:32.000Z">2024-05-29T20:36:32.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · Revenues
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000124</strong>
+        · filed <time datetime="2024-05-29" title="2024-05-29">2024-05-29</time>
+        · date-only <time datetime="2024-05-29" title="2024-05-29">2024-05-29</time> · intraday <time datetime="2024-05-29T20:36:32.000Z" title="2024-05-29T20:36:32.000Z">2024-05-29T20:36:32.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · OperatingIncomeLoss
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000124</strong>
+        · filed <time datetime="2024-05-29" title="2024-05-29">2024-05-29</time>
+        · date-only <time datetime="2024-05-29" title="2024-05-29">2024-05-29</time> · intraday <time datetime="2024-05-29T20:36:32.000Z" title="2024-05-29T20:36:32.000Z">2024-05-29T20:36:32.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetIncomeLoss
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000124</strong>
+        · filed <time datetime="2024-05-29" title="2024-05-29">2024-05-29</time>
+        · date-only <time datetime="2024-05-29" title="2024-05-29">2024-05-29</time> · intraday <time datetime="2024-05-29T20:36:32.000Z" title="2024-05-29T20:36:32.000Z">2024-05-29T20:36:32.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetCashProvidedByUsedInOperatingActivities
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000124</strong>
+        · filed <time datetime="2024-05-29" title="2024-05-29">2024-05-29</time>
+        · date-only <time datetime="2024-05-29" title="2024-05-29">2024-05-29</time> · intraday <time datetime="2024-05-29T20:36:32.000Z" title="2024-05-29T20:36:32.000Z">2024-05-29T20:36:32.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · PaymentsToAcquireProductiveAssets
+        · Q4 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000029</strong>
+        · filed <time datetime="2024-02-21" title="2024-02-21">2024-02-21</time>
+        · date-only <time datetime="2024-02-21" title="2024-02-21">2024-02-21</time> · intraday <time datetime="2024-02-21T21:36:57.000Z" title="2024-02-21T21:36:57.000Z">2024-02-21T21:36:57.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · Revenues
+        · Q4 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000029</strong>
+        · filed <time datetime="2024-02-21" title="2024-02-21">2024-02-21</time>
+        · date-only <time datetime="2024-02-21" title="2024-02-21">2024-02-21</time> · intraday <time datetime="2024-02-21T21:36:57.000Z" title="2024-02-21T21:36:57.000Z">2024-02-21T21:36:57.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · OperatingIncomeLoss
+        · Q4 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000029</strong>
+        · filed <time datetime="2024-02-21" title="2024-02-21">2024-02-21</time>
+        · date-only <time datetime="2024-02-21" title="2024-02-21">2024-02-21</time> · intraday <time datetime="2024-02-21T21:36:57.000Z" title="2024-02-21T21:36:57.000Z">2024-02-21T21:36:57.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetIncomeLoss
+        · Q4 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-24-000029</strong>
+        · filed <time datetime="2024-02-21" title="2024-02-21">2024-02-21</time>
+        · date-only <time datetime="2024-02-21" title="2024-02-21">2024-02-21</time> · intraday <time datetime="2024-02-21T21:36:57.000Z" title="2024-02-21T21:36:57.000Z">2024-02-21T21:36:57.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetCashProvidedByUsedInOperatingActivities
+        · Q4 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-23-000227</strong>
+        · filed <time datetime="2023-11-21" title="2023-11-21">2023-11-21</time>
+        · date-only <time datetime="2023-11-21" title="2023-11-21">2023-11-21</time> · intraday <time datetime="2023-11-21T21:36:29.000Z" title="2023-11-21T21:36:29.000Z">2023-11-21T21:36:29.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · Revenues
+        · Q4 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-23-000227</strong>
+        · filed <time datetime="2023-11-21" title="2023-11-21">2023-11-21</time>
+        · date-only <time datetime="2023-11-21" title="2023-11-21">2023-11-21</time> · intraday <time datetime="2023-11-21T21:36:29.000Z" title="2023-11-21T21:36:29.000Z">2023-11-21T21:36:29.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · OperatingIncomeLoss
+        · Q4 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-23-000227</strong>
+        · filed <time datetime="2023-11-21" title="2023-11-21">2023-11-21</time>
+        · date-only <time datetime="2023-11-21" title="2023-11-21">2023-11-21</time> · intraday <time datetime="2023-11-21T21:36:29.000Z" title="2023-11-21T21:36:29.000Z">2023-11-21T21:36:29.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetIncomeLoss
+        · Q4 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-23-000227</strong>
+        · filed <time datetime="2023-11-21" title="2023-11-21">2023-11-21</time>
+        · date-only <time datetime="2023-11-21" title="2023-11-21">2023-11-21</time> · intraday <time datetime="2023-11-21T21:36:29.000Z" title="2023-11-21T21:36:29.000Z">2023-11-21T21:36:29.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetCashProvidedByUsedInOperatingActivities
+        · Q4 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-23-000175</strong>
+        · filed <time datetime="2023-08-28" title="2023-08-28">2023-08-28</time>
+        · date-only <time datetime="2023-08-28" title="2023-08-28">2023-08-28</time> · intraday <time datetime="2023-08-25T23:36:34.000Z" title="2023-08-25T23:36:34.000Z">2023-08-25T23:36:34.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · Revenues
+        · Q4 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-23-000175</strong>
+        · filed <time datetime="2023-08-28" title="2023-08-28">2023-08-28</time>
+        · date-only <time datetime="2023-08-28" title="2023-08-28">2023-08-28</time> · intraday <time datetime="2023-08-25T23:36:34.000Z" title="2023-08-25T23:36:34.000Z">2023-08-25T23:36:34.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · OperatingIncomeLoss
+        · Q4 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-23-000175</strong>
+        · filed <time datetime="2023-08-28" title="2023-08-28">2023-08-28</time>
+        · date-only <time datetime="2023-08-28" title="2023-08-28">2023-08-28</time> · intraday <time datetime="2023-08-25T23:36:34.000Z" title="2023-08-25T23:36:34.000Z">2023-08-25T23:36:34.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetIncomeLoss
+        · Q4 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-23-000175</strong>
+        · filed <time datetime="2023-08-28" title="2023-08-28">2023-08-28</time>
+        · date-only <time datetime="2023-08-28" title="2023-08-28">2023-08-28</time> · intraday <time datetime="2023-08-25T23:36:34.000Z" title="2023-08-25T23:36:34.000Z">2023-08-25T23:36:34.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetCashProvidedByUsedInOperatingActivities
+        · Q4 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-23-000093</strong>
+        · filed <time datetime="2023-05-26" title="2023-05-26">2023-05-26</time>
+        · date-only <time datetime="2023-05-26" title="2023-05-26">2023-05-26</time> · intraday <time datetime="2023-05-26T20:17:32.000Z" title="2023-05-26T20:17:32.000Z">2023-05-26T20:17:32.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · Revenues
+        · Q4 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-23-000093</strong>
+        · filed <time datetime="2023-05-26" title="2023-05-26">2023-05-26</time>
+        · date-only <time datetime="2023-05-26" title="2023-05-26">2023-05-26</time> · intraday <time datetime="2023-05-26T20:17:32.000Z" title="2023-05-26T20:17:32.000Z">2023-05-26T20:17:32.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · OperatingIncomeLoss
+        · Q4 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-23-000093</strong>
+        · filed <time datetime="2023-05-26" title="2023-05-26">2023-05-26</time>
+        · date-only <time datetime="2023-05-26" title="2023-05-26">2023-05-26</time> · intraday <time datetime="2023-05-26T20:17:32.000Z" title="2023-05-26T20:17:32.000Z">2023-05-26T20:17:32.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetIncomeLoss
+        · Q4 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time>
+        · used in derived quarter
+      </li><li>
+        <strong>0001045810-23-000093</strong>
+        · filed <time datetime="2023-05-26" title="2023-05-26">2023-05-26</time>
+        · date-only <time datetime="2023-05-26" title="2023-05-26">2023-05-26</time> · intraday <time datetime="2023-05-26T20:17:32.000Z" title="2023-05-26T20:17:32.000Z">2023-05-26T20:17:32.000Z</time> · intraday_acceptance · not PIT/backtest eligible
+        · 10-K+10-Q
+        · NetCashProvidedByUsedInOperatingActivities
+        · Q4 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time>
+        · used in derived quarter
+      </li></ul>
+    <div class="rcoh-receipts"><article class="rcoh-receipt">
+        <h4>Q3 2027 ending <time datetime="2026-10-25" title="2026-10-25">2026-10-25</time></h4>
+        <ul><li>Revenue: Revenues · 10-Q · 0001045810-26-000101 · 2026-12-09 · 2026-12-09T21:41:29.000Z · intraday_acceptance · 2026-07-27→2026-10-25</li><li>Operating income: OperatingIncomeLoss · 10-Q · 0001045810-26-000101 · 2026-12-09 · 2026-12-09T21:41:29.000Z · intraday_acceptance · 2026-07-27→2026-10-25</li><li>Operating margin: 10-Q · 0001045810-26-000101 · 0001045810-26-000101 · 0001045810-26-000101 · 2026-12-09 · 2026-12-09T21:41:29.000Z · intraday_acceptance · 2026-07-27→2026-10-25</li><li>Net income: NetIncomeLoss · 10-Q · 0001045810-26-000101 · 2026-12-09 · 2026-12-09T21:41:29.000Z · intraday_acceptance · 2026-07-27→2026-10-25</li><li>Operating cash flow: NetCashProvidedByUsedInOperatingActivities · 10-Q · 0001045810-26-000075 · 2026-12-09 · 2026-12-09T21:41:29.000Z · intraday_acceptance · derived_ytd_minus_prior_same_fiscal_year · 2026-07-27→2026-10-25</li><li>Capex: PaymentsToAcquireProductiveAssets · 10-Q · 0001045810-26-000075 · 2026-12-09 · 2026-12-09T21:41:29.000Z · intraday_acceptance · derived_ytd_minus_prior_same_fiscal_year · 2026-07-27→2026-10-25</li></ul>
+      </article><article class="rcoh-receipt">
+        <h4>Q2 2027 ending <time datetime="2026-07-26" title="2026-07-26">2026-07-26</time></h4>
+        <ul><li>Revenue: Revenues · 10-Q · 0001045810-26-000075 · 2026-08-26 · 2026-08-26T20:36:00.000Z · intraday_acceptance · 2026-04-27→2026-07-26</li><li>Operating income: OperatingIncomeLoss · 10-Q · 0001045810-26-000075 · 2026-08-26 · 2026-08-26T20:36:00.000Z · intraday_acceptance · 2026-04-27→2026-07-26</li><li>Operating margin: 10-Q · 0001045810-26-000075 · 0001045810-26-000075 · 0001045810-26-000075 · 2026-08-26 · 2026-08-26T20:36:00.000Z · intraday_acceptance · 2026-04-27→2026-07-26</li><li>Net income: NetIncomeLoss · 10-Q · 0001045810-26-000075 · 2026-08-26 · 2026-08-26T20:36:00.000Z · intraday_acceptance · 2026-04-27→2026-07-26</li><li>Operating cash flow: NetCashProvidedByUsedInOperatingActivities · 10-Q · 0001045810-26-000052 · 2026-08-26 · 2026-08-26T20:36:00.000Z · intraday_acceptance · derived_ytd_minus_prior_same_fiscal_year · 2026-04-27→2026-07-26</li><li>Capex: PaymentsToAcquireProductiveAssets · 10-Q · 0001045810-26-000052 · 2026-08-26 · 2026-08-26T20:36:00.000Z · intraday_acceptance · derived_ytd_minus_prior_same_fiscal_year · 2026-04-27→2026-07-26</li></ul>
+      </article><article class="rcoh-receipt">
+        <h4>Q1 2027 ending <time datetime="2026-04-26" title="2026-04-26">2026-04-26</time></h4>
+        <ul><li>Revenue: Revenues · 10-Q · 0001045810-26-000052 · 2026-05-20 · 2026-05-20T20:35:52.000Z · intraday_acceptance · 2026-01-26→2026-04-26</li><li>Operating income: OperatingIncomeLoss · 10-Q · 0001045810-26-000052 · 2026-05-20 · 2026-05-20T20:35:52.000Z · intraday_acceptance · 2026-01-26→2026-04-26</li><li>Operating margin: 10-Q · 0001045810-26-000052 · 0001045810-26-000052 · 0001045810-26-000052 · 2026-05-20 · 2026-05-20T20:35:52.000Z · intraday_acceptance · 2026-01-26→2026-04-26</li><li>Net income: NetIncomeLoss · 10-Q · 0001045810-26-000052 · 2026-05-20 · 2026-05-20T20:35:52.000Z · intraday_acceptance · 2026-01-26→2026-04-26</li><li>Operating cash flow: NetCashProvidedByUsedInOperatingActivities · 10-Q · 0001045810-26-000052 · 2026-05-20 · 2026-05-20T20:35:52.000Z · intraday_acceptance · 2026-01-26→2026-04-26</li><li>Capex: PaymentsToAcquireProductiveAssets · 10-Q · 0001045810-26-000052 · 2026-05-20 · 2026-05-20T20:35:52.000Z · intraday_acceptance · 2026-01-26→2026-04-26</li></ul>
+      </article><article class="rcoh-receipt">
+        <h4>Q4 2026 ending <time datetime="2026-01-25" title="2026-01-25">2026-01-25</time></h4>
+        <ul><li>Revenue: Revenues · 10-K+10-Q · 0001045810-26-000021 · 2026-02-25 · 2026-02-25T21:42:19.000Z · intraday_acceptance · annual_minus_first_three · 2025-10-27→2026-01-25</li><li>Operating income: OperatingIncomeLoss · 10-K+10-Q · 0001045810-26-000021 · 2026-02-25 · 2026-02-25T21:42:19.000Z · intraday_acceptance · annual_minus_first_three · 2025-10-27→2026-01-25</li><li>Operating margin: 10-K+10-Q · 0001045810-26-000021 · 0001045810-26-000021 · 0001045810-26-000021 · 2026-02-25 · 2026-02-25T21:42:19.000Z · intraday_acceptance · 2025-10-27→2026-01-25</li><li>Net income: NetIncomeLoss · 10-K+10-Q · 0001045810-26-000021 · 2026-02-25 · 2026-02-25T21:42:19.000Z · intraday_acceptance · annual_minus_first_three · 2025-10-27→2026-01-25</li><li>Operating cash flow: NetCashProvidedByUsedInOperatingActivities · 10-K+10-Q · 0001045810-26-000021 · 2026-02-25 · 2026-02-25T21:42:19.000Z · intraday_acceptance · annual_minus_first_three · 2025-10-27→2026-01-25</li><li>Capex: PaymentsToAcquireProductiveAssets · 10-K+10-Q · 0001045810-26-000021 · 2026-02-25 · 2026-02-25T21:42:19.000Z · intraday_acceptance · annual_minus_first_three · 2025-10-27→2026-01-25</li></ul>
+      </article><article class="rcoh-receipt">
+        <h4>Q3 2026 ending <time datetime="2025-10-26" title="2025-10-26">2025-10-26</time></h4>
+        <ul><li>Revenue: Revenues · 10-Q · 0001045810-25-000230 · 2025-11-19 · 2025-11-19T21:36:17.000Z · intraday_acceptance · 2025-07-28→2025-10-26</li><li>Operating income: OperatingIncomeLoss · 10-Q · 0001045810-25-000230 · 2025-11-19 · 2025-11-19T21:36:17.000Z · intraday_acceptance · 2025-07-28→2025-10-26</li><li>Operating margin: 10-Q · 0001045810-25-000230 · 0001045810-25-000230 · 0001045810-25-000230 · 2025-11-19 · 2025-11-19T21:36:17.000Z · intraday_acceptance · 2025-07-28→2025-10-26</li><li>Net income: NetIncomeLoss · 10-Q · 0001045810-25-000230 · 2025-11-19 · 2025-11-19T21:36:17.000Z · intraday_acceptance · 2025-07-28→2025-10-26</li><li>Operating cash flow: NetCashProvidedByUsedInOperatingActivities · 10-Q · 0001045810-25-000209 · 2025-11-19 · 2025-11-19T21:36:17.000Z · intraday_acceptance · derived_ytd_minus_prior_same_fiscal_year · 2025-07-28→2025-10-26</li><li>Capex: PaymentsToAcquireProductiveAssets · 10-Q · 0001045810-25-000209 · 2025-11-19 · 2025-11-19T21:36:17.000Z · intraday_acceptance · derived_ytd_minus_prior_same_fiscal_year · 2025-07-28→2025-10-26</li></ul>
+      </article><article class="rcoh-receipt">
+        <h4>Q2 2026 ending <time datetime="2025-07-27" title="2025-07-27">2025-07-27</time></h4>
+        <ul><li>Revenue: Revenues · 10-Q · 0001045810-25-000209 · 2025-08-27 · 2025-08-27T20:52:07.000Z · intraday_acceptance · 2025-04-28→2025-07-27</li><li>Operating income: OperatingIncomeLoss · 10-Q · 0001045810-25-000209 · 2025-08-27 · 2025-08-27T20:52:07.000Z · intraday_acceptance · 2025-04-28→2025-07-27</li><li>Operating margin: 10-Q · 0001045810-25-000209 · 0001045810-25-000209 · 0001045810-25-000209 · 2025-08-27 · 2025-08-27T20:52:07.000Z · intraday_acceptance · 2025-04-28→2025-07-27</li><li>Net income: NetIncomeLoss · 10-Q · 0001045810-25-000209 · 2025-08-27 · 2025-08-27T20:52:07.000Z · intraday_acceptance · 2025-04-28→2025-07-27</li><li>Operating cash flow: NetCashProvidedByUsedInOperatingActivities · 10-Q · 0001045810-25-000116 · 2025-08-27 · 2025-08-27T20:52:07.000Z · intraday_acceptance · derived_ytd_minus_prior_same_fiscal_year · 2025-04-28→2025-07-27</li><li>Capex: PaymentsToAcquireProductiveAssets · 10-Q · 0001045810-25-000116 · 2025-08-27 · 2025-08-27T20:52:07.000Z · intraday_acceptance · derived_ytd_minus_prior_same_fiscal_year · 2025-04-28→2025-07-27</li></ul>
+      </article><article class="rcoh-receipt">
+        <h4>Q1 2026 ending <time datetime="2025-04-27" title="2025-04-27">2025-04-27</time></h4>
+        <ul><li>Revenue: Revenues · 10-Q · 0001045810-25-000116 · 2025-05-28 · 2025-05-28T20:32:57.000Z · intraday_acceptance · 2025-01-27→2025-04-27</li><li>Operating income: OperatingIncomeLoss · 10-Q · 0001045810-25-000116 · 2025-05-28 · 2025-05-28T20:32:57.000Z · intraday_acceptance · 2025-01-27→2025-04-27</li><li>Operating margin: 10-Q · 0001045810-25-000116 · 0001045810-25-000116 · 0001045810-25-000116 · 2025-05-28 · 2025-05-28T20:32:57.000Z · intraday_acceptance · 2025-01-27→2025-04-27</li><li>Net income: NetIncomeLoss · 10-Q · 0001045810-25-000116 · 2025-05-28 · 2025-05-28T20:32:57.000Z · intraday_acceptance · 2025-01-27→2025-04-27</li><li>Operating cash flow: NetCashProvidedByUsedInOperatingActivities · 10-Q · 0001045810-25-000116 · 2025-05-28 · 2025-05-28T20:32:57.000Z · intraday_acceptance · 2025-01-27→2025-04-27</li><li>Capex: PaymentsToAcquireProductiveAssets · 10-Q · 0001045810-25-000116 · 2025-05-28 · 2025-05-28T20:32:57.000Z · intraday_acceptance · 2025-01-27→2025-04-27</li></ul>
+      </article><article class="rcoh-receipt">
+        <h4>Q4 2025 ending <time datetime="2025-01-26" title="2025-01-26">2025-01-26</time></h4>
+        <ul><li>Revenue: Revenues · 10-K+10-Q · 0001045810-25-000023 · 2025-02-26 · 2025-02-26T21:48:33.000Z · intraday_acceptance · annual_minus_first_three · 2024-10-28→2025-01-26</li><li>Operating income: OperatingIncomeLoss · 10-K+10-Q · 0001045810-25-000023 · 2025-02-26 · 2025-02-26T21:48:33.000Z · intraday_acceptance · annual_minus_first_three · residual -1000000 · 2024-10-28→2025-01-26</li><li>Operating margin: 10-K+10-Q · 0001045810-25-000023 · 0001045810-25-000023 · 0001045810-25-000023 · 2025-02-26 · 2025-02-26T21:48:33.000Z · intraday_acceptance · 2024-10-28→2025-01-26</li><li>Net income: NetIncomeLoss · 10-K+10-Q · 0001045810-25-000023 · 2025-02-26 · 2025-02-26T21:48:33.000Z · intraday_acceptance · annual_minus_first_three · 2024-10-28→2025-01-26</li><li>Operating cash flow: NetCashProvidedByUsedInOperatingActivities · 10-K+10-Q · 0001045810-25-000023 · 2025-02-26 · 2025-02-26T21:48:33.000Z · intraday_acceptance · annual_minus_first_three · 2024-10-28→2025-01-26</li><li>Capex: PaymentsToAcquireProductiveAssets · 10-K+10-Q · 0001045810-25-000023 · 2025-02-26 · 2025-02-26T21:48:33.000Z · intraday_acceptance · annual_minus_first_three · 2024-10-28→2025-01-26</li></ul>
+      </article><article class="rcoh-receipt">
+        <h4>Q3 2025 ending <time datetime="2024-10-27" title="2024-10-27">2024-10-27</time></h4>
+        <ul><li>Revenue: Revenues · 10-Q · 0001045810-24-000316 · 2024-11-20 · 2024-11-20T21:31:22.000Z · intraday_acceptance · 2024-07-29→2024-10-27</li><li>Operating income: OperatingIncomeLoss · 10-Q · 0001045810-24-000316 · 2024-11-20 · 2024-11-20T21:31:22.000Z · intraday_acceptance · 2024-07-29→2024-10-27</li><li>Operating margin: 10-Q · 0001045810-24-000316 · 0001045810-24-000316 · 0001045810-24-000316 · 2024-11-20 · 2024-11-20T21:31:22.000Z · intraday_acceptance · 2024-07-29→2024-10-27</li><li>Net income: NetIncomeLoss · 10-Q · 0001045810-24-000316 · 2024-11-20 · 2024-11-20T21:31:22.000Z · intraday_acceptance · 2024-07-29→2024-10-27</li><li>Operating cash flow: NetCashProvidedByUsedInOperatingActivities · 10-Q · 0001045810-24-000264 · 2024-11-20 · 2024-11-20T21:31:22.000Z · intraday_acceptance · derived_ytd_minus_prior_same_fiscal_year · 2024-07-29→2024-10-27</li><li>Capex: PaymentsToAcquireProductiveAssets · 10-Q · 0001045810-24-000264 · 2024-11-20 · 2024-11-20T21:31:22.000Z · intraday_acceptance · derived_ytd_minus_prior_same_fiscal_year · 2024-07-29→2024-10-27</li></ul>
+      </article><article class="rcoh-receipt">
+        <h4>Q2 2025 ending <time datetime="2024-07-28" title="2024-07-28">2024-07-28</time></h4>
+        <ul><li>Revenue: Revenues · 10-Q · 0001045810-24-000264 · 2024-08-28 · 2024-08-28T21:05:08.000Z · intraday_acceptance · 2024-04-29→2024-07-28</li><li>Operating income: OperatingIncomeLoss · 10-Q · 0001045810-24-000264 · 2024-08-28 · 2024-08-28T21:05:08.000Z · intraday_acceptance · 2024-04-29→2024-07-28</li><li>Operating margin: 10-Q · 0001045810-24-000264 · 0001045810-24-000264 · 0001045810-24-000264 · 2024-08-28 · 2024-08-28T21:05:08.000Z · intraday_acceptance · 2024-04-29→2024-07-28</li><li>Net income: NetIncomeLoss · 10-Q · 0001045810-24-000264 · 2024-08-28 · 2024-08-28T21:05:08.000Z · intraday_acceptance · 2024-04-29→2024-07-28</li><li>Operating cash flow: NetCashProvidedByUsedInOperatingActivities · 10-Q · 0001045810-24-000124 · 2024-08-28 · 2024-08-28T21:05:08.000Z · intraday_acceptance · derived_ytd_minus_prior_same_fiscal_year · 2024-04-29→2024-07-28</li><li>Capex: PaymentsToAcquireProductiveAssets · 10-Q · 0001045810-24-000124 · 2024-08-28 · 2024-08-28T21:05:08.000Z · intraday_acceptance · derived_ytd_minus_prior_same_fiscal_year · 2024-04-29→2024-07-28</li></ul>
+      </article><article class="rcoh-receipt">
+        <h4>Q1 2025 ending <time datetime="2024-04-28" title="2024-04-28">2024-04-28</time></h4>
+        <ul><li>Revenue: Revenues · 10-Q · 0001045810-24-000124 · 2024-05-29 · 2024-05-29T20:36:32.000Z · intraday_acceptance · 2024-01-29→2024-04-28</li><li>Operating income: OperatingIncomeLoss · 10-Q · 0001045810-24-000124 · 2024-05-29 · 2024-05-29T20:36:32.000Z · intraday_acceptance · 2024-01-29→2024-04-28</li><li>Operating margin: 10-Q · 0001045810-24-000124 · 0001045810-24-000124 · 0001045810-24-000124 · 2024-05-29 · 2024-05-29T20:36:32.000Z · intraday_acceptance · 2024-01-29→2024-04-28</li><li>Net income: NetIncomeLoss · 10-Q · 0001045810-24-000124 · 2024-05-29 · 2024-05-29T20:36:32.000Z · intraday_acceptance · 2024-01-29→2024-04-28</li><li>Operating cash flow: NetCashProvidedByUsedInOperatingActivities · 10-Q · 0001045810-24-000124 · 2024-05-29 · 2024-05-29T20:36:32.000Z · intraday_acceptance · 2024-01-29→2024-04-28</li><li>Capex: PaymentsToAcquireProductiveAssets · 10-Q · 0001045810-24-000124 · 2024-05-29 · 2024-05-29T20:36:32.000Z · intraday_acceptance · 2024-01-29→2024-04-28</li></ul>
+      </article><article class="rcoh-receipt">
+        <h4>Q4 2024 ending <time datetime="2024-01-28" title="2024-01-28">2024-01-28</time></h4>
+        <ul><li>Revenue: Revenues · 10-K+10-Q · 0001045810-24-000029 · 2024-02-21 · 2024-02-21T21:36:57.000Z · intraday_acceptance · annual_minus_first_three · 2023-10-30→2024-01-28</li><li>Operating income: OperatingIncomeLoss · 10-K+10-Q · 0001045810-24-000029 · 2024-02-21 · 2024-02-21T21:36:57.000Z · intraday_acceptance · annual_minus_first_three · residual 1000000 · 2023-10-30→2024-01-28</li><li>Operating margin: 10-K+10-Q · 0001045810-24-000029 · 0001045810-24-000029 · 0001045810-24-000029 · 2024-02-21 · 2024-02-21T21:36:57.000Z · intraday_acceptance · 2023-10-30→2024-01-28</li><li>Net income: NetIncomeLoss · 10-K+10-Q · 0001045810-24-000029 · 2024-02-21 · 2024-02-21T21:36:57.000Z · intraday_acceptance · annual_minus_first_three · residual 1000000 · 2023-10-30→2024-01-28</li><li>Operating cash flow: NetCashProvidedByUsedInOperatingActivities · 10-K+10-Q · 0001045810-24-000029 · 2024-02-21 · 2024-02-21T21:36:57.000Z · intraday_acceptance · annual_minus_first_three · 2023-10-30→2024-01-28</li><li>Capex: Unknown</li></ul>
+      </article></div>
+  </section>
+    <details class="rcoh-docs">
+    <summary>Sources, vintage, and limits</summary>
+    <ul><li>Latest-vintage SEC companyfacts archive is not a certified point-in-time dataset.</li><li>Ticker-to-CIK identity is the latest-known compact map, not a historical point-in-time identity.</li><li>Original prints require accession report-end metadata from DEI DocumentPeriodEndDate or SEC submissions reportDate. Missing metadata is not treated as original.</li><li>Filing availability is shown as date-only filingDate and, when present, intraday acceptanceDateTime. Neither is a certified point-in-time or backtest eligibility clock.</li><li>Q4 remains annual minus the first three quarters. A comparable nine-month residual is labeled and does not change the derived value.</li><li>SEC fy/fp describe the filing, not a comparative fact period.</li><li>Facts are cut off by original filed date. Later restatements do not leak backward.</li><li>YTD cash-flow or income amounts are not quarters unless derived from the same fiscal year.</li><li>Q4 is derived as annual minus the first three quarters only when fiscal year, units, tags, and source dates cohere.</li><li>Missing values, unit conflicts, and alias conflicts stay unknown. Missing is not zero.</li><li>No vendor consensus, price recommendation, tradable valuation, or alpha claim.</li></ul>
+    <p>Vintage: latest_vintage_non_pit. Point-in-time certified: no. PIT eligible: no. Backtest eligible: no.</p>
+  </details>
+  </div>
+</body>
+</html>

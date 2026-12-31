@@ -1,0 +1,128 @@
+/* Alpha disposition evidence. Tokens come from readability.css (--ol-*). */
+
+.rad-host {
+  margin-top: 1.25rem;
+  min-width: 0;
+}
+
+.rad-host > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+.rad-host h3,
+.rad h4,
+.rad h5,
+.rad h6,
+.rad p {
+  margin: 0;
+}
+
+.rad,
+.rad-group,
+.rad-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.rad {
+  gap: 1rem;
+  color: var(--ol-text, #111418);
+  overflow-wrap: anywhere;
+}
+
+.rad-banner,
+.rad-warn {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface-soft, #f6f7f9);
+}
+
+.rad-warn {
+  border-color: var(--ol-warn, #8a5c1f);
+}
+
+.rad[data-rad-status="unavailable"] .rad-banner {
+  border-color: var(--ol-bad, #9f2d2d);
+}
+
+.rad-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+.rad-kpi,
+.rad-item {
+  min-width: 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  border-radius: 0.5rem;
+  background: var(--ol-surface, #fff);
+}
+
+.rad-kpi span,
+.rad-facts dt,
+.rad-sources span {
+  color: var(--ol-muted, #5e6772);
+  font-size: 0.85rem;
+}
+
+.rad-kpi strong {
+  display: block;
+  font-size: 1.25rem;
+}
+
+.rad details > * + * {
+  margin-top: 0.55rem;
+}
+
+.rad summary {
+  cursor: pointer;
+}
+
+.rad summary:focus-visible {
+  outline: 2px solid var(--ol-accent, #14352c);
+  outline-offset: 2px;
+}
+
+.rad-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.4rem 0.9rem;
+  margin: 0;
+}
+
+.rad-facts dd {
+  margin: 0;
+}
+
+.rad h6 {
+  font-size: 0.9rem;
+}
+
+.rad-entry + .rad-entry {
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--ol-border, #d5d8de);
+}
+
+.rad-sources {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0;
+  padding-left: 1.1rem;
+}
+
+.rad-sources span {
+  display: block;
+}
+
+.rad-sources [data-rad-source-state]:not([data-rad-source-state="unchanged"]) .rad-source-state {
+  color: var(--ol-warn, #8a5c1f);
+}

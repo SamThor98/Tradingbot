@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 import statistics
 from datetime import date, timedelta
 from decimal import ROUND_DOWN, Decimal
@@ -15,7 +16,11 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 import requests
-from hypothesis import given, settings
+
+# A blocked DLL raises ImportError, which importorskip re-raises by default since pytest 9.1.
+pytest.importorskip("hypothesis", exc_type=ImportError)
+
+from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
 
 from backtest import (
@@ -36,6 +41,9 @@ settings.register_profile(
     max_examples=40,
     deadline=None,
     derandomize=True,
+    database=None,
+    # too_slow measures wall time, so a loaded machine could fail a passing property.
+    suppress_health_check=(HealthCheck.too_slow,),
 )
 settings.load_profile("tradingbot_properties")
 
@@ -280,10 +288,13 @@ def test_log_count_coerces_numeric_strings(number: int) -> None:
 
 
 @given(st.text(max_size=24))
+@example("\u00b2")
+@example("--5")
 def test_log_count_leaves_non_numeric_text_alone(text: str) -> None:
+    """``str.isdigit`` accepts superscripts that ``int`` rejects, so the old guard raised."""
     stripped = text.strip()
     got = _as_log_count(text)
-    if stripped.lstrip("-").isdigit() and stripped not in {"", "-"}:
+    if re.fullmatch(r"-?\d+", stripped):
         assert got == int(stripped)
     else:
         assert got == text

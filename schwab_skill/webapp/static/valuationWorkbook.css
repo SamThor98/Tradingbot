@@ -1,0 +1,450 @@
+/* Valuation workbook. Tokens come from readability.css (--ol-*). */
+
+.valuation-workbook {
+  --vw-gap: clamp(0.75rem, 1.4vw, 1.35rem);
+  --vw-radius: 0.65rem;
+  color: var(--ol-text, #111418);
+  background: transparent;
+  display: grid;
+  gap: var(--vw-gap);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.valuation-workbook h2 {
+  margin: 0.15rem 0 0.4rem;
+  font-size: clamp(1.55rem, 2.8vw, 2.35rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.valuation-workbook h3 {
+  margin: 0 0 0.45rem;
+  font-size: 1.05rem;
+}
+
+.vw-kicker {
+  margin: 0;
+  color: var(--ol-gold, #8a7340);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.vw-lead,
+.vw-meta,
+.vw-muted,
+.vw-note {
+  color: var(--ol-muted, #5e6772);
+}
+
+.vw-lead {
+  margin: 0;
+  max-width: 46rem;
+}
+
+.vw-toolbar,
+.vw-meta,
+.vw-company-list,
+.vw-legend,
+.vw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.75rem;
+  align-items: center;
+}
+
+.vw-toolbar button,
+.vw-actions button,
+.vw-company-list button,
+.vw-file-label,
+.vw-prefill-form button {
+  min-height: 2.4rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface, #fff);
+  color: var(--ol-text, #111418);
+  font: inherit;
+  cursor: pointer;
+}
+
+.vw-toolbar button:focus-visible,
+.vw-actions button:focus-visible,
+.vw-company-list button:focus-visible,
+.vw-prefill-form button:focus-visible,
+.vw-file-label:focus-within,
+.valuation-workbook input:focus-visible,
+.valuation-workbook select:focus-visible,
+.valuation-workbook textarea:focus-visible,
+.vw-table-wrap:focus-visible,
+.vw-hurdle-track:focus-visible {
+  outline: 2px solid var(--ol-accent, #1a3a2e);
+  outline-offset: 2px;
+}
+
+.vw-file-label {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+}
+
+.vw-file-label input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.vw-banner,
+.vw-panel,
+.vw-kpi,
+.vw-preview {
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface, #fff);
+  border-radius: var(--vw-radius);
+  padding: 0.85rem 1rem;
+  min-width: 0;
+}
+
+.vw-banner[data-workbook-kind="illustrative"] {
+  border-color: var(--ol-gold, #8a7340);
+}
+
+.vw-banner[data-import-state="error"],
+.vw-banner[data-field-state="invalid"] {
+  border-color: var(--ol-bad, #9f2d2d);
+}
+
+.vw-flag {
+  display: inline-block;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface-soft, #f6f7f9);
+  font-size: 0.78rem;
+}
+
+.vw-flag[data-source="unknown"],
+.vw-flag[data-source="illustrative"] {
+  border-color: var(--ol-warn, #8a5c1f);
+  color: var(--ol-warn, #8a5c1f);
+}
+
+.vw-flag[data-source="manual"] {
+  border-color: var(--ol-ok, #2d5a4a);
+  color: var(--ol-ok, #2d5a4a);
+}
+
+.vw-flag[data-source="local_measured"] {
+  border-color: var(--ol-accent, #1a3a2e);
+  color: var(--ol-accent, #1a3a2e);
+}
+
+.vw-prefill-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.55rem 0.75rem;
+  align-items: end;
+}
+
+.vw-prefill input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-right: 0.35rem;
+}
+
+.vw-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.vw-kpi dt {
+  margin: 0;
+  color: var(--ol-muted, #5e6772);
+  font-size: 0.78rem;
+}
+
+.vw-kpi dd {
+  margin: 0.2rem 0 0;
+  font-size: 1.2rem;
+}
+
+.vw-company-list button[aria-pressed="true"] {
+  border-color: var(--ol-accent, #1a3a2e);
+  background: var(--ol-surface-soft, #f6f7f9);
+}
+
+.vw-chart {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.vw-chart-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
+  gap: 0.55rem;
+  align-items: start;
+  min-width: 0;
+}
+
+.vw-hurdle {
+  display: grid;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.vw-hurdle-track {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: 2.35rem;
+  background: var(--ol-surface-soft, #f6f7f9);
+  border: 1px solid var(--ol-border, #d5d8de);
+  border-radius: 0.35rem;
+}
+
+.vw-hurdle-axis {
+  position: absolute;
+  left: 0.55rem;
+  right: 0.55rem;
+  top: 50%;
+  height: 2px;
+  background: var(--ol-border-strong, #c5cad3);
+  transform: translateY(-50%);
+}
+
+.vw-mark {
+  position: absolute;
+  top: 50%;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-left: -0.425rem;
+  transform: translateY(-50%);
+}
+
+.vw-mark-implied {
+  top: 28%;
+}
+
+.vw-mark-inside {
+  top: 72%;
+}
+
+.vw-mark-dot {
+  display: block;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  border: 1px solid var(--ol-surface, #fff);
+  box-sizing: border-box;
+}
+
+.vw-hurdle-scale,
+.vw-hurdle-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin: 0;
+  color: var(--ol-muted, #5e6772);
+  font-size: 0.75rem;
+}
+
+.vw-hurdle-labels {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.vw-legend span::before,
+.vw-hurdle-labels span::before {
+  content: "";
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.3rem;
+  vertical-align: -0.05rem;
+  border-radius: 50%;
+}
+
+.vw-legend [data-series="implied"]::before,
+.vw-hurdle-labels [data-series="implied"]::before,
+.vw-mark-implied .vw-mark-dot {
+  background: var(--ol-accent, #14352c);
+}
+
+.vw-legend [data-series="market"]::before,
+.vw-hurdle-labels [data-series="market"]::before,
+.vw-mark-market .vw-mark-dot {
+  background: var(--ol-gold, #8a7340);
+}
+
+.vw-legend [data-series="inside"]::before,
+.vw-hurdle-labels [data-series="inside"]::before,
+.vw-mark-inside .vw-mark-dot {
+  background: var(--ol-bad, #9f2d2d);
+}
+
+.vw-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.vw-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.vw-table th,
+.vw-table td {
+  padding: 0.45rem 0.55rem;
+  border-bottom: 1px solid var(--ol-border, #d5d8de);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.vw-table th:first-child,
+.vw-table td:first-child {
+  text-align: left;
+}
+
+.vw-table tbody tr[aria-selected="true"] {
+  background: var(--ol-surface-soft, #f6f7f9);
+}
+
+.vw-assumptions {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.vw-assumption-row,
+.vw-bridge-grid,
+.vw-identity-grid {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.45rem 0.7rem;
+  align-items: center;
+}
+
+.vw-bridge-grid,
+.vw-identity-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vw-field {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.vw-field span,
+.vw-assumption-label {
+  font-size: 0.82rem;
+  color: var(--ol-muted, #5e6772);
+}
+
+.vw-field input,
+.vw-field textarea,
+.vw-identity-grid input,
+.vw-assumption-row input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.3rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface, #fff);
+  color: inherit;
+  font: inherit;
+}
+
+.vw-field input[aria-invalid="true"],
+.vw-assumption-row input[aria-invalid="true"] {
+  border-color: var(--ol-bad, #9f2d2d);
+}
+
+.vw-error {
+  color: var(--ol-bad-text, #8d2424);
+  font-size: 0.78rem;
+}
+
+.vw-sensitivity {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.vw-heat {
+  font-variant-numeric: tabular-nums;
+}
+
+.mono-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.vw-scroll-hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.78rem;
+  color: var(--ol-muted, #5e6772);
+}
+
+.vw-receipts {
+  margin-top: 0.75rem;
+}
+
+.vw-receipts summary {
+  cursor: pointer;
+  min-height: 2.2rem;
+}
+
+.vw-receipts summary:focus-visible {
+  outline: 2px solid var(--ol-accent, #1a3a2e);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .vw-kpis,
+  .vw-bridge-grid,
+  .vw-identity-grid,
+  .vw-assumption-row,
+  .vw-prefill-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vw-chart-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 390px) {
+  .valuation-workbook h2 {
+    font-size: 1.45rem;
+  }
+
+  .vw-panel,
+  .vw-banner,
+  .vw-kpi,
+  .vw-preview {
+    padding: 0.7rem;
+  }
+
+  .vw-toolbar button,
+  .vw-actions button,
+  .vw-company-list button,
+  .vw-file-label,
+  .vw-prefill-form button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .vw-table th,
+  .vw-table td {
+    padding: 0.4rem;
+    font-size: 0.86rem;
+  }
+}
+
+html[data-color-theme="dark"] .valuation-workbook,
+body[data-color-theme="dark"] .valuation-workbook {
+  color: var(--ol-text, #f3efe6);
+}

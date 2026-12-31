@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from core.artifact_registry import aggregate_by_family, classify_artifact, load_index, lookup_file
+from core.json_shapes import dict_or_empty
 
 from .backtest_labels import attach_run_labels
 from .backtest_leaderboard import rank_backtests
@@ -138,7 +139,7 @@ def sample_split_disclosure(result: dict[str, Any] | None = None) -> dict[str, A
     and oos slices in separate keys. That report is not this summary.
     """
     result = result or {}
-    diag = result.get("diagnostics") if isinstance(result.get("diagnostics"), dict) else {}
+    diag = dict_or_empty(result.get("diagnostics"))
     entry_fill = result.get("entry_fill") or diag.get("entry_fill")
     if not entry_fill:
         entry_fill = "unknown" if "total_trades" in result else "next_open"
@@ -171,13 +172,14 @@ def result_metrics_summary(result: Any) -> dict[str, Any] | None:
     trades = result.get("total_trades")
     profit_factor = result.get("profit_factor_net")
     try:
-        trade_count = int(trades)
+        raw_trades: Any = trades
+        trade_count = int(raw_trades)
     except (TypeError, ValueError):
         trade_count = None
     # Empty books are not a profit factor. A counted all-losing book keeps 0.
     if trade_count == 0:
         profit_factor = None
-    diag = result.get("diagnostics") if isinstance(result.get("diagnostics"), dict) else {}
+    diag = dict_or_empty(result.get("diagnostics"))
     out: dict[str, Any] = {
         "total_trades": trades,
         "win_rate_net": result.get("win_rate_net"),
@@ -240,12 +242,15 @@ def trade_ranks_for_summary(result: Any) -> dict[str, Any] | None:
     ranks = result.get("trade_ranks")
     if not isinstance(ranks, dict):
         return None
-    best = [row for row in (ranks.get("best") or []) if isinstance(row, dict)][:5]
-    worst = [row for row in (ranks.get("worst") or []) if isinstance(row, dict)][:5]
+    raw_best: Any = ranks.get("best") or []
+    raw_worst: Any = ranks.get("worst") or []
+    best = [row for row in raw_best if isinstance(row, dict)][:5]
+    worst = [row for row in raw_worst if isinstance(row, dict)][:5]
     if not best and not worst:
         return None
     try:
-        closed = int(ranks.get("closed"))
+        raw_closed: Any = ranks.get("closed")
+        closed = int(raw_closed)
     except (TypeError, ValueError):
         closed = len(best) + len(worst)
     return {"closed": closed, "best": best, "worst": worst}
@@ -255,13 +260,17 @@ def public_trade_progress(progress: Any) -> dict[str, Any] | None:
     """Tape shown while a replay is still running."""
     if not isinstance(progress, dict):
         return None
-    ranks = progress.get("trade_ranks") if isinstance(progress.get("trade_ranks"), dict) else progress
+    raw_ranks = progress.get("trade_ranks")
+    ranks: dict[str, Any] = raw_ranks if isinstance(raw_ranks, dict) else progress
     try:
-        closed = int(ranks.get("closed") if ranks.get("closed") is not None else progress.get("closed") or 0)
+        raw_closed: Any = ranks.get("closed") if ranks.get("closed") is not None else progress.get("closed") or 0
+        closed = int(raw_closed)
     except (TypeError, ValueError):
         closed = 0
-    best = [row for row in (ranks.get("best") or []) if isinstance(row, dict)][:5]
-    worst = [row for row in (ranks.get("worst") or []) if isinstance(row, dict)][:5]
+    raw_best: Any = ranks.get("best") or []
+    raw_worst: Any = ranks.get("worst") or []
+    best = [row for row in raw_best if isinstance(row, dict)][:5]
+    worst = [row for row in raw_worst if isinstance(row, dict)][:5]
     if closed <= 0 and not best and not worst:
         return None
     return {"closed": closed, "best": best, "worst": worst}
@@ -437,7 +446,7 @@ def _validation_card(skill_dir: Path) -> dict[str, Any]:
     else:
         verdict = "Not generated yet"
         next_step = ""
-    artifacts = status.get("latest_artifacts") if isinstance(status.get("latest_artifacts"), dict) else {}
+    artifacts = dict_or_empty(status.get("latest_artifacts"))
     name = "continuous_validation_status.json"
     if artifacts.get("validate_all"):
         name = str(Path(str(artifacts["validate_all"])).name)
@@ -723,7 +732,7 @@ def campaign_by_family(runs: list[dict[str, Any]]) -> dict[str, Any]:
     """Weekend-campaign PF grouped by methodology family."""
     rows: list[dict[str, Any]] = []
     for run in runs:
-        spec = run.get("spec") if isinstance(run.get("spec"), dict) else {}
+        spec = dict_or_empty(run.get("spec"))
         summary = run.get("result_summary")
         if not str(spec.get("theory_name") or "").strip().startswith("wknd "):
             continue
@@ -932,7 +941,7 @@ def compact_result_summary_for_hub(summary: Any) -> dict[str, Any] | None:
 def compact_run_for_hub(run: Any) -> dict[str, Any] | None:
     if not isinstance(run, dict):
         return None
-    outcome = run.get("outcome") if isinstance(run.get("outcome"), dict) else {}
+    outcome = dict_or_empty(run.get("outcome"))
     item: dict[str, Any] = {
         "id": run.get("id"),
         "status": run.get("status"),
@@ -1036,8 +1045,11 @@ def compact_hub_payload(hub: dict[str, Any]) -> dict[str, Any]:
     latest_success = compact_run_for_hub(hub.get("latest_success"))
     out["latest_success"] = latest_success
     run_families: dict[str, int] = {}
-    for row in [*compact_runs, latest_success]:
-        summary = row.get("result_summary") if isinstance(row, dict) else None
+    hub_rows: list[dict[str, Any] | None] = [*compact_runs, latest_success]
+    for raw_row in hub_rows:
+        if not isinstance(raw_row, dict):
+            continue
+        summary = raw_row.get("result_summary")
         if isinstance(summary, dict) and summary.get("family"):
             summary["fam"] = run_families.setdefault(summary.pop("family"), len(run_families))
     if run_families:

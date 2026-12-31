@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import math
 import os
+from pathlib import Path
 from typing import Any
 
 # NOTE: ``PendingTrade`` is intentionally typed as ``Any`` so this module can be
@@ -140,7 +141,7 @@ def build_portfolio_risk_analytics(summary: dict[str, Any], *, skill_dir: str | 
         weight = round((mkt / total_value) * 100, 2) if mkt is not None and total_value > 0 else None
         day_pl = _finite_or_none(pos.get("day_pl"))
 
-        sector_etf = get_ticker_sector_etf(sym, skill_dir=skill_dir)
+        sector_etf = get_ticker_sector_etf(sym, skill_dir=Path(skill_dir))
         sector_name = etf_reverse.get(sector_etf, "Unknown") if sector_etf else "Unknown"
         if mkt is not None:
             sector_buckets[sector_name] = sector_buckets.get(sector_name, 0) + mkt
@@ -167,7 +168,7 @@ def build_portfolio_risk_analytics(summary: dict[str, Any], *, skill_dir: str | 
             }
         )
 
-    sector_allocation = sorted(
+    sector_allocation: list[dict[str, Any]] = sorted(
         [
             {
                 "sector": name,
@@ -176,16 +177,25 @@ def build_portfolio_risk_analytics(summary: dict[str, Any], *, skill_dir: str | 
             }
             for name, val in sector_buckets.items()
         ],
-        key=lambda x: x["weight_pct"],
+        key=lambda x: float(x["weight_pct"]),
         reverse=True,
     )
 
-    valued_weights = [float(p["weight_pct"]) for p in weighted_positions if p.get("weight_pct") is not None]
+    valued_weights = []
+    for p in weighted_positions:
+        raw_weight: Any = p.get("weight_pct")
+        if raw_weight is None:
+            continue
+        valued_weights.append(float(raw_weight))
     unvalued_position_count = len(weighted_positions) - len(valued_weights)
     hhi = round(sum(w**2 for w in valued_weights), 2)
     top1 = max(valued_weights) if valued_weights else 0
     top5_weight = round(sum(sorted(valued_weights, reverse=True)[:5]), 2)
-    sector_count = len([s for s in sector_allocation if float(s.get("weight_pct", 0) or 0) > 0])
+    sector_count = 0
+    for s in sector_allocation:
+        raw_pct: Any = s.get("weight_pct", 0) or 0
+        if float(raw_pct) > 0:
+            sector_count += 1
 
     concentration = {
         "hhi": hhi,

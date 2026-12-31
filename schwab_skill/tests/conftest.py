@@ -5,6 +5,7 @@ from __future__ import annotations
 import functools
 import os
 import shutil
+import socket
 import sys
 import tempfile
 from collections.abc import Callable, Iterator
@@ -12,6 +13,34 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
+# A key exported in the developer's shell turns its provider on: with
+# FINNHUB_API_KEY set, replay tests call the live API and sleep through its
+# retries. Tests that need a key set a fake one themselves.
+_OUTBOUND_CREDENTIALS = (
+    "ALPHA_VANTAGE_API_KEY",
+    "DISCORD_BOT_TOKEN",
+    "DISCORD_WEBHOOK_URL",
+    "EODHD_API_KEY",
+    "FINNHUB_API_KEY",
+    "FRED_API_KEY",
+    "MIROFISH_API_KEY",
+    "OPENAI_API_KEY",
+    "POLYGON_API_KEY",
+    "SCHWAB_ACCOUNT_APP_KEY",
+    "SCHWAB_ACCOUNT_APP_SECRET",
+    "SCHWAB_APP_KEY",
+    "SCHWAB_APP_SECRET",
+    "SCHWAB_CLIENT_ID",
+    "SCHWAB_CLIENT_SECRET",
+    "SCHWAB_MARKET_APP_KEY",
+    "SCHWAB_MARKET_APP_SECRET",
+    "SHARADAR_API_KEY",
+    "STRIPE_SECRET_KEY",
+    "XAI_API_KEY",
+)
+for _credential in _OUTBOUND_CREDENTIALS:
+    os.environ.pop(_credential, None)
 
 # Captured while this conftest is imported, which happens before pytest imports
 # any test module. `webapp.main` and `webapp.main_saas` call
@@ -22,6 +51,15 @@ import pytest
 # instead — making them pass or fail based on collection order and on whichever
 # `.env` happens to sit in the repo.
 _PRISTINE_ENVIRON = dict(os.environ)
+
+# Captured while this conftest is imported, before any test module runs. A few
+# research route tests replace socket functions directly (not through
+# monkeypatch) after calling monkeypatch.undo(), which drops their autouse
+# network guard. Without this restore the replacement leaked into every later
+# test in the same process.
+_REAL_SOCKET_CREATE_CONNECTION = socket.create_connection
+_REAL_SOCKET_CONNECT = socket.socket.connect
+_REAL_SOCKET_CONNECT_EX = socket.socket.connect_ex
 
 
 def isolate_repo_dotenv(monkeypatch: pytest.MonkeyPatch, *keys: str) -> None:
@@ -235,3 +273,14 @@ def pytest_unconfigure(config: pytest.Config) -> None:
 
         observability._metrics_dirty.clear()
         shutil.rmtree(_ARTIFACT_SANDBOX, ignore_errors=True)
+
+
+@pytest.fixture(autouse=True)
+def _restore_socket_functions() -> Iterator[None]:
+    """Undo any socket replacement a test leaves behind, even outside monkeypatch."""
+    try:
+        yield
+    finally:
+        socket.create_connection = _REAL_SOCKET_CREATE_CONNECTION
+        setattr(socket.socket, "connect", _REAL_SOCKET_CONNECT)
+        setattr(socket.socket, "connect_ex", _REAL_SOCKET_CONNECT_EX)
