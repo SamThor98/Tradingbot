@@ -108,7 +108,7 @@ export function flipBannerHtml(row) {
     const label = safeText(flip?.pillar_label || "");
     return `${short}${label ? ` ${label}` : ""}: ${previous} -> ${current}`;
   });
-  const compared = row?.compared_to_date ? ` since ${safeText(row.compared_to_date)}` : "";
+  const compared = row?.compared_to_date ? " since " + safeText(row.compared_to_date) : "";
   return `<div class="bench-health-flip" role="status" data-flipped="true">Pillar flip${escapeHtml(compared)}: ${escapeHtml(bits.join("; "))}</div>`;
 }
 
