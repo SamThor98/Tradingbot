@@ -43,9 +43,9 @@ def test_unknown_ticker() -> None:
 
 
 def test_run_defaults_dry_and_blackout(monkeypatch) -> None:
+    from core.filing_intel import jobs
     from webapp.main import app
     from webapp.routes import filing_intel as routes
-    from core.filing_intel import jobs
 
     client = TestClient(app)
     monkeypatch.setattr(routes, "in_blackout", lambda now: True)
