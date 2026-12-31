@@ -68,19 +68,33 @@ python3 scripts/filing_intel.py backfill --tickers NTCT,KLIC,PLAB,STAA,PEGA,USLM
 python3 scripts/filing_intel.py backfill --tickers PLAB --dry-run
 python3 scripts/filing_intel.py run-nightly
 python3 scripts/filing_intel.py run-nightly --full
+python3 scripts/filing_intel.py retry-summaries --dry-run
+python3 scripts/filing_intel.py retry-summaries
+python3 scripts/filing_intel.py doctor
+python3 scripts/filing_intel.py doctor --db /path/to/filing_intel.db
 python3 scripts/filing_intel.py run --job screen --as-of 2026-12-28
 python3 scripts/filing_intel.py brief --set-baseline
 python3 scripts/filing_intel.py brief --dry-run
 python3 scripts/filing_intel.py brief --send
 ```
 
-`backfill` writes by default. Live jobs skip with `edgar_user_agent_missing` when the SEC user agent is empty. Operator POST `/api/filing-intel/run` uses the same pipeline.
+`backfill` writes by default. Live jobs skip with `edgar_user_agent_missing` when the SEC user agent is empty. Operator POST `/api/filing-intel/run` uses the same pipeline. The CLI loads the app-directory `.env` before importing configuration-dependent runtime modules, regardless of the working directory. Existing process environment variables retain precedence.
 
-Nightly change processing is incremental: filings with `processed_at` and the current processing version are skipped. Event extraction looks back 3 years; 10-Q/10-K diffs run on the latest comparable pair unless `--full` is set. After pulling this change, run `python3 scripts/filing_intel.py brief --set-baseline` if needed, then one `run-nightly` so missing section-diff events are created. Backfilled events dated before the brief watermark stay out of the next brief.
+`doctor` is read-only, reports whether the configured model is available, its configuration source (not credential values), feature flags, database revision, summary counts, the current budget, and the last runs. It makes no paid model call. The optional `--db` selects another existing database. `retry-summaries --dry-run` reports eligible fallback work without modifying events or invoking a model.
+
+Nightly change processing is incremental: filings with `processed_at` and the current processing version are skipped. Event extraction looks back 3 years; 10-Q/10-K diffs run on the latest comparable pair unless `--full` is set.
+
+### Recovering existing deterministic fallback summaries
+
+The nightly job summarizes new changes first, then attempts eligible older fallback section diffs, prioritizing ready-bench tickers. The targeted CLI retry also uses stored `fi_section_diffs` and the existing accession/section hash cache; it does not re-ingest or reprocess all filings. Successful summarization replaces the old fallback without duplicating genuine AI changes, retaining the original event identity and historical time. An unavailable model, malformed response, service failure, or exhausted budget leaves the deterministic excerpt intact. Each run examines at most 100 candidates, with at most three actual attempts per stored diff. Unavailable or capped work is deferred without consuming attempts. The job reports remaining fallback rows and retry outcomes, rather than silently treating a green run as full AI coverage. Already-successful summaries are not retried.
+
+After this release is deployed by the operator, run `doctor` and `retry-summaries --dry-run` first; only then run the targeted retry if approved. Do not reset an existing brief watermark or send a Discord test brief. The existing brief baseline (2026-12-29 10:39 AM CT in the operator installation) is retained; use `brief --dry-run` to check that upgraded old events do not appear as new. The scheduled brief remains confined to 07:45-08:30 CT, with no catch-up.
+
+`/api/filing-intel/status` adds `summary_recovery` (fallback versus AI section-diff counts and latest retry outcomes) and `llm_budget` (shared usage); the `counts` object exposes `fallback_events` and `ai_summary_events`. Nightly logs and stored run details include the fallback count, retry attempts/upgrades, and model calls across new and retried changes.
 
 ## Cost
 
-Fixture runs make no live model calls. Nightly caps default to $1.00 and 400 calls. Ask-your-filings falls back to `passages_only` only when the LLM is unreachable or a cap is hit.
+Fixture runs make no live model calls. Nightly caps are at most $1.00 and 400 calls; lower configured caps are honored. New filing summaries and manual/nightly retries share a persistent budget for each America/Chicago calendar day, so restarting the CLI or scheduler does not refresh it. Reservations are made before each actual provider attempt (including JSON retries); ambiguous failures retain their reserved cost. Reservations are stored in the existing database, without a schema migration. Ask-your-filings falls back to `passages_only` only when the LLM is unreachable or a cap is hit.
 
 ## Reviewer captures
 

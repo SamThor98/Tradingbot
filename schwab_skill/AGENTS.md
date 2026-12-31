@@ -75,6 +75,7 @@ The dashboard operators actually use is **HTTPS port 8182**, not 8000.
 | Item | Value |
 |------|--------|
 | **Start** | `python3 scripts/start_local_dashboard.py` |
+| **Load new code** | `python3 scripts/start_local_dashboard.py --dashboard-reload` replaces only the web process and refuses while a scan or backtest is active |
 | **URL** | `https://127.0.0.1:8182/` |
 | **Do not use** | `uvicorn webapp.main:app --port 8000` for UI work or screenshots |
 
