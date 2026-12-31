@@ -21,6 +21,8 @@ import {
 
 let bound = false;
 let formState = emptyJournalForm();
+let pillarLabels = {};
+let pillar4Inflection = null;
 
 function section() {
   return document.getElementById("catalystJournalEntrySection");
@@ -67,7 +69,7 @@ function paintForm() {
   const warning = $("catalystJournalTierWarning");
   if (warning) warning.innerHTML = tierWarningHtml(formState.catalyst_tier);
   const pillars = $("catalystJournalPillars");
-  if (pillars) pillars.innerHTML = pillarCardsHtml(formState.pillars);
+  if (pillars) pillars.innerHTML = pillarCardsHtml(formState.pillars, pillarLabels, pillar4Inflection);
   const confidence = $("catalystJournalConfidence");
   if (confidence) confidence.innerHTML = confidenceToggleHtml(formState.sam_confidence);
   const entry = $("catalystJournalEntry");
@@ -90,7 +92,22 @@ async function loadRecent() {
     host.innerHTML = `<p class="muted">${escapeHtml(out.user_message || out.error || "Recent calls unavailable.")}</p>`;
     return;
   }
+  if (out.data?.pillar_labels || out.data?.pillar_4_label) {
+    pillarLabels = {
+      ...(out.data.pillar_labels || {}),
+      pillar_4_label: out.data.pillar_4_label || out.data.pillar_labels?.pillar_4 || "",
+    };
+  }
   host.innerHTML = recentEntriesHtml(out.data?.entries || []);
+  paintHeading();
+  paintForm();
+}
+
+function paintHeading() {
+  const heading = section()?.querySelector("h2");
+  if (!heading) return;
+  const label = String(pillarLabels.pillar_4_label || pillarLabels.pillar_4 || "").trim();
+  heading.textContent = label ? `Log a catalyst call · Pillar 4: ${label}` : "Log a catalyst call";
 }
 
 export async function prefillJournalFromBrief(ticker, catalyst) {
@@ -106,12 +123,19 @@ export async function prefillJournalFromBrief(ticker, catalyst) {
     setFeedback("error", out.user_message || out.error || "Prefill unavailable.");
     return;
   }
-  const next = formFromPrefill(out.data || {});
+  const prefill = out.data || {};
+  const next = formFromPrefill(prefill);
   next.sam_confidence = formState.sam_confidence;
   next.notes = formState.notes;
   next.target_price = formState.target_price;
   next.trim_date = formState.trim_date;
   formState = next;
+  pillarLabels = {
+    ...(prefill.pillar_labels || {}),
+    pillar_4_label: prefill.pillar_4_label || prefill.pillar_labels?.pillar_4 || "",
+  };
+  pillar4Inflection = prefill.pillar4_inflection || null;
+  paintHeading();
   paintForm();
   setFeedback("ok", `Prefilled ${symbol} from the cached brief.`);
 }
@@ -168,7 +192,7 @@ export function bindCatalystJournalEntry() {
   const root = section();
   if (!root || bound) return;
   bound = true;
-  root.innerHTML = journalShellHtml();
+  root.innerHTML = journalShellHtml(pillarLabels, pillar4Inflection);
   root.addEventListener("click", onClick);
   root.querySelector("#catalystJournalForm")?.addEventListener("submit", (event) => {
     void submitCall(event);

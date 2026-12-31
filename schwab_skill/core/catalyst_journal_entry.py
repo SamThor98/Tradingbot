@@ -19,7 +19,8 @@ from pathlib import Path
 from typing import Any
 
 from core.catalyst_tiers import TIER_NAMES, classify_catalyst_tier, load_catalyst_tiers_config
-from core.research_brief_pillars import PILLAR_LABELS, PILLAR_ORDER
+from core.four_pillars_config import canonical_pillar_id, pillar_4_label, pillar_labels
+from core.research_brief_pillars import PILLAR_ORDER
 from core.research_briefs import TICKER_RE, build_research_brief, normalize_ticker
 
 LOG = logging.getLogger(__name__)
@@ -179,7 +180,7 @@ def _pillar_map(pillars: list[dict[str, Any]] | None) -> dict[str, dict[str, Any
     out: dict[str, dict[str, Any]] = {}
     for row in pillars or []:
         if isinstance(row, dict) and row.get("id"):
-            out[str(row["id"])] = row
+            out[canonical_pillar_id(row["id"])] = row
     return out
 
 
@@ -220,14 +221,27 @@ def _prefill_pillar(row: dict[str, Any], pillar_id: str) -> dict[str, Any]:
     score = row.get("score")
     passed = bool(row.get("passed")) if row.get("passed") is not None else bool(isinstance(score, int) and score >= 4)
     status = str(row.get("status") or ("measured" if score is not None else "unmeasured"))
-    return {
+    labels = pillar_labels()
+    evidence_raw = row.get("evidence")
+    payload: dict[str, Any] = {
         "id": pillar_id,
-        "label": str(row.get("label") or PILLAR_LABELS.get(pillar_id) or pillar_id),
+        "label": str(row.get("label") or labels.get(pillar_id) or pillar_id),
         "score": score if isinstance(score, int) else None,
         "status": status,
         "passed": passed,
-        "evidence": concise_evidence(row.get("evidence")),
+        "evidence": concise_evidence(evidence_raw),
     }
+    if canonical_pillar_id(pillar_id) == "quality_growth_business" and isinstance(evidence_raw, dict):
+        payload["inflection"] = {
+            "checks": evidence_raw.get("checks") or {},
+            "pending_catalyst_tier": evidence_raw.get("pending_catalyst_tier"),
+            "shrinking_revenue": evidence_raw.get("shrinking_revenue"),
+            "tier1_shrinking_revenue_exception": evidence_raw.get("tier1_shrinking_revenue_exception"),
+            "shrinking_revenue_note": evidence_raw.get("shrinking_revenue_note"),
+            "fail_reason": evidence_raw.get("fail_reason"),
+            "note": evidence_raw.get("note"),
+        }
+    return payload
 
 
 def prefill_journal_entry(ticker: str, catalyst_text: str | None = None) -> dict[str, Any]:
@@ -237,14 +251,21 @@ def prefill_journal_entry(ticker: str, catalyst_text: str | None = None) -> dict
         raise JournalEntryError("invalid_ticker")
     if str(ticker).strip() != symbol:
         raise JournalEntryError("invalid_ticker")
-    brief = build_research_brief(symbol)
+    brief = build_research_brief(symbol, catalyst_text=catalyst_text)
+    summary = (catalyst_text or "").strip() or catalyst_summary_from_brief(brief)
+    classified = classify_catalyst_tier(text=summary or None)
+    classified_tier = classified.get("tier") if isinstance(classified.get("tier"), int) else None
+    if classified_tier is not None and classified_tier != brief.get("pending_catalyst_tier"):
+        brief = build_research_brief(symbol, catalyst_text=summary or None, catalyst_tier=classified_tier)
     pillars_in = brief.get("pillars") if isinstance(brief.get("pillars"), list) else []
     by_id = _pillar_map(pillars_in)
     pillars = [_prefill_pillar(by_id.get(pillar_id) or {}, pillar_id) for pillar_id in PILLAR_ORDER]
-    summary = (catalyst_text or "").strip() or catalyst_summary_from_brief(brief)
-    classified = classify_catalyst_tier(text=summary or None)
     close = reference_close_from_brief(brief)
     load_catalyst_tiers_config()
+    labels = pillar_labels()
+    pillar4 = by_id.get("quality_growth_business") or {}
+    raw_pillar4_evidence = pillar4.get("evidence")
+    pillar4_evidence: dict[str, Any] = raw_pillar4_evidence if isinstance(raw_pillar4_evidence, dict) else {}
     return {
         "ticker": symbol,
         "catalyst": summary,
@@ -255,6 +276,18 @@ def prefill_journal_entry(ticker: str, catalyst_text: str | None = None) -> dict
         "tier_rule_note": classified.get("rule_note"),
         "matched_by": classified.get("matched_by"),
         "pillars": pillars,
+        "pillar_labels": labels,
+        "pillar_4_label": pillar_4_label(),
+        "pending_catalyst_tier": brief.get("pending_catalyst_tier"),
+        "pillar4_inflection": {
+            "checks": pillar4_evidence.get("checks") or {},
+            "pending_catalyst_tier": pillar4_evidence.get("pending_catalyst_tier"),
+            "shrinking_revenue": pillar4_evidence.get("shrinking_revenue"),
+            "tier1_shrinking_revenue_exception": pillar4_evidence.get("tier1_shrinking_revenue_exception"),
+            "shrinking_revenue_note": pillar4_evidence.get("shrinking_revenue_note"),
+            "fail_reason": pillar4_evidence.get("fail_reason"),
+            "note": pillar4_evidence.get("note"),
+        },
         "reference_close": close,
         "suggested_entry": close,
         "suggested_stop": suggested_stop_price(close),
@@ -342,7 +375,7 @@ def _pillar_payload(payload: dict[str, Any], index: int, pillar_id: str) -> dict
     pillars = payload.get("pillars")
     if isinstance(pillars, list):
         for row in pillars:
-            if isinstance(row, dict) and str(row.get("id") or "") == pillar_id:
+            if isinstance(row, dict) and canonical_pillar_id(row.get("id")) == pillar_id:
                 nested = row
                 break
         if nested is None and len(pillars) >= index:

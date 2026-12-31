@@ -12,12 +12,40 @@ export const PILLAR_ORDER = Object.freeze([
   "catalyst_significance",
   "quality_growth_business",
 ]);
+export const PILLAR4_IDS = Object.freeze(["quality_growth_business", "pillar_4", "business_about_to_inflect"]);
 export const PILLAR_TITLES = Object.freeze({
   capital_flows: "1. Capital flows",
   price_action_confirms: "2. Price action",
   catalyst_significance: "3. Catalyst significance",
-  quality_growth_business: "4. Quality growth",
 });
+export const TIER1_SHRINKING_REVENUE_NOTE =
+  "Shrinking revenue is allowed only when a Tier 1 (binary) catalyst is pending.";
+
+export function isPillar4Id(id) {
+  return PILLAR4_IDS.includes(String(id || ""));
+}
+
+export function pillar4LabelFrom(source) {
+  if (!source || typeof source !== "object") return "";
+  const labels = source.pillar_labels && typeof source.pillar_labels === "object" ? source.pillar_labels : source;
+  const raw =
+    source.pillar_4_label ||
+    labels.pillar_4 ||
+    labels.quality_growth_business ||
+    labels.business_about_to_inflect ||
+    "";
+  return String(raw || "").trim();
+}
+
+export function pillarTitle(id, labels, index) {
+  const n = Number.isInteger(index) ? index + 1 : PILLAR_ORDER.indexOf(id) + 1;
+  if (isPillar4Id(id)) {
+    const label = pillar4LabelFrom(labels) || "Pillar 4";
+    return `${n || 4}. ${label}`;
+  }
+  return PILLAR_TITLES[id] || `${n || ""}. ${id}`.trim();
+}
+
 export const TIER_OPTIONS = Object.freeze([
   { tier: 1, label: "1 Binary" },
   { tier: 2, label: "2 Major" },
@@ -125,14 +153,43 @@ export function tierWarningHtml(tier) {
   return `<p class="cje-tier-warning" data-tier-warning="${escapeHtml(String(tier))}" role="status">${escapeHtml(label)}</p>`;
 }
 
-export function pillarCardsHtml(pillars) {
+export function pillar4InflectionHtml(inflection) {
+  const payload = inflection && typeof inflection === "object" ? inflection : {};
+  const checks = payload.checks && typeof payload.checks === "object" ? payload.checks : {};
+  const items = [
+    ["accelerating_revenue_growth", "Accelerating revenue growth"],
+    ["margins_inflecting_up", "Margins inflecting up"],
+    ["losses_narrowing", "Losses narrowing toward profitability"],
+    ["tier_1_2_catalyst_pending", "Tier 1-2 catalyst pending"],
+  ]
+    .map(([key, label]) => {
+      const flag = checks[key];
+      const state = flag === true ? "yes" : flag === false ? "no" : "unmeasured";
+      return `<li data-inflection-check="${escapeHtml(key)}">${escapeHtml(label)}: ${escapeHtml(state)}</li>`;
+    })
+    .join("");
+  const note = String(payload.shrinking_revenue_note || TIER1_SHRINKING_REVENUE_NOTE);
+  const exception = payload.tier1_shrinking_revenue_exception
+    ? `<p class="cje-p4-exception" data-tier1-exception="true">Tier 1 catalyst pending: shrinking revenue is allowed.</p>`
+    : "";
+  return `<div class="cje-p4-inflection" data-pillar4-inflection="true">
+    <p class="cje-kicker">Inflection evidence</p>
+    <ul class="cje-p4-checks">${items}</ul>
+    <p class="cje-p4-note" data-shrinking-revenue-note="true">${htmlText(note)}</p>
+    ${exception}
+  </div>`;
+}
+
+export function pillarCardsHtml(pillars, labels, inflection) {
   const rows = Array.isArray(pillars) ? pillars : [];
   return `<div class="cje-pillars">${PILLAR_ORDER.map((id, index) => {
-    const row = rows.find((item) => item && item.id === id) || rows[index] || {};
+    const row =
+      rows.find((item) => item && (item.id === id || (isPillar4Id(id) && isPillar4Id(item.id)))) || rows[index] || {};
     const score = row.score == null ? "" : String(row.score);
     const passed = Boolean(row.passed);
+    const extra = isPillar4Id(id) ? pillar4InflectionHtml(inflection || row.inflection) : "";
     return `<article class="cje-pillar" data-pillar="${escapeHtml(id)}">
-      <p class="cje-kicker">${escapeHtml(PILLAR_TITLES[id] || id)}</p>
+      <p class="cje-kicker">${escapeHtml(pillarTitle(id, labels, index))}</p>
       <label>Score
         <input data-pillar-score="${escapeHtml(id)}" type="number" min="1" max="5" step="1" value="${escapeHtml(score)}" />
       </label>
@@ -141,6 +198,7 @@ export function pillarCardsHtml(pillars) {
         Pass
       </label>
       <p class="cje-evidence" data-pillar-evidence="${escapeHtml(id)}">${htmlText(row.evidence || "Unmeasured")}</p>
+      ${extra}
     </article>`;
   }).join("")}</div>`;
 }
@@ -179,13 +237,15 @@ export function recentEntriesHtml(entries) {
   </table>`;
 }
 
-export function journalShellHtml() {
+export function journalShellHtml(labels, inflection) {
   const tiers = TIER_OPTIONS.map(
     (row) => `<option value="${row.tier}">${escapeHtml(row.label)}</option>`,
   ).join("");
+  const pillar4 = pillar4LabelFrom(labels);
+  const heading = pillar4 ? `Log a catalyst call · Pillar 4: ${pillar4}` : "Log a catalyst call";
   return `<div class="cje-shell">
     <p class="cje-kicker">Catalyst journal</p>
-    <h2>Log a catalyst call</h2>
+    <h2>${escapeHtml(heading)}</h2>
     <p class="muted">Pre-fill from the cached research brief, set confidence and plan levels, then log. Display and research only. No orders.</p>
     <form id="catalystJournalForm" class="cje-form">
       <div class="cje-row">
@@ -204,7 +264,7 @@ export function journalShellHtml() {
         </select>
       </label>
       <div id="catalystJournalTierWarning"></div>
-      <div id="catalystJournalPillars">${pillarCardsHtml(emptyJournalForm().pillars)}</div>
+      <div id="catalystJournalPillars">${pillarCardsHtml(emptyJournalForm().pillars, labels, inflection)}</div>
       <div>
         <p class="cje-kicker">Sam's confidence</p>
         <div id="catalystJournalConfidence">${confidenceToggleHtml("")}</div>

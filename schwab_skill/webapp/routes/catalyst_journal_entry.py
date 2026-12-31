@@ -13,6 +13,7 @@ from core.catalyst_journal_entry import (
     list_recent_entries,
     prefill_journal_entry,
 )
+from core.four_pillars_config import pillar_4_label, pillar_labels
 from core.research_briefs import TICKER_RE, normalize_ticker
 
 from ..route_helpers import require_api_key_if_set as _require_api_key_if_set
@@ -83,7 +84,15 @@ def post_catalyst_journal_entry(payload: dict[str, Any] = Body(...)) -> ApiRespo
 def get_catalyst_journal_entries(limit: int = Query(default=20, ge=1, le=200)) -> ApiResponse:
     try:
         entries = list_recent_entries(limit=limit)
-        return _ok({"entries": entries, "count": len(entries), "places_order": False})
+        return _ok(
+            {
+                "entries": entries,
+                "count": len(entries),
+                "places_order": False,
+                "pillar_labels": pillar_labels(),
+                "pillar_4_label": pillar_4_label(),
+            }
+        )
     except JournalEntryError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:

@@ -73,6 +73,25 @@
   font-size: 0.8rem;
 }
 
+.cje-p4-inflection {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.cje-p4-checks {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--ol-muted, #5a5a5a);
+  font-size: 0.78rem;
+}
+
+.cje-p4-note,
+.cje-p4-exception {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--ol-muted, #5a5a5a);
+}
+
 .cje-tier-warning {
   margin: 0;
   border-radius: 0.6rem;
