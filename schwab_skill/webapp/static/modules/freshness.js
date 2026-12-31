@@ -297,6 +297,14 @@ export function wireProvenanceDisclosure(badge, details, { open = false } = {}) 
   const id = details.id || `provenanceDetails${(provenanceSeq += 1)}`;
   details.id = id;
   details.className = "provenance-details";
+  const nestedInControl = Boolean(
+    badge.closest?.("button, a[href], [role='button'], [role='link']") &&
+      badge.closest("button, a[href], [role='button'], [role='link']") !== badge,
+  );
+  if (nestedInControl) {
+    details.hidden = false;
+    return;
+  }
   badge.setAttribute("role", "button");
   badge.setAttribute("tabindex", "0");
   badge.setAttribute("aria-controls", id);

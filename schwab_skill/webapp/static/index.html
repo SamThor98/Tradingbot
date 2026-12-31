@@ -48,6 +48,9 @@
     <link rel="stylesheet" href="/static/signalLab.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/dataStreamsHealth.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/tickerHub.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/platformHelp.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/synapses.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/platformA11yTokens.css?v=__APP_VERSION__" />
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
             integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"
             crossorigin="anonymous"
@@ -95,8 +98,8 @@
         <button type="button" class="screen-switch-btn" data-nav-group="home" data-screen-mode="operations" role="tab" aria-selected="true" aria-controls="decisionInboxSection">
           <span class="tab-copy"><span class="tab-label">Home</span><span class="tab-subtitle" aria-hidden="true">Inbox and briefing</span></span>
         </button>
-        <button type="button" class="screen-switch-btn" data-nav-group="ticker" role="tab" aria-selected="false" tabindex="-1" aria-controls="researchCompanySection">
-          <span class="tab-copy"><span class="tab-label">Ticker</span><span class="tab-subtitle" aria-hidden="true">Company file and search</span></span>
+        <button type="button" class="screen-switch-btn" data-nav-group="ticker" data-screen-mode="ticker" role="tab" aria-selected="false" tabindex="-1" aria-controls="tickerHubSection">
+          <span class="tab-copy"><span class="tab-label">Ticker</span><span class="tab-subtitle" aria-hidden="true">One name, every stream</span></span>
         </button>
         <button type="button" class="screen-switch-btn" data-nav-group="research" data-screen-mode="research" role="tab" aria-selected="false" tabindex="-1" aria-controls="researchTabNav">
           <span class="tab-copy"><span class="tab-label">Research Desk</span><span class="tab-subtitle" aria-hidden="true">Evidence and history</span></span>
@@ -118,20 +121,6 @@
         </button>
         <button type="button" class="screen-switch-btn" data-nav-group="system" data-screen-mode="diagnostics" role="tab" aria-selected="false" tabindex="-1" aria-controls="healthRibbon">
           <span class="tab-copy"><span class="tab-label">System</span><span class="tab-subtitle" aria-hidden="true">Health and settings</span></span>
-        </button>
-        <button
-          type="button"
-          class="screen-switch-btn"
-          data-screen-mode="ticker"
-          role="tab"
-          aria-selected="false"
-          aria-controls="tickerHubSection"
-        >
-          <span class="tab-num" aria-hidden="true">6</span>
-          <span class="tab-copy">
-            <span class="tab-label">Ticker</span>
-            <span class="tab-subtitle" aria-hidden="true">One name, every stream</span>
-          </span>
         </button>
       </nav>
 
@@ -159,13 +148,13 @@
             <option value="compact">Compact</option>
           </select>
         </label>
-        <form id="platformTickerSearch" class="platform-ticker-search" role="search">
+        <form id="platformTickerSearch" class="platform-ticker-search" role="search" aria-label="Open ticker hub">
           <label for="platformTickerInput">Ticker</label>
           <input id="platformTickerInput" maxlength="10" autocomplete="off" spellcheck="false" placeholder="AAPL" />
           <button type="submit" class="btn secondary small">Open</button>
           <span id="platformTickerStatus" class="platform-ticker-status" aria-live="polite"></span>
         </form>
-        <form id="navTickerSearchForm" class="nav-ticker-search" role="search">
+        <form id="navTickerSearchForm" class="nav-ticker-search visually-hidden" role="search" aria-label="Legacy ticker search" hidden>
           <label class="visually-hidden" for="navTickerSearchInput">Search ticker</label>
           <input
             id="navTickerSearchInput"
@@ -174,6 +163,7 @@
             autocomplete="off"
             spellcheck="false"
             placeholder="Ticker"
+            tabindex="-1"
             role="combobox"
             aria-autocomplete="list"
             aria-expanded="false"
@@ -187,6 +177,7 @@
         <span id="deskMarketStatus" class="desk-status-chip" data-state="unknown">Market —</span>
         <span id="deskHealthStatus" class="desk-status-chip" data-state="unknown">Health —</span>
         <button id="deskCommandBtn" class="btn secondary small" type="button" title="Command palette (Ctrl/Cmd+K)">Search</button>
+        <button id="platformHelpBtn" class="btn secondary small" type="button" title="Open the thesis workflow guide">Help</button>
         <button id="notifBellBtn" class="btn icon-btn" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notifPanel" data-tooltip="Notifications">
           <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span id="notifBadge" class="notif-badge hidden">0</span>
@@ -291,6 +282,8 @@
           <a href="#governmentNewsSection" data-nav-screens="diagnostics" data-system-lane-jump="ready">Government news</a>
           <a href="#jobHeartbeatSection" data-nav-screens="diagnostics" data-system-lane-jump="ready">Job heartbeat</a>
           <a href="#dataStreamsHealth" data-nav-screens="diagnostics" data-system-lane-jump="ready">Data streams</a>
+          <a href="#platformRefreshSection" data-nav-screens="diagnostics" data-system-lane-jump="ready">Refresh status</a>
+          <a href="#synapsesSection" data-nav-screens="operations">Synapses</a>
           <a href="#statusDetailsPanel" data-nav-screens="diagnostics" data-system-lane-jump="advanced">Status</a>
           <a href="#systemQualityDiagnostics" data-nav-screens="diagnostics" data-system-lane-jump="calibrate">Calibrate</a>
           <a href="#settingsSummaryLanding" data-nav-screens="diagnostics,settings" data-system-lane-jump="connect">Settings</a>
@@ -348,6 +341,7 @@
         <small id="platformKillSwitchBannerFresh" class="muted" data-freshness="unknown" style="margin-top: 0.35rem">Checking account status…</small>
       </section>
 
+      <div class="platform-help-purpose-host" data-purpose-screen="operations"></div>
       <div id="dashboardToday" class="dashboard-today-stack">
       <section id="cioBriefingSection" class="card cio-briefing operations-surface" aria-label="CIO briefing" data-state="loading">
         <div id="cioBriefingBody" aria-live="polite">
@@ -395,6 +389,20 @@
         <div id="stage2ForwardScorecardBody" role="status">
           <p class="muted">Checking the Stage 2 v4 paper ledger.</p>
         </div>
+      </section>
+      <section id="synapsesSection" class="card operations-surface" aria-labelledby="synapsesHeading">
+        <div class="section-title">
+          <h2 id="synapsesHeading">Cross-stream synapses</h2>
+          <small class="muted">Named rules compare cached streams. A synapse is a research question, not proven alpha.</small>
+        </div>
+        <div class="syn-toolbar" role="toolbar" aria-label="Synapse filters">
+          <button type="button" data-kind="" aria-pressed="true">All</button>
+          <button type="button" data-kind="convergence" aria-pressed="false">Convergences</button>
+          <button type="button" data-kind="divergence" aria-pressed="false">Divergences</button>
+          <label>Ticker <input id="synapsesTicker" maxlength="10" autocomplete="off" /></label>
+          <button type="button" id="synapsesLoad">Load synapses</button>
+        </div>
+        <div id="synapsesBody" aria-live="polite"><p class="muted">Load synapses to read cached cross-stream findings.</p></div>
       </section>
       <section id="readyBenchSection" class="card operations-surface ready-bench" aria-label="Ready bench desk" data-state="loading">
         <div class="section-title">
@@ -1068,7 +1076,7 @@
         <p class="muted">One-page research briefs load from cached evidence. Missing inputs stay unmeasured.</p>
       </section>
 
-      <form id="researchDeskSearch" class="research-desk-searchbar research-surface" role="search">
+      <form id="researchDeskSearch" class="research-desk-searchbar research-surface" role="search" aria-label="Open company file">
         <label class="research-desk-searchbar-label" for="researchDeskSearchInput">Company</label>
         <input id="researchDeskSearchInput" maxlength="10" autocomplete="off" spellcheck="false" placeholder="Search ticker, e.g. DRI" />
         <button type="submit" class="btn">Open file</button>
@@ -1076,8 +1084,8 @@
       <div class="research-chrome-row research-surface research-desk-shell">
         <nav id="researchTabNav" class="research-tab-nav research-mode-chips research-desk-rail" aria-label="Research sections">
           <!-- display:contents keeps the rail layout. The Backtest link stays outside the tablist. -->
+          <p class="research-desk-rail-label">Desk</p>
           <div role="tablist" aria-label="Research sections" style="display: contents">
-          <p class="research-desk-rail-label" role="presentation">Desk</p>
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="brief" aria-selected="false" tabindex="-1">
             <span class="research-tab-label">Brief</span>
             <span class="research-tab-hint" aria-hidden="true">What changed on the desk</span>
@@ -1094,7 +1102,9 @@
             <span class="research-tab-label">Sectors</span>
             <span class="research-tab-hint" aria-hidden="true">Leadership versus SPY</span>
           </button>
-          <p class="research-desk-rail-label" role="presentation">Book</p>
+          </div>
+          <p class="research-desk-rail-label">Book</p>
+          <div role="tablist" aria-label="Research book sections" style="display: contents">
           <button type="button" class="research-tab-btn active" role="tab" data-research-tab-btn="portfolio" aria-selected="true">
             <span class="research-tab-label">Portfolio</span>
             <span class="research-tab-hint" aria-hidden="true">Book, risk, and positions</span>
@@ -1119,7 +1129,9 @@
             <span class="research-tab-label">Financing</span>
             <span class="research-tab-hint" aria-hidden="true">Offerings, ATM, and dilution</span>
           </button>
-          <p class="research-desk-rail-label" role="presentation">Tools</p>
+          </div>
+          <p class="research-desk-rail-label">Tools</p>
+          <div role="tablist" aria-label="Research tool sections" style="display: contents">
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="check" aria-selected="false" tabindex="-1">
             <span class="research-tab-label">Quick check</span>
             <span class="research-tab-hint" aria-hidden="true">Brief or deep diligence on a ticker</span>
@@ -1335,6 +1347,7 @@
         </div>
       </div>
 
+      <div class="platform-help-purpose-host research-surface" data-purpose-screen="research"></div>
       <section id="researchSummaryLanding" class="card research-summary-landing section-advanced research-surface" aria-label="Portfolio triage at a glance">
         <div id="researchTriageStatus" class="research-status-strip" data-state="empty" aria-live="polite">
           <span class="research-status-pill">Clear</span>
@@ -1553,12 +1566,13 @@
         </details>
       </div>
 
+      <div class="platform-help-purpose-host ticker-surface" data-purpose-screen="ticker"></div>
       <section id="tickerHubSection" class="card ticker-surface" aria-labelledby="tickerHubTitle">
         <div class="section-title">
           <h2 id="tickerHubTitle">Ticker Hub</h2>
           <small class="muted">One page per name. Each stream loads on its own and fails closed.</small>
         </div>
-        <form id="tickerHubSearchForm" class="ticker-hub-search" role="search">
+        <form id="tickerHubSearchForm" class="ticker-hub-search" role="search" aria-label="Search ticker hub">
           <label class="field-label" for="tickerHubSearchInput">Ticker</label>
           <input
             id="tickerHubSearchInput"
@@ -1581,6 +1595,7 @@
         </div>
       </section>
 
+      <div class="platform-help-purpose-host intel-surface" data-purpose-screen="intel"></div>
       <section id="positionIntelSection" class="card intel-surface" aria-label="Position intelligence">
         <div class="section-title">
           <h2>Position Intelligence</h2>
@@ -1987,17 +2002,18 @@
         role="tablist"
         aria-label="System lanes"
       >
-        <button type="button" class="system-lane-nav__btn is-active" data-system-lane="ready" role="tab" aria-selected="true">Ready</button>
-        <button type="button" class="system-lane-nav__btn" data-system-lane="connect" role="tab" aria-selected="false">Connect</button>
-        <button type="button" class="system-lane-nav__btn" data-system-lane="decide" role="tab" aria-selected="false">Decide</button>
-        <button type="button" class="system-lane-nav__btn" data-system-lane="calibrate" role="tab" aria-selected="false">Calibrate</button>
-        <button type="button" class="system-lane-nav__btn" data-system-lane="shadow" role="tab" aria-selected="false">Shadow</button>
-        <button type="button" class="system-lane-nav__btn" data-system-lane="review" role="tab" aria-selected="false">Review</button>
-        <button type="button" class="system-lane-nav__btn" data-system-lane="advanced" role="tab" aria-selected="false">Advanced</button>
+        <button type="button" class="system-lane-nav__btn is-active" data-system-lane="ready" role="tab" aria-selected="true" aria-controls="healthRibbon" id="systemLaneReady">Ready</button>
+        <button type="button" class="system-lane-nav__btn" data-system-lane="connect" role="tab" aria-selected="false" aria-controls="onboardingSection" id="systemLaneConnect">Connect</button>
+        <button type="button" class="system-lane-nav__btn" data-system-lane="decide" role="tab" aria-selected="false" aria-controls="systemDecisionPanel" id="systemLaneDecide">Decide</button>
+        <button type="button" class="system-lane-nav__btn" data-system-lane="calibrate" role="tab" aria-selected="false" aria-controls="calibrationSection" id="systemLaneCalibrate">Calibrate</button>
+        <button type="button" class="system-lane-nav__btn" data-system-lane="shadow" role="tab" aria-selected="false" aria-controls="shadowScoreboardSection" id="systemLaneShadow">Shadow</button>
+        <button type="button" class="system-lane-nav__btn" data-system-lane="review" role="tab" aria-selected="false" aria-controls="reviewLoopSection" id="systemLaneReview">Review</button>
+        <button type="button" class="system-lane-nav__btn" data-system-lane="advanced" role="tab" aria-selected="false" aria-controls="statusDetailsPanel" id="systemLaneAdvanced">Advanced</button>
       </nav>
 
-      <p id="systemStatusCompact" class="card system-status-compact diagnostics-surface hidden muted" aria-hidden="true" aria-live="polite"></p>
+      <p id="systemStatusCompact" class="card system-status-compact diagnostics-surface hidden muted" aria-live="polite"></p>
 
+      <div class="platform-help-purpose-host diagnostics-surface" data-purpose-screen="diagnostics"></div>
       <section
         id="healthRibbon"
         class="card health-ribbon diagnostics-surface"
@@ -2081,6 +2097,15 @@
       <section id="dataStreamsHealth" class="card diagnostics-surface dsh-panel" aria-label="Data streams and freshness">
         <h2>Data streams and freshness</h2>
         <p class="dsh-lead">Local cache completeness, as-of stamps, coverage, and which research screens depend on each stream. This panel does not fetch vendor data.</p>
+      </section>
+
+      <section id="platformRefreshSection" class="card diagnostics-surface" aria-labelledby="platformRefreshTitle">
+        <div class="section-title">
+          <h2 id="platformRefreshTitle">Data-stream refresh status</h2>
+          <small class="muted">Read-only cache clocks. Missing manifests stay “No data yet”. This panel never starts a paid fetch.</small>
+        </div>
+        <p id="platformRefreshStatus" class="muted" role="status">Checking refresh manifest…</p>
+        <div id="platformRefreshBody" aria-live="polite"></div>
       </section>
 
       <details id="systemDecisionPanel" class="card section-advanced panel-disclosure diagnostics-surface system-decision-disclosure" open>
@@ -2264,6 +2289,7 @@
           </div>
           <div id="portfolioSnapshot" class="research-panel-snapshot" data-state="empty" aria-live="polite"></div>
 
+          <div class="portfolio-subtabs-row">
           <div class="tab-bar portfolio-subtabs" role="tablist" aria-label="Portfolio views">
             <button type="button" id="portfolioTabPositions" class="tab-btn tab-btn-active" role="tab" aria-selected="true" aria-controls="portfolioPanelPositions">
               Positions
@@ -2274,13 +2300,16 @@
             <button type="button" id="portfolioTabBook" class="tab-btn" role="tab" aria-selected="false" aria-controls="portfolioPanelBook">
               Book
             </button>
-            <span class="muted small" style="margin-left:auto;align-self:center">Source</span>
+          </div>
+            <div class="portfolio-source-toggle" role="group" aria-label="Portfolio source">
+            <span class="muted small">Source</span>
             <button type="button" id="portfolioSourceSchwab" class="tab-btn tab-btn-active" aria-pressed="true" title="Positions from the linked Schwab account">
               Schwab
             </button>
             <button type="button" id="portfolioSourceManual" class="tab-btn" aria-pressed="false" title="Enter tickers and shares by hand — no brokerage required">
               Manual
             </button>
+            </div>
           </div>
 
           <div id="portfolioPanelPositions" role="tabpanel">
@@ -2467,6 +2496,7 @@
       </aside>
       </details>
       </section>
+      <div class="platform-help-purpose-host backtest-surface" data-purpose-screen="backtest"></div>
       <section id="osHome" class="card backtest-surface os-home" aria-label="TradingBot OS home">
         <div class="section-title">
           <h2>TradingBot OS</h2>
@@ -2661,6 +2691,7 @@
         </section>
       </section>
 
+      <div class="platform-help-purpose-host backtest-surface" data-purpose-screen="signal-lab"></div>
       <section id="signalLabSection" class="card backtest-surface" aria-label="Signal Lab" data-state="idle">
         <div class="section-title">
           <h2>Signal Lab</h2>
@@ -3436,7 +3467,7 @@
 
     <nav class="mobile-primary-dock" aria-label="Platform areas">
       <button type="button" class="mobile-dock-tab" data-mobile-nav-group="home" data-mobile-screen="operations" aria-current="page">Home</button>
-      <button type="button" class="mobile-dock-tab" data-mobile-nav-group="ticker" data-mobile-screen="research">Ticker</button>
+      <button type="button" class="mobile-dock-tab" data-mobile-nav-group="ticker" data-mobile-screen="ticker">Ticker</button>
       <button type="button" class="mobile-dock-tab" data-mobile-nav-group="research" data-mobile-screen="research">Desk</button>
       <button type="button" class="mobile-dock-tab" data-mobile-nav-group="ideas" data-mobile-screen="operations">Ideas</button>
       <button type="button" class="mobile-dock-tab" data-mobile-nav-group="more" aria-expanded="false" aria-controls="platformNavMore">More</button>
@@ -3613,6 +3644,8 @@
     <script src="/static/panels/governmentNews.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/jobHeartbeat.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/dataStreamsHealth.js?v=__APP_VERSION__" type="module"></script>
+    <script src="/static/panels/synapses.js?v=__APP_VERSION__" type="module"></script>
+    <script src="/static/panels/platformRefresh.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/modules/fetchCache.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/cioBriefing.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/researchBriefs.js?v=__APP_VERSION__" type="module"></script>

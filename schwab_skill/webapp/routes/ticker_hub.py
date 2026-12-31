@@ -7,7 +7,13 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 
-from webapp.ticker_hub_service import build_ticker_hub, normalize_ticker, search_tickers
+from webapp.ticker_hub_service import (
+    SECTION_ORDER,
+    build_ticker_hub,
+    load_hub_section,
+    normalize_ticker,
+    search_tickers,
+)
 
 from ..route_helpers import require_api_key_if_set as _require_api_key_if_set
 from ..schemas import ApiResponse
@@ -34,6 +40,28 @@ def ticker_hub_search(
     except Exception as exc:
         LOG.warning("ticker hub search failed: %s", exc)
         return _err("ticker hub search failed")
+
+
+@router.get("/api/ticker-hub/{symbol}/section/{section_id}", response_model=ApiResponse)
+def ticker_hub_section(
+    symbol: str,
+    section_id: str,
+    as_of: str | None = Query(default=None, max_length=10),
+) -> ApiResponse:
+    ticker = normalize_ticker(symbol)
+    if not ticker:
+        return _err("invalid ticker")
+    if section_id not in SECTION_ORDER:
+        return _err("invalid section")
+    if as_of is not None and (len(as_of) != 10 or as_of[4] != "-" or as_of[7] != "-"):
+        return _err("invalid as_of")
+    try:
+        return _ok(load_hub_section(ticker, section_id, as_of=as_of))
+    except ValueError as exc:
+        return _err(str(exc))
+    except Exception as exc:
+        LOG.warning("ticker hub section %s failed for %s: %s", section_id, ticker, exc)
+        return _err("ticker hub section failed")
 
 
 @router.get("/api/ticker-hub/{symbol}", response_model=ApiResponse)

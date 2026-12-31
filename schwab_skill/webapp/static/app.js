@@ -120,6 +120,7 @@ import {
 } from "./modules/commandPalette.js";
 import { setupKeyboardShortcuts } from "./modules/shortcuts.js";
 import { installPlatformNav, syncPlatformNav } from "./modules/platformNav.js";
+import { installPlatformHelp } from "./modules/platformHelp.js";
 import {
   logEvent,
   updateActionCenter,
@@ -345,6 +346,7 @@ import { refreshGovernmentNews } from "./panels/governmentNews.js";
 import { refreshJobHeartbeat } from "./panels/jobHeartbeat.js";
 import { invalidateFetchCache } from "./modules/fetchCache.js";
 import { refreshDataStreamsHealth } from "./panels/dataStreamsHealth.js";
+import { refreshPlatformRefreshStatus } from "./panels/platformRefresh.js";
 
 if (typeof window !== "undefined") window.__todayBootOwned = true;
 
@@ -464,7 +466,7 @@ const SCREEN_ALIASES = Object.freeze({
   home: "operations",
   ideas: "operations",
   journal: "operations",
-  ticker: "research",
+  ticker: "ticker",
   data: "research",
   lab: "backtest",
   system: "diagnostics",
@@ -590,6 +592,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "catalystScorecardSection",
     "stage2ForwardScorecardSection",
     "readyBenchSection",
+    "synapsesSection",
     "retestStatusSection",
     "todaySummaryLanding",
     "settledLessonsSection",
@@ -626,8 +629,6 @@ const SCREEN_SECTIONS = Object.freeze({
     "researchDriverStudiesSection",
     "researchFoundationsSection",
     "researchSourceCoverageSection",
-    "researchMarketTerrainSection",
-    "researchValuationWorkbookSection",
     "researchSummaryLanding",
     "researchCheckPanel",
     "researchPortfolioPrimary",
@@ -664,6 +665,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "governmentNewsSection",
     "jobHeartbeatSection",
     "dataStreamsHealth",
+    "platformRefreshSection",
     "systemDecisionPanel",
     "decisionDashboardCard",
     "decisionBookWidth",
@@ -1153,6 +1155,7 @@ function applyScreenMode(mode, { updateUrl = false, resetHash = false } = {}) {
     wireSystemLaneNav();
     applySystemLane(readExplicitSystemLane() || state.systemLane || "ready", { updateUrl: false });
     void refreshDataStreamsHealth();
+    void refreshPlatformRefreshStatus();
   }
   if (updateUrl) writeScreenModeToUrl(m, { resetHash });
 }
@@ -6493,6 +6496,7 @@ function connectSSE() {
     }),
   );
   safeInit("installPlatformNav", () => installPlatformNav({ applyScreenMode }));
+  safeInit("installPlatformHelp", () => installPlatformHelp(document, { showOnboarding: true }));
   safeInit("setupNotifications", setupNotifications);
   safeInit("installRouter", () => {
     installRouter();

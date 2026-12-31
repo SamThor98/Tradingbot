@@ -4,6 +4,7 @@
  */
 
 import { escapeHtml, htmlText, safeText } from "./format.js";
+import { tickerHubAnchor } from "./tickerHub.js";
 
 export const RESEARCH_BRIEF_TICKER_RE = /^[A-Z][A-Z0-9.-]{0,9}$/;
 export const BENCH_TICKERS = Object.freeze(["NTCT", "KLIC", "PLAB", "STAA", "PEGA", "USLM"]);
@@ -423,7 +424,7 @@ export function researchBriefHtml(brief, samConfidence = brief?.sam_confidence) 
   return `<div class="rb-brief" data-ticker="${htmlText(brief.ticker)}" data-verdict="${htmlText(preview.verdict)}">
     <header class="rb-brief-head">
       <p class="rb-kicker">One-page research brief</p>
-      <h3>${htmlText(brief.ticker)} · ${htmlText(preview.label)}</h3>
+      <h3>${htmlText(brief.ticker)} · ${htmlText(preview.label)} ${tickerHubAnchor(brief.ticker, "Hub")}</h3>
       <p class="muted">As of ${htmlText(brief.as_of)} · LLM spend $${num(brief.llm_spend_usd ?? 0, 2)} · display only</p>
     </header>
     ${verdictBannerHtml(brief, samConfidence)}
@@ -549,7 +550,7 @@ export function researchBriefListHtml(payload) {
       const tone = instant ? "pass" : "clear";
       return `<li><button type="button" class="rb-chip" data-brief-ticker="${htmlText(row.ticker)}">${htmlText(
         row.ticker,
-      )}</button> <span class="rb-badge rb-badge--${tone}">${htmlText(badge)}</span></li>`;
+      )}</button> ${tickerHubAnchor(row.ticker, "Hub")} <span class="rb-badge rb-badge--${tone}">${htmlText(badge)}</span></li>`;
     })
     .join("")}</ul>`;
 }

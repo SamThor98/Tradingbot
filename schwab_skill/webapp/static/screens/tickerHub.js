@@ -10,6 +10,9 @@ import {
   escapeHtml,
   normalizeTicker,
   renderTickerHub,
+  renderTickerHubSection,
+  renderTickerHubSkeleton,
+  TICKER_HUB_SECTION_ORDER,
 } from "../modules/tickerHub.js";
 
 function symbolFromUrl() {
@@ -99,15 +102,40 @@ export function createTickerHubController() {
     }
     setStatus(`Loading ${ticker}…`);
     body.setAttribute("aria-busy", "true");
-    const envelope = await api.get(`/api/ticker-hub/${encodeURIComponent(ticker)}`, { timeoutMs: 30000 });
+    body.innerHTML = renderTickerHubSkeleton(ticker);
+    const loaded = {};
+    await Promise.all(
+      TICKER_HUB_SECTION_ORDER.map(async (sectionId) => {
+        const envelope = await api.get(
+          `/api/ticker-hub/${encodeURIComponent(ticker)}/section/${encodeURIComponent(sectionId)}`,
+          { timeoutMs: 30000 },
+        );
+        const section = envelope?.ok
+          ? envelope.data
+          : {
+              id: sectionId,
+              title: sectionId,
+              why: "",
+              status: "no_data",
+              as_of: null,
+              source: null,
+              message: envelope?.error || "No data yet",
+              data: null,
+            };
+        loaded[sectionId] = section;
+        const card = body.querySelector(`[data-ticker-hub-section="${sectionId}"]`);
+        if (card) card.outerHTML = renderTickerHubSection(section);
+        if (sectionId === "price_action") {
+          drawTickerHubChart({ sections: { price_action: section } });
+        }
+      }),
+    );
     body.setAttribute("aria-busy", "false");
-    if (!envelope?.ok) {
-      body.innerHTML = `<p class="ticker-hub-empty" role="status">${envelope?.error || "Ticker hub unavailable."}</p>`;
-      setStatus(envelope?.error || "Ticker hub unavailable.");
-      return;
+    const measured = TICKER_HUB_SECTION_ORDER.filter((id) => ["ok", "partial"].includes(loaded[id]?.status)).length;
+    const summary = body.querySelector(".ticker-hub-hero .muted");
+    if (summary) {
+      summary.textContent = `Read-only research hub. ${measured} of ${TICKER_HUB_SECTION_ORDER.length} streams have stored data.`;
     }
-    body.innerHTML = renderTickerHub(envelope.data);
-    drawTickerHubChart(envelope.data);
     attachTickerDeepLinks(body);
     setStatus(`${ticker} hub loaded.`);
     const field = input();
@@ -172,6 +200,7 @@ export function createTickerHubController() {
     wired = true;
     initSearch("tickerHubSearchInput", "tickerHubSearchList");
     initSearch("navTickerSearchInput", "navTickerSearchList");
+    initSearch("platformTickerInput", "navTickerSearchList");
     document.getElementById("tickerHubSearchForm")?.addEventListener("submit", (event) => {
       event.preventDefault();
       activeInputId = "tickerHubSearchInput";
@@ -184,7 +213,17 @@ export function createTickerHubController() {
       activeListId = "navTickerSearchList";
       openTicker(document.getElementById("navTickerSearchInput")?.value);
     });
+    document.getElementById("platformTickerSearch")?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      activeInputId = "platformTickerInput";
+      activeListId = "navTickerSearchList";
+      openTicker(document.getElementById("platformTickerInput")?.value);
+    });
     attachTickerDeepLinks(document);
+    window.addEventListener("ticker-hub-open", (event) => {
+      const ticker = normalizeTicker(event?.detail?.ticker);
+      if (ticker) void loadSymbol(ticker, { updateUrl: false });
+    });
   }
 
   function prime() {

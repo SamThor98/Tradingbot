@@ -57,6 +57,16 @@ def test_hub_payload_has_every_section_and_is_read_only() -> None:
     assert payload["places_order"] is False
     assert payload["section_order"] == list(SECTION_ORDER)
     assert set(payload["sections"]) == set(SECTION_ORDER)
+    for required in (
+        "institutions",
+        "short_interest",
+        "earnings",
+        "sic_profile",
+        "synapses",
+        "insiders",
+        "xbrl_inflection",
+    ):
+        assert required in SECTION_ORDER
     for section_id in SECTION_ORDER:
         section = payload["sections"][section_id]
         assert section["id"] == section_id
@@ -129,5 +139,29 @@ def test_api_search_and_hub_shape() -> None:
     text = html.text
     assert 'data-screen-mode="ticker"' in text
     assert 'id="navTickerSearchInput"' in text
+    assert 'id="platformTickerInput"' in text
     assert 'id="tickerHubSection"' in text
     assert "/static/tickerHub.css" in text
+    section = client.get("/api/ticker-hub/PLAB/section/price_action", params={"as_of": AS_OF})
+    assert section.status_code == 200
+    assert section.json()["ok"] is True
+    assert section.json()["data"]["id"] == "price_action"
+
+
+def test_book_and_dossier_exports_fail_closed_without_500() -> None:
+    from webapp.main import app
+
+    client = TestClient(app)
+    book = client.get("/api/book/export", params={"tax_year": 2026})
+    assert book.status_code == 200
+    book_body = book.json()
+    assert book_body["ok"] is False
+    assert book_body.get("error")
+    assert (book_body.get("data") or {}).get("status") == "unavailable"
+    dossier = client.get("/api/research/dossier/AAPL/export", params={"format": "json"})
+    assert dossier.status_code == 200
+    dossier_body = dossier.json()
+    assert dossier_body["ok"] is False
+    workbook = client.get("/api/research/dossier/AAPL/fundamental-workbook")
+    assert workbook.status_code == 200
+    assert workbook.json()["ok"] is False

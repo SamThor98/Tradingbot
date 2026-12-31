@@ -12,7 +12,7 @@ export const TICKER_RE = /^[A-Z][A-Z0-9.]{0,9}$/;
 
 export const SCREEN_FOR_GROUP = Object.freeze({
   home: "operations",
-  ticker: "research",
+  ticker: "ticker",
   research: "research",
   ideas: "operations",
   journal: "operations",
@@ -28,6 +28,7 @@ export const GROUP_FOR_SCREEN = Object.freeze({
   intel: "intel",
   diagnostics: "system",
   backtest: "lab",
+  ticker: "ticker",
 });
 
 const NAV_GROUP_LIST = [
@@ -50,10 +51,11 @@ const NAV_GROUP_LIST = [
   {
     id: "ticker",
     label: "Ticker",
-    hint: "Company file and search",
-    screen: "research",
-    landing: "researchCompanySection",
+    hint: "Ticker hub and company file",
+    screen: "ticker",
+    landing: "tickerHubSection",
     destinations: [
+      { id: "tickerHubSection", label: "Ticker hub", screen: "ticker" },
       { id: "researchCompanySection", label: "Company file", screen: "research" },
       { id: "quickCheckSection", label: "Quick check", screen: "research" },
       { id: "researchValuationWorkbookSection", label: "Valuation workbook", screen: "research" },
@@ -94,6 +96,8 @@ const NAV_GROUP_LIST = [
       { id: "researchEarningsSection", label: "Earnings calendar", screen: "research" },
       { id: "themeStage2Section", label: "Theme Stage 2", screen: "research" },
       { id: "pendingSection", label: "Review queue", screen: "operations" },
+      { id: "synapsesSection", label: "Synapses", screen: "operations" },
+      { id: "readyBenchSection", label: "Ready bench", screen: "operations" },
     ],
   },
   {
@@ -122,6 +126,8 @@ const NAV_GROUP_LIST = [
       { id: "sharadarBundleSection", label: "Fundamentals / insiders", screen: "research" },
       { id: "liquidPositioningSection", label: "Short interest / positioning", screen: "research" },
       { id: "researchSourceCoverageSection", label: "Data coverage", screen: "research" },
+      { id: "dataStreamsHealth", label: "Data streams health", screen: "diagnostics" },
+      { id: "platformRefreshSection", label: "Refresh status", screen: "diagnostics" },
     ],
   },
   {
@@ -151,6 +157,7 @@ const NAV_GROUP_LIST = [
       { id: "backtestLeaderboard", label: "Leaderboard", screen: "backtest" },
       { id: "backtestLiveMonitor", label: "Live monitor", screen: "backtest" },
       { id: "threeMindsPaperSection", label: "Paper book", screen: "backtest" },
+      { id: "signalLabSection", label: "Signal Lab", screen: "backtest" },
     ],
   },
   {
@@ -163,6 +170,9 @@ const NAV_GROUP_LIST = [
       { id: "healthRibbon", label: "Health", screen: "diagnostics" },
       { id: "governmentNewsSection", label: "Government news", screen: "diagnostics" },
       { id: "jobHeartbeatSection", label: "Job heartbeat", screen: "diagnostics" },
+      { id: "dataStreamsHealth", label: "Data streams", screen: "diagnostics" },
+      { id: "platformRefreshSection", label: "Refresh status", screen: "diagnostics" },
+      { id: "synapsesSection", label: "Synapses", screen: "operations" },
       { id: "calibrationSection", label: "Calibration", screen: "diagnostics" },
       { id: "shadowScoreboardSection", label: "Shadow scoreboard", screen: "diagnostics" },
       { id: "reviewLoopSection", label: "Review loop", screen: "diagnostics" },
@@ -238,6 +248,11 @@ export const PANEL_HELP = Object.freeze({
   threeMindsPaperSection: "Paper book for the three-minds sleeve. No live orders.",
   calibrationSection: "Whether predicted probabilities match realized hit rates.",
   onboardingSection: "Connect Schwab market data and manage account settings.",
+  tickerHubSection: "One ticker, every cached stream, each with an as-of stamp. Missing streams stay empty.",
+  signalLabSection: "Forward-return study for a signal. Sample size and holdout checks come before any claim.",
+  dataStreamsHealth: "Which research caches are present, stale, or missing. This panel does not fetch vendor data.",
+  synapsesSection: "Named rules compare cached streams. A synapse is a research question, not proven alpha.",
+  platformRefreshSection: "Last refresh clocks for free platform streams. A missing manifest stays No data yet.",
 });
 
 const GROUP_BY_ID = Object.freeze(Object.fromEntries(NAV_GROUPS.map((group) => [group.id, group])));
@@ -284,6 +299,9 @@ export function inferGroupFromLocation({ screen = "", hash = "", researchTab = "
     researchTab === "company" ||
     researchTab === "check"
   ) {
+    return "ticker";
+  }
+  if (screen === "ticker" || id === "tickerHubSection" || screenParam === "ticker") {
     return "ticker";
   }
   if (screen === "intel" || id === "positionIntelSection") {
@@ -435,29 +453,22 @@ export function openTickerFile(rawTicker, applyScreenMode) {
   const ticker = normalizeTicker(rawTicker);
   if (!ticker) return false;
   if (typeof applyScreenMode === "function") {
-    applyScreenMode("research", { updateUrl: true });
+    applyScreenMode("ticker", { updateUrl: true });
   }
-  const search = document.getElementById("researchDeskSearchInput");
-  if (search) search.value = ticker;
-  const company = document.getElementById("researchCompanyTicker");
-  if (company) company.value = ticker;
-  activateResearchTabForSection("researchCompanySection");
   try {
     const url = new URL(window.location.href);
-    url.searchParams.set("screen", "research");
-    url.searchParams.set("ticker", ticker);
-    url.hash = "researchCompanySection";
-    window.history.replaceState(
-      {},
-      "",
-      `${url.pathname}?${url.searchParams.toString()}#researchCompanySection`,
-    );
+    url.searchParams.set("screen", "ticker");
+    url.searchParams.set("symbol", ticker);
+    url.hash = "tickerHubSection";
+    window.history.replaceState({}, "", `${url.pathname}?${url.searchParams.toString()}#tickerHubSection`);
   } catch {
     /* ignore */
   }
-  document.getElementById("researchDeskSearch")?.requestSubmit?.();
-  scrollToId("researchCompanySection");
-  syncPlatformNav("research");
+  const hubInput = document.getElementById("tickerHubSearchInput");
+  if (hubInput) hubInput.value = ticker;
+  scrollToId("tickerHubSection");
+  syncPlatformNav("ticker");
+  window.dispatchEvent(new CustomEvent("ticker-hub-open", { detail: { ticker } }));
   return true;
 }
 
@@ -541,7 +552,7 @@ export function installPlatformNav({ applyScreenMode } = {}) {
     const ok = openTickerFile(input?.value, applyScreenMode);
     if (status) {
       status.textContent = ok
-        ? `Opened company file for ${normalizeTicker(input?.value)}.`
+        ? `Opened ticker hub for ${normalizeTicker(input?.value)}.`
         : "Enter a ticker such as AAPL. Letters, digits, and dots only.";
     }
   };
@@ -569,7 +580,9 @@ export function installPlatformNav({ applyScreenMode } = {}) {
           ? "diagnostics"
           : document.body.classList.contains("ui-screen-intel")
             ? "intel"
-            : "operations";
+            : document.body.classList.contains("ui-screen-ticker")
+              ? "ticker"
+              : "operations";
     syncPlatformNav(screen);
   });
 
@@ -583,7 +596,9 @@ export function installPlatformNav({ applyScreenMode } = {}) {
           ? "diagnostics"
           : document.body.classList.contains("ui-screen-intel")
             ? "intel"
-            : "operations";
+            : document.body.classList.contains("ui-screen-ticker")
+              ? "ticker"
+              : "operations";
   syncPlatformNav(initialScreen);
 
   return () => {

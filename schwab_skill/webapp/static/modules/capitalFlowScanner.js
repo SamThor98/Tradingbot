@@ -4,6 +4,7 @@
  */
 
 import { escapeHtml, safeText } from "./format.js";
+import { tickerHubAnchor } from "./tickerHub.js";
 
 function fmtNum(value, digits = 2) {
   const number = Number(value);
@@ -15,9 +16,9 @@ function tickerLinks(ticker) {
   const symbol = escapeHtml(safeText(ticker || "—"));
   const raw = encodeURIComponent(String(ticker || "").trim().toUpperCase());
   if (!raw) return symbol;
-  return `<a href="?screen=research&amp;section=filings&amp;ticker=${raw}" data-research-ticker="${symbol}" data-capital-flow-bench="${symbol}">${symbol}</a>
+  return `${tickerHubAnchor(ticker, safeText(ticker || "—"))}
     <span class="capital-flow-links">
-      <a href="?screen=research&amp;section=filings&amp;ticker=${raw}" data-research-tab-link="check">Ready Bench</a>
+      <a href="?screen=research&amp;section=filings&amp;ticker=${raw}" data-research-ticker="${symbol}" data-capital-flow-bench="${symbol}">Ready Bench</a>
       <a href="?screen=research&amp;section=brief&amp;ticker=${raw}" data-research-tab-link="brief">Research Brief</a>
     </span>`;
 }

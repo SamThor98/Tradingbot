@@ -56,7 +56,10 @@ body[data-color-theme="light"] {
 .platform-a11y-table-scroll,
 .table-wrap,
 .table-responsive,
-.table-scroll {
+.table-scroll,
+.reac-table-wrap,
+[class$="-table-wrap"],
+[class$="-scroll"] {
   display: block;
   width: 100%;
   max-width: 100%;
@@ -66,12 +69,43 @@ body[data-color-theme="light"] {
 
 @media (max-width: 1024px) {
   main table {
-    display: block;
     width: max-content;
     min-width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
+    max-width: none;
   }
+}
+
+button,
+.btn,
+a.btn,
+#platformTickerSearch .btn,
+.provenance-badge[role="button"] {
+  min-height: 24px;
+  min-width: 24px;
+}
+
+#osHealthDetail a {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+#platformTickerSearch .btn,
+#platformHelpBtn,
+#deskCommandBtn {
+  min-height: 36px;
+  min-width: 44px;
+}
+
+#platformTickerSearch {
+  flex: 0 0 auto;
+  min-width: max-content;
+  overflow: visible;
+  gap: 8px;
+}
+
+.app-topbar-actions {
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 @media (max-width: 768px) {

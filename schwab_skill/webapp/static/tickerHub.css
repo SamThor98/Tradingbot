@@ -8,7 +8,7 @@ body.ui-screen-ticker .ticker-surface {
   display: block;
 }
 
-body.ui-screen-ticker #mainContent > *:not(#screenContextCard):not(#supabaseAuthBlock):not(#connectSchwabBanner):not(#platformKillSwitchBanner):not(#tickerHubSection):not(.site-footer) {
+body.ui-screen-ticker #mainContent > *:not(#screenContextCard):not(#supabaseAuthBlock):not(#connectSchwabBanner):not(#platformKillSwitchBanner):not(#tickerHubSection):not(.site-footer):not([data-purpose-screen="ticker"]) {
   display: none !important;
 }
 
@@ -210,4 +210,26 @@ body[data-color-theme="dark"] .ticker-hub-search-list {
 html[data-color-theme="dark"] .ticker-hub-jump,
 body[data-color-theme="dark"] .ticker-hub-jump {
   background: #101211;
+}
+
+.portfolio-subtabs-row,
+.portfolio-source-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.platform-help-purpose-host {
+  margin: 0 0 0.75rem;
+}
+
+@media (max-width: 390px) {
+  .ticker-hub-grid,
+  .ticker-hub-kpis,
+  .platform-ticker-search,
+  .app-topbar-actions {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
 }

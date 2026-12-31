@@ -33,7 +33,8 @@ def test_index_exposes_grouped_nav_ticker_search_and_skip_link() -> None:
 def test_app_aliases_new_screen_names_onto_existing_modes() -> None:
     src = APP_JS.read_text(encoding="utf-8")
     assert 'home: "operations"' in src
-    assert 'ticker: "research"' in src
+    assert 'ticker: "ticker"' in src
+    assert "tickerHubSection" in src
     assert 'lab: "backtest"' in src
     assert "installPlatformNav" in src
     assert "researchEdgeSection" in src

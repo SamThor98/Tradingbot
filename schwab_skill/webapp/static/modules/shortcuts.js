@@ -22,7 +22,7 @@ export function setupKeyboardShortcuts({
   applyScreenMode,
 } = {}) {
   document.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+    if ((e.ctrlKey || e.metaKey) && String(e.key || "").toLowerCase() === "k") {
       e.preventDefault();
       const dialog = document.getElementById("cmdPaletteDialog");
       if (dialog?.classList.contains("open")) closeCommandPalette?.();

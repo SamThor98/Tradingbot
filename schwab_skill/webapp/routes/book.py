@@ -224,10 +224,17 @@ def book_export(
         result = export_ytd_workbook(skill_dir=SKILL_DIR, tax_year=year, source="button")
         if not result.get("ok"):
             err = _err("book_export", RuntimeError(result.get("error") or "export_failed"))
+            payload = err.model_dump()
+            payload["data"] = {
+                **(payload.get("data") or {}),
+                "status": "unavailable",
+                "reason": str(result.get("error") or "export_failed"),
+            }
+            locked = "locked" in str(result.get("error") or "").lower()
             return Response(
-                content=json.dumps(err.model_dump(), indent=2),
+                content=json.dumps(payload, indent=2),
                 media_type="application/json",
-                status_code=409 if "locked" in str(result.get("error") or "").lower() else 500,
+                status_code=409 if locked else 200,
             )
         body = result.get("xlsx_bytes") or b""
         filename = str(result.get("filename") or f"book_ytd_{year}.xlsx")
@@ -239,10 +246,17 @@ def book_export(
         )
     except Exception as exc:
         error = _err("book_export", exc)
+        payload = error.model_dump()
+        mapped = (payload.get("data") or {}).get("recovery") or {}
+        payload["data"] = {
+            **(payload.get("data") or {}),
+            "status": "unavailable",
+            "reason": str(mapped.get("code") or mapped.get("summary") or "export_unavailable"),
+        }
         return Response(
-            content=json.dumps(error.model_dump(), indent=2),
+            content=json.dumps(payload, indent=2),
             media_type="application/json",
-            status_code=500,
+            status_code=200,
         )
 
 

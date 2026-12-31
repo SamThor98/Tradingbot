@@ -2663,9 +2663,14 @@ def research_dossier_export(
         return Response(content=body, media_type=media_type, headers=headers)
     except Exception as exc:
         error = _err_response("research_dossier_export", exc)
-        return Response(
-            content=json.dumps(error.model_dump(), indent=2), media_type="application/json", status_code=500
-        )
+        payload = error.model_dump()
+        mapped = (payload.get("data") or {}).get("recovery") or {}
+        payload["data"] = {
+            **(payload.get("data") or {}),
+            "status": "unavailable",
+            "reason": str(mapped.get("code") or mapped.get("summary") or "export_unavailable"),
+        }
+        return Response(content=json.dumps(payload, indent=2), media_type="application/json", status_code=200)
 
 
 @router.get("/api/research/dossier/{ticker}/fundamental-workbook")
@@ -2684,6 +2689,11 @@ def research_fundamental_workbook_export(ticker: str, compose_id: str = Query(de
         )
     except Exception as exc:
         error = _err_response("research_fundamental_workbook_export", exc)
-        return Response(
-            content=json.dumps(error.model_dump(), indent=2), media_type="application/json", status_code=500
-        )
+        payload = error.model_dump()
+        mapped = (payload.get("data") or {}).get("recovery") or {}
+        payload["data"] = {
+            **(payload.get("data") or {}),
+            "status": "unavailable",
+            "reason": str(mapped.get("code") or mapped.get("summary") or "workbook_unavailable"),
+        }
+        return Response(content=json.dumps(payload, indent=2), media_type="application/json", status_code=200)

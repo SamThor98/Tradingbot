@@ -83,7 +83,7 @@ test("hub render lists every section with stamps", () => {
   for (const id of TICKER_HUB_SECTION_ORDER) {
     assert.match(html, new RegExp(`data-ticker-hub-section="${id}"`));
   }
-  assert.equal((html.match(/As of /g) || []).length >= 11, true);
+  assert.equal((html.match(/As of /g) || []).length >= TICKER_HUB_SECTION_ORDER.length, true);
 });
 
 test("ticker lists deep-link into the hub", () => {

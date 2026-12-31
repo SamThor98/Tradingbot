@@ -32,10 +32,15 @@ SECTION_ORDER: tuple[str, ...] = (
     "filing_intel",
     "xbrl_inflection",
     "insiders",
+    "institutions",
+    "short_interest",
+    "earnings",
+    "sic_profile",
     "company_history",
     "journal",
     "bench",
     "peers",
+    "synapses",
 )
 
 SECTION_META: dict[str, dict[str, str]] = {
@@ -82,6 +87,26 @@ SECTION_META: dict[str, dict[str, str]] = {
     "peers": {
         "title": "SIC industry peers",
         "why": "Related names in the same SIC industry help compare a thesis against the rest of the group.",
+    },
+    "institutions": {
+        "title": "13F holder changes",
+        "why": "Quarterly 13F filings show whether large institutions added or cut the name. The data is delayed.",
+    },
+    "short_interest": {
+        "title": "FINRA short interest",
+        "why": "Shares short and days-to-cover show crowding. A falling short interest can confirm covering, not a buy signal by itself.",
+    },
+    "earnings": {
+        "title": "Earnings dates",
+        "why": "Confirmed and estimated earnings dates tell you when the next fundamental print can change the thesis.",
+    },
+    "sic_profile": {
+        "title": "SIC sector and industry",
+        "why": "The SEC SIC code places the company in an industry so you can compare it with peers rather than the whole market.",
+    },
+    "synapses": {
+        "title": "Cross-stream synapses",
+        "why": "Named rules compare cached streams. A synapse is a research question, not proven alpha.",
     },
 }
 
@@ -571,6 +596,48 @@ def _quarter_trend(quarters: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def load_xbrl_inflection(ticker: str, as_of: str) -> dict[str, Any]:
+    try:
+        from core.secdata.service import fundamentals_payload
+
+        payload = fundamentals_payload(ticker, as_of=as_of, allow_fetch=False)
+        quarters = [row for row in (payload.get("quarters") or []) if isinstance(row, dict)]
+        if not _wave6_unavailable(payload) and quarters:
+            latest = payload.get("latest") if isinstance(payload.get("latest"), dict) else quarters[-1]
+            trend = _quarter_trend(quarters)
+            inflection = payload.get("inflection") if isinstance(payload.get("inflection"), dict) else {}
+            data = {
+                "snapshot": {
+                    "as_of": payload.get("as_of"),
+                    "period_end": latest.get("period_end") or latest.get("end"),
+                    "ttm_revenue": latest.get("revenue") or latest.get("ttm_revenue"),
+                    "revenue_yoy_pct": _as_pct(latest.get("revenue_yoy") or latest.get("revenue_yoy_pct")),
+                    "gross_margin_pct": _as_pct(latest.get("gross_margin") or latest.get("gross_margin_pct")),
+                    "operating_margin_pct": _as_pct(latest.get("operating_margin") or latest.get("operating_margin_pct")),
+                    "ttm_net_income": latest.get("net_income") or latest.get("ttm_net_income"),
+                    "shares_diluted": latest.get("shares_outstanding") or latest.get("shares") or latest.get("shares_diluted"),
+                    "shares_yoy_pct": _as_pct(latest.get("shares_yoy") or latest.get("shares_yoy_pct")),
+                },
+                "quarters": [
+                    {
+                        "period_end": row.get("period_end") or row.get("end"),
+                        "revenue": row.get("revenue") or row.get("revenue_usd"),
+                        "gross_margin": _as_pct(row.get("gross_margin") or row.get("gross_margin_pct")),
+                        "operating_margin": _as_pct(row.get("operating_margin") or row.get("operating_margin_pct")),
+                        "net_income": row.get("net_income") or row.get("net_income_usd"),
+                    }
+                    for row in quarters[-8:]
+                ],
+                "trend": trend,
+                "inflection": inflection,
+            }
+            return ok_section(
+                "xbrl_inflection",
+                data,
+                as_of=payload.get("as_of") or payload.get("accepted_at") or as_of,
+                source=str(payload.get("source") or "sec_edgar_companyfacts"),
+            )
+    except Exception as exc:
+        LOG.debug("ticker hub secdata fundamentals skipped: %s", exc)
     from sqlalchemy import select
 
     from core.filing_intel.store import model_to_dict
@@ -655,7 +722,40 @@ def load_xbrl_inflection(ticker: str, as_of: str) -> dict[str, Any]:
     )
 
 
+def _as_pct(value: Any) -> float | None:
+    number = _finite(value)
+    if number is None:
+        return None
+    return number * 100.0 if abs(number) <= 2 else number
+
+
+def _wave6_unavailable(payload: dict[str, Any] | None) -> bool:
+    if not isinstance(payload, dict):
+        return True
+    status = str(payload.get("status") or "")
+    return status in {"", "no_data_yet", "invalid", "no_data"}
+
+
 def load_insiders(ticker: str, as_of: str) -> dict[str, Any]:
+    try:
+        from core.secdata.service import insiders_payload
+
+        payload = insiders_payload(ticker, as_of=as_of, allow_fetch=False)
+        if not _wave6_unavailable(payload) and payload.get("transactions"):
+            cluster = payload.get("cluster_buy")
+            detected = bool(cluster.get("detected")) if isinstance(cluster, dict) else bool(cluster)
+            return ok_section(
+                "insiders",
+                {
+                    "transactions": list(payload.get("transactions") or [])[:30],
+                    "cluster_buy": detected,
+                    "cluster": cluster if isinstance(cluster, dict) else None,
+                },
+                as_of=payload.get("as_of") or payload.get("accepted_at") or as_of,
+                source=str(payload.get("source") or "sec_edgar_form4"),
+            )
+    except Exception as exc:
+        LOG.debug("ticker hub secdata insiders skipped: %s", exc)
     loaders: list[Callable[[], Any]] = []
     try:
         from core.platform_streams.sec_form4 import load_form4_for_ticker
@@ -685,7 +785,13 @@ def load_insiders(ticker: str, as_of: str) -> dict[str, Any]:
             "insiders",
             {
                 "transactions": rows[:30],
-                "cluster_buy": bool(payload.get("cluster_buy")) if isinstance(payload, dict) else False,
+                "cluster_buy": (
+                    bool((payload.get("cluster_buy") or {}).get("detected"))
+                    if isinstance(payload, dict) and isinstance(payload.get("cluster_buy"), dict)
+                    else bool(payload.get("cluster_buy"))
+                    if isinstance(payload, dict)
+                    else False
+                ),
             },
             as_of=as_of_stamp,
             source="sec_form4_store",
@@ -794,7 +900,27 @@ def load_bench(ticker: str, as_of: str) -> dict[str, Any]:
         db.close()
 
 
-def load_peers(ticker: str, as_of: str) -> dict[str, Any]:
+def load_sic_profile(ticker: str, as_of: str) -> dict[str, Any]:
+    try:
+        from core.secdata.service import profile_payload
+
+        payload = profile_payload(ticker, as_of=as_of, allow_fetch=False)
+        if not _wave6_unavailable(payload) and payload.get("sic"):
+            return ok_section(
+                "sic_profile",
+                {
+                    "sic": payload.get("sic"),
+                    "sic_description": payload.get("sic_description"),
+                    "sic_division": payload.get("sic_division"),
+                    "name": payload.get("name"),
+                    "cik": payload.get("cik"),
+                    "exchanges": payload.get("exchanges") or [],
+                },
+                as_of=payload.get("as_of") or payload.get("accepted_at") or as_of,
+                source=str(payload.get("source") or "sec_edgar_submissions"),
+            )
+    except Exception as exc:
+        LOG.debug("ticker hub secdata profile skipped: %s", exc)
     from sqlalchemy import select
 
     from webapp.models import FiCompany
@@ -802,7 +928,151 @@ def load_peers(ticker: str, as_of: str) -> dict[str, Any]:
     db = _db_session()
     try:
         company = db.scalar(select(FiCompany).where(FiCompany.ticker == ticker))
-        sic = (company.sic or "").strip() if company is not None else ""
+        if company is None or not (company.sic or "").strip():
+            return empty_section("sic_profile", source="fi_companies")
+        return ok_section(
+            "sic_profile",
+            {
+                "sic": company.sic,
+                "sic_description": None,
+                "sic_division": None,
+                "name": company.name,
+                "cik": company.cik,
+                "exchanges": [],
+            },
+            as_of=as_of,
+            source="fi_companies",
+            status="partial",
+        )
+    finally:
+        db.close()
+
+
+def load_institutions(ticker: str, as_of: str) -> dict[str, Any]:
+    try:
+        from core.secdata.service import institutions_payload
+
+        payload = institutions_payload(ticker, as_of=as_of, allow_fetch=False)
+        if _wave6_unavailable(payload):
+            return empty_section("institutions", source="sec_edgar_13f_data_sets")
+        return ok_section(
+            "institutions",
+            {
+                "period": payload.get("period"),
+                "prior_period": payload.get("prior_period"),
+                "holder_count": payload.get("holder_count"),
+                "holder_count_change": payload.get("holder_count_change"),
+                "shares": payload.get("shares"),
+                "shares_change": payload.get("shares_change"),
+                "holders": list(payload.get("holders") or [])[:12],
+                "changes": payload.get("changes") or {},
+            },
+            as_of=payload.get("as_of") or payload.get("accepted_at") or as_of,
+            source=str(payload.get("source") or "sec_edgar_13f_data_sets"),
+        )
+    except Exception as exc:
+        LOG.debug("ticker hub 13F skipped: %s", exc)
+        return empty_section("institutions", source="sec_edgar_13f_data_sets")
+
+
+def load_short_interest(ticker: str, as_of: str) -> dict[str, Any]:
+    try:
+        from core.platform_short_interest import short_interest_for_symbol
+
+        payload = short_interest_for_symbol(ticker, as_of=as_of)
+        if _wave6_unavailable(payload) or not isinstance(payload.get("row"), dict):
+            return empty_section("short_interest", source="finra_short_interest")
+        row = payload["row"]
+        return ok_section(
+            "short_interest",
+            {
+                "settlement_date": payload.get("settlement_date"),
+                "shares_short": row.get("shares_short") or row.get("short_interest"),
+                "days_to_cover": row.get("days_to_cover"),
+                "change_pct": row.get("change_percent") or row.get("change_pct") or row.get("short_interest_change_pct"),
+                "prior_settlement_date": payload.get("prior_settlement_date"),
+            },
+            as_of=payload.get("as_of") or payload.get("settlement_date") or as_of,
+            source=str(payload.get("source") or "finra_short_interest"),
+        )
+    except Exception as exc:
+        LOG.debug("ticker hub short interest skipped: %s", exc)
+        return empty_section("short_interest", source="finra_short_interest")
+
+
+def load_earnings(ticker: str, as_of: str) -> dict[str, Any]:
+    try:
+        from core.platform_earnings import earnings_for_symbol
+
+        payload = earnings_for_symbol(ticker, as_of=as_of)
+        if _wave6_unavailable(payload):
+            return empty_section("earnings", source="sec_edgar_8k_item_202")
+        history = list(payload.get("history") or [])
+        if not history and not payload.get("next_earnings_date"):
+            return empty_section("earnings", source="sec_edgar_8k_item_202")
+        return ok_section(
+            "earnings",
+            {
+                "next_earnings_date": payload.get("next_earnings_date"),
+                "next_earnings_status": payload.get("next_earnings_status"),
+                "next_earnings_label": payload.get("next_earnings_label"),
+                "history": history[-8:],
+            },
+            as_of=payload.get("as_of") or as_of,
+            source=str(payload.get("source") or "sec_edgar_8k_item_202"),
+        )
+    except Exception as exc:
+        LOG.debug("ticker hub earnings skipped: %s", exc)
+        return empty_section("earnings", source="sec_edgar_8k_item_202")
+
+
+def load_synapses(ticker: str, as_of: str) -> dict[str, Any]:
+    try:
+        from research.synapse_engine import HONESTY_NOTICE, scan_symbol
+
+        payload = scan_symbol(ticker, as_of=as_of)
+        if not payload.get("ok"):
+            return empty_section("synapses", source="synapse_engine")
+        findings = list(payload.get("findings") or [])
+        if not findings:
+            return empty_section(
+                "synapses",
+                source="synapse_engine",
+                message=str(payload.get("coverage_note") or NO_DATA),
+            )
+        return ok_section(
+            "synapses",
+            {
+                "findings": findings[:12],
+                "honesty_notice": payload.get("honesty_notice") or HONESTY_NOTICE,
+                "coverage_note": payload.get("coverage_note"),
+            },
+            as_of=payload.get("as_of") or as_of,
+            source="synapse_engine",
+        )
+    except Exception as exc:
+        LOG.debug("ticker hub synapses skipped: %s", exc)
+        return empty_section("synapses", source="synapse_engine")
+
+
+def load_peers(ticker: str, as_of: str) -> dict[str, Any]:
+    from sqlalchemy import select
+
+    from webapp.models import FiCompany
+
+    sic = ""
+    try:
+        profile = load_sic_profile(ticker, as_of)
+        if profile.get("status") != "no_data" and isinstance(profile.get("data"), dict):
+            sic = str(profile["data"].get("sic") or "").strip()
+    except Exception:
+        sic = ""
+
+    db = _db_session()
+    try:
+        company = db.scalar(select(FiCompany).where(FiCompany.ticker == ticker))
+        if not sic:
+            sic = (company.sic or "").strip() if company is not None else ""
         if not sic:
             return empty_section("peers", source="fi_companies", message="No SIC industry is stored for this ticker yet.")
         peers = db.scalars(
@@ -993,10 +1263,15 @@ def build_ticker_hub(
     sections["catalysts"] = _load_section("catalysts", lambda: load_catalysts(ticker, cutoff))
     sections["xbrl_inflection"] = _load_section("xbrl_inflection", lambda: load_xbrl_inflection(ticker, cutoff))
     sections["insiders"] = _load_section("insiders", lambda: load_insiders(ticker, cutoff))
+    sections["institutions"] = _load_section("institutions", lambda: load_institutions(ticker, cutoff))
+    sections["short_interest"] = _load_section("short_interest", lambda: load_short_interest(ticker, cutoff))
+    sections["earnings"] = _load_section("earnings", lambda: load_earnings(ticker, cutoff))
+    sections["sic_profile"] = _load_section("sic_profile", lambda: load_sic_profile(ticker, cutoff))
     sections["company_history"] = _load_section("company_history", lambda: load_company_history(ticker, cutoff))
     sections["journal"] = _load_section("journal", lambda: load_journal(ticker, cutoff))
     sections["bench"] = _load_section("bench", lambda: load_bench(ticker, cutoff))
     sections["peers"] = _load_section("peers", lambda: load_peers(ticker, cutoff))
+    sections["synapses"] = _load_section("synapses", lambda: load_synapses(ticker, cutoff))
     sections["four_pillar_brief"] = _load_section(
         "four_pillar_brief", lambda: load_four_pillar_brief(ticker, cutoff, sections)
     )
@@ -1016,3 +1291,46 @@ def build_ticker_hub(
     if use_cache and fixture_dir is None:
         _CACHE[cache_key] = (now, payload)
     return payload
+
+
+def load_hub_section(
+    symbol: str,
+    section_id: str,
+    *,
+    as_of: str | None = None,
+    fixture_dir: Path | None = None,
+) -> dict[str, Any]:
+    ticker = normalize_ticker(symbol)
+    if not ticker:
+        raise ValueError("invalid ticker")
+    key = str(section_id or "").strip()
+    if key not in SECTION_ORDER:
+        raise ValueError("invalid section")
+    cutoff = as_of or market_today()
+    if key == "price_action":
+        return _load_section(key, lambda: load_price_action(ticker, cutoff, fixture_dir=fixture_dir))
+    if key == "capital_flow":
+        return _load_section(key, lambda: load_capital_flow(ticker, cutoff, fixture_dir=fixture_dir))
+    if key == "four_pillar_brief":
+        hub = build_ticker_hub(ticker, as_of=cutoff, fixture_dir=fixture_dir, use_cache=True)
+        section = (hub.get("sections") or {}).get(key)
+        return section if isinstance(section, dict) else empty_section(key)
+    loaders: dict[str, Callable[[], dict[str, Any]]] = {
+        "filing_intel": lambda: load_filing_intel(ticker, cutoff),
+        "catalysts": lambda: load_catalysts(ticker, cutoff),
+        "xbrl_inflection": lambda: load_xbrl_inflection(ticker, cutoff),
+        "insiders": lambda: load_insiders(ticker, cutoff),
+        "institutions": lambda: load_institutions(ticker, cutoff),
+        "short_interest": lambda: load_short_interest(ticker, cutoff),
+        "earnings": lambda: load_earnings(ticker, cutoff),
+        "sic_profile": lambda: load_sic_profile(ticker, cutoff),
+        "company_history": lambda: load_company_history(ticker, cutoff),
+        "journal": lambda: load_journal(ticker, cutoff),
+        "bench": lambda: load_bench(ticker, cutoff),
+        "peers": lambda: load_peers(ticker, cutoff),
+        "synapses": lambda: load_synapses(ticker, cutoff),
+    }
+    loader = loaders.get(key)
+    if loader is None:
+        raise ValueError("invalid section")
+    return _load_section(key, loader)

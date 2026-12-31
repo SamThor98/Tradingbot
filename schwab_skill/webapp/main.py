@@ -154,6 +154,7 @@ from .routes.liquid import router as liquid_router
 from .routes.operator_desk import router as operator_desk_router
 from .routes.platform_data import operator_router as platform_data_router
 from .routes.platform_data_health import router as platform_data_health_router
+from .routes.platform_refresh import router as platform_refresh_router
 from .routes.position_intel import router as position_intel_router
 from .routes.pricing import router as pricing_router
 from .routes.ready_bench import router as ready_bench_router
@@ -172,6 +173,7 @@ from .routes.sharadar import router as sharadar_router
 from .routes.signal_lab import router as signal_lab_router
 from .routes.stage2_forward_scorecard import router as stage2_forward_scorecard_router
 from .routes.stock_personality import router as stock_personality_router
+from .routes.synapses import router as synapses_router
 from .routes.theme_stage2 import router as theme_stage2_router
 from .routes.three_minds_paper import router as three_minds_paper_router
 from .routes.ticker_hub import router as ticker_hub_router
@@ -532,6 +534,8 @@ app.include_router(three_minds_paper_router)
 app.include_router(macro_canonical_router)
 app.include_router(platform_data_router)
 app.include_router(platform_data_health_router)
+app.include_router(platform_refresh_router)
+app.include_router(synapses_router)
 app.include_router(reconciled_net_income_router)
 
 

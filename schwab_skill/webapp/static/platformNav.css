@@ -3,8 +3,10 @@
 .platform-ticker-search {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: max-content;
+  overflow: visible;
 }
 
 .platform-ticker-search label {

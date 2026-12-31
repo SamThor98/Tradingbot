@@ -30,10 +30,15 @@ SECTION_IDS = (
     "filing_intel",
     "xbrl_inflection",
     "insiders",
+    "institutions",
+    "short_interest",
+    "earnings",
+    "sic_profile",
     "company_history",
     "journal",
     "bench",
     "peers",
+    "synapses",
 )
 
 

@@ -26,6 +26,7 @@ PATH_FIXTURES = {
     "trade_id": "missing-trade",
     "tab_id": "today",
     "symbol": "AAPL",
+    "section_id": "price_action",
 }
 
 QUERY_FIXTURES = {
@@ -46,11 +47,6 @@ SKIP_REASONS = {
     "/api/oauth/schwab/market/start": "Market OAuth start redirects to Schwab and needs SCHWAB_MARKET_APP_KEY.",
     "/api/oauth/schwab/authorize-url": "Needs SCHWAB_ACCOUNT_APP_KEY; fixture env returns 503.",
     "/api/oauth/schwab/market/authorize-url": "Needs SCHWAB_MARKET_APP_KEY; fixture env returns 503.",
-    "/api/book/export": "Needs broker authorization; fixture env returns 500 auth_error.",
-    "/api/research/dossier/{ticker}/export": "Needs SEC export config; fixture env returns 500 config_error.",
-    "/api/research/dossier/{ticker}/fundamental-workbook": (
-        "Needs SEC workbook config; fixture env returns 500 config_error."
-    ),
 }
 
 _PATH_PARAM = re.compile(r"\{([^}]+)\}")

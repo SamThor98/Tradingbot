@@ -95,6 +95,11 @@
   background: rgba(17, 20, 24, 0.45);
 }
 
+.platform-help-backdrop[hidden],
+.platform-help-drawer[hidden] {
+  display: none !important;
+}
+
 .platform-help-drawer {
   position: fixed;
   top: 0;

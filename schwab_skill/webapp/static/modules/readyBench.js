@@ -3,6 +3,7 @@
  */
 
 import { escapeHtml, formatDecimal, safeText } from "./format.js";
+import { tickerHubAnchor } from "./tickerHub.js";
 
 const ZONE_COLORS = new Set(["red", "amber", "green", "blue", "teal", "muted"]);
 const SAFE_HREF_RE = /^(#\/?|\/\?|\/api\/|\?)[^\s<>"'\\]*$/;
@@ -119,8 +120,9 @@ function filingHtml(row) {
   const apiHref = safeText(intel.api_href || "");
   const latest = intel.latest_headline ? " · " + safeText(intel.latest_headline) : "";
   const date = intel.latest_event_date ? " " + safeText(intel.latest_event_date) : "";
-  return `<a class="ready-bench-filing" href="${escapeHtml(href)}" aria-label="Filing Intel for ${escapeHtml(safeText(row.ticker))}">
-    ${escapeHtml(String(count))} events${escapeHtml(date)}${escapeHtml(latest)}
+  const visible = `${String(count)} events${date}${latest}`;
+  return `<a class="ready-bench-filing" href="${escapeHtml(href)}" aria-label="${escapeHtml(visible)}. Filing Intel for ${escapeHtml(safeText(row.ticker))}">
+    ${escapeHtml(visible)}
   </a>
   <div class="muted ready-bench-api">${escapeHtml(apiHref)}</div>`;
 }
@@ -209,7 +211,7 @@ function tableHtml(rows) {
     .map((row) => {
       const dist = row.distances || {};
       return `<tr data-ticker="${escapeHtml(safeText(row.ticker))}" tabindex="0">
-        <th scope="row">${escapeHtml(safeText(row.ticker))} ${tagHtml(row)}</th>
+        <th scope="row">${tickerHubAnchor(row.ticker, safeText(row.ticker))} ${tagHtml(row)}</th>
         <td class="mono-nums">${escapeHtml(money(row.last_close))}<div class="muted">${escapeHtml(safeText(row.last_date))}${row.stale ? " · stale" : ""}</div></td>
         <td>${levelsHtml(row)}<div class="muted">Stop ${escapeHtml(
           typeof row.hard_stop_pct === "number" ? `${row.hard_stop_pct.toFixed(0)}%` : "—",

@@ -49,7 +49,7 @@ def _request(tmp_path: Path, **kwargs: object) -> RefreshRequest:
         "respect_market_window": True,
     }
     payload.update(kwargs)
-    return RefreshRequest(**payload)  # type: ignore[arg-type]
+    return RefreshRequest(**payload)
 
 
 def _status_app() -> FastAPI:

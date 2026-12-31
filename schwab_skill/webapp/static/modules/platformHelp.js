@@ -7,6 +7,7 @@
  */
 
 export const ONBOARDING_STORAGE_KEY = "tradingbot.platformHelp.onboardingDismissed";
+export const FEATURE_GUIDE_SEEN_KEY = "tradingbot.ui.feature_guide_seen";
 export const HELP_POPOVER_CLASS = "platform-help-popover";
 export const HELP_DRAWER_ID = "platformHelpOnboardingDrawer";
 export const HELP_BACKDROP_ID = "platformHelpOnboardingBackdrop";
@@ -350,7 +351,11 @@ export function shouldShowOnboarding(storage) {
   const store = storageOrNull(storage);
   if (!store || typeof store.getItem !== "function") return true;
   try {
-    return store.getItem(ONBOARDING_STORAGE_KEY) !== "1";
+    if (store.getItem(ONBOARDING_STORAGE_KEY) === "1") return false;
+    // Existing dashboard tests and returning operators already dismissed the
+    // older first-run guide. Do not cover the desk with a second modal.
+    if (store.getItem(FEATURE_GUIDE_SEEN_KEY) === "1") return false;
+    return true;
   } catch {
     return true;
   }
@@ -361,6 +366,7 @@ export function dismissOnboarding(storage) {
   if (!store || typeof store.setItem !== "function") return;
   try {
     store.setItem(ONBOARDING_STORAGE_KEY, "1");
+    store.setItem(FEATURE_GUIDE_SEEN_KEY, "1");
   } catch {
     // Private-mode storage failures should not block dismiss for this page view.
   }
@@ -371,6 +377,7 @@ export function resetOnboarding(storage) {
   if (!store || typeof store.removeItem !== "function") return;
   try {
     store.removeItem(ONBOARDING_STORAGE_KEY);
+    store.removeItem(FEATURE_GUIDE_SEEN_KEY);
   } catch {
     // Ignore storage failures.
   }
@@ -662,9 +669,50 @@ export function installPurposeBanners(rootEl) {
  * @param {ParentNode | Document | null | undefined} rootEl
  * @param {{ showOnboarding?: boolean }} [options]
  */
+export function ensureScrollableRegionsFocusable(rootEl) {
+  const root = rootEl || doc();
+  if (!root || typeof root.querySelectorAll !== "function") return;
+  if (typeof globalThis.getComputedStyle !== "function") return;
+  const scope = root.querySelector?.("main") || root;
+  const nodes = scope.querySelectorAll?.("table, [class*='table'], [class*='scroll'], [class*='wrap']") || [];
+  for (const el of nodes) {
+    if (!el || typeof el.getAttribute !== "function") continue;
+    let style;
+    try {
+      style = globalThis.getComputedStyle(el);
+    } catch {
+      continue;
+    }
+    if (!style) continue;
+    const overflowX = style.overflowX;
+    const overflowY = style.overflowY;
+    const canScroll =
+      overflowX === "auto" || overflowX === "scroll" || overflowY === "auto" || overflowY === "scroll";
+    if (!canScroll) continue;
+    const overflows = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+    if (!overflows) continue;
+    const tabIndex = Number(el.tabIndex);
+    if (Number.isFinite(tabIndex) && tabIndex >= 0) continue;
+    el.setAttribute("tabindex", "0");
+  }
+}
+
 export function installPlatformHelp(rootEl, options = {}) {
   const uninstall = installHelpPopovers(rootEl);
   installPurposeBanners(rootEl);
+  ensureScrollableRegionsFocusable(rootEl);
+  const documentRef = doc();
+  documentRef?.getElementById?.("platformHelpBtn")?.addEventListener?.("click", () => {
+    openOnboardingGuide();
+  });
+  if (documentRef && typeof MutationObserver === "function") {
+    let timer = 0;
+    const observer = new MutationObserver(() => {
+      if (timer) globalThis.clearTimeout?.(timer);
+      timer = globalThis.setTimeout?.(() => ensureScrollableRegionsFocusable(documentRef), 120) || 0;
+    });
+    observer.observe(documentRef.body || documentRef, { childList: true, subtree: true });
+  }
   if (options.showOnboarding !== false && shouldShowOnboarding()) {
     openOnboardingGuide();
   }
