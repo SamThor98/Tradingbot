@@ -1,0 +1,111 @@
+.stage2-forward-scorecard {
+  margin: 0 0 12px;
+}
+
+.stage2-forward-badge {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 4px 8px;
+  border: 1px solid var(--ol-border, rgba(26, 26, 26, 0.12));
+  border-radius: 999px;
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+}
+
+.stage2-forward-progress,
+.stage2-forward-kpis,
+.stage2-forward-gauges {
+  margin: 10px 0;
+}
+
+.stage2-forward-progress__meta,
+.stage2-forward-gauge__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.stage2-forward-progress__track,
+.stage2-forward-gauge__track {
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--ol-border, rgba(26, 26, 26, 0.12));
+  overflow: hidden;
+}
+
+.stage2-forward-progress__fill,
+.stage2-forward-gauge__fill {
+  display: block;
+  height: 100%;
+  background: var(--ol-ok, #2d5a4a);
+}
+
+.stage2-forward-kpis,
+.stage2-forward-gauges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stage2-forward-kpi,
+.stage2-forward-gauge {
+  padding: 8px 10px;
+  border: 1px solid var(--ol-border, rgba(26, 26, 26, 0.12));
+  border-radius: 8px;
+}
+
+.stage2-forward-kpi__label {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--ol-muted, #5a5a5a);
+}
+
+.stage2-forward-kpi__value,
+.stage2-forward-gauge__value {
+  display: block;
+  margin: 4px 0;
+}
+
+.stage2-forward-gauge[data-kill="killed"] {
+  border-color: var(--ol-bad, #c94949);
+}
+
+.stage2-forward-gauge[data-kill="killed"] .stage2-forward-gauge__fill {
+  background: var(--ol-bad, #c94949);
+}
+
+.stage2-forward-gauge[data-kill="ok"] .stage2-forward-gauge__state {
+  color: var(--ol-ok, #2d5a4a);
+}
+
+.stage2-forward-gauge[data-kill="killed"] .stage2-forward-gauge__state {
+  color: var(--ol-bad, #c94949);
+}
+
+.stage2-forward-subhead {
+  margin: 12px 0 6px;
+  font-size: 0.95rem;
+}
+
+.stage2-forward-table {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+}
+
+.stage2-forward-table th,
+.stage2-forward-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ol-border, rgba(26, 26, 26, 0.12));
+  text-align: left;
+  font-size: 0.84rem;
+}
+
+@media (max-width: 720px) {
+  .stage2-forward-kpis,
+  .stage2-forward-gauges {
+    grid-template-columns: 1fr;
+  }
+}

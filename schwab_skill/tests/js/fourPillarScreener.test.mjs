@@ -6,6 +6,7 @@ import {
   fourPillarScreenerHtml,
   fourPillarScreenerView,
   pillarChipsHtml,
+  renderBenchFeedHtml,
   renderFourPillarTable,
 } from "../../webapp/static/modules/fourPillarScreener.js";
 
@@ -40,10 +41,18 @@ test("unrun snapshot is an empty ranked table", () => {
 test("ranked table renders required columns, chips, and tier badges", () => {
   const view = fourPillarScreenerView({
     ok: true,
-    data: { status: "ok", as_of: "2026-12-30", rows: [ROW], discord_hook_enabled: false },
+    data: {
+      status: "ok",
+      as_of: "2026-12-30",
+      rows: [ROW],
+      discord_hook_enabled: false,
+      pillar4_label: "Business about to inflect",
+      pillar_labels: { p4_quality: "Business about to inflect" },
+      bench_feed: [{ ticker: "NTCT", summary: "4/4 pillars", pillars_passed: 4 }],
+    },
   });
   assert.equal(view.state, "success");
-  const table = renderFourPillarTable(view.rows);
+  const table = renderFourPillarTable(view.rows, view.labels);
   assert.match(table, /Rank/);
   assert.match(table, /Ticker/);
   assert.match(table, /Pillars Passed/);
@@ -55,12 +64,31 @@ test("ranked table renders required columns, chips, and tier badges", () => {
   assert.match(table, /4\/4/);
   assert.match(table, /Brief/);
   assert.match(table, /Flow Scan/);
-  assert.match(pillarChipsHtml(ROW), /P1 pass/);
-  assert.match(pillarChipsHtml(ROW), /P4 fail/);
+  assert.match(pillarChipsHtml(ROW, view.labels), /P1 pass/);
+  assert.match(pillarChipsHtml(ROW, view.labels), /P4 Business about to inflect fail/);
   assert.match(catalystTierBadgeHtml(ROW), /T1 Binary/);
   const html = fourPillarScreenerHtml(view);
   assert.match(html, /81\.2/);
   assert.match(html, /Discord hook: disabled/);
+  assert.match(html, /Business about to inflect/);
+  assert.match(html, /section=ready-bench/);
+  assert.match(renderBenchFeedHtml(view.benchFeed), /NTCT/);
+});
+
+test("canonical Pillar 4 label from the API is rendered", () => {
+  const view = fourPillarScreenerView({
+    ok: true,
+    data: {
+      status: "ok",
+      as_of: "2026-12-30",
+      rows: [ROW],
+      pillar4_label: "Inflection watch",
+      pillar_labels: { p4_quality: "Inflection watch" },
+    },
+  });
+  const html = fourPillarScreenerHtml(view);
+  assert.match(html, /Inflection watch/);
+  assert.doesNotMatch(html, /quality growth business/i);
 });
 
 test("empty ranked list after a finished screen stays empty", () => {

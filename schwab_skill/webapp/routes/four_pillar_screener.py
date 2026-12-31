@@ -13,6 +13,8 @@ from core.four_pillar_screener import (
     discord_hook_enabled,
     filter_four_pillar_snapshot,
     load_latest_four_pillar_snapshot,
+    load_pillar4_label,
+    pillar_labels,
     run_four_pillar_screen,
 )
 
@@ -53,6 +55,8 @@ def get_four_pillar_screener(
         filtered["read_only"] = True
         filtered["discord_hook_enabled"] = bool(discord_hook_enabled())
         filtered["places_order"] = False
+        filtered["pillar4_label"] = load_pillar4_label()
+        filtered["pillar_labels"] = pillar_labels()
         return _ok(filtered)
     except Exception as exc:
         return _err("four_pillar_screener", exc)

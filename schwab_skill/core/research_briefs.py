@@ -16,10 +16,12 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from core.catalyst_tiers import classify_catalyst_tier, parse_explicit_tier, stop_and_size_for_tier
 from core.research_brief_pillars import (
     PILLAR_ORDER,
     all_four_pillars_pass,
     build_four_pillars,
+    extract_quarterly_operating_history,
     get_capital_flow_provider,
 )
 
@@ -593,6 +595,12 @@ def resolve_fundamentals(ticker: str, filing: dict[str, Any]) -> dict[str, Any]:
         "price": None,
         "trailing_pe": None,
         "shares_diluted": None,
+        "quarterly_history": {
+            "available": False,
+            "reason": "quarterly_history_unavailable",
+            "quarters": [],
+            "source": None,
+        },
     }
     fi_fund = filing.get("fundamentals") if isinstance(filing.get("fundamentals"), dict) else None
     if fi_fund:
@@ -621,6 +629,21 @@ def resolve_fundamentals(ticker: str, filing: dict[str, Any]) -> dict[str, Any]:
                     pass
             if merged["source"] is None:
                 merged["source"] = "cached_companyfacts"
+            merged["quarterly_history"] = extract_quarterly_operating_history(facts)
+    elif not (isinstance(merged.get("quarterly_history"), dict) and merged["quarterly_history"].get("available")):
+        facts = load_cached_companyfacts(ticker, filing.get("cik") if isinstance(filing.get("cik"), str) else None)
+        if facts:
+            merged["quarterly_history"] = extract_quarterly_operating_history(facts)
+    injected = fi_fund.get("quarterly_history") if isinstance(fi_fund, dict) else None
+    if isinstance(injected, dict) and injected.get("available"):
+        merged["quarterly_history"] = injected
+    if not isinstance(merged.get("quarterly_history"), dict):
+        merged["quarterly_history"] = {
+            "available": False,
+            "reason": "quarterly_history_unavailable",
+            "quarters": [],
+            "source": None,
+        }
     return merged
 
 
@@ -925,6 +948,7 @@ def _rule(
         "measured_value": measured_value,
         "threshold": threshold,
         "detail": detail,
+        "exempted": False,
     }
 
 
@@ -934,8 +958,10 @@ def evaluate_instant_pass(
     sector: dict[str, Any],
     technical: dict[str, Any],
     filing: dict[str, Any],
+    catalyst_tier: int | str | None = None,
 ) -> list[dict[str, Any]]:
     rules: list[dict[str, Any]] = []
+    parsed_tier = parse_explicit_tier(catalyst_tier)
     revenue = _finite(fundamentals.get("revenue_yoy_pct"))
     if revenue is None:
         rules.append(
@@ -949,15 +975,19 @@ def evaluate_instant_pass(
         )
     else:
         triggered = revenue < 0.0
-        rules.append(
-            _rule(
-                "shrinking_revenue",
-                status=RULE_FAIL if triggered else RULE_PASS,
-                measured_value=_round(revenue),
-                threshold={"yoy_pct_lt": 0.0},
-                detail=f"YoY revenue growth {revenue:.4f}%",
-            )
+        exempted = bool(triggered and parsed_tier == 1)
+        rule = _rule(
+            "shrinking_revenue",
+            status=RULE_PASS if exempted else (RULE_FAIL if triggered else RULE_PASS),
+            measured_value=_round(revenue),
+            threshold={"yoy_pct_lt": 0.0, "tier1_exempts": True},
+            detail="Exempted: Tier 1 catalyst pending" if exempted else f"YoY revenue growth {revenue:.4f}%",
         )
+        if exempted:
+            rule["triggered"] = False
+            rule["exempted"] = True
+            rule["status"] = "exempted"
+        rules.append(rule)
 
     shares = _finite(fundamentals.get("shares_yoy_pct"))
     dilution_flag = _dilution_flag(list(filing.get("events") or []))
@@ -1142,12 +1172,6 @@ def build_research_brief(
     technical = build_technical_alignment(bars)
     price = build_price_action(bars)
     criteria = [sector, moat, funds, technical, price]
-    rules = evaluate_instant_pass(
-        fundamentals=fundamentals,
-        sector=sector,
-        technical=technical,
-        filing=filing,
-    )
     compact_override = (os.getenv(COMPACT_DIR_ENV) or "").strip()
     skill_override = (os.getenv(SKILL_DIR_ENV) or "").strip()
     provider = get_capital_flow_provider(capital_flow_provider_id)
@@ -1162,6 +1186,19 @@ def build_research_brief(
         compact_dir=Path(compact_override) if compact_override else None,
         skill_dir=Path(skill_override) if skill_override else skill_root(),
     )
+    catalyst_pillar = next((row for row in pillars if row.get("id") == "catalyst_significance"), {})
+    catalyst_tier = catalyst_pillar.get("catalyst_tier")
+    if catalyst_tier not in (1, 2, 3, 4):
+        classified = classify_catalyst_tier()
+        catalyst_tier = classified.get("tier")
+    rules = evaluate_instant_pass(
+        fundamentals=fundamentals,
+        sector=sector,
+        technical=technical,
+        filing=filing,
+        catalyst_tier=catalyst_tier if isinstance(catalyst_tier, int) else None,
+    )
+    stop_plan = stop_and_size_for_tier(catalyst_tier if isinstance(catalyst_tier, int) else None)
     four_pass = all_four_pillars_pass(pillars)
     high_conf = high_confidence_for(confidence_raw, confidence_num)
     verdict, reasons, verdict_reason = verdict_for(
@@ -1189,6 +1226,8 @@ def build_research_brief(
         "sam_confidence": confidence_raw,
         "sam_confidence_numeric": confidence_num,
         "capital_flow_provider_id": provider.provider_id,
+        "catalyst_tier": catalyst_tier if isinstance(catalyst_tier, int) else None,
+        "stop_and_sizing_plan": stop_plan,
         "bar_source": bar_source,
         "bar_count": len(bars),
         "llm_spend_usd": 0.0,

@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from core.capital_flow_scanner import chicago_now
+from core.catalyst_tiers import PILLAR4_LABEL, load_catalyst_tiers_config, pillar4_inflection_config
 from core.four_pillar_screener import (
     BENCH_PATH_ENV,
     load_latest_four_pillar_snapshot,
@@ -32,12 +33,9 @@ SCHEMA_ID = "bench_health_v1"
 HISTORY_SCHEMA_ID = "bench_health_history_v1"
 SKILL_DIR = Path(__file__).resolve().parents[1]
 HISTORY_ENV = "BENCH_HEALTH_HISTORY_PATH"
-PILLARS_CONFIG_ENV = "FOUR_PILLARS_CONFIG_PATH"
 DEFAULT_HISTORY_RELATIVE = Path("state") / "bench_health_history.json"
 DEFAULT_BENCH_RELATIVE = Path("config") / "ready_bench.json"
-DEFAULT_PILLARS_RELATIVE = Path("config") / "four_pillars.json"
-CATALYST_TIERS_RELATIVE = Path("config") / "catalyst_tiers.json"
-DEFAULT_PILLAR4_LABEL = "Business about to inflect"
+DEFAULT_PILLAR4_LABEL = PILLAR4_LABEL
 NEAR_STOP_PCT = 3.0
 URGENT_CALENDAR_DAYS = 5
 PILLAR_STATE_KEYS: tuple[str, ...] = ("p1_flow", "p2_price", "p3_catalyst", "p4_inflect")
@@ -45,7 +43,7 @@ PILLAR_KEY_ALIASES: dict[str, tuple[str, ...]] = {
     "p1_flow": ("p1_flow", "p1"),
     "p2_price": ("p2_price", "p2"),
     "p3_catalyst": ("p3_catalyst", "p3"),
-    "p4_inflect": ("p4_inflect", "p4_quality", "p4"),
+    "p4_inflect": ("p4_inflect", "p4_quality", "p4", "business_about_to_inflect", "quality_growth_business"),
 }
 DEFAULT_PILLAR_LABELS: dict[str, str] = {
     "p1_flow": "Capital flows in",
@@ -145,16 +143,6 @@ def history_path_from_env(override: str | Path | None = None) -> Path:
     return SKILL_DIR / DEFAULT_HISTORY_RELATIVE
 
 
-def pillars_config_candidates(override: str | Path | None = None) -> list[Path]:
-    found: list[Path] = []
-    raw = override if override not in (None, "") else os.environ.get(PILLARS_CONFIG_ENV)
-    if raw not in (None, ""):
-        found.append(Path(str(raw)))
-    found.append(SKILL_DIR / DEFAULT_PILLARS_RELATIVE)
-    found.append(SKILL_DIR / CATALYST_TIERS_RELATIVE)
-    return found
-
-
 def _read_json(path: Path) -> Any:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -163,81 +151,17 @@ def _read_json(path: Path) -> Any:
         return None
 
 
-def _label_from_payload(payload: Any) -> str | None:
-    if not isinstance(payload, dict):
-        return None
-    for key in ("pillar_4_label", "p4_label", "pillar4_label"):
-        text = str(payload.get(key) or "").strip()
-        if text:
-            return text
-    labels = payload.get("labels")
-    if isinstance(labels, dict):
-        for key in ("p4_inflect", "p4", "pillar_4", "pillar4"):
-            text = str(labels.get(key) or "").strip()
-            if text:
-                return text
-    pillars = payload.get("pillars")
-    if isinstance(pillars, dict):
-        for key in ("p4_inflect", "p4", "pillar_4", "quality_growth_business"):
-            row = pillars.get(key)
-            if isinstance(row, dict):
-                text = str(row.get("label") or row.get("name") or "").strip()
-                if text:
-                    return text
-            elif isinstance(row, str) and row.strip():
-                return row.strip()
-    elif isinstance(pillars, list):
-        for row in pillars:
-            if not isinstance(row, dict):
-                continue
-            ident = str(row.get("id") or row.get("key") or "").strip()
-            if ident in {"p4_inflect", "p4", "pillar_4", "quality_growth_business", "p4_quality"}:
-                text = str(row.get("label") or row.get("name") or "").strip()
-                if text:
-                    return text
-    pillar4 = payload.get("pillar_4") or payload.get("pillar4")
-    if isinstance(pillar4, dict):
-        text = str(pillar4.get("label") or pillar4.get("name") or "").strip()
-        if text:
-            return text
-    elif isinstance(pillar4, str) and pillar4.strip():
-        return pillar4.strip()
-    return None
-
-
 def load_pillar4_label(path: str | Path | None = None) -> str:
-    for candidate in pillars_config_candidates(path):
-        if not candidate.is_file():
-            continue
-        label = _label_from_payload(_read_json(candidate))
-        if label:
-            return label
-    return DEFAULT_PILLAR4_LABEL
+    """Read Pillar 4's label from the canonical catalyst_tiers.json block."""
+    cfg = load_catalyst_tiers_config(path) if path not in (None, "") else load_catalyst_tiers_config()
+    block = pillar4_inflection_config(cfg)
+    text = str(block.get("name") or DEFAULT_PILLAR4_LABEL).strip()
+    return text or DEFAULT_PILLAR4_LABEL
 
 
 def load_pillar_labels(path: str | Path | None = None) -> dict[str, str]:
     labels = dict(DEFAULT_PILLAR_LABELS)
     labels["p4_inflect"] = load_pillar4_label(path)
-    for candidate in pillars_config_candidates(path):
-        if not candidate.is_file():
-            continue
-        payload = _read_json(candidate)
-        if not isinstance(payload, dict):
-            continue
-        labels_raw = payload.get("labels")
-        raw_labels: dict[str, Any] = labels_raw if isinstance(labels_raw, dict) else {}
-        pillars = payload.get("pillars")
-        for key in ("p1_flow", "p2_price", "p3_catalyst"):
-            text = str(raw_labels.get(key) or "").strip()
-            if not text and isinstance(pillars, dict):
-                row = pillars.get(key)
-                if isinstance(row, dict):
-                    text = str(row.get("label") or row.get("name") or "").strip()
-                elif isinstance(row, str):
-                    text = row.strip()
-            if text:
-                labels[key] = text
-        break
     return labels
 
 
@@ -254,12 +178,34 @@ def _zone_pair(raw: Any) -> tuple[float | None, float | None]:
 def _entry_from_row(row: dict[str, Any]) -> tuple[float | None, float | None]:
     low, high = _zone_pair(row.get("entry_zone") or row.get("buy_zone"))
     if low is None:
-        low = _finite(row.get("buy_zone_low") or row.get("entry_low") or row.get("buy_low"))
+        low = _finite(
+            row.get("buy_zone_low")
+            or row.get("entry_low")
+            or row.get("buy_low")
+            or row.get("starter_low")
+        )
     if high is None:
-        high = _finite(row.get("buy_zone_high") or row.get("entry_high") or row.get("buy_high"))
+        high = _finite(
+            row.get("buy_zone_high")
+            or row.get("entry_high")
+            or row.get("buy_high")
+            or row.get("starter_high")
+        )
     if low is not None and high is not None and low > high:
         low, high = high, low
     return low, high
+
+
+def _first_add_level(payload: dict[str, Any]) -> float | None:
+    for key in ("adds", "adds_zone"):
+        raw = payload.get(key)
+        if not isinstance(raw, list):
+            continue
+        levels = [_finite(item) for item in raw]
+        finite = [level for level in levels if level is not None]
+        if finite:
+            return min(finite)
+    return None
 
 
 def empty_bench_row(ticker: str) -> dict[str, Any]:
@@ -279,7 +225,15 @@ def _row_from_mapping(ticker: str, raw: dict[str, Any] | None) -> dict[str, Any]
     row = empty_bench_row(ticker)
     payload = raw if isinstance(raw, dict) else {}
     low, high = _entry_from_row(payload)
-    stop = _finite(payload.get("stop_price") if payload.get("stop_price") is not None else payload.get("stop"))
+    stop = _finite(
+        payload.get("stop_price")
+        if payload.get("stop_price") is not None
+        else payload.get("stop")
+        if payload.get("stop") is not None
+        else payload.get("stop_low")
+        if payload.get("stop_low") is not None
+        else payload.get("stop_high")
+    )
     trim = _finite(
         payload.get("trim_target")
         if payload.get("trim_target") is not None
@@ -287,13 +241,15 @@ def _row_from_mapping(ticker: str, raw: dict[str, Any] | None) -> dict[str, Any]
         if payload.get("target_price") is not None
         else payload.get("trim_price")
     )
+    if trim is None:
+        trim = _first_add_level(payload)
     row["entry_zone_low"] = low
     row["entry_zone_high"] = high
     row["stop_price"] = stop
     row["trim_target"] = trim
     row["target_price"] = trim
-    row["trim_date"] = parse_iso_date(payload.get("trim_date"))
-    row["earnings_date"] = parse_iso_date(payload.get("earnings_date"))
+    row["trim_date"] = parse_iso_date(payload.get("trim_date") or payload.get("trim_before"))
+    row["earnings_date"] = parse_iso_date(payload.get("earnings_date") or payload.get("earnings_approx"))
     if isinstance(row["trim_date"], date):
         row["trim_date"] = row["trim_date"].isoformat()
     if isinstance(row["earnings_date"], date):
@@ -359,10 +315,29 @@ def load_ready_bench_config(path: str | Path | None = None) -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
     source = "default"
     if target.is_file():
-        payload = _read_json(target)
+        payload: Any = None
+        try:
+            from core.ready_bench import load_config
+
+            payload = load_config(target)
+        except Exception as exc:
+            LOG.warning("Ready Bench module unavailable for health config: %s", exc)
+            payload = _read_json(target)
         items = _iter_bench_items(payload)
         if items:
-            rows = [_row_from_mapping(ticker, mapping) for ticker, mapping in items]
+            rails = payload if isinstance(payload, dict) else {}
+            rows = []
+            for ticker, mapping in items:
+                row = _row_from_mapping(ticker, mapping)
+                if row.get("stop_price") is None:
+                    try:
+                        from core.ready_bench import _stop_level
+
+                        stop, _derived = _stop_level(mapping, rails)
+                        row["stop_price"] = stop
+                    except Exception as exc:
+                        LOG.warning("Ready Bench stop unavailable for %s: %s", ticker, exc)
+                rows.append(row)
             source = str(target)
     if not rows:
         tickers = load_ready_bench_tickers(path) or list(BENCH_TICKERS)

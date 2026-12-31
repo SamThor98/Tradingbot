@@ -19,10 +19,14 @@ from typing import Any
 
 from core.capital_flow_scanner import chicago_now, in_close_blackout, load_latest_snapshot
 from core.catalyst_tiers import (
+    PILLAR4_ID,
+    PILLAR4_LABEL,
+    PILLAR4_LEGACY_IDS,
     SHORT_LABELS,
     TIER_NAMES,
     classify_catalyst_tier,
     enforce_pillar3_tier_gate,
+    pillar4_inflection_config,
 )
 from core.research_brief_pillars import PILLAR_ORDER, all_four_pillars_pass
 from core.research_briefs import BENCH_TICKERS, build_research_brief, load_filing_intel, normalize_ticker
@@ -46,8 +50,10 @@ PILLAR_ID_TO_STATE: dict[str, str] = {
     "capital_flows": "p1_flow",
     "price_action_confirms": "p2_price",
     "catalyst_significance": "p3_catalyst",
+    PILLAR4_ID: "p4_quality",
     "quality_growth_business": "p4_quality",
 }
+PILLAR4_IDS: tuple[str, ...] = (PILLAR4_ID, *PILLAR4_LEGACY_IDS)
 CAVEATS: tuple[str, ...] = (
     "Research and display only. Not a trade recommendation.",
     "Reads local caches. Missing inputs stay unmeasured. Paid data is never fetched.",
@@ -138,15 +144,39 @@ def _tickers_from_ready_bench_payload(payload: Any) -> list[str]:
 def load_ready_bench_tickers(path: str | Path | None = None) -> list[str]:
     target = bench_config_path_from_env(path)
     if target.is_file():
+        payload: Any = None
         try:
-            payload = json.loads(target.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            LOG.warning("Ready Bench config unreadable: %s", exc)
-            payload = None
+            from core.ready_bench import load_config
+
+            payload = load_config(target)
+        except Exception as exc:
+            LOG.warning("Ready Bench module unavailable, reading JSON directly: %s", exc)
+            try:
+                payload = json.loads(target.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as read_exc:
+                LOG.warning("Ready Bench config unreadable: %s", read_exc)
+                payload = None
         tickers = _tickers_from_ready_bench_payload(payload)
         if tickers:
             return tickers
     return list(BENCH_TICKERS)
+
+
+def load_pillar4_label() -> str:
+    """Read the canonical Pillar 4 label from catalyst_tiers.json."""
+    cfg = pillar4_inflection_config()
+    text = str(cfg.get("name") or PILLAR4_LABEL).strip()
+    return text or PILLAR4_LABEL
+
+
+def pillar_labels() -> dict[str, str]:
+    return {
+        "p1_flow": "Capital flows in",
+        "p2_price": "Price action confirms",
+        "p3_catalyst": "Catalyst significance",
+        "p4_quality": load_pillar4_label(),
+        "p4_inflect": load_pillar4_label(),
+    }
 
 
 def env_extra_tickers(raw: str | None = None) -> list[str]:
@@ -274,7 +304,26 @@ def _pillar_map(brief: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
     for row in pillars:
         if isinstance(row, dict) and row.get("id"):
             out[str(row["id"])] = row
+    if PILLAR4_ID not in out:
+        for legacy_id in PILLAR4_LEGACY_IDS:
+            if legacy_id in out:
+                out[PILLAR4_ID] = out[legacy_id]
+                break
+    elif "quality_growth_business" not in out:
+        out["quality_growth_business"] = out[PILLAR4_ID]
     return out
+
+
+def _pillar_row(by_id: dict[str, dict[str, Any]], pillar_id: str) -> dict[str, Any]:
+    row = by_id.get(pillar_id)
+    if isinstance(row, dict):
+        return dict(row)
+    if pillar_id in PILLAR4_IDS:
+        for alias in PILLAR4_IDS:
+            alias_row = by_id.get(alias)
+            if isinstance(alias_row, dict):
+                return dict(alias_row)
+    return {"id": pillar_id, "score": None, "status": "unmeasured", "passed": False}
 
 
 def _pillar_status(row: dict[str, Any] | None) -> str:
@@ -395,8 +444,12 @@ def score_candidate(
     pillar_states: dict[str, dict[str, Any]] = {}
     gated_pillars: list[dict[str, Any]] = []
     for pillar_id in PILLAR_ORDER:
-        row = dict(by_id.get(pillar_id) or {"id": pillar_id, "score": None, "status": "unmeasured", "passed": False})
-        state_key = PILLAR_ID_TO_STATE[pillar_id]
+        row = _pillar_row(by_id, pillar_id)
+        state_key = PILLAR_ID_TO_STATE.get(pillar_id) or PILLAR_ID_TO_STATE.get(
+            PILLAR4_ID if pillar_id in PILLAR4_IDS else pillar_id
+        )
+        if not state_key:
+            continue
         status = _pillar_status(row)
         summary = _pillar_summary(row, f"{pillar_id} unmeasured")
         if pillar_id == "catalyst_significance":
@@ -423,7 +476,9 @@ def score_candidate(
         [
             {
                 "id": pillar_id,
-                "score": 4 if pillar_states[PILLAR_ID_TO_STATE[pillar_id]]["state"] == "pass" else 0,
+                "score": 4
+                if pillar_states.get(PILLAR_ID_TO_STATE.get(pillar_id, ""), {}).get("state") == "pass"
+                else 0,
             }
             for pillar_id in PILLAR_ORDER
         ]
@@ -522,6 +577,8 @@ def empty_snapshot(*, reason: str = "unrun") -> dict[str, Any]:
         "rows": [],
         "candidates": [],
         "bench_feed": [],
+        "pillar4_label": load_pillar4_label(),
+        "pillar_labels": pillar_labels(),
         "discord_hook_enabled": discord_hook_enabled(),
         "read_only": True,
         "display_only": True,
@@ -554,6 +611,8 @@ def load_latest_four_pillar_snapshot(path: Path | None = None) -> dict[str, Any]
     payload.setdefault("places_order", False)
     payload.setdefault("llm_spend_usd", 0.0)
     payload.setdefault("caveats", list(CAVEATS))
+    payload["pillar4_label"] = load_pillar4_label()
+    payload["pillar_labels"] = pillar_labels()
     return payload
 
 
@@ -662,6 +721,8 @@ def run_four_pillar_screen(
         "rows": ranked,
         "candidates": ranked,
         "bench_feed": build_bench_feed(ranked),
+        "pillar4_label": load_pillar4_label(),
+        "pillar_labels": pillar_labels(),
         "discord_hook_enabled": discord_hook_enabled(),
         "read_only": True,
         "display_only": True,

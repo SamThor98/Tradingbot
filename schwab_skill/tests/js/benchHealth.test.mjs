@@ -83,6 +83,12 @@ test("empty state stays empty and read only", () => {
   assert.doesNotMatch(html, /Place order|Approve/i);
 });
 
+test("canonical Pillar 4 label from the API is rendered", () => {
+  const html = renderBenchHealthCard(ROW, { ...LABELS, p4_inflect: "Inflection watch" });
+  assert.match(html, /Inflection watch/);
+  assert.doesNotMatch(html, /quality growth business/i);
+});
+
 test("hostile ticker, labels, and error text are escaped", () => {
   const view = benchHealthView({
     ok: true,

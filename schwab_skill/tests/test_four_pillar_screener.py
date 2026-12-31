@@ -67,7 +67,7 @@ def _brief(
                     "events": [{"summary": event_summary, "change_type": change_type, "direction": "bullish"}],
                 },
             },
-            _pillar("quality_growth_business", scores[3]),
+            _pillar("business_about_to_inflect", scores[3]),
         ],
     }
 
@@ -157,6 +157,55 @@ def test_ranking_order_instant_pass_pillars_tier_flow_ticker() -> None:
     ranked = rank_candidates(rows)
     assert [row["ticker"] for row in ranked] == ["DDD", "EEE", "ZZZ", "CCC", "BBB", "AAA"]
     assert [row["rank"] for row in ranked] == [1, 2, 3, 4, 5, 6]
+
+
+def test_score_candidate_reads_canonical_and_legacy_pillar4_ids() -> None:
+    canonical = score_candidate(
+        "NTCT",
+        brief=_brief("NTCT"),
+        filing=_filing_for("Phase 3 readout", "phase_3"),
+        bench_members=set(),
+    )
+    assert canonical["pillar_states"]["p4_quality"]["state"] == "pass"
+    legacy_brief = _brief("NTCT")
+    legacy_brief["pillars"][-1]["id"] = "quality_growth_business"
+    legacy = score_candidate(
+        "NTCT",
+        brief=legacy_brief,
+        filing=_filing_for("Phase 3 readout", "phase_3"),
+        bench_members=set(),
+    )
+    assert legacy["pillar_states"]["p4_quality"]["state"] == "pass"
+
+
+def test_canonical_catalyst_tiers_label_flows_to_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from core.catalyst_tiers import clear_catalyst_tiers_cache
+
+    source = Path(__file__).resolve().parents[1] / "config" / "catalyst_tiers.json"
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    payload["pillar4_inflection"]["name"] = "Inflection watch"
+    tiers_path = tmp_path / "catalyst_tiers.json"
+    tiers_path.write_text(json.dumps(payload), encoding="utf-8")
+    snap_path = tmp_path / "screen.json"
+    monkeypatch.setenv("CATALYST_TIERS_CONFIG_PATH", str(tiers_path))
+    monkeypatch.setenv("FOUR_PILLAR_SCREENER_OUTPUT", str(snap_path))
+    clear_catalyst_tiers_cache()
+    persist_four_pillar_snapshot(
+        {
+            "schema_id": "four_pillar_screener_v1",
+            "status": "ok",
+            "rows": [{"ticker": "NTCT", "rank": 1, "pillars_passed": 4, "bench_member": True}],
+            "bench_feed": [{"ticker": "NTCT", "rank": 1, "pillars_passed": 4, "summary": "4/4"}],
+        },
+        snap_path,
+    )
+    client = _client()
+    got = client.get("/api/four-pillar-screener")
+    assert got.status_code == 200
+    data = got.json()["data"]
+    assert data["pillar4_label"] == "Inflection watch"
+    assert data["pillar_labels"]["p4_quality"] == "Inflection watch"
+    clear_catalyst_tiers_cache()
 
 
 def test_tier_3_and_4_cannot_pass_pillar_3() -> None:

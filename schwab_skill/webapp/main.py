@@ -148,12 +148,14 @@ from .routes.filing_intel import router as filing_intel_router
 from .routes.four_pillar_screener import router as four_pillar_screener_router
 from .routes.government_news import router as government_news_router
 from .routes.grok_agent import router as grok_agent_router
+from .routes.iwm_gate import router as iwm_gate_router
 from .routes.job_heartbeat import router as job_heartbeat_router
 from .routes.learning import router as learning_router
 from .routes.liquid import router as liquid_router
 from .routes.operator_desk import router as operator_desk_router
 from .routes.position_intel import router as position_intel_router
 from .routes.pricing import router as pricing_router
+from .routes.ready_bench import router as ready_bench_router
 from .routes.research import router as research_router
 from .routes.research_amd_tagged_cash_scopes import operator_router as amd_tagged_cash_scopes_router
 from .routes.research_briefs import router as research_briefs_router
@@ -165,6 +167,8 @@ from .routes.research_reconciled_net_income import operator_router as reconciled
 from .routes.research_stage_digest import router as research_stage_digest_router
 from .routes.retest_status import router as retest_status_router
 from .routes.sharadar import router as sharadar_router
+from .routes.stage2_forward_scorecard import router as stage2_forward_scorecard_router
+from .routes.stock_personality import router as stock_personality_router
 from .routes.theme_stage2 import router as theme_stage2_router
 from .routes.three_minds_paper import router as three_minds_paper_router
 from .routes.trading_os import router as trading_os_router
@@ -498,6 +502,9 @@ app.include_router(operator_desk_router)
 app.include_router(learning_router)
 app.include_router(book_router)
 app.include_router(catalyst_scorecard_router)
+app.include_router(stage2_forward_scorecard_router)
+app.include_router(ready_bench_router)
+app.include_router(iwm_gate_router)
 app.include_router(capital_flow_scanner_router)
 app.include_router(four_pillar_screener_router)
 app.include_router(bench_health_router)
@@ -511,6 +518,7 @@ app.include_router(pricing_router)
 app.include_router(sharadar_router)
 app.include_router(liquid_router)
 app.include_router(theme_stage2_router)
+app.include_router(stock_personality_router)
 app.include_router(weekly_holdings_router)
 app.include_router(retest_status_router)
 app.include_router(trading_os_router)

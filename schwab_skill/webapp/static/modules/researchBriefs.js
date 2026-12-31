@@ -25,13 +25,14 @@ export const PILLAR_ORDER = Object.freeze([
   "capital_flows",
   "price_action_confirms",
   "catalyst_significance",
-  "quality_growth_business",
+  "business_about_to_inflect",
 ]);
 export const PILLAR_TITLES = Object.freeze({
   capital_flows: "Capital flows in",
   price_action_confirms: "Price action confirms",
   catalyst_significance: "Catalyst significance",
-  quality_growth_business: "Quality growth business",
+  business_about_to_inflect: "Business about to inflect",
+  quality_growth_business: "Business about to inflect",
 });
 export const PILLAR1_SUBITEM_ORDER = Object.freeze([
   "heavy_up_volume",
@@ -106,7 +107,9 @@ export function previewVerdict(brief, samConfidence) {
   }
   const pillars = Array.isArray(brief?.pillars) ? brief.pillars : [];
   const fourPass = PILLAR_ORDER.every((id) => {
-    const row = pillars.find((item) => item && item.id === id);
+    const row = pillars.find(
+      (item) => item && (item.id === id || (id === "business_about_to_inflect" && item.id === "quality_growth_business")),
+    );
     return row && typeof row.score === "number" && row.score >= 4;
   });
   const parsed = normalizeSamConfidence(samConfidence);
@@ -121,7 +124,9 @@ export function previewVerdict(brief, samConfidence) {
   }
   const shortfalls = [];
   PILLAR_ORDER.forEach((id) => {
-    const row = pillars.find((item) => item && item.id === id);
+    const row = pillars.find(
+      (item) => item && (item.id === id || (id === "business_about_to_inflect" && item.id === "quality_growth_business")),
+    );
     const title = PILLAR_TITLES[id];
     if (!row || row.score === null || row.score === undefined) shortfalls.push(`${title} is unmeasured`);
     else if (!(typeof row.score === "number" && row.score >= 4)) shortfalls.push(`${title} scored ${row.score}`);
@@ -151,9 +156,13 @@ export function instantPassBannerHtml(brief) {
       <ul>${items}</ul>
     </div>`;
   }
+  const exempted = rules.filter((rule) => rule && rule.exempted);
+  const exemptNote = exempted.length
+    ? `<p>${escapeHtml(exempted.map((rule) => rule.detail || "Exempted: Tier 1 catalyst pending").join("; "))}</p>`
+    : `<p>Instant-pass checks are clear. Display only.</p>`;
   return `<div class="rb-banner rb-banner--clear" role="status">
     <strong>0 instant-pass flags</strong>
-    <p>Instant-pass checks are clear. Display only.</p>
+    ${exemptNote}
   </div>`;
 }
 
@@ -295,16 +304,59 @@ function pillar1SubitemHtml(sub, id) {
   </article>`;
 }
 
+const TIER_BADGE_LABELS = Object.freeze({
+  1: "T1 Binary",
+  2: "T2 Major",
+  3: "T3 Minor",
+  4: "T4 Noise — dip buy banned",
+});
+
+export function catalystTierBadgeHtml(row) {
+  const tier = Number(row?.catalyst_tier);
+  if (![1, 2, 3, 4].includes(tier)) {
+    return `<span class="rb-badge" data-catalyst-tier="">Unclassified</span>`;
+  }
+  const label = row?.catalyst_tier_label || TIER_BADGE_LABELS[tier];
+  return `<span class="catalyst-tier-badge catalyst-tier-${tier}" data-catalyst-tier="${tier}">${escapeHtml(label)}</span>`;
+}
+
+function pillar3TierHtml(row) {
+  const note = row?.rule_note || row?.pillar3_gate_note || row?.evidence?.rule_note || "Pillar 3 can only pass on Tier 1-2.";
+  const banned = row?.dip_buy_banned
+    ? `<p class="rb-badge rb-badge--noise">dip buy banned</p>`
+    : "";
+  return `<p class="rb-tier-row">${catalystTierBadgeHtml(row)}</p>
+      <p class="rb-note">${htmlText(note)}</p>
+      ${banned}`;
+}
+
 export function fourPillarScorecardHtml(brief) {
   const pillars = Array.isArray(brief?.pillars) ? brief.pillars : [];
   const cards = PILLAR_ORDER.map((id, index) => {
-    const row = pillars.find((item) => item && item.id === id) || { id, score: null, evidence: {} };
+    const row =
+      pillars.find(
+        (item) => item && (item.id === id || (id === "business_about_to_inflect" && item.id === "quality_growth_business")),
+      ) || { id, score: null, evidence: {} };
     const score = typeof row.score === "number" ? String(row.score) : "Unmeasured";
     const passed = row.passed ? "pass" : "short";
     let body = evidenceRows(row.evidence);
     if (id === "capital_flows") {
       const sub = row.sub_items || {};
       body = PILLAR1_SUBITEM_ORDER.map((subId) => pillar1SubitemHtml(sub[subId] || { id: subId }, subId)).join("");
+    }
+    if (id === "catalyst_significance") {
+      body = `${pillar3TierHtml(row)}${body}`;
+    }
+    if (id === "business_about_to_inflect") {
+      const sub = row.sub_items || {};
+      const subHtml = Object.keys(sub)
+        .map((subId) => {
+          const item = sub[subId] || {};
+          const subScore = typeof item.score === "number" ? String(item.score) : "Unmeasured";
+          return `<p class="rb-note">${escapeHtml(item.label || subId)}: ${escapeHtml(subScore)}</p>`;
+        })
+        .join("");
+      body = `${subHtml}${body}`;
     }
     return `<article class="rb-card rb-pillar" data-pillar="${escapeHtml(id)}" data-passed="${passed}">
       <p class="rb-kicker">Pillar ${index + 1}. ${escapeHtml(PILLAR_TITLES[id])}</p>
@@ -333,6 +385,31 @@ export function samConfidenceSelectorHtml(selected = "") {
   </label>`;
 }
 
+export function stopAndSizingPlanHtml(plan) {
+  if (!plan || typeof plan !== "object") {
+    return `<section class="rb-stop-plan" aria-label="Stop and sizing plan">
+      <p class="rb-kicker">Stop and sizing plan</p>
+      <p class="rb-unmeasured">Unmeasured</p>
+      <p class="rb-note">Display &amp; planning only — no order execution</p>
+    </section>`;
+  }
+  const stop = typeof plan.hard_stop_pct === "number" ? `${plan.hard_stop_pct.toFixed(0)}%` : "Unmeasured";
+  const scale = typeof plan.size_scale_vs_normal === "number" ? `${plan.size_scale_vs_normal.toFixed(2)}x` : "Unmeasured";
+  const starter =
+    typeof plan.starter_fraction_adjusted === "number" ? plan.starter_fraction_adjusted.toFixed(2) : "Unmeasured";
+  return `<section class="rb-stop-plan" aria-label="Stop and sizing plan">
+    <p class="rb-kicker">Stop and sizing plan</p>
+    <p class="rb-note">${htmlText(plan.label || "Display & planning only — no order execution")}</p>
+    <div class="rb-field"><span>Hard stop</span><strong>${escapeHtml(stop)}</strong></div>
+    <div class="rb-field"><span>Size vs normal starter</span><strong>${escapeHtml(scale)} normal starter</strong></div>
+    <div class="rb-field"><span>Risk-adjusted starter fraction</span><strong>${escapeHtml(String(starter))}</strong></div>
+    <div class="rb-field"><span>Risk rule</span><strong>${escapeHtml(
+      typeof plan.risk_rule_pct === "number" ? `${plan.risk_rule_pct.toFixed(1)}%` : "2.0%",
+    )}</strong></div>
+    <p class="rb-note">${htmlText(plan.explanation || "")}</p>
+  </section>`;
+}
+
 export function researchBriefHtml(brief, samConfidence = brief?.sam_confidence) {
   if (!brief || typeof brief !== "object") {
     return `<p class="muted">No brief yet.</p>`;
@@ -352,6 +429,7 @@ export function researchBriefHtml(brief, samConfidence = brief?.sam_confidence) 
     ${verdictBannerHtml(brief, samConfidence)}
     ${instantPassBannerHtml(brief)}
     ${fourPillarScorecardHtml(brief)}
+    ${stopAndSizingPlanHtml(brief.stop_and_sizing_plan)}
     <div class="rb-cards">${ordered.join("")}</div>
   </div>`;
 }
@@ -376,9 +454,17 @@ export function researchBriefMarkdown(brief, samConfidence = brief?.sam_confiden
   lines.push("## Four-pillar edge scorecard");
   const pillars = Array.isArray(brief.pillars) ? brief.pillars : [];
   PILLAR_ORDER.forEach((id, index) => {
-    const row = pillars.find((item) => item && item.id === id) || {};
+    const row =
+      pillars.find(
+        (item) => item && (item.id === id || (id === "business_about_to_inflect" && item.id === "quality_growth_business")),
+      ) || {};
     lines.push(`### Pillar ${index + 1}. ${PILLAR_TITLES[id]}`);
     lines.push(`Score: ${typeof row.score === "number" ? row.score : "Unmeasured"}`);
+    if (id === "catalyst_significance") {
+      lines.push(`Catalyst tier: ${row.catalyst_tier_label || "Unclassified"}`);
+      if (row.rule_note) lines.push(`Rule: ${row.rule_note}`);
+      if (row.dip_buy_banned) lines.push("Dip buy banned.");
+    }
     if (id === "capital_flows") {
       const sub = row.sub_items || {};
       PILLAR1_SUBITEM_ORDER.forEach((subId) => {
@@ -400,6 +486,15 @@ export function researchBriefMarkdown(brief, samConfidence = brief?.sam_confiden
     }
     lines.push("");
   });
+  const plan = brief.stop_and_sizing_plan && typeof brief.stop_and_sizing_plan === "object" ? brief.stop_and_sizing_plan : {};
+  lines.push("## Stop and sizing plan");
+  lines.push("Display & planning only — no order execution");
+  lines.push(`Hard stop: ${typeof plan.hard_stop_pct === "number" ? `${plan.hard_stop_pct}%` : "Unmeasured"}`);
+  lines.push(
+    `Size vs normal starter: ${typeof plan.size_scale_vs_normal === "number" ? `${plan.size_scale_vs_normal}x` : "Unmeasured"}`,
+  );
+  if (plan.explanation) lines.push(String(plan.explanation));
+  lines.push("");
   const criteria = Array.isArray(brief.criteria) ? brief.criteria : [];
   CRITERIA_ORDER.forEach((id, index) => {
     const row = criteria.find((item) => item && item.id === id) || {};

@@ -66,7 +66,7 @@ def _compute(
         _write_json(history_path, {"schema_id": "bench_health_history_v1", "snapshots": {"2026-12-30": yesterday}})
     pillars_path = None
     if pillars_config is not None:
-        pillars_path = _write_json(tmp_path / "four_pillars.json", pillars_config)
+        pillars_path = _write_json(tmp_path / "catalyst_tiers.json", pillars_config)
     states = today or _states()
 
     def bars_loader(ticker: str) -> tuple[list[dict[str, Any]], str | None]:
@@ -202,20 +202,67 @@ def test_pillar_flips_upgrade_downgrade_none_and_no_prior(tmp_path: Path) -> Non
     assert item["pillar_flips"][0]["direction"] == "upgraded"
 
 
+def _canonical_tiers(name: str) -> dict[str, Any]:
+    source = Path(__file__).resolve().parents[1] / "config" / "catalyst_tiers.json"
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    payload["pillar4_inflection"]["name"] = name
+    return payload
+
+
 def test_config_driven_pillar4_label_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    path = _write_json(tmp_path / "four_pillars.json", {"pillar_4_label": "Inflection watch"})
-    monkeypatch.setenv("FOUR_PILLARS_CONFIG_PATH", str(path))
+    from core.catalyst_tiers import clear_catalyst_tiers_cache
+
+    path = _write_json(tmp_path / "catalyst_tiers.json", _canonical_tiers("Inflection watch"))
+    monkeypatch.setenv("CATALYST_TIERS_CONFIG_PATH", str(path))
+    clear_catalyst_tiers_cache()
     assert load_pillar4_label() == "Inflection watch"
     payload = _compute(
         tmp_path,
         rows=[ZONE_ROW],
         persist=False,
-        pillars_config={"labels": {"p4_inflect": "Business about to inflect"}},
+        pillars_config=_canonical_tiers("Business about to inflect"),
     )
     assert payload["pillar_labels"]["p4_inflect"] == "Business about to inflect"
     assert "quality growth business" not in json.dumps(payload).lower()
     fallback = load_pillar4_label(tmp_path / "missing-pillars.json")
     assert fallback == "Business about to inflect"
+    clear_catalyst_tiers_cache()
+
+
+def test_wave5_ready_bench_schema_maps_starter_stop_and_trim(tmp_path: Path) -> None:
+    config = load_ready_bench_config(Path(__file__).resolve().parents[1] / "config" / "ready_bench.json")
+    by_ticker = {row["ticker"]: row for row in config["rows"]}
+    assert "NTCT" in by_ticker
+    assert by_ticker["NTCT"]["entry_zone_low"] == 34.4
+    assert by_ticker["NTCT"]["entry_zone_high"] == 35.9
+    assert by_ticker["KLIC"]["stop_price"] == 49.15
+    assert by_ticker["PLAB"]["trim_date"] == "2027-02-24"
+    assert by_ticker["NTCT"]["earnings_date"] == "2027-02-04"
+    fixture = _bench_config(
+        tmp_path / "wave5.json",
+        [],
+    )
+    fixture.write_text(
+        json.dumps(
+            {
+                "bench": [
+                    {
+                        "ticker": "NTCT",
+                        "starter_low": 34.4,
+                        "starter_high": 35.9,
+                        "stop": None,
+                        "adds": [40.88],
+                        "earnings_approx": "2027-02-04",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    mapped = load_ready_bench_config(fixture)
+    assert mapped["rows"][0]["entry_zone_low"] == 34.4
+    assert mapped["rows"][0]["trim_target"] == 40.88
+    assert mapped["rows"][0]["earnings_date"] == "2027-02-04"
 
 
 def _client() -> TestClient:
@@ -279,6 +326,36 @@ def test_api_auth_and_flipped_only_filter(tmp_path: Path, monkeypatch: pytest.Mo
     assert [row["ticker"] for row in one.json()["data"]["items"]] == ["KLIC"]
     filtered = filter_bench_health(data, ticker="NTCT", flipped_only=True)
     assert [row["ticker"] for row in filtered["items"]] == ["NTCT"]
+
+
+def test_api_uses_canonical_catalyst_tiers_label(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from core.catalyst_tiers import clear_catalyst_tiers_cache
+
+    history_path = tmp_path / "history.json"
+    bench_path = _bench_config(tmp_path / "ready_bench.json", [ZONE_ROW])
+    tiers_path = _write_json(tmp_path / "catalyst_tiers.json", _canonical_tiers("Inflection watch"))
+    monkeypatch.setenv("READY_BENCH_CONFIG_PATH", str(bench_path))
+    monkeypatch.setenv("BENCH_HEALTH_HISTORY_PATH", str(history_path))
+    monkeypatch.setenv("CATALYST_TIERS_CONFIG_PATH", str(tiers_path))
+    clear_catalyst_tiers_cache()
+    monkeypatch.setattr("core.bench_health.parse_as_of", lambda value=None: AS_OF)
+    monkeypatch.setattr(
+        "core.bench_health.default_bars_loader",
+        lambda ticker: (_bars(10.5), "fixture"),
+    )
+    monkeypatch.setattr(
+        "core.bench_health.default_pillar_loader",
+        lambda snapshot=None: (lambda ticker: _states()),
+    )
+    client = _client()
+    got = client.get("/api/bench-health")
+    assert got.status_code == 200
+    data = got.json()["data"]
+    assert data["pillar_labels"]["p4_inflect"] == "Inflection watch"
+    chips = data["items"][0]["pillar_chips"]
+    p4 = next(chip for chip in chips if chip["pillar_key"] == "p4_inflect")
+    assert p4["pillar_label"] == "Inflection watch"
+    clear_catalyst_tiers_cache()
 
 
 @pytest.mark.raw_auth

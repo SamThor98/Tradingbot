@@ -25,11 +25,14 @@ function chipState(row, key) {
   return "unmeasured";
 }
 
-export function pillarChipsHtml(row) {
-  return PILLAR_CHIPS.map(([key, label]) => {
+export function pillarChipsHtml(row, labels) {
+  const map = labels && typeof labels === "object" ? labels : {};
+  return PILLAR_CHIPS.map(([key, short]) => {
     const state = chipState(row, key);
     const tone = state === "pass" ? "pass" : state === "fail" ? "fail" : "unmeasured";
-    return `<span class="four-pillar-chip four-pillar-chip--${escapeHtml(tone)}" data-pillar="${escapeHtml(key)}" data-state="${escapeHtml(state)}">${escapeHtml(label)} ${escapeHtml(state)}</span>`;
+    const full = key === "p4_quality" ? safeText(map.p4_quality || map.p4_inflect || "Business about to inflect") : short;
+    const text = key === "p4_quality" ? `${short} ${full} ${state}` : `${short} ${state}`;
+    return `<span class="four-pillar-chip four-pillar-chip--${escapeHtml(tone)}" data-pillar="${escapeHtml(key)}" data-state="${escapeHtml(state)}" title="${escapeHtml(full)}">${escapeHtml(text)}</span>`;
   }).join("");
 }
 
@@ -107,10 +110,30 @@ export function fourPillarScreenerView(envelope) {
     asOf: data.as_of || null,
     discordEnabled,
     benchFeed: Array.isArray(data.bench_feed) ? data.bench_feed : [],
+    labels: data.pillar_labels && typeof data.pillar_labels === "object" ? data.pillar_labels : {},
+    pillar4Label: safeText(data.pillar4_label || data.pillar_labels?.p4_quality || "Business about to inflect"),
   };
 }
 
-export function renderFourPillarTable(rows) {
+export function renderBenchFeedHtml(feed) {
+  const rows = Array.isArray(feed) ? feed : [];
+  if (!rows.length) {
+    return `<p class="muted four-pillar-bench-feed">No Ready Bench candidates from the latest screen. Display only.</p>`;
+  }
+  const items = rows
+    .map((row) => {
+      const ticker = safeText(row?.ticker || "—");
+      const summary = safeText(row?.summary || "");
+      return `<li data-ticker="${escapeHtml(ticker)}"><a href="?screen=operations&amp;section=ready-bench">${escapeHtml(ticker)}</a> ${escapeHtml(summary)}</li>`;
+    })
+    .join("");
+  return `<div class="four-pillar-bench-feed" data-read-only="true">
+    <p class="muted">Ready Bench candidates, read only. Config is not overwritten.</p>
+    <ul>${items}</ul>
+  </div>`;
+}
+
+export function renderFourPillarTable(rows, labels) {
   const list = Array.isArray(rows) ? rows : [];
   if (!list.length) return "";
   const body = list
@@ -123,7 +146,7 @@ export function renderFourPillarTable(rows) {
         <td>${tickerCell(row)}</td>
         <td>
           <div class="mono-nums">${escapeHtml(safeText(row?.pillars_passed ?? 0))}/4</div>
-          <div class="four-pillar-chips">${pillarChipsHtml(row)}</div>
+          <div class="four-pillar-chips">${pillarChipsHtml(row, labels)}</div>
         </td>
         <td>${catalystTierBadgeHtml(row)}</td>
         <td class="mono-nums">${escapeHtml(fmtNum(row?.flow_score ?? row?.flow_composite_score))}</td>
@@ -152,8 +175,11 @@ export function fourPillarScreenerHtml(view) {
   const retry = view.retry
     ? `<button type="button" class="btn small secondary" data-four-pillar-retry>Retry</button>`
     : "";
+  const pillar4 = safeText(view.pillar4Label || view.labels?.p4_quality || "Business about to inflect");
+  const feed = view.state === "success" ? renderBenchFeedHtml(view.benchFeed || []) : "";
   return `<div class="four-pillar-status">
     ${discordHookBadgeHtml(view.discordEnabled)}
+    <span class="four-pillar-p4-label" data-pillar4-label="${escapeHtml(pillar4)}">P4 ${escapeHtml(pillar4)}</span>
   </div>
   <div class="operator-alert operator-alert--${tone}" data-state="${escapeHtml(view.state)}" role="status">
     <div class="operator-alert__body">
@@ -161,5 +187,5 @@ export function fourPillarScreenerHtml(view) {
       <p class="operator-alert__detail">${escapeHtml(view.detail)}</p>
     </div>
     ${retry}
-  </div>${renderFourPillarTable(view.rows || [])}`;
+  </div>${renderFourPillarTable(view.rows || [], view.labels)}${feed}`;
 }

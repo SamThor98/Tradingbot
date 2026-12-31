@@ -33,6 +33,10 @@ def main() -> int:
     parser.add_argument("--top", type=int, default=None, help="Keep only the top N ranked rows")
     parser.add_argument("--compact-dir", default=None, help="Override CAPITAL_FLOW_SCAN_COMPACT_DIR")
     parser.add_argument("--out", default=None, help="Override CAPITAL_FLOW_SCAN_OUTPUT_PATH")
+    parser.add_argument("--cache-path", default=None, help="Override CAPITAL_FLOW_SCAN_CACHE_PATH")
+    parser.add_argument(
+        "--no-disk-cache", action="store_true", help="Recompute every ticker even if parquet mtime/size is unchanged"
+    )
     parser.add_argument(
         "--allow-anytime",
         action="store_true",
@@ -66,6 +70,8 @@ def main() -> int:
         compact_dir=args.compact_dir,
         output_path=args.out,
         persist=True,
+        cache_path=args.cache_path,
+        use_disk_cache=not args.no_disk_cache,
     )
     print(
         json.dumps(
@@ -73,6 +79,9 @@ def main() -> int:
                 "status": snapshot.get("status"),
                 "scored_count": snapshot.get("scored_count"),
                 "as_of": snapshot.get("as_of"),
+                "cache_hits": snapshot.get("cache_hits"),
+                "cache_misses": snapshot.get("cache_misses"),
+                "workers": snapshot.get("workers"),
             }
         )
     )
