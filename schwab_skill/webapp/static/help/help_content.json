@@ -1,0 +1,2208 @@
+{
+  "schema_version": 1,
+  "disclaimer": "Research display only. This desk is not proven live alpha, and nothing in this help file places an order.",
+  "required_fields": [
+    "title",
+    "purpose",
+    "thesis_use",
+    "colors_and_scores",
+    "source_as_of"
+  ],
+  "required_glossary_keys": [
+    "four_pillars",
+    "catalyst_tiers",
+    "inflection",
+    "stage_2",
+    "accumulation",
+    "level_absorption",
+    "r_multiple",
+    "profit_factor",
+    "holdout",
+    "multiple_testing",
+    "iwm_gate"
+  ],
+  "module_map": {
+    "agentMonitor": "agentMonitorSection",
+    "alphaDisposition": "researchEdgeSection",
+    "approveDialog": "pendingSection",
+    "backtest": "backtestSection",
+    "backtestCharts": "backtestResultPanel",
+    "backtestHub": "backtestSummaryLanding",
+    "backtestLabels": "backtestSection",
+    "backtestMonitor": "backtestLiveMonitor",
+    "calibration": "calibrationSection",
+    "calibrationCharts": "calibrationSection",
+    "catalystScorecard": "catalystScorecardSection",
+    "cioBriefing": "cioBriefingSection",
+    "cockpit": "cockpitSection",
+    "decisionCharts": "decisionDashboardCard",
+    "decisionDashboard": "decisionDashboardCard",
+    "decisionInbox": "decisionInboxSection",
+    "dossier": "reportSectionCard",
+    "eventProbability": "eventProbabilitySection",
+    "filingIntel": "filingIntelSection",
+    "governmentNews": "governmentNewsSection",
+    "grokReview": "grokReviewSection",
+    "healthRibbon": "healthRibbon",
+    "jobHeartbeat": "jobHeartbeatSection",
+    "liquidPositioning": "liquidPositioningSection",
+    "movers": "moversSection",
+    "onboarding": "onboardingSection",
+    "operatorDesk": "operatorAgentsSection",
+    "osLibrary": "osLibrary",
+    "osTools": "osJournal",
+    "peadCanary": "peadCanarySection",
+    "pendingBoard": "pendingSection",
+    "performance": "performanceSection",
+    "portfolio": "portfolioSection",
+    "portfolioBook": "portfolioPanelBook",
+    "portfolioManual": "portfolioSection",
+    "portfolioRisk": "portfolioPanelRisk",
+    "positionIntel": "positionIntelSection",
+    "pricingModel": "pricingModelSection",
+    "profile": "settingsSection",
+    "quickCheck": "quickCheckSection",
+    "report": "reportSectionCard",
+    "researchCompanyEvidence": "researchCompanySection",
+    "researchDesk": "researchBriefSection",
+    "researchMacroCanonical": "researchMarketTerrainSection",
+    "researchStageDigest": "researchBriefSection",
+    "retestStatus": "retestStatusSection",
+    "reviewLoop": "reviewLoopSection",
+    "scanDiagnostics": "scanDiagnosticsPanel",
+    "scanStudio": "scanStudioPanel",
+    "scanTable": "scanSection",
+    "sec": "secCompareSection",
+    "sectors": "sectorsSection",
+    "settledLessons": "settledLessonsSection",
+    "shadowScoreboard": "shadowScoreboardSection",
+    "sharadarCompare": "sharadarCompareSection",
+    "sharadarFundamentals": "sharadarBundleSection",
+    "strategyChat": "strategyChatPanel",
+    "tabAgents": "tabAgentsSection",
+    "themeStage2": "themeStage2Section",
+    "threeMindsPaper": "threeMindsPaperSection",
+    "todayTabAgent": "todayTabAgent",
+    "tradeDrawer": "pendingSection",
+    "twoFa": "twoFaPanel",
+    "weeklyHoldings": "weeklyHoldingsSection"
+  },
+  "entries": {
+    "operations": {
+      "title": "Today",
+      "purpose": "Shows what changed, what is waiting on you, and whether the tape and data are healthy enough to research.",
+      "thesis_use": "Start the session here. Move a name into Research or Ticker Hub only after blockers, clocks, and the scan table are visible.",
+      "colors_and_scores": "Health chips use ok / warn / bad. Scan rows are qualified or near-miss. Empty queues mean nothing is waiting, not that the market is quiet.",
+      "source_as_of": "Scan status, CIO briefing, decision inbox, catalyst scorecard, and pending queue. Each card stamps its own as-of clock.",
+      "kind": "screen_module",
+      "module": "screens/operations.js"
+    },
+    "research": {
+      "title": "Research",
+      "purpose": "Lets you inspect the book, company files, filings, map, edge evidence, and valuation without placing an order.",
+      "thesis_use": "Use Research to gather facts behind a name. If a stream is missing, leave the gap blank instead of filling it with a story.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero. Research tabs hide inactive panels; a hidden panel is not missing data.",
+      "source_as_of": "Research desk APIs, local caches, and broker routes when Schwab is connected. Company files stamp filing and bar as-of dates.",
+      "kind": "screen_module",
+      "module": "screens/research.js"
+    },
+    "intel": {
+      "title": "Intel",
+      "purpose": "Reads conviction, volatility, and options context for names already on the desk.",
+      "thesis_use": "Use Intel as a risk and positioning check after the equity thesis. It does not replace the four pillars.",
+      "colors_and_scores": "Conviction and volatility tiles use the same ok / warn / bad language. Options tables stay empty when the broker feed is unavailable.",
+      "source_as_of": "/api/position-intel. Fail-closed without Schwab account authorization. As-of is the intel payload clock.",
+      "kind": "screen"
+    },
+    "diagnostics": {
+      "title": "System",
+      "purpose": "Checks health, calibration, job heartbeat, government headlines, and Schwab connect settings.",
+      "thesis_use": "If System shows stale or degraded data, pause thesis work. A broken clock is not a market signal.",
+      "colors_and_scores": "Health ribbon tiles: ok, warn, bad, or unknown. Unknown is not a pass.",
+      "source_as_of": "/api/status, /api/health/deep, job heartbeat, and settings. Token expiry and last successful refresh are the as-of stamps.",
+      "kind": "screen_module",
+      "module": "screens/diagnostics.js"
+    },
+    "backtest": {
+      "title": "Backtest section",
+      "purpose": "Main backtest host.",
+      "thesis_use": "See Backtest landing and result.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Backtest APIs.",
+      "kind": "panel_module",
+      "screen": "backtest",
+      "module": "panels/backtest.js",
+      "panel_id": "backtestSection"
+    },
+    "ticker": {
+      "title": "Ticker Hub",
+      "purpose": "Joins every cached stream for one ticker on a single page, each with an as-of stamp.",
+      "thesis_use": "This is the deep-dive step: look for streams that agree and for warnings such as dilution against a breakout.",
+      "colors_and_scores": "Each section loads on its own. A failed section shows No data yet and does not invent a score.",
+      "source_as_of": "Local caches and research APIs with allow_fetch=False on bars. Missing streams fail closed.",
+      "kind": "screen"
+    },
+    "signal-lab": {
+      "title": "Signal Lab",
+      "purpose": "Measures forward returns for a signal or a combination of signals against SPY, IWM, and RSP.",
+      "thesis_use": "Read sample size, the holdout seal, the multiple-testing count, and the top-5-removed check before you keep the idea.",
+      "colors_and_scores": "A high historical return with a tiny sample is a weak result. Holdout and robustness flags outrank a pretty chart.",
+      "source_as_of": "Point-in-time research artifacts. Dates after the as-of must stay hidden.",
+      "kind": "screen"
+    },
+    "settings": {
+      "title": "System",
+      "purpose": "Checks health, calibration, job heartbeat, government headlines, and Schwab connect settings.",
+      "thesis_use": "If System shows stale or degraded data, pause thesis work. A broken clock is not a market signal.",
+      "colors_and_scores": "Health ribbon tiles: ok, warn, bad, or unknown. Unknown is not a pass.",
+      "source_as_of": "/api/status, /api/health/deep, job heartbeat, and settings. Token expiry and last successful refresh are the as-of stamps.",
+      "kind": "screen_module",
+      "module": "screens/settings.js"
+    },
+    "cockpit": {
+      "title": "Cockpit section",
+      "purpose": "Legacy cockpit host on Research.",
+      "thesis_use": "Same as the merged cockpit. Prefer the Research portfolio tab.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Cockpit routes.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/cockpit.js",
+      "panel_id": "cockpitSection"
+    },
+    "positionIntel": {
+      "title": "Position Intelligence",
+      "purpose": "Shows conviction, volatility, options, evidence, and contrary notes for desk names.",
+      "thesis_use": "Read contrary evidence before you size a thesis. Options context is not the equity thesis.",
+      "colors_and_scores": "Fail-closed without Schwab. GARCH is a volatility model; tables fall back to a simpler average when the fit fails.",
+      "source_as_of": "/api/position-intel.",
+      "kind": "panel_module",
+      "screen": "intel",
+      "module": "panels/positionIntel.js",
+      "panel_id": "positionIntelSection"
+    },
+    "dashboardToday": {
+      "title": "Today landing",
+      "purpose": "Orients the session: what needs attention before the next scan or review.",
+      "thesis_use": "Read the landing chips first, then open the scan or inbox.",
+      "colors_and_scores": "Chip colors follow health and queue state.",
+      "source_as_of": "Today summary clocks.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "cioBriefingSection": {
+      "title": "CIO briefing",
+      "purpose": "Gives the morning research read: what changed on the desk and which evidence is ready.",
+      "thesis_use": "Use it as orientation. Confirm any claim on the company file before it enters a thesis.",
+      "colors_and_scores": "Ready / pending / unavailable states. Unavailable is fail-closed.",
+      "source_as_of": "/api CIO briefing modules. Scan and book clocks.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "decisionInboxSection": {
+      "title": "Decision inbox",
+      "purpose": "Lists human decision records waiting for a note, challenge, or action. It does not place orders.",
+      "thesis_use": "Write the decision and the reason while the facts are in front of you. Log Took or Passed later in the journal.",
+      "colors_and_scores": "Open items are waiting. Resolved items stay for audit. Empty means no measured items stored.",
+      "source_as_of": "/api/decision-inbox. As-of is the inbox payload clock.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "morningNote": {
+      "title": "Morning note",
+      "purpose": "A short narrative of the morning desk state.",
+      "thesis_use": "Read it after the briefing. If it disagrees with the scan or inbox, trust the stamped data.",
+      "colors_and_scores": "Narrative only. No score.",
+      "source_as_of": "morningNote.js from local desk summaries.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "catalystScorecardSection": {
+      "title": "Catalyst scorecard",
+      "purpose": "Shows whether logged catalyst calls beat SPY after enough resolved calls.",
+      "thesis_use": "Use it to judge your process, not to chase the next headline. Wait for the sample gate before reading a mean.",
+      "colors_and_scores": "Until the resolved-call floor is met, the card stays unread. Excess vs SPY is a process score, not a promise.",
+      "source_as_of": "/api/catalyst-scorecard. Empty until calls resolve.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "retestStatusSection": {
+      "title": "Retest status",
+      "purpose": "Shows whether holdings or scan names are retesting a prior level.",
+      "thesis_use": "A retest is a price-action clue for Pillar 2. Confirm volume and the business before you keep the idea.",
+      "colors_and_scores": "Pending freshness means the background compute has not finished. Zero rows can mean no retest, or no data yet.",
+      "source_as_of": "/api/retest-status.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "todaySummaryLanding": {
+      "title": "Today summary",
+      "purpose": "Summarizes scan, queue, and health for the Today tab.",
+      "thesis_use": "Use the summary to pick the next panel. Do not treat a green chip as a thesis.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Today landing snapshot.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "settledLessonsSection": {
+      "title": "Settled lessons",
+      "purpose": "Shows paper lessons that have settled after the hold window.",
+      "thesis_use": "Read lessons as process notes. Paper results are not live proof.",
+      "colors_and_scores": "Still-paper vs settled. Zero of N means the sample is incomplete.",
+      "source_as_of": "/api/settled-lessons.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "scanStudioPanel": {
+      "title": "Scan studio",
+      "purpose": "Lets you inspect scan indexes, strategies, and variables before a run.",
+      "thesis_use": "A new universe or rule is a new test. Count it toward multiple testing.",
+      "colors_and_scores": "Idle / running / error.",
+      "source_as_of": "Scan catalog.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "operatorAgentsSection": {
+      "title": "Operator desk",
+      "purpose": "Shows desk-agent status and the current research task.",
+      "thesis_use": "Use agent notes as questions to check, not as a thesis.",
+      "colors_and_scores": "Idle, running, blocked, or key-missing. Fail-closed when the agent key is not configured.",
+      "source_as_of": "Tab-agent and operator desk APIs.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "grokReviewSection": {
+      "title": "Grok review",
+      "purpose": "Shows the optional Grok review of a setup.",
+      "thesis_use": "Treat the review as a second read. If Grok mode is off, skip it.",
+      "colors_and_scores": "Off / idle / error. Missing key is fail-closed.",
+      "source_as_of": "Grok review APIs.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "agentMonitorSection": {
+      "title": "Agent monitor",
+      "purpose": "Shows the read-only agent task, objective, last work, wait, and drift.",
+      "thesis_use": "Use it to see whether research jobs finished. Drift is a process warning.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Agent monitor APIs.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "todayTabAgent": {
+      "title": "Today tab agent",
+      "purpose": "Runs the Today-tab research assistant sample.",
+      "thesis_use": "Read the sample gate. A short sample is not a desk conclusion.",
+      "colors_and_scores": "Sample too small stays gated.",
+      "source_as_of": "Tab agent APIs.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/todayTabAgent.js",
+      "panel_id": "todayTabAgent"
+    },
+    "debateTabAgent": {
+      "title": "Debate tab agent",
+      "purpose": "Shows the debate-tab agent sample for a candidate.",
+      "thesis_use": "Use disagreement as a prompt to re-check filings and price action.",
+      "colors_and_scores": "Sample gate applies.",
+      "source_as_of": "Tab agent APIs.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "tabAgentsSection": {
+      "title": "Tab agents",
+      "purpose": "Hosts the per-tab research agents.",
+      "thesis_use": "Open an agent only after the underlying panel has data.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Tab agent APIs.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "workflowPrimary": {
+      "title": "Operations workflow",
+      "purpose": "Shows the scan, review, and approve kanban.",
+      "thesis_use": "Move a name forward only after you can explain the setup in plain language.",
+      "colors_and_scores": "Lane counts are workflow state, not quality scores.",
+      "source_as_of": "Scan and pending queue.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "scanSection": {
+      "title": "Scan results",
+      "purpose": "Lists today's scan candidates: names that passed Stage 2 and the volatility-contraction check, plus near-misses.",
+      "thesis_use": "Treat each row as a research lead. Open the ticker, then check catalysts, filings, and whether the business is inflecting.",
+      "colors_and_scores": "Qualified rows passed the scan gates. Near-miss rows failed one gate. Rank orders review; it is not a buy score. Analog is a historical comparison, not a forecast.",
+      "source_as_of": "/api/scan/status. The last scan clock is the as-of.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "nearMissPanel": {
+      "title": "Near-miss names",
+      "purpose": "Lists names that almost passed the scan.",
+      "thesis_use": "Use near-misses as a watch list. Record which gate failed.",
+      "colors_and_scores": "A near-miss is not a qualified candidate.",
+      "source_as_of": "Same scan payload as the qualified table.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "scanDiagnosticsPanel": {
+      "title": "Scan diagnostics",
+      "purpose": "Shows the pass funnel and top drop-off reasons.",
+      "thesis_use": "If most names fail one gate, that gate is doing the work. Check whether the gate matches the thesis you think you are testing.",
+      "colors_and_scores": "Funnel counts are filter results, not expected returns.",
+      "source_as_of": "Scan diagnostics on the last run.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "scanDetailPanel": {
+      "title": "Scan detail",
+      "purpose": "Opens one candidate: chart, score rationale, and decision brief.",
+      "thesis_use": "Read why the name appeared before you look at the chart story.",
+      "colors_and_scores": "Gate, strategy, volume, rank, analog, and stop are research fields. Stop is a risk note, not an order ticket.",
+      "source_as_of": "Scan row plus chart cache.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "scanDetailBriefCard": {
+      "title": "Scan decision brief",
+      "purpose": "Summarizes the selected candidate in a short brief.",
+      "thesis_use": "Use the brief to decide whether the name deserves a company-file deep dive.",
+      "colors_and_scores": "Brief fields inherit scan as-of. Missing rationale stays blank.",
+      "source_as_of": "Scan detail payload.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "peadCanarySection": {
+      "title": "PEAD canary sleeve",
+      "purpose": "Tracks the post-earnings drift paper sleeve.",
+      "thesis_use": "PEAD (post-earnings announcement drift) is a research sleeve. Paper results are not live proof.",
+      "colors_and_scores": "Canary health is sleeve status, not a buy list.",
+      "source_as_of": "Settled lessons / PEAD cache.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "pendingSection": {
+      "title": "Pending approvals",
+      "purpose": "Lists trades waiting for a human approve or reject. This help text never places an order.",
+      "thesis_use": "Approve only after the scan detail, guardrails, and data-quality flags are visible. If data quality is degraded, fail closed.",
+      "colors_and_scores": "Pending, blocked, and data-quality warnings stay visible. A blocked row is not ready.",
+      "source_as_of": "/api/pending-trades.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "researchTabNav": {
+      "title": "Research tabs",
+      "purpose": "Switches Research between Portfolio, Brief, Map, Company, Quick check, and the other desk tabs.",
+      "thesis_use": "Pick the tab that answers the next thesis question. Do not skip from a scan row straight to a story.",
+      "colors_and_scores": "The active tab is highlighted. Hidden tabs are still in the page.",
+      "source_as_of": "Client-side researchTabs.js.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchBriefSection": {
+      "title": "Daily brief",
+      "purpose": "Shows what changed on the desk: sector leadership, holdings notes, and review triggers.",
+      "thesis_use": "Use the brief to choose which sector or name to open next.",
+      "colors_and_scores": "Leadership vs SPY is a measured comparison. Zero holdings means the book is empty or disconnected.",
+      "source_as_of": "/api/research-desk/brief.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchMapSection": {
+      "title": "Measured market map",
+      "purpose": "Shows which sectors led or lagged SPY.",
+      "thesis_use": "A leading sector is a hunting ground, not a thesis. Open the sector board and a company file next.",
+      "colors_and_scores": "ETF vs-SPY rows are measured. Missing ETFs stay blank.",
+      "source_as_of": "/api/research-desk/map.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchSectorsSection": {
+      "title": "Sector board",
+      "purpose": "Shows leaders and laggards inside each sector.",
+      "thesis_use": "Use it to find names moving with or against their sector.",
+      "colors_and_scores": "Empty leaders mean names were not resolved, not that the sector is flat.",
+      "source_as_of": "/api/research-desk/sectors.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "sectorsSection": {
+      "title": "Classic sectors",
+      "purpose": "Parked classic sector panel kept for old deep links.",
+      "thesis_use": "Prefer the Research sector board. This panel exists so old links still land.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Legacy sectors route.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchEarningsSection": {
+      "title": "Earnings desk",
+      "purpose": "Shows earnings dates and stored reactions.",
+      "thesis_use": "Pillar 3 treats earnings as a Tier 2 major catalyst. Check whether the business impact is direct.",
+      "colors_and_scores": "Empty calendar means no stored dates or a fail-closed feed.",
+      "source_as_of": "/api/research-desk/earnings and the earnings calendar.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchFinancingSection": {
+      "title": "Financing desk",
+      "purpose": "Shows stored dilution and financing events.",
+      "thesis_use": "A breakout plus heavy dilution is a conflict. Resolve it before you trust the thesis.",
+      "colors_and_scores": "No events stored is missing data or a quiet tape; the empty copy says which.",
+      "source_as_of": "/api/research-desk/financing.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchCompanySection": {
+      "title": "Company file",
+      "purpose": "Opens one ticker's identity, chart, and SEC financing, profit, and cash facts.",
+      "thesis_use": "This is the main deep-dive on this checkout. Search a ticker, read the file, then open filings.",
+      "colors_and_scores": "Chart available with identity null means bars loaded and profile fields did not. Do not invent the missing identity.",
+      "source_as_of": "/api/research-desk/company/{ticker}. Chart and filing as-of stamps.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchScreenerSection": {
+      "title": "Screener",
+      "purpose": "Lists names that pass the ready screens.",
+      "thesis_use": "A screen hit is a candidate question. Confirm it on the company file.",
+      "colors_and_scores": "Zero rows can mean no hits or a fail-closed cache.",
+      "source_as_of": "/api/research-desk/screener.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchNotesSection": {
+      "title": "Research notes",
+      "purpose": "Stores local notes on names and the book.",
+      "thesis_use": "Write the thesis in your own words, including what would falsify it.",
+      "colors_and_scores": "Empty columns mean no notes yet.",
+      "source_as_of": "Local notes store.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchLibrarySection": {
+      "title": "Research library",
+      "purpose": "A local vault for files you uploaded.",
+      "thesis_use": "Keep source PDFs and notes here. The vault does not score a thesis.",
+      "colors_and_scores": "Count 0 means the vault is empty.",
+      "source_as_of": "Local uploads.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchFollowingSection": {
+      "title": "Following",
+      "purpose": "Shows the watch and bench list.",
+      "thesis_use": "Following is a short list to revisit. A missing last close means bars were not cached.",
+      "colors_and_scores": "Null prices are missing data.",
+      "source_as_of": "Watch and bench seeds plus bar cache.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchEdgeSection": {
+      "title": "Edge evidence",
+      "purpose": "Shows the stored historical discovery dossier and prospective evidence readiness.",
+      "thesis_use": "A stored no-survivor verdict is examined evidence, not a holdout pass. Prospective readiness is data readiness, not scored alpha.",
+      "colors_and_scores": "UNMEASURED is not a pass. A stored zero prints 0. Missing counts stay Unknown.",
+      "source_as_of": "Local edge dossier and prospective ledger. This help copy does not recompute profit factor.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchDriverStudiesSection": {
+      "title": "Driver studies",
+      "purpose": "Shows measured drivers for a name.",
+      "thesis_use": "See Driver studies.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Driver studies.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchFoundationsSection": {
+      "title": "Research foundations",
+      "purpose": "Shows which claims have stored evidence.",
+      "thesis_use": "Read foundations before you promote a story. Evidence on disk is not a live edge.",
+      "colors_and_scores": "Partial means some claims are documented and others are not.",
+      "source_as_of": "Foundations payload quoting stored ledger status.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchSourceCoverageSection": {
+      "title": "Research data sources",
+      "purpose": "Shows which inputs are cached and which are missing.",
+      "thesis_use": "If a required stream is missing, stop and fix coverage before you finish the thesis.",
+      "colors_and_scores": "Checked vs missing. Partial coverage is not a green light.",
+      "source_as_of": "Source-coverage probe.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchGuideSection": {
+      "title": "Research guide",
+      "purpose": "Explains the research loop: what changed, open a sector, screen names, then record a view.",
+      "thesis_use": "Follow the loop in order the first few times. Record the view even when you pass.",
+      "colors_and_scores": "Static guide steps.",
+      "source_as_of": "Disk and live research guide payload.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchMarketTerrainSection": {
+      "title": "Market terrain",
+      "purpose": "Shows how sector ETFs moved vs SPY, plus the macro brief when present.",
+      "thesis_use": "Start a session by checking whether the tape is risk-on or risk-off for the names you study.",
+      "colors_and_scores": "data_scope_required is fail-closed. Contrast issues do not change the numbers.",
+      "source_as_of": "Market-terrain cache and pinned macro brief.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchValuationWorkbookSection": {
+      "title": "Valuation workbook",
+      "purpose": "Lets you underwrite a local FCFF valuation (free cash flow to the firm).",
+      "thesis_use": "Use valuation as a sanity check on the story. A cheap multiple is not a catalyst.",
+      "colors_and_scores": "Blank until you click. data_scope_required stays fail-closed.",
+      "source_as_of": "Valuation prefill from local fundamentals.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchSummaryLanding": {
+      "title": "Research landing",
+      "purpose": "Orients the Research tab and the next desk step.",
+      "thesis_use": "Pick Portfolio, Company, or Quick check based on the question you have.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Research landing frame.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchCheckPanel": {
+      "title": "Quick check host",
+      "purpose": "Hosts the one-ticker quick check and deep diligence tools.",
+      "thesis_use": "Run a quick Stage 2 / VCP check, then open Deep only if the name still deserves work.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Quick check routes.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchPortfolioPrimary": {
+      "title": "Portfolio primary",
+      "purpose": "Hosts portfolio triage for the book.",
+      "thesis_use": "Know concentration and weekly trend before you add a new thesis name.",
+      "colors_and_scores": "Fail-closed without Schwab.",
+      "source_as_of": "Portfolio APIs.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchPortfolioSecondary": {
+      "title": "Portfolio secondary",
+      "purpose": "Hosts theme Stage 2, performance, and cockpit context beside the book.",
+      "thesis_use": "Use themes to see whether leadership is broad or one ETF.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Theme and performance routes.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "quickCheckSection": {
+      "title": "Quick ticker check",
+      "purpose": "Runs a one-ticker Stage 2, VCP, and related checks.",
+      "thesis_use": "Stage 2 means an uptrend: price above rising long-term averages. VCP means the range tightened on falling volume. Neither is a thesis by itself.",
+      "colors_and_scores": "Pass / fail / unknown per check. Unknown is not a pass.",
+      "source_as_of": "/api/check/{ticker}. Bars may fall back to yfinance.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "debateGradeCard": {
+      "title": "Debate grade",
+      "purpose": "Shows a debate grade for the checked ticker.",
+      "thesis_use": "Use the grade as a prompt to read contrary evidence.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Quick check debate payload.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "eventProbabilitySection": {
+      "title": "Event risk",
+      "purpose": "Shows event probabilities when the layer is enabled.",
+      "thesis_use": "A probability is a model output. If the layer is off, skip it.",
+      "colors_and_scores": "Disabled by config is fail-closed.",
+      "source_as_of": "/api/event-probability/{ticker}.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "liquidPositioningSection": {
+      "title": "Liquid positioning",
+      "purpose": "Shows shadow perpetual funding and open interest when collected.",
+      "thesis_use": "Crowded positioning can explain a sharp move. Shadow data never affects live orders.",
+      "colors_and_scores": "Zero rows means the collector stored nothing.",
+      "source_as_of": "/api/liquid/{ticker}.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "pricingModelSection": {
+      "title": "Pricing model",
+      "purpose": "Shows companyfacts pricing from SEC XBRL facts.",
+      "thesis_use": "Use it as a fundamentals cross-check. Fail-closed without a real EDGAR user agent.",
+      "colors_and_scores": "Status error means the model did not run.",
+      "source_as_of": "EDGAR companyfacts.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "sharadarBundleSection": {
+      "title": "Sharadar bundle",
+      "purpose": "Shows point-in-time fundamentals, Form 4, and 13F when the Sharadar key is present.",
+      "thesis_use": "PIT means the fact was knowable on the as-of date. Without a key this panel stays fail-closed; SEC remains the free source.",
+      "colors_and_scores": "Disabled without key.",
+      "source_as_of": "Sharadar when configured; otherwise fail-closed.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "moversSection": {
+      "title": "Movers",
+      "purpose": "Parked movers panel kept for old deep links.",
+      "thesis_use": "Prefer Map and the sector board. Movers fail closed without Schwab.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Cockpit movers.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "researchAdvancedTools": {
+      "title": "Advanced research tools",
+      "purpose": "Hosts parked recovery and learning tools.",
+      "thesis_use": "Open only from a frozen deep link. These tools are not the main thesis path.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Legacy research tools.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "recoverySection": {
+      "title": "Failure recovery",
+      "purpose": "Shows recovery notes after a failed research or trade path.",
+      "thesis_use": "Read recovery as process hygiene.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Local recovery map.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "learningSection": {
+      "title": "Learning engine",
+      "purpose": "Shows stored learning notes.",
+      "thesis_use": "A lesson is not a new signal.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Local learning store.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "reportSectionCard": {
+      "title": "Institutional dossier",
+      "purpose": "Hosts the deep dossier, report, and SEC compare tools.",
+      "thesis_use": "Open Deep after the quick check if you still need filing detail.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Report and dossier routes.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "filingIntelSection": {
+      "title": "Filing Intel",
+      "purpose": "Shows stored filing events, floor screen, and ticker filings.",
+      "thesis_use": "Check catalysts and filings here. A filing that was not public on the as-of date cannot support the thesis.",
+      "colors_and_scores": "Disabled ingest or unknown ticker is fail-closed.",
+      "source_as_of": "Filing Intel SQLite / EDGAR when enabled.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "secCompareSection": {
+      "title": "SEC filing compare",
+      "purpose": "Compares two SEC filings for one company.",
+      "thesis_use": "Look for changes in risk factors, cash, and share count.",
+      "colors_and_scores": "Fail-closed without UA or cache.",
+      "source_as_of": "SEC analyze routes.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "sharadarCompareSection": {
+      "title": "Sharadar bundle compare",
+      "purpose": "Compares Sharadar bundle snapshots.",
+      "thesis_use": "Use only when the key is configured. Otherwise stay on SEC.",
+      "colors_and_scores": "Fail-closed without key.",
+      "source_as_of": "Sharadar compare routes.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "portfolioSection": {
+      "title": "Portfolio triage",
+      "purpose": "Shows book value, concentration, and positions.",
+      "thesis_use": "Know what you already own before you add a correlated thesis.",
+      "colors_and_scores": "Fail-closed without Schwab account auth.",
+      "source_as_of": "/api/portfolio.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "weeklyHoldingsSection": {
+      "title": "10-week SMA",
+      "purpose": "Shows whether holdings sit above the 10-week simple moving average.",
+      "thesis_use": "A hold below the 10-week line is a trend warning for names you already follow.",
+      "colors_and_scores": "Fail-closed without holdings.",
+      "source_as_of": "/api/weekly-holdings.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "portfolioPanelRisk": {
+      "title": "Portfolio risk",
+      "purpose": "Shows exposure, correlation, and risk buckets.",
+      "thesis_use": "A new name that duplicates an existing bet does not diversify the thesis book.",
+      "colors_and_scores": "Correlation shading is a risk view, not a forecast.",
+      "source_as_of": "Portfolio risk APIs.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "portfolioPanelBook": {
+      "title": "Book",
+      "purpose": "Shows book calendar, tax lots, and journal notes.",
+      "thesis_use": "Use the book journal for position notes. Catalyst calls still belong in the catalyst journal.",
+      "colors_and_scores": "Export can fail closed without broker auth.",
+      "source_as_of": "/api/book/*.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "book-calendar": {
+      "title": "Book calendar",
+      "purpose": "Shows book calendar events.",
+      "thesis_use": "Earnings and corporate dates belong on the thesis calendar.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "/api/book/calendar.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "book-tax": {
+      "title": "Book tax",
+      "purpose": "Shows tax lots and preferences.",
+      "thesis_use": "Tax is an account fact, not a market signal.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "/api/book/tax.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "book-journal": {
+      "title": "Book journal",
+      "purpose": "Shows per-symbol book notes.",
+      "thesis_use": "Write what you knew on the day, not what happened later.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "/api/book/journal.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "themeStage2Section": {
+      "title": "Theme and sector Stage 2",
+      "purpose": "Shows Stage 2 status for theme and sector ETFs.",
+      "thesis_use": "Stage 2 on a theme ETF means that basket is in an uptrend. It does not pick the stock.",
+      "colors_and_scores": "Unresolved baskets stay unresolved.",
+      "source_as_of": "/api/theme-stage2.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "performanceSection": {
+      "title": "Performance",
+      "purpose": "Shows stored performance artifacts.",
+      "thesis_use": "Past performance on this panel is a record, not a forecast.",
+      "colors_and_scores": "Empty artifact means nothing stored.",
+      "source_as_of": "/api/performance.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "cockpitMergedPanel": {
+      "title": "Trading cockpit",
+      "purpose": "Merged cockpit: regime, movers, opportunities, blotter.",
+      "thesis_use": "Use regime as context. Opportunities still need a company file.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Cockpit routes.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "cockpitSection": {
+      "title": "Cockpit section",
+      "purpose": "Legacy cockpit host on Research.",
+      "thesis_use": "Same as the merged cockpit. Prefer the Research portfolio tab.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Cockpit routes.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "reportSection": {
+      "title": "Report",
+      "purpose": "Shows the generated research report.",
+      "thesis_use": "Read the report against the source filings.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Report routes.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "dossierReadinessPanel": {
+      "title": "Dossier readiness",
+      "purpose": "Shows whether the dossier has enough evidence to read.",
+      "thesis_use": "If readiness is incomplete, do not fill gaps.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Dossier readiness.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "secCompareDerivedPanel": {
+      "title": "SEC derived compare",
+      "purpose": "Shows derived fields from the filing compare.",
+      "thesis_use": "Derived fields inherit the filing as-of.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "SEC compare.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "secRedFlagsPanel": {
+      "title": "SEC red flags",
+      "purpose": "Lists filing red flags.",
+      "thesis_use": "A red flag is a reason to slow down, not an automatic reject.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "SEC analyze.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "positionIntelSection": {
+      "title": "Position Intelligence",
+      "purpose": "Shows conviction, volatility, options, evidence, and contrary notes for desk names.",
+      "thesis_use": "Read contrary evidence before you size a thesis. Options context is not the equity thesis.",
+      "colors_and_scores": "Fail-closed without Schwab. GARCH is a volatility model; tables fall back to a simpler average when the fit fails.",
+      "source_as_of": "/api/position-intel.",
+      "kind": "panel",
+      "screen": "intel"
+    },
+    "settingsSummaryLanding": {
+      "title": "Settings landing",
+      "purpose": "Orients connect, risk presets, and account security.",
+      "thesis_use": "Connect data before you trust live quotes. Settings do not create edge.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Settings landing.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "onboardingSection": {
+      "title": "Connect Schwab",
+      "purpose": "Walks through market-data and account connect steps.",
+      "thesis_use": "Two connect steps exist because quotes and account data are separate. If a step fails, stay fail-closed.",
+      "colors_and_scores": "Steps false means not connected.",
+      "source_as_of": "Onboarding APIs. OAuth stays on the registered local callback.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "authDebugPanel": {
+      "title": "Auth debug",
+      "purpose": "Shows auth debug details for the operator.",
+      "thesis_use": "Use only to diagnose connect problems. Do not paste tokens into notes.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Local auth session.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "settingsGuardrailsSection": {
+      "title": "Risk controls",
+      "purpose": "Shows risk presets and guardrails.",
+      "thesis_use": "Guardrails protect the account. They are not a signal.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Config and guardrail settings.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "settingsSection": {
+      "title": "Settings",
+      "purpose": "Hosts profile, presets, and billing controls.",
+      "thesis_use": "Configure the desk here. Research happens on the other tabs.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Settings APIs.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "profilePanel": {
+      "title": "Profile",
+      "purpose": "Shows the operator profile.",
+      "thesis_use": "Profile is account metadata.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Profile route.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "settingsAccountPanel": {
+      "title": "Account security",
+      "purpose": "Hosts security and billing.",
+      "thesis_use": "Keep account security separate from thesis work.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Account routes.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "twoFaPanel": {
+      "title": "Two-factor",
+      "purpose": "Shows two-factor account controls.",
+      "thesis_use": "Security only.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "2FA routes.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "systemSummaryLanding": {
+      "title": "System landing",
+      "purpose": "Summarizes health, validation, and readiness.",
+      "thesis_use": "If readiness is red, do not start new thesis work.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "System summary.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "systemAlertBanner": {
+      "title": "System alert",
+      "purpose": "Shows blocking system alerts.",
+      "thesis_use": "Read the alert verbatim. Do not soften a data-quality error.",
+      "colors_and_scores": "Alert severity colors.",
+      "source_as_of": "System status.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "systemZoneBlockers": {
+      "title": "System blockers",
+      "purpose": "Lists what is blocking the desk.",
+      "thesis_use": "Clear blockers or pause. A blocked desk is not a market call.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Health and status.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "healthRibbon": {
+      "title": "Health ribbon",
+      "purpose": "Shows broker, market, quote, and validation health.",
+      "thesis_use": "Stale quotes or expired tokens mean stop. Freshness budgets are clocks, not opinions.",
+      "colors_and_scores": "ok / warn / bad / unknown tiles.",
+      "source_as_of": "/api/status and /api/health/deep.",
+      "kind": "panel_module",
+      "screen": "diagnostics",
+      "module": "panels/healthRibbon.js",
+      "panel_id": "healthRibbon"
+    },
+    "governmentNewsSection": {
+      "title": "Government news",
+      "purpose": "Shows keyword-tagged government headlines.",
+      "thesis_use": "A headline is a lead. Tier 4 noise such as a price-target change is not a catalyst.",
+      "colors_and_scores": "Fixture headlines appear when the news key is absent.",
+      "source_as_of": "/api/government-news.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "jobHeartbeatSection": {
+      "title": "Job heartbeat",
+      "purpose": "Shows last success and missed windows for scheduled jobs.",
+      "thesis_use": "A missed filing or bar job means later panels may be stale.",
+      "colors_and_scores": "Missed windows are warnings.",
+      "source_as_of": "/api/job-heartbeat.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "systemDecisionPanel": {
+      "title": "Decision board",
+      "purpose": "Shows signal-stack reliability and promotion gates.",
+      "thesis_use": "Read stored gates. This help copy does not recompute profit factor. Plugin live stays blocked until a signed re-audit.",
+      "colors_and_scores": "Pass / fail / unmeasured. Unmeasured is not a pass.",
+      "source_as_of": "/api/decision-dashboard and stored ledger quotes.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "decisionDashboardCard": {
+      "title": "Decision dashboard",
+      "purpose": "Charts and tiles for stored signal-edge gates.",
+      "thesis_use": "Use it to see whether a book cleared stored floors. Empty books are not a profit factor.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Decision dashboard payload.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "decisionBookWidth": {
+      "title": "Book width",
+      "purpose": "Shows how wide the decision book is.",
+      "thesis_use": "A narrow book can make a result look cleaner than it is.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Decision dashboard.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "statusDetailsPanel": {
+      "title": "System status",
+      "purpose": "Shows detailed live health and status.",
+      "thesis_use": "Open this when the ribbon is unclear.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "/api/status.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "statusSection": {
+      "title": "Status section",
+      "purpose": "Hosts system status details.",
+      "thesis_use": "Same as system status.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "/api/status.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "systemQualityDiagnostics": {
+      "title": "Quality diagnostics",
+      "purpose": "Shows data-quality diagnostics.",
+      "thesis_use": "Degraded data quality fails closed for execution. For research, treat it as a stop sign.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Quality diagnostics.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "calibrationSection": {
+      "title": "Calibration",
+      "purpose": "Shows whether predicted probabilities match realized hit rates.",
+      "thesis_use": "ECE (expected calibration error) measures that gap. Poor calibration means the scores are not trustworthy yet.",
+      "colors_and_scores": "Empty calibration means not measured.",
+      "source_as_of": "/api/calibration/summary.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "shadowScoreboardSection": {
+      "title": "Shadow workbench",
+      "purpose": "Shows shadow-mode plugin decisions that never affect live orders.",
+      "thesis_use": "Shadow is comparison only. A shadow win is not a live result.",
+      "colors_and_scores": "Fail-closed when shadow data is missing.",
+      "source_as_of": "Shadow scoreboard APIs.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "reviewLoopSection": {
+      "title": "Trade review loop",
+      "purpose": "Shows the review loop for settled decisions.",
+      "thesis_use": "Review process quality after the fact. Do not rewrite the original thesis.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Review loop snapshot.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "osHome": {
+      "title": "TradingBot OS home",
+      "purpose": "OS home for journal, risk check, data health, drift, and library.",
+      "thesis_use": "Start OS work at data health. If bars or auth are red, later OS panels are not trustworthy.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "OS APIs.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "osJournal": {
+      "title": "Catalyst journal",
+      "purpose": "Records Took or Passed, the catalyst, and the reason.",
+      "thesis_use": "Log the call before the outcome is known. That is how you learn whether the process is honest.",
+      "colors_and_scores": "Took vs Passed. Empty list means no calls logged.",
+      "source_as_of": "OS journal store.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "osRiskCheck": {
+      "title": "Pre-trade risk check",
+      "purpose": "Advisory overlap and risk check for a ticker. Does not place an order.",
+      "thesis_use": "Use it to see concentration and gap risk before you write the call.",
+      "colors_and_scores": "Needs a ticker. Empty metrics mean the check did not run.",
+      "source_as_of": "OS risk-check API.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "osDataHealth": {
+      "title": "OS data health",
+      "purpose": "Shows Schwab market auth and bar freshness.",
+      "thesis_use": "Red health means reconnect or wait. Do not research on stale bars.",
+      "colors_and_scores": "Level ok / warn / bad.",
+      "source_as_of": "OS data-health API.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "osDrift": {
+      "title": "Live edge / drift",
+      "purpose": "Shows whether live or forward results drifted from the research book.",
+      "thesis_use": "Drift is a warning to re-check the rule, not a reason to retune on the holdout.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "OS drift API.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "osLibrary": {
+      "title": "Backtest library",
+      "purpose": "Lists stored backtest artifacts and notes.",
+      "thesis_use": "Open a stored run rather than rerunning until you like the chart.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "OS library.",
+      "kind": "panel_module",
+      "screen": "backtest",
+      "module": "panels/osLibrary.js",
+      "panel_id": "osLibrary"
+    },
+    "backtestSummaryLanding": {
+      "title": "Backtest landing",
+      "purpose": "Orients leaderboard, queue, and next study step.",
+      "thesis_use": "Pick a stored run or queue a new study. Do not skip the sample window.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Backtest hub.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "threeMindsPaperSection": {
+      "title": "Three minds paper book",
+      "purpose": "Read-only forward paper record for the locked three-minds book.",
+      "thesis_use": "Paper is a forward check. It is not live trading.",
+      "colors_and_scores": "Recording with 0 closed trades is an incomplete sample.",
+      "source_as_of": "Three-minds paper APIs.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "backtestLeaderboard": {
+      "title": "Leaderboard",
+      "purpose": "Ranks stored backtest runs.",
+      "thesis_use": "A top rank on a small sample is not a winner. Check holdout and robustness.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "/api/backtest-hub.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "backtestLiveMonitor": {
+      "title": "Backtest monitor",
+      "purpose": "Shows the live worker and queue.",
+      "thesis_use": "A running job is not a result.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Backtest monitor.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "backtestWorkspace": {
+      "title": "Backtest workspace",
+      "purpose": "Hosts queue, result, and related evidence.",
+      "thesis_use": "Read the result with the study settings that produced it.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Backtest workspace.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "backtestQueuePanel": {
+      "title": "Backtest queue",
+      "purpose": "Queues a backtest study.",
+      "thesis_use": "Write the rule before you run it. Count each variation as a test.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Backtest queue APIs.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "backtestResultPanel": {
+      "title": "Backtest result",
+      "purpose": "Shows equity, drawdown, and study metrics for one run.",
+      "thesis_use": "Read drawdown and sample size with the equity curve. This help copy does not invent profit-factor numbers.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Backtest run payload.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "backtestRelatedPanel": {
+      "title": "Related evidence",
+      "purpose": "Shows evidence related to the selected run.",
+      "thesis_use": "Related evidence should share the same as-of rules.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Backtest artifacts.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "researchBacktestWrap": {
+      "title": "Research backtest wrap",
+      "purpose": "Legacy wrap kept so old backtest links still land.",
+      "thesis_use": "Use the Backtest screen.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Backtest host.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "backtestSection": {
+      "title": "Backtest section",
+      "purpose": "Main backtest host.",
+      "thesis_use": "See Backtest landing and result.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Backtest APIs.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "backtestStudyPanel": {
+      "title": "Backtest study",
+      "purpose": "Shows study settings and output.",
+      "thesis_use": "Lock the study window before you read the result.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "/api/backtest-study.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "strategyChatPanel": {
+      "title": "Strategy chat",
+      "purpose": "Optional chat about a strategy.",
+      "thesis_use": "Chat is not evidence. Confirm every claim on a stamped panel.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Strategy chat when configured.",
+      "kind": "panel",
+      "screen": "backtest"
+    },
+    "activitySection": {
+      "title": "Activity",
+      "purpose": "Shows local activity log events.",
+      "thesis_use": "Use the log to see what you already ran.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Local activity log.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "performancePanel": {
+      "title": "Performance panel",
+      "purpose": "Inner performance host.",
+      "thesis_use": "See Performance.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "/api/performance.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "calibrationPanel": {
+      "title": "Calibration panel",
+      "purpose": "Inner calibration host.",
+      "thesis_use": "See Calibration.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Calibration APIs.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "shadowScoreboardPanel": {
+      "title": "Shadow panel",
+      "purpose": "Inner shadow host.",
+      "thesis_use": "See Shadow workbench.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Shadow APIs.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "reviewLoopPanel": {
+      "title": "Review loop panel",
+      "purpose": "Inner review host.",
+      "thesis_use": "See Trade review loop.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Review loop.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "agentMonitorPanel": {
+      "title": "Agent monitor panel",
+      "purpose": "Inner agent monitor host.",
+      "thesis_use": "See Agent monitor.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Agent monitor.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "todayTabAgentPanel": {
+      "title": "Today agent panel",
+      "purpose": "Inner Today agent host.",
+      "thesis_use": "See Today tab agent.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Tab agents.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "debateTabAgentPanel": {
+      "title": "Debate agent panel",
+      "purpose": "Inner debate agent host.",
+      "thesis_use": "See Debate tab agent.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Tab agents.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "tabAgentsPanel": {
+      "title": "Tab agents panel",
+      "purpose": "Inner tab agents host.",
+      "thesis_use": "See Tab agents.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Tab agents.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "learningPanel": {
+      "title": "Learning panel",
+      "purpose": "Inner learning host.",
+      "thesis_use": "See Learning engine.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Learning store.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "challengerPanel": {
+      "title": "Challenger panel",
+      "purpose": "Shows challenger history.",
+      "thesis_use": "A challenger is a comparison book, not a live switch.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "/api/challenger/*.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "screenContextCard": {
+      "title": "Screen context",
+      "purpose": "Shows the current tab purpose and next action.",
+      "thesis_use": "Use the subtitle as orientation, then open the named panel.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Client landing frame.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "notifPanel": {
+      "title": "Notifications",
+      "purpose": "Shows dashboard notifications.",
+      "thesis_use": "A notification is a pointer. Open the source panel.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Client notifications.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "operationsWorkspaceIntro": {
+      "title": "Today intro",
+      "purpose": "Deprecated intro kept for old aliases.",
+      "thesis_use": "Use the Today landing.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Static intro.",
+      "kind": "panel",
+      "screen": "operations"
+    },
+    "researchWorkspaceIntro": {
+      "title": "Research intro",
+      "purpose": "Deprecated intro kept for old aliases.",
+      "thesis_use": "Use the Research landing.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Static intro.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "cockpitWorkspaceIntro": {
+      "title": "Cockpit intro",
+      "purpose": "Deprecated cockpit intro.",
+      "thesis_use": "Use Research portfolio.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Static intro.",
+      "kind": "panel",
+      "screen": "research"
+    },
+    "diagnosticsWorkspaceIntro": {
+      "title": "System intro",
+      "purpose": "Deprecated system intro.",
+      "thesis_use": "Use System landing.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Static intro.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "settingsWorkspaceIntro": {
+      "title": "Settings intro",
+      "purpose": "Deprecated settings intro.",
+      "thesis_use": "Use System settings.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Static intro.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "tickerHubSection": {
+      "title": "Ticker Hub",
+      "purpose": "One page per name joining cached streams.",
+      "thesis_use": "Search a ticker, open the hub, read pillars, catalysts, filings, flows, and personality.",
+      "colors_and_scores": "Each section fails closed on its own.",
+      "source_as_of": "Ticker hub APIs when that slice is merged.",
+      "kind": "panel",
+      "screen": "ticker"
+    },
+    "signalLabSection": {
+      "title": "Signal Lab",
+      "purpose": "Forward-return lab for signals.",
+      "thesis_use": "Test the idea with holdout and multiple-testing guards.",
+      "colors_and_scores": "Small samples stay gated.",
+      "source_as_of": "Signal Lab when that slice is merged.",
+      "kind": "panel",
+      "screen": "signal-lab"
+    },
+    "helpContentGlossaryPanel": {
+      "title": "Glossary",
+      "purpose": "Plain-language definitions for thesis terms.",
+      "thesis_use": "Open a term when a panel uses jargon. Definitions do not claim a proven edge.",
+      "colors_and_scores": "No scores.",
+      "source_as_of": "static/help/help_content.json.",
+      "kind": "panel",
+      "screen": "diagnostics"
+    },
+    "agentMonitor": {
+      "title": "Agent monitor",
+      "purpose": "Shows the read-only agent task, objective, last work, wait, and drift.",
+      "thesis_use": "Use it to see whether research jobs finished. Drift is a process warning.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Agent monitor APIs.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/agentMonitor.js",
+      "panel_id": "agentMonitorSection"
+    },
+    "alphaDisposition": {
+      "title": "Alpha disposition",
+      "purpose": "Shows the stored alpha-disposition evidence view.",
+      "thesis_use": "Disposition is a research label. It is not a live promotion.",
+      "colors_and_scores": "UNMEASURED is not a pass. A stored zero prints 0. Missing counts stay Unknown.",
+      "source_as_of": "Local edge dossier and prospective ledger. This help copy does not recompute profit factor.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/alphaDisposition.js",
+      "panel_id": "researchEdgeSection"
+    },
+    "approveDialog": {
+      "title": "Approve dialog",
+      "purpose": "Human confirmation before a pending trade can proceed. This help slice never places an order.",
+      "thesis_use": "Read guardrails and data_quality verbatim. If either is degraded, do not continue.",
+      "colors_and_scores": "Pending, blocked, and data-quality warnings stay visible. A blocked row is not ready.",
+      "source_as_of": "/api/pending-trades.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/approveDialog.js",
+      "panel_id": "pendingSection"
+    },
+    "backtestCharts": {
+      "title": "Backtest charts",
+      "purpose": "Draws equity and drawdown for a stored run.",
+      "thesis_use": "Read drawdown with the equity curve. Charts do not prove live edge.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Backtest run payload.",
+      "kind": "panel_module",
+      "screen": "backtest",
+      "module": "panels/backtestCharts.js",
+      "panel_id": "backtestResultPanel"
+    },
+    "backtestHub": {
+      "title": "Backtest landing",
+      "purpose": "Orients leaderboard, queue, and next study step.",
+      "thesis_use": "Pick a stored run or queue a new study. Do not skip the sample window.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Backtest hub.",
+      "kind": "panel_module",
+      "screen": "backtest",
+      "module": "panels/backtestHub.js",
+      "panel_id": "backtestSummaryLanding"
+    },
+    "backtestLabels": {
+      "title": "Backtest labels",
+      "purpose": "Formats backtest metric labels in plain language.",
+      "thesis_use": "A label is a name for a stored metric, not a new calculation.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Backtest APIs.",
+      "kind": "panel_module",
+      "screen": "backtest",
+      "module": "panels/backtestLabels.js",
+      "panel_id": "backtestSection"
+    },
+    "backtestMonitor": {
+      "title": "Backtest monitor",
+      "purpose": "Shows the live worker and queue.",
+      "thesis_use": "A running job is not a result.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Backtest monitor.",
+      "kind": "panel_module",
+      "screen": "backtest",
+      "module": "panels/backtestMonitor.js",
+      "panel_id": "backtestLiveMonitor"
+    },
+    "calibration": {
+      "title": "Calibration",
+      "purpose": "Shows whether predicted probabilities match realized hit rates.",
+      "thesis_use": "ECE (expected calibration error) measures that gap. Poor calibration means the scores are not trustworthy yet.",
+      "colors_and_scores": "Empty calibration means not measured.",
+      "source_as_of": "/api/calibration/summary.",
+      "kind": "panel_module",
+      "screen": "diagnostics",
+      "module": "panels/calibration.js",
+      "panel_id": "calibrationSection"
+    },
+    "calibrationCharts": {
+      "title": "Calibration charts",
+      "purpose": "Draws reliability charts for calibration.",
+      "thesis_use": "If the curve sits far from the diagonal, predicted scores are poorly calibrated.",
+      "colors_and_scores": "Empty calibration means not measured.",
+      "source_as_of": "/api/calibration/summary.",
+      "kind": "panel_module",
+      "screen": "diagnostics",
+      "module": "panels/calibrationCharts.js",
+      "panel_id": "calibrationSection"
+    },
+    "catalystScorecard": {
+      "title": "Catalyst scorecard",
+      "purpose": "Shows whether logged catalyst calls beat SPY after enough resolved calls.",
+      "thesis_use": "Use it to judge your process, not to chase the next headline. Wait for the sample gate before reading a mean.",
+      "colors_and_scores": "Until the resolved-call floor is met, the card stays unread. Excess vs SPY is a process score, not a promise.",
+      "source_as_of": "/api/catalyst-scorecard. Empty until calls resolve.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/catalystScorecard.js",
+      "panel_id": "catalystScorecardSection"
+    },
+    "cioBriefing": {
+      "title": "CIO briefing",
+      "purpose": "Gives the morning research read: what changed on the desk and which evidence is ready.",
+      "thesis_use": "Use it as orientation. Confirm any claim on the company file before it enters a thesis.",
+      "colors_and_scores": "Ready / pending / unavailable states. Unavailable is fail-closed.",
+      "source_as_of": "/api CIO briefing modules. Scan and book clocks.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/cioBriefing.js",
+      "panel_id": "cioBriefingSection"
+    },
+    "decisionCharts": {
+      "title": "Decision charts",
+      "purpose": "Draws stored decision-dashboard charts.",
+      "thesis_use": "Charts quote stored artifacts. They do not recompute the ledger.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Decision dashboard payload.",
+      "kind": "panel_module",
+      "screen": "diagnostics",
+      "module": "panels/decisionCharts.js",
+      "panel_id": "decisionDashboardCard"
+    },
+    "decisionDashboard": {
+      "title": "Decision dashboard",
+      "purpose": "Charts and tiles for stored signal-edge gates.",
+      "thesis_use": "Use it to see whether a book cleared stored floors. Empty books are not a profit factor.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Decision dashboard payload.",
+      "kind": "panel_module",
+      "screen": "diagnostics",
+      "module": "panels/decisionDashboard.js",
+      "panel_id": "decisionDashboardCard"
+    },
+    "decisionInbox": {
+      "title": "Decision inbox",
+      "purpose": "Lists human decision records waiting for a note, challenge, or action. It does not place orders.",
+      "thesis_use": "Write the decision and the reason while the facts are in front of you. Log Took or Passed later in the journal.",
+      "colors_and_scores": "Open items are waiting. Resolved items stay for audit. Empty means no measured items stored.",
+      "source_as_of": "/api/decision-inbox. As-of is the inbox payload clock.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/decisionInbox.js",
+      "panel_id": "decisionInboxSection"
+    },
+    "dossier": {
+      "title": "Institutional dossier",
+      "purpose": "Hosts the deep dossier, report, and SEC compare tools.",
+      "thesis_use": "Open Deep after the quick check if you still need filing detail.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Report and dossier routes.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/dossier.js",
+      "panel_id": "reportSectionCard"
+    },
+    "eventProbability": {
+      "title": "Event risk",
+      "purpose": "Shows event probabilities when the layer is enabled.",
+      "thesis_use": "A probability is a model output. If the layer is off, skip it.",
+      "colors_and_scores": "Disabled by config is fail-closed.",
+      "source_as_of": "/api/event-probability/{ticker}.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/eventProbability.js",
+      "panel_id": "eventProbabilitySection"
+    },
+    "filingIntel": {
+      "title": "Filing Intel",
+      "purpose": "Shows stored filing events, floor screen, and ticker filings.",
+      "thesis_use": "Check catalysts and filings here. A filing that was not public on the as-of date cannot support the thesis.",
+      "colors_and_scores": "Disabled ingest or unknown ticker is fail-closed.",
+      "source_as_of": "Filing Intel SQLite / EDGAR when enabled.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/filingIntel.js",
+      "panel_id": "filingIntelSection"
+    },
+    "governmentNews": {
+      "title": "Government news",
+      "purpose": "Shows keyword-tagged government headlines.",
+      "thesis_use": "A headline is a lead. Tier 4 noise such as a price-target change is not a catalyst.",
+      "colors_and_scores": "Fixture headlines appear when the news key is absent.",
+      "source_as_of": "/api/government-news.",
+      "kind": "panel_module",
+      "screen": "diagnostics",
+      "module": "panels/governmentNews.js",
+      "panel_id": "governmentNewsSection"
+    },
+    "grokReview": {
+      "title": "Grok review",
+      "purpose": "Shows the optional Grok review of a setup.",
+      "thesis_use": "Treat the review as a second read. If Grok mode is off, skip it.",
+      "colors_and_scores": "Off / idle / error. Missing key is fail-closed.",
+      "source_as_of": "Grok review APIs.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/grokReview.js",
+      "panel_id": "grokReviewSection"
+    },
+    "jobHeartbeat": {
+      "title": "Job heartbeat",
+      "purpose": "Shows last success and missed windows for scheduled jobs.",
+      "thesis_use": "A missed filing or bar job means later panels may be stale.",
+      "colors_and_scores": "Missed windows are warnings.",
+      "source_as_of": "/api/job-heartbeat.",
+      "kind": "panel_module",
+      "screen": "diagnostics",
+      "module": "panels/jobHeartbeat.js",
+      "panel_id": "jobHeartbeatSection"
+    },
+    "liquidPositioning": {
+      "title": "Liquid positioning",
+      "purpose": "Shows shadow perpetual funding and open interest when collected.",
+      "thesis_use": "Crowded positioning can explain a sharp move. Shadow data never affects live orders.",
+      "colors_and_scores": "Zero rows means the collector stored nothing.",
+      "source_as_of": "/api/liquid/{ticker}.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/liquidPositioning.js",
+      "panel_id": "liquidPositioningSection"
+    },
+    "movers": {
+      "title": "Movers",
+      "purpose": "Parked movers panel kept for old deep links.",
+      "thesis_use": "Prefer Map and the sector board. Movers fail closed without Schwab.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Cockpit movers.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/movers.js",
+      "panel_id": "moversSection"
+    },
+    "onboarding": {
+      "title": "Connect Schwab",
+      "purpose": "Walks through market-data and account connect steps.",
+      "thesis_use": "Two connect steps exist because quotes and account data are separate. If a step fails, stay fail-closed.",
+      "colors_and_scores": "Steps false means not connected.",
+      "source_as_of": "Onboarding APIs. OAuth stays on the registered local callback.",
+      "kind": "panel_module",
+      "screen": "diagnostics",
+      "module": "panels/onboarding.js",
+      "panel_id": "onboardingSection"
+    },
+    "operatorDesk": {
+      "title": "Operator desk",
+      "purpose": "Shows desk-agent status and the current research task.",
+      "thesis_use": "Use agent notes as questions to check, not as a thesis.",
+      "colors_and_scores": "Idle, running, blocked, or key-missing. Fail-closed when the agent key is not configured.",
+      "source_as_of": "Tab-agent and operator desk APIs.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/operatorDesk.js",
+      "panel_id": "operatorAgentsSection"
+    },
+    "osTools": {
+      "title": "Catalyst journal",
+      "purpose": "Records Took or Passed, the catalyst, and the reason.",
+      "thesis_use": "Log the call before the outcome is known. That is how you learn whether the process is honest.",
+      "colors_and_scores": "Took vs Passed. Empty list means no calls logged.",
+      "source_as_of": "OS journal store.",
+      "kind": "panel_module",
+      "screen": "backtest",
+      "module": "panels/osTools.js",
+      "panel_id": "osJournal"
+    },
+    "peadCanary": {
+      "title": "PEAD canary sleeve",
+      "purpose": "Tracks the post-earnings drift paper sleeve.",
+      "thesis_use": "PEAD (post-earnings announcement drift) is a research sleeve. Paper results are not live proof.",
+      "colors_and_scores": "Canary health is sleeve status, not a buy list.",
+      "source_as_of": "Settled lessons / PEAD cache.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/peadCanary.js",
+      "panel_id": "peadCanarySection"
+    },
+    "pendingBoard": {
+      "title": "Pending approvals",
+      "purpose": "Lists trades waiting for a human approve or reject. This help text never places an order.",
+      "thesis_use": "Approve only after the scan detail, guardrails, and data-quality flags are visible. If data quality is degraded, fail closed.",
+      "colors_and_scores": "Pending, blocked, and data-quality warnings stay visible. A blocked row is not ready.",
+      "source_as_of": "/api/pending-trades.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/pendingBoard.js",
+      "panel_id": "pendingSection"
+    },
+    "performance": {
+      "title": "Performance",
+      "purpose": "Shows stored performance artifacts.",
+      "thesis_use": "Past performance on this panel is a record, not a forecast.",
+      "colors_and_scores": "Empty artifact means nothing stored.",
+      "source_as_of": "/api/performance.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/performance.js",
+      "panel_id": "performanceSection"
+    },
+    "portfolio": {
+      "title": "Portfolio triage",
+      "purpose": "Shows book value, concentration, and positions.",
+      "thesis_use": "Know what you already own before you add a correlated thesis.",
+      "colors_and_scores": "Fail-closed without Schwab account auth.",
+      "source_as_of": "/api/portfolio.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/portfolio.js",
+      "panel_id": "portfolioSection"
+    },
+    "portfolioBook": {
+      "title": "Book",
+      "purpose": "Shows book calendar, tax lots, and journal notes.",
+      "thesis_use": "Use the book journal for position notes. Catalyst calls still belong in the catalyst journal.",
+      "colors_and_scores": "Export can fail closed without broker auth.",
+      "source_as_of": "/api/book/*.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/portfolioBook.js",
+      "panel_id": "portfolioPanelBook"
+    },
+    "portfolioManual": {
+      "title": "Manual portfolio",
+      "purpose": "Lets you inspect manually entered positions when the broker book is unavailable.",
+      "thesis_use": "Manual rows are operator-entered. They are not a live broker snapshot.",
+      "colors_and_scores": "Fail-closed without Schwab account auth.",
+      "source_as_of": "/api/portfolio.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/portfolioManual.js",
+      "panel_id": "portfolioSection"
+    },
+    "portfolioRisk": {
+      "title": "Portfolio risk",
+      "purpose": "Shows exposure, correlation, and risk buckets.",
+      "thesis_use": "A new name that duplicates an existing bet does not diversify the thesis book.",
+      "colors_and_scores": "Correlation shading is a risk view, not a forecast.",
+      "source_as_of": "Portfolio risk APIs.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/portfolioRisk.js",
+      "panel_id": "portfolioPanelRisk"
+    },
+    "pricingModel": {
+      "title": "Pricing model",
+      "purpose": "Shows companyfacts pricing from SEC XBRL facts.",
+      "thesis_use": "Use it as a fundamentals cross-check. Fail-closed without a real EDGAR user agent.",
+      "colors_and_scores": "Status error means the model did not run.",
+      "source_as_of": "EDGAR companyfacts.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/pricingModel.js",
+      "panel_id": "pricingModelSection"
+    },
+    "profile": {
+      "title": "Settings",
+      "purpose": "Hosts profile, presets, and billing controls.",
+      "thesis_use": "Configure the desk here. Research happens on the other tabs.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Settings APIs.",
+      "kind": "panel_module",
+      "screen": "diagnostics",
+      "module": "panels/profile.js",
+      "panel_id": "settingsSection"
+    },
+    "quickCheck": {
+      "title": "Quick ticker check",
+      "purpose": "Runs a one-ticker Stage 2, VCP, and related checks.",
+      "thesis_use": "Stage 2 means an uptrend: price above rising long-term averages. VCP means the range tightened on falling volume. Neither is a thesis by itself.",
+      "colors_and_scores": "Pass / fail / unknown per check. Unknown is not a pass.",
+      "source_as_of": "/api/check/{ticker}. Bars may fall back to yfinance.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/quickCheck.js",
+      "panel_id": "quickCheckSection"
+    },
+    "report": {
+      "title": "Institutional dossier",
+      "purpose": "Hosts the deep dossier, report, and SEC compare tools.",
+      "thesis_use": "Open Deep after the quick check if you still need filing detail.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Report and dossier routes.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/report.js",
+      "panel_id": "reportSectionCard"
+    },
+    "researchCompanyEvidence": {
+      "title": "SEC company evidence",
+      "purpose": "Shows financing, profit, cash, and dates from SEC filings on the company file.",
+      "thesis_use": "If submissions are missing, the rail fails closed. Do not backfill from memory.",
+      "colors_and_scores": "Chart available with identity null means bars loaded and profile fields did not. Do not invent the missing identity.",
+      "source_as_of": "/api/research-desk/company/{ticker}. Chart and filing as-of stamps.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/researchCompanyEvidence.js",
+      "panel_id": "researchCompanySection"
+    },
+    "researchDesk": {
+      "title": "Daily brief",
+      "purpose": "Shows what changed on the desk: sector leadership, holdings notes, and review triggers.",
+      "thesis_use": "Use the brief to choose which sector or name to open next.",
+      "colors_and_scores": "Leadership vs SPY is a measured comparison. Zero holdings means the book is empty or disconnected.",
+      "source_as_of": "/api/research-desk/brief.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/researchDesk.js",
+      "panel_id": "researchBriefSection"
+    },
+    "researchMacroCanonical": {
+      "title": "Macro brief",
+      "purpose": "Shows the pinned public macro brief under Market Terrain.",
+      "thesis_use": "Macro is context for Pillar 1 and the IWM gate. It is not a single-name thesis.",
+      "colors_and_scores": "data_scope_required is fail-closed. Contrast issues do not change the numbers.",
+      "source_as_of": "Market-terrain cache and pinned macro brief.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/researchMacroCanonical.js",
+      "panel_id": "researchMarketTerrainSection"
+    },
+    "researchStageDigest": {
+      "title": "Stage digest",
+      "purpose": "Shows weekly stage and alpha digest notes on the research desk.",
+      "thesis_use": "A stage label is a trend description. Confirm it on the chart and the company file.",
+      "colors_and_scores": "Leadership vs SPY is a measured comparison. Zero holdings means the book is empty or disconnected.",
+      "source_as_of": "/api/research-desk/brief.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/researchStageDigest.js",
+      "panel_id": "researchBriefSection"
+    },
+    "retestStatus": {
+      "title": "Retest status",
+      "purpose": "Shows whether holdings or scan names are retesting a prior level.",
+      "thesis_use": "A retest is a price-action clue for Pillar 2. Confirm volume and the business before you keep the idea.",
+      "colors_and_scores": "Pending freshness means the background compute has not finished. Zero rows can mean no retest, or no data yet.",
+      "source_as_of": "/api/retest-status.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/retestStatus.js",
+      "panel_id": "retestStatusSection"
+    },
+    "reviewLoop": {
+      "title": "Trade review loop",
+      "purpose": "Shows the review loop for settled decisions.",
+      "thesis_use": "Review process quality after the fact. Do not rewrite the original thesis.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Review loop snapshot.",
+      "kind": "panel_module",
+      "screen": "diagnostics",
+      "module": "panels/reviewLoop.js",
+      "panel_id": "reviewLoopSection"
+    },
+    "scanDiagnostics": {
+      "title": "Scan diagnostics",
+      "purpose": "Shows the pass funnel and top drop-off reasons.",
+      "thesis_use": "If most names fail one gate, that gate is doing the work. Check whether the gate matches the thesis you think you are testing.",
+      "colors_and_scores": "Funnel counts are filter results, not expected returns.",
+      "source_as_of": "Scan diagnostics on the last run.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/scanDiagnostics.js",
+      "panel_id": "scanDiagnosticsPanel"
+    },
+    "scanStudio": {
+      "title": "Scan studio",
+      "purpose": "Lets you inspect scan indexes, strategies, and variables before a run.",
+      "thesis_use": "A new universe or rule is a new test. Count it toward multiple testing.",
+      "colors_and_scores": "Idle / running / error.",
+      "source_as_of": "Scan catalog.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/scanStudio.js",
+      "panel_id": "scanStudioPanel"
+    },
+    "scanTable": {
+      "title": "Scan results",
+      "purpose": "Lists today's scan candidates: names that passed Stage 2 and the volatility-contraction check, plus near-misses.",
+      "thesis_use": "Treat each row as a research lead. Open the ticker, then check catalysts, filings, and whether the business is inflecting.",
+      "colors_and_scores": "Qualified rows passed the scan gates. Near-miss rows failed one gate. Rank orders review; it is not a buy score. Analog is a historical comparison, not a forecast.",
+      "source_as_of": "/api/scan/status. The last scan clock is the as-of.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/scanTable.js",
+      "panel_id": "scanSection"
+    },
+    "sec": {
+      "title": "SEC filing compare",
+      "purpose": "Compares two SEC filings for one company.",
+      "thesis_use": "Look for changes in risk factors, cash, and share count.",
+      "colors_and_scores": "Fail-closed without UA or cache.",
+      "source_as_of": "SEC analyze routes.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/sec.js",
+      "panel_id": "secCompareSection"
+    },
+    "sectors": {
+      "title": "Classic sectors",
+      "purpose": "Parked classic sector panel kept for old deep links.",
+      "thesis_use": "Prefer the Research sector board. This panel exists so old links still land.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Legacy sectors route.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/sectors.js",
+      "panel_id": "sectorsSection"
+    },
+    "settledLessons": {
+      "title": "Settled lessons",
+      "purpose": "Shows paper lessons that have settled after the hold window.",
+      "thesis_use": "Read lessons as process notes. Paper results are not live proof.",
+      "colors_and_scores": "Still-paper vs settled. Zero of N means the sample is incomplete.",
+      "source_as_of": "/api/settled-lessons.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/settledLessons.js",
+      "panel_id": "settledLessonsSection"
+    },
+    "shadowScoreboard": {
+      "title": "Shadow workbench",
+      "purpose": "Shows shadow-mode plugin decisions that never affect live orders.",
+      "thesis_use": "Shadow is comparison only. A shadow win is not a live result.",
+      "colors_and_scores": "Fail-closed when shadow data is missing.",
+      "source_as_of": "Shadow scoreboard APIs.",
+      "kind": "panel_module",
+      "screen": "diagnostics",
+      "module": "panels/shadowScoreboard.js",
+      "panel_id": "shadowScoreboardSection"
+    },
+    "sharadarCompare": {
+      "title": "Sharadar bundle compare",
+      "purpose": "Compares Sharadar bundle snapshots.",
+      "thesis_use": "Use only when the key is configured. Otherwise stay on SEC.",
+      "colors_and_scores": "Fail-closed without key.",
+      "source_as_of": "Sharadar compare routes.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/sharadarCompare.js",
+      "panel_id": "sharadarCompareSection"
+    },
+    "sharadarFundamentals": {
+      "title": "Sharadar bundle",
+      "purpose": "Shows point-in-time fundamentals, Form 4, and 13F when the Sharadar key is present.",
+      "thesis_use": "PIT means the fact was knowable on the as-of date. Without a key this panel stays fail-closed; SEC remains the free source.",
+      "colors_and_scores": "Disabled without key.",
+      "source_as_of": "Sharadar when configured; otherwise fail-closed.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/sharadarFundamentals.js",
+      "panel_id": "sharadarBundleSection"
+    },
+    "strategyChat": {
+      "title": "Strategy chat",
+      "purpose": "Optional chat about a strategy.",
+      "thesis_use": "Chat is not evidence. Confirm every claim on a stamped panel.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Strategy chat when configured.",
+      "kind": "panel_module",
+      "screen": "backtest",
+      "module": "panels/strategyChat.js",
+      "panel_id": "strategyChatPanel"
+    },
+    "tabAgents": {
+      "title": "Tab agents",
+      "purpose": "Hosts the per-tab research agents.",
+      "thesis_use": "Open an agent only after the underlying panel has data.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "Tab agent APIs.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/tabAgents.js",
+      "panel_id": "tabAgentsSection"
+    },
+    "themeStage2": {
+      "title": "Theme and sector Stage 2",
+      "purpose": "Shows Stage 2 status for theme and sector ETFs.",
+      "thesis_use": "Stage 2 on a theme ETF means that basket is in an uptrend. It does not pick the stock.",
+      "colors_and_scores": "Unresolved baskets stay unresolved.",
+      "source_as_of": "/api/theme-stage2.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/themeStage2.js",
+      "panel_id": "themeStage2Section"
+    },
+    "threeMindsPaper": {
+      "title": "Three minds paper book",
+      "purpose": "Read-only forward paper record for the locked three-minds book.",
+      "thesis_use": "Paper is a forward check. It is not live trading.",
+      "colors_and_scores": "Recording with 0 closed trades is an incomplete sample.",
+      "source_as_of": "Three-minds paper APIs.",
+      "kind": "panel_module",
+      "screen": "backtest",
+      "module": "panels/threeMindsPaper.js",
+      "panel_id": "threeMindsPaperSection"
+    },
+    "tradeDrawer": {
+      "title": "Trade drawer",
+      "purpose": "Side drawer with ticker intel for a queued name. Display only in this help slice.",
+      "thesis_use": "Use it to re-read the setup. Order controls, if shown, stay behind the existing confirmation path.",
+      "colors_and_scores": "Pending, blocked, and data-quality warnings stay visible. A blocked row is not ready.",
+      "source_as_of": "/api/pending-trades.",
+      "kind": "panel_module",
+      "screen": "operations",
+      "module": "panels/tradeDrawer.js",
+      "panel_id": "pendingSection"
+    },
+    "twoFa": {
+      "title": "Two-factor",
+      "purpose": "Shows two-factor account controls.",
+      "thesis_use": "Security only.",
+      "colors_and_scores": "Green or ok means the stored check passed. Amber or warn means review before you trust it. Red or bad means blocked, stale, or fail-closed. A blank or Unknown value is missing data, not a zero.",
+      "source_as_of": "2FA routes.",
+      "kind": "panel_module",
+      "screen": "diagnostics",
+      "module": "panels/twoFa.js",
+      "panel_id": "twoFaPanel"
+    },
+    "weeklyHoldings": {
+      "title": "10-week SMA",
+      "purpose": "Shows whether holdings sit above the 10-week simple moving average.",
+      "thesis_use": "A hold below the 10-week line is a trend warning for names you already follow.",
+      "colors_and_scores": "Fail-closed without holdings.",
+      "source_as_of": "/api/weekly-holdings.",
+      "kind": "panel_module",
+      "screen": "research",
+      "module": "panels/weeklyHoldings.js",
+      "panel_id": "weeklyHoldingsSection"
+    }
+  },
+  "glossary": {
+    "four_pillars": {
+      "term": "Four pillars",
+      "definition": "A thesis checklist: (1) capital flowing in, (2) price action confirms, (3) a meaningful catalyst with direct business impact, and (4) a business that is about to inflect.",
+      "why_it_matters": "Use the pillars to see whether independent facts agree. One chart or one headline is not a thesis."
+    },
+    "catalyst_tiers": {
+      "term": "Catalyst tiers",
+      "definition": "Tier 1 is binary (Phase 3/FDA/PDUFA, buyout, a revenue-moving contract). Tier 2 is major (earnings, guidance, big customer win, Phase 2). Tier 3 is minor (investor day). Tier 4 is noise (price-target change).",
+      "why_it_matters": "Pillar 3 only counts Tier 1 or Tier 2 events. A Tier 4 headline can move a quote without changing the business."
+    },
+    "inflection": {
+      "term": "Business about to inflect",
+      "definition": "Pillar 4: revenue accelerating, margins turning up, or losses narrowing, using figures that were knowable on the as-of date.",
+      "why_it_matters": "An inflection is the business catching up to the story. Without it, a catalyst or chart is a thinner investment thesis."
+    },
+    "stage_2": {
+      "term": "Stage 2",
+      "definition": "Uptrend phase in Weinstein stage analysis: price above rising long-term moving averages.",
+      "why_it_matters": "Stage 2 is a trend filter. It does not say the business is improving or that a catalyst is real."
+    },
+    "accumulation": {
+      "term": "Accumulation",
+      "definition": "Evidence that buyers are absorbing supply, such as heavy up-day volume and more accumulation days than distribution days.",
+      "why_it_matters": "Pillar 1 asks whether capital is actually arriving. A rising price on thin volume is weaker evidence."
+    },
+    "level_absorption": {
+      "term": "Level absorption",
+      "definition": "Price eats a key level with ease: the level is taken without a long stall, often on strong volume.",
+      "why_it_matters": "Easy absorption supports Pillar 1 and Pillar 2. A level that rejects price is contrary evidence."
+    },
+    "r_multiple": {
+      "term": "R",
+      "definition": "R is the planned risk unit: the distance from entry to the research stop. A +2R result means the move was twice that risk unit.",
+      "why_it_matters": "R lets you compare outcomes without pretending every trade had the same dollar risk. It is a measurement, not a promise."
+    },
+    "profit_factor": {
+      "term": "PF",
+      "definition": "Profit factor: gross wins divided by gross losses. Stored promotion floors live on the signed ledger; this glossary does not recompute them.",
+      "why_it_matters": "PF describes a sample of closed results. An empty book has no profit factor. A high PF on a tiny sample is fragile."
+    },
+    "holdout": {
+      "term": "Holdout",
+      "definition": "A sealed slice of history, such as 2020 onward, kept unused while you develop a rule so a later check stays independent.",
+      "why_it_matters": "If you keep peeking at the holdout, it is spent and a later pass is no longer independent evidence."
+    },
+    "multiple_testing": {
+      "term": "Multiple testing",
+      "definition": "Trying many signals raises the chance that one looks good by luck. A Bonferroni haircut divides the usual threshold by the number of tests tried.",
+      "why_it_matters": "Count the variations before you trust a candidate. The twentieth tweak is weaker evidence than the first pre-registered test."
+    },
+    "iwm_gate": {
+      "term": "IWM gate",
+      "definition": "A small-cap regime check: IWM versus its 200-day average. Below that line, the small-cap tape is treated as risk-off for new thesis work.",
+      "why_it_matters": "Start here. A strong single-name story in a risk-off small-cap tape deserves a smaller, more skeptical thesis."
+    }
+  },
+  "tour": {
+    "storage_key": "tradingbot.helpContent.tourDismissed",
+    "title": "From idea to thesis",
+    "lead": "This tour walks the research path. Missing wave-6 panels are skipped. Nothing here places an order or claims a proven edge.",
+    "steps": [
+      {
+        "id": "search_ticker",
+        "title": "Search a ticker",
+        "body": "Start with one name. Use the company search or quick check. A ticker is a question, not a recommendation.",
+        "selectors": [
+          "#tickerHubSearchInput",
+          "#researchCompanySection input",
+          "#quickCheckSection input",
+          "#researchCompanySection",
+          "#quickCheckSection"
+        ]
+      },
+      {
+        "id": "open_hub",
+        "title": "Open the ticker hub",
+        "body": "When Ticker Hub is on this build, open the name there so every stream sits on one page with as-of stamps.",
+        "selectors": [
+          "#tickerHubSection",
+          "[data-screen='ticker']",
+          "#researchCompanySection"
+        ]
+      },
+      {
+        "id": "four_pillars",
+        "title": "Read the four pillars",
+        "body": "Check capital flow, price confirmation, catalyst impact, and whether the business is inflecting. Agreement matters more than any one tile.",
+        "selectors": [
+          "[data-help-key='four_pillars']",
+          "#tickerHubSection",
+          "#researchCompanySection",
+          "#quickCheckSection"
+        ]
+      },
+      {
+        "id": "catalysts_filings",
+        "title": "Check catalysts and filings",
+        "body": "Open Filing Intel, the catalyst scorecard, or the earnings desk. Count only Tier 1 or Tier 2 events toward Pillar 3.",
+        "selectors": [
+          "#filingIntelSection",
+          "#catalystScorecardSection",
+          "#researchEarningsSection"
+        ]
+      },
+      {
+        "id": "flows_personality",
+        "title": "Look at flows and personality",
+        "body": "Look for accumulation, level absorption, and how this stock usually behaves. If those panels are not on this build, skip ahead.",
+        "selectors": [
+          "#liquidPositioningSection",
+          "[data-hub-section='flow']",
+          "[data-hub-section='personality']",
+          "#researchCompanySection"
+        ]
+      },
+      {
+        "id": "signal_lab",
+        "title": "Test the signal in Signal Lab",
+        "body": "When Signal Lab is present, test the rule with holdout and multiple-testing guards. Otherwise use Backtest and read sample size first.",
+        "selectors": [
+          "#signalLabSection",
+          "#backtestSection",
+          "#backtestSummaryLanding"
+        ]
+      },
+      {
+        "id": "journal",
+        "title": "Log the call in the journal",
+        "body": "Record Took or Passed and why, before the outcome is known. The journal is the scoreboard for your process.",
+        "selectors": [
+          "#osJournal",
+          "#decisionInboxSection"
+        ]
+      }
+    ]
+  }
+}
