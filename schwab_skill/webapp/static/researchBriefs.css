@@ -124,6 +124,59 @@
   color: #8a5c1f;
 }
 
+.rb-badge--noise {
+  display: inline-block;
+  margin: 0.25rem 0;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: #f3ead3;
+  color: #8a5c1f;
+  border: 1px solid #c9a962;
+}
+
+.rb-badge--todo {
+  display: inline-block;
+  margin: 0.25rem 0;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: #ece7dc;
+  color: #5a5a5a;
+}
+
+.rb-todo,
+.rb-score {
+  margin: 0.25rem 0;
+}
+
+.rb-scorecard,
+.rb-subitem {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.rb-subitem {
+  border-top: 1px solid var(--ol-border, #ece7dc);
+  padding-top: 0.5rem;
+}
+
+.rb-levels {
+  margin: 0.25rem 0 0.5rem 1.1rem;
+}
+
+.rb-confidence {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.rb-pillar[data-passed="pass"] {
+  border-color: #2d5a4a;
+}
+
+.rb-pillar[data-passed="short"] {
+  border-color: #c9a962;
+}
+
 @media print {
   body * {
     visibility: hidden;
@@ -140,6 +193,9 @@
   .rb-form,
   .rb-chips,
   .rb-list {
+    display: none;
+  }
+  .rb-confidence {
     display: none;
   }
 }
