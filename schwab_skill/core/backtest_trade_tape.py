@@ -16,13 +16,14 @@ PROGRESS_MIN_INTERVAL_SEC = 8.0
 def _net_pct(trade: dict[str, Any]) -> float | None:
     if trade.get("net_return_pct") is not None:
         try:
-            pct = float(trade["net_return_pct"])
+            raw_pct: Any = trade["net_return_pct"]
+            pct = float(raw_pct)
         except (TypeError, ValueError):
             pct = None
         else:
             if pct == pct:
                 return pct
-    raw = trade.get("net_return")
+    raw: Any = trade.get("net_return")
     try:
         frac = float(raw)
     except (TypeError, ValueError):

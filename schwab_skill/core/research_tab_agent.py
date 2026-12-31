@@ -10,6 +10,7 @@ import logging
 from pathlib import Path
 from typing import Any, Callable
 
+from core.json_shapes import dict_or_empty
 from core.tab_agent import STATUS_PENDING, TabAgent
 from core.tab_agent_contract import KEEP_CONTRACT, anchor_reminder, contract_skip
 from core.tab_agent_objective import OBJECTIVE_ID, compare_books, evaluate_book, load_objective
@@ -130,7 +131,9 @@ class ResearchTabAgent(TabAgent):
             if any(row.get("status") in {STATUS_PENDING, "shadow"} for row in reg.versions(self.tab_id, key)):
                 skipped.append({"prompt_key": key, "reason": "candidate_exists"})
                 continue
-            stat = next((row for row in score.get("versions") or [] if row.get("version_id") == live.get("id")), {})
+            stat: dict[str, Any] = next(
+                (row for row in score.get("versions") or [] if row.get("version_id") == live.get("id")), {}
+            )
             user = (
                 f"Prompt key: {key}\nObjective: {score.get('winner_rule')}\n"
                 f"n={stat.get('n')} {stat.get('primary_metric')}={stat.get('primary_score')} "
@@ -188,7 +191,7 @@ def _default_llm(system: str, user: str) -> str:
 
 
 def _is_quick_check(packet: dict[str, Any]) -> bool:
-    refs = packet.get("refs") if isinstance(packet.get("refs"), dict) else {}
+    refs = dict_or_empty(packet.get("refs"))
     return refs.get("source") == "quick_check" or packet.get("setup_type") == "quick_check"
 
 
@@ -236,7 +239,7 @@ def _version_book(
     for packet in packets:
         if is_book_excluded(packet, skill_dir=skill_dir):
             continue
-        refs = packet.get("refs") if isinstance(packet.get("refs"), dict) else {}
+        refs = dict_or_empty(packet.get("refs"))
         if key == "rationale":
             matched = str(refs.get("rationale_version") or "") == vid
             verdict = refs.get("verdict")

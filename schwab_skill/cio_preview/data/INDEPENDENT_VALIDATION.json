@@ -1,0 +1,15 @@
+{
+  "schema": "independent_clock_matrix_audit_v1",
+  "datasets": 10,
+  "source_raw_pins_verified": 9,
+  "rendered_only_receipts": 1,
+  "seal_file_count": 3,
+  "seal_file_pins_matched": 3,
+  "validator_tests_passed": 17,
+  "validator_tests_failed": 0,
+  "original_manifest_sha256": "CD256ED6637714E05E771D8F7E9F30770218527110FB36DB7EAF9AA177045CAC",
+  "original_matrix_sha256": "C7AC14109AA17D810DD364153C3BDD1591ADC6DFA068D3492E0DF374FC2FDA11",
+  "transfer_derivative": "Private original PPI receipt digest and size omitted; source public receipt and raw source pin preserved.",
+  "network_used": false,
+  "pit_certified": false
+}

@@ -156,15 +156,18 @@ def compute_ohlcv_features(df: pd.DataFrame, skill_dir: Any = None) -> dict[str,
     if feats["pct_from_52w_high"] is not None:
         stage_parts.append(max(0.0, min(1.0, (feats["pct_from_52w_high"] - 0.7) / 0.3)))
     feats["stage_score"] = float(sum(stage_parts) / len(stage_parts))
-    dist200 = feats["dist_sma200_pct"] or 0.0
+    dist200 = float(feats["dist_sma200_pct"] or 0.0)
+    sma_200_slope = float(feats["sma_200_slope"] or 0.0)
+    dist_sma50 = float(feats["dist_sma50_pct"] or 0.0)
+    sma_50_slope = float(feats["sma_50_slope"] or 0.0)
     feats["weinstein_score"] = float(
         max(
             0.0,
             min(
                 1.0,
-                0.4 * feats["stage_score"]
+                0.4 * float(feats["stage_score"] or 0.0)
                 + 0.3 * max(0.0, min(1.0, dist200 * 10))
-                + 0.3 * max(0.0, min(1.0, (feats["sma_200_slope"] or 0.0) * 500)),
+                + 0.3 * max(0.0, min(1.0, sma_200_slope * 500)),
             ),
         )
     )
@@ -173,9 +176,9 @@ def compute_ohlcv_features(df: pd.DataFrame, skill_dir: Any = None) -> dict[str,
             0.0,
             min(
                 1.0,
-                0.5 * feats["weinstein_score"]
-                + 0.3 * max(0.0, min(1.0, (feats["dist_sma50_pct"] or 0.0) * 8))
-                + 0.2 * max(0.0, min(1.0, (feats["sma_50_slope"] or 0.0) * 400)),
+                0.5 * float(feats["weinstein_score"] or 0.0)
+                + 0.3 * max(0.0, min(1.0, dist_sma50 * 8))
+                + 0.2 * max(0.0, min(1.0, sma_50_slope * 400)),
             ),
         )
     )
@@ -298,7 +301,7 @@ def compute_ohlcv_features(df: pd.DataFrame, skill_dir: Any = None) -> dict[str,
 
     dry = 1.0 - min(1.0, max(0.0, feats["avg_vcp_volume_ratio"] or 1.0))
     feats["vol_contraction_score"] = float(
-        max(0.0, min(1.0, 0.6 * dry + 0.4 * (feats["vcp_contraction_days"] or 0.0) / max(vcp_days, 1)))
+        max(0.0, min(1.0, 0.6 * dry + 0.4 * float(feats["vcp_contraction_days"] or 0.0) / max(vcp_days, 1)))
     )
     feats["vcp_score"] = feats["vol_contraction_score"]
     feats["volume_score"] = float(
@@ -306,9 +309,9 @@ def compute_ohlcv_features(df: pd.DataFrame, skill_dir: Any = None) -> dict[str,
             0.0,
             min(
                 1.0,
-                0.4 * (feats["rvol_percentile_60d"] or 0.5)
-                + 0.3 * feats["vol_contraction_score"]
-                + 0.3 * max(0.0, min(1.0, (feats["accumulation_score"] or 0.5))),
+                0.4 * float(feats["rvol_percentile_60d"] or 0.5)
+                + 0.3 * float(feats["vol_contraction_score"] or 0.0)
+                + 0.3 * max(0.0, min(1.0, float(feats["accumulation_score"] or 0.5))),
             ),
         )
     )

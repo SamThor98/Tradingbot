@@ -285,12 +285,13 @@ def correlation_summary(
 
 
 def drawdown_stats(equity_curve: Iterable[dict[str, Any]]) -> dict[str, Any]:
-    rows = []
+    rows: list[dict[str, Any]] = []
     for point in equity_curve or []:
         if not isinstance(point, dict):
             continue
         try:
-            equity = float(point.get("equity"))
+            raw_equity: Any = point.get("equity")
+            equity = float(raw_equity)
         except (TypeError, ValueError):
             continue
         if not math.isfinite(equity) or equity <= 0:
@@ -299,19 +300,20 @@ def drawdown_stats(equity_curve: Iterable[dict[str, Any]]) -> dict[str, Any]:
     if not rows:
         return {"max_drawdown_pct": None, "current_drawdown_pct": None, "total_return_pct": None, "curve": []}
 
-    peak = rows[0]["equity"]
-    start = rows[0]["equity"]
+    peak = float(rows[0]["equity"])
+    start = float(rows[0]["equity"])
     curve: list[dict[str, Any]] = []
     max_dd = 0.0
     current_dd = 0.0
     for row in rows:
-        equity = row["equity"]
+        equity = float(row["equity"])
         peak = max(peak, equity)
         current_dd = (equity / peak - 1.0) * 100.0 if peak > 0 else 0.0
         max_dd = min(max_dd, current_dd)
         curve.append({"date": row.get("date"), "equity": round(equity, 2), "drawdown_pct": round(current_dd, 4)})
 
-    total_return = (rows[-1]["equity"] / start - 1.0) * 100.0 if start > 0 else None
+    last_equity = float(rows[-1]["equity"])
+    total_return = (last_equity / start - 1.0) * 100.0 if start > 0 else None
     return {
         "max_drawdown_pct": _finite(max_dd, digits=4),
         "current_drawdown_pct": _finite(current_dd, digits=4),
@@ -335,7 +337,8 @@ def _trade_return(raw: dict[str, Any]) -> float | None:
     else:
         value, scale = raw.get("net_return", raw.get("return")), 1.0
     try:
-        ret = float(value)
+        raw_value: Any = value
+        ret = float(raw_value)
     except (TypeError, ValueError):
         return None
     if not math.isfinite(ret):

@@ -326,7 +326,8 @@ def _position_weights_pct(positions: list[dict[str, Any]], *, equity: float | No
     for pos in positions or []:
         ticker = str(pos.get("ticker") or pos.get("symbol") or "").upper()
         try:
-            w = float(pos.get("weight_pct"))
+            raw_weight: Any = pos.get("weight_pct")
+            w = float(raw_weight)
         except (TypeError, ValueError):
             continue
         if not ticker or not math.isfinite(w) or w <= 0:
@@ -334,7 +335,8 @@ def _position_weights_pct(positions: list[dict[str, Any]], *, equity: float | No
         raw.append((ticker, w))
         if implied is None and equity and equity > 0:
             try:
-                share = float(pos.get("market_value")) / float(equity)
+                raw_mv: Any = pos.get("market_value")
+                share = float(raw_mv) / float(equity)
             except (TypeError, ValueError):
                 continue
             if math.isfinite(share) and share > 0:

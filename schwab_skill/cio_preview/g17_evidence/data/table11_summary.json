@@ -1,0 +1,51 @@
+{
+  "title": "G.17 Table 11 Total Industry seasonally adjusted monthly extract",
+  "official_url": "https://www.federalreserve.gov/releases/g17/20261216/table11.htm",
+  "release_date": "2026-12-16",
+  "release_time": "unknown",
+  "annual_revision_date_from_official_release_context": "2026-11-24",
+  "index_base": "2022=100",
+  "seasonal_adjustment": "seasonally adjusted",
+  "coverage": "Total Industry",
+  "row_count": 35,
+  "first_period": "2024-01",
+  "last_period": "2026-11",
+  "december_2026": "absent_blank_in_source",
+  "years": {
+    "2024_months": 12,
+    "2025_months": 12,
+    "2026_months": 11
+  },
+  "latest": {
+    "period": "2026-11",
+    "ip_index_2022_100": 102.3,
+    "ip_pct_change_published": -0.1,
+    "utilization_pct": 76.7,
+    "capacity_pct_of_2022_output": 133.4,
+    "ip_mom_pct_from_rounded_levels": -0.097656,
+    "ip_yoy_pct_from_rounded_levels": 1.89243,
+    "utilization_mom_pp": -0.2
+  },
+  "cross_check": {
+    "october_2026_ip": 102.4,
+    "october_2026_utilization": 76.9,
+    "november_2025_ip": 100.4,
+    "november_2025_utilization": 76.4,
+    "independent_official_release_headline_match": true
+  },
+  "unknowns": {
+    "release_time": "unknown",
+    "later_revisions": "unknown",
+    "point_in_time": false,
+    "ip_2023_levels_in_table11": "absent",
+    "january_2024_ip_mom_from_rounded_levels": "unknown",
+    "calendar_2024_ip_yoy_from_rounded_levels": "unknown"
+  },
+  "notes": [
+    "Published IP percent changes are official table values and are kept separate from changes recalculated from rounded levels.",
+    "Capacity is percent of 2022 output; utilization is percent. These units are distinct.",
+    "No significance claim is made.",
+    "No interpolation was used."
+  ],
+  "source_sha256": "348680e3569c234b49e61341390c4b76186900726785328e61a56656dadcf416"
+}

@@ -1,0 +1,1337 @@
+{
+  "ok": true,
+  "data": {
+    "schema_id": "research_company_profit_bridge_v1",
+    "status": "ok",
+    "reason": null,
+    "ticker": "NVDA",
+    "as_of": "2026-12-29",
+    "authorized": true,
+    "promotion": false,
+    "qualification": false,
+    "causal_claim": false,
+    "predictive_claim": false,
+    "alpha_claim": false,
+    "read_only": true,
+    "research_only": true,
+    "pit_certified": false,
+    "cik": "0001045810",
+    "identity": {
+      "ticker": "NVDA",
+      "cik": "0001045810",
+      "entity_name": "NVIDIA CORP"
+    },
+    "source_pins": {
+      "asgi": {
+        "sha256": "4674f96a767daf0da092a6a2be3f09df4962cbeec3f7f1ff9c2de3ff1ddfe21e",
+        "bytes": 172887,
+        "receipt_count": 71
+      },
+      "report93": {
+        "source_id": "sec_companyfacts_zip",
+        "filed_cutoff": "2026-12-29",
+        "companyfacts_sha256": "7988499a02062e73c52c5e49154dcd9c69f82a1d0809af3b5432f087e701de66",
+        "companyfacts_bytes": 4146627,
+        "submissions_sha256": "eb8fee5ad3a03994d7bab7b41140ed84d7a3db7ba2887be2b3d6363b7dccde71",
+        "submissions_bytes": 159647,
+        "cik_map_sha256": "737c2f45912dade2bb043ba3315c320736f70e18575383c0f8f81393f339d953",
+        "cik_map_bytes": 246697
+      }
+    },
+    "rounding": {
+      "delta_oi_usd_bn": "half_even_3dp",
+      "effect_usd_bn": "half_even_5dp",
+      "yoy_pct": "half_even_3dp",
+      "margin_bp": "half_even_2dp"
+    },
+    "identity_formula": "m=OI/R; delta_OI=(R1-R0)*m0+R1*(m1-m0)",
+    "net_income_substituted": false,
+    "abspath_omitted": true,
+    "label": "Company same-quarter YoY operating-income bridge",
+    "measured_quarters": 12,
+    "pair_count": 8,
+    "pairs": [
+      {
+        "fiscal_period": "FY2027Q3",
+        "prior_fiscal_period": "FY2026Q3",
+        "current_period_end": "2026-10-25",
+        "prior_period_end": "2025-10-26",
+        "current_start": "2026-07-27",
+        "prior_start": "2025-07-28",
+        "current_days": 91,
+        "prior_days": 91,
+        "cutoff": "2026-12-29",
+        "revenue_current_usd": 115844000000,
+        "revenue_prior_usd": 57006000000,
+        "operating_income_current_usd": 77520000000,
+        "operating_income_prior_usd": 36010000000,
+        "margin_prior": {
+          "numerator": 18005,
+          "denominator": 28503
+        },
+        "margin_current": {
+          "numerator": 19380,
+          "denominator": 28961
+        },
+        "delta_operating_income_usd": 41510000000,
+        "revenue_effect_usd": {
+          "numerator": 1059378190000000,
+          "denominator": 28503
+        },
+        "margin_effect_usd": {
+          "numerator": 123781340000000,
+          "denominator": 28503
+        },
+        "identity": "delta_oi = (R1-R0)*m0 + R1*(m1-m0); m=OI/R",
+        "yoy_revenue_pct": "103.214",
+        "yoy_operating_income_pct": "115.274",
+        "margin_change_bp": "374.88",
+        "display": {
+          "delta_operating_income_usd_bn": "+41.510",
+          "revenue_effect_usd_bn": "+37.16725",
+          "margin_effect_usd_bn": "+4.34275",
+          "yoy_revenue_pct": "+103.214",
+          "yoy_operating_income_pct": "+115.274",
+          "margin_change_bp": "+374.88"
+        },
+        "current_revenue_derived": false,
+        "current_operating_income_derived": false,
+        "prior_revenue_derived": false,
+        "prior_operating_income_derived": false,
+        "receipts": {
+          "current_revenue": [
+            {
+              "accession": "0001045810-26-000101",
+              "accepted_at": "2026-12-09T21:41:29.000Z",
+              "filed": "2026-12-09",
+              "concept": "Revenues",
+              "unit": "USD",
+              "value": 115844000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2026-07-27",
+              "end": "2026-10-25",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "current_operating_income": [
+            {
+              "accession": "0001045810-26-000101",
+              "accepted_at": "2026-12-09T21:41:29.000Z",
+              "filed": "2026-12-09",
+              "concept": "OperatingIncomeLoss",
+              "unit": "USD",
+              "value": 77520000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2026-07-27",
+              "end": "2026-10-25",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "prior_revenue": [
+            {
+              "accession": "0001045810-25-000230",
+              "accepted_at": "2025-11-19T21:36:17.000Z",
+              "filed": "2025-11-19",
+              "concept": "Revenues",
+              "unit": "USD",
+              "value": 57006000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2025-07-28",
+              "end": "2025-10-26",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "prior_operating_income": [
+            {
+              "accession": "0001045810-25-000230",
+              "accepted_at": "2025-11-19T21:36:17.000Z",
+              "filed": "2025-11-19",
+              "concept": "OperatingIncomeLoss",
+              "unit": "USD",
+              "value": 36010000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2025-07-28",
+              "end": "2025-10-26",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ]
+        }
+      },
+      {
+        "fiscal_period": "FY2027Q2",
+        "prior_fiscal_period": "FY2026Q2",
+        "current_period_end": "2026-07-26",
+        "prior_period_end": "2025-07-27",
+        "current_start": "2026-04-27",
+        "prior_start": "2025-04-28",
+        "current_days": 91,
+        "prior_days": 91,
+        "cutoff": "2026-12-29",
+        "revenue_current_usd": 96221000000,
+        "revenue_prior_usd": 46743000000,
+        "operating_income_current_usd": 63734000000,
+        "operating_income_prior_usd": 28440000000,
+        "margin_prior": {
+          "numerator": 9480,
+          "denominator": 15581
+        },
+        "margin_current": {
+          "numerator": 63734,
+          "denominator": 96221
+        },
+        "delta_operating_income_usd": 35294000000,
+        "revenue_effect_usd": {
+          "numerator": 469051440000000,
+          "denominator": 15581
+        },
+        "margin_effect_usd": {
+          "numerator": 80864374000000,
+          "denominator": 15581
+        },
+        "identity": "delta_oi = (R1-R0)*m0 + R1*(m1-m0); m=OI/R",
+        "yoy_revenue_pct": "105.851",
+        "yoy_operating_income_pct": "124.100",
+        "margin_change_bp": "539.38",
+        "display": {
+          "delta_operating_income_usd_bn": "+35.294",
+          "revenue_effect_usd_bn": "+30.10407",
+          "margin_effect_usd_bn": "+5.18993",
+          "yoy_revenue_pct": "+105.851",
+          "yoy_operating_income_pct": "+124.100",
+          "margin_change_bp": "+539.38"
+        },
+        "current_revenue_derived": false,
+        "current_operating_income_derived": false,
+        "prior_revenue_derived": false,
+        "prior_operating_income_derived": false,
+        "receipts": {
+          "current_revenue": [
+            {
+              "accession": "0001045810-26-000075",
+              "accepted_at": "2026-08-26T20:36:00.000Z",
+              "filed": "2026-08-26",
+              "concept": "Revenues",
+              "unit": "USD",
+              "value": 96221000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2026-04-27",
+              "end": "2026-07-26",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "current_operating_income": [
+            {
+              "accession": "0001045810-26-000075",
+              "accepted_at": "2026-08-26T20:36:00.000Z",
+              "filed": "2026-08-26",
+              "concept": "OperatingIncomeLoss",
+              "unit": "USD",
+              "value": 63734000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2026-04-27",
+              "end": "2026-07-26",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "prior_revenue": [
+            {
+              "accession": "0001045810-25-000209",
+              "accepted_at": "2025-08-27T20:52:07.000Z",
+              "filed": "2025-08-27",
+              "concept": "Revenues",
+              "unit": "USD",
+              "value": 46743000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2025-04-28",
+              "end": "2025-07-27",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "prior_operating_income": [
+            {
+              "accession": "0001045810-25-000209",
+              "accepted_at": "2025-08-27T20:52:07.000Z",
+              "filed": "2025-08-27",
+              "concept": "OperatingIncomeLoss",
+              "unit": "USD",
+              "value": 28440000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2025-04-28",
+              "end": "2025-07-27",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ]
+        }
+      },
+      {
+        "fiscal_period": "FY2027Q1",
+        "prior_fiscal_period": "FY2026Q1",
+        "current_period_end": "2026-04-26",
+        "prior_period_end": "2025-04-27",
+        "current_start": "2026-01-26",
+        "prior_start": "2025-01-27",
+        "current_days": 91,
+        "prior_days": 91,
+        "cutoff": "2026-12-29",
+        "revenue_current_usd": 81615000000,
+        "revenue_prior_usd": 44062000000,
+        "operating_income_current_usd": 53536000000,
+        "operating_income_prior_usd": 21638000000,
+        "margin_prior": {
+          "numerator": 10819,
+          "denominator": 22031
+        },
+        "margin_current": {
+          "numerator": 53536,
+          "denominator": 81615
+        },
+        "delta_operating_income_usd": 31898000000,
+        "revenue_effect_usd": {
+          "numerator": 406285907000000,
+          "denominator": 22031
+        },
+        "margin_effect_usd": {
+          "numerator": 296458931000000,
+          "denominator": 22031
+        },
+        "identity": "delta_oi = (R1-R0)*m0 + R1*(m1-m0); m=OI/R",
+        "yoy_revenue_pct": "85.228",
+        "yoy_operating_income_pct": "147.417",
+        "margin_change_bp": "1648.77",
+        "display": {
+          "delta_operating_income_usd_bn": "+31.898",
+          "revenue_effect_usd_bn": "+18.44156",
+          "margin_effect_usd_bn": "+13.45644",
+          "yoy_revenue_pct": "+85.228",
+          "yoy_operating_income_pct": "+147.417",
+          "margin_change_bp": "+1648.77"
+        },
+        "current_revenue_derived": false,
+        "current_operating_income_derived": false,
+        "prior_revenue_derived": false,
+        "prior_operating_income_derived": false,
+        "receipts": {
+          "current_revenue": [
+            {
+              "accession": "0001045810-26-000052",
+              "accepted_at": "2026-05-20T20:35:52.000Z",
+              "filed": "2026-05-20",
+              "concept": "Revenues",
+              "unit": "USD",
+              "value": 81615000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2026-01-26",
+              "end": "2026-04-26",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "current_operating_income": [
+            {
+              "accession": "0001045810-26-000052",
+              "accepted_at": "2026-05-20T20:35:52.000Z",
+              "filed": "2026-05-20",
+              "concept": "OperatingIncomeLoss",
+              "unit": "USD",
+              "value": 53536000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2026-01-26",
+              "end": "2026-04-26",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "prior_revenue": [
+            {
+              "accession": "0001045810-25-000116",
+              "accepted_at": "2025-05-28T20:32:57.000Z",
+              "filed": "2025-05-28",
+              "concept": "Revenues",
+              "unit": "USD",
+              "value": 44062000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2025-01-27",
+              "end": "2025-04-27",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "prior_operating_income": [
+            {
+              "accession": "0001045810-25-000116",
+              "accepted_at": "2025-05-28T20:32:57.000Z",
+              "filed": "2025-05-28",
+              "concept": "OperatingIncomeLoss",
+              "unit": "USD",
+              "value": 21638000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2025-01-27",
+              "end": "2025-04-27",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ]
+        }
+      },
+      {
+        "fiscal_period": "FY2026Q4",
+        "prior_fiscal_period": "FY2025Q4",
+        "current_period_end": "2026-01-25",
+        "prior_period_end": "2025-01-26",
+        "current_start": "2025-10-27",
+        "prior_start": "2024-10-28",
+        "current_days": 91,
+        "prior_days": 91,
+        "cutoff": "2026-12-29",
+        "revenue_current_usd": 68127000000,
+        "revenue_prior_usd": 39331000000,
+        "operating_income_current_usd": 44299000000,
+        "operating_income_prior_usd": 24033000000,
+        "margin_prior": {
+          "numerator": 24033,
+          "denominator": 39331
+        },
+        "margin_current": {
+          "numerator": 44299,
+          "denominator": 68127
+        },
+        "delta_operating_income_usd": 20266000000,
+        "revenue_effect_usd": {
+          "numerator": 692054268000000,
+          "denominator": 39331
+        },
+        "margin_effect_usd": {
+          "numerator": 105027778000000,
+          "denominator": 39331
+        },
+        "identity": "delta_oi = (R1-R0)*m0 + R1*(m1-m0); m=OI/R",
+        "yoy_revenue_pct": "73.215",
+        "yoy_operating_income_pct": "84.326",
+        "margin_change_bp": "391.97",
+        "display": {
+          "delta_operating_income_usd_bn": "+20.266",
+          "revenue_effect_usd_bn": "+17.59564",
+          "margin_effect_usd_bn": "+2.67036",
+          "yoy_revenue_pct": "+73.215",
+          "yoy_operating_income_pct": "+84.326",
+          "margin_change_bp": "+391.97"
+        },
+        "current_revenue_derived": true,
+        "current_operating_income_derived": true,
+        "prior_revenue_derived": true,
+        "prior_operating_income_derived": true,
+        "receipts": {
+          "current_revenue": [
+            {
+              "accession": "0001045810-26-000021",
+              "accepted_at": "2026-02-25T21:42:19.000Z",
+              "filed": "2026-02-25",
+              "concept": "Revenues",
+              "unit": "USD",
+              "value": 68127000000,
+              "form": "10-K+10-Q",
+              "derived": true,
+              "derivation": "derived_q4_annual_minus_first_three",
+              "source": "derived_from_original_filings",
+              "start": "2025-10-27",
+              "end": "2026-01-25",
+              "rounding_residual_raw": 0,
+              "alternate_raw": 68127000000,
+              "components": [
+                {
+                  "accession": "0001045810-26-000021",
+                  "accepted_at": "2026-02-25T21:42:19.000Z",
+                  "filed": "2026-02-25",
+                  "concept": "Revenues",
+                  "unit": "USD",
+                  "value": null
+                },
+                {
+                  "accession": "0001045810-25-000116",
+                  "accepted_at": "2025-05-28T20:32:57.000Z",
+                  "filed": "2025-05-28",
+                  "concept": "Revenues",
+                  "unit": "USD",
+                  "value": 44062000000
+                },
+                {
+                  "accession": "0001045810-25-000209",
+                  "accepted_at": "2025-08-27T20:52:07.000Z",
+                  "filed": "2025-08-27",
+                  "concept": "Revenues",
+                  "unit": "USD",
+                  "value": 46743000000
+                },
+                {
+                  "accession": "0001045810-25-000230",
+                  "accepted_at": "2025-11-19T21:36:17.000Z",
+                  "filed": "2025-11-19",
+                  "concept": "Revenues",
+                  "unit": "USD",
+                  "value": 57006000000
+                }
+              ]
+            }
+          ],
+          "current_operating_income": [
+            {
+              "accession": "0001045810-26-000021",
+              "accepted_at": "2026-02-25T21:42:19.000Z",
+              "filed": "2026-02-25",
+              "concept": "OperatingIncomeLoss",
+              "unit": "USD",
+              "value": 44299000000,
+              "form": "10-K+10-Q",
+              "derived": true,
+              "derivation": "derived_q4_annual_minus_first_three",
+              "source": "derived_from_original_filings",
+              "start": "2025-10-27",
+              "end": "2026-01-25",
+              "rounding_residual_raw": 0,
+              "alternate_raw": 44299000000,
+              "components": [
+                {
+                  "accession": "0001045810-26-000021",
+                  "accepted_at": "2026-02-25T21:42:19.000Z",
+                  "filed": "2026-02-25",
+                  "concept": "OperatingIncomeLoss",
+                  "unit": "USD",
+                  "value": null
+                },
+                {
+                  "accession": "0001045810-25-000116",
+                  "accepted_at": "2025-05-28T20:32:57.000Z",
+                  "filed": "2025-05-28",
+                  "concept": "OperatingIncomeLoss",
+                  "unit": "USD",
+                  "value": 21638000000
+                },
+                {
+                  "accession": "0001045810-25-000209",
+                  "accepted_at": "2025-08-27T20:52:07.000Z",
+                  "filed": "2025-08-27",
+                  "concept": "OperatingIncomeLoss",
+                  "unit": "USD",
+                  "value": 28440000000
+                },
+                {
+                  "accession": "0001045810-25-000230",
+                  "accepted_at": "2025-11-19T21:36:17.000Z",
+                  "filed": "2025-11-19",
+                  "concept": "OperatingIncomeLoss",
+                  "unit": "USD",
+                  "value": 36010000000
+                }
+              ]
+            }
+          ],
+          "prior_revenue": [
+            {
+              "accession": "0001045810-25-000023",
+              "accepted_at": "2025-02-26T21:48:33.000Z",
+              "filed": "2025-02-26",
+              "concept": "Revenues",
+              "unit": "USD",
+              "value": 39331000000,
+              "form": "10-K+10-Q",
+              "derived": true,
+              "derivation": "derived_q4_annual_minus_first_three",
+              "source": "derived_from_original_filings",
+              "start": "2024-10-28",
+              "end": "2025-01-26",
+              "rounding_residual_raw": 0,
+              "alternate_raw": 39331000000,
+              "components": [
+                {
+                  "accession": "0001045810-25-000023",
+                  "accepted_at": "2025-02-26T21:48:33.000Z",
+                  "filed": "2025-02-26",
+                  "concept": "Revenues",
+                  "unit": "USD",
+                  "value": null
+                },
+                {
+                  "accession": "0001045810-24-000124",
+                  "accepted_at": "2024-05-29T20:36:32.000Z",
+                  "filed": "2024-05-29",
+                  "concept": "Revenues",
+                  "unit": "USD",
+                  "value": 26044000000
+                },
+                {
+                  "accession": "0001045810-24-000264",
+                  "accepted_at": "2024-08-28T21:05:08.000Z",
+                  "filed": "2024-08-28",
+                  "concept": "Revenues",
+                  "unit": "USD",
+                  "value": 30040000000
+                },
+                {
+                  "accession": "0001045810-24-000316",
+                  "accepted_at": "2024-11-20T21:31:22.000Z",
+                  "filed": "2024-11-20",
+                  "concept": "Revenues",
+                  "unit": "USD",
+                  "value": 35082000000
+                }
+              ]
+            }
+          ],
+          "prior_operating_income": [
+            {
+              "accession": "0001045810-25-000023",
+              "accepted_at": "2025-02-26T21:48:33.000Z",
+              "filed": "2025-02-26",
+              "concept": "OperatingIncomeLoss",
+              "unit": "USD",
+              "value": 24033000000,
+              "form": "10-K+10-Q",
+              "derived": true,
+              "derivation": "derived_q4_annual_minus_first_three",
+              "source": "derived_from_original_filings",
+              "start": "2024-10-28",
+              "end": "2025-01-26",
+              "rounding_residual_raw": -1000000,
+              "alternate_raw": 24034000000,
+              "components": [
+                {
+                  "accession": "0001045810-25-000023",
+                  "accepted_at": "2025-02-26T21:48:33.000Z",
+                  "filed": "2025-02-26",
+                  "concept": "OperatingIncomeLoss",
+                  "unit": "USD",
+                  "value": null
+                },
+                {
+                  "accession": "0001045810-24-000124",
+                  "accepted_at": "2024-05-29T20:36:32.000Z",
+                  "filed": "2024-05-29",
+                  "concept": "OperatingIncomeLoss",
+                  "unit": "USD",
+                  "value": 16909000000
+                },
+                {
+                  "accession": "0001045810-24-000264",
+                  "accepted_at": "2024-08-28T21:05:08.000Z",
+                  "filed": "2024-08-28",
+                  "concept": "OperatingIncomeLoss",
+                  "unit": "USD",
+                  "value": 18642000000
+                },
+                {
+                  "accession": "0001045810-24-000316",
+                  "accepted_at": "2024-11-20T21:31:22.000Z",
+                  "filed": "2024-11-20",
+                  "concept": "OperatingIncomeLoss",
+                  "unit": "USD",
+                  "value": 21869000000
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "fiscal_period": "FY2026Q3",
+        "prior_fiscal_period": "FY2025Q3",
+        "current_period_end": "2025-10-26",
+        "prior_period_end": "2024-10-27",
+        "current_start": "2025-07-28",
+        "prior_start": "2024-07-29",
+        "current_days": 91,
+        "prior_days": 91,
+        "cutoff": "2026-12-29",
+        "revenue_current_usd": 57006000000,
+        "revenue_prior_usd": 35082000000,
+        "operating_income_current_usd": 36010000000,
+        "operating_income_prior_usd": 21869000000,
+        "margin_prior": {
+          "numerator": 21869,
+          "denominator": 35082
+        },
+        "margin_current": {
+          "numerator": 18005,
+          "denominator": 28503
+        },
+        "delta_operating_income_usd": 14141000000,
+        "revenue_effect_usd": {
+          "numerator": 26636442000000,
+          "denominator": 1949
+        },
+        "margin_effect_usd": {
+          "numerator": 924367000000,
+          "denominator": 1949
+        },
+        "identity": "delta_oi = (R1-R0)*m0 + R1*(m1-m0); m=OI/R",
+        "yoy_revenue_pct": "62.494",
+        "yoy_operating_income_pct": "64.662",
+        "margin_change_bp": "83.20",
+        "display": {
+          "delta_operating_income_usd_bn": "+14.141",
+          "revenue_effect_usd_bn": "+13.66672",
+          "margin_effect_usd_bn": "+0.47428",
+          "yoy_revenue_pct": "+62.494",
+          "yoy_operating_income_pct": "+64.662",
+          "margin_change_bp": "+83.20"
+        },
+        "current_revenue_derived": false,
+        "current_operating_income_derived": false,
+        "prior_revenue_derived": false,
+        "prior_operating_income_derived": false,
+        "receipts": {
+          "current_revenue": [
+            {
+              "accession": "0001045810-25-000230",
+              "accepted_at": "2025-11-19T21:36:17.000Z",
+              "filed": "2025-11-19",
+              "concept": "Revenues",
+              "unit": "USD",
+              "value": 57006000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2025-07-28",
+              "end": "2025-10-26",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "current_operating_income": [
+            {
+              "accession": "0001045810-25-000230",
+              "accepted_at": "2025-11-19T21:36:17.000Z",
+              "filed": "2025-11-19",
+              "concept": "OperatingIncomeLoss",
+              "unit": "USD",
+              "value": 36010000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2025-07-28",
+              "end": "2025-10-26",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "prior_revenue": [
+            {
+              "accession": "0001045810-24-000316",
+              "accepted_at": "2024-11-20T21:31:22.000Z",
+              "filed": "2024-11-20",
+              "concept": "Revenues",
+              "unit": "USD",
+              "value": 35082000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2024-07-29",
+              "end": "2024-10-27",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "prior_operating_income": [
+            {
+              "accession": "0001045810-24-000316",
+              "accepted_at": "2024-11-20T21:31:22.000Z",
+              "filed": "2024-11-20",
+              "concept": "OperatingIncomeLoss",
+              "unit": "USD",
+              "value": 21869000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2024-07-29",
+              "end": "2024-10-27",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ]
+        }
+      },
+      {
+        "fiscal_period": "FY2026Q2",
+        "prior_fiscal_period": "FY2025Q2",
+        "current_period_end": "2025-07-27",
+        "prior_period_end": "2024-07-28",
+        "current_start": "2025-04-28",
+        "prior_start": "2024-04-29",
+        "current_days": 91,
+        "prior_days": 91,
+        "cutoff": "2026-12-29",
+        "revenue_current_usd": 46743000000,
+        "revenue_prior_usd": 30040000000,
+        "operating_income_current_usd": 28440000000,
+        "operating_income_prior_usd": 18642000000,
+        "margin_prior": {
+          "numerator": 9321,
+          "denominator": 15020
+        },
+        "margin_current": {
+          "numerator": 9480,
+          "denominator": 15581
+        },
+        "delta_operating_income_usd": 9798000000,
+        "revenue_effect_usd": {
+          "numerator": 7784433150000,
+          "denominator": 751
+        },
+        "margin_effect_usd": {
+          "numerator": -426135150000,
+          "denominator": 751
+        },
+        "identity": "delta_oi = (R1-R0)*m0 + R1*(m1-m0); m=OI/R",
+        "yoy_revenue_pct": "55.603",
+        "yoy_operating_income_pct": "52.559",
+        "margin_change_bp": "-121.39",
+        "display": {
+          "delta_operating_income_usd_bn": "+9.798",
+          "revenue_effect_usd_bn": "+10.36542",
+          "margin_effect_usd_bn": "-0.56742",
+          "yoy_revenue_pct": "+55.603",
+          "yoy_operating_income_pct": "+52.559",
+          "margin_change_bp": "-121.39"
+        },
+        "current_revenue_derived": false,
+        "current_operating_income_derived": false,
+        "prior_revenue_derived": false,
+        "prior_operating_income_derived": false,
+        "receipts": {
+          "current_revenue": [
+            {
+              "accession": "0001045810-25-000209",
+              "accepted_at": "2025-08-27T20:52:07.000Z",
+              "filed": "2025-08-27",
+              "concept": "Revenues",
+              "unit": "USD",
+              "value": 46743000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2025-04-28",
+              "end": "2025-07-27",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "current_operating_income": [
+            {
+              "accession": "0001045810-25-000209",
+              "accepted_at": "2025-08-27T20:52:07.000Z",
+              "filed": "2025-08-27",
+              "concept": "OperatingIncomeLoss",
+              "unit": "USD",
+              "value": 28440000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2025-04-28",
+              "end": "2025-07-27",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "prior_revenue": [
+            {
+              "accession": "0001045810-24-000264",
+              "accepted_at": "2024-08-28T21:05:08.000Z",
+              "filed": "2024-08-28",
+              "concept": "Revenues",
+              "unit": "USD",
+              "value": 30040000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2024-04-29",
+              "end": "2024-07-28",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "prior_operating_income": [
+            {
+              "accession": "0001045810-24-000264",
+              "accepted_at": "2024-08-28T21:05:08.000Z",
+              "filed": "2024-08-28",
+              "concept": "OperatingIncomeLoss",
+              "unit": "USD",
+              "value": 18642000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2024-04-29",
+              "end": "2024-07-28",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ]
+        }
+      },
+      {
+        "fiscal_period": "FY2026Q1",
+        "prior_fiscal_period": "FY2025Q1",
+        "current_period_end": "2025-04-27",
+        "prior_period_end": "2024-04-28",
+        "current_start": "2025-01-27",
+        "prior_start": "2024-01-29",
+        "current_days": 91,
+        "prior_days": 91,
+        "cutoff": "2026-12-29",
+        "revenue_current_usd": 44062000000,
+        "revenue_prior_usd": 26044000000,
+        "operating_income_current_usd": 21638000000,
+        "operating_income_prior_usd": 16909000000,
+        "margin_prior": {
+          "numerator": 16909,
+          "denominator": 26044
+        },
+        "margin_current": {
+          "numerator": 10819,
+          "denominator": 22031
+        },
+        "delta_operating_income_usd": 4729000000,
+        "revenue_effect_usd": {
+          "numerator": 76166590500000,
+          "denominator": 6511
+        },
+        "margin_effect_usd": {
+          "numerator": -45376071500000,
+          "denominator": 6511
+        },
+        "identity": "delta_oi = (R1-R0)*m0 + R1*(m1-m0); m=OI/R",
+        "yoy_revenue_pct": "69.183",
+        "yoy_operating_income_pct": "27.967",
+        "margin_change_bp": "-1581.67",
+        "display": {
+          "delta_operating_income_usd_bn": "+4.729",
+          "revenue_effect_usd_bn": "+11.69814",
+          "margin_effect_usd_bn": "-6.96914",
+          "yoy_revenue_pct": "+69.183",
+          "yoy_operating_income_pct": "+27.967",
+          "margin_change_bp": "-1581.67"
+        },
+        "current_revenue_derived": false,
+        "current_operating_income_derived": false,
+        "prior_revenue_derived": false,
+        "prior_operating_income_derived": false,
+        "receipts": {
+          "current_revenue": [
+            {
+              "accession": "0001045810-25-000116",
+              "accepted_at": "2025-05-28T20:32:57.000Z",
+              "filed": "2025-05-28",
+              "concept": "Revenues",
+              "unit": "USD",
+              "value": 44062000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2025-01-27",
+              "end": "2025-04-27",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "current_operating_income": [
+            {
+              "accession": "0001045810-25-000116",
+              "accepted_at": "2025-05-28T20:32:57.000Z",
+              "filed": "2025-05-28",
+              "concept": "OperatingIncomeLoss",
+              "unit": "USD",
+              "value": 21638000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2025-01-27",
+              "end": "2025-04-27",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "prior_revenue": [
+            {
+              "accession": "0001045810-24-000124",
+              "accepted_at": "2024-05-29T20:36:32.000Z",
+              "filed": "2024-05-29",
+              "concept": "Revenues",
+              "unit": "USD",
+              "value": 26044000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2024-01-29",
+              "end": "2024-04-28",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ],
+          "prior_operating_income": [
+            {
+              "accession": "0001045810-24-000124",
+              "accepted_at": "2024-05-29T20:36:32.000Z",
+              "filed": "2024-05-29",
+              "concept": "OperatingIncomeLoss",
+              "unit": "USD",
+              "value": 16909000000,
+              "form": "10-Q",
+              "derived": false,
+              "derivation": null,
+              "source": "original_10q_10k",
+              "start": "2024-01-29",
+              "end": "2024-04-28",
+              "rounding_residual_raw": null,
+              "alternate_raw": null,
+              "components": []
+            }
+          ]
+        }
+      },
+      {
+        "fiscal_period": "FY2025Q4",
+        "prior_fiscal_period": "FY2024Q4",
+        "current_period_end": "2025-01-26",
+        "prior_period_end": "2024-01-28",
+        "current_start": "2024-10-28",
+        "prior_start": "2023-10-30",
+        "current_days": 91,
+        "prior_days": 91,
+        "cutoff": "2026-12-29",
+        "revenue_current_usd": 39331000000,
+        "revenue_prior_usd": 22103000000,
+        "operating_income_current_usd": 24033000000,
+        "operating_income_prior_usd": 13615000000,
+        "margin_prior": {
+          "numerator": 13615,
+          "denominator": 22103
+        },
+        "margin_current": {
+          "numerator": 24033,
+          "denominator": 39331
+        },
+        "delta_operating_income_usd": 10418000000,
+        "revenue_effect_usd": {
+          "numerator": 234559220000000,
+          "denominator": 22103
+        },
+        "margin_effect_usd": {
+          "numerator": -4290166000000,
+          "denominator": 22103
+        },
+        "identity": "delta_oi = (R1-R0)*m0 + R1*(m1-m0); m=OI/R",
+        "yoy_revenue_pct": "77.944",
+        "yoy_operating_income_pct": "76.519",
+        "margin_change_bp": "-49.35",
+        "display": {
+          "delta_operating_income_usd_bn": "+10.418",
+          "revenue_effect_usd_bn": "+10.61210",
+          "margin_effect_usd_bn": "-0.19410",
+          "yoy_revenue_pct": "+77.944",
+          "yoy_operating_income_pct": "+76.519",
+          "margin_change_bp": "-49.35"
+        },
+        "current_revenue_derived": true,
+        "current_operating_income_derived": true,
+        "prior_revenue_derived": true,
+        "prior_operating_income_derived": true,
+        "receipts": {
+          "current_revenue": [
+            {
+              "accession": "0001045810-25-000023",
+              "accepted_at": "2025-02-26T21:48:33.000Z",
+              "filed": "2025-02-26",
+              "concept": "Revenues",
+              "unit": "USD",
+              "value": 39331000000,
+              "form": "10-K+10-Q",
+              "derived": true,
+              "derivation": "derived_q4_annual_minus_first_three",
+              "source": "derived_from_original_filings",
+              "start": "2024-10-28",
+              "end": "2025-01-26",
+              "rounding_residual_raw": 0,
+              "alternate_raw": 39331000000,
+              "components": [
+                {
+                  "accession": "0001045810-25-000023",
+                  "accepted_at": "2025-02-26T21:48:33.000Z",
+                  "filed": "2025-02-26",
+                  "concept": "Revenues",
+                  "unit": "USD",
+                  "value": null
+                },
+                {
+                  "accession": "0001045810-24-000124",
+                  "accepted_at": "2024-05-29T20:36:32.000Z",
+                  "filed": "2024-05-29",
+                  "concept": "Revenues",
+                  "unit": "USD",
+                  "value": 26044000000
+                },
+                {
+                  "accession": "0001045810-24-000264",
+                  "accepted_at": "2024-08-28T21:05:08.000Z",
+                  "filed": "2024-08-28",
+                  "concept": "Revenues",
+                  "unit": "USD",
+                  "value": 30040000000
+                },
+                {
+                  "accession": "0001045810-24-000316",
+                  "accepted_at": "2024-11-20T21:31:22.000Z",
+                  "filed": "2024-11-20",
+                  "concept": "Revenues",
+                  "unit": "USD",
+                  "value": 35082000000
+                }
+              ]
+            }
+          ],
+          "current_operating_income": [
+            {
+              "accession": "0001045810-25-000023",
+              "accepted_at": "2025-02-26T21:48:33.000Z",
+              "filed": "2025-02-26",
+              "concept": "OperatingIncomeLoss",
+              "unit": "USD",
+              "value": 24033000000,
+              "form": "10-K+10-Q",
+              "derived": true,
+              "derivation": "derived_q4_annual_minus_first_three",
+              "source": "derived_from_original_filings",
+              "start": "2024-10-28",
+              "end": "2025-01-26",
+              "rounding_residual_raw": -1000000,
+              "alternate_raw": 24034000000,
+              "components": [
+                {
+                  "accession": "0001045810-25-000023",
+                  "accepted_at": "2025-02-26T21:48:33.000Z",
+                  "filed": "2025-02-26",
+                  "concept": "OperatingIncomeLoss",
+                  "unit": "USD",
+                  "value": null
+                },
+                {
+                  "accession": "0001045810-24-000124",
+                  "accepted_at": "2024-05-29T20:36:32.000Z",
+                  "filed": "2024-05-29",
+                  "concept": "OperatingIncomeLoss",
+                  "unit": "USD",
+                  "value": 16909000000
+                },
+                {
+                  "accession": "0001045810-24-000264",
+                  "accepted_at": "2024-08-28T21:05:08.000Z",
+                  "filed": "2024-08-28",
+                  "concept": "OperatingIncomeLoss",
+                  "unit": "USD",
+                  "value": 18642000000
+                },
+                {
+                  "accession": "0001045810-24-000316",
+                  "accepted_at": "2024-11-20T21:31:22.000Z",
+                  "filed": "2024-11-20",
+                  "concept": "OperatingIncomeLoss",
+                  "unit": "USD",
+                  "value": 21869000000
+                }
+              ]
+            }
+          ],
+          "prior_revenue": [
+            {
+              "accession": "0001045810-24-000029",
+              "accepted_at": "2024-02-21T21:36:57.000Z",
+              "filed": "2024-02-21",
+              "concept": "Revenues",
+              "unit": "USD",
+              "value": 22103000000,
+              "form": "10-K+10-Q",
+              "derived": true,
+              "derivation": "derived_q4_annual_minus_first_three",
+              "source": "derived_from_original_filings",
+              "start": "2023-10-30",
+              "end": "2024-01-28",
+              "rounding_residual_raw": 0,
+              "alternate_raw": 22103000000,
+              "components": [
+                {
+                  "accession": "0001045810-24-000029",
+                  "accepted_at": "2024-02-21T21:36:57.000Z",
+                  "filed": "2024-02-21",
+                  "concept": "Revenues",
+                  "unit": "USD",
+                  "value": null
+                },
+                {
+                  "accession": "0001045810-23-000093",
+                  "accepted_at": "2023-05-26T20:17:32.000Z",
+                  "filed": "2023-05-26",
+                  "concept": "Revenues",
+                  "unit": "USD",
+                  "value": null
+                },
+                {
+                  "accession": "0001045810-23-000175",
+                  "accepted_at": "2023-08-25T23:36:34.000Z",
+                  "filed": "2023-08-28",
+                  "concept": "Revenues",
+                  "unit": "USD",
+                  "value": null
+                },
+                {
+                  "accession": "0001045810-23-000227",
+                  "accepted_at": "2023-11-21T21:36:29.000Z",
+                  "filed": "2023-11-21",
+                  "concept": "Revenues",
+                  "unit": "USD",
+                  "value": null
+                }
+              ]
+            }
+          ],
+          "prior_operating_income": [
+            {
+              "accession": "0001045810-24-000029",
+              "accepted_at": "2024-02-21T21:36:57.000Z",
+              "filed": "2024-02-21",
+              "concept": "OperatingIncomeLoss",
+              "unit": "USD",
+              "value": 13615000000,
+              "form": "10-K+10-Q",
+              "derived": true,
+              "derivation": "derived_q4_annual_minus_first_three",
+              "source": "derived_from_original_filings",
+              "start": "2023-10-30",
+              "end": "2024-01-28",
+              "rounding_residual_raw": 1000000,
+              "alternate_raw": 13614000000,
+              "components": [
+                {
+                  "accession": "0001045810-24-000029",
+                  "accepted_at": "2024-02-21T21:36:57.000Z",
+                  "filed": "2024-02-21",
+                  "concept": "OperatingIncomeLoss",
+                  "unit": "USD",
+                  "value": null
+                },
+                {
+                  "accession": "0001045810-23-000093",
+                  "accepted_at": "2023-05-26T20:17:32.000Z",
+                  "filed": "2023-05-26",
+                  "concept": "OperatingIncomeLoss",
+                  "unit": "USD",
+                  "value": null
+                },
+                {
+                  "accession": "0001045810-23-000175",
+                  "accepted_at": "2023-08-25T23:36:34.000Z",
+                  "filed": "2023-08-28",
+                  "concept": "OperatingIncomeLoss",
+                  "unit": "USD",
+                  "value": null
+                },
+                {
+                  "accession": "0001045810-23-000227",
+                  "accepted_at": "2023-11-21T21:36:29.000Z",
+                  "filed": "2023-11-21",
+                  "concept": "OperatingIncomeLoss",
+                  "unit": "USD",
+                  "value": null
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "payload_digest": "5872b57993336f478c7ad562b552cd826a62b965d69fd34a3a171df511d4e430",
+    "unknown_quarters": [],
+    "caveats": [
+      "Same fiscal quarter year-over-year only. No annual or YTD substitution.",
+      "Each quarter is 91 days with positive revenue and a consistent concept.",
+      "Derived Q4 values keep original component filing clocks.",
+      "Arithmetic identity only. Not causal, predictive, valuation, or alpha."
+    ]
+  },
+  "error": null
+}

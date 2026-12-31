@@ -1,0 +1,155 @@
+{
+  "as_of": "2026-12-29",
+  "audience": "operator",
+  "authorized": true,
+  "benchmark": {
+    "aligned_to": "cached_spy_session",
+    "close_date": "2026-12-29",
+    "missing": false,
+    "provenance": {
+      "abspath_omitted": true,
+      "corporate_action_equivalence_certified": false,
+      "field": "close",
+      "price_basis": "split_adjusted_close",
+      "relpath": "eod_extra/SPY.parquet",
+      "sha256": "f3cdcf26655d606bbe4dd1c5e1c9834e861f95d4cd2de9227e16e429d02efd94"
+    },
+    "reason": null,
+    "stale": false,
+    "status": "ok",
+    "ticker": "SPY"
+  },
+  "caveats": [
+    "Price-only cached closes. Not a trade recommendation.",
+    "Compact close is split-adjusted and is not certified total return.",
+    "1/5/20 figures use matched SPY sessions only. Missing sessions are not filled.",
+    "User-entered watchlist notes stay separate from these measured cache fields.",
+    "Promotion stays false. This adapter does not place orders."
+  ],
+  "count": 2,
+  "measured_count": 0,
+  "places_order": false,
+  "price_only": true,
+  "promotion": false,
+  "reason": "no_measured_closes",
+  "rows": [
+    {
+      "close": null,
+      "close_date": null,
+      "cutoff": "2026-12-29",
+      "future_excluded": 0,
+      "horizons": {
+        "1": {
+          "horizon": 1,
+          "n_matched_dates": 0,
+          "price_only": true,
+          "reason": "missing_matched_session",
+          "required_dates": 2,
+          "return_pct": null,
+          "spy_return_pct": null,
+          "status": "unavailable",
+          "vs_spy_pp": null,
+          "window_end": "2026-12-29",
+          "window_start": "2026-12-28"
+        },
+        "20": {
+          "horizon": 20,
+          "n_matched_dates": 0,
+          "price_only": true,
+          "reason": "missing_matched_session",
+          "required_dates": 21,
+          "return_pct": null,
+          "spy_return_pct": null,
+          "status": "unavailable",
+          "vs_spy_pp": null,
+          "window_end": "2026-12-29",
+          "window_start": "2026-11-30"
+        },
+        "5": {
+          "horizon": 5,
+          "n_matched_dates": 0,
+          "price_only": true,
+          "reason": "missing_matched_session",
+          "required_dates": 6,
+          "return_pct": null,
+          "spy_return_pct": null,
+          "status": "unavailable",
+          "vs_spy_pp": null,
+          "window_end": "2026-12-29",
+          "window_start": "2026-12-21"
+        }
+      },
+      "missing": true,
+      "price_basis": "split_adjusted_close",
+      "price_field": "close",
+      "price_only": true,
+      "provenance": null,
+      "reason": "price_file_missing",
+      "stale": null,
+      "status": "unavailable",
+      "ticker": "ZZZZ"
+    },
+    {
+      "close": null,
+      "close_date": null,
+      "cutoff": "2026-12-29",
+      "future_excluded": 0,
+      "horizons": {
+        "1": {
+          "horizon": 1,
+          "n_matched_dates": 0,
+          "price_only": true,
+          "reason": "missing_matched_session",
+          "required_dates": 2,
+          "return_pct": null,
+          "spy_return_pct": null,
+          "status": "unavailable",
+          "vs_spy_pp": null,
+          "window_end": "2026-12-29",
+          "window_start": "2026-12-28"
+        },
+        "20": {
+          "horizon": 20,
+          "n_matched_dates": 0,
+          "price_only": true,
+          "reason": "missing_matched_session",
+          "required_dates": 21,
+          "return_pct": null,
+          "spy_return_pct": null,
+          "status": "unavailable",
+          "vs_spy_pp": null,
+          "window_end": "2026-12-29",
+          "window_start": "2026-11-30"
+        },
+        "5": {
+          "horizon": 5,
+          "n_matched_dates": 0,
+          "price_only": true,
+          "reason": "missing_matched_session",
+          "required_dates": 6,
+          "return_pct": null,
+          "spy_return_pct": null,
+          "status": "unavailable",
+          "vs_spy_pp": null,
+          "window_end": "2026-12-29",
+          "window_start": "2026-12-21"
+        }
+      },
+      "missing": true,
+      "price_basis": "split_adjusted_close",
+      "price_field": "close",
+      "price_only": true,
+      "provenance": null,
+      "reason": "price_file_missing",
+      "stale": null,
+      "status": "unavailable",
+      "ticker": "BRK.B"
+    }
+  ],
+  "schema_id": "research_watchlist_market_data_v1",
+  "status": "unavailable",
+  "tickers": [
+    "ZZZZ",
+    "BRK.B"
+  ]
+}

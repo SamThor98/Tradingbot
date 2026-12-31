@@ -1,0 +1,49 @@
+{
+  "isolated_root": "C:\\Users\\stton\\TradingBot_laptop_macro_inflation_20261230",
+  "endpoint": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+  "seriesid": ["CUSR0000SA0", "CUSR0000SA0L1E"],
+  "startyear": "2024",
+  "endyear": "2026",
+  "observation_cutoff": "2026-12-29",
+  "vintage": "latest_retrieved_after_cutoff_not_pit",
+  "http_status": 200,
+  "attempt_started_utc": "2026-12-30T19:05:28.833198Z",
+  "retrieval_utc": "2026-12-30T19:05:29.185434Z",
+  "network_retries": 0,
+  "transport_recovery": true,
+  "recovered_originals": {
+    "receipt/recovered/bls_timeseries_raw.bin": {
+      "length": 6503,
+      "sha256": "7374f5a7db1b6f3120fa54718b8f43a6cedd7f992c24ca6365264a9c3412a1fa"
+    },
+    "receipt/recovered/receipt.json": {
+      "length": 1276,
+      "sha256": "7a1f5067502c4ea4ce1a17ffd2fd3116f0c63d057dd2236e8f8223740f4dc151"
+    },
+    "receipt/recovered/attempt_start.json": {
+      "length": 683,
+      "sha256": "ac634eb3780bd6b11387ea1ce89492e65e8104b0a172afe7afebca682154c5e1"
+    }
+  },
+  "transported_variants": {
+    "receipt/bls_timeseries_raw.bin": {
+      "length": 6507,
+      "sha256": "c18174666bc7657d5218fa52ff59f168e6e167c8cf44766ff3e7e7a9f6061682"
+    },
+    "receipt/receipt.json": {
+      "length": 1312,
+      "sha256": "cb6a6430e1ffca378188ff41eb47b51036b16f13ba0fb1d402bac1e1b36f9023"
+    },
+    "receipt/attempt_start.json": {
+      "length": 703,
+      "sha256": "07c30d7036118daa2aa840bb9c4a0af3d5cdcf86b51c4f4b6be1422e779d034c"
+    }
+  },
+  "valid_paired_months": 34,
+  "missing_periods": ["2025-10"],
+  "index_label": "index",
+  "latest_period": "2026-11",
+  "latest_all_items_index": "337.196",
+  "latest_core_index": "340.732",
+  "tests": "13 OK read-only"
+}

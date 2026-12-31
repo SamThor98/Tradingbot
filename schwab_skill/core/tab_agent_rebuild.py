@@ -250,7 +250,7 @@ def build_rebuild_cases(
         except Exception:
             continue
         created = datetime.fromisoformat(as_of).replace(tzinfo=timezone.utc)
-        raw_case = {
+        raw_case: dict[str, Any] = {
             "ticker": ticker,
             "as_of": as_of,
             "created_at": created,
@@ -316,7 +316,8 @@ def load_rebuild_cases(skill_dir: Path | str) -> list[LabCase]:
             continue
         payload = raw.get("payload") if isinstance(raw.get("payload"), dict) else None
         try:
-            ret = float(raw.get("long_return_pct"))
+            raw_ret: Any = raw.get("long_return_pct")
+            ret = float(raw_ret)
         except (TypeError, ValueError):
             continue
         ticker = str(raw.get("ticker") or "").upper()

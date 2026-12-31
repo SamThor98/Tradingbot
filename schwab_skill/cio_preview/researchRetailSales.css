@@ -1,0 +1,117 @@
+/* Descriptive Census retail-sales Macro card on Market Terrain. */
+
+.rrs-root {
+  --rrs-bg: #f6f3eb;
+  --rrs-surface: #fffdf8;
+  --rrs-ink: #1b221e;
+  --rrs-muted: #3f4842;
+  --rrs-line: #c4bba8;
+  --rrs-accent: #14352c;
+  --rrs-unknown: #6a4810;
+  box-sizing: border-box;
+  margin: 0.75rem 0 0;
+  padding: 0.85rem;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--rrs-ink);
+  background: var(--rrs-bg);
+  border: 1px solid var(--rrs-line);
+  border-radius: 0.35rem;
+}
+
+.rrs-root *,
+.rrs-root *::before,
+.rrs-root *::after {
+  box-sizing: border-box;
+}
+
+html[data-color-theme="dark"] .rrs-root,
+body[data-color-theme="dark"] .rrs-root {
+  --rrs-bg: #121614;
+  --rrs-surface: #1b211e;
+  --rrs-ink: #f3eee4;
+  --rrs-muted: #c9c2b4;
+  --rrs-line: #4a554e;
+  --rrs-accent: #b7d7c6;
+  --rrs-unknown: #f0d7a0;
+}
+
+.rrs-root h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.rrs-lead,
+.rrs-muted,
+.rrs-unknown,
+.rrs-source {
+  margin: 0 0 0.55rem;
+  color: var(--rrs-muted);
+  overflow-wrap: anywhere;
+}
+
+.rrs-unknown {
+  color: var(--rrs-unknown);
+  font-weight: 700;
+}
+
+.rrs-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 0 0 0.7rem;
+}
+
+.rrs-card {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.5rem 0.55rem;
+  background: var(--rrs-surface);
+  border: 1px solid var(--rrs-line);
+}
+
+.rrs-card strong,
+.rrs-card small {
+  overflow-wrap: anywhere;
+}
+
+.rrs-chart {
+  margin: 0 0 0.7rem;
+  padding: 0.45rem;
+  background: var(--rrs-surface);
+  border: 1px solid var(--rrs-line);
+  min-width: 0;
+}
+
+.rrs-chart figcaption {
+  margin: 0 0 0.35rem;
+  color: var(--rrs-muted);
+}
+
+.rrs-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--rrs-accent);
+}
+
+.rrs-axis {
+  fill: var(--rrs-muted);
+  font-size: 11px;
+}
+
+.rrs-source a {
+  color: var(--rrs-accent);
+}
+
+#researchRetailSalesHost {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 720px) {
+  .rrs-cards {
+    grid-template-columns: 1fr;
+  }
+}

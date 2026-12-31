@@ -1,0 +1,662 @@
+{
+ "schema_id": "reconciled_net_income_pin_v1",
+ "version": 1,
+ "ticker": "AVGO",
+ "cik": "0001730168",
+ "entity_name": "Broadcom Inc.",
+ "as_of": "2026-12-29",
+ "statement_text_available": true,
+ "lines": [
+  {
+   "line_id": "net_income",
+   "label": "Net income",
+   "tag": "ProfitLoss",
+   "basis": "Consolidated, before subtracting noncontrolling interests"
+  },
+  {
+   "line_id": "continuing_operations",
+   "label": "Continuing operations",
+   "tag": "IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest",
+   "basis": "Excludes discontinued operations"
+  },
+  {
+   "line_id": "discontinued_operations",
+   "label": "Discontinued operations",
+   "tag": "IncomeLossFromDiscontinuedOperationsNetOfTax",
+   "basis": "Net of income taxes"
+  }
+ ],
+ "quarters": [
+  {
+   "fiscal_year": 2026,
+   "fiscal_period": "Q4",
+   "start": "2026-08-03",
+   "end": "2026-11-01",
+   "accession": "0001730168-26-000094",
+   "fiscal_year_start": "2025-11-03",
+   "legs": [
+    {
+     "accession": "0001730168-26-000016",
+     "start": "2025-11-03",
+     "end": "2026-02-01"
+    },
+    {
+     "accession": "0001730168-26-000054",
+     "start": "2026-02-02",
+     "end": "2026-05-03"
+    },
+    {
+     "accession": "0001730168-26-000080",
+     "start": "2026-05-04",
+     "end": "2026-08-02"
+    }
+   ]
+  },
+  {
+   "fiscal_year": 2026,
+   "fiscal_period": "Q3",
+   "start": "2026-05-04",
+   "end": "2026-08-02",
+   "accession": "0001730168-26-000080"
+  },
+  {
+   "fiscal_year": 2026,
+   "fiscal_period": "Q2",
+   "start": "2026-02-02",
+   "end": "2026-05-03",
+   "accession": "0001730168-26-000054"
+  },
+  {
+   "fiscal_year": 2026,
+   "fiscal_period": "Q1",
+   "start": "2025-11-03",
+   "end": "2026-02-01",
+   "accession": "0001730168-26-000016"
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q4",
+   "start": "2025-08-04",
+   "end": "2025-11-02",
+   "accession": "0001730168-25-000121",
+   "fiscal_year_start": "2024-11-04",
+   "legs": [
+    {
+     "accession": "0001730168-25-000021",
+     "start": "2024-11-04",
+     "end": "2025-02-02"
+    },
+    {
+     "accession": "0001730168-25-000064",
+     "start": "2025-02-03",
+     "end": "2025-05-04"
+    },
+    {
+     "accession": "0001730168-25-000098",
+     "start": "2025-05-05",
+     "end": "2025-08-03"
+    }
+   ]
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q3",
+   "start": "2025-05-05",
+   "end": "2025-08-03",
+   "accession": "0001730168-25-000098"
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q2",
+   "start": "2025-02-03",
+   "end": "2025-05-04",
+   "accession": "0001730168-25-000064"
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q1",
+   "start": "2024-11-04",
+   "end": "2025-02-02",
+   "accession": "0001730168-25-000021"
+  },
+  {
+   "fiscal_year": 2024,
+   "fiscal_period": "Q4",
+   "start": "2024-08-05",
+   "end": "2024-11-03",
+   "accession": "0001730168-24-000139",
+   "fiscal_year_start": "2023-10-30",
+   "legs": [
+    {
+     "accession": "0001730168-24-000023",
+     "start": "2023-10-30",
+     "end": "2024-02-04"
+    },
+    {
+     "accession": "0001730168-24-000080",
+     "start": "2024-02-05",
+     "end": "2024-05-05"
+    },
+    {
+     "accession": "0001730168-24-000099",
+     "start": "2024-05-06",
+     "end": "2024-08-04"
+    }
+   ]
+  },
+  {
+   "fiscal_year": 2024,
+   "fiscal_period": "Q3",
+   "start": "2024-05-06",
+   "end": "2024-08-04",
+   "accession": "0001730168-24-000099"
+  },
+  {
+   "fiscal_year": 2024,
+   "fiscal_period": "Q2",
+   "start": "2024-02-05",
+   "end": "2024-05-05",
+   "accession": "0001730168-24-000080"
+  },
+  {
+   "fiscal_year": 2024,
+   "fiscal_period": "Q1",
+   "start": "2023-10-30",
+   "end": "2024-02-04",
+   "accession": "0001730168-24-000023"
+  }
+ ],
+ "filings": [
+  {
+   "accession": "0001730168-26-000094",
+   "form": "10-K",
+   "report_date": "2026-11-01",
+   "filed": "2026-12-16",
+   "accepted_at": "2026-12-16T21:55:54.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/avgo-20261101.htm",
+   "sha256": "2f4befd4aa2f1974cc5813ad4f915b66ae6c247a45d417c69f349ce38df856f2"
+  },
+  {
+   "accession": "0001730168-26-000080",
+   "form": "10-Q",
+   "report_date": "2026-08-02",
+   "filed": "2026-09-10",
+   "accepted_at": "2026-09-09T21:56:42.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/avgo-20260802.htm",
+   "sha256": "7aaa7b79ed4315a726b033f8dc37bdb016c9e4ad84bc5ba207a3527620bfdbd4"
+  },
+  {
+   "accession": "0001730168-26-000054",
+   "form": "10-Q",
+   "report_date": "2026-05-03",
+   "filed": "2026-06-09",
+   "accepted_at": "2026-06-09T13:06:09.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000054/avgo-20260503.htm",
+   "sha256": "08a5c795108e0eb6cfc2b248894f2a3214e3e15aa453bb44dcf69c3825dbd1d7"
+  },
+  {
+   "accession": "0001730168-26-000016",
+   "form": "10-Q",
+   "report_date": "2026-02-01",
+   "filed": "2026-03-11",
+   "accepted_at": "2026-03-11T20:43:59.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000016/avgo-20260201.htm",
+   "sha256": "23b02664027a15c4f80698b9783389ac54b60d2c0cb6b4a70f3f7caee3f09039"
+  },
+  {
+   "accession": "0001730168-25-000121",
+   "form": "10-K",
+   "report_date": "2025-11-02",
+   "filed": "2025-12-18",
+   "accepted_at": "2025-12-18T21:04:47.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000121/avgo-20251102.htm",
+   "sha256": "3e6ee456612397e2a60dff3a4fbcacea52731c21abb405bd9b6c3e65bf168794"
+  },
+  {
+   "accession": "0001730168-25-000098",
+   "form": "10-Q",
+   "report_date": "2025-08-03",
+   "filed": "2025-09-10",
+   "accepted_at": "2025-09-10T20:00:41.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000098/avgo-20250803.htm",
+   "sha256": "f91e309d7c6eb7ab2fd18316ca4d631028bcf0001d4bda01949e1f9b115eee9e"
+  },
+  {
+   "accession": "0001730168-25-000064",
+   "form": "10-Q",
+   "report_date": "2025-05-04",
+   "filed": "2025-06-11",
+   "accepted_at": "2025-06-11T20:08:32.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000064/avgo-20250504.htm",
+   "sha256": "916803b9cc287f1f8aea0ea592dded887325251d74617e058671a48b8d5f6677"
+  },
+  {
+   "accession": "0001730168-25-000021",
+   "form": "10-Q",
+   "report_date": "2025-02-02",
+   "filed": "2025-03-12",
+   "accepted_at": "2025-03-12T20:38:04.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000021/avgo-20250202.htm",
+   "sha256": "5e48b6e1a9dd0ae9c55848ab3b8b87c22dd19a7ebc2a953b6c31c1897f00957a"
+  },
+  {
+   "accession": "0001730168-24-000139",
+   "form": "10-K",
+   "report_date": "2024-11-03",
+   "filed": "2024-12-20",
+   "accepted_at": "2024-12-20T22:26:46.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016824000139/avgo-20241103.htm",
+   "sha256": "4f9237bf6b871fe6504dd7fa5387d2e8b54345c353fb8f64783b379f13381a83"
+  },
+  {
+   "accession": "0001730168-24-000099",
+   "form": "10-Q",
+   "report_date": "2024-08-04",
+   "filed": "2024-09-11",
+   "accepted_at": "2024-09-11T20:37:29.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016824000099/avgo-20240804.htm",
+   "sha256": "38b1830b10d23dbb9326a26738a8d6f5129a7ec1c0fb93565190ff0bcd683f4d"
+  },
+  {
+   "accession": "0001730168-24-000080",
+   "form": "10-Q",
+   "report_date": "2024-05-05",
+   "filed": "2024-06-13",
+   "accepted_at": "2024-06-13T00:14:25.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016824000080/avgo-20240505.htm",
+   "sha256": "0d0f7200ef90118b93d04429756398ac88efe12c928085ed76f78486f0c64cd7"
+  },
+  {
+   "accession": "0001730168-24-000023",
+   "form": "10-Q",
+   "report_date": "2024-02-04",
+   "filed": "2024-03-14",
+   "accepted_at": "2024-03-14T20:59:58.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016824000023/avgo-20240204.htm",
+   "sha256": "5eabac45863ef341718b07d3ac2ef0e5ebba6a4658ce6577ef81bf6674f49e03"
+  }
+ ],
+ "facts": [
+  {
+   "line_id": "net_income",
+   "accession": "0001730168-24-000023",
+   "start": "2023-10-30",
+   "end": "2024-02-04",
+   "statement_value": 1325000000,
+   "companyfacts_value": 1325000000,
+   "caption": "Net income",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0001730168-24-000080",
+   "start": "2024-02-05",
+   "end": "2024-05-05",
+   "statement_value": 2121000000,
+   "companyfacts_value": 2121000000,
+   "caption": "Net income",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0001730168-24-000099",
+   "start": "2024-05-06",
+   "end": "2024-08-04",
+   "statement_value": -1875000000,
+   "companyfacts_value": -1875000000,
+   "caption": "Net income (loss)",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0001730168-24-000099",
+   "start": "2023-10-30",
+   "end": "2024-08-04",
+   "statement_value": 1571000000,
+   "companyfacts_value": 1571000000,
+   "caption": "Net income (loss)",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0001730168-24-000139",
+   "start": "2023-10-30",
+   "end": "2024-11-03",
+   "statement_value": 5895000000,
+   "companyfacts_value": 5895000000,
+   "caption": "Net income",
+   "section": "CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0001730168-25-000021",
+   "start": "2024-11-04",
+   "end": "2025-02-02",
+   "statement_value": 5503000000,
+   "companyfacts_value": 5503000000,
+   "caption": "Net income",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0001730168-25-000064",
+   "start": "2025-02-03",
+   "end": "2025-05-04",
+   "statement_value": 4965000000,
+   "companyfacts_value": 4965000000,
+   "caption": "Net income",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0001730168-25-000098",
+   "start": "2025-05-05",
+   "end": "2025-08-03",
+   "statement_value": 4140000000,
+   "companyfacts_value": 4140000000,
+   "caption": "Net income (loss)",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0001730168-25-000098",
+   "start": "2024-11-04",
+   "end": "2025-08-03",
+   "statement_value": 14608000000,
+   "companyfacts_value": 14608000000,
+   "caption": "Net income (loss)",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0001730168-25-000121",
+   "start": "2024-11-04",
+   "end": "2025-11-02",
+   "statement_value": 23126000000,
+   "companyfacts_value": 23126000000,
+   "caption": "Net income",
+   "section": "CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0001730168-26-000016",
+   "start": "2025-11-03",
+   "end": "2026-02-01",
+   "statement_value": 7349000000,
+   "companyfacts_value": 7349000000,
+   "caption": "Net income",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0001730168-26-000054",
+   "start": "2026-02-02",
+   "end": "2026-05-03",
+   "statement_value": 9310000000,
+   "companyfacts_value": 9310000000,
+   "caption": "Net income",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0001730168-26-000080",
+   "start": "2026-05-04",
+   "end": "2026-08-02",
+   "statement_value": 13088000000,
+   "companyfacts_value": 13088000000,
+   "caption": "Net income",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0001730168-26-000080",
+   "start": "2025-11-03",
+   "end": "2026-08-02",
+   "statement_value": 29747000000,
+   "companyfacts_value": 29747000000,
+   "caption": "Net income",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0001730168-26-000094",
+   "start": "2025-11-03",
+   "end": "2026-11-01",
+   "statement_value": 45466000000,
+   "companyfacts_value": 45466000000,
+   "caption": "Net income",
+   "section": "CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "continuing_operations",
+   "accession": "0001730168-24-000023",
+   "start": "2023-10-30",
+   "end": "2024-02-04",
+   "statement_value": 1274000000,
+   "companyfacts_value": 1274000000,
+   "caption": "Income from continuing operations",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "continuing_operations",
+   "accession": "0001730168-24-000080",
+   "start": "2024-02-05",
+   "end": "2024-05-05",
+   "statement_value": 2121000000,
+   "companyfacts_value": 2121000000,
+   "caption": "Income from continuing operations",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "continuing_operations",
+   "accession": "0001730168-24-000099",
+   "start": "2024-05-06",
+   "end": "2024-08-04",
+   "statement_value": -1432000000,
+   "companyfacts_value": -1432000000,
+   "caption": "Income (loss) from continuing operations",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "continuing_operations",
+   "accession": "0001730168-24-000099",
+   "start": "2023-10-30",
+   "end": "2024-08-04",
+   "statement_value": 1963000000,
+   "companyfacts_value": 1963000000,
+   "caption": "Income (loss) from continuing operations",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "continuing_operations",
+   "accession": "0001730168-24-000139",
+   "start": "2023-10-30",
+   "end": "2024-11-03",
+   "statement_value": 6168000000,
+   "companyfacts_value": 6168000000,
+   "caption": "Income from continuing operations",
+   "section": "CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "continuing_operations",
+   "accession": "0001730168-25-000021",
+   "start": "2024-11-04",
+   "end": "2025-02-02",
+   "statement_value": 5503000000,
+   "companyfacts_value": 5503000000,
+   "caption": "Income from continuing operations",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "continuing_operations",
+   "accession": "0001730168-25-000064",
+   "start": "2025-02-03",
+   "end": "2025-05-04",
+   "statement_value": 4965000000,
+   "companyfacts_value": 4965000000,
+   "caption": "Income from continuing operations",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "continuing_operations",
+   "accession": "0001730168-25-000098",
+   "start": "2025-05-05",
+   "end": "2025-08-03",
+   "statement_value": 4140000000,
+   "companyfacts_value": 4140000000,
+   "caption": "Income (loss) from continuing operations",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "continuing_operations",
+   "accession": "0001730168-25-000098",
+   "start": "2024-11-04",
+   "end": "2025-08-03",
+   "statement_value": 14608000000,
+   "companyfacts_value": 14608000000,
+   "caption": "Income (loss) from continuing operations",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "continuing_operations",
+   "accession": "0001730168-25-000121",
+   "start": "2024-11-04",
+   "end": "2025-11-02",
+   "statement_value": 23126000000,
+   "companyfacts_value": 23126000000,
+   "caption": "Income from continuing operations",
+   "section": "CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "continuing_operations",
+   "accession": "0001730168-26-000094",
+   "start": "2025-11-03",
+   "end": "2026-11-01",
+   "statement_value": 45466000000,
+   "companyfacts_value": 45466000000,
+   "caption": "Income from continuing operations",
+   "section": "CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "discontinued_operations",
+   "accession": "0001730168-24-000023",
+   "start": "2023-10-30",
+   "end": "2024-02-04",
+   "statement_value": 51000000,
+   "companyfacts_value": 51000000,
+   "caption": "Income from discontinued operations, net of income taxes",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "discontinued_operations",
+   "accession": "0001730168-24-000080",
+   "start": "2024-02-05",
+   "end": "2024-05-05",
+   "statement_value": 0,
+   "companyfacts_value": 0,
+   "caption": "Income from discontinued operations, net of income taxes",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "discontinued_operations",
+   "accession": "0001730168-24-000099",
+   "start": "2024-05-06",
+   "end": "2024-08-04",
+   "statement_value": -443000000,
+   "companyfacts_value": -443000000,
+   "caption": "Loss from discontinued operations, net of income taxes",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "discontinued_operations",
+   "accession": "0001730168-24-000099",
+   "start": "2023-10-30",
+   "end": "2024-08-04",
+   "statement_value": -392000000,
+   "companyfacts_value": -392000000,
+   "caption": "Loss from discontinued operations, net of income taxes",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "discontinued_operations",
+   "accession": "0001730168-24-000139",
+   "start": "2023-10-30",
+   "end": "2024-11-03",
+   "statement_value": -273000000,
+   "companyfacts_value": -273000000,
+   "caption": "Loss from discontinued operations, net of income taxes",
+   "section": "CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "discontinued_operations",
+   "accession": "0001730168-25-000021",
+   "start": "2024-11-04",
+   "end": "2025-02-02",
+   "statement_value": 0,
+   "companyfacts_value": 0,
+   "caption": "Income from discontinued operations, net of income taxes",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "discontinued_operations",
+   "accession": "0001730168-25-000064",
+   "start": "2025-02-03",
+   "end": "2025-05-04",
+   "statement_value": 0,
+   "companyfacts_value": 0,
+   "caption": "Income from discontinued operations, net of income taxes",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "discontinued_operations",
+   "accession": "0001730168-25-000098",
+   "start": "2025-05-05",
+   "end": "2025-08-03",
+   "statement_value": 0,
+   "companyfacts_value": 0,
+   "caption": "Loss from discontinued operations, net of income taxes",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "discontinued_operations",
+   "accession": "0001730168-25-000098",
+   "start": "2024-11-04",
+   "end": "2025-08-03",
+   "statement_value": 0,
+   "companyfacts_value": 0,
+   "caption": "Loss from discontinued operations, net of income taxes",
+   "section": "CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "discontinued_operations",
+   "accession": "0001730168-25-000121",
+   "start": "2024-11-04",
+   "end": "2025-11-02",
+   "statement_value": 0,
+   "companyfacts_value": 0,
+   "caption": "Loss from discontinued operations, net of income taxes",
+   "section": "CONSOLIDATED STATEMENTS OF OPERATIONS"
+  },
+  {
+   "line_id": "discontinued_operations",
+   "accession": "0001730168-26-000094",
+   "start": "2025-11-03",
+   "end": "2026-11-01",
+   "statement_value": 0,
+   "companyfacts_value": 0,
+   "caption": "Loss from discontinued operations, net of income taxes",
+   "section": "CONSOLIDATED STATEMENTS OF OPERATIONS"
+  }
+ ],
+ "caveats": [
+  "Income from continuing operations differs from net income in fiscal 2024 and is not used as net income.",
+  "SEC companyfacts is the latest vintage, not a certified point-in-time dataset.",
+  "Amounts come from the original filing for each period. Later restated comparatives are not used.",
+  "Q4 is the annual amount minus the first three quarters, only when they match the nine-month total in the Q3 filing.",
+  "Missing stays unavailable. Missing is not zero."
+ ],
+ "companyfacts": {
+  "member": "CIK0001730168.json",
+  "sha256": "41cb318ed73daae2eff67e236942c4eaeb39eb8971baa6a3416e8da627967011"
+ }
+}

@@ -1,0 +1,172 @@
+{
+  "ok": true,
+  "data": {
+    "schema_id": "industry_total_return_evidence_v1",
+    "ok": true,
+    "status": "diagnostic_not_qualified_no_promotion",
+    "reason": null,
+    "authorized": true,
+    "audience": "operator",
+    "research_only": true,
+    "promotion": false,
+    "profitability_claim": false,
+    "alpha_claim": false,
+    "qualification": false,
+    "retune": false,
+    "data_replacement": false,
+    "artifact_label": "locked_sector_total_return_20261229",
+    "engine": "industry_study_v1",
+    "spec": {
+      "signal": "momentum",
+      "lookback": 12,
+      "skip": 1,
+      "trading_cost_bps": 10,
+      "annual_borrow_bps": 50,
+      "start": null,
+      "end": null,
+      "as_of": "2026-12-29"
+    },
+    "period": {
+      "common_price_start": "2018-06-29",
+      "common_price_end": "2026-11-30",
+      "panel_months": 101,
+      "monthly_panel_rows": 1111,
+      "n_months": 88,
+      "first_holding_date": "2019-08-31",
+      "last_holding_date": "2026-11-30",
+      "as_of": "2026-12-29"
+    },
+    "basis": {
+      "price_field": "close",
+      "price_basis": "split-adjusted close",
+      "price_only": "price_only",
+      "cash_reinvested": "cash_reinvested",
+      "etf_proxy": true,
+      "french_industry_dataset": false
+    },
+    "matched": {
+      "n_months": 88,
+      "changed_books": 34,
+      "ordered_book_list_changes": 34,
+      "membership_or_weight_changes": 29,
+      "order_only_holding_dates": [
+        "2024-06-30",
+        "2026-05-31",
+        "2026-06-30",
+        "2026-07-31",
+        "2026-11-30"
+      ],
+      "price_only": {
+        "n_months": 88,
+        "first_holding_date": "2019-08-31",
+        "last_holding_date": "2026-11-30",
+        "cagr_gross": 0.016255886537725583,
+        "cagr_net": 0.006481466626434784,
+        "max_drawdown_net": 0.17813437144216135,
+        "ending_equity_gross": 1.1255268959962186,
+        "ending_equity_net": 1.0485176272781156,
+        "mean_turnover": 0.597276437199925,
+        "cash_months": 0,
+        "terminal_positions_open": true,
+        "terminal_open_gross": 1.024326995656837,
+        "terminal_estimated_liquidation_turnover": 1.024326995656837,
+        "terminal_estimated_liquidation_cost": 0.001024326995656837,
+        "terminal_liquidation_charged": false,
+        "ending_equity_net_after_estimated_close": 1.0474436023670726,
+        "return_basis": "price_only",
+        "price_basis": "split-adjusted close",
+        "price_field": "close"
+      },
+      "cash_reinvested": {
+        "n_months": 88,
+        "first_holding_date": "2019-08-31",
+        "last_holding_date": "2026-11-30",
+        "cagr_gross": -0.0033308581185040875,
+        "cagr_net": -0.012345493998746182,
+        "max_drawdown_net": 0.2600512086398103,
+        "ending_equity_gross": 0.9758298286260882,
+        "ending_equity_net": 0.9129290554653544,
+        "mean_turnover": 0.548295417196393,
+        "cash_months": 0,
+        "terminal_positions_open": true,
+        "terminal_open_gross": 1.0243269956568373,
+        "terminal_estimated_liquidation_turnover": 1.0243269956568373,
+        "terminal_estimated_liquidation_cost": 0.0010243269956568372,
+        "terminal_liquidation_charged": false,
+        "ending_equity_net_after_estimated_close": 0.9119939175887218,
+        "return_basis": "cash_reinvested",
+        "price_basis": "split-adjusted close",
+        "price_field": "close"
+      },
+      "headline": {
+        "price_only_cagr_net": 0.006481466626434784,
+        "cash_reinvested_cagr_net": -0.012345493998746182,
+        "price_only_max_drawdown_net": 0.17813437144216135,
+        "cash_reinvested_max_drawdown_net": 0.2600512086398103,
+        "price_only_cagr_net_pct": 0.6481,
+        "cash_reinvested_cagr_net_pct": -1.2345,
+        "price_only_max_drawdown_net_pct": 17.8134,
+        "cash_reinvested_max_drawdown_net_pct": 26.0051
+      }
+    },
+    "prior_price_only_178": {
+      "id": "earlier_178_month_price_only",
+      "label": "Earlier 178-month price-only Industry baseline",
+      "n_months": 178,
+      "first_holding_date": "2012-02-29",
+      "last_holding_date": "2026-11-30",
+      "return_basis": "price_only",
+      "comparable_to_matched_88": false,
+      "remeasured_by_this_loader": false,
+      "verified_by_locked_artifact": false,
+      "note": "Separate earlier period. This loader did not remeasure that baseline and does not treat undocumented figures as verified by the locked 88-month artifact. Do not compare windows without matching dates."
+    },
+    "receipts": {
+      "manifest_sha256": "f309cf12ff54f49847928ad06190fb81871f40f22debfcfb25d5f7a17e482d9b",
+      "artifact_sha256": {
+        "study_price_only.json": "41130f7a33d042380b566819dffbe0b3acca658d2b0501114e25f806c3a05520",
+        "study_cash_reinvested.json": "c65723aa120533072dd51f021339adf7a800bb1e9226c6e5db69385a8bb937e7",
+        "sector_daily_candidates.csv": "0b183b941d5e0de6d8ded8d8d9e756fc558418d7ffc6802618efac16ce350b86",
+        "sector_monthly_matched_panel.csv": "c549e0584d8547245f81aabe124ee45427fa1c24f1bdc4e150fe61c1653c44b8",
+        "sector_issuer_distributions_audited.csv": "034710194c19e291ef78983a686424dc536440d9f1ab7103775c3eb436f38ca4",
+        "verified_issuer_sector_source_extract.csv": "5edbd781a4a076aba1abd8104ff2c2942a621bdb9e640b7d218036d86404cb59"
+      },
+      "engine_sha256": "d9f78a80b9872c2278a1ab94049065ae869626765d39235e4475e1a80b715bcf",
+      "issuer_workbook_sha256": "cda51ef2c83cf024abc960ef072cdb7e4b452598d762bc793a99bd1a7c50e663",
+      "extract_sha256": "5edbd781a4a076aba1abd8104ff2c2942a621bdb9e640b7d218036d86404cb59"
+    },
+    "limitations": [
+      "XLF pre/2016 in-kind distribution excluded: workbook $0.139146 2016-09-19 vs Form 8937 $4.5292 total. Unknown basis cannot be safely combined with already-adjusted close.",
+      "XLRE seven missing initial sessions quarantined through last gap; retained span complete on rule-based calendar.",
+      "XLC begins Jun 2018 and XLRE Oct 2015: fixed all-eleven comparison begins Jul 2018. No synthetic pre-inception; Dec 2026 incomplete so excluded monthly.",
+      "Split effective Dec 5 2025 validated issuer pre-split quotes vs local adjusted closes; issuer exact historical amounts divided by 2 pre-split for five ETFs. FY25 annual independent 0.006 USD check FAILED XLY (0.0062095 difference); less than 1 cent sanity only, no tolerance waiver or promotion.",
+      "Gross cash reinvestment at ex-date close, not official NAV or actual payable date; no taxes. Blank gain fields treated zero components. Current retrospective issuer data not PIT revisions; development only.",
+      "Historical vendor price accuracy and unknown earlier corporate actions not independently certified; no production changes."
+    ],
+    "caveats": [
+      "This is a locked matched diagnostic. It is not qualification, not promotion, and not alpha.",
+      "Cash-reinvested issuer distributions reverse the positive 88-month price-only result.",
+      "Ordered ranked-book list changes are not the same as target-weight or membership changes.",
+      "The earlier 178-month price-only Industry baseline is a separate period and was not remeasured here.",
+      "Locked spec is 12-month momentum, one skip, 10 bp trading cost, 50 bp annual borrow. No retune.",
+      "Gross cash reinvestment at ex-date close is not official NAV, payable-date cash, or a tax result.",
+      "XLY FY25 annual 0.006 USD reconciliation failed. The one-cent sanity check is not a waiver.",
+      "Terminal positions stay open. Estimated liquidation cost is reported separately and is not charged.",
+      "Production caches, scanner inputs, and the earlier Industry baseline are not replaced."
+    ],
+    "coverage_notes": {
+      "issuer_workbook_sha256": "cda51ef2c83cf024abc960ef072cdb7e4b452598d762bc793a99bd1a7c50e663",
+      "extract_sha256": "5edbd781a4a076aba1abd8104ff2c2942a621bdb9e640b7d218036d86404cb59",
+      "issuer_total_rows": 515,
+      "candidate_rows": 506,
+      "excluded_candidate_rows": 9,
+      "common_panel_distribution_rows": 365,
+      "xly_strict_0_006_amount_pass": false,
+      "xly_annual_amount_abs_error_usd": 0.00620950000000009,
+      "xly_one_cent_sanity_only": true
+    },
+    "authorization": "operator",
+    "read_only": true
+  },
+  "error": null
+}

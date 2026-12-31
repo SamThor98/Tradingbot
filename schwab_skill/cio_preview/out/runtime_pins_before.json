@@ -1,0 +1,45 @@
+{
+  "parent": "D:\\TradingBot_cio_registry23_nav_combined_20261230",
+  "runtime": {
+    "preview.js": {
+      "sha256": "1f143ce72fbeb03116cb9dcb73c227b0c6b2cbd07ce4a4334aede57c4ee9aadc",
+      "bytes": 215225
+    },
+    "preview_app.py": {
+      "sha256": "c144ea5c9bd6bd5b273e5b31a80100a6372166cde1450a48c58e4c426b71d8cf",
+      "bytes": 57831
+    },
+    "index.html": {
+      "sha256": "69eee0628ed6ffc8f792f6a4947b81ec2da6489a1e3df9288173945cc6221a83",
+      "bytes": 27771
+    },
+    "preview.css": {
+      "sha256": "3df75609888e7c8c71d76b5f7110c15c4c19ab82d83c121120c52257394543d5",
+      "bytes": 28473
+    },
+    "launch_preview.py": {
+      "sha256": "29df1e92ca361111d89e0d29b01236723d0db827c0b4365c9af0548dc031bbc4",
+      "bytes": 646
+    },
+    "researchSourceRegistry.js": {
+      "sha256": "397074adbf4f3668ead7368aa763f750efc9f52fb9ee6340a5ebdbc343c7b42f",
+      "bytes": 13156
+    },
+    "sourceRegistryCanonical.js": {
+      "sha256": "890d103f52842f5e63c6b354df6248eb8b08f087888f00fe6468eaf0606e5114",
+      "bytes": 31952
+    },
+    "source_registry_route.py": {
+      "sha256": "aaa507343b421be395fe1fd5423dbe4647343aecf9b2fe9fe2c2e796ac54c902",
+      "bytes": 1087
+    },
+    "source_registry_static.py": {
+      "sha256": "a2757f399d96fb99c3c97fc66b9a0117192c39cea62c2c83d054847818dfed4c",
+      "bytes": 3568
+    },
+    "researchSourceRegistry.css": {
+      "sha256": "aba64175206f2aa3b7d9e9af07cb5ca831930ef22ebd12ba4cb1869faf01914e",
+      "bytes": 1799
+    }
+  }
+}

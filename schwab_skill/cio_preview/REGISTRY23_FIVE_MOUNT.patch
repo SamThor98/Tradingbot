@@ -1,0 +1,541 @@
+--- foundation/preview.js
++++ candidate/preview.js
+@@ -1012,6 +1012,8 @@
+ let _sourceRegistryPayload = null;
+ let _sourceRegistryUnbind = null;
+ let _registryHousingFocusPending = false;
++let _registryAnchorPending = "";
++let _registryAnchorGen = 0;
+ 
+ function renderSourceRegistryHost() {
+   const hostNode = host("researchSourceRegistryHost");
+@@ -1027,8 +1029,15 @@
+       const bridgeTarget = tab === "company-history" && anchor === "researchProfitBridgeHost" &&
+         ["AAPL", "NVDA", "CVX", "GOOGL"].includes(ticker);
+       const cvxTarget = tab === "company-history" && ["researchCvxReconciledHost","researchCvxAnnualCashHost"].includes(anchor) && ticker === "CVX";
+-      if (ticker && !bridgeTarget && !cvxTarget) {
++      const msftTarget = tab === "company-history" && anchor === "researchMsftAnnualCashHost" && ticker === "MSFT";
++      if (ticker && !bridgeTarget && !cvxTarget && !msftTarget) {
+         activatePreviewTab("sources");
++        return;
++      }
++      if (msftTarget) {
++        // Direct explicit MSFT selection and load. Do not arm or substitute another ticker.
++        selectPreviewTab("company-history", { focus: false, scroll: true });
++        selectCompanyHistoryTicker("MSFT", { focusMsftAnnual: true });
+         return;
+       }
+       if (bridgeTarget || cvxTarget) {
+@@ -1042,6 +1051,13 @@
+       if (_registryHousingFocusPending) {
+         const section = host("researchMarketTerrainSection");
+         section?.focus?.({ preventScroll: true });
++        return;
++      }
++      const fiveTerrain = tab === "terrain" && ["researchBeaPceHost", "researchFedG17Host", "researchTreasuryCurveHost", "researchJoltsHost"].includes(anchor);
++      if (fiveTerrain) {
++        _registryAnchorPending = anchor;
++        const gen = ++_registryAnchorGen;
++        void waitRegistryAnchorReady(anchor, gen);
+         return;
+       }
+       const allowed = typeof anchor === "string" && /^[A-Za-z][A-Za-z0-9_-]*$/.test(anchor) ? anchor : "";
+@@ -1072,7 +1088,12 @@
+     focusedNav === "weekly_stage_context" ||
+     focusedNav === "current_sector_breadth" ||
+     focusedNav === "cvx_annual_tagged_cash" ||
+-    focusedNav === "housing_rendered"
++    focusedNav === "housing_rendered" ||
++    focusedNav === "bea_pce_release" ||
++    focusedNav === "fed_g17_table11" ||
++    focusedNav === "msft_annual_tagged_cash" ||
++    focusedNav === "treasury_nominal_par_curve" ||
++    focusedNav === "bls_jolts"
+   ) {
+     hostNode.querySelector(`[data-rsr-nav="${focusedNav}"]`)?.focus();
+   }
+@@ -2183,6 +2204,28 @@
+ function housingTerrainActive() {
+   const section = host("researchMarketTerrainSection");
+   return _previewActiveTab === "terrain" && Boolean(section && !section.hidden);
++}
++
++function registryAnchorReady(anchor) {
++  if (anchor === "researchBeaPceHost") return document.querySelector("#researchBeaPceHost tbody")?.children.length === 7;
++  if (anchor === "researchFedG17Host") return document.querySelector("#researchFedG17Host tbody")?.children.length === 35;
++  if (anchor === "researchTreasuryCurveHost") return document.getElementById("researchTreasuryCurveHost")?.dataset.treasuryState === "success";
++  if (anchor === "researchJoltsHost") return Boolean(document.querySelector("#researchJoltsHost")?.innerText.includes("7739"));
++  return false;
++}
++
++async function waitRegistryAnchorReady(anchor, gen) {
++  const end = Date.now() + 20000;
++  while (Date.now() < end) {
++    if (gen !== _registryAnchorGen || _previewActiveTab !== "terrain" || _registryAnchorPending !== anchor) return;
++    if (registryAnchorReady(anchor)) {
++      const target = document.getElementById(anchor);
++      if (target) target.scrollIntoView?.({ block: "start" });
++      _registryAnchorPending = "";
++      return;
++    }
++    await new Promise((resolve) => window.setTimeout(resolve, 100));
++  }
+ }
+ 
+ function mountHousingRenderedHost() {
+@@ -4793,7 +4836,7 @@
+   hideCompanyFinancingPanel();
+   hideAlphabetIssuerPanel();
+   const key = PREVIEW_TAB_PANELS[tab] ? tab : "brief";
+-  if (key !== "terrain") { disposeHousingRendered(); disposeTreasuryCurve(); disposeJoltsHost(); }
++  if (key !== "terrain") { disposeHousingRendered(); disposeTreasuryCurve(); disposeJoltsHost(); _registryAnchorPending = ""; _registryAnchorGen += 1; }
+   _previewActiveTab = key;
+   previewTabButtons().forEach((btn) => {
+     const active = btn.getAttribute("data-research-tab-btn") === key;
+--- foundation/preview_app.py
++++ candidate/preview_app.py
+@@ -7,6 +7,7 @@
+ 
+ from __future__ import annotations
+ 
++import hashlib
+ import logging
+ import sys
+ from datetime import date
+@@ -1167,9 +1168,40 @@
+     return ApiResponse(**research_housing_rendered(request, operator_authorized=operator))
+ 
+ 
++_FOUR_MOUNT_SOURCE_PINS = (
++    ("bea_evidence/data/bea_pce_payload.json", "5f530874f58ab6bc19c88116a7eb29e98ef417d1bb7f6f16c722281d4fda7676", 2520),
++    ("g17_evidence/data/fed_g17_payload.json", "946742de59d89b8c493cab8e6a38b5a3966afe628fb436b0331ce75f29ffa011", 13506),
++    ("out/msft_annual_cash.json", "f1c1f336f3373336fb73ce2e5ec11bc343c2468777cb62d8f86a8f281420a05b", 14148),
++    ("treasury_curve.json", "9e2fff24977e81f61a94916aa3aac5ef00e5244a85e0a72cdc3d8842097cd45f", 5304),
++)
++_FIVE_MOUNT_SOURCE_PINS = _FOUR_MOUNT_SOURCE_PINS + (
++    ("jolts/out/jolts.json", "8f13840728ade394626c4706c5805d89f1d73fc7de93315201a62d601ee49215", 89421),
++)
++
++
++def _mounted_source_pins_match(pins: tuple[tuple[str, str, int], ...]) -> bool:
++    for rel, digest, size in pins:
++        path = PREVIEW_ROOT / rel
++        try:
++            raw = path.read_bytes()
++        except OSError:
++            return False
++        if len(raw) != size or hashlib.sha256(raw).hexdigest() != digest:
++            return False
++    return True
++
++
+ @app.get("/api/research-desk/source-registry", response_model=ApiResponse)
+ def preview_source_registry(request: Request) -> Response:
+-    return research_source_registry(request, operator_authorized=request.client is not None and request.client.host == HOST, all_four_hosts_verified=True)
++    operator = request.client is not None and request.client.host == HOST
++    four = operator and _mounted_source_pins_match(_FOUR_MOUNT_SOURCE_PINS)
++    five = four and _mounted_source_pins_match(_FIVE_MOUNT_SOURCE_PINS)
++    return research_source_registry(
++        request,
++        operator_authorized=operator,
++        all_four_hosts_verified=four,
++        all_five_hosts_verified=five,
++    )
+ 
+ 
+ @app.get("/api/research-desk/current-sector-breadth")
+--- foundation/source_registry_static.py
++++ candidate/source_registry_static.py
+@@ -1,13 +1,13 @@
+-"""Staged source registry: only the host can authorize and prove four mounts."""
++"""Staged source registry: only trusted operator host can authorize foundation and five new mounts."""
+ from pathlib import Path
+ import json,hashlib,stat
+ ROOT=Path(__file__).resolve().parent
+-SHA='dfeccfae84151cc195227933977ab79f61c896a39d1e5044be4508aaa789807b'
+-SIZE=21070
+-DIGEST='c34e90e86a77c69c0ff956cc3777fd961092cc000e63c411f9570c4a8ea5eb22'
++SHA='0404fe77cac9b67f5823eb3c3d57673d4c6698372825096c48a2b579fc13ca2d'
++SIZE=31630
++DIGEST='6fe795ac8ab0267bcb280e01e02c98a10da64f22576ac95d6c2792f5872ce491'
+ SCHEMA="research_source_registry_v1"
+-SOURCE_IDS=('source_coverage_catalog', 'cached_screener_leadership', 'company_profit_bridge_AAPL', 'company_profit_bridge_NVDA', 'company_profit_bridge_CVX', 'alphabet_profit_bridge', 'fundamentals_comparison_ttm', 'labor_macro', 'inflation_cpi', 'retail_sales', 'valuation_scope', 'cvx_reconciled_history', 'ppi_macro', 'annual_cash_conversion', 'weekly_stage_context', 'current_sector_breadth', 'cvx_annual_tagged_cash', 'housing_rendered')
+-MOUNTS=('weekly_stage_context', 'current_sector_breadth', 'cvx_annual_tagged_cash', 'housing_rendered')
++SOURCE_IDS=('source_coverage_catalog', 'cached_screener_leadership', 'company_profit_bridge_AAPL', 'company_profit_bridge_NVDA', 'company_profit_bridge_CVX', 'alphabet_profit_bridge', 'fundamentals_comparison_ttm', 'labor_macro', 'inflation_cpi', 'retail_sales', 'valuation_scope', 'cvx_reconciled_history', 'ppi_macro', 'annual_cash_conversion', 'weekly_stage_context', 'current_sector_breadth', 'cvx_annual_tagged_cash', 'housing_rendered', 'bea_pce_release', 'fed_g17_table11', 'msft_annual_tagged_cash', 'treasury_nominal_par_curve', 'bls_jolts')
++MOUNTS=('bea_pce_release', 'fed_g17_table11', 'msft_annual_tagged_cash', 'treasury_nominal_par_curve', 'bls_jolts')
+ 
+ def closed(reason):
+     return {"schema_id":SCHEMA,"as_of":"2026-12-29","audience":"operator","status":"unavailable","reason":reason,"authorized":False,"promotion":False,"qualification":False,"alpha_claim":False,"sources":[],"registered_rows":0,"payload_digest":None}
+@@ -16,7 +16,7 @@
+     return json.dumps({k:v for k,v in payload.items() if k!="payload_digest"},sort_keys=True,separators=(",",":"),ensure_ascii=True).encode()
+ 
+ def matches(payload):
+-    return isinstance(payload,dict) and payload.get("schema_id")==SCHEMA and payload.get("as_of")=="2026-12-29" and payload.get("audience")=="operator" and payload.get("authorized") is True and payload.get("promotion") is False and payload.get("qualification") is False and payload.get("alpha_claim") is False and payload.get("registered_rows")==18 and payload.get("deployed_registered_rows")==14 and payload.get("staged_candidate_rows")==4 and payload.get("existing_catalog_sources")==16 and payload.get("new_products_live_availability_claim") is False and payload.get("present_on_deployed_parent") is False and payload.get("staged_until_root_activates") is True and tuple(payload.get("required_mount_ids",[]))==MOUNTS and tuple(row.get("id") for row in payload.get("sources",[]) if isinstance(row,dict))==SOURCE_IDS and payload.get("payload_digest")==DIGEST and hashlib.sha256(canonical(payload)).hexdigest()==DIGEST
++    return isinstance(payload,dict) and payload.get("schema_id")==SCHEMA and payload.get("as_of")=="2026-12-29" and payload.get("audience")=="operator" and payload.get("authorized") is True and payload.get("promotion") is False and payload.get("qualification") is False and payload.get("alpha_claim") is False and payload.get("registered_rows")==23 and payload.get("deployed_registered_rows")==18 and payload.get("staged_candidate_rows")==5 and payload.get("existing_catalog_sources")==16 and payload.get("new_products_live_availability_claim") is False and payload.get("present_on_deployed_parent") is False and payload.get("staged_until_root_activates") is True and tuple(payload.get("required_mount_ids",[]))==MOUNTS and tuple(row.get("id") for row in payload.get("sources",[]) if isinstance(row,dict))==SOURCE_IDS and payload.get("payload_digest")==DIGEST and hashlib.sha256(canonical(payload)).hexdigest()==DIGEST
+ 
+ def bounded_read():
+     path=ROOT/"out"/"source_registry.json"
+@@ -32,9 +32,9 @@
+     except (OSError,RuntimeError):
+         return None
+ 
+-def load_canonical_payload(*, operator_authorized=False, all_four_hosts_verified=False, trusted=None, incoming=None):
++def load_canonical_payload(*, operator_authorized=False, all_four_hosts_verified=False, all_five_hosts_verified=False, trusted=None, incoming=None):
+     del trusted,incoming
+-    if operator_authorized is not True or all_four_hosts_verified is not True:
++    if operator_authorized is not True or all_four_hosts_verified is not True or all_five_hosts_verified is not True:
+         return None
+     raw=bounded_read()
+     if raw is None:return None
+--- foundation/source_registry_route.py
++++ candidate/source_registry_route.py
+@@ -1,15 +1,17 @@
+-"""Host-scoped staged registry replacement only after all four mounts verified."""
++"""Host-scoped staged registry replacement only after four foundation and five new mounts verified."""
+ from starlette.responses import JSONResponse
+ from source_registry_static import load_canonical_payload,closed
+ ROUTE_PATH="/api/research-desk/source-registry"
+ 
+-def research_source_registry(request, *, operator_authorized=False, all_four_hosts_verified=False):
++def research_source_registry(request, *, operator_authorized=False, all_four_hosts_verified=False, all_five_hosts_verified=False):
+     def answer(data):return JSONResponse({"ok":True,"data":data})
+     if operator_authorized is not True:
+         return answer(closed("operator_authorization_required"))
+-    if list(request.query_params.keys()):
++    if list(request.query_params.multi_items()):
+         return answer(closed("unexpected_query_parameter"))
+     if all_four_hosts_verified is not True:
+         return answer(closed("four_staged_mounts_not_verified"))
+-    payload=load_canonical_payload(operator_authorized=True,all_four_hosts_verified=True)
++    if all_five_hosts_verified is not True:
++        return answer(closed("five_staged_mounts_not_verified"))
++    payload=load_canonical_payload(operator_authorized=True,all_four_hosts_verified=True,all_five_hosts_verified=True)
+     return answer(payload if payload is not None else closed("unavailable"))
+--- foundation/researchSourceRegistry.js
++++ candidate/researchSourceRegistry.js
+@@ -33,6 +33,11 @@
+   "current_sector_breadth",
+   "cvx_annual_tagged_cash",
+   "housing_rendered",
++  "bea_pce_release",
++  "fed_g17_table11",
++  "msft_annual_tagged_cash",
++  "treasury_nominal_par_curve",
++  "bls_jolts",
+ ]);
+ const NAV = Object.freeze({
+   source_coverage_catalog: Object.freeze({
+@@ -122,6 +127,11 @@
+   housing_rendered: Object.freeze({
+     tab: "terrain", label: "Open Housing Rendered Release", anchor: "researchHousingRenderedHost",
+   }),
++  bea_pce_release: Object.freeze({ tab: "terrain", label: "Open BEA Personal Income & PCE", anchor: "researchBeaPceHost" }),
++  fed_g17_table11: Object.freeze({ tab: "terrain", label: "Open Federal Reserve G.17", anchor: "researchFedG17Host" }),
++  msft_annual_tagged_cash: Object.freeze({ tab: "company-history", label: "Open Microsoft Annual Tagged Cash", anchor: "researchMsftAnnualCashHost", ticker: "MSFT" }),
++  treasury_nominal_par_curve: Object.freeze({ tab: "terrain", label: "Open Treasury Nominal Par Curve", anchor: "researchTreasuryCurveHost" }),
++  bls_jolts: Object.freeze({ tab: "terrain", label: "Open BLS JOLTS", anchor: "researchJoltsHost" }),
+ });
+ 
+ function escapeHtml(value) {
+@@ -172,7 +182,7 @@
+   if (payload.schema_id !== SOURCE_REGISTRY_SCHEMA || payload.as_of !== SOURCE_REGISTRY_AS_OF) {
+     return fail("schema_or_cutoff");
+   }
+-  if (payload.audience !== SOURCE_REGISTRY_AUDIENCE) return fail("audience");
++  if (payload.audience !== SOURCE_REGISTRY_AUDIENCE || payload.authorized !== true) return fail("audience");
+   if (
+     payload.promotion !== false ||
+     payload.qualification !== false ||
+@@ -180,7 +190,7 @@
+   ) {
+     return fail("claim_flags");
+   }
+-  if (!Array.isArray(payload.sources) || payload.sources.length !== 18) return fail("row_count");
++  if (!Array.isArray(payload.sources) || payload.sources.length !== 23) return fail("row_count");
+   if (payload.sources.map((row) => row.id).join("|") !== SOURCE_IDS.join("|")) return fail("ids");
+   if (payload.catalog_checked_at !== "2026-12-30T18:52:58Z") return fail("catalog_clock");
+   if (payload.sources[0].retrieval_date !== "Unknown") return fail("catalog_retrieval_claim");
+@@ -204,10 +214,10 @@
+   if (payload.ttm_unique_receipts !== 135 || payload.ttm_receipts_additive !== false) {
+     return fail("ttm_receipts");
+   }
+-  if (payload.registered_rows !== 18 || payload.deployed_registered_rows !== 14 ||
+-      payload.staged_candidate_rows !== 4 || payload.existing_catalog_sources !== 16 ||
++  if (payload.registered_rows !== 23 || payload.deployed_registered_rows !== 18 ||
++      payload.staged_candidate_rows !== 5 || payload.existing_catalog_sources !== 16 ||
+       payload.present_on_deployed_parent !== false || payload.new_products_live_availability_claim !== false ||
+-      payload.staged_until_root_activates !== true || payload.required_mount_ids.join("|") !== SOURCE_IDS.slice(14).join("|"))
++      payload.staged_until_root_activates !== true || payload.required_mount_ids.join("|") !== SOURCE_IDS.slice(18).join("|"))
+     return fail("staged_scope");
+   return { ok: true, data: trusted };
+ }
+@@ -254,12 +264,12 @@
+     <header>
+       <p class="rsr-kicker">CIO Brain source registry</p>
+       <h2 id="researchSourceRegistryHeading">Verified source coverage and clocks</h2>
+-      <p>Sealed research source coverage and clocks. 14 prior registered rows plus 4 staged candidate rows. The four additions require host acceptance; no live availability claim. Existing 16-source Data Sources catalog stays below. No alpha or qualification.</p>
++      <p>Sealed research source coverage and clocks. 18 prior registered rows plus 5 staged candidate rows. The five additions require host acceptance; no live availability claim. Existing 16-source Data Sources catalog stays below. No alpha or qualification.</p>
+       <p>Observation cutoff ${escapeHtml(text(data.observation_cutoff))} · catalog checked-at ${escapeHtml(text(data.catalog_checked_at))} · registered ${escapeHtml(text(data.registered_rows))}</p>
+       <p>4 issuer contexts / 5 securities tracked · 3 measured issuer bridges / 4 securities · CVX Unknown. TTM 135 unique receipt records are not additive across products.</p>
+     </header>
+     <div class="rsr-cards">${cards}</div>
+-    <p class="rsr-note">PPI, annual, and four new reviewed products use separate sealed payloads. Receipt counts are not additive across products. New navigation requires the exact host anchors and accepted mounts.</p>
++    <p class="rsr-note">PPI, annual, and five new reviewed products use separate sealed payloads. Receipt counts are not additive across products. New navigation requires the exact host anchors and accepted mounts.</p>
+     <button type="button" class="rsr-return" data-rsr-return="sources">Return to Data Sources</button>
+   </section>`;
+ }
+@@ -276,6 +286,7 @@
+     const btn = event.target?.closest?.("[data-rsr-nav]");
+     if (!btn) return;
+     const sourceId = btn.getAttribute("data-rsr-nav") || "";
++    if (!SOURCE_IDS.includes(sourceId)) return;
+     const nav = navFor(sourceId);
+     handlers.onOpen?.(nav.tab, nav.anchor, nav.ticker || "");
+   };
+--- foundation/sourceRegistryCanonical.js
++++ candidate/sourceRegistryCanonical.js
+@@ -1,4 +1,4 @@
+-export const SOURCE_REGISTRY_DIGEST = "c34e90e86a77c69c0ff956cc3777fd961092cc000e63c411f9570c4a8ea5eb22";
++export const SOURCE_REGISTRY_DIGEST = "6fe795ac8ab0267bcb280e01e02c98a10da64f22576ac95d6c2792f5872ce491";
+ export const SOURCE_REGISTRY_CANONICAL = deepFreeze({
+   "absent_rows": 0,
+   "abspath_omitted": true,
+@@ -20,10 +20,10 @@
+     "PPI and annual products are present on the current deployed parent and in this candidate.",
+     "No housing or industry source is inferred.",
+     "No alpha, qualification, or promotion claim.",
+-    "Four independently reviewed candidate rows are staged, not asserted present on the deployed preview. Do not serve until all four hosts are independently accepted. Existing 16-source catalog unchanged. No receipt-count aggregation."
++    "18 prior registry row objects and existing 16-source catalog are preserved exactly. Five independently reviewed additional products are staged, not asserted present on deployed preview. Require all four prior foundation mounts plus all five new host mounts accepted before serving. No additive receipt-count inflation."
+   ],
+   "cvx_bridge_status": "unknown",
+-  "deployed_registered_rows": 14,
++  "deployed_registered_rows": 18,
+   "existing_catalog_sources": 16,
+   "issuer_contexts": 4,
+   "measured_bridge_securities": 4,
+@@ -31,19 +31,20 @@
+   "network": false,
+   "new_products_live_availability_claim": false,
+   "observation_cutoff": "2026-12-29",
+-  "payload_digest": "c34e90e86a77c69c0ff956cc3777fd961092cc000e63c411f9570c4a8ea5eb22",
++  "payload_digest": "6fe795ac8ab0267bcb280e01e02c98a10da64f22576ac95d6c2792f5872ce491",
+   "ppi_included": true,
+   "present_on_deployed_parent": false,
+   "promotion": false,
+   "qualification": false,
+   "read_only": true,
+-  "reason": "staged_registry_expansion_requires_four_host_mounts",
+-  "registered_rows": 18,
++  "reason": "staged_registry_expansion_requires_five_new_host_mounts",
++  "registered_rows": 23,
+   "required_mount_ids": [
+-    "weekly_stage_context",
+-    "current_sector_breadth",
+-    "cvx_annual_tagged_cash",
+-    "housing_rendered"
++    "bea_pce_release",
++    "fed_g17_table11",
++    "msft_annual_tagged_cash",
++    "treasury_nominal_par_curve",
++    "bls_jolts"
+   ],
+   "research_only": true,
+   "schema_id": "research_source_registry_v1",
+@@ -454,12 +455,195 @@
+       "status": "partial",
+       "unknown_label": "Raw PDF bytes/hash null; latest revision, point-level clock/PIT Unknown; no Dec 2026",
+       "vintage": "December_17_release_snapshot_later_revisions_unknown"
++    },
++    {
++      "alpha_claim": false,
++      "catalog_checked_at": "Unknown",
++      "coverage_denominator": 2,
++      "coverage_label": "2 monthly observations \u00d7 7 series; Oct\u2013Nov 2026",
++      "coverage_present": 2,
++      "id": "bea_pce_release",
++      "kind": "staged_reviewed_research_product",
++      "label": "BEA personal income, PCE and inflation",
++      "live_availability_claim": false,
++      "navigation_enabled": true,
++      "note": "BEA 26-57 release 2026-12-23T13:30:00Z; independent rendered check 2026-12-30T21:21:15.019291+00:00. Laptop-reported retrieval 2026-12-30T21:15:37.878Z to 2026-12-30T21:15:38.447Z, raw HTML not locally verified. Headline/core inflation 0.1%/0.2% MoM; 3.8%/3.4% YoY; saving 4.2% DPI. Nominal and real PCE distinct; published dollar changes and saving level are not actual monthly cash-flow totals. Exact isolated host reviewed; candidate union acceptance required, not a live feed. Published dollar annual-rate basis and chained-dollar base Unknown; do not treat as actual monthly flows.",
++      "observation_cutoff": "2026-11",
++      "pin": {
++        "bytes": 2520,
++        "relpath": "bea_evidence/data/bea_pce_payload.json",
++        "sha256": "5f530874f58ab6bc19c88116a7eb29e98ef417d1bb7f6f16c722281d4fda7676"
++      },
++      "pit_status": "pit_not_qualified",
++      "promotion": false,
++      "qualification": false,
++      "retrieval_date": "Unknown",
++      "review_pin": {
++        "manifest_bytes": 57101,
++        "manifest_sha256": "8bf137b019534030f5b05228d494e341f144d8959bfd08347873d527d484c32a",
++        "report_bytes": 4241,
++        "report_sha256": "00be33e550a2ab24c18610d0365f81974aeb6220e6097c0f990f922f32eb819a",
++        "source_id": "cio_bea_g17_on18_20261230"
++      },
++      "source_scope_cutoff": "2026-12-29",
++      "status": "partial",
++      "unknown_label": "Local raw HTML bytes/hash, October YoY/dollar changes/saving, annual-rate dollar basis, chained-dollar base and later revisions Unknown; no December 2026.",
++      "vintage": "dated_release_snapshot_not_pit"
++    },
++    {
++      "alpha_claim": false,
++      "catalog_checked_at": "Unknown",
++      "coverage_denominator": 35,
++      "coverage_label": "35 / 35 paired months; 140 actual source cells",
++      "coverage_present": 35,
++      "id": "fed_g17_table11",
++      "kind": "staged_reviewed_research_product",
++      "label": "Federal Reserve G.17 Table 11",
++      "live_availability_claim": false,
++      "navigation_enabled": true,
++      "note": "Federal Reserve dated 2026-12-16 release; independent rendered check 2026-12-30T21:26:30.181980+00:00. Laptop-reported retrieval 2026-12-30T21:21:21.035564Z to 2026-12-30T21:21:21.287018Z, raw HTML not locally verified. November industrial production 102.3 (2022=100, SA), published MoM \u22120.1%; derived rounded-level YoY +1.892430%. Capacity 133.4% of 2022 output; utilization 76.7%, \u22120.2 pp MoM. Different scales. Exact isolated host reviewed; candidate union acceptance required.",
++      "observation_cutoff": "2026-11",
++      "pin": {
++        "bytes": 13506,
++        "relpath": "g17_evidence/data/fed_g17_payload.json",
++        "sha256": "946742de59d89b8c493cab8e6a38b5a3966afe628fb436b0331ce75f29ffa011"
++      },
++      "pit_status": "pit_not_qualified",
++      "promotion": false,
++      "qualification": false,
++      "retrieval_date": "Unknown",
++      "review_pin": {
++        "manifest_bytes": 57101,
++        "manifest_sha256": "8bf137b019534030f5b05228d494e341f144d8959bfd08347873d527d484c32a",
++        "report_bytes": 4241,
++        "report_sha256": "00be33e550a2ab24c18610d0365f81974aeb6220e6097c0f990f922f32eb819a",
++        "source_id": "cio_bea_g17_on18_20261230"
++      },
++      "source_scope_cutoff": "2026-12-29",
++      "status": "partial",
++      "unknown_label": "Exact release time, local raw HTML bytes/hash, published YoY, month-level revision flags and later revisions Unknown; no December 2026.",
++      "vintage": "dated_release_snapshot_not_pit"
++    },
++    {
++      "alpha_claim": false,
++      "catalog_checked_at": "Unknown",
++      "coverage_denominator": 2,
++      "coverage_label": "2 / 2 full FY periods \u00b7 8 original tagged fact receipts \u00b7 2 distinct 10-K filings",
++      "coverage_present": 2,
++      "id": "msft_annual_tagged_cash",
++      "kind": "staged_reviewed_research_product",
++      "label": "Microsoft original annual tagged cash",
++      "live_availability_claim": false,
++      "navigation_enabled": true,
++      "note": "FY2025/FY2026 each 365 inclusive days, original filings accepted 2025-07-30T20:11:40.000Z / 2026-07-29T20:08:01.000Z; not trading clocks. CFO minus tagged PPE acquisition payments USD71.611bn \u219266.987bn (\u22124.624bn). Ratios to tagged revenue and parent NI; not TTM. Exact isolated host reviewed. No claim of live availability. Receipt count is not filing count and not additive across products.",
++      "observation_cutoff": "2026-06-30",
++      "pin": {
++        "bytes": 14148,
++        "relpath": "out/msft_annual_cash.json",
++        "sha256": "f1c1f336f3373336fb73ce2e5ec11bc343c2468777cb62d8f86a8f281420a05b"
++      },
++      "pit_status": "pit_not_qualified",
++      "promotion": false,
++      "qualification": false,
++      "retrieval_date": "Unknown",
++      "review_pin": {
++        "manifest_bytes": 27672,
++        "manifest_sha256": "544e27af6301a82442b41c7f2b68efe21d2710890017ca114f85c65f53e06201",
++        "report_bytes": 4368,
++        "report_sha256": "12b19d100e58c0ff0a7604037c8246a50bc913267d92e155be8a0d07e3fc79bd",
++        "source_id": "cio_msft_annual_host_20261230"
++      },
++      "source_scope_cutoff": "2026-12-29",
++      "status": "partial",
++      "unknown_label": "Conventional FCF, complete capex coverage, face-caption reconciliation, first-knowledge clock, current source retrieval clock and later revisions Unknown.",
++      "vintage": "original_prints_not_certified_pit"
++    },
++    {
++      "alpha_claim": false,
++      "catalog_checked_at": "Unknown",
++      "coverage_denominator": 12,
++      "coverage_label": "12 displayed observation dates \u00d7 14 tenors; 248 source dates through cutoff; Dec30 excluded",
++      "coverage_present": 12,
++      "host_review_pin": {
++        "manifest_bytes": 6968,
++        "manifest_sha256": "1a5c4c64024f5d01777b2212d9efdf3ad4dab467a3cee90a2d681e534cdb626c",
++        "report_bytes": 3290,
++        "report_sha256": "acb8407a697bab612efb3095d125618f686f44328b682dbe0d8f05a8f378513d",
++        "source_id": "cio_treasury_curve_host_20261230"
++      },
++      "id": "treasury_nominal_par_curve",
++      "kind": "staged_reviewed_research_product",
++      "label": "Treasury nominal par yield curve",
++      "live_availability_claim": false,
++      "navigation_enabled": true,
++      "note": "Official Treasury XML, raw hash verified locally. Dec29 observation entry updated 2026-12-29T20:46:01Z; feed updated 2026-12-30T20:43:16Z; separate retrieval interval. 14 nominal par yields % per annum; 10y\u20132y 22 bp, 30y\u20133mo 99 bp. Not trades/returns; FRED separate. Dec30 excluded. Guarded standalone and isolated host independently approved; candidate union/activation pending.",
++      "observation_cutoff": "2026-12-29",
++      "pin": {
++        "bytes": 5304,
++        "relpath": "treasury_curve.json",
++        "sha256": "9e2fff24977e81f61a94916aa3aac5ef00e5244a85e0a72cdc3d8842097cd45f"
++      },
++      "pit_status": "pit_not_qualified",
++      "promotion": false,
++      "qualification": false,
++      "retrieval_date": "2026-12-30T21:31:40.388995Z to 2026-12-30T21:31:40.672523Z",
++      "review_pin": {
++        "manifest_bytes": 3679,
++        "manifest_sha256": "ffa9dcf4fae93b43dfc134b56f15d6527f2f45ff861c46d351f7c64cf54342a4",
++        "report_bytes": 3628,
++        "report_sha256": "c8b4dd77db6e4796837d273a588802a395d58ef3b2913874dc05193439c06c64",
++        "source_id": "cio_treasury_curve_guarded_20261230"
++      },
++      "status": "partial",
++      "unknown_label": "Original publication/quote clock, PIT and latest-vintage certification Unknown. Candidate union acceptance required.",
++      "vintage": "retrieved_xml_snapshot_not_pit"
++    },
++    {
++      "alpha_claim": false,
++      "catalog_checked_at": "Unknown",
++      "coverage_denominator": 34,
++      "coverage_label": "34 months (Jan 2024\u2013Oct 2026) \u00d7 6 official series; 204 raw values; 330 derived comparisons",
++      "coverage_present": 34,
++      "host_review_pin": {
++        "manifest_bytes": 5954,
++        "manifest_sha256": "f73acf9b6f3e513630bf6f162976ee9c1d991927176e28ac38e8400e354bed06",
++        "report_bytes": 5130,
++        "report_sha256": "8bbf1b6b89df68beabefda54d5bd03156574e6f4909f490b7c7111b1ae800175",
++        "source_id": "cio_jolts_host_20261230"
++      },
++      "id": "bls_jolts",
++      "kind": "staged_reviewed_research_product",
++      "label": "BLS JOLTS labor demand",
++      "live_availability_claim": false,
++      "navigation_enabled": true,
++      "note": "National total nonfarm seasonally adjusted; release USDL-26-1744 2026-12-01T15:00:00Z; retrieval separate; October preliminary. Openings stock 7,739 thousand, hires flow 5,365 thousand, voluntary quits flow 3,300 thousand. Rates in percent, rate changes pp; opening rate denominator employment plus openings, hires/quits employment. Six catalog warnings preserved by underlying evidence. Exact corrected guard and isolated host independently reviewed; source cutoff Dec29, October latest observation within pinned receipt, not latest-live. Candidate union acceptance required.",
++      "observation_cutoff": "2026-10",
++      "pin": {
++        "bytes": 89421,
++        "relpath": "jolts/out/jolts.json",
++        "sha256": "8f13840728ade394626c4706c5805d89f1d73fc7de93315201a62d601ee49215"
++      },
++      "pit_status": "pit_not_qualified",
++      "promotion": false,
++      "qualification": false,
++      "retrieval_date": "2026-12-30T21:26:37.385134Z to 2026-12-30T21:26:37.560366Z",
++      "review_pin": {
++        "manifest_bytes": 5103,
++        "manifest_sha256": "aad75bfdf6dec6b1a50f2acf0166bfa8624720a6bd37161a08260431c9c1f081",
++        "report_bytes": 7505,
++        "report_sha256": "450d1dcfc3b7b73922269bfa527a8d97f24b74ee178f3631c8a99360645b69fd",
++        "source_id": "cio_jolts_guarded_fixed_20261230"
++      },
++      "source_scope_cutoff": "2026-12-29",
++      "status": "partial",
++      "unknown_label": "API revision/first-known clock Unknown; PIT unqualified, later revision possible; no November/December observations; six API catalog warnings remain.",
++      "vintage": "retrieved_api_snapshot_not_pit"
+     }
+   ],
+-  "staged_candidate_rows": 4,
++  "staged_candidate_rows": 5,
+   "staged_until_root_activates": true,
+   "status": "partial",
+   "ttm_receipts_additive": false,
+   "ttm_unique_receipts": 135
+ });
+-function deepFreeze(v){if(v&&typeof v==="object"){for(const x of Object.values(v))deepFreeze(x);Object.freeze(v);}return v;}
++function deepFreeze(v) { if(v && typeof v === "object") { for(const x of Object.values(v)) deepFreeze(x); if(!Object.isFrozen(v)) Object.freeze(v); } return v; }

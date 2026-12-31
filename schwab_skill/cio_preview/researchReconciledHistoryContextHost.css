@@ -1,0 +1,32 @@
+.reconciled-history-context,
+.rhc-compare {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.95rem;
+  border: 1px solid #d5d8de;
+  border-radius: 0.7rem;
+  background: #fff;
+  color: #111418;
+}
+
+.reconciled-history-context button,
+.rhc-compare button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.4rem 0.7rem;
+}
+
+body[data-color-theme="dark"] .reconciled-history-context,
+body[data-color-theme="dark"] .rhc-compare,
+body[data-color-theme="dark"] .research-cat-avgo-net-income-history {
+  background: #161a1f;
+  color: #f3efe6;
+  border-color: #3a414c;
+}
+
+body[data-color-theme="dark"] {
+  background: #10141a;
+  color: #f3efe6;
+}

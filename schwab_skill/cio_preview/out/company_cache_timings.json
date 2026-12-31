@@ -1,0 +1,57 @@
+{
+  "rows": [
+    {
+      "ticker": "CAT",
+      "status": "partial",
+      "canonical_sha256": "8dfef3184fdbfb5894adc88fbe17dc31afc8ecc00fa4877fa5995ec5c2edb637",
+      "original_ms": 1714.851,
+      "cold_ms": 1768.989,
+      "warm_ms": 742.905,
+      "warm2_ms": 690.975
+    },
+    {
+      "ticker": "WMT",
+      "status": "ok",
+      "canonical_sha256": "878eda50d571fc957ad68cca15c4acbb788dadb281a8ab19e29380be65a43a22",
+      "original_ms": 968.833,
+      "cold_ms": 1111.666,
+      "warm_ms": 521.787,
+      "warm2_ms": 649.417
+    },
+    {
+      "ticker": "AVGO",
+      "status": "ok",
+      "canonical_sha256": "f4f59b5a8796b53311c506307e47759d2d187bea6f3b7e19c62a46a003cdd25b",
+      "original_ms": 920.718,
+      "cold_ms": 1179.39,
+      "warm_ms": 716.364,
+      "warm2_ms": 650.578
+    },
+    {
+      "ticker": "MSFT",
+      "status": "ok",
+      "canonical_sha256": "ecd08a84fa8b76a1eeda3727ce6ed803bcea567b91b7ca9124d16d69352069c1",
+      "original_ms": 375.205,
+      "cold_ms": 288.376,
+      "warm_ms": 266.335,
+      "warm2_ms": 369.578
+    },
+    {
+      "ticker": "AAPL",
+      "status": "ok",
+      "canonical_sha256": "06cfe13f16097872c794bc6e635a64528a22b27a46a6722508954166de28c50b",
+      "original_ms": 234.573,
+      "cold_ms": 255.069,
+      "warm_ms": 340.785,
+      "warm2_ms": 217.988
+    }
+  ],
+  "memo_hits": 6,
+  "memo_misses": 3,
+  "stored_bytes": [
+    7804,
+    7945,
+    8202
+  ],
+  "live_ports_called": false
+}

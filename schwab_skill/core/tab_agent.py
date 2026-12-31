@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from core.json_shapes import dict_or_empty
 from core.tab_agent_objective import OBJECTIVE_ID, compare_books, evaluate_book, load_objective
 
 LOG = logging.getLogger(__name__)
@@ -71,7 +72,7 @@ def _load_json(path: Path) -> dict[str, Any]:
     except Exception as exc:
         LOG.warning("Ignoring unreadable tab-agent store %s: %s", path, exc)
         return {}
-    return data if isinstance(data, dict) else {}
+    return dict_or_empty(data)
 
 
 def _save_json(path: Path, data: dict[str, Any]) -> None:
@@ -348,11 +349,12 @@ def load_attributions(skill_dir: Path | str, *, tab_id: str | None = None) -> li
 
 
 def _packet_return(packet: dict[str, Any], *, horizon_days: int) -> tuple[str, float] | None:
-    outcome = packet.get("outcome") if isinstance(packet.get("outcome"), dict) else {}
+    outcome = dict_or_empty(packet.get("outcome"))
     chosen = outcome
-    by_horizon = outcome.get("by_horizon") if isinstance(outcome.get("by_horizon"), dict) else {}
+    by_horizon = dict_or_empty(outcome.get("by_horizon"))
+    raw_top_horizon: Any = outcome.get("horizon_days")
     try:
-        top_horizon = int(outcome.get("horizon_days"))
+        top_horizon = int(raw_top_horizon)
     except (TypeError, ValueError):
         top_horizon = None
     if top_horizon != int(horizon_days) and str(horizon_days) in by_horizon:
@@ -366,13 +368,15 @@ def _packet_return(packet: dict[str, Any], *, horizon_days: int) -> tuple[str, f
     if side in {"short", "option", "put", "call"}:
         return None
     try:
-        horizon = int(chosen.get("horizon_days"))
+        raw_horizon: Any = chosen.get("horizon_days")
+        horizon = int(raw_horizon)
     except (TypeError, ValueError):
         return None
     if horizon != int(horizon_days):
         return None
     try:
-        ret = float(chosen.get("realized_return_pct"))
+        raw_ret: Any = chosen.get("realized_return_pct")
+        ret = float(raw_ret)
     except (TypeError, ValueError):
         return None
     return label, ret
@@ -382,8 +386,8 @@ def packet_stop(packet: dict[str, Any], *, horizon_days: int) -> float | None:
     """Absolute stop for the cache walk. A percent stop uses the recorded entry."""
     from core.tab_agent_book import stop_for_book
 
-    outcome = packet.get("outcome") if isinstance(packet.get("outcome"), dict) else {}
-    by_horizon = outcome.get("by_horizon") if isinstance(outcome.get("by_horizon"), dict) else {}
+    outcome = dict_or_empty(packet.get("outcome"))
+    by_horizon = dict_or_empty(outcome.get("by_horizon"))
     nested = by_horizon.get(str(horizon_days))
     chosen = nested if isinstance(nested, dict) else outcome
     for source in (chosen, outcome, packet):

@@ -1,0 +1,16 @@
+{
+  "source_url": "https://www.bls.gov/news.release/eci.nr0.htm",
+  "final_url_recorded": "https://www.bls.gov/news.release/eci.nr0.htm",
+  "http_status": 200,
+  "retrieval_start_utc": "2026-12-30T21:51:21.657Z",
+  "retrieval_end_utc": "2026-12-30T21:51:21.852Z",
+  "bytes": 66262,
+  "sha256": "280a59779855621b7dd154df5afee538f659ed99a87be567da2cc9b573b9dd4d",
+  "redirect_followed": false,
+  "request_count": 1,
+  "error_class": null,
+  "raw_html_persisted": true,
+  "raw_html_path": "raw/eci.nr0.htm",
+  "headers_persisted": false,
+  "cookies_persisted": false
+}

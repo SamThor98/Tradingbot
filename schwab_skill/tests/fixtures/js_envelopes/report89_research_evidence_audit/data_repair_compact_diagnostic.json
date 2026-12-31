@@ -1,0 +1,317 @@
+{
+  "schema_id": "research_data_repair_readiness_v1",
+  "status": "NOT_QUALIFIED",
+  "qualification": "NOT_CERTIFIED",
+  "can_promote": false,
+  "candidate_repairs_are_not_certified_data": true,
+  "as_of": "2026-12-29",
+  "measured": {
+    "frozen_membership_rows": 3723,
+    "frozen_blank_start": 1087,
+    "frozen_blank_start_and_end": 173,
+    "candidate_v2_rows": 3705,
+    "candidate_v2_blank_start": 1086,
+    "candidate_v2_inverted": 0,
+    "unresolved_cik": 107,
+    "cik_unmatched": 60,
+    "cik_ambiguous": 47,
+    "membership_tickers_missing_cik_row": 1,
+    "missing_bars": 17,
+    "flagged_histories": 61,
+    "flagged_events": 244,
+    "triage_classifications": {
+      "VENDOR_ADJUSTED_ONLY_EXTREME": 7,
+      "RAW_AND_VENDOR_ADJUSTED_BOTH_EXTREME": 107,
+      "RAW_PAIR_UNAVAILABLE": 129,
+      "RAW_ONLY_EXTREME": 1
+    },
+    "sector_rows": 2744,
+    "spy_distributions": 48,
+    "spy_candidate_sessions": 3015,
+    "spy_strict_tolerance_failures": 12,
+    "spy_lean_overlap_distribution_events": 25,
+    "price_repair_candidate_rows": 1701,
+    "issuer_primary_anchors": 44,
+    "secondary_unverified_anchors": 7,
+    "symbol_chain_rows": 498,
+    "symbol_chain_independent_bars_verified": false,
+    "acceptance_missing_independent_receipts": 6,
+    "confirmed_reuse_cases": 2,
+    "reuse_inventory_tickers": 136,
+    "remaining_overlap_rows": 6,
+    "candidate_v2_duplicates_2015_01_02": [
+      "COHR"
+    ]
+  },
+  "hash_checks": {
+    "passed": 33,
+    "failed": 0,
+    "missing": 0,
+    "files": [
+      {
+        "bundle": "membership",
+        "name": "followup_summary",
+        "status": "hashed",
+        "sha256": "c0b578d107135f2ec8effd1827b134cf0f06c1f75cc15ad5fc4181fcca29d5eb"
+      },
+      {
+        "bundle": "membership",
+        "name": "summary",
+        "status": "hashed",
+        "sha256": "15bc4768c3ed03821111c0decb7f6930bd12ead663449405d5d5e14cdac26bea"
+      },
+      {
+        "bundle": "membership",
+        "name": "candidate_v2",
+        "status": "hashed",
+        "sha256": "935ea77c3817e532b8aed1fe25db3e9de9254c9abfbee334b60e8c88077152e9"
+      },
+      {
+        "bundle": "membership",
+        "name": "candidate_v1",
+        "status": "hashed",
+        "sha256": "26905fd8c38dd3a2aca544b1df564ef250c632f3c5329087b3e4fd530d247be2"
+      },
+      {
+        "bundle": "membership",
+        "name": "remaining_overlap",
+        "status": "hashed",
+        "sha256": "9f0e3688e6eae0cf7ba4bfaa93bd9925f5ccec591679fcfb111606a5fbe508b9"
+      },
+      {
+        "bundle": "quarantine",
+        "name": "data_gate",
+        "status": "hashed",
+        "sha256": "2b65a72f5812f84107ab9a9ccf43a35475e623ff320e9fc61245259e33f06883"
+      },
+      {
+        "bundle": "quarantine",
+        "name": "quarantine_summary",
+        "status": "hashed",
+        "sha256": "bbf2efdf0af919f47d2bf3d47a40500bd6eabec721ee077a39fe42faf3271fe8"
+      },
+      {
+        "bundle": "quarantine",
+        "name": "quarantine_manifest",
+        "status": "hashed",
+        "sha256": "c5438ba6c3e78022f77f12bed162419c9f357c984b4a79cee37f1479682ce2b8"
+      },
+      {
+        "bundle": "quarantine",
+        "name": "triage_json",
+        "status": "hashed",
+        "sha256": "f12e988b1b8a00fd8906551ede5c8caf63a650324f790f38ee4f6121a1418e24"
+      },
+      {
+        "bundle": "quarantine",
+        "name": "triage_csv",
+        "status": "hashed",
+        "sha256": "8a2d9aef1291c224962a33393c96261e298936b6f3cc219f353f73720fc05553"
+      },
+      {
+        "bundle": "quarantine",
+        "name": "reuse_receipts",
+        "status": "hashed",
+        "sha256": "83e8611b1db03090e9a8f347ef2f22b5a5fb7ab7960552450001e0cbd3cea5d1"
+      },
+      {
+        "bundle": "quarantine",
+        "name": "more_reuse_receipts",
+        "status": "hashed",
+        "sha256": "b9abe8ca39ff15364d72f9915c65318d610c80302b742eb634923300afb4ddab"
+      },
+      {
+        "bundle": "quarantine",
+        "name": "reuse_inventory",
+        "status": "hashed",
+        "sha256": "9537a9304d39d73c45fe23db08de9a6b998f9d1a78b31fc8232125d47e0a2bba"
+      },
+      {
+        "bundle": "symbol_chain",
+        "name": "chain_results",
+        "status": "hashed",
+        "sha256": "a3d8af863b2af2a07217f2a5e74245fd50085e05038ede691faa6e4da3b695c3"
+      },
+      {
+        "bundle": "symbol_chain",
+        "name": "pvac_rocc",
+        "status": "hashed",
+        "sha256": "44ef090b30dc20a263088347b0e9e46a6ccd8c87c967cea619366ad67fb107ce"
+      },
+      {
+        "bundle": "symbol_chain",
+        "name": "coh_tpr",
+        "status": "hashed",
+        "sha256": "b945fd4d9f369282e2e800e4335ceac9fe4ab96284d0fc6c6e2f4c9a22a51c7e"
+      },
+      {
+        "bundle": "symbol_chain",
+        "name": "atu_epac",
+        "status": "hashed",
+        "sha256": "a2e9d2f6eff45194937502a07ff39e71c1dec107a3d09b4c07315eb5817c0afd"
+      },
+      {
+        "bundle": "symbol_chain",
+        "name": "myl_vtrs",
+        "status": "hashed",
+        "sha256": "0060fdd0e3d6870d8e3e8e8ec0e4bfad34850365f983b150fb67d995afc5a244"
+      },
+      {
+        "bundle": "acceptance",
+        "name": "asrt_report",
+        "status": "hashed",
+        "sha256": "e15c23c68771dc1f9bc322e669ab35620d28f6b6aa6cc58695187f44fe87db19"
+      },
+      {
+        "bundle": "acceptance",
+        "name": "asrt_manifest",
+        "status": "hashed",
+        "sha256": "b17be0932e57e979fa7801c51a1b6f41cbf4a5b423deb55364dd2c68fe5a736a"
+      },
+      {
+        "bundle": "spy_benchmark",
+        "name": "manifest",
+        "status": "hashed",
+        "sha256": "a87cdad32543bd99bb727e765db4a0ffa5a5cb5d286e7fe8235d9fe75fb5d8a8"
+      },
+      {
+        "bundle": "spy_benchmark",
+        "name": "distributions",
+        "status": "hashed",
+        "sha256": "1d00b25f2a23856457a2738670511e49af99617f254d26bb7277accb901cd2d9"
+      },
+      {
+        "bundle": "spy_benchmark",
+        "name": "candidate",
+        "status": "hashed",
+        "sha256": "aaeb1ea85e6caf427735da84e5f1c07f31e495f36c22cd182dfc42f6defb0979"
+      },
+      {
+        "bundle": "spy_benchmark",
+        "name": "lean_overlap",
+        "status": "hashed",
+        "sha256": "b47855a14264954c40b6ba084b857e01b46da4b89fa343b5a231dfb88996df06"
+      },
+      {
+        "bundle": "price_repair",
+        "name": "receipts",
+        "status": "hashed",
+        "sha256": "e674adf92850896e94872c7801b9df8d3ad237e4493432e479b96df93e4d81a9"
+      },
+      {
+        "bundle": "price_repair",
+        "name": "asrt_depo",
+        "status": "hashed",
+        "sha256": "04e55afd1d9febc552fee0db9d4ab1dbf470529ddbb24b38a5164cdc439fb176"
+      },
+      {
+        "bundle": "price_repair",
+        "name": "caa_spf",
+        "status": "hashed",
+        "sha256": "754da91135ff28c730baeacbb54064919f5f22461b4c5db716251579ac2c1d71"
+      },
+      {
+        "bundle": "price_repair",
+        "name": "aoi_pyx",
+        "status": "hashed",
+        "sha256": "52bde2a553b6ebf92abf2839d41dfb66d3d790233b83348f814532aeaca84737"
+      },
+      {
+        "bundle": "price_repair",
+        "name": "anchors",
+        "status": "hashed",
+        "sha256": "02b6cd47f47512cc02977fa1a4c419ab1ad69e2bc7ae941c413d0d800445e364"
+      },
+      {
+        "bundle": "compact",
+        "name": "membership",
+        "status": "hashed",
+        "sha256": "a1f0ea81d274f5deca30ba7ccc439ee85172b9935db987a6501a1426bf9bd80f"
+      },
+      {
+        "bundle": "compact",
+        "name": "cik_map",
+        "status": "hashed",
+        "sha256": "737c2f45912dade2bb043ba3315c320736f70e18575383c0f8f81393f339d953"
+      },
+      {
+        "bundle": "compact",
+        "name": "sector_map",
+        "status": "hashed",
+        "sha256": "1a2251d183c08cfd1596901aa1187a282a6c05e35aec346a77e6ce622eaadf0a"
+      },
+      {
+        "bundle": "compact",
+        "name": "flag_file",
+        "status": "hashed",
+        "sha256": "f743bdee9a8f4ac13b4775e98e2ca621779a9f9ebfc43e47776337655eb200b9"
+      }
+    ]
+  },
+  "acceptance_matrix": [
+    {
+      "dimension": "identity",
+      "status": "CANDIDATE_ONLY",
+      "certified": false,
+      "frozen_count": 107,
+      "candidate_count": 2,
+      "blocker": "permanent_security_id_and_dated_cik_unresolved"
+    },
+    {
+      "dimension": "pit_membership",
+      "status": "CANDIDATE_ONLY",
+      "certified": false,
+      "frozen_count": 1087,
+      "candidate_count": 1086,
+      "blocker": "blank_starts_and_non_pit_classification"
+    },
+    {
+      "dimension": "delistings_terminal",
+      "status": "CANDIDATE_ONLY",
+      "certified": false,
+      "frozen_count": 17,
+      "candidate_count": 4,
+      "blocker": "missing_bars_and_unverified_terminal_proceeds"
+    },
+    {
+      "dimension": "corporate_actions",
+      "status": "CANDIDATE_ONLY",
+      "certified": false,
+      "frozen_count": 61,
+      "candidate_count": 1701,
+      "blocker": "flagged_histories_unreconciled"
+    },
+    {
+      "dimension": "benchmark",
+      "status": "CANDIDATE_ONLY",
+      "certified": false,
+      "frozen_count": 48,
+      "candidate_count": 3015,
+      "blocker": "benchmark_not_independently_certified"
+    },
+    {
+      "dimension": "independent_price_sources",
+      "status": "CANDIDATE_ONLY",
+      "certified": false,
+      "frozen_count": 6,
+      "candidate_count": 44,
+      "blocker": "independent_full_history_prices_missing"
+    }
+  ],
+  "blockers": [
+    "qualification_not_certified",
+    "candidate_repairs_are_not_certified_data",
+    "independent_price_source_missing",
+    "permanent_identity_unresolved",
+    "pit_membership_incomplete",
+    "delisting_and_terminal_unverified",
+    "corporate_action_flags_unresolved",
+    "benchmark_candidate_uncertified"
+  ],
+  "limitations": [
+    "Candidate repairs remain quarantined and are not certified data.",
+    "Same-provider histories and issuer anchors do not independently certify daily prices.",
+    "This diagnostic does not edit acceptance gates, ledgers, or production caches.",
+    "Missing or invalid receipts stay fail-closed and are not reported as zero."
+  ]
+}

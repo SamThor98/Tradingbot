@@ -1,0 +1,122 @@
+/* Descriptive BLS PPI Macro panel on Market Terrain. */
+
+.rpm-root {
+  --rpm-bg: #f6f3eb;
+  --rpm-surface: #fffdf8;
+  --rpm-ink: #1b221e;
+  --rpm-muted: #3f4842;
+  --rpm-line: #c4bba8;
+  --rpm-accent: #14352c;
+  --rpm-unknown: #6a4810;
+  box-sizing: border-box;
+  margin: 0.75rem 0 0;
+  padding: 0.85rem;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--rpm-ink);
+  background: var(--rpm-bg);
+  border: 1px solid var(--rpm-line);
+  border-radius: 0.35rem;
+}
+
+.rpm-root *,
+.rpm-root *::before,
+.rpm-root *::after {
+  box-sizing: border-box;
+}
+
+html[data-color-theme="dark"] .rpm-root,
+body[data-color-theme="dark"] .rpm-root {
+  --rpm-bg: #121614;
+  --rpm-surface: #1b211e;
+  --rpm-ink: #f3eee4;
+  --rpm-muted: #c9c2b4;
+  --rpm-line: #4a554e;
+  --rpm-accent: #b7d7c6;
+  --rpm-unknown: #f0d7a0;
+}
+
+.rpm-root h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.rpm-lead,
+.rpm-muted,
+.rpm-unknown,
+.rpm-source {
+  margin: 0 0 0.55rem;
+  color: var(--rpm-muted);
+  overflow-wrap: anywhere;
+}
+
+.rpm-unknown {
+  color: var(--rpm-unknown);
+  font-weight: 700;
+}
+
+.rpm-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 0 0 0.7rem;
+}
+
+.rpm-card {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.5rem 0.55rem;
+  background: var(--rpm-surface);
+  border: 1px solid var(--rpm-line);
+}
+
+.rpm-card strong,
+.rpm-card small {
+  overflow-wrap: anywhere;
+}
+
+.rpm-charts {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.rpm-chart {
+  margin: 0;
+  padding: 0.45rem;
+  background: var(--rpm-surface);
+  border: 1px solid var(--rpm-line);
+  min-width: 0;
+}
+
+.rpm-chart figcaption {
+  margin: 0 0 0.35rem;
+  color: var(--rpm-muted);
+}
+
+.rpm-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--rpm-accent);
+}
+
+.rpm-axis {
+  fill: var(--rpm-muted);
+  font-size: 11px;
+}
+
+.rpm-source a {
+  color: var(--rpm-accent);
+}
+
+#researchPpiMacroHost {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 720px) {
+  .rpm-cards {
+    grid-template-columns: 1fr;
+  }
+}

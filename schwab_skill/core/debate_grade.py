@@ -617,11 +617,15 @@ def research_grade_signal(
     }
     if "vcp" in tech:
         signal["vcp_present"] = bool(tech.get("vcp"))
+    raw_price: Any = tech.get("current_price")
+    raw_sma50: Any = tech.get("sma_50")
+    raw_sma150: Any = tech.get("sma_150")
+    raw_sma200: Any = tech.get("sma_200")
     try:
-        price = float(tech.get("current_price"))
-        sma50 = float(tech.get("sma_50"))
-        sma150 = float(tech.get("sma_150"))
-        sma200 = float(tech.get("sma_200"))
+        price = float(raw_price)
+        sma50 = float(raw_sma50)
+        sma150 = float(raw_sma150)
+        sma200 = float(raw_sma200)
     except (TypeError, ValueError):
         price = sma50 = sma150 = sma200 = float("nan")
     if all(math.isfinite(v) and v > 0.0 for v in (price, sma50, sma150, sma200)):

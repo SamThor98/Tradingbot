@@ -1,0 +1,124 @@
+/* Treasury yield-change driver card. Separate from ETF Driver Studies. */
+
+.rrd-root {
+  --rrd-bg: #f6f3eb;
+  --rrd-surface: #fffdf8;
+  --rrd-ink: #1b221e;
+  --rrd-muted: #3f4842;
+  --rrd-line: #c4bba8;
+  --rrd-accent: #14352c;
+  --rrd-unknown: #6a4810;
+  box-sizing: border-box;
+  margin: 0.85rem 0 0;
+  padding: 0.85rem;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--rrd-ink);
+  background: var(--rrd-bg);
+  border: 1px solid var(--rrd-line);
+  border-radius: 0.35rem;
+}
+
+.rrd-root *,
+.rrd-root *::before,
+.rrd-root *::after {
+  box-sizing: border-box;
+}
+
+html[data-color-theme="dark"] .rrd-root,
+body[data-color-theme="dark"] .rrd-root {
+  --rrd-bg: #121614;
+  --rrd-surface: #1b211e;
+  --rrd-ink: #f3eee4;
+  --rrd-muted: #c9c2b4;
+  --rrd-line: #4a554e;
+  --rrd-accent: #b7d7c6;
+  --rrd-unknown: #f0d7a0;
+}
+
+.rrd-root h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.rrd-lead,
+.rrd-muted,
+.rrd-unknown {
+  margin: 0 0 0.55rem;
+  color: var(--rrd-muted);
+}
+
+.rrd-unknown {
+  color: var(--rrd-unknown);
+  font-weight: 700;
+}
+
+.rrd-meta {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.45rem 0.75rem;
+  margin: 0 0 0.7rem;
+}
+
+.rrd-meta dt {
+  color: var(--rrd-muted);
+  font-size: 0.78rem;
+}
+
+.rrd-meta dd {
+  margin: 0.1rem 0 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.rrd-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  background: var(--rrd-surface);
+  border: 1px solid var(--rrd-line);
+}
+
+.rrd-table-wrap:focus-visible {
+  outline: 2px solid var(--rrd-accent);
+  outline-offset: 2px;
+}
+
+.rrd-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rrd-table th,
+.rrd-table td {
+  padding: 0.4rem 0.55rem;
+  border-bottom: 1px solid var(--rrd-line);
+  text-align: left;
+  white-space: normal;
+}
+
+.rrd-table caption {
+  caption-side: top;
+  text-align: left;
+  padding: 0.45rem 0.55rem;
+  color: var(--rrd-muted);
+}
+
+@media (min-width: 721px) {
+  .rrd-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rrd-table th,
+  .rrd-table td {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 420px) {
+  .rrd-root {
+    padding: 0.7rem;
+  }
+  .rrd-table th,
+  .rrd-table td {
+    padding: 0.35rem 0.4rem;
+  }
+}

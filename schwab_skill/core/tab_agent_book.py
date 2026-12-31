@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from core.fixture_packet import is_fixture_packet
+from core.json_shapes import dict_or_empty
 from core.tab_agent_objective import ObjectiveConfig, drawdown_stats, equity_path
 
 ROUND_TRIP_COST = 0.0034
@@ -93,7 +94,7 @@ def _ticker(row: dict[str, Any]) -> str:
 
 
 def _as_packet(row: dict[str, Any]) -> dict[str, Any]:
-    refs = row.get("refs") if isinstance(row.get("refs"), dict) else {}
+    refs = dict_or_empty(row.get("refs"))
     order = row.get("order_ref")
     if order is None:
         order = refs.get("order_ref")
@@ -479,7 +480,8 @@ def _stored_path(leg: dict[str, Any], *, cost: float, apply_cost: bool) -> list[
             continue
         day = _parse_day(str(item.get("date") or ""))
         try:
-            ret = float(item.get("return"))
+            raw_ret: Any = item.get("return")
+            ret = float(raw_ret)
         except (TypeError, ValueError):
             continue
         if day is None:
@@ -501,7 +503,8 @@ def _smeared_path(
 ) -> list[tuple[date, float]]:
     """Spread a total return across sessions. Used only when no price cache is configured."""
     try:
-        gross = float(leg.get("return_pct")) / 100.0
+        raw_gross: Any = leg.get("return_pct")
+        gross = float(raw_gross) / 100.0
     except (TypeError, ValueError):
         return []
     horizon = int(leg.get("horizon_days") or 0)
@@ -1157,7 +1160,8 @@ def score_book_rows(
     stops: list[Any] = []
     for row in kept:
         try:
-            ret = float(row.get("return_pct"))
+            raw_ret: Any = row.get("return_pct")
+            ret = float(raw_ret)
         except (TypeError, ValueError):
             continue
         day = _day(row)
@@ -1284,7 +1288,7 @@ def _next_open(frame: Any, signal_date: str) -> float | None:
 
 def stop_for_book(packet: dict[str, Any], entry: float | None) -> float | None:
     """Absolute stop when one is stored. A percent stop is applied to the next open."""
-    refs = packet.get("refs") if isinstance(packet.get("refs"), dict) else {}
+    refs = dict_or_empty(packet.get("refs"))
     for raw in (refs.get("stop_price"), packet.get("stop_price")):
         try:
             if raw is None or raw == "":

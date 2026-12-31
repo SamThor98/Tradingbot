@@ -1,0 +1,26 @@
+const SHA="9e2fff24977e81f61a94916aa3aac5ef00e5244a85e0a72cdc3d8842097cd45f",SIZE=5304;
+const branded=new WeakSet();
+const freeze=v=>{if(v&&typeof v==='object'){for(const x of Object.values(v))freeze(x);Object.freeze(v);}return v;};
+export const TREASURY_CURVE_URL='/api/research-desk/treasury-curve?as_of=2026-12-29';
+export async function decode(raw){
+ if(!(raw instanceof Uint8Array)||raw.byteLength!==SIZE)return null;
+ const copy=new Uint8Array(raw); // copy before any await
+ try{const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',copy)),x=>x.toString(16).padStart(2,'0')).join('');if(digest!==SHA)return null;
+ const d=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(copy));if(d.schema_id!=='research_treasury_curve_v1'||d.as_of!=='2026-12-29'||d.rows.length!==12||d.promotion!==false||d.pit_qualified!==false)return null;
+ freeze(d);branded.add(d);return d;}catch{return null;}
+}
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>Number(v).toFixed(2),signed=v=>(v>0?'+':'')+v;
+export function html(d){
+ if(!d||!branded.has(d))return '<section aria-label="Treasury curve unavailable"><p>Unverified Treasury source snapshot. No data shown.</p></section>';
+ const last=d.rows.at(-1),prev=d.rows.at(-2), ten=d.tenors;
+ const width=680,height=245, left=47,top=15,plotw=610,ploth=176, lo=4.2,hi=5.6;
+ const x=i=>left+i*plotw/(ten.length-1),y=v=>top+(hi-Number(v))*ploth/(hi-lo);
+ const poly=row=>ten.map((t,i)=>x(i).toFixed(1)+','+y(row.yields_percent[t]).toFixed(1)).join(' ');
+ let grid='';for(const tick of [4.2,4.4,4.6,4.8,5,5.2,5.4,5.6])grid+=`<line x1="${left}" x2="${left+plotw}" y1="${y(tick)}" y2="${y(tick)}" class="tc-grid"/><text x="40" y="${y(tick)+4}" text-anchor="end">${tick.toFixed(1)}</text>`;
+ const xl=ten.map((t,i)=>`<text x="${x(i)}" y="215" text-anchor="end" transform="rotate(-45 ${x(i)} 215)">${esc(t)}</text>`).join('');
+ const curve=ten.map(t=>`<tr><th scope="row">${esc(t)}</th><td>${fmt(last.yields_percent[t])}%</td><td>${fmt(prev.yields_percent[t])}%</td></tr>`).join('');
+ const trail=d.rows.map(q=>`<tr><th scope="row">${esc(q.date)}</th><td>${fmt(q.yields_percent['2y'])}%</td><td>${fmt(q.yields_percent['10y'])}%</td><td>${q.spread_10y_minus_2y_bp}</td><td>${q.spread_30y_minus_3mo_bp}</td></tr>`).join('');
+ return `<section class="treasury-curve" aria-label="Treasury nominal par yield curve"><h2>U.S. Treasury yield curve</h2><p class="tc-date">${esc(last.date)} observed | official Treasury nominal CMT</p><div class="tc-kpis"><div><span>2-year</span><strong>${fmt(last.yields_percent['2y'])}%</strong></div><div><span>10-year</span><strong>${fmt(last.yields_percent['10y'])}%</strong></div><div><span>10y minus 2y</span><strong>${last.spread_10y_minus_2y_bp} bp</strong><small>${signed(last.spread_10y_minus_2y_bp-prev.spread_10y_minus_2y_bp)} bp vs Dec 28</small></div><div><span>30y minus 3mo</span><strong>${last.spread_30y_minus_3mo_bp} bp</strong><small>${signed(last.spread_30y_minus_3mo_bp-prev.spread_30y_minus_3mo_bp)} bp vs Dec 28</small></div></div><p>Yield in % per annum; maturity order (categorical, not elapsed-time spacing). Solid Dec 29; dashed Dec 28.</p><figure class="tc-chart" tabindex="0" aria-label="Treasury yield curves, percent per annum, Dec 29 and Dec 28"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="14 nominal maturity observations on each date; exact values available in table">${grid}${xl}<polyline class="tc-prior" points="${poly(prev)}"/><polyline class="tc-latest" points="${poly(last)}"/></svg><figcaption>14 observed tenors. Curves connect measured points, not estimated intermediate yields.</figcaption></figure><div class="tc-wrap" tabindex="0" aria-label="Exact maturity yields"><table><caption>Exact yields (% per annum)</caption><thead><tr><th scope="col">Maturity</th><th scope="col">Dec 29</th><th scope="col">Dec 28</th></tr></thead><tbody>${curve}</tbody></table></div><div class="tc-wrap" tabindex="0" aria-label="12 observed dates and spreads"><table><caption>12 actual dates (spreads in basis points)</caption><thead><tr><th scope="col">Date</th><th scope="col">2y (%)</th><th scope="col">10y (%)</th><th scope="col">10y–2y (bp)</th><th scope="col">30y–3mo (bp)</th></tr></thead><tbody>${trail}</tbody></table></div><p>${esc(d.method)}</p><p>Entry XML updated: ${esc(last.entry_updated_xml)}. Feed XML updated: ${esc(d.source_feed_updated_xml)}. Retrieved UTC: ${esc(d.retrieval_utc_start)} to ${esc(d.retrieval_utc_end)}. 248 of 249 source rows through cutoff; one newer row Dec 30 excluded. Publication and original quote timestamps unknown. No PIT, return or alpha claim.</p><p><a href="${esc(d.documentation_url)}" rel="noopener noreferrer" target="_blank">Treasury XML documentation</a> · <a href="${esc(d.source_url)}" rel="noopener noreferrer" target="_blank">Official 2026 source</a></p></section>`;
+}
+export function createRenderer(host){let generation=0;return Object.freeze({begin(){return ++generation;},invalidate(){++generation;},async render(token,raw){if(token!==generation)return false;const verified=await decode(raw);if(token!==generation)return false;host.innerHTML=html(verified);return !!verified;}});}

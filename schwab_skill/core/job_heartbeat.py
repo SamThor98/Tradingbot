@@ -56,7 +56,7 @@ _ZONE_NAMES = {
 }
 
 
-def _parse_clock(text: str, *, default_zone: ZoneInfo = CHICAGO) -> datetime | None:
+def _parse_clock(text: str, *, default_zone: ZoneInfo | timezone = CHICAGO) -> datetime | None:
     match = _TS_RE.match(text.strip())
     if match is None:
         return None
@@ -66,7 +66,7 @@ def _parse_clock(text: str, *, default_zone: ZoneInfo = CHICAGO) -> datetime | N
     return naive.replace(tzinfo=zone)
 
 
-def _parse_iso(value: str | None, *, default_zone: ZoneInfo = CHICAGO) -> datetime | None:
+def _parse_iso(value: str | None, *, default_zone: ZoneInfo | timezone = CHICAGO) -> datetime | None:
     text = str(value or "").strip()
     if not text:
         return None
@@ -221,9 +221,9 @@ def _row(
 
 def _enabled(getter_name: str, skill_dir: Path) -> tuple[bool, str]:
     try:
-        from config import __dict__ as config_exports
+        import config
 
-        getter = config_exports[getter_name]
+        getter = getattr(config, getter_name)
         return bool(getter(skill_dir)), ""
     except Exception as exc:
         LOG.warning("Heartbeat could not read %s: %s", getter_name, exc)

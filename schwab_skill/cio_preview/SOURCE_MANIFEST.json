@@ -1,0 +1,144 @@
+{
+  "status": "FUTURE_UNION26_HOLD_NO_ACTIVATION",
+  "deploy": false,
+  "activation": false,
+  "independent_combined_approval_required": true,
+  "sibling": "D:/TradingBot_cio_macro_digest_union26_20261230",
+  "final26": "D:/TradingBot_cio_registry26_joint_final_20261230",
+  "final26_report": "8106f1f53fa68d876f2b73659409b86fb759e1ec67d000e25c5aacda508d303a",
+  "final26_report_bytes": 2903,
+  "final26_manifest": "52411c28b0a8522e15249e3ecff5deebd97c583885d2601ab9219da8382d073c",
+  "final26_manifest_bytes": 3985,
+  "final26_js": "055e5469d75c27de7ad05bee461651c8c2a62069b77d9fd623826e1dd1de9db1",
+  "final26_js_bytes": 225335,
+  "approved_union": "D:/TradingBot_cio_macro_digest_union_20261230",
+  "approved_union_report": "680b175003b479935cc04438db411743077a0d1e1f8fc26c10fddf9625e933b0",
+  "approved_union_report_bytes": 5441,
+  "approved_union_manifest": "c46bca8eb759a1c9ebbac244ac2e08bc8fdaa9933b6eb8801b7810f2fcea04a0",
+  "approved_union_manifest_bytes": 5512,
+  "approved_union_patch": "30a751818823aadde84d49679f7ed24291e109638c29acf304c3eb1fa4959840",
+  "approved_union_patch_bytes": 12887,
+  "registry_rows": 26,
+  "catalog16_preserved": true,
+  "api_cases": 64,
+  "diagnostic_routes": 2,
+  "new_source_count": 0,
+  "alpha_claim": false,
+  "browser_156_ran": false,
+  "catalog_offscreen_visibility_claimed": false,
+  "live_ports_called": false,
+  "files": {
+    "RELEASE_REPORT.md": {
+      "bytes": 3498,
+      "sha256": "b0a40050c971b082cb872155e515ba0dac35cecf8f47827864d1b9f163c4a4b7"
+    },
+    "MERGE_PATCH.diff": {
+      "bytes": 12843,
+      "sha256": "f7a0128ffbd151847197b9b5609e2d90e6d0f124cdc67e9340d74398ccb26f45"
+    },
+    "MACRO_DIGEST_UNION26_ASGI.json": {
+      "bytes": 13923,
+      "sha256": "c9de02244b8ed262bbd42b7bc3a28adb323a78d631aea53a543eea763d17075f"
+    },
+    "preview.js": {
+      "bytes": 228234,
+      "sha256": "c9164ef13ee3fb2d3f1716f541e996a0d82066c9d73aeef04611e5eaa5675258"
+    },
+    "preview_app.py": {
+      "bytes": 63390,
+      "sha256": "0f59b0d71bbd8d636229d7693c1b47151c6af38dcaf0d3e17a85eddbc660f191"
+    },
+    "index.html": {
+      "bytes": 28694,
+      "sha256": "42f749fe3c1019d4703791b014e3691c1ff9f89cee02c7e7d4226a9a6be8e038"
+    },
+    "preview.css": {
+      "bytes": 28473,
+      "sha256": "3df75609888e7c8c71d76b5f7110c15c4c19ab82d83c121120c52257394543d5"
+    },
+    "researchMacroOverview.js": {
+      "bytes": 29258,
+      "sha256": "c100ca8649b30f26237d6dac8e3806dd26fe86400de500be42631082c7b43191"
+    },
+    "researchMacroOverview.css": {
+      "bytes": 2782,
+      "sha256": "2c337e722dc44ac4df8cdb2e61a26a7c97ba685f5752b952eaa0f96cff9ec2e5"
+    },
+    "MACRO_BRIEF_PUBLIC.json": {
+      "bytes": 51698,
+      "sha256": "6236c53a607df42290af46d07384c5382157d18adb0ca5c2548b49d827517ac5"
+    },
+    "macro_brief_public_static.py": {
+      "bytes": 2648,
+      "sha256": "53e20e20e1c8d24b7e544b5dfbc57eae99e6ca0f5d9ff81048a5e20b637ba087"
+    },
+    "qualificationDigest.js": {
+      "bytes": 5396,
+      "sha256": "d47a7469fa4c8902ce6382c0e5b4d7a5510c66bd9915195493690bcea987f0a2"
+    },
+    "qualificationDigest.css": {
+      "bytes": 1084,
+      "sha256": "afdd835184f3d62167a672d55abaf9d6da891ddec64b5fce943466b411600c07"
+    },
+    "qualification_digest_static.py": {
+      "bytes": 5259,
+      "sha256": "10fee12e106bc6a13a0672e0e38168bd48fab0e6d07be94db508517ff304073e"
+    },
+    "alpha_qualification_digest_route.py": {
+      "bytes": 1685,
+      "sha256": "8d75382770aa3dc8dc2fc4842364b081aa4e5ff9fc3905014cfe310b19725359"
+    },
+    "out/qualification_digest.json": {
+      "bytes": 6492,
+      "sha256": "ac36fc46d3e1e38886f900f0db1e94ab46fe14606f0cbac79a9a3f16fd7e50a0"
+    },
+    "out/source_registry.json": {
+      "bytes": 40858,
+      "sha256": "5970cbe299e1e3b74b73b09a0400005d79fe592f8baa93b871910daa3b87dc4b"
+    },
+    "researchBeaGdp.mjs": {
+      "bytes": 4417,
+      "sha256": "c41610dcb8060c1eb33c2bc203b13f7edaf8701226066bc8e2f4ca2196c27516"
+    },
+    "researchEci.mjs": {
+      "bytes": 3954,
+      "sha256": "8b6aab500ab064f86d87bc8fc494ea731e2d066857c480078053d76f2b8a06b1"
+    },
+    "researchG19.mjs": {
+      "bytes": 5818,
+      "sha256": "ced497ae2bf76689aedecd5d66f553ac10403a8768f31705f48956f9edc59476"
+    },
+    "test_macro_brief_public_route.py": {
+      "bytes": 5576,
+      "sha256": "7170f18aef3e66a95a3875dd076b4fc5367a9cd6446d5404a969651c04417f99"
+    },
+    "test_alpha_qualification_digest_union26.py": {
+      "bytes": 9446,
+      "sha256": "dc0970271b43682350f23c1260444c1040685e68879faf3641f67c4d9dd1ab31"
+    },
+    "verify_macro_digest_union26_asgi.py": {
+      "bytes": 25119,
+      "sha256": "c1a69c3f8d3ba26e83c86f581653b075289c4080cdd617d3b659a630d412a2b1"
+    },
+    "test_macro_digest_union26_ui.mjs": {
+      "bytes": 26744,
+      "sha256": "064041bbc460ecde20788fb539ecb503005427171d27a58cc53eee7b27c5f5b0"
+    },
+    "out/macro_digest_union26/ui_verify.json": {
+      "bytes": 2483,
+      "sha256": "55767404861dea491c89b180d6a60e3e9123776d6eba8547a930980640fed872"
+    },
+    "_backup_before_union26_20261230/preview.js": {
+      "bytes": 225335,
+      "sha256": "055e5469d75c27de7ad05bee461651c8c2a62069b77d9fd623826e1dd1de9db1"
+    },
+    "_backup_before_union26_20261230/preview_app.py": {
+      "bytes": 60993,
+      "sha256": "8f3708988145c331eaff13774e06df534ce9ac99bace324ce0998e893ed21d30"
+    },
+    "_backup_before_union26_20261230/index.html": {
+      "bytes": 27939,
+      "sha256": "d80e69b119ac591deffaf624c616bc55be924afc5569c628fc4d4ca6b6797967"
+    }
+  }
+}

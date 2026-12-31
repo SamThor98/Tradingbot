@@ -1,0 +1,1246 @@
+{
+  "schema_id": "research_fed_g19_release_v1",
+  "status": "reviewed_sanitized_release_snapshot",
+  "audience": "operator",
+  "authorized": true,
+  "research_only": true,
+  "read_only": true,
+  "promotion": false,
+  "alpha_claim": false,
+  "pit_qualified": false,
+  "latest_vintage_verified": false,
+  "observation_cutoff": "2026-12-29",
+  "reference_period": "2026-10",
+  "reference_qualifier": "preliminary",
+  "release_date_printed": "2026-12-07",
+  "release_time_printed": null,
+  "last_update_printed": "2026-12-07",
+  "source_url": "https://www.federalreserve.gov/releases/g19/current/",
+  "laptop_capture_reported_start_utc": "2026-12-30T21:57:34.943Z",
+  "laptop_capture_reported_end_utc": "2026-12-30T21:57:35.205Z",
+  "laptop_raw_reported_bytes": 135048,
+  "laptop_raw_reported_sha256": "d764a97927c93ce47b4b1276cc88237acc8285a84a08aa869258735daf3cc8aa",
+  "source_raw_local_bytes": null,
+  "source_raw_local_sha256": null,
+  "coverage": {
+    "table_groups": 4,
+    "rows": 23,
+    "printed_cells": 299,
+    "numeric_cells": 283,
+    "not_available_cells": 16,
+    "laptop_assertions_reported": 69
+  },
+  "latest": {
+    "sa_outstanding_billions": {
+      "total": 5224.4,
+      "revolving": 1361.3,
+      "nonrevolving": 3863.1
+    },
+    "sa_annualized_flow_billions": {
+      "total": 73.8,
+      "revolving": -35.2,
+      "nonrevolving": 109.1
+    },
+    "sa_annualized_growth_percent": {
+      "total": 1.4,
+      "revolving": -2.6,
+      "nonrevolving": 2.8
+    },
+    "nsa_outstanding_billions": {
+      "total": 5190.4,
+      "revolving": 1319.4,
+      "nonrevolving": 3870.9
+    },
+    "nsa_annualized_flow_billions": {
+      "total": 53.4,
+      "revolving": 5.8,
+      "nonrevolving": 47.6
+    }
+  },
+  "tables": [
+    {
+      "id": "sa_summary_credit",
+      "title": "Consumer Credit Outstanding",
+      "unit": "Seasonally adjusted. Billions of dollars except as noted.",
+      "basis": "Seasonally adjusted",
+      "columns": [
+        {
+          "period": "2021",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2022",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2023",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2024",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2025",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2025-Q3",
+          "period_type": "quarterly",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2025-Q4",
+          "period_type": "quarterly",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2026-Q1",
+          "period_type": "quarterly",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2026-Q2",
+          "period_type": "quarterly",
+          "revision_status": "revised"
+        },
+        {
+          "period": "2026-Q3",
+          "period_type": "quarterly",
+          "revision_status": "revised"
+        },
+        {
+          "period": "2026-08",
+          "period_type": "monthly",
+          "revision_status": "revised"
+        },
+        {
+          "period": "2026-09",
+          "period_type": "monthly",
+          "revision_status": "revised"
+        },
+        {
+          "period": "2026-10",
+          "period_type": "monthly",
+          "revision_status": "preliminary"
+        }
+      ],
+      "rows": [
+        {
+          "id": "A5",
+          "label": "Total percent change (annual rate)",
+          "measure": "annualized_growth",
+          "unit": "percent, annual rate",
+          "basis": "SA",
+          "component": "total",
+          "printed": [
+            "5.7",
+            "7.7",
+            "2.7",
+            "2.0",
+            "2.2",
+            "2.3",
+            "2.1",
+            "2.6",
+            "3.1",
+            "3.7",
+            "1.7",
+            "6.0",
+            "1.4"
+          ],
+          "values": [
+            5.7,
+            7.7,
+            2.7,
+            2,
+            2.2,
+            2.3,
+            2.1,
+            2.6,
+            3.1,
+            3.7,
+            1.7,
+            6,
+            1.4
+          ]
+        },
+        {
+          "id": "A6",
+          "label": "Revolving",
+          "measure": "annualized_growth",
+          "unit": "percent, annual rate",
+          "basis": "SA",
+          "component": "revolving",
+          "printed": [
+            "6.9",
+            "15.4",
+            "8.9",
+            "4.1",
+            "3.1",
+            "3.4",
+            "3.5",
+            "4.2",
+            "4.9",
+            "2.9",
+            "-4.6",
+            "13.4",
+            "-2.6"
+          ],
+          "values": [
+            6.9,
+            15.4,
+            8.9,
+            4.1,
+            3.1,
+            3.4,
+            3.5,
+            4.2,
+            4.9,
+            2.9,
+            -4.6,
+            13.4,
+            -2.6
+          ]
+        },
+        {
+          "id": "A7",
+          "label": "Nonrevolving",
+          "measure": "annualized_growth",
+          "unit": "percent, annual rate",
+          "basis": "SA",
+          "component": "nonrevolving",
+          "printed": [
+            "5.4",
+            "5.4",
+            "0.6",
+            "1.2",
+            "1.8",
+            "1.9",
+            "1.6",
+            "2.0",
+            "2.4",
+            "3.9",
+            "3.9",
+            "3.4",
+            "2.8"
+          ],
+          "values": [
+            5.4,
+            5.4,
+            0.6,
+            1.2,
+            1.8,
+            1.9,
+            1.6,
+            2,
+            2.4,
+            3.9,
+            3.9,
+            3.4,
+            2.8
+          ]
+        },
+        {
+          "id": "A5a",
+          "label": "Total flow (annual rate)",
+          "measure": "annualized_flow",
+          "unit": "billions of dollars, annual rate",
+          "basis": "SA",
+          "component": "total",
+          "printed": [
+            "237.8",
+            "345.7",
+            "129.8",
+            "98.0",
+            "107.2",
+            "113.7",
+            "107.4",
+            "130.4",
+            "157.4",
+            "189.9",
+            "87.2",
+            "313.1",
+            "73.8"
+          ],
+          "values": [
+            237.8,
+            345.7,
+            129.8,
+            98,
+            107.2,
+            113.7,
+            107.4,
+            130.4,
+            157.4,
+            189.9,
+            87.2,
+            313.1,
+            73.8
+          ]
+        },
+        {
+          "id": "A6a",
+          "label": "Revolving",
+          "measure": "annualized_flow",
+          "unit": "billions of dollars, annual rate",
+          "basis": "SA",
+          "component": "revolving",
+          "printed": [
+            "65.7",
+            "159.1",
+            "106.2",
+            "52.9",
+            "40.0",
+            "43.9",
+            "46.4",
+            "55.4",
+            "64.9",
+            "39.3",
+            "-61.9",
+            "181.3",
+            "-35.2"
+          ],
+          "values": [
+            65.7,
+            159.1,
+            106.2,
+            52.9,
+            40,
+            43.9,
+            46.4,
+            55.4,
+            64.9,
+            39.3,
+            -61.9,
+            181.3,
+            -35.2
+          ]
+        },
+        {
+          "id": "A7a",
+          "label": "Nonrevolving",
+          "measure": "annualized_flow",
+          "unit": "billions of dollars, annual rate",
+          "basis": "SA",
+          "component": "nonrevolving",
+          "printed": [
+            "172.2",
+            "186.6",
+            "23.6",
+            "45.1",
+            "67.2",
+            "69.8",
+            "61.0",
+            "75.0",
+            "92.5",
+            "150.6",
+            "149.1",
+            "131.8",
+            "109.1"
+          ],
+          "values": [
+            172.2,
+            186.6,
+            23.6,
+            45.1,
+            67.2,
+            69.8,
+            61,
+            75,
+            92.5,
+            150.6,
+            149.1,
+            131.8,
+            109.1
+          ]
+        },
+        {
+          "id": "A9",
+          "label": "Total outstanding",
+          "measure": "outstanding_level",
+          "unit": "billions of dollars",
+          "basis": "SA",
+          "component": "total",
+          "printed": [
+            "4,512.7",
+            "4,858.4",
+            "4,988.2",
+            "4,947.2",
+            "5,098.8",
+            "5,072.0",
+            "5,098.8",
+            "5,131.4",
+            "5,170.8",
+            "5,218.2",
+            "5,192.2",
+            "5,218.2",
+            "5,224.4"
+          ],
+          "values": [
+            4512.7,
+            4858.4,
+            4988.2,
+            4947.2,
+            5098.8,
+            5072,
+            5098.8,
+            5131.4,
+            5170.8,
+            5218.2,
+            5192.2,
+            5218.2,
+            5224.4
+          ]
+        },
+        {
+          "id": "A10",
+          "label": "Revolving",
+          "measure": "outstanding_level",
+          "unit": "billions of dollars",
+          "basis": "SA",
+          "component": "revolving",
+          "printed": [
+            "1,033.5",
+            "1,192.6",
+            "1,298.9",
+            "1,297.0",
+            "1,324.3",
+            "1,312.7",
+            "1,324.3",
+            "1,338.2",
+            "1,354.4",
+            "1,364.2",
+            "1,349.1",
+            "1,364.2",
+            "1,361.3"
+          ],
+          "values": [
+            1033.5,
+            1192.6,
+            1298.9,
+            1297,
+            1324.3,
+            1312.7,
+            1324.3,
+            1338.2,
+            1354.4,
+            1364.2,
+            1349.1,
+            1364.2,
+            1361.3
+          ]
+        },
+        {
+          "id": "A11",
+          "label": "Nonrevolving",
+          "measure": "outstanding_level",
+          "unit": "billions of dollars",
+          "basis": "SA",
+          "component": "nonrevolving",
+          "printed": [
+            "3,479.2",
+            "3,665.8",
+            "3,689.4",
+            "3,650.3",
+            "3,774.5",
+            "3,759.2",
+            "3,774.5",
+            "3,793.2",
+            "3,816.4",
+            "3,854.0",
+            "3,843.0",
+            "3,854.0",
+            "3,863.1"
+          ],
+          "values": [
+            3479.2,
+            3665.8,
+            3689.4,
+            3650.3,
+            3774.5,
+            3759.2,
+            3774.5,
+            3793.2,
+            3816.4,
+            3854,
+            3843,
+            3854,
+            3863.1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sa_summary_terms",
+      "title": "Consumer Credit Outstanding / Terms of Credit",
+      "unit": "Not seasonally adjusted. Percent except as noted.",
+      "basis": "Not seasonally adjusted",
+      "columns": [
+        {
+          "period": "2021",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2022",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2023",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2024",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2025",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2025-Q3",
+          "period_type": "quarterly",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2025-Q4",
+          "period_type": "quarterly",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2026-Q1",
+          "period_type": "quarterly",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2026-Q2",
+          "period_type": "quarterly",
+          "revision_status": "revised"
+        },
+        {
+          "period": "2026-Q3",
+          "period_type": "quarterly",
+          "revision_status": "revised"
+        },
+        {
+          "period": "2026-08",
+          "period_type": "monthly",
+          "revision_status": "revised"
+        },
+        {
+          "period": "2026-09",
+          "period_type": "monthly",
+          "revision_status": "revised"
+        },
+        {
+          "period": "2026-10",
+          "period_type": "monthly",
+          "revision_status": "preliminary"
+        }
+      ],
+      "rows": [
+        {
+          "id": "A16",
+          "label": "60-month",
+          "measure": "terms_of_credit",
+          "unit": "as printed on summary table",
+          "basis": "NSA",
+          "component": "60-month",
+          "printed": [
+            "4.82",
+            "5.36",
+            "7.83",
+            "8.16",
+            "7.65",
+            "7.64",
+            "7.24",
+            "7.53",
+            "7.14",
+            "7.54",
+            "7.54",
+            "n.a.",
+            "n.a."
+          ],
+          "values": [
+            4.82,
+            5.36,
+            7.83,
+            8.16,
+            7.65,
+            7.64,
+            7.24,
+            7.53,
+            7.14,
+            7.54,
+            7.54,
+            null,
+            null
+          ]
+        },
+        {
+          "id": "A17",
+          "label": "72-month",
+          "measure": "terms_of_credit",
+          "unit": "as printed on summary table",
+          "basis": "NSA",
+          "component": "72-month",
+          "printed": [
+            "4.82",
+            "5.50",
+            "7.89",
+            "8.29",
+            "7.80",
+            "7.80",
+            "7.50",
+            "7.53",
+            "6.97",
+            "7.17",
+            "7.17",
+            "n.a.",
+            "n.a."
+          ],
+          "values": [
+            4.82,
+            5.5,
+            7.89,
+            8.29,
+            7.8,
+            7.8,
+            7.5,
+            7.53,
+            6.97,
+            7.17,
+            7.17,
+            null,
+            null
+          ]
+        },
+        {
+          "id": "A19",
+          "label": "All accounts",
+          "measure": "terms_of_credit",
+          "unit": "as printed on summary table",
+          "basis": "NSA",
+          "component": "All accounts",
+          "printed": [
+            "14.60",
+            "16.26",
+            "20.90",
+            "21.58",
+            "21.22",
+            "21.39",
+            "20.97",
+            "21.00",
+            "20.94",
+            "21.19",
+            "21.19",
+            "n.a.",
+            "n.a."
+          ],
+          "values": [
+            14.6,
+            16.26,
+            20.9,
+            21.58,
+            21.22,
+            21.39,
+            20.97,
+            21,
+            20.94,
+            21.19,
+            21.19,
+            null,
+            null
+          ]
+        },
+        {
+          "id": "A20",
+          "label": "Accounts assessed interest",
+          "measure": "terms_of_credit",
+          "unit": "as printed on summary table",
+          "basis": "NSA",
+          "component": "Accounts assessed interest",
+          "printed": [
+            "16.45",
+            "17.91",
+            "22.15",
+            "22.89",
+            "22.32",
+            "22.83",
+            "22.30",
+            "21.52",
+            "22.15",
+            "22.36",
+            "22.36",
+            "n.a.",
+            "n.a."
+          ],
+          "values": [
+            16.45,
+            17.91,
+            22.15,
+            22.89,
+            22.32,
+            22.83,
+            22.3,
+            21.52,
+            22.15,
+            22.36,
+            22.36,
+            null,
+            null
+          ]
+        },
+        {
+          "id": "A21",
+          "label": "24-month",
+          "measure": "terms_of_credit",
+          "unit": "as printed on summary table",
+          "basis": "NSA",
+          "component": "24-month",
+          "printed": [
+            "9.38",
+            "9.87",
+            "11.87",
+            "12.27",
+            "11.50",
+            "11.14",
+            "11.63",
+            "11.36",
+            "11.86",
+            "11.90",
+            "11.90",
+            "n.a.",
+            "n.a."
+          ],
+          "values": [
+            9.38,
+            9.87,
+            11.87,
+            12.27,
+            11.5,
+            11.14,
+            11.63,
+            11.36,
+            11.86,
+            11.9,
+            11.9,
+            null,
+            null
+          ]
+        },
+        {
+          "id": "A22b",
+          "label": "Interest rates",
+          "measure": "terms_of_credit",
+          "unit": "as printed on summary table",
+          "basis": "NSA",
+          "component": "Interest rates",
+          "printed": [
+            "4.6",
+            "5.2",
+            "6.7",
+            "6.2",
+            "6.4",
+            "6.3",
+            "6.1",
+            "6.2",
+            "6.2",
+            "6.4",
+            "n.a.",
+            "6.4",
+            "n.a."
+          ],
+          "values": [
+            4.6,
+            5.2,
+            6.7,
+            6.2,
+            6.4,
+            6.3,
+            6.1,
+            6.2,
+            6.2,
+            6.4,
+            null,
+            6.4,
+            null
+          ]
+        },
+        {
+          "id": "A23",
+          "label": "Maturity (months)",
+          "measure": "terms_of_credit",
+          "unit": "as printed on summary table",
+          "basis": "NSA",
+          "component": "Maturity (months)",
+          "printed": [
+            "67",
+            "67",
+            "66",
+            "66",
+            "66",
+            "66",
+            "66",
+            "67",
+            "67",
+            "67",
+            "n.a.",
+            "67",
+            "n.a."
+          ],
+          "values": [
+            67,
+            67,
+            66,
+            66,
+            66,
+            66,
+            66,
+            67,
+            67,
+            67,
+            null,
+            67,
+            null
+          ]
+        },
+        {
+          "id": "A24",
+          "label": "Amount financed (dollars)",
+          "measure": "terms_of_credit",
+          "unit": "as printed on summary table",
+          "basis": "NSA",
+          "component": "Amount financed (dollars)",
+          "printed": [
+            "35,307",
+            "38,900",
+            "38,716",
+            "39,386",
+            "40,582",
+            "40,803",
+            "41,742",
+            "41,727",
+            "41,814",
+            "42,734",
+            "n.a.",
+            "42,734",
+            "n.a."
+          ],
+          "values": [
+            35307,
+            38900,
+            38716,
+            39386,
+            40582,
+            40803,
+            41742,
+            41727,
+            41814,
+            42734,
+            null,
+            42734,
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nsa_levels",
+      "title": "Consumer Credit Outstanding (Levels)",
+      "unit": "Not seasonally adjusted. Billions of dollars.",
+      "basis": "Not seasonally adjusted",
+      "columns": [
+        {
+          "period": "2021",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2022",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2023",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2024",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2025",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2025-Q3",
+          "period_type": "quarterly",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2025-Q4",
+          "period_type": "quarterly",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2026-Q1",
+          "period_type": "quarterly",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2026-Q2",
+          "period_type": "quarterly",
+          "revision_status": "revised"
+        },
+        {
+          "period": "2026-Q3",
+          "period_type": "quarterly",
+          "revision_status": "revised"
+        },
+        {
+          "period": "2026-08",
+          "period_type": "monthly",
+          "revision_status": "revised"
+        },
+        {
+          "period": "2026-09",
+          "period_type": "monthly",
+          "revision_status": "revised"
+        },
+        {
+          "period": "2026-10",
+          "period_type": "monthly",
+          "revision_status": "preliminary"
+        }
+      ],
+      "rows": [
+        {
+          "id": "A32",
+          "label": "Total",
+          "measure": "outstanding_level",
+          "unit": "billions of dollars",
+          "basis": "NSA",
+          "component": "total",
+          "printed": [
+            "4,512.7",
+            "4,858.4",
+            "4,988.2",
+            "4,947.2",
+            "5,098.8",
+            "5,039.6",
+            "5,098.8",
+            "5,072.1",
+            "5,122.9",
+            "5,185.9",
+            "5,158.3",
+            "5,185.9",
+            "5,190.4"
+          ],
+          "values": [
+            4512.7,
+            4858.4,
+            4988.2,
+            4947.2,
+            5098.8,
+            5039.6,
+            5098.8,
+            5072.1,
+            5122.9,
+            5185.9,
+            5158.3,
+            5185.9,
+            5190.4
+          ]
+        },
+        {
+          "id": "A43",
+          "label": "Revolving",
+          "measure": "outstanding_level",
+          "unit": "billions of dollars",
+          "basis": "NSA",
+          "component": "revolving",
+          "printed": [
+            "1,033.5",
+            "1,192.6",
+            "1,298.9",
+            "1,297.0",
+            "1,324.3",
+            "1,267.4",
+            "1,324.3",
+            "1,277.4",
+            "1,309.0",
+            "1,318.9",
+            "1,311.9",
+            "1,318.9",
+            "1,319.4"
+          ],
+          "values": [
+            1033.5,
+            1192.6,
+            1298.9,
+            1297,
+            1324.3,
+            1267.4,
+            1324.3,
+            1277.4,
+            1309,
+            1318.9,
+            1311.9,
+            1318.9,
+            1319.4
+          ]
+        },
+        {
+          "id": "A51",
+          "label": "Nonrevolving",
+          "measure": "outstanding_level",
+          "unit": "billions of dollars",
+          "basis": "NSA",
+          "component": "nonrevolving",
+          "printed": [
+            "3,479.2",
+            "3,665.8",
+            "3,689.4",
+            "3,650.3",
+            "3,774.5",
+            "3,772.2",
+            "3,774.5",
+            "3,794.7",
+            "3,813.9",
+            "3,867.0",
+            "3,846.3",
+            "3,867.0",
+            "3,870.9"
+          ],
+          "values": [
+            3479.2,
+            3665.8,
+            3689.4,
+            3650.3,
+            3774.5,
+            3772.2,
+            3774.5,
+            3794.7,
+            3813.9,
+            3867,
+            3846.3,
+            3867,
+            3870.9
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nsa_flows",
+      "title": "Consumer Credit Outstanding (Flows)",
+      "unit": "Not seasonally adjusted. Billions of dollars, annual rate.",
+      "basis": "Not seasonally adjusted",
+      "columns": [
+        {
+          "period": "2021",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2022",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2023",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2024",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2025",
+          "period_type": "annual",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2025-Q3",
+          "period_type": "quarterly",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2025-Q4",
+          "period_type": "quarterly",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2026-Q1",
+          "period_type": "quarterly",
+          "revision_status": "as_printed"
+        },
+        {
+          "period": "2026-Q2",
+          "period_type": "quarterly",
+          "revision_status": "revised"
+        },
+        {
+          "period": "2026-Q3",
+          "period_type": "quarterly",
+          "revision_status": "revised"
+        },
+        {
+          "period": "2026-08",
+          "period_type": "monthly",
+          "revision_status": "revised"
+        },
+        {
+          "period": "2026-09",
+          "period_type": "monthly",
+          "revision_status": "revised"
+        },
+        {
+          "period": "2026-10",
+          "period_type": "monthly",
+          "revision_status": "preliminary"
+        }
+      ],
+      "rows": [
+        {
+          "id": "A65",
+          "label": "Total",
+          "measure": "annualized_flow",
+          "unit": "billions of dollars, annual rate",
+          "basis": "NSA",
+          "component": "total",
+          "printed": [
+            "237.8",
+            "345.7",
+            "129.8",
+            "98.0",
+            "107.2",
+            "175.9",
+            "236.7",
+            "-106.9",
+            "203.2",
+            "252.1",
+            "260.0",
+            "331.6",
+            "53.4"
+          ],
+          "values": [
+            237.8,
+            345.7,
+            129.8,
+            98,
+            107.2,
+            175.9,
+            236.7,
+            -106.9,
+            203.2,
+            252.1,
+            260,
+            331.6,
+            53.4
+          ]
+        },
+        {
+          "id": "A76",
+          "label": "Revolving",
+          "measure": "annualized_flow",
+          "unit": "billions of dollars, annual rate",
+          "basis": "NSA",
+          "component": "revolving",
+          "printed": [
+            "65.7",
+            "159.1",
+            "106.2",
+            "52.9",
+            "40.0",
+            "44.5",
+            "227.6",
+            "-187.6",
+            "126.2",
+            "39.8",
+            "-15.3",
+            "83.9",
+            "5.8"
+          ],
+          "values": [
+            65.7,
+            159.1,
+            106.2,
+            52.9,
+            40,
+            44.5,
+            227.6,
+            -187.6,
+            126.2,
+            39.8,
+            -15.3,
+            83.9,
+            5.8
+          ]
+        },
+        {
+          "id": "A84",
+          "label": "Nonrevolving",
+          "measure": "annualized_flow",
+          "unit": "billions of dollars, annual rate",
+          "basis": "NSA",
+          "component": "nonrevolving",
+          "printed": [
+            "172.2",
+            "186.6",
+            "23.6",
+            "45.1",
+            "67.2",
+            "131.5",
+            "9.1",
+            "80.7",
+            "77.0",
+            "212.2",
+            "275.3",
+            "247.6",
+            "47.6"
+          ],
+          "values": [
+            172.2,
+            186.6,
+            23.6,
+            45.1,
+            67.2,
+            131.5,
+            9.1,
+            80.7,
+            77,
+            212.2,
+            275.3,
+            247.6,
+            47.6
+          ]
+        }
+      ]
+    }
+  ],
+  "footnotes": [
+    "Covers most credit extended to individuals, excluding loans secured by real estate. Includes receivables carried on the balance sheet of the institution as well as outstanding balances of pools upon which securities have been issued; under the current accounting rule, most of those balances remain on the balance sheets of the loan originator.",
+    "The series for consumer credit outstanding and its components may contain breaks that result from discontinuities in source data. Percent changes are adjusted to exclude the effect of such breaks. In addition, percent changes are at a simple annual rate and are calculated from unrounded data.",
+    "Includes motor vehicle loans and all other loans not included in revolving credit, such as loans for mobile homes, education, boats, trailers, or vacations. These loans may be secured or unsecured.",
+    "Flow data represent changes in the level of credit due to economic and financial activity, and exclude breaks in the data series due to changes in methodology, source data, and other technical aspects of the estimation that could affect the level of credit.",
+    "Interest rates are annual percentage rates (APR) as specified by the Federal Reserve's Regulation Z. Interest rates for new-car loans and personal loans at commercial banks are simple unweighted averages of each bank's most common rate charged during the first calendar week of the middle month of each quarter. For credit card accounts, the rate for all accounts is the stated APR averaged across all credit card accounts at all reporting banks. The rate for accounts assessed interest is the annualized ratio of total finance charges at all reporting banks to the total average daily balances against which the finance charges were assessed (excludes accounts for which no finance charges were assessed).",
+    "Covers most of the captive and non-captive finance companies. The series of finance company new car loan terms included in previous releases are discontinued. They remain available from the Data Download Program."
+  ],
+  "notes": "Printed annual, quarterly and monthly columns are separate; no interpolation, history reconstruction, monthly cash-flow inference or latest-vintage/PIT claim. October preliminary and 2026 Q2/Q3/Aug/Sep revised. No release time printed. No new external fetch.",
+  "payload_digest": "36120638436d679abb1bb9f5af71565cf6cfa926171ee30a48747062783b2394"
+}

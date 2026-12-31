@@ -1,0 +1,21 @@
+{
+  "prior_cases": 52,
+  "unchanged": 51,
+  "intentional_registry_expansion_preserved_14": [
+    "/api/research-desk/source-registry"
+  ],
+  "route_mismatches": [],
+  "volatile_keys": [
+    "audited_at",
+    "checked_at",
+    "elapsed_ms",
+    "elapsed_sec",
+    "last_check",
+    "session_clock_now_et"
+  ],
+  "four_mount_routes": "exact payload equality",
+  "raw_weekly_sector": "exact bytes",
+  "query_auth_tenant_guards": "PASS",
+  "launcher_css_unchanged": true,
+  "live_ports_called": false
+}

@@ -190,7 +190,8 @@ def build_dcf_section(
     """Build the report-stack ``DCFSection`` from extracted statements."""
     from full_report import DCFSection
 
-    sec = DCFSection()
+    # Any: source, cik, as_of, filed and last_fcf are set here but not declared on DCFSection.
+    sec: Any = DCFSection()
     sec.source = "sec.companyfacts"
     sec.cik = statements.cik
     sec.as_of = statements.as_of()

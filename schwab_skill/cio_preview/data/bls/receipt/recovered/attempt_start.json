@@ -1,0 +1,20 @@
+{
+  "attempt_started_utc": "2026-12-30T19:05:28.833198Z",
+  "endpoint": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+  "endyear": "2026",
+  "isolated_root": "C:\\Users\\stton\\TradingBot_laptop_macro_inflation_20261230",
+  "method": "POST",
+  "proxies": false,
+  "redirects": false,
+  "registration_key": null,
+  "request_body_length": 81,
+  "request_body_sha256": "00e1f5bacc2f71a8ec042e47090c9634ea5c0d70e52d5420200b867e927c1034",
+  "request_body_utf8": "{\"seriesid\":[\"CUSR0000SA0\",\"CUSR0000SA0L1E\"],\"startyear\":\"2024\",\"endyear\":\"2026\"}",
+  "retries": 0,
+  "seriesid": [
+    "CUSR0000SA0",
+    "CUSR0000SA0L1E"
+  ],
+  "startyear": "2024",
+  "timeout_s": 20
+}

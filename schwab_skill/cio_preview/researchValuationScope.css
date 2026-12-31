@@ -1,0 +1,39 @@
+.rvs-root {
+  --rvs-bg: #f6f3eb;
+  --rvs-surface: #fffdf8;
+  --rvs-ink: #1b221e;
+  --rvs-muted: #3f4842;
+  --rvs-line: #c4bba8;
+  --rvs-accent: #14352c;
+  --rvs-unknown: #6a4810;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.85rem;
+  color: var(--rvs-ink);
+  background: var(--rvs-bg);
+  font: 13px/1.4 "Segoe UI", sans-serif;
+}
+.rvs-root * { box-sizing: border-box; }
+html[data-color-theme="dark"] .rvs-root,
+body[data-color-theme="dark"] .rvs-root {
+  --rvs-bg: #121614;
+  --rvs-surface: #1b211e;
+  --rvs-ink: #f3eee4;
+  --rvs-muted: #c9c2b4;
+  --rvs-line: #4a554e;
+  --rvs-accent: #b7d7c6;
+  --rvs-unknown: #f0d7a0;
+}
+.rvs-card {
+  background: var(--rvs-surface);
+  border: 1px solid var(--rvs-line);
+  padding: 0.7rem;
+  margin: 0 0 0.7rem;
+}
+.rvs-muted, .rvs-lead { color: var(--rvs-muted); }
+.rvs-unknown { color: var(--rvs-unknown); font-weight: 700; }
+.rvs-card dl { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 0.2rem 0.6rem; margin: 0; }
+.rvs-card dt { color: var(--rvs-muted); }
+@media (max-width: 720px) {
+  .rvs-card dl { grid-template-columns: 1fr; }
+}

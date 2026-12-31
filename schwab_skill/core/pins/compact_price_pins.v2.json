@@ -1,0 +1,45 @@
+{
+  "schema_id": "compact_price_pin_manifest_v2",
+  "version": 2,
+  "reviewed_as_of": "2026-12-30",
+  "reviewed_by": "Wave 2 aggregator re-verified compact cache through 2026-12-30 (1-day append over v1)",
+  "policy": "Canonical row-prefix SHA-256 and row count of (iso_date, close) rows on or before pinned_end_date. Routine daily appends after pinned_end_date pass; any edit, deletion, or insertion of a historical close on or before pinned_end_date fails closed with pin_state=data_refreshed_reverify_required until an operator re-verifies and publishes a new manifest version.",
+  "sources": {
+    "AAPL": {
+      "relpath": "eod/AAPL.parquet",
+      "pinned_end_date": "2026-12-30",
+      "row_count": 4022,
+      "sha256": "a039cc9ca82e58e5f1a1d639614a7d959a073a01f3d9eb00f83b8a431090a64b"
+    },
+    "NVDA": {
+      "relpath": "eod/NVDA.parquet",
+      "pinned_end_date": "2026-12-30",
+      "row_count": 4022,
+      "sha256": "9652f4a4b719ba6e1d770e3cc133fa691f498850afa6a52612ff5efa434c9fd1"
+    },
+    "CVX": {
+      "relpath": "eod/CVX.parquet",
+      "pinned_end_date": "2026-12-30",
+      "row_count": 4022,
+      "sha256": "0630af409e81259873ece26baad9799de6623d3ce85d5a9c1abcf565edc4dd37"
+    },
+    "CAT": {
+      "relpath": "eod/CAT.parquet",
+      "pinned_end_date": "2026-12-30",
+      "row_count": 4022,
+      "sha256": "b63e0c4f94f41b91dc67c60bcc2e287c8d8fef6a14d653603705ba747f8c0ead"
+    },
+    "WMT": {
+      "relpath": "eod/WMT.parquet",
+      "pinned_end_date": "2026-12-30",
+      "row_count": 4022,
+      "sha256": "422afa7217593182447050e5c7372ce7ef6387258eaca657d94961f8147ccf30"
+    },
+    "SPY": {
+      "relpath": "eod_extra/SPY.parquet",
+      "pinned_end_date": "2026-12-30",
+      "row_count": 4021,
+      "sha256": "1befe2e461d8acbfe4d58cfcbb80238e62785236b009859196b872df6dbe5de3"
+    }
+  }
+}

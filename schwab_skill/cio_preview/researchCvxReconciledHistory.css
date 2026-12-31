@@ -1,0 +1,189 @@
+/* Native CVX distinct tagged-revenue card on Company History. */
+
+.cvx-root {
+  --cvx-bg: #f6f3eb;
+  --cvx-surface: #fffdf8;
+  --cvx-ink: #1b221e;
+  --cvx-muted: #3f4842;
+  --cvx-line: #c4bba8;
+  --cvx-accent: #14352c;
+  --cvx-contract: #7a6434;
+  --cvx-unknown: #6a4810;
+  box-sizing: border-box;
+  margin: 0.85rem 0 0;
+  padding: 0.85rem;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--cvx-ink);
+  background: var(--cvx-bg);
+  border: 1px solid var(--cvx-line);
+  border-radius: 0.35rem;
+}
+
+.cvx-root *,
+.cvx-root *::before,
+.cvx-root *::after {
+  box-sizing: border-box;
+}
+
+html[data-color-theme="dark"] .cvx-root,
+body[data-color-theme="dark"] .cvx-root {
+  --cvx-bg: #121614;
+  --cvx-surface: #1b211e;
+  --cvx-ink: #f3eee4;
+  --cvx-muted: #c9c2b4;
+  --cvx-line: #4a554e;
+  --cvx-accent: #b7d7c6;
+  --cvx-contract: #e0c48a;
+  --cvx-unknown: #f0d7a0;
+}
+
+.cvx-root h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.cvx-lead,
+.cvx-muted,
+.cvx-unknown,
+.cvx-latest,
+.cvx-invert {
+  margin: 0 0 0.55rem;
+  color: var(--cvx-muted);
+}
+
+.cvx-unknown,
+.cvx-invert {
+  color: var(--cvx-unknown);
+  font-weight: 700;
+}
+
+.cvx-root button[data-cvx-reconciled-load] {
+  min-height: 2.2rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--cvx-accent);
+  background: var(--cvx-surface);
+  color: var(--cvx-accent);
+}
+
+.cvx-chart {
+  margin: 0 0 0.7rem;
+  max-width: 100%;
+}
+
+.cvx-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--cvx-surface);
+  border: 1px solid var(--cvx-line);
+}
+
+.cvx-bar-revenues {
+  fill: var(--cvx-accent);
+}
+
+.cvx-bar-contract {
+  fill: var(--cvx-contract);
+}
+
+.cvx-chart text {
+  fill: var(--cvx-muted);
+  font-size: 8px;
+}
+
+.cvx-chart figcaption {
+  margin-top: 0.35rem;
+  color: var(--cvx-muted);
+}
+
+.cvx-legend-revenues,
+.cvx-legend-contract {
+  display: inline;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.cvx-legend-revenues::before,
+.cvx-legend-contract::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 0.3rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1px solid var(--cvx-line);
+}
+
+.cvx-legend-revenues::before {
+  background: var(--cvx-accent);
+}
+
+.cvx-legend-contract::before {
+  background: var(--cvx-contract);
+}
+
+#researchCvxReconciledHost {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cvx-table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  container-type: inline-size;
+  background: var(--cvx-surface);
+  border: 1px solid var(--cvx-line);
+}
+
+.cvx-table-wrap:focus-visible,
+.cvx-receipts summary:focus-visible {
+  outline: 2px solid var(--cvx-accent);
+  outline-offset: 2px;
+}
+
+.cvx-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+}
+
+.cvx-table caption {
+  caption-side: top;
+  display: table-caption;
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  width: 100cqi;
+  max-width: 100cqi;
+  padding: 0.45rem 0.55rem 0.4rem;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+  color: var(--cvx-muted);
+}
+
+.cvx-table th,
+.cvx-table td {
+  padding: 0.35rem 0.45rem;
+  border-bottom: 1px solid var(--cvx-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.cvx-receipts {
+  margin: 0.7rem 0;
+}
+
+.cvx-receipts ol {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.cvx-receipts li {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0 0 0.45rem;
+}

@@ -171,7 +171,9 @@ class TodayTabAgent(TabAgent):
             if any(row.get("status") in {STATUS_PENDING, "shadow"} for row in reg.versions(self.tab_id, key)):
                 skipped.append({"prompt_key": key, "reason": "candidate_exists"})
                 continue
-            stat = next((row for row in score.get("versions") or [] if row.get("version_id") == live.get("id")), {})
+            stat: dict[str, Any] = next(
+                (row for row in score.get("versions") or [] if row.get("version_id") == live.get("id")), {}
+            )
             user = (
                 f"Prompt key: {key}\n"
                 f"Objective: {score.get('winner_rule')}\n"

@@ -11,6 +11,7 @@ import re
 from datetime import date
 from typing import Any
 
+from core.json_shapes import dict_or_empty
 from core.portfolio_analytics import is_option_symbol
 
 # OCC: root (1–6, may include . /) + YYMMDD + C|P + strike*1000 (8 digits)
@@ -122,7 +123,7 @@ def normalize_schwab_position(pos: dict[str, Any]) -> dict[str, Any] | None:
     """Flatten one Schwab position dict into a UI row (signed qty)."""
     if not isinstance(pos, dict):
         return None
-    inst = pos.get("instrument") if isinstance(pos.get("instrument"), dict) else {}
+    inst = dict_or_empty(pos.get("instrument"))
     symbol = str(inst.get("symbol") or "").strip().upper() or "?"
     long_qty = _f(pos.get("longQuantity")) or 0.0
     short_qty = _f(pos.get("shortQuantity")) or 0.0
@@ -320,13 +321,13 @@ def group_portfolio_positions(positions: list[dict[str, Any]]) -> list[dict[str,
     for row in leftover_sorted:
         qty = float(row.get("qty") or 0)
         put_call = str(row.get("put_call") or "").upper()
-        under = _resolve_underlying(row) or None
+        leftover_under = _resolve_underlying(row) or None
         is_naked_short_call = qty < 0 and put_call == "CALL"
         groups.append(
             {
                 "kind": "orphan_option" if is_naked_short_call else "option_standalone",
                 "symbol": row.get("symbol"),
-                "underlying": under,
+                "underlying": leftover_under,
                 "side": row.get("side"),
                 "put_call": put_call or None,
                 "strike": row.get("strike"),

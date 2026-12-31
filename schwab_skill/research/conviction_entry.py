@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
-from typing import Any, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 import numpy as np
 
@@ -129,7 +129,7 @@ def _as_rows(rows: Sequence[Mapping[str, Any]], as_of: date) -> list[dict[str, A
     return kept
 
 
-def _latest_per_end(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+def _latest_per_end(rows: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     picked: dict[date, dict[str, Any]] = {}
     for row in rows:
         prev = picked.get(row["end"])

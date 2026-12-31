@@ -32,6 +32,13 @@ function Get-DashboardPid {
   }
   return $null
 }
+# start_local_dashboard.py --dashboard-reload writes this file just before it
+# stops the old web process. A normal start here would kill the new one.
+$ReloadMarker = Join-Path $Dir 'artifacts\ops_automation\dashboard_reload.txt'
+function Test-ReloadInProgress {
+  $marker = Get-Item $ReloadMarker -ErrorAction SilentlyContinue
+  return [bool]($marker -and ((Get-Date) - $marker.LastWriteTime).TotalSeconds -lt 180)
+}
 Log 'dashboard wrapper started'
 $lastBeat = Get-Date
 while ($true) {
@@ -42,6 +49,11 @@ while ($true) {
       Log "heartbeat: dashboard healthy pid=$pidNow"
       $lastBeat = Get-Date
     }
+    Start-Sleep -Seconds 15
+    continue
+  }
+  if (Test-ReloadInProgress) {
+    Log 'dashboard reload in progress; waiting'
     Start-Sleep -Seconds 15
     continue
   }

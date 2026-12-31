@@ -1,0 +1,280 @@
+/* CIO Brain earnings calendar. Version cio_earnings_calendar_ui_v1. */
+
+.rec-root {
+  --rec-bg: #f6f3eb;
+  --rec-surface: #fffdf8;
+  --rec-ink: #1b221e;
+  --rec-muted: #3f4842;
+  --rec-line: #c4bba8;
+  --rec-accent: #14352c;
+  --rec-warn: #6a4810;
+  --rec-neg: #7a2424;
+  --rec-focus: #14352c;
+  box-sizing: border-box;
+  color: var(--rec-ink);
+  background: var(--rec-bg);
+  padding: 0.85rem;
+  max-width: 100%;
+}
+
+.rec-root *,
+.rec-root *::before,
+.rec-root *::after {
+  box-sizing: border-box;
+}
+
+html[data-color-theme="dark"] .rec-root,
+body[data-color-theme="dark"] .rec-root {
+  --rec-bg: #121614;
+  --rec-surface: #1b211e;
+  --rec-ink: #f3eee4;
+  --rec-muted: #c9c2b4;
+  --rec-line: #4a554e;
+  --rec-accent: #b7d7c6;
+  --rec-warn: #f0d7a0;
+  --rec-neg: #f0b0b0;
+  --rec-focus: #f0d7a0;
+}
+
+.rec-header,
+.rec-kpis,
+.rec-meta,
+.rec-filters,
+.rec-group,
+.rec-card {
+  background: var(--rec-surface);
+  border: 1px solid var(--rec-line);
+}
+
+.rec-header,
+.rec-filters,
+.rec-group {
+  padding: 0.8rem 0.9rem;
+  margin: 0 0 0.7rem;
+}
+
+.rec-kicker,
+.rec-note,
+.rec-limits,
+.rec-live,
+.rec-empty {
+  color: var(--rec-muted);
+}
+
+.rec-kicker {
+  margin: 0 0 0.25rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+
+.rec-header h2,
+.rec-group h3,
+.rec-card h4 {
+  margin: 0 0 0.4rem;
+  color: var(--rec-ink);
+}
+
+.rec-lead,
+.rec-banner,
+.rec-limits,
+.rec-live,
+.rec-empty {
+  margin: 0.35rem 0 0;
+}
+
+.rec-banner {
+  color: var(--rec-warn);
+  font-weight: 600;
+}
+
+.rec-kpis,
+.rec-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0 0 0.7rem;
+  padding: 0.7rem;
+}
+
+.rec-kpi,
+.rec-meta > div {
+  min-width: 0;
+}
+
+.rec-kpis dt,
+.rec-meta dt,
+.rec-card dt {
+  color: var(--rec-muted);
+  font-size: 0.78rem;
+}
+
+.rec-kpis dd,
+.rec-meta dd,
+.rec-card dd {
+  margin: 0.15rem 0 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.rec-kpi p {
+  margin: 0.2rem 0 0;
+  color: var(--rec-muted);
+  font-size: 0.75rem;
+}
+
+.rec-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.rec-filters label {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  color: var(--rec-ink);
+}
+
+.rec-filters input[type="search"],
+.rec-filters input[type="date"] {
+  width: 100%;
+  min-height: 2.4rem;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--rec-line);
+  background: var(--rec-bg);
+  color: var(--rec-ink);
+}
+
+.rec-check {
+  display: flex !important;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.rec-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  grid-column: 1 / -1;
+}
+
+.rec-root button {
+  min-height: 2.4rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--rec-accent);
+  background: var(--rec-surface);
+  color: var(--rec-accent);
+}
+
+.rec-root button:focus-visible,
+.rec-root input:focus-visible,
+.rec-table-wrap:focus-visible,
+.rec-header h2:focus-visible {
+  outline: 2px solid var(--rec-focus);
+  outline-offset: 2px;
+}
+
+.rec-table-wrap {
+  overflow: auto;
+  max-width: 100%;
+}
+
+.rec-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.rec-table th,
+.rec-table td {
+  border-bottom: 1px solid var(--rec-line);
+  padding: 0.4rem 0.35rem;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.rec-table th:nth-child(1),
+.rec-table td:nth-child(1) { width: 8%; }
+.rec-table th:nth-child(2),
+.rec-table td:nth-child(2) { width: 10%; }
+.rec-table th:nth-child(3),
+.rec-table td:nth-child(3) { width: 14%; }
+.rec-table th:nth-child(4),
+.rec-table td:nth-child(4) { width: 9%; }
+.rec-table th:nth-child(5),
+.rec-table td:nth-child(5) { width: 14%; }
+.rec-table th:nth-child(6),
+.rec-table td:nth-child(6) { width: 14%; }
+.rec-table th:nth-child(7),
+.rec-table td:nth-child(7) { width: 16%; }
+.rec-table th:nth-child(8),
+.rec-table td:nth-child(8) { width: 15%; }
+
+.rec-table caption {
+  caption-side: top;
+  text-align: left;
+  margin: 0 0 0.4rem;
+  color: var(--rec-muted);
+}
+
+.rec-date {
+  display: block;
+  font-weight: 650;
+}
+
+.rec-note {
+  display: block;
+  font-size: 0.75rem;
+}
+
+.rec-cards {
+  display: none;
+}
+
+.rec-card {
+  padding: 0.7rem;
+  margin: 0.5rem 0 0;
+}
+
+.rec-card dl {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+[data-rec-eps="negative"],
+[data-rec-revenue="negative"] {
+  color: var(--rec-neg);
+}
+
+[data-rec-eps="unknown"],
+[data-rec-revenue="unknown"] {
+  color: var(--rec-muted);
+}
+
+@media (max-width: 900px) {
+  .rec-kpis,
+  .rec-meta,
+  .rec-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .rec-table-wrap {
+    display: none;
+  }
+
+  .rec-cards {
+    display: block;
+  }
+
+  .rec-kpis,
+  .rec-meta,
+  .rec-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

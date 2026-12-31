@@ -1,0 +1,54 @@
+.acc-root {
+  --acc-bg: #f6f3eb;
+  --acc-surface: #fffdf8;
+  --acc-ink: #1b221e;
+  --acc-muted: #3f4842;
+  --acc-line: #c4bba8;
+  --acc-unknown: #6a4810;
+  box-sizing: border-box;
+  margin: 0.8rem 0 0;
+  padding: 0.85rem;
+  color: var(--acc-ink);
+  background: var(--acc-bg);
+  font: 13px/1.45 "Segoe UI", sans-serif;
+}
+.acc-root * { box-sizing: border-box; }
+html[data-color-theme="dark"] .acc-root,
+body[data-color-theme="dark"] .acc-root {
+  --acc-bg: #121614;
+  --acc-surface: #1b211e;
+  --acc-ink: #f3eee4;
+  --acc-muted: #c9c2b4;
+  --acc-line: #4a554e;
+  --acc-unknown: #f0d7a0;
+}
+.acc-card, .acc-year {
+  background: var(--acc-surface);
+  border: 1px solid var(--acc-line);
+  padding: 0.7rem;
+  margin: 0 0 0.7rem;
+}
+.acc-card:focus {
+  outline: 2px solid #2f5d50;
+  outline-offset: 2px;
+}
+.acc-lead, .acc-links, .acc-year dt, .acc-period { color: var(--acc-muted); }
+.acc-unknown { color: var(--acc-unknown); font-weight: 700; }
+.acc-year dl {
+  display: grid;
+  grid-template-columns: minmax(9.5rem, 12rem) minmax(0, 1fr);
+  gap: 0.35rem 0.75rem;
+  margin: 0;
+}
+.acc-year dt, .acc-year dd {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  min-width: 0;
+}
+.acc-link {
+  margin-right: 0.4rem;
+}
+@media (max-width: 720px) {
+  .acc-year dl { grid-template-columns: 1fr; }
+  .acc-year dt { font-weight: 650; }
+}

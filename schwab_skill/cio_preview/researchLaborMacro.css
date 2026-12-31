@@ -1,0 +1,199 @@
+/* Compact BLS labor-macro Market Terrain card, table, and chart. */
+
+.rlm-root {
+  --rlm-bg: #f6f3eb;
+  --rlm-surface: #fffdf8;
+  --rlm-ink: #1b221e;
+  --rlm-muted: #3f4842;
+  --rlm-line: #c4bba8;
+  --rlm-unemp: #14352c;
+  --rlm-part: #7a2e1f;
+  --rlm-gap: #6a4810;
+  box-sizing: border-box;
+  margin: 0 0 0.7rem;
+  padding: 0.7rem;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--rlm-ink);
+  background: var(--rlm-bg);
+  border: 1px solid var(--rlm-line);
+  border-radius: 0.35rem;
+}
+
+.rlm-root *,
+.rlm-root *::before,
+.rlm-root *::after {
+  box-sizing: border-box;
+}
+
+html[data-color-theme="dark"] .rlm-root,
+body[data-color-theme="dark"] .rlm-root {
+  --rlm-bg: #121614;
+  --rlm-surface: #1b211e;
+  --rlm-ink: #f3eee4;
+  --rlm-muted: #c9c2b4;
+  --rlm-line: #4a554e;
+  --rlm-unemp: #b7d7c6;
+  --rlm-part: #f0b2a4;
+  --rlm-gap: #f0d7a0;
+}
+
+.rlm-root h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+}
+
+.rlm-source,
+.rlm-headline {
+  margin: 0 0 0.45rem;
+  color: var(--rlm-muted);
+  overflow-wrap: anywhere;
+}
+
+.rlm-charts {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0 0 0.55rem;
+}
+
+.rlm-spark {
+  margin: 0;
+  min-width: 0;
+}
+
+.rlm-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.25rem;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.rlm-swatch {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.22rem;
+  border-radius: 1px;
+  background: var(--rlm-unemp);
+}
+
+.rlm-swatch.rlm-part {
+  background: var(--rlm-part);
+}
+
+.rlm-chart {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+  background: var(--rlm-surface);
+  border: 1px solid var(--rlm-line);
+}
+
+.rlm-unemp polyline {
+  stroke: var(--rlm-unemp);
+}
+
+.rlm-part polyline {
+  stroke: var(--rlm-part);
+}
+
+.rlm-axis,
+.rlm-tick,
+.rlm-gap {
+  stroke: var(--rlm-line);
+}
+
+.rlm-gap {
+  stroke: var(--rlm-gap);
+  stroke-dasharray: 3 3;
+}
+
+.rlm-gap-label {
+  color: var(--rlm-gap);
+  font-weight: 700;
+}
+
+.rlm-tick-label,
+.rlm-xtick-label,
+.rlm-unit-label {
+  fill: var(--rlm-ink);
+  font-size: 11px;
+}
+
+.rlm-source-link {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.rlm-source-link a {
+  color: inherit;
+}
+
+.rlm-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.rlm-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.rlm-table th,
+.rlm-table td {
+  overflow-wrap: anywhere;
+}
+
+.rlm-table th,
+.rlm-table td {
+  border-bottom: 1px solid var(--rlm-line);
+  padding: 0.22rem 0.35rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.rlm-missing {
+  color: var(--rlm-gap);
+}
+
+.rlm-signed {
+  font-variant-numeric: tabular-nums;
+}
+
+.rlm-table caption {
+  caption-side: top;
+  text-align: left;
+  padding: 0 0 0.35rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .rlm-table th:nth-child(4),
+  .rlm-table td:nth-child(4),
+  .rlm-table th:nth-child(5),
+  .rlm-table td:nth-child(5) {
+    display: none;
+  }
+
+  .rlm-table th,
+  .rlm-table td {
+    padding: 0.2rem 0.28rem;
+  }
+
+  .rlm-table th:nth-child(1),
+  .rlm-table td:nth-child(1) {
+    width: 38%;
+  }
+
+  .rlm-table th:nth-child(2),
+  .rlm-table td:nth-child(2),
+  .rlm-table th:nth-child(3),
+  .rlm-table td:nth-child(3) {
+    width: 31%;
+  }
+}

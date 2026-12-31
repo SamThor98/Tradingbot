@@ -83,7 +83,8 @@ def load_debate_cases(skill_dir: Path | None, prompt_versions: dict[str, str] | 
             raw = sample.get("counterfactual_return_pct")
             if raw is None and str(sample.get("decision") or "") == "long":
                 raw = sample.get("realized_return_pct")
-            outcome = float(raw)
+            raw_outcome: Any = raw
+            outcome = float(raw_outcome)
         except (KeyError, TypeError, ValueError):
             continue
         ticker = str(sample.get("ticker") or "").upper()

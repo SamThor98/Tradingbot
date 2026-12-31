@@ -1,0 +1,21 @@
+{
+  "schema": "independent_g19_validation_v1",
+  "source": "https://www.federalreserve.gov/releases/g19/current/",
+  "source_sha256": "d764a97927c93ce47b4b1276cc88237acc8285a84a08aa869258735daf3cc8aa",
+  "source_bytes": 135048,
+  "source_release_date": "2026-12-07",
+  "source_release_time": null,
+  "source_observation": "2026-10",
+  "source_observation_qualifier": "preliminary",
+  "independent_exact_cells": 299,
+  "numeric_cells": 283,
+  "not_available_cells": 16,
+  "rows": 23,
+  "scoped_table_groups": 4,
+  "source_and_file_pins": 10,
+  "agent_tests_pass": 69,
+  "agent_tests_fail": 0,
+  "original_manifest_sha256": "246509745890B7EED1DF8CF99B3BAE72CBBABA764773EEBDB4B3A47E61086A06",
+  "raw_html_transferred": false,
+  "pit_certified": false
+}

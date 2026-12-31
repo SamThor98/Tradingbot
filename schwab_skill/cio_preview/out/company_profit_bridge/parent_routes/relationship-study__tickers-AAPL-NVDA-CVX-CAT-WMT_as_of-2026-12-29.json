@@ -1,0 +1,2334 @@
+{
+  "ok": true,
+  "data": {
+    "schema_id": "research_relationship_study_v1",
+    "audience": "operator",
+    "authorized": true,
+    "as_of": "2026-12-29",
+    "status": "ok",
+    "reason": null,
+    "promotion": false,
+    "places_order": false,
+    "trade_rank": false,
+    "causal_claim": false,
+    "price_only": true,
+    "forward_fill": false,
+    "tickers": [
+      "AAPL",
+      "NVDA",
+      "CVX",
+      "CAT",
+      "WMT"
+    ],
+    "count": 5,
+    "universe": {
+      "kind": "constrained_five_name_study",
+      "historical_qualification": false,
+      "present_certified_membership": false,
+      "selection": "operator_requested_subset_of_constrained_five_name_universe",
+      "allowlist": [
+        "AAPL",
+        "NVDA",
+        "CVX",
+        "CAT",
+        "WMT",
+        "SPY"
+      ],
+      "accepted_universe": [
+        "AAPL",
+        "NVDA",
+        "CVX",
+        "CAT",
+        "WMT",
+        "SPY"
+      ],
+      "requested": [
+        "AAPL",
+        "NVDA",
+        "CVX",
+        "CAT",
+        "WMT"
+      ],
+      "benchmark": "SPY",
+      "five_name_study": [
+        "AAPL",
+        "NVDA",
+        "CVX",
+        "CAT",
+        "WMT"
+      ],
+      "identity_basis": "latest_known_cik_map",
+      "flag_file": "price_jump_flagged.txt",
+      "not_a_trade_rank": true
+    },
+    "masters": {
+      "flagged_sha256": "f743bdee9a8f4ac13b4775e98e2ca621779a9f9ebfc43e47776337655eb200b9",
+      "cik_map_sha256": "737c2f45912dade2bb043ba3315c320736f70e18575383c0f8f81393f339d953",
+      "flagged_bytes": 277,
+      "cik_map_bytes": 246697
+    },
+    "window": {
+      "lookback_sessions_requested": 252,
+      "spy_sessions_available": 4020,
+      "spy_sessions_in_window": 253,
+      "spy_return_slots": 252,
+      "window_start": "2025-12-26",
+      "window_end": "2026-12-29",
+      "return_start": "2025-12-29"
+    },
+    "coverage": {
+      "spy_sessions_available": 4020,
+      "spy_sessions_in_window": 253,
+      "spy_return_slots": 252,
+      "spy_returns_measured": 252,
+      "requested": 5,
+      "series_ok": 5,
+      "series_missing": 0,
+      "missing_tickers": [],
+      "stale_tickers": [],
+      "pair_count": 10,
+      "pairs_raw_measured": 10,
+      "pairs_raw_unmeasured": 0,
+      "pairs_residual_measured": 10,
+      "pairs_down_market_measured": 10,
+      "min_raw_n": 60,
+      "min_residual_n": 60,
+      "min_down_n": 20,
+      "forward_fill": false
+    },
+    "benchmark": {
+      "ticker": "SPY",
+      "status": "ok",
+      "reason": null,
+      "close_date": "2026-12-29",
+      "stale": false,
+      "price_field": "close",
+      "price_basis": "split_adjusted_close",
+      "future_excluded": 0,
+      "provenance": {
+        "relpath": "eod_extra/SPY.parquet",
+        "sha256": "f3cdcf26655d606bbe4dd1c5e1c9834e861f95d4cd2de9227e16e429d02efd94",
+        "bytes": 184996,
+        "field": "close",
+        "price_basis": "split_adjusted_close",
+        "corporate_action_equivalence_certified": false,
+        "abspath_omitted": true,
+        "source": "eodhd_compact_local"
+      }
+    },
+    "series": [
+      {
+        "ticker": "AAPL",
+        "status": "ok",
+        "reason": null,
+        "close_date": "2026-12-29",
+        "stale": false,
+        "bars_on_or_before_as_of": 4021,
+        "window_closes": 253,
+        "consecutive_returns": 252,
+        "missing_return_slots": 0,
+        "spy_returns_measured": 252,
+        "future_excluded": 0,
+        "forward_fill": false,
+        "price_field": "close",
+        "price_basis": "split_adjusted_close",
+        "provenance": {
+          "relpath": "eod/AAPL.parquet",
+          "sha256": "314922553aa73c3bc084f4342b89ba8724b08ff634d6d092586c791b1c527f93",
+          "bytes": 248554,
+          "field": "close",
+          "price_basis": "split_adjusted_close",
+          "corporate_action_equivalence_certified": false,
+          "abspath_omitted": true,
+          "source": "eodhd_compact_local"
+        }
+      },
+      {
+        "ticker": "NVDA",
+        "status": "ok",
+        "reason": null,
+        "close_date": "2026-12-29",
+        "stale": false,
+        "bars_on_or_before_as_of": 4021,
+        "window_closes": 253,
+        "consecutive_returns": 252,
+        "missing_return_slots": 0,
+        "spy_returns_measured": 252,
+        "future_excluded": 0,
+        "forward_fill": false,
+        "price_field": "close",
+        "price_basis": "split_adjusted_close",
+        "provenance": {
+          "relpath": "eod/NVDA.parquet",
+          "sha256": "8b2f2c10db9651d4e7f20621cb6bd7ed7f2bf825d9e472180572d2cd2291d4d7",
+          "bytes": 231807,
+          "field": "close",
+          "price_basis": "split_adjusted_close",
+          "corporate_action_equivalence_certified": false,
+          "abspath_omitted": true,
+          "source": "eodhd_compact_local"
+        }
+      },
+      {
+        "ticker": "CVX",
+        "status": "ok",
+        "reason": null,
+        "close_date": "2026-12-29",
+        "stale": false,
+        "bars_on_or_before_as_of": 4021,
+        "window_closes": 253,
+        "consecutive_returns": 252,
+        "missing_return_slots": 0,
+        "spy_returns_measured": 252,
+        "future_excluded": 0,
+        "forward_fill": false,
+        "price_field": "close",
+        "price_basis": "split_adjusted_close",
+        "provenance": {
+          "relpath": "eod/CVX.parquet",
+          "sha256": "e1a734e06668c323ec7d6ad64752633d630a955d846b8966743df37e77c40cb7",
+          "bytes": 174602,
+          "field": "close",
+          "price_basis": "split_adjusted_close",
+          "corporate_action_equivalence_certified": false,
+          "abspath_omitted": true,
+          "source": "eodhd_compact_local"
+        }
+      },
+      {
+        "ticker": "CAT",
+        "status": "ok",
+        "reason": null,
+        "close_date": "2026-12-29",
+        "stale": false,
+        "bars_on_or_before_as_of": 4021,
+        "window_closes": 253,
+        "consecutive_returns": 252,
+        "missing_return_slots": 0,
+        "spy_returns_measured": 252,
+        "future_excluded": 0,
+        "forward_fill": false,
+        "price_field": "close",
+        "price_basis": "split_adjusted_close",
+        "provenance": {
+          "relpath": "eod/CAT.parquet",
+          "sha256": "c9ccbb878df2b90307e639df36fff903357505de39c18540d0e07c5a346ceaa8",
+          "bytes": 188439,
+          "field": "close",
+          "price_basis": "split_adjusted_close",
+          "corporate_action_equivalence_certified": false,
+          "abspath_omitted": true,
+          "source": "eodhd_compact_local"
+        }
+      },
+      {
+        "ticker": "WMT",
+        "status": "ok",
+        "reason": null,
+        "close_date": "2026-12-29",
+        "stale": false,
+        "bars_on_or_before_as_of": 4021,
+        "window_closes": 253,
+        "consecutive_returns": 252,
+        "missing_return_slots": 0,
+        "spy_returns_measured": 252,
+        "future_excluded": 0,
+        "forward_fill": false,
+        "price_field": "close",
+        "price_basis": "split_adjusted_close",
+        "provenance": {
+          "relpath": "eod/WMT.parquet",
+          "sha256": "c853356e138cb868644aa8ec2a33c897f314da5ee0ce1a56506afa3e3159c01f",
+          "bytes": 231606,
+          "field": "close",
+          "price_basis": "split_adjusted_close",
+          "corporate_action_equivalence_certified": false,
+          "abspath_omitted": true,
+          "source": "eodhd_compact_local"
+        }
+      }
+    ],
+    "matrix": {
+      "tickers": [
+        "AAPL",
+        "NVDA",
+        "CVX",
+        "CAT",
+        "WMT"
+      ],
+      "raw": [
+        [
+          1.0,
+          0.11528998101267472,
+          -0.11701177051518452,
+          0.060383388661323784,
+          0.1819068546975327
+        ],
+        [
+          0.11528998101267472,
+          1.0,
+          -0.13209233283571933,
+          0.46442216861206254,
+          -0.08246215475545135
+        ],
+        [
+          -0.11701177051518452,
+          -0.13209233283571933,
+          1.0,
+          -0.10440994192282348,
+          0.06841293519883201
+        ],
+        [
+          0.060383388661323784,
+          0.46442216861206254,
+          -0.10440994192282348,
+          1.0,
+          0.01686535334977207
+        ],
+        [
+          0.1819068546975327,
+          -0.08246215475545135,
+          0.06841293519883201,
+          0.01686535334977207,
+          1.0
+        ]
+      ],
+      "residual": [
+        [
+          1.0,
+          -0.22303898026054242,
+          -0.04155238149978943,
+          -0.24244211261484094,
+          0.18391782468432563
+        ],
+        [
+          -0.22303898026054242,
+          1.0,
+          0.03750527103845526,
+          0.0014640004932324421,
+          -0.14872057911616077
+        ],
+        [
+          -0.04155238149978943,
+          0.03750527103845526,
+          1.0,
+          0.04951932972793622,
+          0.07667176130879678
+        ],
+        [
+          -0.24244211261484094,
+          0.0014640004932324421,
+          0.04951932972793622,
+          1.0,
+          -0.002440719162814855
+        ],
+        [
+          0.18391782468432563,
+          -0.14872057911616077,
+          0.07667176130879678,
+          -0.002440719162814855,
+          1.0
+        ]
+      ],
+      "down_market": [
+        [
+          1.0,
+          0.09063378838920826,
+          0.18322845843851773,
+          -0.10248083456605135,
+          0.15397806495377483
+        ],
+        [
+          0.09063378838920826,
+          1.0,
+          -0.020838892182324376,
+          0.40917970135588766,
+          -0.14976463088865677
+        ],
+        [
+          0.18322845843851773,
+          -0.020838892182324376,
+          1.0,
+          0.05289971031937294,
+          0.17660277617200346
+        ],
+        [
+          -0.10248083456605135,
+          0.40917970135588766,
+          0.05289971031937294,
+          1.0,
+          -0.05011747138959187
+        ],
+        [
+          0.15397806495377483,
+          -0.14976463088865677,
+          0.17660277617200346,
+          -0.05011747138959187,
+          1.0
+        ]
+      ],
+      "raw_n": [
+        [
+          252,
+          252,
+          252,
+          252,
+          252
+        ],
+        [
+          252,
+          252,
+          252,
+          252,
+          252
+        ],
+        [
+          252,
+          252,
+          252,
+          252,
+          252
+        ],
+        [
+          252,
+          252,
+          252,
+          252,
+          252
+        ],
+        [
+          252,
+          252,
+          252,
+          252,
+          252
+        ]
+      ],
+      "residual_n": [
+        [
+          252,
+          252,
+          252,
+          252,
+          252
+        ],
+        [
+          252,
+          252,
+          252,
+          252,
+          252
+        ],
+        [
+          252,
+          252,
+          252,
+          252,
+          252
+        ],
+        [
+          252,
+          252,
+          252,
+          252,
+          252
+        ],
+        [
+          252,
+          252,
+          252,
+          252,
+          252
+        ]
+      ],
+      "down_market_n": [
+        [
+          127,
+          127,
+          127,
+          127,
+          127
+        ],
+        [
+          127,
+          127,
+          127,
+          127,
+          127
+        ],
+        [
+          127,
+          127,
+          127,
+          127,
+          127
+        ],
+        [
+          127,
+          127,
+          127,
+          127,
+          127
+        ],
+        [
+          127,
+          127,
+          127,
+          127,
+          127
+        ]
+      ],
+      "raw_status": [
+        [
+          "measured",
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ],
+        [
+          "measured",
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ],
+        [
+          "measured",
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ],
+        [
+          "measured",
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ],
+        [
+          "measured",
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ]
+      ],
+      "residual_status": [
+        [
+          "measured",
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ],
+        [
+          "measured",
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ],
+        [
+          "measured",
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ],
+        [
+          "measured",
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ],
+        [
+          "measured",
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ]
+      ],
+      "down_market_status": [
+        [
+          "measured",
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ],
+        [
+          "measured",
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ],
+        [
+          "measured",
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ],
+        [
+          "measured",
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ],
+        [
+          "measured",
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ]
+      ],
+      "diagonal_is_self": true,
+      "missing_is_null": true
+    },
+    "pairs": [
+      {
+        "left": "AAPL",
+        "right": "NVDA",
+        "raw": {
+          "value": 0.11528998101267472,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_returns"
+        },
+        "residual": {
+          "value": -0.22303898026054242,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_with_spy"
+        },
+        "down_market": {
+          "value": 0.09063378838920826,
+          "n": 127,
+          "status": "measured",
+          "reason": null,
+          "sample": "down_market_matched"
+        },
+        "coverage": {
+          "spy_sessions_in_window": 253,
+          "spy_return_slots": 252,
+          "left_consecutive_returns": 252,
+          "right_consecutive_returns": 252,
+          "pairwise_matched_returns": 252,
+          "pairwise_matched_with_spy": 252,
+          "down_market_matched": 127,
+          "left_missing_vs_spy_slots": 0,
+          "right_missing_vs_spy_slots": 0,
+          "min_raw_n": 60,
+          "min_residual_n": 60,
+          "min_down_n": 20
+        },
+        "ols": {
+          "aligned": "contemporaneous_spy_return",
+          "prediction": false,
+          "n": 252,
+          "left": {
+            "status": "measured",
+            "reason": null,
+            "alpha": 0.000855582691402889,
+            "beta": 0.5797316057701294,
+            "n": 252
+          },
+          "right": {
+            "status": "measured",
+            "reason": null,
+            "alpha": -0.0014144346526391537,
+            "beta": 2.498048262807539,
+            "n": 252
+          }
+        }
+      },
+      {
+        "left": "AAPL",
+        "right": "CVX",
+        "raw": {
+          "value": -0.11701177051518452,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_returns"
+        },
+        "residual": {
+          "value": -0.04155238149978943,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_with_spy"
+        },
+        "down_market": {
+          "value": 0.18322845843851773,
+          "n": 127,
+          "status": "measured",
+          "reason": null,
+          "sample": "down_market_matched"
+        },
+        "coverage": {
+          "spy_sessions_in_window": 253,
+          "spy_return_slots": 252,
+          "left_consecutive_returns": 252,
+          "right_consecutive_returns": 252,
+          "pairwise_matched_returns": 252,
+          "pairwise_matched_with_spy": 252,
+          "down_market_matched": 127,
+          "left_missing_vs_spy_slots": 0,
+          "right_missing_vs_spy_slots": 0,
+          "min_raw_n": 60,
+          "min_residual_n": 60,
+          "min_down_n": 20
+        },
+        "ols": {
+          "aligned": "contemporaneous_spy_return",
+          "prediction": false,
+          "n": 252,
+          "left": {
+            "status": "measured",
+            "reason": null,
+            "alpha": 0.000855582691402889,
+            "beta": 0.5797316057701294,
+            "n": 252
+          },
+          "right": {
+            "status": "measured",
+            "reason": null,
+            "alpha": 0.0016722419906477141,
+            "beta": -0.3570529454210886,
+            "n": 252
+          }
+        }
+      },
+      {
+        "left": "AAPL",
+        "right": "CAT",
+        "raw": {
+          "value": 0.060383388661323784,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_returns"
+        },
+        "residual": {
+          "value": -0.24244211261484094,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_with_spy"
+        },
+        "down_market": {
+          "value": -0.10248083456605135,
+          "n": 127,
+          "status": "measured",
+          "reason": null,
+          "sample": "down_market_matched"
+        },
+        "coverage": {
+          "spy_sessions_in_window": 253,
+          "spy_return_slots": 252,
+          "left_consecutive_returns": 252,
+          "right_consecutive_returns": 252,
+          "pairwise_matched_returns": 252,
+          "pairwise_matched_with_spy": 252,
+          "down_market_matched": 127,
+          "left_missing_vs_spy_slots": 0,
+          "right_missing_vs_spy_slots": 0,
+          "min_raw_n": 60,
+          "min_residual_n": 60,
+          "min_down_n": 20
+        },
+        "ols": {
+          "aligned": "contemporaneous_spy_return",
+          "prediction": false,
+          "n": 252,
+          "left": {
+            "status": "measured",
+            "reason": null,
+            "alpha": 0.000855582691402889,
+            "beta": 0.5797316057701294,
+            "n": 252
+          },
+          "right": {
+            "status": "measured",
+            "reason": null,
+            "alpha": -0.00016010684080817317,
+            "beta": 1.7735778799245239,
+            "n": 252
+          }
+        }
+      },
+      {
+        "left": "AAPL",
+        "right": "WMT",
+        "raw": {
+          "value": 0.1819068546975327,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_returns"
+        },
+        "residual": {
+          "value": 0.18391782468432563,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_with_spy"
+        },
+        "down_market": {
+          "value": 0.15397806495377483,
+          "n": 127,
+          "status": "measured",
+          "reason": null,
+          "sample": "down_market_matched"
+        },
+        "coverage": {
+          "spy_sessions_in_window": 253,
+          "spy_return_slots": 252,
+          "left_consecutive_returns": 252,
+          "right_consecutive_returns": 252,
+          "pairwise_matched_returns": 252,
+          "pairwise_matched_with_spy": 252,
+          "down_market_matched": 127,
+          "left_missing_vs_spy_slots": 0,
+          "right_missing_vs_spy_slots": 0,
+          "min_raw_n": 60,
+          "min_residual_n": 60,
+          "min_down_n": 20
+        },
+        "ols": {
+          "aligned": "contemporaneous_spy_return",
+          "prediction": false,
+          "n": 252,
+          "left": {
+            "status": "measured",
+            "reason": null,
+            "alpha": 0.000855582691402889,
+            "beta": 0.5797316057701294,
+            "n": 252
+          },
+          "right": {
+            "status": "measured",
+            "reason": null,
+            "alpha": 0.00055221517589173,
+            "beta": 0.047586245283974565,
+            "n": 252
+          }
+        }
+      },
+      {
+        "left": "NVDA",
+        "right": "CVX",
+        "raw": {
+          "value": -0.13209233283571933,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_returns"
+        },
+        "residual": {
+          "value": 0.03750527103845526,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_with_spy"
+        },
+        "down_market": {
+          "value": -0.020838892182324376,
+          "n": 127,
+          "status": "measured",
+          "reason": null,
+          "sample": "down_market_matched"
+        },
+        "coverage": {
+          "spy_sessions_in_window": 253,
+          "spy_return_slots": 252,
+          "left_consecutive_returns": 252,
+          "right_consecutive_returns": 252,
+          "pairwise_matched_returns": 252,
+          "pairwise_matched_with_spy": 252,
+          "down_market_matched": 127,
+          "left_missing_vs_spy_slots": 0,
+          "right_missing_vs_spy_slots": 0,
+          "min_raw_n": 60,
+          "min_residual_n": 60,
+          "min_down_n": 20
+        },
+        "ols": {
+          "aligned": "contemporaneous_spy_return",
+          "prediction": false,
+          "n": 252,
+          "left": {
+            "status": "measured",
+            "reason": null,
+            "alpha": -0.0014144346526391537,
+            "beta": 2.498048262807539,
+            "n": 252
+          },
+          "right": {
+            "status": "measured",
+            "reason": null,
+            "alpha": 0.0016722419906477141,
+            "beta": -0.3570529454210886,
+            "n": 252
+          }
+        }
+      },
+      {
+        "left": "NVDA",
+        "right": "CAT",
+        "raw": {
+          "value": 0.46442216861206254,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_returns"
+        },
+        "residual": {
+          "value": 0.0014640004932324421,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_with_spy"
+        },
+        "down_market": {
+          "value": 0.40917970135588766,
+          "n": 127,
+          "status": "measured",
+          "reason": null,
+          "sample": "down_market_matched"
+        },
+        "coverage": {
+          "spy_sessions_in_window": 253,
+          "spy_return_slots": 252,
+          "left_consecutive_returns": 252,
+          "right_consecutive_returns": 252,
+          "pairwise_matched_returns": 252,
+          "pairwise_matched_with_spy": 252,
+          "down_market_matched": 127,
+          "left_missing_vs_spy_slots": 0,
+          "right_missing_vs_spy_slots": 0,
+          "min_raw_n": 60,
+          "min_residual_n": 60,
+          "min_down_n": 20
+        },
+        "ols": {
+          "aligned": "contemporaneous_spy_return",
+          "prediction": false,
+          "n": 252,
+          "left": {
+            "status": "measured",
+            "reason": null,
+            "alpha": -0.0014144346526391537,
+            "beta": 2.498048262807539,
+            "n": 252
+          },
+          "right": {
+            "status": "measured",
+            "reason": null,
+            "alpha": -0.00016010684080817317,
+            "beta": 1.7735778799245239,
+            "n": 252
+          }
+        }
+      },
+      {
+        "left": "NVDA",
+        "right": "WMT",
+        "raw": {
+          "value": -0.08246215475545135,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_returns"
+        },
+        "residual": {
+          "value": -0.14872057911616077,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_with_spy"
+        },
+        "down_market": {
+          "value": -0.14976463088865677,
+          "n": 127,
+          "status": "measured",
+          "reason": null,
+          "sample": "down_market_matched"
+        },
+        "coverage": {
+          "spy_sessions_in_window": 253,
+          "spy_return_slots": 252,
+          "left_consecutive_returns": 252,
+          "right_consecutive_returns": 252,
+          "pairwise_matched_returns": 252,
+          "pairwise_matched_with_spy": 252,
+          "down_market_matched": 127,
+          "left_missing_vs_spy_slots": 0,
+          "right_missing_vs_spy_slots": 0,
+          "min_raw_n": 60,
+          "min_residual_n": 60,
+          "min_down_n": 20
+        },
+        "ols": {
+          "aligned": "contemporaneous_spy_return",
+          "prediction": false,
+          "n": 252,
+          "left": {
+            "status": "measured",
+            "reason": null,
+            "alpha": -0.0014144346526391537,
+            "beta": 2.498048262807539,
+            "n": 252
+          },
+          "right": {
+            "status": "measured",
+            "reason": null,
+            "alpha": 0.00055221517589173,
+            "beta": 0.047586245283974565,
+            "n": 252
+          }
+        }
+      },
+      {
+        "left": "CVX",
+        "right": "CAT",
+        "raw": {
+          "value": -0.10440994192282348,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_returns"
+        },
+        "residual": {
+          "value": 0.04951932972793622,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_with_spy"
+        },
+        "down_market": {
+          "value": 0.05289971031937294,
+          "n": 127,
+          "status": "measured",
+          "reason": null,
+          "sample": "down_market_matched"
+        },
+        "coverage": {
+          "spy_sessions_in_window": 253,
+          "spy_return_slots": 252,
+          "left_consecutive_returns": 252,
+          "right_consecutive_returns": 252,
+          "pairwise_matched_returns": 252,
+          "pairwise_matched_with_spy": 252,
+          "down_market_matched": 127,
+          "left_missing_vs_spy_slots": 0,
+          "right_missing_vs_spy_slots": 0,
+          "min_raw_n": 60,
+          "min_residual_n": 60,
+          "min_down_n": 20
+        },
+        "ols": {
+          "aligned": "contemporaneous_spy_return",
+          "prediction": false,
+          "n": 252,
+          "left": {
+            "status": "measured",
+            "reason": null,
+            "alpha": 0.0016722419906477141,
+            "beta": -0.3570529454210886,
+            "n": 252
+          },
+          "right": {
+            "status": "measured",
+            "reason": null,
+            "alpha": -0.00016010684080817317,
+            "beta": 1.7735778799245239,
+            "n": 252
+          }
+        }
+      },
+      {
+        "left": "CVX",
+        "right": "WMT",
+        "raw": {
+          "value": 0.06841293519883201,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_returns"
+        },
+        "residual": {
+          "value": 0.07667176130879678,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_with_spy"
+        },
+        "down_market": {
+          "value": 0.17660277617200346,
+          "n": 127,
+          "status": "measured",
+          "reason": null,
+          "sample": "down_market_matched"
+        },
+        "coverage": {
+          "spy_sessions_in_window": 253,
+          "spy_return_slots": 252,
+          "left_consecutive_returns": 252,
+          "right_consecutive_returns": 252,
+          "pairwise_matched_returns": 252,
+          "pairwise_matched_with_spy": 252,
+          "down_market_matched": 127,
+          "left_missing_vs_spy_slots": 0,
+          "right_missing_vs_spy_slots": 0,
+          "min_raw_n": 60,
+          "min_residual_n": 60,
+          "min_down_n": 20
+        },
+        "ols": {
+          "aligned": "contemporaneous_spy_return",
+          "prediction": false,
+          "n": 252,
+          "left": {
+            "status": "measured",
+            "reason": null,
+            "alpha": 0.0016722419906477141,
+            "beta": -0.3570529454210886,
+            "n": 252
+          },
+          "right": {
+            "status": "measured",
+            "reason": null,
+            "alpha": 0.00055221517589173,
+            "beta": 0.047586245283974565,
+            "n": 252
+          }
+        }
+      },
+      {
+        "left": "CAT",
+        "right": "WMT",
+        "raw": {
+          "value": 0.01686535334977207,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_returns"
+        },
+        "residual": {
+          "value": -0.002440719162814855,
+          "n": 252,
+          "status": "measured",
+          "reason": null,
+          "sample": "pairwise_matched_with_spy"
+        },
+        "down_market": {
+          "value": -0.05011747138959187,
+          "n": 127,
+          "status": "measured",
+          "reason": null,
+          "sample": "down_market_matched"
+        },
+        "coverage": {
+          "spy_sessions_in_window": 253,
+          "spy_return_slots": 252,
+          "left_consecutive_returns": 252,
+          "right_consecutive_returns": 252,
+          "pairwise_matched_returns": 252,
+          "pairwise_matched_with_spy": 252,
+          "down_market_matched": 127,
+          "left_missing_vs_spy_slots": 0,
+          "right_missing_vs_spy_slots": 0,
+          "min_raw_n": 60,
+          "min_residual_n": 60,
+          "min_down_n": 20
+        },
+        "ols": {
+          "aligned": "contemporaneous_spy_return",
+          "prediction": false,
+          "n": 252,
+          "left": {
+            "status": "measured",
+            "reason": null,
+            "alpha": -0.00016010684080817317,
+            "beta": 1.7735778799245239,
+            "n": 252
+          },
+          "right": {
+            "status": "measured",
+            "reason": null,
+            "alpha": 0.00055221517589173,
+            "beta": 0.047586245283974565,
+            "n": 252
+          }
+        }
+      }
+    ],
+    "metric_definitions": {
+      "raw_pearson": "Pearson correlation of pairwise matched daily simple returns on valid consecutive SPY sessions. Contemporaneous, not a forecast.",
+      "residual_pearson": "Pearson correlation of OLS residuals after each name is residualized against the same-session SPY return on the pairwise matched sample. Aligned contemporaneous regression, not a prediction.",
+      "down_market_pearson": "Pearson correlation of pairwise matched daily simple returns on sessions where the matched SPY return is strictly negative.",
+      "daily_return": "close_t / close_prev_spy_session - 1, only when both closes exist."
+    },
+    "price_field": "close",
+    "price_basis": "split_adjusted_close",
+    "fabricated_zero": false,
+    "caveats": [
+      "Descriptive contemporaneous relationships only. Not a forecast, trade rank, or causal claim.",
+      "Latest-known liquid-issuer list is disclosure only. Accepted study names are AAPL, NVDA, CVX, CAT, WMT, and SPY.",
+      "Issuer identity uses the latest-known CIK map. Weak, ambiguous, flagged, or inactive names are quarantined.",
+      "Compact close is split-adjusted price, not certified total return.",
+      "Missing sessions are not forward-filled. Missing correlation is not zero.",
+      "Constant series and samples below the floor fail closed.",
+      "Residual OLS uses same-session SPY returns. It is not a lead-lag or prediction model.",
+      "Down-market uses SPY return strictly less than zero. Zero SPY sessions are excluded from that subset.",
+      "Promotion stays false. This adapter does not place orders."
+    ],
+    "abspath_omitted": true,
+    "renderer": {
+      "schema_id": "research_relationship_study_renderer_v1",
+      "status": "ok",
+      "reason": null,
+      "ui_status": "ok",
+      "as_of": "2026-12-29",
+      "audience": "operator",
+      "authorized": true,
+      "tickers": [
+        "AAPL",
+        "NVDA",
+        "CVX",
+        "CAT",
+        "WMT"
+      ],
+      "window": {
+        "lookback_sessions_requested": 252,
+        "spy_sessions_available": 4020,
+        "spy_sessions_in_window": 253,
+        "spy_return_slots": 252,
+        "window_start": "2025-12-26",
+        "window_end": "2026-12-29",
+        "return_start": "2025-12-29"
+      },
+      "coverage": {
+        "spy_sessions_available": 4020,
+        "spy_sessions_in_window": 253,
+        "spy_return_slots": 252,
+        "spy_returns_measured": 252,
+        "requested": 5,
+        "series_ok": 5,
+        "series_missing": 0,
+        "missing_tickers": [],
+        "stale_tickers": [],
+        "pair_count": 10,
+        "pairs_raw_measured": 10,
+        "pairs_raw_unmeasured": 0,
+        "pairs_residual_measured": 10,
+        "pairs_down_market_measured": 10,
+        "min_raw_n": 60,
+        "min_residual_n": 60,
+        "min_down_n": 20,
+        "forward_fill": false
+      },
+      "universe": {
+        "kind": "constrained_five_name_study",
+        "historical_qualification": false,
+        "present_certified_membership": false,
+        "selection": "operator_requested_subset_of_constrained_five_name_universe",
+        "allowlist": [
+          "AAPL",
+          "NVDA",
+          "CVX",
+          "CAT",
+          "WMT",
+          "SPY"
+        ],
+        "accepted_universe": [
+          "AAPL",
+          "NVDA",
+          "CVX",
+          "CAT",
+          "WMT",
+          "SPY"
+        ],
+        "requested": [
+          "AAPL",
+          "NVDA",
+          "CVX",
+          "CAT",
+          "WMT"
+        ],
+        "benchmark": "SPY",
+        "five_name_study": [
+          "AAPL",
+          "NVDA",
+          "CVX",
+          "CAT",
+          "WMT"
+        ],
+        "identity_basis": "latest_known_cik_map",
+        "flag_file": "price_jump_flagged.txt",
+        "not_a_trade_rank": true
+      },
+      "cells": [
+        {
+          "left": "AAPL",
+          "right": "AAPL",
+          "raw": {
+            "value": 1.0,
+            "status": "measured",
+            "n": 252,
+            "display": "1.000000"
+          },
+          "residual": {
+            "value": 1.0,
+            "status": "measured",
+            "n": 252,
+            "display": "1.000000"
+          },
+          "down_market": {
+            "value": 1.0,
+            "status": "measured",
+            "n": 127,
+            "display": "1.000000"
+          }
+        },
+        {
+          "left": "AAPL",
+          "right": "NVDA",
+          "raw": {
+            "value": 0.11528998101267472,
+            "status": "measured",
+            "n": 252,
+            "display": "0.115290"
+          },
+          "residual": {
+            "value": -0.22303898026054242,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.223039"
+          },
+          "down_market": {
+            "value": 0.09063378838920826,
+            "status": "measured",
+            "n": 127,
+            "display": "0.090634"
+          }
+        },
+        {
+          "left": "AAPL",
+          "right": "CVX",
+          "raw": {
+            "value": -0.11701177051518452,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.117012"
+          },
+          "residual": {
+            "value": -0.04155238149978943,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.041552"
+          },
+          "down_market": {
+            "value": 0.18322845843851773,
+            "status": "measured",
+            "n": 127,
+            "display": "0.183228"
+          }
+        },
+        {
+          "left": "AAPL",
+          "right": "CAT",
+          "raw": {
+            "value": 0.060383388661323784,
+            "status": "measured",
+            "n": 252,
+            "display": "0.060383"
+          },
+          "residual": {
+            "value": -0.24244211261484094,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.242442"
+          },
+          "down_market": {
+            "value": -0.10248083456605135,
+            "status": "measured",
+            "n": 127,
+            "display": "-0.102481"
+          }
+        },
+        {
+          "left": "AAPL",
+          "right": "WMT",
+          "raw": {
+            "value": 0.1819068546975327,
+            "status": "measured",
+            "n": 252,
+            "display": "0.181907"
+          },
+          "residual": {
+            "value": 0.18391782468432563,
+            "status": "measured",
+            "n": 252,
+            "display": "0.183918"
+          },
+          "down_market": {
+            "value": 0.15397806495377483,
+            "status": "measured",
+            "n": 127,
+            "display": "0.153978"
+          }
+        },
+        {
+          "left": "NVDA",
+          "right": "AAPL",
+          "raw": {
+            "value": 0.11528998101267472,
+            "status": "measured",
+            "n": 252,
+            "display": "0.115290"
+          },
+          "residual": {
+            "value": -0.22303898026054242,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.223039"
+          },
+          "down_market": {
+            "value": 0.09063378838920826,
+            "status": "measured",
+            "n": 127,
+            "display": "0.090634"
+          }
+        },
+        {
+          "left": "NVDA",
+          "right": "NVDA",
+          "raw": {
+            "value": 1.0,
+            "status": "measured",
+            "n": 252,
+            "display": "1.000000"
+          },
+          "residual": {
+            "value": 1.0,
+            "status": "measured",
+            "n": 252,
+            "display": "1.000000"
+          },
+          "down_market": {
+            "value": 1.0,
+            "status": "measured",
+            "n": 127,
+            "display": "1.000000"
+          }
+        },
+        {
+          "left": "NVDA",
+          "right": "CVX",
+          "raw": {
+            "value": -0.13209233283571933,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.132092"
+          },
+          "residual": {
+            "value": 0.03750527103845526,
+            "status": "measured",
+            "n": 252,
+            "display": "0.037505"
+          },
+          "down_market": {
+            "value": -0.020838892182324376,
+            "status": "measured",
+            "n": 127,
+            "display": "-0.020839"
+          }
+        },
+        {
+          "left": "NVDA",
+          "right": "CAT",
+          "raw": {
+            "value": 0.46442216861206254,
+            "status": "measured",
+            "n": 252,
+            "display": "0.464422"
+          },
+          "residual": {
+            "value": 0.0014640004932324421,
+            "status": "measured",
+            "n": 252,
+            "display": "0.001464"
+          },
+          "down_market": {
+            "value": 0.40917970135588766,
+            "status": "measured",
+            "n": 127,
+            "display": "0.409180"
+          }
+        },
+        {
+          "left": "NVDA",
+          "right": "WMT",
+          "raw": {
+            "value": -0.08246215475545135,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.082462"
+          },
+          "residual": {
+            "value": -0.14872057911616077,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.148721"
+          },
+          "down_market": {
+            "value": -0.14976463088865677,
+            "status": "measured",
+            "n": 127,
+            "display": "-0.149765"
+          }
+        },
+        {
+          "left": "CVX",
+          "right": "AAPL",
+          "raw": {
+            "value": -0.11701177051518452,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.117012"
+          },
+          "residual": {
+            "value": -0.04155238149978943,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.041552"
+          },
+          "down_market": {
+            "value": 0.18322845843851773,
+            "status": "measured",
+            "n": 127,
+            "display": "0.183228"
+          }
+        },
+        {
+          "left": "CVX",
+          "right": "NVDA",
+          "raw": {
+            "value": -0.13209233283571933,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.132092"
+          },
+          "residual": {
+            "value": 0.03750527103845526,
+            "status": "measured",
+            "n": 252,
+            "display": "0.037505"
+          },
+          "down_market": {
+            "value": -0.020838892182324376,
+            "status": "measured",
+            "n": 127,
+            "display": "-0.020839"
+          }
+        },
+        {
+          "left": "CVX",
+          "right": "CVX",
+          "raw": {
+            "value": 1.0,
+            "status": "measured",
+            "n": 252,
+            "display": "1.000000"
+          },
+          "residual": {
+            "value": 1.0,
+            "status": "measured",
+            "n": 252,
+            "display": "1.000000"
+          },
+          "down_market": {
+            "value": 1.0,
+            "status": "measured",
+            "n": 127,
+            "display": "1.000000"
+          }
+        },
+        {
+          "left": "CVX",
+          "right": "CAT",
+          "raw": {
+            "value": -0.10440994192282348,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.104410"
+          },
+          "residual": {
+            "value": 0.04951932972793622,
+            "status": "measured",
+            "n": 252,
+            "display": "0.049519"
+          },
+          "down_market": {
+            "value": 0.05289971031937294,
+            "status": "measured",
+            "n": 127,
+            "display": "0.052900"
+          }
+        },
+        {
+          "left": "CVX",
+          "right": "WMT",
+          "raw": {
+            "value": 0.06841293519883201,
+            "status": "measured",
+            "n": 252,
+            "display": "0.068413"
+          },
+          "residual": {
+            "value": 0.07667176130879678,
+            "status": "measured",
+            "n": 252,
+            "display": "0.076672"
+          },
+          "down_market": {
+            "value": 0.17660277617200346,
+            "status": "measured",
+            "n": 127,
+            "display": "0.176603"
+          }
+        },
+        {
+          "left": "CAT",
+          "right": "AAPL",
+          "raw": {
+            "value": 0.060383388661323784,
+            "status": "measured",
+            "n": 252,
+            "display": "0.060383"
+          },
+          "residual": {
+            "value": -0.24244211261484094,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.242442"
+          },
+          "down_market": {
+            "value": -0.10248083456605135,
+            "status": "measured",
+            "n": 127,
+            "display": "-0.102481"
+          }
+        },
+        {
+          "left": "CAT",
+          "right": "NVDA",
+          "raw": {
+            "value": 0.46442216861206254,
+            "status": "measured",
+            "n": 252,
+            "display": "0.464422"
+          },
+          "residual": {
+            "value": 0.0014640004932324421,
+            "status": "measured",
+            "n": 252,
+            "display": "0.001464"
+          },
+          "down_market": {
+            "value": 0.40917970135588766,
+            "status": "measured",
+            "n": 127,
+            "display": "0.409180"
+          }
+        },
+        {
+          "left": "CAT",
+          "right": "CVX",
+          "raw": {
+            "value": -0.10440994192282348,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.104410"
+          },
+          "residual": {
+            "value": 0.04951932972793622,
+            "status": "measured",
+            "n": 252,
+            "display": "0.049519"
+          },
+          "down_market": {
+            "value": 0.05289971031937294,
+            "status": "measured",
+            "n": 127,
+            "display": "0.052900"
+          }
+        },
+        {
+          "left": "CAT",
+          "right": "CAT",
+          "raw": {
+            "value": 1.0,
+            "status": "measured",
+            "n": 252,
+            "display": "1.000000"
+          },
+          "residual": {
+            "value": 1.0,
+            "status": "measured",
+            "n": 252,
+            "display": "1.000000"
+          },
+          "down_market": {
+            "value": 1.0,
+            "status": "measured",
+            "n": 127,
+            "display": "1.000000"
+          }
+        },
+        {
+          "left": "CAT",
+          "right": "WMT",
+          "raw": {
+            "value": 0.01686535334977207,
+            "status": "measured",
+            "n": 252,
+            "display": "0.016865"
+          },
+          "residual": {
+            "value": -0.002440719162814855,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.002441"
+          },
+          "down_market": {
+            "value": -0.05011747138959187,
+            "status": "measured",
+            "n": 127,
+            "display": "-0.050117"
+          }
+        },
+        {
+          "left": "WMT",
+          "right": "AAPL",
+          "raw": {
+            "value": 0.1819068546975327,
+            "status": "measured",
+            "n": 252,
+            "display": "0.181907"
+          },
+          "residual": {
+            "value": 0.18391782468432563,
+            "status": "measured",
+            "n": 252,
+            "display": "0.183918"
+          },
+          "down_market": {
+            "value": 0.15397806495377483,
+            "status": "measured",
+            "n": 127,
+            "display": "0.153978"
+          }
+        },
+        {
+          "left": "WMT",
+          "right": "NVDA",
+          "raw": {
+            "value": -0.08246215475545135,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.082462"
+          },
+          "residual": {
+            "value": -0.14872057911616077,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.148721"
+          },
+          "down_market": {
+            "value": -0.14976463088865677,
+            "status": "measured",
+            "n": 127,
+            "display": "-0.149765"
+          }
+        },
+        {
+          "left": "WMT",
+          "right": "CVX",
+          "raw": {
+            "value": 0.06841293519883201,
+            "status": "measured",
+            "n": 252,
+            "display": "0.068413"
+          },
+          "residual": {
+            "value": 0.07667176130879678,
+            "status": "measured",
+            "n": 252,
+            "display": "0.076672"
+          },
+          "down_market": {
+            "value": 0.17660277617200346,
+            "status": "measured",
+            "n": 127,
+            "display": "0.176603"
+          }
+        },
+        {
+          "left": "WMT",
+          "right": "CAT",
+          "raw": {
+            "value": 0.01686535334977207,
+            "status": "measured",
+            "n": 252,
+            "display": "0.016865"
+          },
+          "residual": {
+            "value": -0.002440719162814855,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.002441"
+          },
+          "down_market": {
+            "value": -0.05011747138959187,
+            "status": "measured",
+            "n": 127,
+            "display": "-0.050117"
+          }
+        },
+        {
+          "left": "WMT",
+          "right": "WMT",
+          "raw": {
+            "value": 1.0,
+            "status": "measured",
+            "n": 252,
+            "display": "1.000000"
+          },
+          "residual": {
+            "value": 1.0,
+            "status": "measured",
+            "n": 252,
+            "display": "1.000000"
+          },
+          "down_market": {
+            "value": 1.0,
+            "status": "measured",
+            "n": 127,
+            "display": "1.000000"
+          }
+        }
+      ],
+      "pairs": [
+        {
+          "left": "AAPL",
+          "right": "NVDA",
+          "raw": {
+            "value": 0.11528998101267472,
+            "status": "measured",
+            "n": 252,
+            "display": "0.115290"
+          },
+          "residual": {
+            "value": -0.22303898026054242,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.223039"
+          },
+          "down_market": {
+            "value": 0.09063378838920826,
+            "status": "measured",
+            "n": 127,
+            "display": "0.090634"
+          },
+          "coverage": {
+            "spy_sessions_in_window": 253,
+            "spy_return_slots": 252,
+            "left_consecutive_returns": 252,
+            "right_consecutive_returns": 252,
+            "pairwise_matched_returns": 252,
+            "pairwise_matched_with_spy": 252,
+            "down_market_matched": 127,
+            "left_missing_vs_spy_slots": 0,
+            "right_missing_vs_spy_slots": 0,
+            "min_raw_n": 60,
+            "min_residual_n": 60,
+            "min_down_n": 20
+          }
+        },
+        {
+          "left": "AAPL",
+          "right": "CVX",
+          "raw": {
+            "value": -0.11701177051518452,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.117012"
+          },
+          "residual": {
+            "value": -0.04155238149978943,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.041552"
+          },
+          "down_market": {
+            "value": 0.18322845843851773,
+            "status": "measured",
+            "n": 127,
+            "display": "0.183228"
+          },
+          "coverage": {
+            "spy_sessions_in_window": 253,
+            "spy_return_slots": 252,
+            "left_consecutive_returns": 252,
+            "right_consecutive_returns": 252,
+            "pairwise_matched_returns": 252,
+            "pairwise_matched_with_spy": 252,
+            "down_market_matched": 127,
+            "left_missing_vs_spy_slots": 0,
+            "right_missing_vs_spy_slots": 0,
+            "min_raw_n": 60,
+            "min_residual_n": 60,
+            "min_down_n": 20
+          }
+        },
+        {
+          "left": "AAPL",
+          "right": "CAT",
+          "raw": {
+            "value": 0.060383388661323784,
+            "status": "measured",
+            "n": 252,
+            "display": "0.060383"
+          },
+          "residual": {
+            "value": -0.24244211261484094,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.242442"
+          },
+          "down_market": {
+            "value": -0.10248083456605135,
+            "status": "measured",
+            "n": 127,
+            "display": "-0.102481"
+          },
+          "coverage": {
+            "spy_sessions_in_window": 253,
+            "spy_return_slots": 252,
+            "left_consecutive_returns": 252,
+            "right_consecutive_returns": 252,
+            "pairwise_matched_returns": 252,
+            "pairwise_matched_with_spy": 252,
+            "down_market_matched": 127,
+            "left_missing_vs_spy_slots": 0,
+            "right_missing_vs_spy_slots": 0,
+            "min_raw_n": 60,
+            "min_residual_n": 60,
+            "min_down_n": 20
+          }
+        },
+        {
+          "left": "AAPL",
+          "right": "WMT",
+          "raw": {
+            "value": 0.1819068546975327,
+            "status": "measured",
+            "n": 252,
+            "display": "0.181907"
+          },
+          "residual": {
+            "value": 0.18391782468432563,
+            "status": "measured",
+            "n": 252,
+            "display": "0.183918"
+          },
+          "down_market": {
+            "value": 0.15397806495377483,
+            "status": "measured",
+            "n": 127,
+            "display": "0.153978"
+          },
+          "coverage": {
+            "spy_sessions_in_window": 253,
+            "spy_return_slots": 252,
+            "left_consecutive_returns": 252,
+            "right_consecutive_returns": 252,
+            "pairwise_matched_returns": 252,
+            "pairwise_matched_with_spy": 252,
+            "down_market_matched": 127,
+            "left_missing_vs_spy_slots": 0,
+            "right_missing_vs_spy_slots": 0,
+            "min_raw_n": 60,
+            "min_residual_n": 60,
+            "min_down_n": 20
+          }
+        },
+        {
+          "left": "NVDA",
+          "right": "CVX",
+          "raw": {
+            "value": -0.13209233283571933,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.132092"
+          },
+          "residual": {
+            "value": 0.03750527103845526,
+            "status": "measured",
+            "n": 252,
+            "display": "0.037505"
+          },
+          "down_market": {
+            "value": -0.020838892182324376,
+            "status": "measured",
+            "n": 127,
+            "display": "-0.020839"
+          },
+          "coverage": {
+            "spy_sessions_in_window": 253,
+            "spy_return_slots": 252,
+            "left_consecutive_returns": 252,
+            "right_consecutive_returns": 252,
+            "pairwise_matched_returns": 252,
+            "pairwise_matched_with_spy": 252,
+            "down_market_matched": 127,
+            "left_missing_vs_spy_slots": 0,
+            "right_missing_vs_spy_slots": 0,
+            "min_raw_n": 60,
+            "min_residual_n": 60,
+            "min_down_n": 20
+          }
+        },
+        {
+          "left": "NVDA",
+          "right": "CAT",
+          "raw": {
+            "value": 0.46442216861206254,
+            "status": "measured",
+            "n": 252,
+            "display": "0.464422"
+          },
+          "residual": {
+            "value": 0.0014640004932324421,
+            "status": "measured",
+            "n": 252,
+            "display": "0.001464"
+          },
+          "down_market": {
+            "value": 0.40917970135588766,
+            "status": "measured",
+            "n": 127,
+            "display": "0.409180"
+          },
+          "coverage": {
+            "spy_sessions_in_window": 253,
+            "spy_return_slots": 252,
+            "left_consecutive_returns": 252,
+            "right_consecutive_returns": 252,
+            "pairwise_matched_returns": 252,
+            "pairwise_matched_with_spy": 252,
+            "down_market_matched": 127,
+            "left_missing_vs_spy_slots": 0,
+            "right_missing_vs_spy_slots": 0,
+            "min_raw_n": 60,
+            "min_residual_n": 60,
+            "min_down_n": 20
+          }
+        },
+        {
+          "left": "NVDA",
+          "right": "WMT",
+          "raw": {
+            "value": -0.08246215475545135,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.082462"
+          },
+          "residual": {
+            "value": -0.14872057911616077,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.148721"
+          },
+          "down_market": {
+            "value": -0.14976463088865677,
+            "status": "measured",
+            "n": 127,
+            "display": "-0.149765"
+          },
+          "coverage": {
+            "spy_sessions_in_window": 253,
+            "spy_return_slots": 252,
+            "left_consecutive_returns": 252,
+            "right_consecutive_returns": 252,
+            "pairwise_matched_returns": 252,
+            "pairwise_matched_with_spy": 252,
+            "down_market_matched": 127,
+            "left_missing_vs_spy_slots": 0,
+            "right_missing_vs_spy_slots": 0,
+            "min_raw_n": 60,
+            "min_residual_n": 60,
+            "min_down_n": 20
+          }
+        },
+        {
+          "left": "CVX",
+          "right": "CAT",
+          "raw": {
+            "value": -0.10440994192282348,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.104410"
+          },
+          "residual": {
+            "value": 0.04951932972793622,
+            "status": "measured",
+            "n": 252,
+            "display": "0.049519"
+          },
+          "down_market": {
+            "value": 0.05289971031937294,
+            "status": "measured",
+            "n": 127,
+            "display": "0.052900"
+          },
+          "coverage": {
+            "spy_sessions_in_window": 253,
+            "spy_return_slots": 252,
+            "left_consecutive_returns": 252,
+            "right_consecutive_returns": 252,
+            "pairwise_matched_returns": 252,
+            "pairwise_matched_with_spy": 252,
+            "down_market_matched": 127,
+            "left_missing_vs_spy_slots": 0,
+            "right_missing_vs_spy_slots": 0,
+            "min_raw_n": 60,
+            "min_residual_n": 60,
+            "min_down_n": 20
+          }
+        },
+        {
+          "left": "CVX",
+          "right": "WMT",
+          "raw": {
+            "value": 0.06841293519883201,
+            "status": "measured",
+            "n": 252,
+            "display": "0.068413"
+          },
+          "residual": {
+            "value": 0.07667176130879678,
+            "status": "measured",
+            "n": 252,
+            "display": "0.076672"
+          },
+          "down_market": {
+            "value": 0.17660277617200346,
+            "status": "measured",
+            "n": 127,
+            "display": "0.176603"
+          },
+          "coverage": {
+            "spy_sessions_in_window": 253,
+            "spy_return_slots": 252,
+            "left_consecutive_returns": 252,
+            "right_consecutive_returns": 252,
+            "pairwise_matched_returns": 252,
+            "pairwise_matched_with_spy": 252,
+            "down_market_matched": 127,
+            "left_missing_vs_spy_slots": 0,
+            "right_missing_vs_spy_slots": 0,
+            "min_raw_n": 60,
+            "min_residual_n": 60,
+            "min_down_n": 20
+          }
+        },
+        {
+          "left": "CAT",
+          "right": "WMT",
+          "raw": {
+            "value": 0.01686535334977207,
+            "status": "measured",
+            "n": 252,
+            "display": "0.016865"
+          },
+          "residual": {
+            "value": -0.002440719162814855,
+            "status": "measured",
+            "n": 252,
+            "display": "-0.002441"
+          },
+          "down_market": {
+            "value": -0.05011747138959187,
+            "status": "measured",
+            "n": 127,
+            "display": "-0.050117"
+          },
+          "coverage": {
+            "spy_sessions_in_window": 253,
+            "spy_return_slots": 252,
+            "left_consecutive_returns": 252,
+            "right_consecutive_returns": 252,
+            "pairwise_matched_returns": 252,
+            "pairwise_matched_with_spy": 252,
+            "down_market_matched": 127,
+            "left_missing_vs_spy_slots": 0,
+            "right_missing_vs_spy_slots": 0,
+            "min_raw_n": 60,
+            "min_residual_n": 60,
+            "min_down_n": 20
+          }
+        }
+      ],
+      "metric_definitions": {
+        "raw_pearson": "Pearson correlation of pairwise matched daily simple returns on valid consecutive SPY sessions. Contemporaneous, not a forecast.",
+        "residual_pearson": "Pearson correlation of OLS residuals after each name is residualized against the same-session SPY return on the pairwise matched sample. Aligned contemporaneous regression, not a prediction.",
+        "down_market_pearson": "Pearson correlation of pairwise matched daily simple returns on sessions where the matched SPY return is strictly negative.",
+        "daily_return": "close_t / close_prev_spy_session - 1, only when both closes exist."
+      },
+      "price_basis": "split_adjusted_close",
+      "price_field": "close",
+      "provenance": {
+        "benchmark": {
+          "relpath": "eod_extra/SPY.parquet",
+          "sha256": "f3cdcf26655d606bbe4dd1c5e1c9834e861f95d4cd2de9227e16e429d02efd94",
+          "bytes": 184996,
+          "field": "close",
+          "price_basis": "split_adjusted_close",
+          "corporate_action_equivalence_certified": false,
+          "abspath_omitted": true,
+          "source": "eodhd_compact_local"
+        },
+        "series": [
+          {
+            "ticker": "AAPL",
+            "status": "ok",
+            "reason": null,
+            "close_date": "2026-12-29",
+            "provenance": {
+              "relpath": "eod/AAPL.parquet",
+              "sha256": "314922553aa73c3bc084f4342b89ba8724b08ff634d6d092586c791b1c527f93",
+              "bytes": 248554,
+              "field": "close",
+              "price_basis": "split_adjusted_close",
+              "corporate_action_equivalence_certified": false,
+              "abspath_omitted": true,
+              "source": "eodhd_compact_local"
+            }
+          },
+          {
+            "ticker": "NVDA",
+            "status": "ok",
+            "reason": null,
+            "close_date": "2026-12-29",
+            "provenance": {
+              "relpath": "eod/NVDA.parquet",
+              "sha256": "8b2f2c10db9651d4e7f20621cb6bd7ed7f2bf825d9e472180572d2cd2291d4d7",
+              "bytes": 231807,
+              "field": "close",
+              "price_basis": "split_adjusted_close",
+              "corporate_action_equivalence_certified": false,
+              "abspath_omitted": true,
+              "source": "eodhd_compact_local"
+            }
+          },
+          {
+            "ticker": "CVX",
+            "status": "ok",
+            "reason": null,
+            "close_date": "2026-12-29",
+            "provenance": {
+              "relpath": "eod/CVX.parquet",
+              "sha256": "e1a734e06668c323ec7d6ad64752633d630a955d846b8966743df37e77c40cb7",
+              "bytes": 174602,
+              "field": "close",
+              "price_basis": "split_adjusted_close",
+              "corporate_action_equivalence_certified": false,
+              "abspath_omitted": true,
+              "source": "eodhd_compact_local"
+            }
+          },
+          {
+            "ticker": "CAT",
+            "status": "ok",
+            "reason": null,
+            "close_date": "2026-12-29",
+            "provenance": {
+              "relpath": "eod/CAT.parquet",
+              "sha256": "c9ccbb878df2b90307e639df36fff903357505de39c18540d0e07c5a346ceaa8",
+              "bytes": 188439,
+              "field": "close",
+              "price_basis": "split_adjusted_close",
+              "corporate_action_equivalence_certified": false,
+              "abspath_omitted": true,
+              "source": "eodhd_compact_local"
+            }
+          },
+          {
+            "ticker": "WMT",
+            "status": "ok",
+            "reason": null,
+            "close_date": "2026-12-29",
+            "provenance": {
+              "relpath": "eod/WMT.parquet",
+              "sha256": "c853356e138cb868644aa8ec2a33c897f314da5ee0ce1a56506afa3e3159c01f",
+              "bytes": 231606,
+              "field": "close",
+              "price_basis": "split_adjusted_close",
+              "corporate_action_equivalence_certified": false,
+              "abspath_omitted": true,
+              "source": "eodhd_compact_local"
+            }
+          }
+        ],
+        "source": "eodhd_compact_local",
+        "abspath_omitted": true
+      },
+      "honest_missing": true,
+      "fabricated_zero": false,
+      "forward_fill": false,
+      "promotion": false,
+      "places_order": false,
+      "trade_rank": false,
+      "causal_claim": false,
+      "caveats": [
+        "Descriptive contemporaneous relationships only. Not a forecast, trade rank, or causal claim.",
+        "Latest-known liquid-issuer list is disclosure only. Accepted study names are AAPL, NVDA, CVX, CAT, WMT, and SPY.",
+        "Issuer identity uses the latest-known CIK map. Weak, ambiguous, flagged, or inactive names are quarantined.",
+        "Compact close is split-adjusted price, not certified total return.",
+        "Missing sessions are not forward-filled. Missing correlation is not zero.",
+        "Constant series and samples below the floor fail closed.",
+        "Residual OLS uses same-session SPY returns. It is not a lead-lag or prediction model.",
+        "Down-market uses SPY return strictly less than zero. Zero SPY sessions are excluded from that subset.",
+        "Promotion stays false. This adapter does not place orders."
+      ],
+      "display_rules": {
+        "null_is_unmeasured": true,
+        "zero_is_measured_zero": true,
+        "negative_kept_signed": true,
+        "do_not_rank": true,
+        "do_not_imply_cause": true
+      }
+    },
+    "authorization": "operator",
+    "research_only": true,
+    "read_only": true,
+    "alpha_claim": false,
+    "profitability_claim": false,
+    "qualification": false
+  },
+  "error": null
+}

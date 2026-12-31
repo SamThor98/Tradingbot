@@ -1,0 +1,4 @@
+# Fast CI job only. Pinned because the stored mypy error counts depend on the version.
+actionlint-py==1.7.12.25
+mypy==2.5.0
+ruff==0.17.8

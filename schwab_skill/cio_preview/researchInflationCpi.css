@@ -1,0 +1,128 @@
+/* Descriptive BLS CPI Macro panel on Market Terrain. */
+
+.ric-root {
+  --ric-bg: #f6f3eb;
+  --ric-surface: #fffdf8;
+  --ric-ink: #1b221e;
+  --ric-muted: #3f4842;
+  --ric-line: #c4bba8;
+  --ric-accent: #14352c;
+  --ric-unknown: #6a4810;
+  box-sizing: border-box;
+  margin: 0.75rem 0 0;
+  padding: 0.85rem;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--ric-ink);
+  background: var(--ric-bg);
+  border: 1px solid var(--ric-line);
+  border-radius: 0.35rem;
+}
+
+.ric-root *,
+.ric-root *::before,
+.ric-root *::after {
+  box-sizing: border-box;
+}
+
+html[data-color-theme="dark"] .ric-root,
+body[data-color-theme="dark"] .ric-root {
+  --ric-bg: #121614;
+  --ric-surface: #1b211e;
+  --ric-ink: #f3eee4;
+  --ric-muted: #c9c2b4;
+  --ric-line: #4a554e;
+  --ric-accent: #b7d7c6;
+  --ric-unknown: #f0d7a0;
+}
+
+.ric-root h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.ric-lead,
+.ric-muted,
+.ric-unknown,
+.ric-source {
+  margin: 0 0 0.55rem;
+  color: var(--ric-muted);
+  overflow-wrap: anywhere;
+}
+
+.ric-unknown {
+  color: var(--ric-unknown);
+  font-weight: 700;
+}
+
+.ric-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 0 0 0.7rem;
+}
+
+.ric-card {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.5rem 0.55rem;
+  background: var(--ric-surface);
+  border: 1px solid var(--ric-line);
+}
+
+.ric-card strong,
+.ric-card small {
+  overflow-wrap: anywhere;
+}
+
+.ric-charts {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ric-chart {
+  margin: 0;
+  padding: 0.45rem;
+  background: var(--ric-surface);
+  border: 1px solid var(--ric-line);
+  min-width: 0;
+}
+
+.ric-chart figcaption {
+  margin: 0 0 0.35rem;
+  color: var(--ric-muted);
+}
+
+.ric-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--ric-accent);
+}
+
+.ric-axis,
+.ric-gap-label {
+  fill: var(--ric-muted);
+  font-size: 11px;
+}
+
+.ric-gap {
+  stroke: var(--ric-unknown);
+  stroke-width: 1;
+}
+
+.ric-source a {
+  color: var(--ric-accent);
+}
+
+#researchInflationCpiHost {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 720px) {
+  .ric-cards {
+    grid-template-columns: 1fr;
+  }
+}

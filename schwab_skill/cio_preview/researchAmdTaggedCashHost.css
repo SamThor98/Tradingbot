@@ -1,0 +1,13 @@
+#researchAmdTaggedCashScopesHost {
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 0.8rem;
+}
+
+#researchAmdTaggedCashScopesHost .atc-cards {
+  display: grid;
+}
+
+#researchAmdTaggedCashScopesHost .atc-table-wrap {
+  display: none;
+}

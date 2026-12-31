@@ -1,0 +1,213 @@
+.research-cat-avgo-net-income-history {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.95rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  border-radius: 0.7rem;
+  background: var(--ol-surface, #fff);
+  color: var(--ol-text, #111418);
+  overflow-wrap: anywhere;
+}
+
+.rni-kicker {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ol-muted, #5c6570);
+}
+
+.research-cat-avgo-net-income-history h2,
+.research-cat-avgo-net-income-history h3,
+.research-cat-avgo-net-income-history h4 {
+  margin: 0;
+  line-height: 1.2;
+}
+
+.research-cat-avgo-net-income-history h2 {
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+}
+
+.rni-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.rni-kpi {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  border-radius: 0.45rem;
+}
+
+.rni-kpi span,
+.rni-kpi small {
+  display: block;
+}
+
+.rni-table-wrap,
+.rni-chart-wrap,
+.rni-receipt-scroll {
+  overflow: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.rni-receipt-scroll {
+  max-height: 18rem;
+}
+
+.rni-table-wrap:focus,
+.rni-chart-wrap:focus,
+.rni-receipt-scroll:focus,
+.rni-docs summary:focus,
+.rni-table-wrap:focus-visible,
+.rni-chart-wrap:focus-visible,
+.rni-receipt-scroll:focus-visible,
+.rni-docs summary:focus-visible {
+  outline: 2px solid var(--ol-gold, #8a7340);
+  outline-offset: 2px;
+}
+
+.rni-latest,
+.rni-proof,
+.rni-latest-period,
+.rni-banner,
+.rni-lead,
+.rni-asof,
+.rni-signed,
+.rni-q4 {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.rni-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+}
+
+.rni-table th,
+.rni-table td {
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--ol-border, #d5d8de);
+}
+
+.rni-table th.rni-num,
+.rni-table td.mono-nums {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rni-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 10rem;
+}
+
+.rni-baseline {
+  stroke: var(--ol-border-strong, #c5cad3);
+  stroke-width: 1;
+}
+
+.rni-axis-label {
+  fill: var(--ol-muted, #5c6570);
+  font-size: 10px;
+}
+
+.rni-bar-revenue {
+  fill: var(--ol-gold, #8a7340);
+  background: var(--ol-gold, #8a7340);
+}
+
+.rni-bar-income {
+  fill: var(--ol-text, #111418);
+  background: var(--ol-text, #111418);
+}
+
+.rni-bar-negative {
+  fill: var(--ol-danger, #9b3a2f);
+  background: var(--ol-danger, #9b3a2f);
+}
+
+.rni-bar-unknown {
+  fill: var(--ol-border, #d5d8de);
+  background: var(--ol-border, #d5d8de);
+}
+
+.rni-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.rni-swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.15rem;
+}
+
+.rni-unknown,
+.rni-reason,
+.rni-derived,
+.rni-caption {
+  color: var(--ol-muted, #5c6570);
+}
+
+.rni-receipt-list,
+.rni-receipts,
+.rni-q4-list {
+  display: grid;
+  gap: 0.45rem;
+}
+
+html[data-color-theme="dark"] .research-cat-avgo-net-income-history,
+body[data-color-theme="dark"] .research-cat-avgo-net-income-history {
+  color: var(--ol-text, #f3efe6);
+  background: var(--ol-surface, #161a1f);
+  border-color: var(--ol-border, #3a414b);
+}
+
+html[data-color-theme="dark"] .rni-bar-income,
+body[data-color-theme="dark"] .rni-bar-income {
+  fill: var(--ol-text, #f3efe6);
+  background: var(--ol-text, #f3efe6);
+}
+
+html[data-color-theme="dark"] .rni-bar-negative,
+body[data-color-theme="dark"] .rni-bar-negative {
+  fill: var(--ol-danger, #e08b7d);
+  background: var(--ol-danger, #e08b7d);
+}
+
+html[data-color-theme="dark"] .rni-axis-label,
+body[data-color-theme="dark"] .rni-axis-label {
+  fill: var(--ol-muted, #b3b8b2);
+}
+
+html[data-color-theme="dark"] .rni-baseline,
+body[data-color-theme="dark"] .rni-baseline {
+  stroke: var(--ol-border-strong, #536059);
+}
+
+@media (max-width: 720px) {
+  .research-cat-avgo-net-income-history {
+    padding: 0.75rem;
+  }
+
+  .rni-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

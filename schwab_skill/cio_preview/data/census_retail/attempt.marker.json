@@ -1,0 +1,14 @@
+{
+  "kind": "attempt_marker",
+  "immutable": true,
+  "root": "C:/Users/stton/TradingBot_laptop_macro_retail_20261230",
+  "url": "https://www.census.gov/retail/marts/www/adv44X72.txt",
+  "method": "GET",
+  "timeout_ms": 20000,
+  "redirects": "none",
+  "retries": 0,
+  "proxy": "none",
+  "parent_source_not_requested": "https://www.census.gov/retail/marts/www/timeseries.html",
+  "created_utc": "2026-12-30T19:26:26.362Z",
+  "node": "v24.12.0"
+}

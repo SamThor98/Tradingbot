@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from core.json_shapes import dict_or_empty
 from core.weekend_backtest_campaign import spec_fingerprint
 
 LOG = logging.getLogger(__name__)
@@ -544,7 +545,7 @@ def _finished_run(runs: list[dict[str, Any]], fingerprint: str) -> dict[str, Any
 def _settled_result(card: HypothesisCard, run: dict[str, Any]) -> dict[str, Any]:
     status = str(run.get("status") or "")
     created = run.get("created_at")
-    summary = run.get("result_summary") if isinstance(run.get("result_summary"), dict) else {}
+    summary = dict_or_empty(run.get("result_summary"))
     quoted: dict[str, Any] = {"run_status": status}
     run_id = run.get("id")
     if isinstance(run_id, str) and run_id.strip():
@@ -687,7 +688,7 @@ def _validate_queue_card(payload: dict[str, Any], filename: str) -> list[str]:
         if overrides.get(key) is not expected:
             issues.append(f"{filename}: spec.overrides.{key} must be {expected}")
     extra = {key: value for key, value in overrides.items() if key not in QUEUE_BASE_OVERRIDES}
-    change = payload.get("single_change") if isinstance(payload.get("single_change"), dict) else {}
+    change = dict_or_empty(payload.get("single_change"))
     field = change.get("field")
     if len(extra) != 1 or field not in extra:
         issues.append(f"{filename}: spec must change only single_change.field")
@@ -744,6 +745,7 @@ def _copy_metrics(payload: dict[str, Any], paths: dict[str, str]) -> tuple[dict[
             else:
                 copied[key] = value
             continue
+        number: int | float | None
         if key == "n_trades":
             number = _whole_number(value)
         else:

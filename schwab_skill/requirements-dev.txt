@@ -1,5 +1,5 @@
 -r requirements.txt
-pytest
+pytest>=8.2
 hypothesis
 pytest-cov
 ruff
@@ -9,6 +9,8 @@ pip-audit
 # once with: python -m playwright install chromium
 pytest-playwright
 playwright
+# Bundles axe-core for the a11y suite (tests/a11y, pytest -m a11y).
+axe-playwright-python
 duckdb>=1.0.0
 psutil
 pandera>=0.20.0

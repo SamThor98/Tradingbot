@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-color-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Synthetic company financing fixture harness</title>
+    <link rel="stylesheet" href="/researchCompanyFinancing.css" />
+    <style>
+      :root { color-scheme: light dark; }
+      body { margin: 0; background: #f3f0e8; color: #1b221e; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+      body[data-color-theme="dark"] { background: #121614; color: #f3eee4; }
+      .harness-banner { padding: 0.6rem 0.85rem; border-bottom: 1px solid #c4bba8; }
+      .harness-controls { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.6rem 0.85rem; }
+      .harness-controls button, .harness-controls select { min-height: 2.4rem; }
+    </style>
+  </head>
+  <body data-color-theme="light">
+    <p class="harness-banner" role="status">SYNTHETIC FIXTURE HARNESS. Not stored SEC evidence. Not live. No promotion.</p>
+    <div class="harness-controls">
+      <label for="harnessTheme">Color theme
+        <select id="harnessTheme">
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+      <button type="button" data-fixture="representative">Load AAPL fixture</button>
+      <button type="button" data-fixture="nvda">Load NVDA fixture</button>
+      <button type="button" data-fixture="partial">Load partial fixture</button>
+      <button type="button" data-fixture="unavailable">Load unavailable fixture</button>
+      <button type="button" data-fixture="malformed">Load malformed fixture</button>
+      <button type="button" id="harnessStaleRace">Run stale ticker race</button>
+    </div>
+    <div id="companyFinancingHost"></div>
+    <script type="module">
+      import {
+        bindCompanyFinancing,
+        createCompanyFinancingSession,
+      } from "/researchCompanyFinancing.js";
+
+      const host = document.getElementById("companyFinancingHost");
+      const theme = document.getElementById("harnessTheme");
+      let current = "representative";
+
+      async function fetchJson(path, init = {}) {
+        const url = new URL(path, window.location.origin);
+        const ticker = url.searchParams.get("ticker") || "AAPL";
+        const fixture = current === "stale-slow" ? "representative" : current === "nvda" ? "nvda" : current;
+        const delay = current === "stale-slow" && ticker === "AAPL" ? 400 : 0;
+        const response = await fetch(`/fixtures/company_financing/${fixture}.json${delay ? `?delay=${delay}` : ""}`, {
+          cache: "no-store",
+          signal: init.signal,
+        });
+        if (!response.ok) throw new Error("fixture_unavailable");
+        return response.json();
+      }
+
+      const session = createCompanyFinancingSession({ fetchJson, expectedTicker: "AAPL" });
+
+      function render() {
+        host.innerHTML = session.html();
+        bindCompanyFinancing(host, {
+          onTicker: (ticker) => {
+            current = ticker === "NVDA" ? "nvda" : ticker === "CVX" ? "cvx" : "representative";
+            void load(current, ticker);
+          },
+          onRetry: () => {
+            void load(current, session.getTicker());
+          },
+          onReturn: () => {
+            host.dataset.returned = "true";
+          },
+        });
+      }
+
+      async function load(name, ticker = "AAPL") {
+        current = name;
+        host.dataset.fixture = name;
+        const result = await session.load(ticker);
+        if (!result.stale) render();
+      }
+
+      theme.addEventListener("change", () => {
+        document.documentElement.dataset.colorTheme = theme.value;
+        document.body.dataset.colorTheme = theme.value;
+      });
+      document.querySelectorAll("[data-fixture]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const name = button.getAttribute("data-fixture");
+          const ticker = name === "nvda" ? "NVDA" : "AAPL";
+          void load(name, ticker);
+        });
+      });
+      document.getElementById("harnessStaleRace").addEventListener("click", async () => {
+        current = "stale-slow";
+        const slow = session.load("AAPL");
+        current = "nvda";
+        const fast = session.load("NVDA");
+        await Promise.all([slow, fast]);
+        render();
+        host.dataset.fixture = "stale-race";
+      });
+
+      void load("representative", "AAPL");
+    </script>
+  </body>
+</html>

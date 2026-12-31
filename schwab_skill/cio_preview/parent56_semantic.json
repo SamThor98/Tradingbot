@@ -1,0 +1,282 @@
+{
+  "/api/research-desk/driver-studies?frequency=daily&view=summary": {
+    "sha256": "e19cb5b59c719b34d335d3eda1db4335b1436c06c258c00a111e875ee0a0931b",
+    "bytes": 288977,
+    "status": 200
+  },
+  "/api/research-desk/industry-study?dataset=local_sector_etf_proxy&view=summary": {
+    "sha256": "fe6eb36f464ca9e8318e3715a2a2e3346f208ee66ae8b3c38306d0b0c2e59f7d",
+    "bytes": 31144,
+    "status": 200
+  },
+  "/api/research-desk/foundations": {
+    "sha256": "9697b0848cd698c4871941b3523a616978ff2958e4653ce73337f3c0f0ef04bd",
+    "bytes": 92215,
+    "status": 200
+  },
+  "/api/research-desk/source-coverage": {
+    "sha256": "f205825e00a81d013c3b85558d580aeeaa4099b5065987d9e9c1bfab2ccad45d",
+    "bytes": 23556,
+    "status": 200
+  },
+  "/api/research-desk/market-terrain?horizon=1": {
+    "sha256": "9a100c0cb4ef331599affd017feaba3a6dddf588c13f2d21cf6b1f96363705e5",
+    "bytes": 33704,
+    "status": 200
+  },
+  "/api/research-desk/valuation-prefill?ticker=AAPL&as_of=2026-12-29": {
+    "sha256": "2993d8f48b5cfb91b375673abfaa251d0d08d1e58dc12bbf2107d45a28398c86",
+    "bytes": 12789,
+    "status": 200
+  },
+  "/api/research-desk/industry-total-return-evidence": {
+    "sha256": "51bc0b380204f99cff83e02c6bad61591f0062e3da9b52d07afad0d7138139af",
+    "bytes": 6933,
+    "status": 200
+  },
+  "/api/research-desk/data-repair-readiness": {
+    "sha256": "ffb208aaa4266e62134c736f522a78de1ff92916b58084b824d69430e99769aa",
+    "bytes": 7808,
+    "status": 200
+  },
+  "/api/research-desk/prospective-readiness-audit": {
+    "sha256": "70d3a97d3ede32c2168b9bb1faf7a24738a275cfe8afb6dc3551e143b304dc0e",
+    "bytes": 10416,
+    "status": 200
+  },
+  "/api/research-desk/watchlist-market-data?tickers=AAPL,NVDA&as_of=2026-12-29": {
+    "sha256": "a870f1b8fd8462c9bd6ac8b84773a103d48ed06812ad9b931821ccf3237a2074",
+    "bytes": 3715,
+    "status": 200
+  },
+  "/api/research-desk/macro-sources?as_of=2026-12-29": {
+    "sha256": "e86f961649dfcb242128f08c6dc5df034490795e4d66368f80a35e95fe3a0341",
+    "bytes": 10698,
+    "status": 200
+  },
+  "/api/research-desk/cached-screener?as_of=2026-12-29": {
+    "sha256": "ec617a243c1974454cad782fa4c9063d53b01bc5b3a1842cceafd5d5dbf51808",
+    "bytes": 1261969,
+    "status": 200
+  },
+  "/api/research-desk/relationship-study?tickers=AAPL,NVDA,CVX,CAT,WMT&as_of=2026-12-29": {
+    "sha256": "5c47291b41b7a1b0305c8c57a79bebc65b0001f10155e4d9ad1f41b2294269b1",
+    "bytes": 38473,
+    "status": 200
+  },
+  "/api/research-desk/company-operating-history?ticker=AAPL&as_of=2026-12-29": {
+    "sha256": "06cfe13f16097872c794bc6e635a64528a22b27a46a6722508954166de28c50b",
+    "bytes": 109909,
+    "status": 200
+  },
+  "/api/research-desk/tail-risk-evidence?tickers=AAPL,NVDA,CVX,CAT,WMT&as_of=2026-12-29": {
+    "sha256": "9f42007f780798b5fc666b1668c528d9e312c9edea9225b177b71aa58e1b5a86",
+    "bytes": 75603,
+    "status": 200
+  },
+  "/api/research-desk/benchmark-qualification-evidence?as_of=2026-12-29": {
+    "sha256": "cd722b5fccda78ea0442b47424545d873ca9d80c876d2b526352d73753f1da9a",
+    "bytes": 13903,
+    "status": 200
+  },
+  "/api/research-desk/candidate-company-operating-history?ticker=MSFT&as_of=2026-12-29": {
+    "sha256": "ecd08a84fa8b76a1eeda3727ce6ed803bcea567b91b7ca9124d16d69352069c1",
+    "bytes": 103609,
+    "status": 200
+  },
+  "/api/research-desk/alpha-disposition-evidence": {
+    "sha256": "96537f68952e254c278971ffae5442bc81cd5c6a7bc9fea2aacc36cb7a766bad",
+    "bytes": 56693,
+    "status": 200
+  },
+  "/api/research-desk/reconciled-net-income-operating-history?ticker=CAT&as_of=2026-12-29": {
+    "sha256": "8dfef3184fdbfb5894adc88fbe17dc31afc8ecc00fa4877fa5995ec5c2edb637",
+    "bytes": 114884,
+    "status": 200
+  },
+  "/api/research-desk/reconciled-wmt-operating-history?ticker=WMT&as_of=2026-12-29": {
+    "sha256": "878eda50d571fc957ad68cca15c4acbb788dadb281a8ab19e29380be65a43a22",
+    "bytes": 109607,
+    "status": 200
+  },
+  "/api/research-desk/earnings-calendar": {
+    "sha256": "cbeb99da297fed40cdc9ce4ccb641287df21f9ddba47b44352c08850bf4b6e7d",
+    "bytes": 22073,
+    "status": 200
+  },
+  "/api/research-desk/candidate-company-operating-history?ticker=AMAT&as_of=2026-12-29": {
+    "sha256": "b30028bef1176e13097d9a33b972bf0f59d1b962722b865ddd7ae31c42cd069d",
+    "bytes": 172861,
+    "status": 200
+  },
+  "/api/research-desk/candidate-company-operating-history?ticker=LRCX&as_of=2026-12-29": {
+    "sha256": "f104bb7c3ddab8dbfe0d824f25b688cdb09068ce34b3ab64f0122c18b7cc2500",
+    "bytes": 175257,
+    "status": 200
+  },
+  "/api/research-desk/candidate-company-operating-history?ticker=KLAC&as_of=2026-12-29": {
+    "sha256": "2f832000e6f956113aa6f5d83e7bf29b7dd8b4061aa9b62fe96e95a6847e8497",
+    "bytes": 145249,
+    "status": 200
+  },
+  "/api/research-desk/candidate-company-operating-history?ticker=ACMR&as_of=2026-12-29": {
+    "sha256": "759453732fb6e851284ccd8cca07b09a3b4210ec5cbca5a6c2f6c06556bb9296",
+    "bytes": 180481,
+    "status": 200
+  },
+  "/api/research-desk/candidate-company-operating-history?ticker=AEHR&as_of=2026-12-29": {
+    "sha256": "159e8fa87881a68ea035a548c205e51e5efd86f222c2d67a53660c1388d7512f",
+    "bytes": 156282,
+    "status": 200
+  },
+  "/api/research-desk/company-financing?ticker=AAPL": {
+    "sha256": "c6ec161f3edd94a8f6d365386f9b5f9d4f4fd9735ccaa6b955246d57fbbab0d1",
+    "bytes": 11994,
+    "status": 200
+  },
+  "/api/research-desk/company-financing?ticker=NVDA": {
+    "sha256": "1579b6784326d5935994dcdc73d2717bb674171d8df5c18e8cb717a08de1549c",
+    "bytes": 16064,
+    "status": 200
+  },
+  "/api/research-desk/company-financing?ticker=CVX": {
+    "sha256": "c08bfb64df1198f2ddda68315ea8eea22d2df1bf6d97e1d880bdd26ae201b358",
+    "bytes": 7875,
+    "status": 200
+  },
+  "/api/research-desk/company-financing?ticker=AMAT": {
+    "sha256": "2ec4496a2c0b6cb6f0dcab74b01351079c3b975618ae195892bdecf74f077836",
+    "bytes": 14419,
+    "status": 200
+  },
+  "/api/research-desk/company-financing?ticker=LRCX": {
+    "sha256": "c0d84a31636372737dca4f65dfefbee8e1751d1653c169bbd17082962de8a81c",
+    "bytes": 11391,
+    "status": 200
+  },
+  "/api/research-desk/company-financing?ticker=KLAC": {
+    "sha256": "da81988a71c96bbc614978a3f779f7d77e47d1eaeccde6805d23ffe60389be92",
+    "bytes": 11141,
+    "status": 200
+  },
+  "/api/research-desk/company-financing?ticker=ACMR": {
+    "sha256": "6de9bcb40cfe06555dd1fd3413a064a1387881196f97cd9ecde35fe5e3e7e9eb",
+    "bytes": 17745,
+    "status": 200
+  },
+  "/api/research-desk/company-financing?ticker=AEHR": {
+    "sha256": "6b6beca6c2598fe08079d05d38f4e308a52080d9739c96ccce11bed7a7ceeb4a",
+    "bytes": 9843,
+    "status": 200
+  },
+  "/api/research-desk/alphabet-issuer-operating-history?ticker=GOOG&as_of=2026-12-29": {
+    "sha256": "50606619b3a77619673d29bf4fc747b306cc0b4af0c2a32210efaa411ee86235",
+    "bytes": 68813,
+    "status": 200
+  },
+  "/api/research-desk/alphabet-issuer-financing?ticker=GOOGL&as_of=2026-12-29": {
+    "sha256": "8643188e35cbd054bb2d4d6cb5b60ecc1ffdc2371ce09e3c768837c6adbbd5cb",
+    "bytes": 68814,
+    "status": 200
+  },
+  "/api/research-desk/rate-driver?as_of=2026-12-29": {
+    "sha256": "0188b9a7ae3cd6b112b2b1c5217b576a1e3b429e9f51d194f9731d378a0891e0",
+    "bytes": 5500,
+    "status": 200
+  },
+  "/api/research-desk/spread-2s10s?as_of=2026-12-29": {
+    "sha256": "a3e2a21238e54f86b9602469b5febea19941ccab7396812978d34d7b48aef922",
+    "bytes": 6183,
+    "status": 200
+  },
+  "/api/research-desk/alphabet-profit-bridge?ticker=GOOG&as_of=2026-12-29": {
+    "sha256": "73bce65152f3e111a023a0d0ad582a73b89c1930d714bf32a5af4f03b5b6475d",
+    "bytes": 22161,
+    "status": 200
+  },
+  "/api/research-desk/company-profit-bridge?ticker=AAPL&as_of=2026-12-29": {
+    "sha256": "b1debef6cabc787ab65d22393112d2f41dd7bffbdff4553fe3a7d5159750f507",
+    "bytes": 29770,
+    "status": 200
+  },
+  "/api/research-desk/company-profit-bridge?ticker=NVDA&as_of=2026-12-29": {
+    "sha256": "fc09b9a5d87acd790429614ccb8ed6b0781a773ba3035b88d8ba36433dd6bf75",
+    "bytes": 28409,
+    "status": 200
+  },
+  "/api/research-desk/company-profit-bridge?ticker=CVX&as_of=2026-12-29": {
+    "sha256": "dfa200513ba9a74a7a29a8bc8bc257a272838c4e7d0ba6bade2a6fdd77496e6b",
+    "bytes": 4629,
+    "status": 200
+  },
+  "/api/research-desk/cached-screener-leadership?as_of=2026-12-29": {
+    "sha256": "dee6f6466e5a6834ed19cecddd8929c9130436cbca94c6e8716b08e70939341c",
+    "bytes": 1620413,
+    "status": 200
+  },
+  "/api/research-desk/fundamentals-comparison?as_of=2026-12-29": {
+    "sha256": "a8b0e7921bbad25be559e578d98fe61a1806c06efcc7cb84dde88523fa3e61fd",
+    "bytes": 122181,
+    "status": 200
+  },
+  "/api/research-desk/labor-macro?as_of=2026-12-29": {
+    "sha256": "f034ca96488742e93cc6c9250d14f21da57ec87be6bc476d36ffcdb515ea8c37",
+    "bytes": 10094,
+    "status": 200
+  },
+  "/api/research-desk/inflation-cpi?as_of=2026-12-29": {
+    "sha256": "5e6f81cc4f59dbfa13fa3f74f5ef2e1ba57fd4d7ab732811718a31b701d1ee0f",
+    "bytes": 9914,
+    "status": 200
+  },
+  "/api/research-desk/valuation-scope?as_of=2026-12-29": {
+    "sha256": "b18e894439fca516f09a76f66bfd3224999b68d568e63d29b8c2da3762b38d6d",
+    "bytes": 13437,
+    "status": 200
+  },
+  "/api/research-desk/reconciled-cvx-operating-history?ticker=CVX&as_of=2026-12-29": {
+    "sha256": "8a55b08f882a74cd94b44d9aa24f2e83d08e6686f6f6e668239612bcd108c1b6",
+    "bytes": 115449,
+    "status": 200
+  },
+  "/api/research-desk/retail-sales?as_of=2026-12-29": {
+    "sha256": "967b60d003ecbb2b19c4ff653b2bc68e45ba396f41234c5609d288aca90e3b0b",
+    "bytes": 9665,
+    "status": 200
+  },
+  "/api/research-desk/ppi-macro?as_of=2026-12-29": {
+    "sha256": "8b86eb7901cc55a780cf55e88e26d9ab881c5327c12680ca78ec0569a7febd74",
+    "bytes": 9148,
+    "status": 200
+  },
+  "/api/research-desk/annual-cash-conversion?as_of=2026-12-29": {
+    "sha256": "b8311b8421938782acaf789f5485dec02953b8e6f7d907f80c59f67d009dbd56",
+    "bytes": 15582,
+    "status": 200
+  },
+  "/api/research-desk/source-registry": {
+    "sha256": "bb9af3fcadba574672bf305f9a1b3e4d926836f20ed6097b1b67b1a6af4b50f4",
+    "bytes": 17589,
+    "status": 200
+  },
+  "/api/research-desk/weekly-stage-context?as_of=2026-12-29": {
+    "sha256": "c86d44effaf94f8808c5b2839f6af2f9acbb0335eb4f285c0ea36168d8cc7794",
+    "bytes": 922377,
+    "status": 200
+  },
+  "/api/research-desk/current-sector-breadth?as_of=2026-12-29": {
+    "sha256": "45a3e9b2fb290ddc233842aa59ed5eeaceeb495ac33b55d6f31e91789e38cea7",
+    "bytes": 26954,
+    "status": 200
+  },
+  "/api/research-desk/cvx-annual-cash?ticker=CVX&as_of=2026-12-29": {
+    "sha256": "54d29c4f316d2891c3db419507da405890c38c3d67eb39c7bc0caba0c8e9d087",
+    "bytes": 8939,
+    "status": 200
+  },
+  "/api/research-desk/housing-rendered": {
+    "sha256": "b5ecf270db515b7ae228219c5f656b7d0d2e8a314f33a00b25732fc16c5f4ead",
+    "bytes": 4328,
+    "status": 200
+  }
+}

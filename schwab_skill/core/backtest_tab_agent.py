@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from core.json_shapes import dict_or_empty, list_or_empty
 from core.tab_agent import STATUS_PENDING, TabAgent
 from core.tab_agent_contract import KEEP_CONTRACT, anchor_reminder, contract_skip, keeps_contract
 from core.tab_agent_objective import OBJECTIVE_ID, compare_books, evaluate_book, load_objective
@@ -112,7 +113,7 @@ def _loads(raw: Any) -> dict[str, Any]:
         payload = json.loads(raw)
     except json.JSONDecodeError:
         return {}
-    return payload if isinstance(payload, dict) else {}
+    return dict_or_empty(payload)
 
 
 def load_backtest_runs(db_path: Path | str) -> list[dict[str, Any]]:
@@ -149,9 +150,9 @@ def load_backtest_runs(db_path: Path | str) -> list[dict[str, Any]]:
 def oos_returns(run: dict[str, Any], version_created: str) -> list[tuple[str, float]]:
     """Out-of-sample percent returns. Entries before the version date are dropped."""
     created_day = str(version_created or "")[:10]
-    result = run.get("result") if isinstance(run.get("result"), dict) else {}
-    spec = run.get("spec") if isinstance(run.get("spec"), dict) else {}
-    trades = result.get("trades") if isinstance(result.get("trades"), list) else []
+    result = dict_or_empty(run.get("result"))
+    spec = dict_or_empty(run.get("spec"))
+    trades = list_or_empty(result.get("trades"))
     points: list[tuple[str, float]] = []
     for trade in trades:
         if not isinstance(trade, dict):
@@ -160,7 +161,8 @@ def oos_returns(run: dict[str, Any], version_created: str) -> list[tuple[str, fl
         if len(entry) < 10 or (created_day and entry < created_day):
             continue
         try:
-            ret_pct = float(trade.get("net_return")) * 100.0
+            raw_ret: Any = trade.get("net_return")
+            ret_pct = float(raw_ret) * 100.0
         except (TypeError, ValueError):
             continue
         exit_day = str(trade.get("exit_date") or entry)[:10]
@@ -171,7 +173,8 @@ def oos_returns(run: dict[str, Any], version_created: str) -> list[tuple[str, fl
     if created_day and start and start < created_day:
         return []
     try:
-        total = float(result.get("total_return_net_pct"))
+        raw_total: Any = result.get("total_return_net_pct")
+        total = float(raw_total)
     except (TypeError, ValueError):
         return []
     end = str(spec.get("end_date") or run.get("created_at") or created_day)[:10]
@@ -182,7 +185,7 @@ def _finished(run: dict[str, Any]) -> bool:
     status = str(run.get("status") or "").lower()
     if status in DONE:
         return True
-    result = run.get("result") if isinstance(run.get("result"), dict) else {}
+    result = dict_or_empty(run.get("result"))
     return "total_trades" in result or "total_return_net_pct" in result or bool(result.get("trades"))
 
 
@@ -279,7 +282,9 @@ class BacktestTabAgent(TabAgent):
             if any(row.get("status") in {STATUS_PENDING, "shadow"} for row in reg.versions(self.tab_id, key)):
                 skipped.append({"prompt_key": key, "reason": "candidate_exists"})
                 continue
-            stat = next((row for row in score.get("versions") or [] if row.get("version_id") == live.get("id")), {})
+            stat: dict[str, Any] = next(
+                (row for row in score.get("versions") or [] if row.get("version_id") == live.get("id")), {}
+            )
             user = (
                 f"Prompt key: {key}\nObjective: {score.get('winner_rule')}\n"
                 f"n={stat.get('n')} {stat.get('primary_metric')}={stat.get('primary_score')} "

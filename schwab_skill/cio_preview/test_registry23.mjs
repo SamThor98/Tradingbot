@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {SOURCE_REGISTRY_CANONICAL as d} from './sourceRegistryCanonical.js';
+import {classifySourceRegistry,sourceRegistryNav,researchSourceRegistryHtml} from './researchSourceRegistry.js';
+const raw=JSON.parse(readFileSync(new URL('./out/source_registry.json', import.meta.url),'utf8'));const old=JSON.parse(readFileSync(new URL('./inputs/active18.json',import.meta.url),'utf8'));const nav=JSON.parse(readFileSync(new URL('./inputs/provisional_navigation.json',import.meta.url),'utf8'));
+assert.deepEqual(d,raw);assert.deepEqual(d.sources.slice(0,18),old.sources);assert.equal(d.existing_catalog_sources,16);assert.equal(d.registered_rows,23);assert.ok(Object.isFrozen(d)&&Object.isFrozen(d.sources[22].host_review_pin));assert.ok(classifySourceRegistry(raw).ok);assert.equal(classifySourceRegistry(old,true).ok,false);
+for(const [id,value] of Object.entries(nav.priorActive18Mappings)) assert.deepEqual(sourceRegistryNav(id),value);
+for(const [id,anchor] of Object.entries({bea_pce_release:'researchBeaPceHost',fed_g17_table11:'researchFedG17Host',msft_annual_tagged_cash:'researchMsftAnnualCashHost',treasury_nominal_par_curve:'researchTreasuryCurveHost',bls_jolts:'researchJoltsHost'})) assert.equal(sourceRegistryNav(id).anchor,anchor);assert.equal(sourceRegistryNav('msft_annual_tagged_cash').ticker,'MSFT');
+for(const mutate of [x=>x.registered_rows=24,x=>x.existing_catalog_sources=17,x=>x.sources[22].retrieval_date='now',x=>x.sources[20].coverage_present=8,x=>x.sources[0].retrieval_date='2026-12-30',x=>x.promotion=true,x=>x.sources[21].pin.bytes=1,x=>x.sources[22].navigation_enabled=false,x=>x.authorized=false]){const v=structuredClone(raw);mutate(v);assert.equal(classifySourceRegistry(v,true).ok,false);assert.ok(researchSourceRegistryHtml(v).includes('unavailable'));}
+assert.equal((researchSourceRegistryHtml(raw).match(/data-rsr-nav=/g)||[]).length,23);console.log('PASS exact prior18 nav, 5 fixed anchors, 23 cards and 9 coherent forgeries');

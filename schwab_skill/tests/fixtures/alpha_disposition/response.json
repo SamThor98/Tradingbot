@@ -1,0 +1,185 @@
+{
+  "schema_id": "alpha_disposition_evidence_v1",
+  "ok": true,
+  "status": "partial",
+  "reason": "sources_changed_since_review",
+  "as_of": "2026-12-29",
+  "requested_as_of": null,
+  "evidence_clock": "2026-12-30T01:43:20Z",
+  "envelope_sha256": "264b789a622f2c7b083f59ea288b965f4617862b5c45a2b8c2237f061ca1b2a2",
+  "counts": {
+    "data_blocked": 1,
+    "diagnostic_not_actionable": 1,
+    "future_unmeasured": 1,
+    "rejected": 1,
+    "unknown": 1
+  },
+  "items": [
+    {
+      "actionable_when": "Synthetic condition for synthetic:rejected.",
+      "disposition": "rejected",
+      "holdout_status": "not_scored",
+      "id": "synthetic:rejected",
+      "measured": {
+        "cells": [
+          {
+            "cell_id": "c1",
+            "trades": 3
+          }
+        ],
+        "clears_floors": false,
+        "mean_excess": -0.0123456
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "synthetic <b>benchmark</b>"
+      },
+      "source_ids": [
+        "study"
+      ],
+      "source_result": "floors_missed",
+      "unknown_reason": null,
+      "why": "Synthetic reason for synthetic:rejected.",
+      "changed_source_ids": [],
+      "unverified_source_ids": []
+    },
+    {
+      "actionable_when": "Synthetic condition for synthetic:blocked.",
+      "disposition": "data_blocked",
+      "holdout_status": "not_scored",
+      "id": "synthetic:blocked",
+      "measured": null,
+      "promotion": false,
+      "scope": null,
+      "source_ids": [
+        "absent"
+      ],
+      "source_result": null,
+      "unknown_reason": null,
+      "why": "Synthetic reason for synthetic:blocked.",
+      "changed_source_ids": [],
+      "unverified_source_ids": [
+        "absent"
+      ]
+    },
+    {
+      "actionable_when": "Synthetic condition for synthetic:future.",
+      "disposition": "future_unmeasured",
+      "holdout_status": "not_scored",
+      "id": "synthetic:future",
+      "measured": {
+        "event_count": 0,
+        "snapshot_count": 2,
+        "verified": null
+      },
+      "promotion": false,
+      "scope": null,
+      "source_ids": [
+        "ledger",
+        "study"
+      ],
+      "source_result": "UNMEASURED",
+      "unknown_reason": null,
+      "why": "Synthetic reason for synthetic:future.",
+      "changed_source_ids": [
+        "ledger"
+      ],
+      "unverified_source_ids": []
+    },
+    {
+      "actionable_when": "Synthetic condition for synthetic:diagnostic.",
+      "disposition": "diagnostic_not_actionable",
+      "holdout_status": "not_scored",
+      "id": "synthetic:diagnostic",
+      "measured": null,
+      "promotion": false,
+      "scope": null,
+      "source_ids": [
+        "cash"
+      ],
+      "source_result": null,
+      "unknown_reason": null,
+      "why": "Synthetic reason for synthetic:diagnostic.",
+      "changed_source_ids": [],
+      "unverified_source_ids": []
+    },
+    {
+      "actionable_when": null,
+      "disposition": "unknown",
+      "holdout_status": "not_scored",
+      "id": "synthetic:unknown",
+      "measured": null,
+      "promotion": false,
+      "scope": null,
+      "source_ids": [
+        "study"
+      ],
+      "source_result": null,
+      "unknown_reason": "not_in_ledger",
+      "why": "Synthetic reason for synthetic:unknown.",
+      "changed_source_ids": [],
+      "unverified_source_ids": []
+    }
+  ],
+  "sources": [
+    {
+      "bytes": 16,
+      "filesystem_mtime_utc": "2026-12-21T12:00:00Z",
+      "id": "ledger",
+      "relpath": "research/ledger.json",
+      "sha256": "b3fe518c07a24a7979c79aff006170c326f6aecd3836bc3d36de42f18e6ffdc3",
+      "source_clock": "2026-12-30T01:43:20Z",
+      "source_clock_kind": "updated_at",
+      "current_state": "changed_since_review"
+    },
+    {
+      "bytes": 11,
+      "filesystem_mtime_utc": "2026-12-21T12:00:00Z",
+      "id": "study",
+      "relpath": "research/study.json",
+      "sha256": "32a461613f889715441938eab4ee87cd6a246bbb6139a2249757b70ed8af3665",
+      "source_clock": "2026-12-20",
+      "source_clock_kind": "as_of",
+      "current_state": "unchanged"
+    },
+    {
+      "bytes": 13,
+      "filesystem_mtime_utc": "2026-12-21T12:00:00Z",
+      "id": "cash",
+      "relpath": "reports/cash.json",
+      "sha256": "dbad0be15b0eca7c5657cab79a5f9267fc8a1944b3d1f4645bc5a43d560be8c5",
+      "source_clock": "2026-12-20",
+      "source_clock_kind": "as_of",
+      "current_state": "unchanged"
+    },
+    {
+      "bytes": 11,
+      "filesystem_mtime_utc": "2026-12-21T12:00:00Z",
+      "id": "absent",
+      "relpath": "research/absent.json",
+      "sha256": "f79e067be0e8e75bef8a7d8b58b731598d8cec4af0955a2119aa85d374185d93",
+      "source_clock": "2026-12-20",
+      "source_clock_kind": "as_of",
+      "current_state": "not_present"
+    }
+  ],
+  "changed_source_ids": [
+    "ledger"
+  ],
+  "unverified_source_ids": [
+    "absent"
+  ],
+  "gate": {
+    "pf_mean": 1.2,
+    "worst_era_pf": 1.0
+  },
+  "ledger_quote": {
+    "note": "synthetic"
+  },
+  "research_only": true,
+  "read_only": true,
+  "promotion": false,
+  "alpha_claim": false,
+  "profitability_claim": false,
+  "cross_strategy_ranking": null
+}

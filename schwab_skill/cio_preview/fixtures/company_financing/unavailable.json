@@ -1,0 +1,22 @@
+{
+  "schema_id": "research_company_financing_v1",
+  "read_only": true,
+  "research_only": true,
+  "promotion": false,
+  "qualification": false,
+  "pit_eligible": false,
+  "abspath_omitted": true,
+  "status": "unavailable",
+  "ticker": "AAPL",
+  "as_of": null,
+  "rows": [],
+  "reason": "unavailable",
+  "source_pins": {
+    "cik": "0000320193",
+    "companyfacts_member": "CIK0000320193.json",
+    "companyfacts_sha256": "f085735b4d08fb116ade18d24247ffabe11df8eb52eae6556b165831f15ef1ad",
+    "submissions_sha256": "221a81c10669d7a810d5ced67d05a99b87751a0ea497564b2c52ac51786ee0b6",
+    "cik_map_sha256": "737c2f45912dade2bb043ba3315c320736f70e18575383c0f8f81393f339d953",
+    "abspath_omitted": true
+  }
+}

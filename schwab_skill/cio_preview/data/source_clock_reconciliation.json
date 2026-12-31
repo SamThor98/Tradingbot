@@ -1,0 +1,211 @@
+{
+  "caveat_reconciliation": {
+    "cpi_current_ondisk_vs_recovered_original": "Desktop exact recovered LF 6503 bytes and archived transported CRLF 6507 bytes independently match. Active accepted source is recovered LF; do not claim active bytes are CRLF.",
+    "gdp_url_www_variant": "Requested non-www and HTML canonical www are retained as separate strings; no new request.",
+    "jolts_release_verification_status": "Original receipt unknown; subsequent independent public release verification PASS. Preserve both records and separate stated release clock.",
+    "pce_public_vs_local_receipt_digest": "Field values equal, serialization differs; desktop public receipt exact, laptop-only HTML raw not transferred.",
+    "ppi_release_clock_absent_from_public_receipt": "2026-12-15T13:30:00Z is stated by public report/marker, not by sanitized public receipt; publication verified=false. Private original receipt not read.",
+    "treasury_fred_dashboard_labels_unresolved": "Resolved in independently verified current approved saved route snapshot: DGS10 5.04% vs DGS2 4.85% on Dec28, +19bp. WTI 86.64 USD/barrel on Dec22 (not USD index). No new live query. Treasury XML separate."
+  },
+  "cpi_recovered_lf": {
+    "bytes": 6503,
+    "sha256": "7374f5a7db1b6f3120fa54718b8f43a6cedd7f992c24ca6365264a9c3412a1fa"
+  },
+  "cpi_transported_crlf_archived": {
+    "bytes": 6507,
+    "sha256": "c18174666bc7657d5218fa52ff59f168e6e167c8cf44766ff3e7e7a9f6061682"
+  },
+  "desktop_checks": {
+    "bea_gdp": {
+      "desktop_raw_pin": null,
+      "desktop_raw_verified": false,
+      "desktop_receipt_pin": {
+        "bytes": 381,
+        "sha256": "ee54f7ca21dad853b9671d9858c4d229b237b8b922bf07adbeb93710623da644"
+      },
+      "desktop_receipt_verified": true,
+      "laptop_audit_raw_verified": true,
+      "laptop_reported_raw_pin": {
+        "bytes": 67808,
+        "sha256": "1bdced82f0047a192d07df332c981074582bcad462ca4d5671d3f5dbf4e8262c"
+      },
+      "transport_class": "raw laptop-only HTML"
+    },
+    "bea_pce": {
+      "desktop_raw_pin": null,
+      "desktop_raw_verified": false,
+      "desktop_receipt_pin": {
+        "bytes": 367,
+        "sha256": "b0cad3f18e40c34ec27a9a820cf6f14091a49d4043e91fc5849afd5587dd0bb0"
+      },
+      "desktop_receipt_verified": true,
+      "laptop_audit_raw_verified": true,
+      "laptop_reported_raw_pin": {
+        "bytes": 54317,
+        "sha256": "a5ce4feba770ce25ca354da1898b69a70229fb3727e1e2c01504cd41d5e29c0d"
+      },
+      "transport_class": "raw laptop-only HTML"
+    },
+    "fed_g17": {
+      "desktop_raw_pin": null,
+      "desktop_raw_verified": false,
+      "desktop_receipt_pin": {
+        "bytes": 539,
+        "sha256": "523759f0dc6937e5d8127ecb557c2e0dfeace60c001702e361e78117abceae43"
+      },
+      "desktop_receipt_verified": true,
+      "laptop_audit_raw_verified": true,
+      "laptop_reported_raw_pin": {
+        "bytes": 135676,
+        "sha256": "348680e3569c234b49e61341390c4b76186900726785328e61a56656dadcf416"
+      },
+      "transport_class": "raw laptop-only HTML"
+    },
+    "housing_final": {
+      "desktop_raw_pin": null,
+      "desktop_raw_verified": false,
+      "desktop_receipt_pin": {
+        "bytes": 4418,
+        "sha256": "09dab918232cd0fe141cef50ca57a1f5c5f864fbe057f98482b7937a00be2e77"
+      },
+      "desktop_receipt_verified": true,
+      "laptop_audit_raw_verified": false,
+      "laptop_reported_raw_pin": null,
+      "transport_class": "rendered-only no raw"
+    },
+    "inflation": {
+      "desktop_raw_pin": {
+        "bytes": 6503,
+        "sha256": "7374f5a7db1b6f3120fa54718b8f43a6cedd7f992c24ca6365264a9c3412a1fa"
+      },
+      "desktop_raw_verified": true,
+      "desktop_receipt_pin": {
+        "bytes": 1276,
+        "sha256": "7a1f5067502c4ea4ce1a17ffd2fd3116f0c63d057dd2236e8f8223740f4dc151"
+      },
+      "desktop_receipt_verified": true,
+      "laptop_audit_raw_verified": true,
+      "laptop_reported_raw_pin": {
+        "bytes": 6503,
+        "sha256": "7374f5a7db1b6f3120fa54718b8f43a6cedd7f992c24ca6365264a9c3412a1fa"
+      },
+      "transport_class": "public transferable"
+    },
+    "jolts": {
+      "desktop_raw_pin": {
+        "bytes": 18271,
+        "sha256": "532a9c4f788cce6425b1ef1eff43da81ce511079a23932f70e6e082fb962d2c3"
+      },
+      "desktop_raw_verified": true,
+      "desktop_receipt_pin": null,
+      "desktop_receipt_verified": false,
+      "laptop_audit_raw_verified": true,
+      "laptop_reported_raw_pin": {
+        "bytes": 18271,
+        "sha256": "532a9c4f788cce6425b1ef1eff43da81ce511079a23932f70e6e082fb962d2c3"
+      },
+      "transport_class": "public transferable"
+    },
+    "labor": {
+      "desktop_raw_pin": {
+        "bytes": 4562,
+        "sha256": "685ca8bdef48ec91a8bde839ce51ac4d6a45b1385bb3e6d3c136e5e3a51fa4e5"
+      },
+      "desktop_raw_verified": true,
+      "desktop_receipt_pin": null,
+      "desktop_receipt_verified": false,
+      "laptop_audit_raw_verified": true,
+      "laptop_reported_raw_pin": {
+        "bytes": 4562,
+        "sha256": "685ca8bdef48ec91a8bde839ce51ac4d6a45b1385bb3e6d3c136e5e3a51fa4e5"
+      },
+      "transport_class": "public transferable"
+    },
+    "ppi": {
+      "desktop_raw_pin": {
+        "bytes": 7338,
+        "sha256": "6aa9b8091356283cdfab60666bd9ac6639e2273be8eebbf17949312a64c47879"
+      },
+      "desktop_raw_verified": true,
+      "desktop_receipt_pin": {
+        "bytes": 1634,
+        "sha256": "ca1184e6b682374c340044f174f3517d0d3a74c0183593b0a776f8412a0513a6"
+      },
+      "desktop_receipt_verified": true,
+      "laptop_audit_raw_verified": true,
+      "laptop_reported_raw_pin": {
+        "bytes": 7338,
+        "sha256": "6aa9b8091356283cdfab60666bd9ac6639e2273be8eebbf17949312a64c47879"
+      },
+      "transport_class": "public transferable"
+    },
+    "retail": {
+      "desktop_raw_pin": {
+        "bytes": 9345,
+        "sha256": "99d36a31d52401e0da311bdf780155db0680f11228031b1552673ae90f596eec"
+      },
+      "desktop_raw_verified": true,
+      "desktop_receipt_pin": {
+        "bytes": 635,
+        "sha256": "d8219a541245875eb9dfda9be57e605266bf6206e0a4897d12443cdd5df41816"
+      },
+      "desktop_receipt_verified": true,
+      "laptop_audit_raw_verified": true,
+      "laptop_reported_raw_pin": {
+        "bytes": 9345,
+        "sha256": "99d36a31d52401e0da311bdf780155db0680f11228031b1552673ae90f596eec"
+      },
+      "transport_class": "public transferable"
+    },
+    "treasury_curve": {
+      "desktop_raw_pin": {
+        "bytes": 385353,
+        "sha256": "b75a470bc2a316db6452fb5eb06958db02ef8863328759c04ab54e4af4f9c896"
+      },
+      "desktop_raw_verified": true,
+      "desktop_receipt_pin": {
+        "bytes": 450,
+        "sha256": "b3ec97011263a4285d089387261c01c6c4cb0cba1ff8d3db43014b3bc0d1e973"
+      },
+      "desktop_receipt_verified": true,
+      "laptop_audit_raw_verified": true,
+      "laptop_reported_raw_pin": {
+        "bytes": 385353,
+        "sha256": "b75a470bc2a316db6452fb5eb06958db02ef8863328759c04ab54e4af4f9c896"
+      },
+      "transport_class": "public transferable"
+    }
+  },
+  "desktop_raw_verified_count": 6,
+  "desktop_receipt_pins_verified_count": 8,
+  "fred_current_approved_snapshot": {
+    "DCOILWTICO": {
+      "id": "DCOILWTICO",
+      "label": "WTI crude oil spot, Cushing Oklahoma",
+      "level": 86.64,
+      "observation_date": "2026-12-22",
+      "unit": "usd_per_barrel"
+    },
+    "DGS10": {
+      "id": "DGS10",
+      "label": "10-year Treasury constant-maturity yield",
+      "level": 5.04,
+      "observation_date": "2026-12-28",
+      "unit": "percent"
+    },
+    "DGS2": {
+      "id": "DGS2",
+      "label": "2-year Treasury constant-maturity yield",
+      "level": 4.85,
+      "observation_date": "2026-12-28",
+      "unit": "percent"
+    }
+  },
+  "fred_current_approved_snapshot_pin": {
+    "bytes": 11388,
+    "sha256": "688160fe377361dfb628f49cb7caa5d6302bfb892c976e2388873e10161d65d8"
+  },
+  "fred_current_approved_spread_bp": 19,
+  "old_fred_label_swap_narrative": "Resolved in independently verified current approved saved route snapshot: DGS10 5.04% vs DGS2 4.85% on Dec28, +19bp. WTI 86.64 USD/barrel on Dec22 (not USD index). No new live query. Treasury XML separate.",
+  "scope": "Independent desktop reconciliation of exact historical public receipts; no live source query."
+}

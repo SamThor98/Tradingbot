@@ -1,0 +1,53 @@
+# The preview loaders pin exact SHA-256 digests and byte sizes. Git line-ending
+# conversion changes those bytes, and every changed file then fails closed as
+# unavailable. Most evidence was sealed with CRLF; the files listed below with LF.
+# tests/test_cio_pinned_bytes.py checks this list.
+* text=auto eol=crlf
+
+data/bls/receipt/recovered/attempt_start.json text eol=lf
+data/bls/receipt/recovered/bls_timeseries_raw.bin text eol=lf
+data/bls/receipt/recovered/receipt.json text eol=lf
+data/bls/receipt/transport_recovery.json text eol=lf
+data/bls_ppi/bls_timeseries_raw.bin text eol=lf
+data/bls_ppi/PUBLIC_RECEIPT.json text eol=lf
+data/census_retail/attempt.marker.json text eol=lf
+data/census_retail/receipt.json text eol=lf
+data/housing_payload.json text eol=lf
+data/labor_macro/attempt.json text eol=lf
+data/labor_macro/raw_response.bin text eol=lf
+data/PUBLIC_INDEPENDENT_VALIDATION.json text eol=lf
+data/PUBLIC_RENDERED_RECEIPT.json text eol=lf
+data/rate_driver/DGS10.csv text eol=lf
+data/rate_driver/DGS2.csv text eol=lf
+data/source_clock_quality12_payload.json text eol=lf
+data/source_clock_quality_payload.json text eol=lf
+data/source_clock_reconciliation.json text eol=lf
+eci_evidence/data/eci_payload.json text eol=lf
+eci_evidence/data/RECEIPT.json text eol=lf
+eci_evidence/data/SANITIZED_ECI.json text eol=lf
+eci_evidence/data/TEST_COUNTS.json text eol=lf
+g19_evidence/data/g19_payload.json text eol=lf
+g19_evidence/data/RECEIPT.json text eol=lf
+g19_evidence/data/SANITIZED_G19.json text eol=lf
+g19_evidence/data/VALIDATION.json text eol=lf
+inputs/active18.json text eol=lf
+jolts/out/raw_bls_jolts_response.json text eol=lf
+out/cvx/cvx_reconciled_result.json text eol=lf
+out/cvx_annual_cash.json text eol=lf
+out/msft_annual_cash.json text eol=lf
+PARENT_BACKEND_FINAL_RELEASE_REPORT.md text eol=lf
+PARENT_CALENDAR_COMBINED_RELEASE_REPORT.md text eol=lf
+PARENT_CALENDAR_DATA_RELEASE_REPORT.md text eol=lf
+PARENT_CALENDAR_DRIVER_RELEASE_REPORT.md text eol=lf
+PARENT_CALENDAR_UI_RELEASE_REPORT.md text eol=lf
+PARENT_CLOCK_FINAL_RELEASE_REPORT.md text eol=lf
+PARENT_CLOCK_LABEL_RELEASE_REPORT.md text eol=lf
+PARENT_COMBINED_RELEASE_REPORT.md text eol=lf
+PARENT_COUNT_FINAL_RELEASE_REPORT.md text eol=lf
+PARENT_COUNT_INTEGRITY_RELEASE_REPORT.md text eol=lf
+PARENT_DRIVER_RELEASE_REPORT.md text eol=lf
+PARENT_UI_FINAL_RELEASE_REPORT.md text eol=lf
+receipts/nyse_hours_calendars.html text eol=lf
+
+# Sealed with mixed line endings, so only the raw bytes match the pin.
+receipts/ice_nyse_holiday_calendar_2026_2028.html -text

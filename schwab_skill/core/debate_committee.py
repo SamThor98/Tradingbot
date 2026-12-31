@@ -16,6 +16,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from core.json_shapes import dict_or_empty
+
 LOG = logging.getLogger(__name__)
 COMMITTEE_LOG_FILE = ".debate_committee_log.jsonl"
 
@@ -87,8 +89,9 @@ def _parse_round(text: str) -> dict[str, Any] | None:
         if row.get("score") is None:
             by_name[name] = {"name": name, "score": None, "claim": claim}
             continue
+        raw_score: Any = row.get("score")
         try:
-            num = float(row.get("score"))
+            num = float(raw_score)
         except (TypeError, ValueError):
             continue
         if not math.isfinite(num):
@@ -102,14 +105,15 @@ def _parse_round(text: str) -> dict[str, Any] | None:
 
 def _cap_moves(first: dict[str, Any], second: dict[str, Any]) -> dict[str, Any]:
     merged: dict[str, dict[str, Any]] = {}
-    first_seats = first.get("seats") if isinstance(first.get("seats"), dict) else {}
-    second_seats = second.get("seats") if isinstance(second.get("seats"), dict) else {}
+    first_seats = dict_or_empty(first.get("seats"))
+    second_seats = dict_or_empty(second.get("seats"))
     for name, seat in second_seats.items():
-        score = seat.get("score")
-        base = (first_seats.get(name) or {}).get("score")
+        seat_row = dict_or_empty(seat)
+        score = seat_row.get("score")
+        base = dict_or_empty(first_seats.get(name)).get("score")
         if score is not None and base is not None:
             score = max(float(base) - SCORE_MOVE_CAP, min(float(base) + SCORE_MOVE_CAP, float(score)))
-        merged[name] = {"name": name, "score": score, "claim": seat.get("claim") or ""}
+        merged[name] = {"name": name, "score": score, "claim": seat_row.get("claim") or ""}
     for name, seat in first_seats.items():
         merged.setdefault(name, seat)
     chair = str(second.get("chair") or first.get("chair") or "")
@@ -265,8 +269,9 @@ def maybe_attach_committee(
         from core.tab_agent_objective import clears_quality_bar, load_objective
 
         gate = load_objective(skill_dir)
+        raw_qual: Any = grade.get("qual_raw")
         try:
-            qual = float(grade.get("qual_raw"))
+            qual = float(raw_qual)
         except (TypeError, ValueError):
             qual = None
         if not clears_quality_bar(qual, config=gate):

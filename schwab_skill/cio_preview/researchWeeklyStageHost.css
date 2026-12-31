@@ -1,0 +1,31 @@
+#researchWeeklyStageHost,
+#researchWeeklyStageHost .weekly-stage,
+#researchWeeklyStageHost .weekly-stage p,
+#researchWeeklyStageHost .weekly-stage h2,
+#researchWeeklyStageHost .weekly-stage label,
+#researchWeeklyStageHost .weekly-stage select,
+#researchWeeklyStageHost .weekly-stage input,
+#researchWeeklyStageHost .weekly-stage [role="region"] {
+  min-width: 0;
+  max-width: 100%;
+}
+#researchWeeklyStageHost .weekly-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+#researchWeeklyStageHost .weekly-stage p,
+#researchWeeklyStageHost .weekly-stage h2,
+#researchWeeklyStageHost .weekly-stage label {
+  overflow-wrap: anywhere;
+}
+#researchWeeklyStageHost .weekly-stage label {
+  flex-wrap: wrap;
+}
+#researchWeeklyStageHost .weekly-stage select,
+#researchWeeklyStageHost .weekly-stage input {
+  width: 100%;
+}
+#researchWeeklyStageHost .weekly-stage [role="region"] {
+  width: 100%;
+  overflow-x: auto;
+}

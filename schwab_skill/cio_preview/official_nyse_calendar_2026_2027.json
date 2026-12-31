@@ -1,0 +1,64 @@
+{
+  "calendar_id": "nyse_nyse_arca_cash_equity_2026_2027",
+  "version": "ice_2025-12-23_nyse_hours",
+  "timezone": "America/New_York",
+  "verified_start": "2026-01-01",
+  "verified_end": "2027-12-31",
+  "regular_open": "09:30",
+  "regular_close": "16:00",
+  "early_close": "13:00",
+  "weekend_closed": true,
+  "sources": [
+    {
+      "name": "ICE NYSE Group 2026/2027/2028 holiday and early closings",
+      "url": "https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/default.aspx",
+      "receipt": "receipts/ice_nyse_holiday_calendar_2026_2028.html",
+      "sha256": "6e21ae9d3f823a539c021cb835b78239a33db2a76a4703e64f94c7f4294deb00",
+      "bytes": 78160
+    },
+    {
+      "name": "NYSE Holidays and Trading Hours",
+      "url": "https://www.nyse.com/trade/hours-calendars",
+      "receipt": "receipts/nyse_hours_calendars.html",
+      "sha256": "c7f175cb6e98194f4cfda014d7f655dd376fac5ece1c568ceef9733e0faf07d2",
+      "bytes": 170399
+    },
+    {
+      "name": "ICE NYSE 2026 Yearly Trading Calendar",
+      "url": "https://www.nyse.com/publicdocs/nyse/ICE_NYSE_2026_Yearly_Trading_Calendar.pdf",
+      "receipt": "receipts/nyse_2026_yearly_trading_calendar.pdf",
+      "sha256": "70f5577eb43e60a9dbbecaae3cec23d0f02028c05c7f175013bb3e97816d394f",
+      "bytes": 232670
+    }
+  ],
+  "holidays": {
+    "2026": [
+      "2026-01-01",
+      "2026-01-19",
+      "2026-02-16",
+      "2026-04-03",
+      "2026-05-25",
+      "2026-06-19",
+      "2026-07-03",
+      "2026-09-07",
+      "2026-11-26",
+      "2026-12-25"
+    ],
+    "2027": [
+      "2027-01-01",
+      "2027-01-18",
+      "2027-02-15",
+      "2027-03-26",
+      "2027-05-31",
+      "2027-06-18",
+      "2027-07-05",
+      "2027-09-06",
+      "2027-11-25",
+      "2027-12-24"
+    ]
+  },
+  "early_closes": {
+    "2026": ["2026-11-27", "2026-12-24"],
+    "2027": ["2027-11-26"]
+  }
+}

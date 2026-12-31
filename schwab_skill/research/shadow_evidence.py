@@ -8,6 +8,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from core.json_shapes import dict_or_empty
+
 LOG = logging.getLogger(__name__)
 
 LEDGER_DIRNAME = "prob_rank_shadow_evidence"
@@ -42,7 +44,7 @@ def _prob_would_keep(signal: dict[str, Any]) -> bool:
     sel = signal.get("prob_rank_selection")
     if isinstance(sel, dict) and "would_keep" in sel:
         return bool(sel.get("would_keep"))
-    block = signal.get("prob_rank") if isinstance(signal.get("prob_rank"), dict) else {}
+    block = dict_or_empty(signal.get("prob_rank"))
     return bool(block.get("would_keep"))
 
 
@@ -87,7 +89,7 @@ def build_shadow_evidence_record(
     model_ids: list[str] = []
     for s in scored:
         mid = None
-        block = s.get("prob_rank") if isinstance(s.get("prob_rank"), dict) else {}
+        block = dict_or_empty(s.get("prob_rank"))
         mid = block.get("model_id") or s.get("prob_rank_model_id")
         if mid:
             model_ids.append(str(mid))

@@ -1,0 +1,2883 @@
+{
+  "schema_id": "research_alphabet_issuer_supplement_candidate_v1",
+  "read_only": true,
+  "research_only": true,
+  "promotion": false,
+  "qualification": false,
+  "status": "partial",
+  "reason": "partial_measured_coverage",
+  "ticker": "GOOGL",
+  "as_of": "2026-12-29",
+  "identity": {
+    "ticker": "GOOGL",
+    "share_class": "Class A",
+    "class_label": "Alphabet Class A",
+    "cik": "0001652044"
+  },
+  "issuer_financials_shared": true,
+  "paired_ticker": "GOOG",
+  "rows": [
+    {
+      "period_end": "2026-09-30",
+      "fiscal_year": 2026,
+      "fiscal_period": "2026Q3",
+      "revenue_usd": 127577000000.0,
+      "operating_income_usd": 40576000000.0,
+      "net_income_usd": 26468000000.0,
+      "cash_usd": 56334000000.0,
+      "debt_usd": 126118000000.0,
+      "revenue_status": "measured",
+      "debt_status": "measured",
+      "receipts": {
+        "revenue_usd": [
+          {
+            "accession": "0001652044-26-000084",
+            "accepted_at": "2026-10-29T00:29:06.000Z",
+            "filed": "2026-10-29",
+            "concept": "Revenues",
+            "unit": "USD",
+            "value": 127577000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm"
+          }
+        ],
+        "operating_income_usd": [
+          {
+            "accession": "0001652044-26-000084",
+            "accepted_at": "2026-10-29T00:29:06.000Z",
+            "filed": "2026-10-29",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 40576000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm"
+          }
+        ],
+        "net_income_usd": [
+          {
+            "accession": "0001652044-26-000084",
+            "accepted_at": "2026-10-29T00:29:06.000Z",
+            "filed": "2026-10-29",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 26468000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm"
+          }
+        ],
+        "cash_usd": [
+          {
+            "accession": "0001652044-26-000084",
+            "accepted_at": "2026-10-29T00:29:06.000Z",
+            "filed": "2026-10-29",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 56334000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm"
+          }
+        ],
+        "debt_usd": [
+          {
+            "accession": "0001652044-26-000084",
+            "accepted_at": "2026-10-29T00:29:06.000Z",
+            "filed": "2026-10-29",
+            "concept": "LongTermDebtCurrent",
+            "unit": "USD",
+            "value": 1016000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm"
+          },
+          {
+            "accession": "0001652044-26-000084",
+            "accepted_at": "2026-10-29T00:29:06.000Z",
+            "filed": "2026-10-29",
+            "concept": "LongTermDebtNoncurrent",
+            "unit": "USD",
+            "value": 125102000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm"
+          },
+          {
+            "accession": "0001652044-26-000084",
+            "accepted_at": "2026-10-29T00:29:06.000Z",
+            "filed": "2026-10-29",
+            "concept": "CommercialPaper",
+            "unit": "USD",
+            "value": 0,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm"
+          }
+        ]
+      }
+    },
+    {
+      "period_end": "2026-06-30",
+      "fiscal_year": 2026,
+      "fiscal_period": "2026Q2",
+      "revenue_usd": 119796000000.0,
+      "operating_income_usd": 40770000000.0,
+      "net_income_usd": 112193000000.0,
+      "cash_usd": 55911000000.0,
+      "debt_usd": 100164000000.0,
+      "revenue_status": "measured",
+      "debt_status": "measured",
+      "receipts": {
+        "revenue_usd": [
+          {
+            "accession": "0001652044-26-000071",
+            "accepted_at": "2026-07-23T01:15:54.000Z",
+            "filed": "2026-07-23",
+            "concept": "Revenues",
+            "unit": "USD",
+            "value": 119796000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
+          }
+        ],
+        "operating_income_usd": [
+          {
+            "accession": "0001652044-26-000071",
+            "accepted_at": "2026-07-23T01:15:54.000Z",
+            "filed": "2026-07-23",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 40770000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
+          }
+        ],
+        "net_income_usd": [
+          {
+            "accession": "0001652044-26-000071",
+            "accepted_at": "2026-07-23T01:15:54.000Z",
+            "filed": "2026-07-23",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 112193000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
+          }
+        ],
+        "cash_usd": [
+          {
+            "accession": "0001652044-26-000071",
+            "accepted_at": "2026-07-23T01:15:54.000Z",
+            "filed": "2026-07-23",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 55911000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
+          }
+        ],
+        "debt_usd": [
+          {
+            "accession": "0001652044-26-000071",
+            "accepted_at": "2026-07-23T01:15:54.000Z",
+            "filed": "2026-07-23",
+            "concept": "LongTermDebtCurrent",
+            "unit": "USD",
+            "value": 1999000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
+          },
+          {
+            "accession": "0001652044-26-000071",
+            "accepted_at": "2026-07-23T01:15:54.000Z",
+            "filed": "2026-07-23",
+            "concept": "LongTermDebtNoncurrent",
+            "unit": "USD",
+            "value": 98165000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
+          },
+          {
+            "accession": "0001652044-26-000071",
+            "accepted_at": "2026-07-23T01:15:54.000Z",
+            "filed": "2026-07-23",
+            "concept": "CommercialPaper",
+            "unit": "USD",
+            "value": 0,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
+          }
+        ]
+      }
+    },
+    {
+      "period_end": "2026-03-31",
+      "fiscal_year": 2026,
+      "fiscal_period": "2026Q1",
+      "revenue_usd": 109896000000.0,
+      "operating_income_usd": 39696000000.0,
+      "net_income_usd": 62578000000.0,
+      "cash_usd": 38063000000.0,
+      "debt_usd": 79499000000.0,
+      "revenue_status": "measured",
+      "debt_status": "measured",
+      "receipts": {
+        "revenue_usd": [
+          {
+            "accession": "0001652044-26-000048",
+            "accepted_at": "2026-04-30T01:02:11.000Z",
+            "filed": "2026-04-30",
+            "concept": "Revenues",
+            "unit": "USD",
+            "value": 109896000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/goog-20260331.htm"
+          }
+        ],
+        "operating_income_usd": [
+          {
+            "accession": "0001652044-26-000048",
+            "accepted_at": "2026-04-30T01:02:11.000Z",
+            "filed": "2026-04-30",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 39696000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/goog-20260331.htm"
+          }
+        ],
+        "net_income_usd": [
+          {
+            "accession": "0001652044-26-000048",
+            "accepted_at": "2026-04-30T01:02:11.000Z",
+            "filed": "2026-04-30",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 62578000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/goog-20260331.htm"
+          }
+        ],
+        "cash_usd": [
+          {
+            "accession": "0001652044-26-000048",
+            "accepted_at": "2026-04-30T01:02:11.000Z",
+            "filed": "2026-04-30",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 38063000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/goog-20260331.htm"
+          }
+        ],
+        "debt_usd": [
+          {
+            "accession": "0001652044-26-000048",
+            "accepted_at": "2026-04-30T01:02:11.000Z",
+            "filed": "2026-04-30",
+            "concept": "LongTermDebtCurrent",
+            "unit": "USD",
+            "value": 1998000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/goog-20260331.htm"
+          },
+          {
+            "accession": "0001652044-26-000048",
+            "accepted_at": "2026-04-30T01:02:11.000Z",
+            "filed": "2026-04-30",
+            "concept": "LongTermDebtNoncurrent",
+            "unit": "USD",
+            "value": 77501000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/goog-20260331.htm"
+          },
+          {
+            "accession": "0001652044-26-000048",
+            "accepted_at": "2026-04-30T01:02:11.000Z",
+            "filed": "2026-04-30",
+            "concept": "commercial_paper",
+            "unit": "USD",
+            "value": 0.0,
+            "source_sha256": "27d2d763debaf1efddf2b663a937d603d41dce35d70e28c50e51c4cda7a9acc9",
+            "receipt_type": "reviewed_10q_note6",
+            "form": "10-Q",
+            "audited": false,
+            "excerpt": "We had no commercial paper outstanding as of December 31, 2025 and March 31, 2026.",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/goog-20260331.htm"
+          }
+        ]
+      }
+    },
+    {
+      "period_end": "2025-12-31",
+      "fiscal_year": 2025,
+      "fiscal_period": "2025Q4",
+      "revenue_usd": 113828000000.0,
+      "operating_income_usd": 35934000000.0,
+      "net_income_usd": 34455000000.0,
+      "cash_usd": 30708000000.0,
+      "debt_usd": 48543000000.0,
+      "revenue_status": "measured",
+      "debt_status": "measured",
+      "receipts": {
+        "revenue_usd": [
+          {
+            "accession": "0001652044-26-000012",
+            "accepted_at": "2026-02-04T21:01:37.000Z",
+            "filed": "2026-02-04",
+            "concept": "revenue",
+            "unit": "USD",
+            "value": 113828000000.0,
+            "source_sha256": "6f08e0a3bffb3fc60a30254d000cb4d5fd6d5f302101699bc4f867cf60b0da26",
+            "receipt_type": "issuer_8k_ex99_1_unaudited",
+            "form": "8-K",
+            "audited": false,
+            "excerpt": "Revenues$96,469 $113,828 $350,018 $402,836",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000012/googexhibit991q42025.htm"
+          }
+        ],
+        "operating_income_usd": [
+          {
+            "accession": "0001652044-26-000018",
+            "accepted_at": "2026-02-05T02:56:03.000Z",
+            "filed": "2026-02-05",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 129039000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm"
+          },
+          {
+            "accession": "0001652044-25-000043",
+            "accepted_at": "2025-04-25T01:05:29.000Z",
+            "filed": "2025-04-25",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 30606000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000043/goog-20250331.htm"
+          },
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 31271000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          },
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 31228000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          }
+        ],
+        "net_income_usd": [
+          {
+            "accession": "0001652044-26-000018",
+            "accepted_at": "2026-02-05T02:56:03.000Z",
+            "filed": "2026-02-05",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 132170000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm"
+          },
+          {
+            "accession": "0001652044-25-000043",
+            "accepted_at": "2025-04-25T01:05:29.000Z",
+            "filed": "2025-04-25",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 34540000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000043/goog-20250331.htm"
+          },
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 28196000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          },
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 34979000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          }
+        ],
+        "cash_usd": [
+          {
+            "accession": "0001652044-26-000018",
+            "accepted_at": "2026-02-05T02:56:03.000Z",
+            "filed": "2026-02-05",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 30708000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm"
+          }
+        ],
+        "debt_usd": [
+          {
+            "accession": "0001652044-26-000018",
+            "accepted_at": "2026-02-05T02:56:03.000Z",
+            "filed": "2026-02-05",
+            "concept": "debt_notes_carrying",
+            "unit": "USD",
+            "value": 48543000000.0,
+            "source_sha256": "c06342a84ca7d54c813e83233fadbad803775f31e38e7eebce0767bb6a405cfe",
+            "receipt_type": "audited_10k_note6",
+            "form": "10-K",
+            "audited": true,
+            "excerpt": "Total face value of long-term debt12,000 49,085 Unamortized discount and debt issuance costs(2)(118)(542)Less: current portion of long-term notes(3)(999)(1,996) Total long-term debt$10,883 $46,547",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm"
+          },
+          {
+            "accession": "0001652044-26-000018",
+            "accepted_at": "2026-02-05T02:56:03.000Z",
+            "filed": "2026-02-05",
+            "concept": "commercial_paper",
+            "unit": "USD",
+            "value": 0.0,
+            "source_sha256": "c06342a84ca7d54c813e83233fadbad803775f31e38e7eebce0767bb6a405cfe",
+            "receipt_type": "audited_10k_note6",
+            "form": "10-K",
+            "audited": true,
+            "excerpt": "no commercial paper outstanding as of December 31, 2025",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm"
+          }
+        ]
+      }
+    },
+    {
+      "period_end": "2025-09-30",
+      "fiscal_year": 2025,
+      "fiscal_period": "2025Q3",
+      "revenue_usd": 102346000000.0,
+      "operating_income_usd": 31228000000.0,
+      "net_income_usd": 34979000000.0,
+      "cash_usd": 23090000000.0,
+      "debt_usd": 26602000000.0,
+      "revenue_status": "measured",
+      "debt_status": "measured",
+      "receipts": {
+        "revenue_usd": [
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "Revenues",
+            "unit": "USD",
+            "value": 102346000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          }
+        ],
+        "operating_income_usd": [
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 31228000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          }
+        ],
+        "net_income_usd": [
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 34979000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          }
+        ],
+        "cash_usd": [
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 23090000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          }
+        ],
+        "debt_usd": [
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "LongTermDebtCurrent",
+            "unit": "USD",
+            "value": 1995000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          },
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "LongTermDebtNoncurrent",
+            "unit": "USD",
+            "value": 21607000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          },
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "CommercialPaper",
+            "unit": "USD",
+            "value": 3000000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          }
+        ]
+      }
+    },
+    {
+      "period_end": "2025-06-30",
+      "fiscal_year": 2025,
+      "fiscal_period": "2025Q2",
+      "revenue_usd": 96428000000.0,
+      "operating_income_usd": 31271000000.0,
+      "net_income_usd": 28196000000.0,
+      "cash_usd": 21036000000.0,
+      "debt_usd": 27607000000.0,
+      "revenue_status": "measured",
+      "debt_status": "measured",
+      "receipts": {
+        "revenue_usd": [
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "Revenues",
+            "unit": "USD",
+            "value": 96428000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          }
+        ],
+        "operating_income_usd": [
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 31271000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          }
+        ],
+        "net_income_usd": [
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 28196000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          }
+        ],
+        "cash_usd": [
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 21036000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          }
+        ],
+        "debt_usd": [
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "LongTermDebtCurrent",
+            "unit": "USD",
+            "value": 1000000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          },
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "LongTermDebtNoncurrent",
+            "unit": "USD",
+            "value": 23607000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          },
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "CommercialPaper",
+            "unit": "USD",
+            "value": 3000000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          }
+        ]
+      }
+    },
+    {
+      "period_end": "2025-03-31",
+      "fiscal_year": 2025,
+      "fiscal_period": "2025Q1",
+      "revenue_usd": 90234000000.0,
+      "operating_income_usd": 30606000000.0,
+      "net_income_usd": 34540000000.0,
+      "cash_usd": 23264000000.0,
+      "debt_usd": 14386000000.0,
+      "revenue_status": "measured",
+      "debt_status": "measured",
+      "receipts": {
+        "revenue_usd": [
+          {
+            "accession": "0001652044-25-000043",
+            "accepted_at": "2025-04-25T01:05:29.000Z",
+            "filed": "2025-04-25",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 90234000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000043/goog-20250331.htm"
+          }
+        ],
+        "operating_income_usd": [
+          {
+            "accession": "0001652044-25-000043",
+            "accepted_at": "2025-04-25T01:05:29.000Z",
+            "filed": "2025-04-25",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 30606000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000043/goog-20250331.htm"
+          }
+        ],
+        "net_income_usd": [
+          {
+            "accession": "0001652044-25-000043",
+            "accepted_at": "2025-04-25T01:05:29.000Z",
+            "filed": "2025-04-25",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 34540000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000043/goog-20250331.htm"
+          }
+        ],
+        "cash_usd": [
+          {
+            "accession": "0001652044-25-000043",
+            "accepted_at": "2025-04-25T01:05:29.000Z",
+            "filed": "2025-04-25",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 23264000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000043/goog-20250331.htm"
+          }
+        ],
+        "debt_usd": [
+          {
+            "accession": "0001652044-25-000043",
+            "accepted_at": "2025-04-25T01:05:29.000Z",
+            "filed": "2025-04-25",
+            "concept": "debt_notes_carrying",
+            "unit": "USD",
+            "value": 11886000000.0,
+            "source_sha256": "7860d6fed06cdca83e5c1657e1a9583ae75ab39cde2a80b766fbbb0f9903aa79",
+            "receipt_type": "reviewed_10q_note6",
+            "form": "10-Q",
+            "audited": false,
+            "excerpt": "Less: Current portion of long-term notes(1)(999)(1,000) Total long-term debt$10,883 $10,886",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000043/goog-20250331.htm"
+          },
+          {
+            "accession": "0001652044-25-000043",
+            "accepted_at": "2025-04-25T01:05:29.000Z",
+            "filed": "2025-04-25",
+            "concept": "commercial_paper",
+            "unit": "USD",
+            "value": 2500000000.0,
+            "source_sha256": "7860d6fed06cdca83e5c1657e1a9583ae75ab39cde2a80b766fbbb0f9903aa79",
+            "receipt_type": "reviewed_10q_note6",
+            "form": "10-Q",
+            "audited": false,
+            "excerpt": "$2.5 billion of commercial paper outstanding as of December 31, 2024 and March 31, 2025",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000043/goog-20250331.htm"
+          }
+        ]
+      }
+    },
+    {
+      "period_end": "2024-12-31",
+      "fiscal_year": 2024,
+      "fiscal_period": "2024Q4",
+      "revenue_usd": 96469000000.0,
+      "operating_income_usd": 30972000000.0,
+      "net_income_usd": 26536000000.0,
+      "cash_usd": 23466000000.0,
+      "debt_usd": 14182000000.0,
+      "revenue_status": "measured",
+      "debt_status": "measured",
+      "receipts": {
+        "revenue_usd": [
+          {
+            "accession": "0001652044-25-000014",
+            "accepted_at": "2025-02-05T01:41:40.000Z",
+            "filed": "2025-02-05",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 350018000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000014/goog-20241231.htm"
+          },
+          {
+            "accession": "0001652044-24-000053",
+            "accepted_at": "2024-04-26T00:22:11.000Z",
+            "filed": "2024-04-26",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 80539000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000053/goog-20240331.htm"
+          },
+          {
+            "accession": "0001652044-24-000079",
+            "accepted_at": "2024-07-23T23:12:07.000Z",
+            "filed": "2024-07-24",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 84742000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000079/goog-20240630.htm"
+          },
+          {
+            "accession": "0001652044-24-000118",
+            "accepted_at": "2024-10-29T23:33:10.000Z",
+            "filed": "2024-10-30",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 88268000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000118/goog-20240930.htm"
+          }
+        ],
+        "operating_income_usd": [
+          {
+            "accession": "0001652044-25-000014",
+            "accepted_at": "2025-02-05T01:41:40.000Z",
+            "filed": "2025-02-05",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 112390000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000014/goog-20241231.htm"
+          },
+          {
+            "accession": "0001652044-24-000053",
+            "accepted_at": "2024-04-26T00:22:11.000Z",
+            "filed": "2024-04-26",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 25472000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000053/goog-20240331.htm"
+          },
+          {
+            "accession": "0001652044-24-000079",
+            "accepted_at": "2024-07-23T23:12:07.000Z",
+            "filed": "2024-07-24",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 27425000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000079/goog-20240630.htm"
+          },
+          {
+            "accession": "0001652044-24-000118",
+            "accepted_at": "2024-10-29T23:33:10.000Z",
+            "filed": "2024-10-30",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 28521000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000118/goog-20240930.htm"
+          }
+        ],
+        "net_income_usd": [
+          {
+            "accession": "0001652044-25-000014",
+            "accepted_at": "2025-02-05T01:41:40.000Z",
+            "filed": "2025-02-05",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 100118000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000014/goog-20241231.htm"
+          },
+          {
+            "accession": "0001652044-24-000053",
+            "accepted_at": "2024-04-26T00:22:11.000Z",
+            "filed": "2024-04-26",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 23662000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000053/goog-20240331.htm"
+          },
+          {
+            "accession": "0001652044-24-000079",
+            "accepted_at": "2024-07-23T23:12:07.000Z",
+            "filed": "2024-07-24",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 23619000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000079/goog-20240630.htm"
+          },
+          {
+            "accession": "0001652044-24-000118",
+            "accepted_at": "2024-10-29T23:33:10.000Z",
+            "filed": "2024-10-30",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 26301000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000118/goog-20240930.htm"
+          }
+        ],
+        "cash_usd": [
+          {
+            "accession": "0001652044-25-000014",
+            "accepted_at": "2025-02-05T01:41:40.000Z",
+            "filed": "2025-02-05",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 23466000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000014/goog-20241231.htm"
+          }
+        ],
+        "debt_usd": [
+          {
+            "accession": "0001652044-25-000014",
+            "accepted_at": "2025-02-05T01:41:40.000Z",
+            "filed": "2025-02-05",
+            "concept": "debt_notes_carrying",
+            "unit": "USD",
+            "value": 11882000000.0,
+            "source_sha256": "9acfcd4b78249783f7c07060cba776fcb7ce7d0700ac6c8bcf36704a7db2ebc5",
+            "receipt_type": "audited_10k_note6",
+            "form": "10-K",
+            "audited": true,
+            "excerpt": "Less: Current portion of long-term notes(1)(1,000)(999) Total long-term debt$11,870 $10,883",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000014/goog-20241231.htm"
+          },
+          {
+            "accession": "0001652044-25-000014",
+            "accepted_at": "2025-02-05T01:41:40.000Z",
+            "filed": "2025-02-05",
+            "concept": "commercial_paper",
+            "unit": "USD",
+            "value": 2300000000.0,
+            "source_sha256": "9acfcd4b78249783f7c07060cba776fcb7ce7d0700ac6c8bcf36704a7db2ebc5",
+            "receipt_type": "audited_10k_note6",
+            "form": "10-K",
+            "audited": true,
+            "excerpt": "$2.3 billion of commercial paper outstanding",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000014/goog-20241231.htm"
+          }
+        ]
+      }
+    },
+    {
+      "period_end": "2024-09-30",
+      "fiscal_year": 2024,
+      "fiscal_period": "2024Q3",
+      "revenue_usd": 88268000000.0,
+      "operating_income_usd": 28521000000.0,
+      "net_income_usd": 26301000000.0,
+      "cash_usd": 19959000000.0,
+      "debt_usd": null,
+      "revenue_status": "measured",
+      "debt_status": "unknown",
+      "receipts": {
+        "revenue_usd": [
+          {
+            "accession": "0001652044-24-000118",
+            "accepted_at": "2024-10-29T23:33:10.000Z",
+            "filed": "2024-10-30",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 88268000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000118/goog-20240930.htm"
+          }
+        ],
+        "operating_income_usd": [
+          {
+            "accession": "0001652044-24-000118",
+            "accepted_at": "2024-10-29T23:33:10.000Z",
+            "filed": "2024-10-30",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 28521000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000118/goog-20240930.htm"
+          }
+        ],
+        "net_income_usd": [
+          {
+            "accession": "0001652044-24-000118",
+            "accepted_at": "2024-10-29T23:33:10.000Z",
+            "filed": "2024-10-30",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 26301000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000118/goog-20240930.htm"
+          }
+        ],
+        "cash_usd": [
+          {
+            "accession": "0001652044-24-000118",
+            "accepted_at": "2024-10-29T23:33:10.000Z",
+            "filed": "2024-10-30",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 19959000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000118/goog-20240930.htm"
+          }
+        ],
+        "debt_usd": []
+      }
+    },
+    {
+      "period_end": "2024-06-30",
+      "fiscal_year": 2024,
+      "fiscal_period": "2024Q2",
+      "revenue_usd": 84742000000.0,
+      "operating_income_usd": 27425000000.0,
+      "net_income_usd": 23619000000.0,
+      "cash_usd": 27225000000.0,
+      "debt_usd": null,
+      "revenue_status": "measured",
+      "debt_status": "unknown",
+      "receipts": {
+        "revenue_usd": [
+          {
+            "accession": "0001652044-24-000079",
+            "accepted_at": "2024-07-23T23:12:07.000Z",
+            "filed": "2024-07-24",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 84742000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000079/goog-20240630.htm"
+          }
+        ],
+        "operating_income_usd": [
+          {
+            "accession": "0001652044-24-000079",
+            "accepted_at": "2024-07-23T23:12:07.000Z",
+            "filed": "2024-07-24",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 27425000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000079/goog-20240630.htm"
+          }
+        ],
+        "net_income_usd": [
+          {
+            "accession": "0001652044-24-000079",
+            "accepted_at": "2024-07-23T23:12:07.000Z",
+            "filed": "2024-07-24",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 23619000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000079/goog-20240630.htm"
+          }
+        ],
+        "cash_usd": [
+          {
+            "accession": "0001652044-24-000079",
+            "accepted_at": "2024-07-23T23:12:07.000Z",
+            "filed": "2024-07-24",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 27225000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000079/goog-20240630.htm"
+          }
+        ],
+        "debt_usd": []
+      }
+    },
+    {
+      "period_end": "2024-03-31",
+      "fiscal_year": 2024,
+      "fiscal_period": "2024Q1",
+      "revenue_usd": 80539000000.0,
+      "operating_income_usd": 25472000000.0,
+      "net_income_usd": 23662000000.0,
+      "cash_usd": 24493000000.0,
+      "debt_usd": null,
+      "revenue_status": "measured",
+      "debt_status": "unknown",
+      "receipts": {
+        "revenue_usd": [
+          {
+            "accession": "0001652044-24-000053",
+            "accepted_at": "2024-04-26T00:22:11.000Z",
+            "filed": "2024-04-26",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 80539000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000053/goog-20240331.htm"
+          }
+        ],
+        "operating_income_usd": [
+          {
+            "accession": "0001652044-24-000053",
+            "accepted_at": "2024-04-26T00:22:11.000Z",
+            "filed": "2024-04-26",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 25472000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000053/goog-20240331.htm"
+          }
+        ],
+        "net_income_usd": [
+          {
+            "accession": "0001652044-24-000053",
+            "accepted_at": "2024-04-26T00:22:11.000Z",
+            "filed": "2024-04-26",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 23662000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000053/goog-20240331.htm"
+          }
+        ],
+        "cash_usd": [
+          {
+            "accession": "0001652044-24-000053",
+            "accepted_at": "2024-04-26T00:22:11.000Z",
+            "filed": "2024-04-26",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 24493000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000053/goog-20240331.htm"
+          }
+        ],
+        "debt_usd": []
+      }
+    },
+    {
+      "period_end": "2023-12-31",
+      "fiscal_year": 2023,
+      "fiscal_period": "2023Q4",
+      "revenue_usd": 86310000000.0,
+      "operating_income_usd": 23697000000.0,
+      "net_income_usd": 20687000000.0,
+      "cash_usd": 24048000000.0,
+      "debt_usd": null,
+      "revenue_status": "measured",
+      "debt_status": "unknown",
+      "receipts": {
+        "revenue_usd": [
+          {
+            "accession": "0001652044-24-000022",
+            "accepted_at": "2024-01-31T02:43:43.000Z",
+            "filed": "2024-01-31",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 307394000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000022/goog-20231231.htm"
+          },
+          {
+            "accession": "0001652044-23-000045",
+            "accepted_at": "2023-04-26T00:15:00.000Z",
+            "filed": "2023-04-26",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 69787000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000045/goog-20230331.htm"
+          },
+          {
+            "accession": "0001652044-23-000070",
+            "accepted_at": "2023-07-25T23:13:26.000Z",
+            "filed": "2023-07-26",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 74604000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000070/goog-20230630.htm"
+          },
+          {
+            "accession": "0001652044-23-000094",
+            "accepted_at": "2023-10-24T22:39:13.000Z",
+            "filed": "2023-10-25",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 76693000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000094/goog-20230930.htm"
+          }
+        ],
+        "operating_income_usd": [
+          {
+            "accession": "0001652044-24-000022",
+            "accepted_at": "2024-01-31T02:43:43.000Z",
+            "filed": "2024-01-31",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 84293000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000022/goog-20231231.htm"
+          },
+          {
+            "accession": "0001652044-23-000045",
+            "accepted_at": "2023-04-26T00:15:00.000Z",
+            "filed": "2023-04-26",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 17415000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000045/goog-20230331.htm"
+          },
+          {
+            "accession": "0001652044-23-000070",
+            "accepted_at": "2023-07-25T23:13:26.000Z",
+            "filed": "2023-07-26",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 21838000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000070/goog-20230630.htm"
+          },
+          {
+            "accession": "0001652044-23-000094",
+            "accepted_at": "2023-10-24T22:39:13.000Z",
+            "filed": "2023-10-25",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 21343000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000094/goog-20230930.htm"
+          }
+        ],
+        "net_income_usd": [
+          {
+            "accession": "0001652044-24-000022",
+            "accepted_at": "2024-01-31T02:43:43.000Z",
+            "filed": "2024-01-31",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 73795000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000022/goog-20231231.htm"
+          },
+          {
+            "accession": "0001652044-23-000045",
+            "accepted_at": "2023-04-26T00:15:00.000Z",
+            "filed": "2023-04-26",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 15051000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000045/goog-20230331.htm"
+          },
+          {
+            "accession": "0001652044-23-000070",
+            "accepted_at": "2023-07-25T23:13:26.000Z",
+            "filed": "2023-07-26",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 18368000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000070/goog-20230630.htm"
+          },
+          {
+            "accession": "0001652044-23-000094",
+            "accepted_at": "2023-10-24T22:39:13.000Z",
+            "filed": "2023-10-25",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 19689000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000094/goog-20230930.htm"
+          }
+        ],
+        "cash_usd": [
+          {
+            "accession": "0001652044-24-000022",
+            "accepted_at": "2024-01-31T02:43:43.000Z",
+            "filed": "2024-01-31",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 24048000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000022/goog-20231231.htm"
+          }
+        ],
+        "debt_usd": []
+      }
+    }
+  ],
+  "quarters": [
+    {
+      "fiscal_year": 2026,
+      "fiscal_period": "Q3",
+      "start": "2026-07-01",
+      "end": "2026-09-30",
+      "derived": false,
+      "any_measured": true,
+      "revenue": {
+        "status": "measured",
+        "reason": null,
+        "raw": 127577000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000084",
+            "accepted_at": "2026-10-29T00:29:06.000Z",
+            "filed": "2026-10-29",
+            "concept": "Revenues",
+            "unit": "USD",
+            "value": 127577000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm"
+          }
+        ]
+      },
+      "operating_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 40576000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000084",
+            "accepted_at": "2026-10-29T00:29:06.000Z",
+            "filed": "2026-10-29",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 40576000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm"
+          }
+        ]
+      },
+      "net_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 26468000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000084",
+            "accepted_at": "2026-10-29T00:29:06.000Z",
+            "filed": "2026-10-29",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 26468000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm"
+          }
+        ]
+      },
+      "cash": {
+        "status": "measured",
+        "reason": null,
+        "raw": 56334000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000084",
+            "accepted_at": "2026-10-29T00:29:06.000Z",
+            "filed": "2026-10-29",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 56334000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm"
+          }
+        ]
+      },
+      "debt": {
+        "status": "measured",
+        "reason": null,
+        "raw": 126118000000.0,
+        "raw_unit": "USD",
+        "derived": true,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000084",
+            "accepted_at": "2026-10-29T00:29:06.000Z",
+            "filed": "2026-10-29",
+            "concept": "LongTermDebtCurrent",
+            "unit": "USD",
+            "value": 1016000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm"
+          },
+          {
+            "accession": "0001652044-26-000084",
+            "accepted_at": "2026-10-29T00:29:06.000Z",
+            "filed": "2026-10-29",
+            "concept": "LongTermDebtNoncurrent",
+            "unit": "USD",
+            "value": 125102000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm"
+          },
+          {
+            "accession": "0001652044-26-000084",
+            "accepted_at": "2026-10-29T00:29:06.000Z",
+            "filed": "2026-10-29",
+            "concept": "CommercialPaper",
+            "unit": "USD",
+            "value": 0,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm"
+          }
+        ]
+      }
+    },
+    {
+      "fiscal_year": 2026,
+      "fiscal_period": "Q2",
+      "start": "2026-04-01",
+      "end": "2026-06-30",
+      "derived": false,
+      "any_measured": true,
+      "revenue": {
+        "status": "measured",
+        "reason": null,
+        "raw": 119796000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000071",
+            "accepted_at": "2026-07-23T01:15:54.000Z",
+            "filed": "2026-07-23",
+            "concept": "Revenues",
+            "unit": "USD",
+            "value": 119796000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
+          }
+        ]
+      },
+      "operating_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 40770000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000071",
+            "accepted_at": "2026-07-23T01:15:54.000Z",
+            "filed": "2026-07-23",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 40770000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
+          }
+        ]
+      },
+      "net_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 112193000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000071",
+            "accepted_at": "2026-07-23T01:15:54.000Z",
+            "filed": "2026-07-23",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 112193000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
+          }
+        ]
+      },
+      "cash": {
+        "status": "measured",
+        "reason": null,
+        "raw": 55911000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000071",
+            "accepted_at": "2026-07-23T01:15:54.000Z",
+            "filed": "2026-07-23",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 55911000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
+          }
+        ]
+      },
+      "debt": {
+        "status": "measured",
+        "reason": null,
+        "raw": 100164000000.0,
+        "raw_unit": "USD",
+        "derived": true,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000071",
+            "accepted_at": "2026-07-23T01:15:54.000Z",
+            "filed": "2026-07-23",
+            "concept": "LongTermDebtCurrent",
+            "unit": "USD",
+            "value": 1999000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
+          },
+          {
+            "accession": "0001652044-26-000071",
+            "accepted_at": "2026-07-23T01:15:54.000Z",
+            "filed": "2026-07-23",
+            "concept": "LongTermDebtNoncurrent",
+            "unit": "USD",
+            "value": 98165000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
+          },
+          {
+            "accession": "0001652044-26-000071",
+            "accepted_at": "2026-07-23T01:15:54.000Z",
+            "filed": "2026-07-23",
+            "concept": "CommercialPaper",
+            "unit": "USD",
+            "value": 0,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
+          }
+        ]
+      }
+    },
+    {
+      "fiscal_year": 2026,
+      "fiscal_period": "Q1",
+      "start": "2026-01-01",
+      "end": "2026-03-31",
+      "derived": false,
+      "any_measured": true,
+      "revenue": {
+        "status": "measured",
+        "reason": null,
+        "raw": 109896000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000048",
+            "accepted_at": "2026-04-30T01:02:11.000Z",
+            "filed": "2026-04-30",
+            "concept": "Revenues",
+            "unit": "USD",
+            "value": 109896000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/goog-20260331.htm"
+          }
+        ]
+      },
+      "operating_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 39696000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000048",
+            "accepted_at": "2026-04-30T01:02:11.000Z",
+            "filed": "2026-04-30",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 39696000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/goog-20260331.htm"
+          }
+        ]
+      },
+      "net_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 62578000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000048",
+            "accepted_at": "2026-04-30T01:02:11.000Z",
+            "filed": "2026-04-30",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 62578000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/goog-20260331.htm"
+          }
+        ]
+      },
+      "cash": {
+        "status": "measured",
+        "reason": null,
+        "raw": 38063000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000048",
+            "accepted_at": "2026-04-30T01:02:11.000Z",
+            "filed": "2026-04-30",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 38063000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/goog-20260331.htm"
+          }
+        ]
+      },
+      "debt": {
+        "status": "measured",
+        "reason": "parent_identity_plus_explicit_note6_cp0",
+        "raw": 79499000000.0,
+        "raw_unit": "USD",
+        "derived": true,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000048",
+            "accepted_at": "2026-04-30T01:02:11.000Z",
+            "filed": "2026-04-30",
+            "concept": "LongTermDebtCurrent",
+            "unit": "USD",
+            "value": 1998000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/goog-20260331.htm"
+          },
+          {
+            "accession": "0001652044-26-000048",
+            "accepted_at": "2026-04-30T01:02:11.000Z",
+            "filed": "2026-04-30",
+            "concept": "LongTermDebtNoncurrent",
+            "unit": "USD",
+            "value": 77501000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/goog-20260331.htm"
+          },
+          {
+            "accession": "0001652044-26-000048",
+            "accepted_at": "2026-04-30T01:02:11.000Z",
+            "filed": "2026-04-30",
+            "concept": "commercial_paper",
+            "unit": "USD",
+            "value": 0.0,
+            "source_sha256": "27d2d763debaf1efddf2b663a937d603d41dce35d70e28c50e51c4cda7a9acc9",
+            "receipt_type": "reviewed_10q_note6",
+            "form": "10-Q",
+            "audited": false,
+            "excerpt": "We had no commercial paper outstanding as of December 31, 2025 and March 31, 2026.",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/goog-20260331.htm"
+          }
+        ]
+      }
+    },
+    {
+      "fiscal_year": 2025,
+      "fiscal_period": "Q4",
+      "start": "2025-10-01",
+      "end": "2025-12-31",
+      "derived": false,
+      "any_measured": true,
+      "revenue": {
+        "status": "measured",
+        "reason": "direct_unaudited_8k_ex99_1",
+        "raw": 113828000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000012",
+            "accepted_at": "2026-02-04T21:01:37.000Z",
+            "filed": "2026-02-04",
+            "concept": "revenue",
+            "unit": "USD",
+            "value": 113828000000.0,
+            "source_sha256": "6f08e0a3bffb3fc60a30254d000cb4d5fd6d5f302101699bc4f867cf60b0da26",
+            "receipt_type": "issuer_8k_ex99_1_unaudited",
+            "form": "8-K",
+            "audited": false,
+            "excerpt": "Revenues$96,469 $113,828 $350,018 $402,836",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000012/googexhibit991q42025.htm"
+          }
+        ]
+      },
+      "operating_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 35934000000.0,
+        "raw_unit": "USD",
+        "derived": true,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000018",
+            "accepted_at": "2026-02-05T02:56:03.000Z",
+            "filed": "2026-02-05",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 129039000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm"
+          },
+          {
+            "accession": "0001652044-25-000043",
+            "accepted_at": "2025-04-25T01:05:29.000Z",
+            "filed": "2025-04-25",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 30606000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000043/goog-20250331.htm"
+          },
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 31271000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          },
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 31228000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          }
+        ]
+      },
+      "net_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 34455000000.0,
+        "raw_unit": "USD",
+        "derived": true,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000018",
+            "accepted_at": "2026-02-05T02:56:03.000Z",
+            "filed": "2026-02-05",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 132170000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm"
+          },
+          {
+            "accession": "0001652044-25-000043",
+            "accepted_at": "2025-04-25T01:05:29.000Z",
+            "filed": "2025-04-25",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 34540000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000043/goog-20250331.htm"
+          },
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 28196000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          },
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 34979000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          }
+        ]
+      },
+      "cash": {
+        "status": "measured",
+        "reason": null,
+        "raw": 30708000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000018",
+            "accepted_at": "2026-02-05T02:56:03.000Z",
+            "filed": "2026-02-05",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 30708000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm"
+          }
+        ]
+      },
+      "debt": {
+        "status": "measured",
+        "reason": "note6_face_less_discount_equals_carrying",
+        "raw": 48543000000.0,
+        "raw_unit": "USD",
+        "derived": true,
+        "receipts": [
+          {
+            "accession": "0001652044-26-000018",
+            "accepted_at": "2026-02-05T02:56:03.000Z",
+            "filed": "2026-02-05",
+            "concept": "debt_notes_carrying",
+            "unit": "USD",
+            "value": 48543000000.0,
+            "source_sha256": "c06342a84ca7d54c813e83233fadbad803775f31e38e7eebce0767bb6a405cfe",
+            "receipt_type": "audited_10k_note6",
+            "form": "10-K",
+            "audited": true,
+            "excerpt": "Total face value of long-term debt12,000 49,085 Unamortized discount and debt issuance costs(2)(118)(542)Less: current portion of long-term notes(3)(999)(1,996) Total long-term debt$10,883 $46,547",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm"
+          },
+          {
+            "accession": "0001652044-26-000018",
+            "accepted_at": "2026-02-05T02:56:03.000Z",
+            "filed": "2026-02-05",
+            "concept": "commercial_paper",
+            "unit": "USD",
+            "value": 0.0,
+            "source_sha256": "c06342a84ca7d54c813e83233fadbad803775f31e38e7eebce0767bb6a405cfe",
+            "receipt_type": "audited_10k_note6",
+            "form": "10-K",
+            "audited": true,
+            "excerpt": "no commercial paper outstanding as of December 31, 2025",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm"
+          }
+        ]
+      }
+    },
+    {
+      "fiscal_year": 2025,
+      "fiscal_period": "Q3",
+      "start": "2025-07-01",
+      "end": "2025-09-30",
+      "derived": false,
+      "any_measured": true,
+      "revenue": {
+        "status": "measured",
+        "reason": null,
+        "raw": 102346000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "Revenues",
+            "unit": "USD",
+            "value": 102346000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          }
+        ]
+      },
+      "operating_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 31228000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 31228000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          }
+        ]
+      },
+      "net_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 34979000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 34979000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          }
+        ]
+      },
+      "cash": {
+        "status": "measured",
+        "reason": null,
+        "raw": 23090000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 23090000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          }
+        ]
+      },
+      "debt": {
+        "status": "measured",
+        "reason": null,
+        "raw": 26602000000.0,
+        "raw_unit": "USD",
+        "derived": true,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "LongTermDebtCurrent",
+            "unit": "USD",
+            "value": 1995000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          },
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "LongTermDebtNoncurrent",
+            "unit": "USD",
+            "value": 21607000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          },
+          {
+            "accession": "0001652044-25-000091",
+            "accepted_at": "2025-10-30T01:55:01.000Z",
+            "filed": "2025-10-30",
+            "concept": "CommercialPaper",
+            "unit": "USD",
+            "value": 3000000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000091/goog-20250930.htm"
+          }
+        ]
+      }
+    },
+    {
+      "fiscal_year": 2025,
+      "fiscal_period": "Q2",
+      "start": "2025-04-01",
+      "end": "2025-06-30",
+      "derived": false,
+      "any_measured": true,
+      "revenue": {
+        "status": "measured",
+        "reason": null,
+        "raw": 96428000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "Revenues",
+            "unit": "USD",
+            "value": 96428000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          }
+        ]
+      },
+      "operating_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 31271000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 31271000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          }
+        ]
+      },
+      "net_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 28196000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 28196000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          }
+        ]
+      },
+      "cash": {
+        "status": "measured",
+        "reason": null,
+        "raw": 21036000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 21036000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          }
+        ]
+      },
+      "debt": {
+        "status": "measured",
+        "reason": null,
+        "raw": 27607000000.0,
+        "raw_unit": "USD",
+        "derived": true,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "LongTermDebtCurrent",
+            "unit": "USD",
+            "value": 1000000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          },
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "LongTermDebtNoncurrent",
+            "unit": "USD",
+            "value": 23607000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          },
+          {
+            "accession": "0001652044-25-000062",
+            "accepted_at": "2025-07-23T23:44:01.000Z",
+            "filed": "2025-07-24",
+            "concept": "CommercialPaper",
+            "unit": "USD",
+            "value": 3000000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000062/goog-20250630.htm"
+          }
+        ]
+      }
+    },
+    {
+      "fiscal_year": 2025,
+      "fiscal_period": "Q1",
+      "start": "2025-01-01",
+      "end": "2025-03-31",
+      "derived": false,
+      "any_measured": true,
+      "revenue": {
+        "status": "measured",
+        "reason": null,
+        "raw": 90234000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000043",
+            "accepted_at": "2025-04-25T01:05:29.000Z",
+            "filed": "2025-04-25",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 90234000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000043/goog-20250331.htm"
+          }
+        ]
+      },
+      "operating_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 30606000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000043",
+            "accepted_at": "2025-04-25T01:05:29.000Z",
+            "filed": "2025-04-25",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 30606000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000043/goog-20250331.htm"
+          }
+        ]
+      },
+      "net_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 34540000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000043",
+            "accepted_at": "2025-04-25T01:05:29.000Z",
+            "filed": "2025-04-25",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 34540000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000043/goog-20250331.htm"
+          }
+        ]
+      },
+      "cash": {
+        "status": "measured",
+        "reason": null,
+        "raw": 23264000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000043",
+            "accepted_at": "2025-04-25T01:05:29.000Z",
+            "filed": "2025-04-25",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 23264000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000043/goog-20250331.htm"
+          }
+        ]
+      },
+      "debt": {
+        "status": "measured",
+        "reason": "note6_carrying_notes_plus_commercial_paper",
+        "raw": 14386000000.0,
+        "raw_unit": "USD",
+        "derived": true,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000043",
+            "accepted_at": "2025-04-25T01:05:29.000Z",
+            "filed": "2025-04-25",
+            "concept": "debt_notes_carrying",
+            "unit": "USD",
+            "value": 11886000000.0,
+            "source_sha256": "7860d6fed06cdca83e5c1657e1a9583ae75ab39cde2a80b766fbbb0f9903aa79",
+            "receipt_type": "reviewed_10q_note6",
+            "form": "10-Q",
+            "audited": false,
+            "excerpt": "Less: Current portion of long-term notes(1)(999)(1,000) Total long-term debt$10,883 $10,886",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000043/goog-20250331.htm"
+          },
+          {
+            "accession": "0001652044-25-000043",
+            "accepted_at": "2025-04-25T01:05:29.000Z",
+            "filed": "2025-04-25",
+            "concept": "commercial_paper",
+            "unit": "USD",
+            "value": 2500000000.0,
+            "source_sha256": "7860d6fed06cdca83e5c1657e1a9583ae75ab39cde2a80b766fbbb0f9903aa79",
+            "receipt_type": "reviewed_10q_note6",
+            "form": "10-Q",
+            "audited": false,
+            "excerpt": "$2.5 billion of commercial paper outstanding as of December 31, 2024 and March 31, 2025",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000043/goog-20250331.htm"
+          }
+        ]
+      }
+    },
+    {
+      "fiscal_year": 2024,
+      "fiscal_period": "Q4",
+      "start": "2024-10-01",
+      "end": "2024-12-31",
+      "derived": true,
+      "any_measured": true,
+      "revenue": {
+        "status": "measured",
+        "reason": null,
+        "raw": 96469000000.0,
+        "raw_unit": "USD",
+        "derived": true,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000014",
+            "accepted_at": "2025-02-05T01:41:40.000Z",
+            "filed": "2025-02-05",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 350018000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000014/goog-20241231.htm"
+          },
+          {
+            "accession": "0001652044-24-000053",
+            "accepted_at": "2024-04-26T00:22:11.000Z",
+            "filed": "2024-04-26",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 80539000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000053/goog-20240331.htm"
+          },
+          {
+            "accession": "0001652044-24-000079",
+            "accepted_at": "2024-07-23T23:12:07.000Z",
+            "filed": "2024-07-24",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 84742000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000079/goog-20240630.htm"
+          },
+          {
+            "accession": "0001652044-24-000118",
+            "accepted_at": "2024-10-29T23:33:10.000Z",
+            "filed": "2024-10-30",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 88268000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000118/goog-20240930.htm"
+          }
+        ]
+      },
+      "operating_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 30972000000.0,
+        "raw_unit": "USD",
+        "derived": true,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000014",
+            "accepted_at": "2025-02-05T01:41:40.000Z",
+            "filed": "2025-02-05",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 112390000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000014/goog-20241231.htm"
+          },
+          {
+            "accession": "0001652044-24-000053",
+            "accepted_at": "2024-04-26T00:22:11.000Z",
+            "filed": "2024-04-26",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 25472000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000053/goog-20240331.htm"
+          },
+          {
+            "accession": "0001652044-24-000079",
+            "accepted_at": "2024-07-23T23:12:07.000Z",
+            "filed": "2024-07-24",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 27425000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000079/goog-20240630.htm"
+          },
+          {
+            "accession": "0001652044-24-000118",
+            "accepted_at": "2024-10-29T23:33:10.000Z",
+            "filed": "2024-10-30",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 28521000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000118/goog-20240930.htm"
+          }
+        ]
+      },
+      "net_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 26536000000.0,
+        "raw_unit": "USD",
+        "derived": true,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000014",
+            "accepted_at": "2025-02-05T01:41:40.000Z",
+            "filed": "2025-02-05",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 100118000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000014/goog-20241231.htm"
+          },
+          {
+            "accession": "0001652044-24-000053",
+            "accepted_at": "2024-04-26T00:22:11.000Z",
+            "filed": "2024-04-26",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 23662000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000053/goog-20240331.htm"
+          },
+          {
+            "accession": "0001652044-24-000079",
+            "accepted_at": "2024-07-23T23:12:07.000Z",
+            "filed": "2024-07-24",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 23619000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000079/goog-20240630.htm"
+          },
+          {
+            "accession": "0001652044-24-000118",
+            "accepted_at": "2024-10-29T23:33:10.000Z",
+            "filed": "2024-10-30",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 26301000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000118/goog-20240930.htm"
+          }
+        ]
+      },
+      "cash": {
+        "status": "measured",
+        "reason": null,
+        "raw": 23466000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000014",
+            "accepted_at": "2025-02-05T01:41:40.000Z",
+            "filed": "2025-02-05",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 23466000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000014/goog-20241231.htm"
+          }
+        ]
+      },
+      "debt": {
+        "status": "measured",
+        "reason": "note6_carrying_notes_plus_commercial_paper",
+        "raw": 14182000000.0,
+        "raw_unit": "USD",
+        "derived": true,
+        "receipts": [
+          {
+            "accession": "0001652044-25-000014",
+            "accepted_at": "2025-02-05T01:41:40.000Z",
+            "filed": "2025-02-05",
+            "concept": "debt_notes_carrying",
+            "unit": "USD",
+            "value": 11882000000.0,
+            "source_sha256": "9acfcd4b78249783f7c07060cba776fcb7ce7d0700ac6c8bcf36704a7db2ebc5",
+            "receipt_type": "audited_10k_note6",
+            "form": "10-K",
+            "audited": true,
+            "excerpt": "Less: Current portion of long-term notes(1)(1,000)(999) Total long-term debt$11,870 $10,883",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000014/goog-20241231.htm"
+          },
+          {
+            "accession": "0001652044-25-000014",
+            "accepted_at": "2025-02-05T01:41:40.000Z",
+            "filed": "2025-02-05",
+            "concept": "commercial_paper",
+            "unit": "USD",
+            "value": 2300000000.0,
+            "source_sha256": "9acfcd4b78249783f7c07060cba776fcb7ce7d0700ac6c8bcf36704a7db2ebc5",
+            "receipt_type": "audited_10k_note6",
+            "form": "10-K",
+            "audited": true,
+            "excerpt": "$2.3 billion of commercial paper outstanding",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000014/goog-20241231.htm"
+          }
+        ]
+      }
+    },
+    {
+      "fiscal_year": 2024,
+      "fiscal_period": "Q3",
+      "start": "2024-07-01",
+      "end": "2024-09-30",
+      "derived": false,
+      "any_measured": true,
+      "revenue": {
+        "status": "measured",
+        "reason": null,
+        "raw": 88268000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-24-000118",
+            "accepted_at": "2024-10-29T23:33:10.000Z",
+            "filed": "2024-10-30",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 88268000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000118/goog-20240930.htm"
+          }
+        ]
+      },
+      "operating_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 28521000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-24-000118",
+            "accepted_at": "2024-10-29T23:33:10.000Z",
+            "filed": "2024-10-30",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 28521000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000118/goog-20240930.htm"
+          }
+        ]
+      },
+      "net_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 26301000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-24-000118",
+            "accepted_at": "2024-10-29T23:33:10.000Z",
+            "filed": "2024-10-30",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 26301000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000118/goog-20240930.htm"
+          }
+        ]
+      },
+      "cash": {
+        "status": "measured",
+        "reason": null,
+        "raw": 19959000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-24-000118",
+            "accepted_at": "2024-10-29T23:33:10.000Z",
+            "filed": "2024-10-30",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 19959000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000118/goog-20240930.htm"
+          }
+        ]
+      },
+      "debt": {
+        "status": "unknown",
+        "reason": "debt_lease_or_total_mixed",
+        "raw": null,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": []
+      }
+    },
+    {
+      "fiscal_year": 2024,
+      "fiscal_period": "Q2",
+      "start": "2024-04-01",
+      "end": "2024-06-30",
+      "derived": false,
+      "any_measured": true,
+      "revenue": {
+        "status": "measured",
+        "reason": null,
+        "raw": 84742000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-24-000079",
+            "accepted_at": "2024-07-23T23:12:07.000Z",
+            "filed": "2024-07-24",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 84742000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000079/goog-20240630.htm"
+          }
+        ]
+      },
+      "operating_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 27425000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-24-000079",
+            "accepted_at": "2024-07-23T23:12:07.000Z",
+            "filed": "2024-07-24",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 27425000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000079/goog-20240630.htm"
+          }
+        ]
+      },
+      "net_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 23619000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-24-000079",
+            "accepted_at": "2024-07-23T23:12:07.000Z",
+            "filed": "2024-07-24",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 23619000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000079/goog-20240630.htm"
+          }
+        ]
+      },
+      "cash": {
+        "status": "measured",
+        "reason": null,
+        "raw": 27225000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-24-000079",
+            "accepted_at": "2024-07-23T23:12:07.000Z",
+            "filed": "2024-07-24",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 27225000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000079/goog-20240630.htm"
+          }
+        ]
+      },
+      "debt": {
+        "status": "unknown",
+        "reason": "debt_lease_or_total_mixed",
+        "raw": null,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": []
+      }
+    },
+    {
+      "fiscal_year": 2024,
+      "fiscal_period": "Q1",
+      "start": "2024-01-01",
+      "end": "2024-03-31",
+      "derived": false,
+      "any_measured": true,
+      "revenue": {
+        "status": "measured",
+        "reason": null,
+        "raw": 80539000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-24-000053",
+            "accepted_at": "2024-04-26T00:22:11.000Z",
+            "filed": "2024-04-26",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 80539000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000053/goog-20240331.htm"
+          }
+        ]
+      },
+      "operating_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 25472000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-24-000053",
+            "accepted_at": "2024-04-26T00:22:11.000Z",
+            "filed": "2024-04-26",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 25472000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000053/goog-20240331.htm"
+          }
+        ]
+      },
+      "net_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 23662000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-24-000053",
+            "accepted_at": "2024-04-26T00:22:11.000Z",
+            "filed": "2024-04-26",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 23662000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000053/goog-20240331.htm"
+          }
+        ]
+      },
+      "cash": {
+        "status": "measured",
+        "reason": null,
+        "raw": 24493000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-24-000053",
+            "accepted_at": "2024-04-26T00:22:11.000Z",
+            "filed": "2024-04-26",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 24493000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000053/goog-20240331.htm"
+          }
+        ]
+      },
+      "debt": {
+        "status": "unknown",
+        "reason": "debt_lease_or_total_mixed",
+        "raw": null,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": []
+      }
+    },
+    {
+      "fiscal_year": 2023,
+      "fiscal_period": "Q4",
+      "start": "2023-10-01",
+      "end": "2023-12-31",
+      "derived": true,
+      "any_measured": true,
+      "revenue": {
+        "status": "measured",
+        "reason": null,
+        "raw": 86310000000.0,
+        "raw_unit": "USD",
+        "derived": true,
+        "receipts": [
+          {
+            "accession": "0001652044-24-000022",
+            "accepted_at": "2024-01-31T02:43:43.000Z",
+            "filed": "2024-01-31",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 307394000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000022/goog-20231231.htm"
+          },
+          {
+            "accession": "0001652044-23-000045",
+            "accepted_at": "2023-04-26T00:15:00.000Z",
+            "filed": "2023-04-26",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 69787000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000045/goog-20230331.htm"
+          },
+          {
+            "accession": "0001652044-23-000070",
+            "accepted_at": "2023-07-25T23:13:26.000Z",
+            "filed": "2023-07-26",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 74604000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000070/goog-20230630.htm"
+          },
+          {
+            "accession": "0001652044-23-000094",
+            "accepted_at": "2023-10-24T22:39:13.000Z",
+            "filed": "2023-10-25",
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "unit": "USD",
+            "value": 76693000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000094/goog-20230930.htm"
+          }
+        ]
+      },
+      "operating_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 23697000000.0,
+        "raw_unit": "USD",
+        "derived": true,
+        "receipts": [
+          {
+            "accession": "0001652044-24-000022",
+            "accepted_at": "2024-01-31T02:43:43.000Z",
+            "filed": "2024-01-31",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 84293000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000022/goog-20231231.htm"
+          },
+          {
+            "accession": "0001652044-23-000045",
+            "accepted_at": "2023-04-26T00:15:00.000Z",
+            "filed": "2023-04-26",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 17415000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000045/goog-20230331.htm"
+          },
+          {
+            "accession": "0001652044-23-000070",
+            "accepted_at": "2023-07-25T23:13:26.000Z",
+            "filed": "2023-07-26",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 21838000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000070/goog-20230630.htm"
+          },
+          {
+            "accession": "0001652044-23-000094",
+            "accepted_at": "2023-10-24T22:39:13.000Z",
+            "filed": "2023-10-25",
+            "concept": "OperatingIncomeLoss",
+            "unit": "USD",
+            "value": 21343000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000094/goog-20230930.htm"
+          }
+        ]
+      },
+      "net_income": {
+        "status": "measured",
+        "reason": null,
+        "raw": 20687000000.0,
+        "raw_unit": "USD",
+        "derived": true,
+        "receipts": [
+          {
+            "accession": "0001652044-24-000022",
+            "accepted_at": "2024-01-31T02:43:43.000Z",
+            "filed": "2024-01-31",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 73795000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000022/goog-20231231.htm"
+          },
+          {
+            "accession": "0001652044-23-000045",
+            "accepted_at": "2023-04-26T00:15:00.000Z",
+            "filed": "2023-04-26",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 15051000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000045/goog-20230331.htm"
+          },
+          {
+            "accession": "0001652044-23-000070",
+            "accepted_at": "2023-07-25T23:13:26.000Z",
+            "filed": "2023-07-26",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 18368000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000070/goog-20230630.htm"
+          },
+          {
+            "accession": "0001652044-23-000094",
+            "accepted_at": "2023-10-24T22:39:13.000Z",
+            "filed": "2023-10-25",
+            "concept": "NetIncomeLoss",
+            "unit": "USD",
+            "value": 19689000000,
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000094/goog-20230930.htm"
+          }
+        ]
+      },
+      "cash": {
+        "status": "measured",
+        "reason": null,
+        "raw": 24048000000.0,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": [
+          {
+            "accession": "0001652044-24-000022",
+            "accepted_at": "2024-01-31T02:43:43.000Z",
+            "filed": "2024-01-31",
+            "concept": "CashAndCashEquivalentsAtCarryingValue",
+            "unit": "USD",
+            "value": 24048000000,
+            "form": "10-K",
+            "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000022/goog-20231231.htm"
+          }
+        ]
+      },
+      "debt": {
+        "status": "unknown",
+        "reason": "debt_lease_or_total_mixed",
+        "raw": null,
+        "raw_unit": "USD",
+        "derived": false,
+        "receipts": []
+      }
+    }
+  ],
+  "measured": {
+    "revenue": 12,
+    "operating_income": 12,
+    "net_income": 12,
+    "cash": 12,
+    "debt": 8
+  },
+  "receipt_count": 78,
+  "debt_definition": "Note 6 carrying value of notes payable excluding finance leases, plus commercial paper carrying value. Face/principal is not used.",
+  "alpha": null,
+  "consensus": null,
+  "price": null,
+  "trading_eligible": false,
+  "production_integration": false,
+  "pit_certified": false,
+  "compatible_schemas": [
+    "research_company_operating_history_v1",
+    "research_company_financing_v1"
+  ],
+  "mounted": false
+}

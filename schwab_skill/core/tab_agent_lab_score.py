@@ -17,6 +17,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
+from core.json_shapes import dict_or_empty
 from core.tab_agent_objective import ObjectiveConfig, equity_path, evaluate_book, load_objective
 
 # Decision prompts only. Grok review roles and the research rationale do not
@@ -495,7 +496,7 @@ def _case_from_packet(packet: dict[str, Any], *, horizon_days: int, packet_retur
     as_of = str(packet.get("created_at") or "")[:10]
     if not ticker or len(as_of) < 10:
         return None
-    refs = packet.get("refs") if isinstance(packet.get("refs"), dict) else {}
+    refs = dict_or_empty(packet.get("refs"))
     confidence = _num(refs.get("stated_confidence"))
     if confidence is None:
         confidence = _num(packet.get("p_up_calibrated"))
@@ -538,7 +539,7 @@ def _row_is_fixture(row: dict[str, Any]) -> bool:
     """Reuse the packet signature for a replay row that still carries it."""
     from core.fixture_packet import is_fixture_packet
 
-    refs = row.get("refs") if isinstance(row.get("refs"), dict) else {}
+    refs = dict_or_empty(row.get("refs"))
     order = row.get("order_ref")
     if order is None:
         order = refs.get("order_ref")
@@ -559,7 +560,7 @@ def _with_live_card(case: LabCase, source: dict[str, Any], card_fn: Any) -> LabC
     if case.payload:
         return case
     signal = dict(source)
-    refs = source.get("refs") if isinstance(source.get("refs"), dict) else {}
+    refs = dict_or_empty(source.get("refs"))
     for key, value in refs.items():
         signal.setdefault(key, value)
     signal.setdefault("ticker", case.ticker)
@@ -628,6 +629,7 @@ def synthetic_cases(tab: str, *, last: date | None = None) -> list[LabCase]:
     rows: list[LabCase] = []
     for week in range(16):
         as_of = (end - timedelta(days=7 * (15 - week))).isoformat()
+        pattern: tuple[tuple[float | None, float, float], ...]
         if tab == "system":
             pattern = (
                 (0.90, 4.0, 90.0),

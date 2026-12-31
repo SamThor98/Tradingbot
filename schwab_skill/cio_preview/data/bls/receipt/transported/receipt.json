@@ -1,0 +1,36 @@
+{
+  "attempt_length": 683,
+  "attempt_path": "receipt/attempt_start.json",
+  "attempt_sha256": "ac634eb3780bd6b11387ea1ce89492e65e8104b0a172afe7afebca682154c5e1",
+  "attempt_started_utc": "2026-12-30T19:05:28.833198Z",
+  "endpoint": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+  "endyear": "2026",
+  "error_detail": null,
+  "error_kind": null,
+  "http_status": 200,
+  "isolated_root": "C:\\Users\\stton\\TradingBot_laptop_macro_inflation_20261230",
+  "method": "POST",
+  "observation_cutoff": "2026-12-29",
+  "proxies_used": false,
+  "raw_length": 6503,
+  "raw_path": "receipt/bls_timeseries_raw.bin",
+  "raw_sha256": "7374f5a7db1b6f3120fa54718b8f43a6cedd7f992c24ca6365264a9c3412a1fa",
+  "redirects_followed": false,
+  "registration_key": null,
+  "request_body_length": 81,
+  "request_body_sha256": "00e1f5bacc2f71a8ec042e47090c9634ea5c0d70e52d5420200b867e927c1034",
+  "response_headers": {
+    "content-length": "6503",
+    "content-type": "application/json",
+    "date": "Wed, 30 Dec 2026 19:05:29 GMT"
+  },
+  "retries": 0,
+  "retrieval_utc": "2026-12-30T19:05:29.185434Z",
+  "seriesid": [
+    "CUSR0000SA0",
+    "CUSR0000SA0L1E"
+  ],
+  "startyear": "2024",
+  "timeout_s": 20,
+  "vintage_note": "latest vintage retrieved after cutoff; NOT PIT/as-known-at-cutoff"
+}

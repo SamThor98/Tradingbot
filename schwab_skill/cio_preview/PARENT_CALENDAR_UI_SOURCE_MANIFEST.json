@@ -1,0 +1,79 @@
+{
+  "sibling": "D:/TradingBot_cio_earnings_calendar_ui_20261230",
+  "parent_release": "eb8b1d84eb34487588d11b48fd2a80ca45778954d6d7beb17aea918a9efa42a9",
+  "parent_release_bytes": 2799,
+  "version": "cio_earnings_calendar_ui_v1",
+  "status": "STAGED_ONLY",
+  "twelfth_tab": false,
+  "ledger": "3865ace828089486656c147bdd78f29a16cda41f7534e2742843621aa2dcb3be",
+  "gate": "9790c9b4f2f7f4d6605dc61454b31ab7155fe6c8b1edbb138d7c12926716d31f",
+  "files": {
+    "researchEarningsCalendar.js": {
+      "sha256": "38041bf5c86929bf1358e11930af9b0087ef5f9efc62c3ef138bd78cdaf3c345",
+      "bytes": 21490
+    },
+    "researchEarningsCalendar.css": {
+      "sha256": "2075a806965e44273b6cd3baf15895c1ad5e8147a0558a53bd1ec8bb55ef9dac",
+      "bytes": 5026
+    },
+    "earnings_calendar_harness.html": {
+      "sha256": "8421360ee65ab714e20ae4ae9d3160de70d7771353ae3658c1a1f5613eba3c6b",
+      "bytes": 4228
+    },
+    "EARNINGS_CALENDAR_INTEGRATION.md": {
+      "sha256": "07c769389cd20403758d67e4a729067cd37704ae6b72be51059004597d8eeb4c",
+      "bytes": 3193
+    },
+    "index.html": {
+      "parent": "35c085d1844403d5d275757aac8f2884e800224af6fce2144e8e83654c4dd51b",
+      "sha256": "78cae85e6616434743d0a77cbdebeee94ab6794f33a5df8f57318043dae0ff8c",
+      "bytes": 19898
+    },
+    "preview.js": {
+      "parent": "e4e828233df73ba28b884ef6749c4d6662a702469da9c77f9b87e617127b1bfd",
+      "sha256": "8a92026cb0315fa425f6993d2d328ce448095686cca84a38cec46da9778d9f89",
+      "bytes": 142759
+    },
+    "preview_app.py": {
+      "parent": "1d02176a38ae47cb026b75c5d9159b3a65d1be5305d45449671c91635e6385d4",
+      "sha256": "8394ac0775ec08595f0c2cc302b4671e0f43ae85767ab3ff6c470d511a85a6d2",
+      "bytes": 32118
+    },
+    "operatorBrief.js": {
+      "parent": "490068c9993830e8d3fe7396eccc705c3a80a91575e81ae81047673bfd46fe33",
+      "sha256": "73cee4a52b3c2ae6ecb40a90b306ba8b069c69305b47ac861bc7a3251235a148",
+      "bytes": 39344
+    },
+    "researchOperatorNavigation.js": {
+      "parent": "75b1b24da421a71e65cec11c9dd17d95b33074f3c95818a4aebc2652ff4e76eb",
+      "sha256": "f922bf2591090ce6dde66f1815b9608314a89c0935a5097a1f812295484b8051",
+      "bytes": 19420
+    },
+    "preview.css": {
+      "sha256": "27d1fb3f22b90965351e2b032ace36e135d9a38fe1b534c73d52c8678d79008f",
+      "bytes": 26137,
+      "identical": true
+    },
+    "researchSourceCoverage.js": {
+      "sha256": "b533296c1730db1147dd0fbf3de440eab258d96a385141ff37eef548f5224aad",
+      "bytes": 22477,
+      "identical": true
+    },
+    "test_earnings_calendar_contract.mjs": {
+      "sha256": "d4b643e2bee29ad0caa0d5941e68665669c5f26c96aaf6f44708387c77707bf8",
+      "bytes": 4452
+    },
+    "test_earnings_calendar_ui.mjs": {
+      "sha256": "3d909737bd6c0983a98c229e64a960db1029cf8602d9378d45002bb90fc79108",
+      "bytes": 10445
+    },
+    "out/earnings_calendar_ui/ui_report.json": {
+      "sha256": "ac35698146c3e5e7b6a7a8bdf12e07d1361315700f0fc7397c24a3cd35320c55",
+      "bytes": 5711
+    },
+    "out/earnings_calendar_ui/contrast.json": {
+      "sha256": "568ae6496a9474ddabb9df011ff084f2cb9ec58fa4c5a1f5b4021e4de632a5be",
+      "bytes": 2173
+    }
+  }
+}

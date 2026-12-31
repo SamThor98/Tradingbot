@@ -18,10 +18,11 @@ import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
-from core.contracts.decision_packet import DecisionPacket, PacketOutcome
+from core.contracts.decision_packet import DecisionKind, DecisionPacket, PacketOutcome
 from core.contracts.provenance import Provenance, utc_now
+from core.json_shapes import dict_or_empty
 
 LOG = logging.getLogger(__name__)
 
@@ -125,9 +126,9 @@ def build_packet(
     sig = signal or {}
     mkt = market or {}
     execu = execution or {}
-    advisory = sig.get("advisory") if isinstance(sig.get("advisory"), dict) else {}
-    attribution = sig.get("strategy_attribution") if isinstance(sig.get("strategy_attribution"), dict) else {}
-    eq = execu.get("quality") if isinstance(execu.get("quality"), dict) else {}
+    advisory = dict_or_empty(sig.get("advisory"))
+    attribution = dict_or_empty(sig.get("strategy_attribution"))
+    eq = dict_or_empty(execu.get("quality"))
 
     mgmt_snapshot: dict[str, Any] | None = None
     mi = sig.get("management_integrity")
@@ -145,7 +146,7 @@ def build_packet(
         packet_id=uuid.uuid4().hex[:12],
         created_at=as_of,
         ticker=str(ticker).upper(),
-        kind=kind if kind in {"approved", "rejected", "staged", "filtered"} else "approved",
+        kind=cast(DecisionKind, kind if kind in {"approved", "rejected", "staged", "filtered"} else "approved"),
         regime_state=mkt.get("regime_state"),
         regime_score=_f(mkt.get("regime_score")),
         volatility_state=mkt.get("volatility_state"),
@@ -267,8 +268,8 @@ def _market_from_diagnostics(diagnostics: dict[str, Any] | None) -> dict[str, An
     try:
         from core.cockpit_service import build_market
 
-        market = build_market(diagnostics if isinstance(diagnostics, dict) else {})
-        return market if isinstance(market, dict) else {}
+        market = build_market(dict_or_empty(diagnostics))
+        return dict_or_empty(market)
     except Exception as exc:
         LOG.debug("scan packet market context skipped: %s", exc)
         return {}

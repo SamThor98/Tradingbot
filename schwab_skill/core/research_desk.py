@@ -8,10 +8,14 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
+from collections.abc import Callable
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from core.point_in_time import market_today
 
 LOG = logging.getLogger(__name__)
 
@@ -88,7 +92,7 @@ def _now() -> str:
 
 
 def _today() -> str:
-    return date.today().isoformat()
+    return market_today()
 
 
 def _text(value: Any) -> str:
@@ -362,7 +366,12 @@ def build_brief(
     holdings = _holding_tickers(portfolio)
     winning = [row for row in rows if row.get("winning") is True]
     lagging = [row for row in rows if row.get("winning") is False]
-    event_rows = [row for row in (events or []) if isinstance(row, dict)]
+    cutoff = (as_of or _today())[:10]
+    event_rows = [
+        row
+        for row in (events or [])
+        if isinstance(row, dict) and _text(row.get("event_date"))[:10] and _text(row.get("event_date"))[:10] <= cutoff
+    ]
     for_you: list[dict[str, Any]] = []
     holding_set = set(holdings)
     scan_set = set(scan_names)
@@ -564,7 +573,7 @@ def _names_for_sector(
                 "source": "portfolio",
             }
         )
-    names.sort(key=lambda item: item.get("ret_5s") if item.get("ret_5s") is not None else -9999, reverse=True)
+    names.sort(key=lambda item: item["ret_5s"] if item.get("ret_5s") is not None else -9999, reverse=True)
     return names
 
 
@@ -651,44 +660,145 @@ def build_sector_board(
     }
 
 
+# These fields describe observed records, never a scored universe or trade recommendation.
+_SCREENER_FIELDS = (
+    "stage2",
+    "pead_shadow",
+    "filing_ready",
+    "ret_5",
+    "ret_20",
+    "roe",
+    "netmargin",
+    "currentratio",
+    "signal_score",
+    "scan_price",
+    "sector_etf",
+)
+_SCREENER_SCOPE = (
+    "Observed names from the stored scan, PEAD diagnostic, filing floor, cached closes and "
+    "enabled cached Sharadar snapshots only. Not the complete market or an execution list."
+)
+
+
+def _screener_symbol(value: Any) -> str:
+    return _ticker(value) if isinstance(value, str) else ""
+
+
+def _screener_number(value: Any, *, positive: bool = False) -> float | None:
+    """Reject nonfinite, Boolean, malformed and nonpositive price inputs."""
+    if isinstance(value, (bool, dict, list, tuple)) or value is None:
+        return None
+    if isinstance(value, str) and not re.fullmatch(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", value.strip()):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(number) or (positive and number <= 0):
+        return None
+    return number
+
+
+def _screener_return(closes: Any, observations: int) -> float | None:
+    # The route supplies close observations, not timestamps. Never skip a bad
+    # observation inside the requested window or claim date/session continuity.
+    if not isinstance(closes, (list, tuple)) or len(closes) <= observations:
+        return None
+    values = [_screener_number(value, positive=True) for value in closes[-(observations + 1) :]]
+    if any(value is None for value in values):
+        return None
+    start, end = values[0], values[-1]
+    if start is None or end is None:
+        return None
+    result = (end / start - 1.0) * 100.0
+    return result if math.isfinite(result) else None
+
+
+def _screener_scan_clock(last_scan: dict[str, Any] | None) -> str | None:
+    if not isinstance(last_scan, dict):
+        return None
+    for key in ("at", "as_of", "scan_at", "timestamp", "date"):
+        value = last_scan.get(key)
+        if not isinstance(value, str):
+            continue
+        raw = value.strip()
+        try:
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
+                if date.fromisoformat(raw) <= date.fromisoformat(market_today()):
+                    return raw
+                continue
+            if not re.match(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}", raw):
+                continue
+            stamp = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            if stamp.tzinfo is not None and stamp <= datetime.now(timezone.utc):
+                return raw
+        except (ValueError, OverflowError):
+            continue
+    return None
+
+
+def _screener_stage_evidence(row: dict[str, Any]) -> list[bool]:
+    family = entry_family(row)
+    flags = [row[key] for key in ("stage2", "is_stage_2", "stage_2") if isinstance(row.get(key), bool)]
+    stage = row.get("stage")
+    if not isinstance(stage, bool) and stage is not None:
+        label = _text(stage).lower().replace("_", "").replace(" ", "")
+        if label in {"1", "stage1", "2", "stage2", "3", "stage3", "4", "stage4"}:
+            flags.append(label in {"2", "stage2"})
+    if family in STAGE2_FAMILIES:
+        flags.append(True)
+    elif not flags and (family in {"horizon", "pullback", "pead"} or family.startswith("pead_")):
+        flags.append(False)
+    return flags
+
+
+def _screener_pead_evidence(row: dict[str, Any]) -> list[bool]:
+    family = entry_family(row)
+    flags = [row[key] for key in ("pead_shadow", "pead_primary_shadow", "pead") if isinstance(row.get(key), bool)]
+    if family in PEAD_FAMILIES or family == "pead" or family.startswith("pead_"):
+        flags.append(True)
+    elif not flags and family in {"stage2", "horizon", "pullback"}:
+        flags.append(False)
+    return flags
+
+
 def _screen(
     screen_id: str,
     title: str,
     sentence: str,
-    tickers: list[str],
+    rows: list[dict[str, Any]],
+    fields: tuple[str, ...],
+    predicate: Callable[[dict[str, Any]], bool],
     *,
     source: str,
-    available: bool,
-    reason: str | None = None,
+    reason: str,
+    covered_empty: bool = False,
 ) -> dict[str, Any]:
+    # Every condition must be measured to join this preset's denominator.
+    eligible = [row for row in rows if all(row.get(field) is not None for field in fields)]
+    available = bool(eligible) or covered_empty
+    tickers = [row["ticker"] for row in eligible if predicate(row)]
     return {
         "id": screen_id,
         "title": title,
         "sentence": sentence,
         "count": len(tickers) if available else None,
-        "tickers": tickers if available else [],
+        "tickers": tickers,
         "source": source,
         "available": available,
-        "reason": reason,
+        "eligible_count": len(eligible),
+        "unknown_count": len(rows) - len(eligible),
+        "universe_count": len(rows),
+        "required_fields": list(fields),
+        "scope": "Complete required fields within observed desk rows only.",
+        "reason": (
+            "Source explicitly returned no records; other observed names have unknown coverage."
+            if covered_empty and not eligible
+            else None
+            if available
+            else reason
+        ),
     }
-
-
-def _sharadar_quality_names(snapshots: dict[str, dict[str, Any]] | None) -> list[str]:
-    names: list[str] = []
-    for ticker, snap in (snapshots or {}).items():
-        symbol = _ticker(ticker)
-        payload = snap if isinstance(snap, dict) else {}
-        fundamentals = payload.get("fundamentals") if isinstance(payload.get("fundamentals"), dict) else {}
-        roe = _num(fundamentals.get("roe"))
-        netmargin = _num(fundamentals.get("netmargin"))
-        currentratio = _num(fundamentals.get("currentratio"))
-        if not symbol:
-            continue
-        if roe is None or netmargin is None or currentratio is None:
-            continue
-        if roe > 0 and netmargin > 0 and currentratio >= 1:
-            names.append(symbol)
-    return names
 
 
 def build_screener(
@@ -699,116 +809,214 @@ def build_screener(
     sharadar_enabled: bool = False,
     sharadar_snapshots: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    # Collect distinct measured values before reducing. Case-variant ticker keys
+    # and duplicate rows cannot silently pick the first or last conflicting value.
+    observed: dict[str, dict[str, set[bool | float | str]]] = {}
+
+    def add(symbol: str, field: str, value: bool | float | str | None = None) -> None:
+        if symbol:
+            fields = observed.setdefault(symbol, {})
+            if value is not None:
+                fields.setdefault(field, set()).add(value)
+
     scan_rows = _scan_rows(last_scan)
-    scan_available = isinstance(last_scan, dict) and bool(last_scan)
-    stage2 = []
-    pead = []
     for row in scan_rows:
-        symbol = _ticker(row.get("ticker") or row.get("symbol"))
+        symbol = _screener_symbol(row.get("ticker") or row.get("symbol"))
         if not symbol:
             continue
-        if is_stage2_row(row) and symbol not in stage2:
-            stage2.append(symbol)
-        if is_pead_row(row) and symbol not in pead:
-            pead.append(symbol)
+        add(symbol, "stage2")
+        for stage2_value in _screener_stage_evidence(row):
+            add(symbol, "stage2", stage2_value)
+        for pead_value in _screener_pead_evidence(row):
+            add(symbol, "pead_shadow", pead_value)
+        add(symbol, "signal_score", _screener_number(row.get("signal_score")))
+        for key in ("price", "scan_price", "current_price", "last_price"):
+            add(symbol, "scan_price", _screener_number(row.get(key), positive=True))
+        for key in ("sector_etf", "portfolio_sector_etf"):
+            add(symbol, "sector_etf", _screener_symbol(row.get(key)) or None)
+
     diag = (last_scan or {}).get("diagnostics") if isinstance(last_scan, dict) else {}
-    if isinstance(diag, dict):
-        raw_pead = diag.get("pead_primary_shadow_names")
-        if isinstance(raw_pead, list):
-            for item in raw_pead:
-                symbol = _ticker(item.get("ticker") if isinstance(item, dict) else item)
-                if symbol and symbol not in pead:
-                    pead.append(symbol)
+    raw_pead = diag.get("pead_primary_shadow_names") if isinstance(diag, dict) else None
+    diag_pead = set()
+    if isinstance(raw_pead, list):
+        for item in raw_pead:
+            symbol = _screener_symbol((item.get("ticker") or item.get("symbol")) if isinstance(item, dict) else item)
+            if symbol:
+                diag_pead.add(symbol)
+                add(symbol, "pead_shadow")
+
     floor = [row for row in (floor_rows or []) if isinstance(row, dict)]
-    floor_ready = [_ticker(row.get("ticker")) for row in floor if _text(row.get("tier")) == "ready"]
-    floor_ready = [symbol for symbol in floor_ready if symbol]
-    quiet = []
-    leaders = []
-    if bars_for:
-        for symbol, closes in bars_for.items():
-            ret_20 = session_return(closes, 20)
-            ret_5 = session_return(closes, 5)
-            if ret_20 is not None and ret_5 is not None and ret_20 > 0 and abs(ret_5) < 3:
-                quiet.append(symbol)
-            if ret_20 is not None and ret_20 >= 10:
-                leaders.append(symbol)
-    quality = _sharadar_quality_names(sharadar_snapshots)
-    quality_available = bool(sharadar_enabled) and sharadar_snapshots is not None
+    for row in floor:
+        symbol = _screener_symbol(row.get("ticker"))
+        tier = _text(row.get("tier")).lower()
+        value: bool | float | str | None = True if tier == "ready" else False if tier in {"fail", "base_watch"} else None
+        add(symbol, "filing_ready", value)
+
+    for name, closes in (bars_for or {}).items():
+        symbol = _screener_symbol(name)
+        if symbol:
+            add(symbol, "ret_5", _screener_return(closes, 5))
+            add(symbol, "ret_20", _screener_return(closes, 20))
+
+    if sharadar_enabled:
+        for name, snapshot in (sharadar_snapshots or {}).items():
+            symbol = _screener_symbol(name)
+            if not symbol:
+                continue
+            add(symbol, "roe")
+            fundamentals = snapshot.get("fundamentals") if isinstance(snapshot, dict) else None
+            if isinstance(fundamentals, dict):
+                for field in ("roe", "netmargin", "currentratio"):
+                    add(symbol, field, _screener_number(fundamentals.get(field)))
+
+    rows: list[dict[str, Any]] = []
+    for symbol, measures in observed.items():
+        result: dict[str, Any] = {"ticker": symbol}
+        conflicts: list[str] = []
+        for field in _SCREENER_FIELDS:
+            values = measures.get(field, set())
+            # A positive shadow diagnostic is itself explicit shadow membership;
+            # an unrelated Stage 2 entry-family row does not negate it.
+            if field == "pead_shadow" and symbol in diag_pead:
+                result[field] = True
+            elif len(values) == 1:
+                value = next(iter(values))
+                # Compare the unrounded observation return across duplicate rows;
+                # display precision must not hide conflicting measurements.
+                result[field] = round(value, 2) if field in {"ret_5", "ret_20"} and isinstance(value, float) else value
+            else:
+                result[field] = None
+                if len(values) > 1:
+                    conflicts.append(field)
+        result["conflicting_fields"] = conflicts
+        rows.append(result)
+
+    source_counts = {field: sum(row[field] is not None for row in rows) for field in _SCREENER_FIELDS}
+    # Explicit empty query results are distinct from absence. Incomplete rows
+    # cannot turn an unknown screen into a fabricated zero count.
+    stored_scan_lists = [
+        last_scan[key]
+        for key in ("signals", "shortlist_signals")
+        if isinstance(last_scan, dict) and key in last_scan
+    ]
+    scan_empty = bool(stored_scan_lists) and all(isinstance(items, list) and not items for items in stored_scan_lists)
+    pead_empty = scan_empty and (diag is None or isinstance(diag, dict)) and (
+        raw_pead is None or (isinstance(raw_pead, list) and not raw_pead)
+    )
+    floor_empty = isinstance(floor_rows, list) and not floor_rows
     screens = [
         _screen(
             "stage2_scan",
             "Stage 2 on the last scan",
-            "Names the last scan marked Stage 2 or both Stage 2 and PEAD.",
-            stage2,
+            "Names explicitly marked Stage 2 in the stored scan.",
+            rows,
+            ("stage2",),
+            lambda row: row["stage2"] is True,
             source="last_scan",
-            available=scan_available,
-            reason=None if scan_available else "No last scan is stored.",
+            covered_empty=scan_empty,
+            reason="No measured Stage 2 labels in the stored scan.",
         ),
         _screen(
             "pead_shadow",
             "PEAD shadow names",
-            "Post-earnings names from entry_family or last-scan diagnostics. Shadow only.",
-            pead,
+            "Explicit post-earnings entries or positive stored shadow diagnostic. Shadow only.",
+            rows,
+            ("pead_shadow",),
+            lambda row: row["pead_shadow"] is True,
             source="last_scan",
-            available=scan_available,
-            reason=None if scan_available else "No last scan is stored.",
+            covered_empty=pead_empty,
+            reason="No measured PEAD labels or returned shadow diagnostics.",
         ),
         _screen(
             "filing_ready",
             "Filing floor ready",
-            "Filing-intel floor screen rows in the ready tier.",
-            floor_ready,
+            "Known filing-floor rows in the ready tier; insufficient data stays unknown.",
+            rows,
+            ("filing_ready",),
+            lambda row: row["filing_ready"] is True,
             source="filing_intel",
-            available=floor_rows is not None,
-            reason=None if floor_rows is not None else "Filing intel floor screen is not loaded.",
+            covered_empty=floor_empty,
+            reason="Filing intel floor screen is unavailable or contains no measured tier.",
         ),
         _screen(
             "quiet_strength",
             "Quiet strength",
-            "Daily bars with a positive 20-session return and a 5-session move inside 3%.",
-            quiet,
+            "Cached close observations: positive 20-observation return and absolute 5-observation move under 3%.",
+            rows,
+            ("ret_5", "ret_20"),
+            lambda row: row["ret_20"] > 0 and abs(row["ret_5"]) < 3,
             source="daily_bars",
-            available=bool(bars_for),
-            reason=None if bars_for else "No daily bars were available for this screen.",
+            reason="No complete finite positive-close windows for both return fields.",
         ),
         _screen(
             "momentum_leaders",
-            "20-session leaders",
-            "Daily bars up at least 10% over 20 sessions.",
-            leaders,
+            "20-observation leaders",
+            "Cached close observations up at least 10% across 20 observed intervals.",
+            rows,
+            ("ret_20",),
+            lambda row: row["ret_20"] >= 10,
             source="daily_bars",
-            available=bool(bars_for),
-            reason=None if bars_for else "No daily bars were available for this screen.",
+            reason="No complete 21-observation finite positive-close window.",
         ),
         _screen(
             "sharadar_quality",
             "Sharadar quality",
-            "Cached Sharadar snapshots with positive ROE, positive net margin, and current ratio at least 1.",
-            quality,
+            "Cached snapshots with positive ROE, positive net margin, and current ratio at least 1.",
+            rows,
+            ("roe", "netmargin", "currentratio"),
+            lambda row: row["roe"] > 0 and row["netmargin"] > 0 and row["currentratio"] >= 1,
             source="sharadar",
-            available=quality_available,
             reason=(
-                None
-                if quality_available
-                else (
-                    "Sharadar is configured, but no cached snapshots were available for this screen."
-                    if sharadar_enabled
-                    else "Sharadar is not enabled."
-                )
+                "Sharadar is configured, but no complete measured cached quality fields are available."
+                if sharadar_enabled
+                else "Sharadar is not enabled."
             ),
         ),
     ]
+    by_id = {screen["id"]: screen for screen in screens}
+    condition_fields = [
+        ("stage2", "Last scan marked Stage 2", "stage2"),
+        ("pead", "PEAD shadow name", "pead_shadow"),
+        ("filing_ready", "Filing floor ready", "filing_ready"),
+        ("ret_20_positive", "20-observation return above 0", "ret_20"),
+    ]
+    conditions = [
+        {"id": key, "label": label, "available": source_counts[field] > 0} for key, label, field in condition_fields
+    ]
+    conditions.append(
+        {
+            "id": "sharadar_quality",
+            "label": "Sharadar quality from cached snapshots",
+            "available": by_id["sharadar_quality"]["eligible_count"] > 0,
+        }
+    )
+    scan_clock = _screener_scan_clock(last_scan)
+    gaps = [dict(item) for item in SOURCE_GAPS if item["id"] in {"consensus", "global_equities"}]
+    for screen in screens:
+        if not screen["available"]:
+            gaps.append({"id": screen["id"], "label": screen["title"], "reason": screen["reason"]})
     return {
         "read_only": True,
+        "rows": rows,
+        "universe_count": len(rows),
+        "source_counts": source_counts,
+        "scope": _SCREENER_SCOPE,
+        "as_of": scan_clock,
+        "source_clocks": {"scan": scan_clock, "filing_intel": None, "daily_bars": None, "sharadar": None},
+        "provenance": {
+            "kind": "derived",
+            "source": "stored scan, diagnostic, filing floor and enabled local caches",
+            "as_of": scan_clock,
+            "stale": None,
+            "note": (
+                "The source clock applies to the scan, not every row. Cached closes have no date continuity "
+                "proof; returns describe the supplied observation intervals. Unknown/conflicting fields are null. "
+                "A measured zero or false is not unknown."
+            ),
+        },
         "screens": screens,
-        "conditions": [
-            {"id": "stage2", "label": "Last scan marked Stage 2", "available": scan_available},
-            {"id": "pead", "label": "PEAD shadow name", "available": scan_available},
-            {"id": "filing_ready", "label": "Filing floor ready", "available": floor_rows is not None},
-            {"id": "ret_20_positive", "label": "20-session return above 0", "available": bool(bars_for)},
-            {"id": "sharadar_quality", "label": "Sharadar quality from cached snapshots", "available": quality_available},
-        ],
-        "source_gaps": [item for item in SOURCE_GAPS if item["id"] in {"consensus", "global_equities"}],
+        "conditions": conditions,
+        "source_gaps": gaps,
     }
 
 
@@ -820,7 +1028,7 @@ def _history_table(history: list[dict[str, Any]] | None) -> dict[str, Any]:
             present_fields.append({"id": key, "label": label})
     table_rows = []
     for row in rows[:8]:
-        item = {
+        item: dict[str, Any] = {
             "period": _text(row.get("calendardate") or row.get("reportperiod") or row.get("date") or row.get("datekey"))
             or None
         }
@@ -832,8 +1040,8 @@ def _history_table(history: list[dict[str, Any]] | None) -> dict[str, Any]:
 
 def _valuation_from_snapshot(snapshot: dict[str, Any] | None) -> dict[str, Any]:
     payload = snapshot if isinstance(snapshot, dict) else {}
-    daily = payload.get("daily") if isinstance(payload.get("daily"), dict) else {}
-    fundamentals = payload.get("fundamentals") if isinstance(payload.get("fundamentals"), dict) else {}
+    daily: Any = payload.get("daily") if isinstance(payload.get("daily"), dict) else {}
+    fundamentals: Any = payload.get("fundamentals") if isinstance(payload.get("fundamentals"), dict) else {}
     fcf = _num(fundamentals.get("fcf"))
     marketcap = _num(daily.get("marketcap"))
     fcf_yield = None
@@ -886,7 +1094,7 @@ def _sector_comparison(
 
 def _pricing_column(pricing: dict[str, Any] | None) -> dict[str, Any]:
     payload = pricing if isinstance(pricing, dict) else {}
-    dcf = payload.get("dcf") if isinstance(payload.get("dcf"), dict) else {}
+    dcf: Any = payload.get("dcf") if isinstance(payload.get("dcf"), dict) else {}
     return {
         "present": bool(payload) and payload.get("status") not in {None, "not_ingested"},
         "status": payload.get("status"),
@@ -920,9 +1128,9 @@ def build_company(
     )
     rets = returns_from_closes(closes or [])
     filing_payload = filing if isinstance(filing, dict) else {}
-    events = filing_payload.get("events") if isinstance(filing_payload.get("events"), list) else []
+    events: Any = filing_payload.get("events") if isinstance(filing_payload.get("events"), list) else []
     snap = sharadar if isinstance(sharadar, dict) else {}
-    profile = snap.get("profile") if isinstance(snap.get("profile"), dict) else {}
+    profile: Any = snap.get("profile") if isinstance(snap.get("profile"), dict) else {}
     sharadar_ok = bool(snap) and (snap.get("ok") is True or bool(profile) or bool(snap.get("daily")) or bool(snap.get("fundamentals_history")))
     found = bool(symbol) and (
         scan_row is not None or bool(filing_payload) or bool(closes) or sharadar_ok or bool(chart_available)
@@ -975,7 +1183,7 @@ def build_company(
             "signal_score": None if scan_row is None else _num(scan_row.get("signal_score")),
         },
         "returns": rets,
-        "last_close": (closes or [None])[-1] if closes else None,
+        "last_close": closes[-1] if closes else None,
         "chart": {"available": bool(chart_available or closes), "path": f"/api/chart/{symbol}" if symbol else None},
         "financials": _history_table(snap.get("fundamentals_history") if isinstance(snap.get("fundamentals_history"), list) else []),
         "valuation": valuation,
@@ -1054,8 +1262,8 @@ def build_earnings(
     pead_rows_by_ticker: dict[str, list[dict[str, Any]]] | None = None,
     today: str | None = None,
 ) -> dict[str, Any]:
-    rows = []
-    upcoming = []
+    rows: list[dict[str, Any]] = []
+    upcoming: list[dict[str, Any]] = []
     cutoff = today or _today()
     for item in floor_rows or []:
         if not isinstance(item, dict):
@@ -1079,7 +1287,7 @@ def build_earnings(
         if not reported_row and _text(item.get("next_earnings_date"))[:10] > cutoff:
             estimated = True if item.get("next_earnings_estimated") is None else item.get("next_earnings_estimated")
         bars = (bars_by_ticker or {}).get(symbol)
-        dated = dated_closes(bars) if bars is not None else []
+        dated = [row for row in dated_closes(bars) if row[0] <= cutoff]
         reaction = _reaction_after(dated, earn_date, 1) if earn_date and dated and reported_row else None
         source_pead = reported_row or pead
         estimate = _num(source_pead.get("estimate_eps"))
@@ -1149,8 +1357,14 @@ def build_earnings(
     }
 
 
-def build_financing(*, events: list[dict[str, Any]] | None = None, bars_by_ticker: dict[str, Any] | None = None) -> dict[str, Any]:
+def build_financing(
+    *,
+    events: list[dict[str, Any]] | None = None,
+    bars_by_ticker: dict[str, Any] | None = None,
+    today: str | None = None,
+) -> dict[str, Any]:
     rows = []
+    cutoff = today or _today()
     for item in events or []:
         if not isinstance(item, dict):
             continue
@@ -1159,8 +1373,10 @@ def build_financing(*, events: list[dict[str, Any]] | None = None, bars_by_ticke
             continue
         symbol = _ticker(item.get("ticker"))
         event_date = _text(item.get("event_date"))
+        if event_date and event_date[:10] > cutoff:
+            continue
         bars = (bars_by_ticker or {}).get(symbol)
-        dated = dated_closes(bars) if bars is not None else []
+        dated = [row for row in dated_closes(bars) if row[0] <= cutoff] if bars is not None else []
         rows.append(
             {
                 "ticker": symbol,
@@ -1257,7 +1473,7 @@ def build_market_map(
         for item in raw_themes:
             if not isinstance(item, dict):
                 continue
-            symbols = item.get("symbols") if isinstance(item.get("symbols"), list) else []
+            symbols: Any = item.get("symbols") if isinstance(item.get("symbols"), list) else []
             leaders_raw = item.get("leaders") or item.get("names") or symbols
             theme_rows.append(
                 {
@@ -1361,7 +1577,7 @@ def save_note(skill_dir: Path, note: dict[str, Any]) -> dict[str, Any]:
 
 def notes_view(skill_dir: Path, journal_notes: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     stored = load_notes(skill_dir)
-    seeded = []
+    seeded: list[dict[str, Any]] = []
     for item in journal_notes or []:
         if not isinstance(item, dict):
             continue
@@ -1379,7 +1595,7 @@ def notes_view(skill_dir: Path, journal_notes: list[dict[str, Any]] | None = Non
                 "created_at": _text(item.get("note_date") or item.get("created_at")) or None,
             }
         )
-    columns = {key: [] for key in NOTE_COLUMNS}
+    columns: dict[Any, list[dict[str, Any]]] = {key: [] for key in NOTE_COLUMNS}
     for row in seeded + stored:
         column = row.get("column") if row.get("column") in NOTE_COLUMNS else "inside"
         columns[column].append(row)
@@ -1447,6 +1663,30 @@ EDGE_HOLDOUT_NOTE = (
     "2020-2026 is examined evidence. It is not a holdout. "
     "Promotion stays false until a signed ledger says otherwise."
 )
+EDGE_PARTIAL_SAMPLE_LIMIT = 2000
+EDGE_PARTIAL_SAMPLE_NOTE = (
+    "The stored dossier is a partial sample, not the full S&P 1500 measurement."
+)
+EDGE_COVERAGE_KEYS = ("tickers_requested", "tickers_loaded", "panel_rows", "weeks")
+EDGE_SMOKE_NOTE = "The stored dossier is a 50-ticker smoke, not the full S&P 1500 measurement."
+EDGE_HYPOTHESIS_IDS = (
+    "A1_rs_market",
+    "A2_rs_industry",
+    "A3_rs_accel",
+    "A4_mom_medium",
+    "A5_near_high",
+    "B1_eps_accel",
+    "B2_rev_accel",
+    "B3_margin",
+    "C_base",
+    "C_dur_8_12",
+    "C_dur_13p",
+    "C_breakout",
+    "C_pullback",
+    "D1_B_and_A",
+    "D2_plus_C",
+)
+EDGE_AMENDED_IDS = ("B1_ttm_proxy", "B1_q_growth", "B1_q_accel")
 
 
 def edge_dossier_path(skill_dir: Path) -> Path:
@@ -1473,6 +1713,12 @@ def _edge_missing_payload(*, status: str, reason: str) -> dict[str, Any]:
         "floors": None,
         "holdout_note": EDGE_HOLDOUT_NOTE,
         "universe_classification": None,
+        "coverage": None,
+        "sample_scope": None,
+        "cycle": None,
+        "amendment_id": None,
+        "preregistration_sha256": None,
+        "hypothesis_rows": [],
         "experiment_ledger": None,
         "limitations": [],
         "headline": reason,
@@ -1525,7 +1771,7 @@ def _edge_invalidation(raw: Any) -> list[str]:
 def _edge_book_highlights(diagnosis: Any) -> dict[str, Any] | None:
     if not isinstance(diagnosis, dict) or not diagnosis:
         return None
-    summary = diagnosis.get("all") if isinstance(diagnosis.get("all"), dict) else {}
+    summary: Any = diagnosis.get("all") if isinstance(diagnosis.get("all"), dict) else {}
     n_trades = diagnosis.get("n_trades")
     if n_trades is None:
         n_trades = summary.get("n")
@@ -1541,6 +1787,90 @@ def _edge_book_highlights(diagnosis: Any) -> dict[str, Any] | None:
     return highlights
 
 
+def _edge_coverage(raw: Any) -> dict[str, Any] | None:
+    if not isinstance(raw, dict) or not raw:
+        return None
+    coverage = {key: _num(raw.get(key)) for key in EDGE_COVERAGE_KEYS}
+    if all(value is None for value in coverage.values()):
+        return None
+    return coverage
+
+
+def _edge_partial_sample(coverage: dict[str, Any] | None) -> bool:
+    if not coverage:
+        return False
+    requested = coverage.get("tickers_requested")
+    return requested is not None and requested < EDGE_PARTIAL_SAMPLE_LIMIT
+
+
+def _edge_sample_scope(coverage: dict[str, Any] | None) -> str | None:
+    if not coverage:
+        return None
+    requested = coverage.get("tickers_requested")
+    if requested is None:
+        return None
+    if requested < EDGE_PARTIAL_SAMPLE_LIMIT:
+        return "smoke"
+    return "full_universe"
+
+
+def _edge_window_hyp(payload: dict[str, Any], window: str, hid: str) -> dict[str, Any]:
+    block = payload.get(window)
+    if not isinstance(block, dict):
+        return {}
+    hyps: Any = block.get("hypotheses") if isinstance(block.get("hypotheses"), dict) else {}
+    row = hyps.get(hid)
+    return row if isinstance(row, dict) else {}
+
+
+def _edge_hypothesis_rows(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    amended: Any = payload.get("amended_hypotheses") if isinstance(payload.get("amended_hypotheses"), dict) else {}
+    amended_dev: Any = amended.get("development") if isinstance(amended.get("development"), dict) else {}
+    amended_exam: Any = (
+        amended.get("examined_not_holdout") if isinstance(amended.get("examined_not_holdout"), dict) else {}
+    )
+    for hid in EDGE_HYPOTHESIS_IDS:
+        dev = _edge_window_hyp(payload, "development", hid)
+        exam = _edge_window_hyp(payload, "examined_not_holdout", hid)
+        if not dev and not exam:
+            continue
+        boot: Any = dev.get("bootstrap") if isinstance(dev.get("bootstrap"), dict) else {}
+        rows.append(
+            {
+                "id": hid,
+                "family": "original",
+                "development_n": _num(dev.get("n")),
+                "development_mean_excess_spy": _num(dev.get("mean_excess_spy")),
+                "development_ci95_lo": _num(boot.get("lo")),
+                "development_ci95_hi": _num(boot.get("hi")),
+                "examined_n": _num(exam.get("n")),
+                "examined_mean_excess_spy": _num(exam.get("mean_excess_spy")),
+                "clears_discovery_bar": dev.get("clears_discovery_bar") is True,
+            }
+        )
+    for hid in EDGE_AMENDED_IDS:
+        dev = amended_dev.get(hid) if isinstance(amended_dev.get(hid), dict) else {}
+        exam = amended_exam.get(hid) if isinstance(amended_exam.get(hid), dict) else {}
+        if not dev and not exam:
+            continue
+        boot = dev.get("bootstrap") if isinstance(dev.get("bootstrap"), dict) else {}
+        rows.append(
+            {
+                "id": hid,
+                "family": "amendment",
+                "development_n": _num(dev.get("n")),
+                "development_mean_excess_spy": _num(dev.get("mean_excess_spy")),
+                "development_ci95_lo": _num(boot.get("lo")),
+                "development_ci95_hi": _num(boot.get("hi")),
+                "examined_n": _num(exam.get("n")),
+                "examined_mean_excess_spy": _num(exam.get("mean_excess_spy")),
+                "clears_discovery_bar": False,
+            }
+        )
+    return rows
+
+
 def _edge_candidate_evidence(payload: dict[str, Any], candidate: str | None) -> dict[str, Any] | None:
     if not candidate:
         return None
@@ -1549,7 +1879,7 @@ def _edge_candidate_evidence(payload: dict[str, Any], candidate: str | None) -> 
     stored = None
     window = None
     if isinstance(examined, dict):
-        hyps = examined.get("hypotheses") if isinstance(examined.get("hypotheses"), dict) else {}
+        hyps: Any = examined.get("hypotheses") if isinstance(examined.get("hypotheses"), dict) else {}
         if isinstance(hyps.get(candidate), dict):
             stored = hyps.get(candidate)
             window = "examined_not_holdout"
@@ -1613,11 +1943,23 @@ def load_edge_dossier(skill_dir: Path) -> dict[str, Any]:
         headline = f"Strongest stored candidate: {strongest}."
     elif verdict:
         headline = f"Stored verdict: {verdict}."
-    universe = raw.get("universe") if isinstance(raw.get("universe"), dict) else {}
+    universe: Any = raw.get("universe") if isinstance(raw.get("universe"), dict) else {}
     ledger = raw.get("experiment_ledger") if isinstance(raw.get("experiment_ledger"), dict) else None
-    limitations = []
+    coverage = _edge_coverage(raw.get("coverage"))
+    limitations: list[str] = []
     if isinstance(universe.get("limitations"), list):
         limitations.extend(_text(item) for item in universe.get("limitations") if _text(item))
+    if _edge_partial_sample(coverage):
+        if EDGE_PARTIAL_SAMPLE_NOTE not in limitations:
+            limitations.append(EDGE_PARTIAL_SAMPLE_NOTE)
+        if EDGE_PARTIAL_SAMPLE_NOTE not in headline:
+            headline = f"{headline} {EDGE_PARTIAL_SAMPLE_NOTE}"
+        requested = None if not coverage else coverage.get("tickers_requested")
+        if requested == 50:
+            if EDGE_SMOKE_NOTE not in limitations:
+                limitations.append(EDGE_SMOKE_NOTE)
+            if EDGE_SMOKE_NOTE not in headline:
+                headline = f"{headline} {EDGE_SMOKE_NOTE}"
     return {
         "read_only": True,
         "status": "loaded",
@@ -1646,6 +1988,12 @@ def load_edge_dossier(skill_dir: Path) -> dict[str, Any]:
         else None,
         "holdout_note": EDGE_HOLDOUT_NOTE,
         "universe_classification": _text(universe.get("classification")) or None,
+        "coverage": coverage,
+        "sample_scope": _edge_sample_scope(coverage),
+        "cycle": _num(raw.get("cycle")),
+        "amendment_id": _text(raw.get("amendment_id")) or None,
+        "preregistration_sha256": _text(raw.get("preregistration_sha256")) or None,
+        "hypothesis_rows": _edge_hypothesis_rows(raw),
         "experiment_ledger": ledger,
         "limitations": limitations,
         "headline": headline,

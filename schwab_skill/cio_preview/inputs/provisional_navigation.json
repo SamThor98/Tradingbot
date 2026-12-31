@@ -1,0 +1,140 @@
+{
+  "additions": {
+    "bea_pce_release": {
+      "enabled": false,
+      "intendedTab": "terrain",
+      "requires": "accepted BEA/G17 on18 host, exact source load; wait dynamic anchor ready before focus",
+      "status": "PENDING_FINAL_UNION",
+      "verifiedIsolatedAnchor": "researchBeaPceHost"
+    },
+    "bls_jolts": {
+      "enabled": false,
+      "intendedTab": "terrain",
+      "requires": "independently accepted corrected guard and actual host anchor; no guessed DOM anchor or navigation",
+      "status": "HOLD_GUARD_AND_HOST_PENDING",
+      "verifiedIsolatedAnchor": null
+    },
+    "fed_g17_table11": {
+      "enabled": false,
+      "intendedTab": "terrain",
+      "requires": "accepted BEA/G17 on18 host, exact source load; wait dynamic anchor ready before focus",
+      "status": "PENDING_FINAL_UNION",
+      "verifiedIsolatedAnchor": "researchFedG17Host"
+    },
+    "msft_annual_tagged_cash": {
+      "enabled": false,
+      "intendedTab": "company-history",
+      "requires": "explicit fixed MSFT direct selection and load before focus; do not substitute arm-only/current arbitrary ticker; generation invalidation",
+      "status": "PENDING_FINAL_UNION",
+      "ticker": "MSFT",
+      "verifiedIsolatedAnchor": "researchMsftAnnualCashHost"
+    },
+    "treasury_nominal_par_curve": {
+      "enabled": false,
+      "intendedTab": "terrain",
+      "requires": "independently approved isolated host; future actual merged route/viewport/keyboard focus",
+      "status": "PENDING_FINAL_UNION",
+      "verifiedIsolatedAnchor": "researchTreasuryCurveHost"
+    }
+  },
+  "allowNewDispatch": false,
+  "priorActive18Mappings": {
+    "alphabet_profit_bridge": {
+      "anchor": "researchProfitBridgeHost",
+      "label": "Open Company History \u00b7 GOOGL Class A (shared issuer)",
+      "tab": "company-history",
+      "ticker": "GOOGL"
+    },
+    "annual_cash_conversion": {
+      "anchor": "researchAnnualCashConversionHost",
+      "label": "Open Company History",
+      "tab": "company-history"
+    },
+    "cached_screener_leadership": {
+      "anchor": "researchCachedScreenerSection",
+      "label": "Open Screener",
+      "tab": "screener"
+    },
+    "company_profit_bridge_AAPL": {
+      "anchor": "researchProfitBridgeHost",
+      "label": "Open Company History \u00b7 AAPL",
+      "tab": "company-history",
+      "ticker": "AAPL"
+    },
+    "company_profit_bridge_CVX": {
+      "anchor": "researchProfitBridgeHost",
+      "label": "Open Company History \u00b7 CVX",
+      "tab": "company-history",
+      "ticker": "CVX"
+    },
+    "company_profit_bridge_NVDA": {
+      "anchor": "researchProfitBridgeHost",
+      "label": "Open Company History \u00b7 NVDA",
+      "tab": "company-history",
+      "ticker": "NVDA"
+    },
+    "current_sector_breadth": {
+      "anchor": "sector-breadth-card",
+      "label": "Open Current Sector Breadth",
+      "tab": "terrain"
+    },
+    "cvx_annual_tagged_cash": {
+      "anchor": "researchCvxAnnualCashHost",
+      "label": "Open Chevron Annual Tagged Cash",
+      "tab": "company-history",
+      "ticker": "CVX"
+    },
+    "cvx_reconciled_history": {
+      "anchor": "researchCvxReconciledHost",
+      "label": "Open Company History \u00b7 CVX revenue",
+      "tab": "company-history",
+      "ticker": "CVX"
+    },
+    "fundamentals_comparison_ttm": {
+      "anchor": "researchFundamentalsComparisonHost",
+      "label": "Open Company History",
+      "tab": "company-history"
+    },
+    "housing_rendered": {
+      "anchor": "researchHousingRenderedHost",
+      "label": "Open Housing Rendered Release",
+      "tab": "terrain"
+    },
+    "inflation_cpi": {
+      "anchor": "researchInflationCpiHost",
+      "label": "Open Market Terrain",
+      "tab": "terrain"
+    },
+    "labor_macro": {
+      "anchor": "researchLaborMacroHost",
+      "label": "Open Market Terrain",
+      "tab": "terrain"
+    },
+    "ppi_macro": {
+      "anchor": "researchPpiMacroHost",
+      "label": "Open Market Terrain",
+      "tab": "terrain"
+    },
+    "retail_sales": {
+      "anchor": "researchRetailSalesHost",
+      "label": "Open Market Terrain",
+      "tab": "terrain"
+    },
+    "source_coverage_catalog": {
+      "anchor": "researchSourceCoverageBody",
+      "label": "Open Data Sources catalog",
+      "tab": "sources"
+    },
+    "valuation_scope": {
+      "anchor": "researchValuationScopeHost",
+      "label": "Open Valuation",
+      "tab": "valuation"
+    },
+    "weekly_stage_context": {
+      "anchor": "researchWeeklyStageHost",
+      "label": "Open Weekly Trend Context",
+      "tab": "screener"
+    }
+  },
+  "status": "HOLD_NOT_SERVABLE"
+}

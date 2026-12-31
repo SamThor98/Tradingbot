@@ -1,0 +1,1086 @@
+{
+ "schema_id": "reconciled_net_income_pin_v1",
+ "version": 1,
+ "ticker": "CVX",
+ "cik": "0000093410",
+ "entity_name": "Chevron Corp",
+ "as_of": "2026-12-29",
+ "statement_text_available": false,
+ "lines": [
+  {
+   "line_id": "net_income",
+   "label": "Net income",
+   "tag": "NetIncomeLoss",
+   "basis": "Attributable to the parent company's shareholders"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "label": "Net income incl. noncontrolling",
+   "tag": "ProfitLoss",
+   "basis": "Consolidated, before subtracting noncontrolling interests"
+  },
+  {
+   "line_id": "revenues",
+   "label": "Revenues (tag)",
+   "tag": "Revenues",
+   "basis": "XBRL tag us-gaap:Revenues"
+  },
+  {
+   "line_id": "contract_revenue",
+   "label": "Contract revenue (tag)",
+   "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "basis": "XBRL tag for customer-contract revenue"
+  }
+ ],
+ "quarters": [
+  {
+   "fiscal_year": 2026,
+   "fiscal_period": "Q3",
+   "start": "2026-07-01",
+   "end": "2026-09-30",
+   "accession": "0000093410-26-000200"
+  },
+  {
+   "fiscal_year": 2026,
+   "fiscal_period": "Q2",
+   "start": "2026-04-01",
+   "end": "2026-06-30",
+   "accession": "0000093410-26-000167"
+  },
+  {
+   "fiscal_year": 2026,
+   "fiscal_period": "Q1",
+   "start": "2026-01-01",
+   "end": "2026-03-31",
+   "accession": "0000093410-26-000113"
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q4",
+   "start": "2025-10-01",
+   "end": "2025-12-31",
+   "accession": "0000093410-26-000078",
+   "fiscal_year_start": "2025-01-01",
+   "legs": [
+    {
+     "accession": "0000093410-25-000019",
+     "start": "2025-01-01",
+     "end": "2025-03-31"
+    },
+    {
+     "accession": "0000093410-25-000062",
+     "start": "2025-04-01",
+     "end": "2025-06-30"
+    },
+    {
+     "accession": "0000093410-25-000108",
+     "start": "2025-07-01",
+     "end": "2025-09-30"
+    }
+   ]
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q3",
+   "start": "2025-07-01",
+   "end": "2025-09-30",
+   "accession": "0000093410-25-000108"
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q2",
+   "start": "2025-04-01",
+   "end": "2025-06-30",
+   "accession": "0000093410-25-000062"
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q1",
+   "start": "2025-01-01",
+   "end": "2025-03-31",
+   "accession": "0000093410-25-000019"
+  },
+  {
+   "fiscal_year": 2024,
+   "fiscal_period": "Q4",
+   "start": "2024-10-01",
+   "end": "2024-12-31",
+   "accession": "0000093410-25-000009",
+   "fiscal_year_start": "2024-01-01",
+   "legs": [
+    {
+     "accession": "0000093410-24-000021",
+     "start": "2024-01-01",
+     "end": "2024-03-31"
+    },
+    {
+     "accession": "0000093410-24-000040",
+     "start": "2024-04-01",
+     "end": "2024-06-30"
+    },
+    {
+     "accession": "0000093410-24-000059",
+     "start": "2024-07-01",
+     "end": "2024-09-30"
+    }
+   ]
+  },
+  {
+   "fiscal_year": 2024,
+   "fiscal_period": "Q3",
+   "start": "2024-07-01",
+   "end": "2024-09-30",
+   "accession": "0000093410-24-000059"
+  },
+  {
+   "fiscal_year": 2024,
+   "fiscal_period": "Q2",
+   "start": "2024-04-01",
+   "end": "2024-06-30",
+   "accession": "0000093410-24-000040"
+  },
+  {
+   "fiscal_year": 2024,
+   "fiscal_period": "Q1",
+   "start": "2024-01-01",
+   "end": "2024-03-31",
+   "accession": "0000093410-24-000021"
+  },
+  {
+   "fiscal_year": 2023,
+   "fiscal_period": "Q4",
+   "start": "2023-10-01",
+   "end": "2023-12-31",
+   "accession": "0000093410-24-000013",
+   "fiscal_year_start": "2023-01-01",
+   "legs": [
+    {
+     "accession": "0000093410-23-000066",
+     "start": "2023-01-01",
+     "end": "2023-03-31"
+    },
+    {
+     "accession": "0000093410-23-000079",
+     "start": "2023-04-01",
+     "end": "2023-06-30"
+    },
+    {
+     "accession": "0000093410-23-000088",
+     "start": "2023-07-01",
+     "end": "2023-09-30"
+    }
+   ]
+  }
+ ],
+ "filings": [
+  {
+   "accession": "0000093410-26-000200",
+   "form": "10-Q",
+   "report_date": "2026-09-30",
+   "filed": "2026-11-05",
+   "accepted_at": "2026-11-05T16:20:55.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341026000200/cvx-20260930.htm",
+   "sha256": null
+  },
+  {
+   "accession": "0000093410-26-000167",
+   "form": "10-Q",
+   "report_date": "2026-06-30",
+   "filed": "2026-08-06",
+   "accepted_at": "2026-08-06T15:12:47.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341026000167/cvx-20260630.htm",
+   "sha256": null
+  },
+  {
+   "accession": "0000093410-26-000113",
+   "form": "10-Q",
+   "report_date": "2026-03-31",
+   "filed": "2026-05-07",
+   "accepted_at": "2026-05-07T15:39:23.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341026000113/cvx-20260331.htm",
+   "sha256": null
+  },
+  {
+   "accession": "0000093410-26-000078",
+   "form": "10-K",
+   "report_date": "2025-12-31",
+   "filed": "2026-02-24",
+   "accepted_at": "2026-02-24T20:03:12.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341026000078/cvx-20251231.htm",
+   "sha256": null
+  },
+  {
+   "accession": "0000093410-25-000108",
+   "form": "10-Q",
+   "report_date": "2025-09-30",
+   "filed": "2025-11-06",
+   "accepted_at": "2025-11-06T16:29:11.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341025000108/cvx-20250930.htm",
+   "sha256": null
+  },
+  {
+   "accession": "0000093410-25-000062",
+   "form": "10-Q",
+   "report_date": "2025-06-30",
+   "filed": "2025-08-07",
+   "accepted_at": "2025-08-07T14:18:13.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341025000062/cvx-20250630.htm",
+   "sha256": null
+  },
+  {
+   "accession": "0000093410-25-000019",
+   "form": "10-Q",
+   "report_date": "2025-03-31",
+   "filed": "2025-05-08",
+   "accepted_at": "2025-05-08T14:49:09.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341025000019/cvx-20250331.htm",
+   "sha256": null
+  },
+  {
+   "accession": "0000093410-25-000009",
+   "form": "10-K",
+   "report_date": "2024-12-31",
+   "filed": "2025-02-21",
+   "accepted_at": "2025-02-21T16:20:51.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341025000009/cvx-20241231.htm",
+   "sha256": null
+  },
+  {
+   "accession": "0000093410-24-000059",
+   "form": "10-Q",
+   "report_date": "2024-09-30",
+   "filed": "2024-11-07",
+   "accepted_at": "2024-11-07T16:26:20.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341024000059/cvx-20240930.htm",
+   "sha256": null
+  },
+  {
+   "accession": "0000093410-24-000040",
+   "form": "10-Q",
+   "report_date": "2024-06-30",
+   "filed": "2024-08-07",
+   "accepted_at": "2024-08-07T15:11:12.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341024000040/cvx-20240630.htm",
+   "sha256": null
+  },
+  {
+   "accession": "0000093410-24-000021",
+   "form": "10-Q",
+   "report_date": "2024-03-31",
+   "filed": "2024-05-02",
+   "accepted_at": "2024-05-02T15:14:45.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341024000021/cvx-20240331.htm",
+   "sha256": null
+  },
+  {
+   "accession": "0000093410-24-000013",
+   "form": "10-K",
+   "report_date": "2023-12-31",
+   "filed": "2024-02-26",
+   "accepted_at": "2024-02-26T21:07:14.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341024000013/cvx-20231231.htm",
+   "sha256": null
+  },
+  {
+   "accession": "0000093410-23-000088",
+   "form": "10-Q",
+   "report_date": "2023-09-30",
+   "filed": "2023-11-02",
+   "accepted_at": "2023-11-02T15:16:26.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341023000088/cvx-20230930.htm",
+   "sha256": null
+  },
+  {
+   "accession": "0000093410-23-000079",
+   "form": "10-Q",
+   "report_date": "2023-06-30",
+   "filed": "2023-08-03",
+   "accepted_at": "2023-08-03T14:51:13.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341023000079/cvx-20230630.htm",
+   "sha256": null
+  },
+  {
+   "accession": "0000093410-23-000066",
+   "form": "10-Q",
+   "report_date": "2023-03-31",
+   "filed": "2023-05-04",
+   "accepted_at": "2023-05-04T15:29:30.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341023000066/cvx-20230331.htm",
+   "sha256": null
+  }
+ ],
+ "facts": [
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-23-000066",
+   "start": "2023-01-01",
+   "end": "2023-03-31",
+   "statement_value": null,
+   "companyfacts_value": 6574000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-23-000079",
+   "start": "2023-04-01",
+   "end": "2023-06-30",
+   "statement_value": null,
+   "companyfacts_value": 6010000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-23-000088",
+   "start": "2023-07-01",
+   "end": "2023-09-30",
+   "statement_value": null,
+   "companyfacts_value": 6526000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-23-000088",
+   "start": "2023-01-01",
+   "end": "2023-09-30",
+   "statement_value": null,
+   "companyfacts_value": 19110000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-24-000013",
+   "start": "2023-01-01",
+   "end": "2023-12-31",
+   "statement_value": null,
+   "companyfacts_value": 21369000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-24-000021",
+   "start": "2024-01-01",
+   "end": "2024-03-31",
+   "statement_value": null,
+   "companyfacts_value": 5501000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-24-000040",
+   "start": "2024-04-01",
+   "end": "2024-06-30",
+   "statement_value": null,
+   "companyfacts_value": 4434000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-24-000059",
+   "start": "2024-07-01",
+   "end": "2024-09-30",
+   "statement_value": null,
+   "companyfacts_value": 4487000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-24-000059",
+   "start": "2024-01-01",
+   "end": "2024-09-30",
+   "statement_value": null,
+   "companyfacts_value": 14422000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-25-000009",
+   "start": "2024-01-01",
+   "end": "2024-12-31",
+   "statement_value": null,
+   "companyfacts_value": 17661000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-25-000019",
+   "start": "2025-01-01",
+   "end": "2025-03-31",
+   "statement_value": null,
+   "companyfacts_value": 3500000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-25-000062",
+   "start": "2025-04-01",
+   "end": "2025-06-30",
+   "statement_value": null,
+   "companyfacts_value": 2490000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-25-000108",
+   "start": "2025-07-01",
+   "end": "2025-09-30",
+   "statement_value": null,
+   "companyfacts_value": 3539000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-25-000108",
+   "start": "2025-01-01",
+   "end": "2025-09-30",
+   "statement_value": null,
+   "companyfacts_value": 9529000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-26-000078",
+   "start": "2025-01-01",
+   "end": "2025-12-31",
+   "statement_value": null,
+   "companyfacts_value": 12299000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-26-000113",
+   "start": "2026-01-01",
+   "end": "2026-03-31",
+   "statement_value": null,
+   "companyfacts_value": 2210000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-26-000167",
+   "start": "2026-04-01",
+   "end": "2026-06-30",
+   "statement_value": null,
+   "companyfacts_value": 12072000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-26-000200",
+   "start": "2026-07-01",
+   "end": "2026-09-30",
+   "statement_value": null,
+   "companyfacts_value": 9924000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000093410-26-000200",
+   "start": "2026-01-01",
+   "end": "2026-09-30",
+   "statement_value": null,
+   "companyfacts_value": 24206000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-23-000066",
+   "start": "2023-01-01",
+   "end": "2023-03-31",
+   "statement_value": null,
+   "companyfacts_value": 6605000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-23-000079",
+   "start": "2023-04-01",
+   "end": "2023-06-30",
+   "statement_value": null,
+   "companyfacts_value": 6008000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-23-000088",
+   "start": "2023-07-01",
+   "end": "2023-09-30",
+   "statement_value": null,
+   "companyfacts_value": 6555000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-23-000088",
+   "start": "2023-01-01",
+   "end": "2023-09-30",
+   "statement_value": null,
+   "companyfacts_value": 19168000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-24-000013",
+   "start": "2023-01-01",
+   "end": "2023-12-31",
+   "statement_value": null,
+   "companyfacts_value": 21411000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-24-000021",
+   "start": "2024-01-01",
+   "end": "2024-03-31",
+   "statement_value": null,
+   "companyfacts_value": 5551000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-24-000040",
+   "start": "2024-04-01",
+   "end": "2024-06-30",
+   "statement_value": null,
+   "companyfacts_value": 4443000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-24-000059",
+   "start": "2024-07-01",
+   "end": "2024-09-30",
+   "statement_value": null,
+   "companyfacts_value": 4496000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-24-000059",
+   "start": "2024-01-01",
+   "end": "2024-09-30",
+   "statement_value": null,
+   "companyfacts_value": 14490000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-25-000009",
+   "start": "2024-01-01",
+   "end": "2024-12-31",
+   "statement_value": null,
+   "companyfacts_value": 17749000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-25-000019",
+   "start": "2025-01-01",
+   "end": "2025-03-31",
+   "statement_value": null,
+   "companyfacts_value": 3512000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-25-000062",
+   "start": "2025-04-01",
+   "end": "2025-06-30",
+   "statement_value": null,
+   "companyfacts_value": 2515000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-25-000108",
+   "start": "2025-07-01",
+   "end": "2025-09-30",
+   "statement_value": null,
+   "companyfacts_value": 3613000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-25-000108",
+   "start": "2025-01-01",
+   "end": "2025-09-30",
+   "statement_value": null,
+   "companyfacts_value": 9640000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-26-000078",
+   "start": "2025-01-01",
+   "end": "2025-12-31",
+   "statement_value": null,
+   "companyfacts_value": 12485000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-26-000113",
+   "start": "2026-01-01",
+   "end": "2026-03-31",
+   "statement_value": null,
+   "companyfacts_value": 2293000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-26-000167",
+   "start": "2026-04-01",
+   "end": "2026-06-30",
+   "statement_value": null,
+   "companyfacts_value": 12214000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-26-000200",
+   "start": "2026-07-01",
+   "end": "2026-09-30",
+   "statement_value": null,
+   "companyfacts_value": 10048000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000093410-26-000200",
+   "start": "2026-01-01",
+   "end": "2026-09-30",
+   "statement_value": null,
+   "companyfacts_value": 24555000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-23-000066",
+   "start": "2023-01-01",
+   "end": "2023-03-31",
+   "statement_value": null,
+   "companyfacts_value": 50793000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-23-000079",
+   "start": "2023-04-01",
+   "end": "2023-06-30",
+   "statement_value": null,
+   "companyfacts_value": 48896000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-23-000088",
+   "start": "2023-07-01",
+   "end": "2023-09-30",
+   "statement_value": null,
+   "companyfacts_value": 54080000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-23-000088",
+   "start": "2023-01-01",
+   "end": "2023-09-30",
+   "statement_value": null,
+   "companyfacts_value": 153769000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-24-000013",
+   "start": "2023-01-01",
+   "end": "2023-12-31",
+   "statement_value": null,
+   "companyfacts_value": 200949000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-24-000021",
+   "start": "2024-01-01",
+   "end": "2024-03-31",
+   "statement_value": null,
+   "companyfacts_value": 48716000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-24-000040",
+   "start": "2024-04-01",
+   "end": "2024-06-30",
+   "statement_value": null,
+   "companyfacts_value": 51181000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-24-000059",
+   "start": "2024-07-01",
+   "end": "2024-09-30",
+   "statement_value": null,
+   "companyfacts_value": 50669000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-24-000059",
+   "start": "2024-01-01",
+   "end": "2024-09-30",
+   "statement_value": null,
+   "companyfacts_value": 150566000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-25-000009",
+   "start": "2024-01-01",
+   "end": "2024-12-31",
+   "statement_value": null,
+   "companyfacts_value": 202792000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-25-000019",
+   "start": "2025-01-01",
+   "end": "2025-03-31",
+   "statement_value": null,
+   "companyfacts_value": 47610000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-25-000062",
+   "start": "2025-04-01",
+   "end": "2025-06-30",
+   "statement_value": null,
+   "companyfacts_value": 44822000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-25-000108",
+   "start": "2025-07-01",
+   "end": "2025-09-30",
+   "statement_value": null,
+   "companyfacts_value": 49726000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-25-000108",
+   "start": "2025-01-01",
+   "end": "2025-09-30",
+   "statement_value": null,
+   "companyfacts_value": 142158000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-26-000078",
+   "start": "2025-01-01",
+   "end": "2025-12-31",
+   "statement_value": null,
+   "companyfacts_value": 189031000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-26-000113",
+   "start": "2026-01-01",
+   "end": "2026-03-31",
+   "statement_value": null,
+   "companyfacts_value": 48607000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-26-000167",
+   "start": "2026-04-01",
+   "end": "2026-06-30",
+   "statement_value": null,
+   "companyfacts_value": 70055000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-26-000200",
+   "start": "2026-07-01",
+   "end": "2026-09-30",
+   "statement_value": null,
+   "companyfacts_value": 67798000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "revenues",
+   "accession": "0000093410-26-000200",
+   "start": "2026-01-01",
+   "end": "2026-09-30",
+   "statement_value": null,
+   "companyfacts_value": 186460000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-23-000066",
+   "start": "2023-01-01",
+   "end": "2023-03-31",
+   "statement_value": null,
+   "companyfacts_value": 48842000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-23-000079",
+   "start": "2023-04-01",
+   "end": "2023-06-30",
+   "statement_value": null,
+   "companyfacts_value": 47216000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-23-000088",
+   "start": "2023-07-01",
+   "end": "2023-09-30",
+   "statement_value": null,
+   "companyfacts_value": 51922000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-23-000088",
+   "start": "2023-01-01",
+   "end": "2023-09-30",
+   "statement_value": null,
+   "companyfacts_value": 147980000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-24-000013",
+   "start": "2023-01-01",
+   "end": "2023-12-31",
+   "statement_value": null,
+   "companyfacts_value": 196913000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-24-000021",
+   "start": "2024-01-01",
+   "end": "2024-03-31",
+   "statement_value": null,
+   "companyfacts_value": 46580000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-24-000040",
+   "start": "2024-04-01",
+   "end": "2024-06-30",
+   "statement_value": null,
+   "companyfacts_value": 49574000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-24-000059",
+   "start": "2024-07-01",
+   "end": "2024-09-30",
+   "statement_value": null,
+   "companyfacts_value": 48926000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-24-000059",
+   "start": "2024-01-01",
+   "end": "2024-09-30",
+   "statement_value": null,
+   "companyfacts_value": 145080000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-25-000009",
+   "start": "2024-01-01",
+   "end": "2024-12-31",
+   "statement_value": null,
+   "companyfacts_value": 193414000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-25-000019",
+   "start": "2025-01-01",
+   "end": "2025-03-31",
+   "statement_value": null,
+   "companyfacts_value": 46101000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-25-000062",
+   "start": "2025-04-01",
+   "end": "2025-06-30",
+   "statement_value": null,
+   "companyfacts_value": 44375000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-25-000108",
+   "start": "2025-07-01",
+   "end": "2025-09-30",
+   "statement_value": null,
+   "companyfacts_value": 48169000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-25-000108",
+   "start": "2025-01-01",
+   "end": "2025-09-30",
+   "statement_value": null,
+   "companyfacts_value": 138645000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-26-000078",
+   "start": "2025-01-01",
+   "end": "2025-12-31",
+   "statement_value": null,
+   "companyfacts_value": 184432000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-26-000113",
+   "start": "2026-01-01",
+   "end": "2026-03-31",
+   "statement_value": null,
+   "companyfacts_value": 47556000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-26-000167",
+   "start": "2026-04-01",
+   "end": "2026-06-30",
+   "statement_value": null,
+   "companyfacts_value": 67199000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-26-000200",
+   "start": "2026-07-01",
+   "end": "2026-09-30",
+   "statement_value": null,
+   "companyfacts_value": 65237000000,
+   "caption": null,
+   "section": null
+  },
+  {
+   "line_id": "contract_revenue",
+   "accession": "0000093410-26-000200",
+   "start": "2026-01-01",
+   "end": "2026-09-30",
+   "statement_value": null,
+   "companyfacts_value": 179992000000,
+   "caption": null,
+   "section": null
+  }
+ ],
+ "caveats": [
+  "Chevron's original filing text is not available locally, so statement captions and sections are not verified.",
+  "The two Chevron revenue tags are distinct measures. In 2023 Q4 the derived Revenues amount is the lower one.",
+  "SEC companyfacts is the latest vintage, not a certified point-in-time dataset.",
+  "Amounts come from the original filing for each period. Later restated comparatives are not used.",
+  "Q4 is the annual amount minus the first three quarters, only when they match the nine-month total in the Q3 filing.",
+  "Missing stays unavailable. Missing is not zero."
+ ],
+ "companyfacts": {
+  "member": "CIK0000093410.json",
+  "sha256": "43eaec6a9fa044700a81b6c2283acf92d0e29e710c1c33150429ef5e68e70336"
+ }
+}

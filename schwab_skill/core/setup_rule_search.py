@@ -39,6 +39,8 @@ from typing import Any, Iterable
 import numpy as np
 import pandas as pd
 
+from core.json_shapes import dict_or_empty
+
 LOG = logging.getLogger(__name__)
 
 OOS_START = "2022-01-01"
@@ -697,9 +699,9 @@ def _max_drawdown(exit_day: np.ndarray, values: np.ndarray) -> float | None:
     starts = np.r_[0, cuts]
     ends = np.r_[cuts, days.size]
     day_mean = np.add.reduceat(rets, starts) / (ends - starts)
-    equity = np.cumprod(1.0 + day_mean)
-    peak = np.maximum.accumulate(np.maximum(equity, 1.0))
-    drawdown = (peak - equity) / peak
+    equity_curve = np.cumprod(1.0 + day_mean)
+    peak = np.maximum.accumulate(np.maximum(equity_curve, 1.0))
+    drawdown = (peak - equity_curve) / peak
     return float(np.max(drawdown))
 
 
@@ -1344,9 +1346,9 @@ def render_setup_rules_md(report: dict[str, Any]) -> str:
     ]
     if report.get("reason") and not report.get("rules"):
         lines.extend(["", f"No search: {report.get('reason')}"])
-    baseline = report.get("baseline") if isinstance(report.get("baseline"), dict) else {}
-    base_all = baseline.get("all") if isinstance(baseline.get("all"), dict) else {}
-    base_oos = baseline.get("oos") if isinstance(baseline.get("oos"), dict) else {}
+    baseline = dict_or_empty(report.get("baseline"))
+    base_all = dict_or_empty(baseline.get("all"))
+    base_oos = dict_or_empty(baseline.get("oos"))
     if base_all:
         lines.append(
             "Baseline "
@@ -1355,23 +1357,23 @@ def render_setup_rules_md(report: dict[str, Any]) -> str:
             f"maxDD={_pct(base_all.get('max_drawdown'))} "
             f"oos_n={base_oos.get('n')} oos_mean={_pct(base_oos.get('mean_return'))}"
         )
-    issues = report.get("data_issues") if isinstance(report.get("data_issues"), dict) else {}
+    issues = dict_or_empty(report.get("data_issues"))
     if issues:
         lines.extend(["", "### Data notes"])
-        floor = issues.get("quality_floor") if isinstance(issues.get("quality_floor"), dict) else {}
+        floor = dict_or_empty(issues.get("quality_floor"))
         if floor.get("note"):
             lines.append(f"- Quality floor: {floor.get('note')}")
-        exit_audit = issues.get("exit_reason") if isinstance(issues.get("exit_reason"), dict) else {}
+        exit_audit = dict_or_empty(issues.get("exit_reason"))
         if exit_audit:
             lines.append(f"- Exit labels: flags={exit_audit.get('flags')}. {exit_audit.get('writer')}")
-        features = issues.get("features") if isinstance(issues.get("features"), dict) else {}
+        features = dict_or_empty(issues.get("features"))
         if features.get("features_missing"):
             lines.append(f"- Features missing from this pool: {features.get('features_missing')}")
-        coverage = issues.get("feature_coverage") if isinstance(issues.get("feature_coverage"), dict) else {}
+        coverage = dict_or_empty(issues.get("feature_coverage"))
         if coverage:
             bits = []
             for name in ("pct_below_52w_high", "atr_pct", "sector_breadth50"):
-                block = coverage.get(name) if isinstance(coverage.get(name), dict) else {}
+                block = dict_or_empty(coverage.get(name))
                 bits.append(f"{name}={block.get('pct')}% ({block.get('n')}/{coverage.get('n')})")
             lines.append("- Feature coverage: " + ", ".join(bits))
         if issues.get("features_note"):
@@ -1419,7 +1421,7 @@ def render_setup_rules_md(report: dict[str, Any]) -> str:
                 f"{_pct(base_all.get('max_drawdown'))} | {_pct(base_oos.get('mean_return'))} |  |  | reference |"
             )
         for row in show:
-            oos = row.get("oos") if isinstance(row.get("oos"), dict) else {}
+            oos = dict_or_empty(row.get("oos"))
             label = row.get("name") or row.get("rule_id")
             if row.get("name") and row.get("rule_id"):
                 label = f"{row.get('name')}: {row.get('rule_id')}"

@@ -1,0 +1,90 @@
+{
+  "schema_id": "research_bea_gdp_release_v1",
+  "status": "reviewed_sanitized_release_snapshot",
+  "authorized": true,
+  "research_only": true,
+  "read_only": true,
+  "promotion": false,
+  "alpha_claim": false,
+  "pit_qualified": false,
+  "latest_vintage_verified": false,
+  "source_url": "https://bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-3rd",
+  "release_id": "BEA 26-56",
+  "publication_at_utc": "2026-12-23T13:30:00Z",
+  "laptop_capture_reported_start_utc": "2026-12-30T21:38:18.580639Z",
+  "laptop_capture_reported_end_utc": "2026-12-30T21:38:18.952510Z",
+  "laptop_raw_reported_sha256": "1bdced82f0047a192d07df332c981074582bcad462ca4d5671d3f5dbf4e8262c",
+  "laptop_raw_reported_bytes": 67808,
+  "source_raw_local_bytes": null,
+  "source_raw_local_sha256": null,
+  "independent_rendered_review_at_utc": "2026-12-30T21:43:21.209634+00:00",
+  "reference_quarter": "2026Q3",
+  "estimate_round": "third",
+  "same_quarter_estimate_columns": true,
+  "table_unit": "percent change from 2026 Q2 to Q3, seasonally adjusted annual rate (SAAR)",
+  "rows": [
+    {
+      "measure": "Real GDP",
+      "advance_estimate": 3.4,
+      "second_estimate": 4.3,
+      "third_estimate": 4.3
+    },
+    {
+      "measure": "Current-dollar GDP",
+      "advance_estimate": 5.6,
+      "second_estimate": 6.2,
+      "third_estimate": 6.3
+    },
+    {
+      "measure": "Real final sales to private domestic purchasers",
+      "advance_estimate": 4.9,
+      "second_estimate": 5.8,
+      "third_estimate": 5.5
+    },
+    {
+      "measure": "Real GDI",
+      "advance_estimate": null,
+      "second_estimate": 4.4,
+      "third_estimate": 4.6
+    },
+    {
+      "measure": "Average of real GDP and real GDI",
+      "advance_estimate": null,
+      "second_estimate": 4.4,
+      "third_estimate": 4.4
+    },
+    {
+      "measure": "Gross domestic purchases price index",
+      "advance_estimate": 3.0,
+      "second_estimate": 2.7,
+      "third_estimate": 2.8
+    },
+    {
+      "measure": "PCE price index",
+      "advance_estimate": 2.1,
+      "second_estimate": 2.1,
+      "third_estimate": 2.2
+    },
+    {
+      "measure": "PCE price index excluding food and energy",
+      "advance_estimate": 2.5,
+      "second_estimate": 2.5,
+      "third_estimate": 2.6
+    }
+  ],
+  "prior_real_gdp_q2_saar_pct": 2.2,
+  "current_real_gdp_q3_unannualized_pct": 1.0,
+  "gdp_deflator_pct": null,
+  "gdp_dollar_levels": null,
+  "numeric_expenditure_contributions": null,
+  "numeric_industry_contributions": null,
+  "qualitative": {
+    "expenditure": "Investment, consumer and government spending rose; exports fell and imports rose (imports subtract in GDP accounting).",
+    "industry": "Information and durable manufacturing were leading positive industry contributors; wholesale trade was leading negative contributor.",
+    "revision": "Investment and exports revised higher; consumer spending lower; imports revised downward."
+  },
+  "coverage": "One Q3 estimate revision table, not three quarters or a time series. Q2 real GDP 2.2% SAAR is the only separate historical observation in this scope. Advance GDI and GDP/GDI average not published (ellipsis). No revision-specific historical retrieval timestamps.",
+  "snapshot": "third-estimate release snapshot, later revisions unknown, not latest-vintage verified or PIT",
+  "abspath_omitted": true,
+  "payload_digest": "ff8e365716e58deb6f06c0fcc471ad39ac46b3488f1fab7980fe10c8a0349501"
+}

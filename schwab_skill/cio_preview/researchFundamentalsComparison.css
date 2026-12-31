@@ -1,0 +1,218 @@
+/* Compact CIO fundamentals comparison. Research-only. Unknown stays Unknown. */
+
+.rfc-root {
+  --rfc-bg: #f6f3eb;
+  --rfc-surface: #fffdf8;
+  --rfc-ink: #1b221e;
+  --rfc-muted: #3f4842;
+  --rfc-line: #c4bba8;
+  --rfc-accent: #14352c;
+  --rfc-neg: #7a2e1f;
+  --rfc-unknown: #6a4810;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.85rem;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--rfc-ink);
+  background: var(--rfc-bg);
+  font: 13px/1.4 "Segoe UI", sans-serif;
+}
+
+.rfc-root *,
+.rfc-root *::before,
+.rfc-root *::after {
+  box-sizing: border-box;
+}
+
+html[data-color-theme="dark"] .rfc-root,
+body[data-color-theme="dark"] .rfc-root {
+  --rfc-bg: #121614;
+  --rfc-surface: #1b211e;
+  --rfc-ink: #f3eee4;
+  --rfc-muted: #c9c2b4;
+  --rfc-line: #4a554e;
+  --rfc-accent: #b7d7c6;
+  --rfc-neg: #f0b2a4;
+  --rfc-unknown: #f0d7a0;
+}
+
+.rfc-root h1,
+.rfc-root h2 {
+  margin: 0 0 0.4rem;
+}
+
+.rfc-lead,
+.rfc-muted,
+.rfc-unknown,
+.rfc-scope {
+  margin: 0 0 0.55rem;
+  color: var(--rfc-muted);
+  overflow-wrap: anywhere;
+}
+
+.rfc-unknown {
+  color: var(--rfc-unknown);
+  font-weight: 700;
+}
+
+.rfc-legend {
+  margin: 0 0 0.55rem;
+  color: var(--rfc-ink);
+  font-weight: 700;
+}
+
+.rfc-sort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.85rem;
+  align-items: end;
+  margin: 0 0 0.65rem;
+}
+
+.rfc-sort-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  color: var(--rfc-muted);
+  min-width: 10rem;
+}
+
+.rfc-sort select,
+.rfc-sort button {
+  min-height: 2rem;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--rfc-accent);
+  background: var(--rfc-surface);
+  color: var(--rfc-ink);
+}
+
+.rfc-sort-dir {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.rfc-sort button[aria-pressed="true"] {
+  background: var(--rfc-accent);
+  color: var(--rfc-surface);
+}
+
+.rfc-table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  background: var(--rfc-surface);
+  border: 1px solid var(--rfc-line);
+}
+
+.rfc-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.rfc-table th,
+.rfc-table td {
+  padding: 0.35rem 0.4rem;
+  border-bottom: 1px solid var(--rfc-line);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  vertical-align: top;
+}
+
+.rfc-table th:first-child,
+.rfc-table td:first-child {
+  width: 18%;
+}
+
+.rfc-table th:last-child,
+.rfc-table td:last-child {
+  width: 15%;
+}
+
+.rfc-table td:nth-child(n + 2):nth-child(-n + 9) {
+  white-space: normal;
+}
+
+.rfc-table caption {
+  caption-side: top;
+  text-align: left;
+  padding: 0.45rem 0.55rem;
+  color: var(--rfc-muted);
+  white-space: normal;
+}
+
+.rfc-table button {
+  min-height: 2rem;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--rfc-accent);
+  background: var(--rfc-surface);
+  color: var(--rfc-accent);
+}
+
+.rfc-tickers a,
+.rfc-tickers button {
+  margin-right: 0.35rem;
+}
+
+.rfc-neg {
+  color: var(--rfc-neg);
+}
+
+.rfc-trace {
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 1100px) {
+  .rfc-table,
+  .rfc-table tbody,
+  .rfc-table tr,
+  .rfc-table th,
+  .rfc-table td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+  .rfc-table caption {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .rfc-table thead {
+    display: none;
+  }
+  .rfc-table tr {
+    padding: 0.45rem 0.5rem;
+    border-bottom: 1px solid var(--rfc-line);
+  }
+  .rfc-table td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.85rem;
+    padding: 0.4rem 0;
+  }
+  .rfc-table td::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 11.5rem;
+    margin-right: 0.35rem;
+    color: var(--rfc-muted);
+  }
+  .rfc-table td:nth-child(n + 2):nth-child(-n + 9) {
+    white-space: normal;
+  }
+  .rfc-table th:first-child,
+  .rfc-table td:first-child,
+  .rfc-table th:last-child,
+  .rfc-table td:last-child {
+    width: 100%;
+  }
+}

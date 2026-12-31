@@ -1,0 +1,5072 @@
+{
+  "document": "SANITIZED_G19",
+  "official_source": {
+    "exact_url": "https://www.federalreserve.gov/releases/g19/current/",
+    "page_title_printed": "Federal Reserve Board - Consumer Credit - G.19",
+    "http_status": 200,
+    "retrieval_start_utc": "2026-12-30T21:57:34.943Z",
+    "retrieval_end_utc": "2026-12-30T21:57:35.205Z",
+    "bytes": 135048,
+    "sha256": "d764a97927c93ce47b4b1276cc88237acc8285a84a08aa869258735daf3cc8aa"
+  },
+  "cutoff_date": "2026-12-29",
+  "release_date_printed": "December 7, 2026",
+  "release_date_iso": "2026-12-07",
+  "release_time_printed": null,
+  "release_time_note": "No clock time is printed on the saved release page.",
+  "last_update_printed": "December 07, 2026",
+  "last_update_iso": "2026-12-07",
+  "as_of_period_printed": "October 2026",
+  "release_date_pre_cutoff": true,
+  "latest_or_pit_claim": false,
+  "latest_or_pit_note": "The saved page is the official current-release HTML retrieved from the pinned URL. This extract does not independently claim a later vintage, a complete historical point-in-time series, or that no subsequent official release exists.",
+  "narrative_printed": "In October, consumer credit increased at a seasonally adjusted annual rate of 1.4 percent. Revolving credit decreased at an annual rate of 2.6 percent, while nonrevolving credit increased at an annual rate of 2.8 percent.",
+  "column_legend_printed": "r=revised.  p=preliminary.  n.a.=not available.  ...=not applicable.",
+  "periods": {
+    "annual": [
+      {
+        "column_id": "B4",
+        "printed_label": "2021",
+        "printed_qualifiers": [],
+        "year": "2021",
+        "period_type": "annual",
+        "period": "2021",
+        "revision_status": "as_printed"
+      },
+      {
+        "column_id": "C4",
+        "printed_label": "2022",
+        "printed_qualifiers": [],
+        "year": "2022",
+        "period_type": "annual",
+        "period": "2022",
+        "revision_status": "as_printed"
+      },
+      {
+        "column_id": "D4",
+        "printed_label": "2023",
+        "printed_qualifiers": [],
+        "year": "2023",
+        "period_type": "annual",
+        "period": "2023",
+        "revision_status": "as_printed"
+      },
+      {
+        "column_id": "E4",
+        "printed_label": "2024",
+        "printed_qualifiers": [],
+        "year": "2024",
+        "period_type": "annual",
+        "period": "2024",
+        "revision_status": "as_printed"
+      },
+      {
+        "column_id": "F4",
+        "printed_label": "2025",
+        "printed_qualifiers": [],
+        "year": "2025",
+        "period_type": "annual",
+        "period": "2025",
+        "revision_status": "as_printed"
+      }
+    ],
+    "quarterly": [
+      {
+        "column_id": "G4",
+        "printed_label": "Q3",
+        "printed_qualifiers": [],
+        "year": "2025",
+        "period_type": "quarterly",
+        "period": "2025-Q3",
+        "revision_status": "as_printed"
+      },
+      {
+        "column_id": "H4",
+        "printed_label": "Q4",
+        "printed_qualifiers": [],
+        "year": "2025",
+        "period_type": "quarterly",
+        "period": "2025-Q4",
+        "revision_status": "as_printed"
+      },
+      {
+        "column_id": "I4",
+        "printed_label": "Q1",
+        "printed_qualifiers": [],
+        "year": "2026",
+        "period_type": "quarterly",
+        "period": "2026-Q1",
+        "revision_status": "as_printed"
+      },
+      {
+        "column_id": "J4",
+        "printed_label": "Q2",
+        "printed_qualifiers": [
+          "r"
+        ],
+        "year": "2026",
+        "period_type": "quarterly",
+        "period": "2026-Q2",
+        "revision_status": "revised"
+      },
+      {
+        "column_id": "K4",
+        "printed_label": "Q3",
+        "printed_qualifiers": [
+          "r"
+        ],
+        "year": "2026",
+        "period_type": "quarterly",
+        "period": "2026-Q3",
+        "revision_status": "revised"
+      }
+    ],
+    "monthly": [
+      {
+        "column_id": "L4",
+        "printed_label": "Aug",
+        "printed_qualifiers": [
+          "r"
+        ],
+        "year": "2026",
+        "period_type": "monthly",
+        "period": "2026-08",
+        "revision_status": "revised"
+      },
+      {
+        "column_id": "M4",
+        "printed_label": "Sep",
+        "printed_qualifiers": [
+          "r"
+        ],
+        "year": "2026",
+        "period_type": "monthly",
+        "period": "2026-09",
+        "revision_status": "revised"
+      },
+      {
+        "column_id": "N4",
+        "printed_label": "Oct",
+        "printed_qualifiers": [
+          "p"
+        ],
+        "year": "2026",
+        "period_type": "monthly",
+        "period": "2026-10",
+        "revision_status": "preliminary"
+      }
+    ]
+  },
+  "footnotes": [
+    {
+      "id": "fn1a",
+      "printed": "Covers most credit extended to individuals, excluding loans secured by real estate. Includes receivables carried on the balance sheet of the institution as well as outstanding balances of pools upon which securities have been issued; under the current accounting rule, most of those balances remain on the balance sheets of the loan originator."
+    },
+    {
+      "id": "fn2a",
+      "printed": "The series for consumer credit outstanding and its components may contain breaks that result from discontinuities in source data. Percent changes are adjusted to exclude the effect of such breaks. In addition, percent changes are at a simple annual rate and are calculated from unrounded data."
+    },
+    {
+      "id": "fn3a",
+      "printed": "Includes motor vehicle loans and all other loans not included in revolving credit, such as loans for mobile homes, education, boats, trailers, or vacations. These loans may be secured or unsecured."
+    },
+    {
+      "id": "fn4a",
+      "printed": "Flow data represent changes in the level of credit due to economic and financial activity, and exclude breaks in the data series due to changes in methodology, source data, and other technical aspects of the estimation that could affect the level of credit."
+    },
+    {
+      "id": "fn5a",
+      "printed": "Interest rates are annual percentage rates (APR) as specified by the Federal Reserve's Regulation Z. Interest rates for new-car loans and personal loans at commercial banks are simple unweighted averages of each bank's most common rate charged during the first calendar week of the middle month of each quarter. For credit card accounts, the rate for all accounts is the stated APR averaged across all credit card accounts at all reporting banks. The rate for accounts assessed interest is the annualized ratio of total finance charges at all reporting banks to the total average daily balances against which the finance charges were assessed (excludes accounts for which no finance charges were assessed)."
+    },
+    {
+      "id": "fn6b",
+      "printed": "Covers most of the captive and non-captive finance companies. The series of finance company new car loan terms included in previous releases are discontinued. They remain available from the Data Download Program."
+    },
+    {
+      "id": "fn7b",
+      "printed": "Includes student loans originated by the Department of Education under the Federal Direct Loan Program and the Perkins Loan Program, as well as Federal Family Education Program loans that the government purchased under the Ensuring Continued Access to Student Loans Act."
+    },
+    {
+      "id": "fn8b",
+      "printed": "Includes student loans originated under the Federal Family Education Loan Program and held by educational institutions and nonprofit organizations."
+    },
+    {
+      "id": "fn9b",
+      "printed": "Includes student loans originated under the Federal Family Education Loan Program and the Direct Loan Program; Perkins loans; and private student loans without government guarantees. This memo item includes loan balances that are not included in the nonrevolving credit balances. For additional information, see public documentation. Data for this memo item are released for each quarter-end month."
+    },
+    {
+      "id": "fn10b",
+      "printed": "Includes motor vehicle loans owned and securitized by depository institutions, finance companies, and credit unions. The estimate also includes loans owned by nonfinancial business business lenders through 2019. Includes loans for passenger cars and other vehicles such as minivans, vans, sport-utility vehicles, pickup trucks, and similar light trucks for personal use. Loans for boats, motorcycles and recreational vehicles are not included. Data for this memo item are released for each quarter-end month."
+    }
+  ],
+  "october_2026_preliminary_snapshot": {
+    "period": "2026-10",
+    "column_printed": "Oct",
+    "column_qualifier": "p",
+    "revision_status": "preliminary",
+    "sa_outstanding_billions": {
+      "total": {
+        "column_id": "N4",
+        "period_type": "monthly",
+        "period": "2026-10",
+        "printed_column_label": "Oct",
+        "column_qualifiers": [
+          "p"
+        ],
+        "revision_status": "preliminary",
+        "printed_cell_text": " 5,224.4 ",
+        "printed": "5,224.4",
+        "numeric": 5224.4,
+        "status": "value"
+      },
+      "revolving": {
+        "column_id": "N4",
+        "period_type": "monthly",
+        "period": "2026-10",
+        "printed_column_label": "Oct",
+        "column_qualifiers": [
+          "p"
+        ],
+        "revision_status": "preliminary",
+        "printed_cell_text": " 1,361.3 ",
+        "printed": "1,361.3",
+        "numeric": 1361.3,
+        "status": "value"
+      },
+      "nonrevolving": {
+        "column_id": "N4",
+        "period_type": "monthly",
+        "period": "2026-10",
+        "printed_column_label": "Oct",
+        "column_qualifiers": [
+          "p"
+        ],
+        "revision_status": "preliminary",
+        "printed_cell_text": " 3,863.1 ",
+        "printed": "3,863.1",
+        "numeric": 3863.1,
+        "status": "value"
+      }
+    },
+    "sa_annualized_flow_billions": {
+      "total": {
+        "column_id": "N4",
+        "period_type": "monthly",
+        "period": "2026-10",
+        "printed_column_label": "Oct",
+        "column_qualifiers": [
+          "p"
+        ],
+        "revision_status": "preliminary",
+        "printed_cell_text": " 73.8 ",
+        "printed": "73.8",
+        "numeric": 73.8,
+        "status": "value"
+      },
+      "revolving": {
+        "column_id": "N4",
+        "period_type": "monthly",
+        "period": "2026-10",
+        "printed_column_label": "Oct",
+        "column_qualifiers": [
+          "p"
+        ],
+        "revision_status": "preliminary",
+        "printed_cell_text": " -35.2 ",
+        "printed": "-35.2",
+        "numeric": -35.2,
+        "status": "value"
+      },
+      "nonrevolving": {
+        "column_id": "N4",
+        "period_type": "monthly",
+        "period": "2026-10",
+        "printed_column_label": "Oct",
+        "column_qualifiers": [
+          "p"
+        ],
+        "revision_status": "preliminary",
+        "printed_cell_text": " 109.1 ",
+        "printed": "109.1",
+        "numeric": 109.1,
+        "status": "value"
+      }
+    },
+    "sa_annualized_growth_percent": {
+      "total": {
+        "column_id": "N4",
+        "period_type": "monthly",
+        "period": "2026-10",
+        "printed_column_label": "Oct",
+        "column_qualifiers": [
+          "p"
+        ],
+        "revision_status": "preliminary",
+        "printed_cell_text": " 1.4 ",
+        "printed": "1.4",
+        "numeric": 1.4,
+        "status": "value"
+      },
+      "revolving": {
+        "column_id": "N4",
+        "period_type": "monthly",
+        "period": "2026-10",
+        "printed_column_label": "Oct",
+        "column_qualifiers": [
+          "p"
+        ],
+        "revision_status": "preliminary",
+        "printed_cell_text": " -2.6 ",
+        "printed": "-2.6",
+        "numeric": -2.6,
+        "status": "value"
+      },
+      "nonrevolving": {
+        "column_id": "N4",
+        "period_type": "monthly",
+        "period": "2026-10",
+        "printed_column_label": "Oct",
+        "column_qualifiers": [
+          "p"
+        ],
+        "revision_status": "preliminary",
+        "printed_cell_text": " 2.8 ",
+        "printed": "2.8",
+        "numeric": 2.8,
+        "status": "value"
+      }
+    },
+    "nsa_outstanding_billions": {
+      "total": {
+        "column_id": "N30",
+        "period_type": "monthly",
+        "period": "2026-10",
+        "printed_column_label": "Oct",
+        "column_qualifiers": [
+          "p"
+        ],
+        "revision_status": "preliminary",
+        "printed_cell_text": " 5,190.4  ",
+        "printed": "5,190.4",
+        "numeric": 5190.4,
+        "status": "value"
+      },
+      "revolving": {
+        "column_id": "N30",
+        "period_type": "monthly",
+        "period": "2026-10",
+        "printed_column_label": "Oct",
+        "column_qualifiers": [
+          "p"
+        ],
+        "revision_status": "preliminary",
+        "printed_cell_text": " 1,319.4  ",
+        "printed": "1,319.4",
+        "numeric": 1319.4,
+        "status": "value"
+      },
+      "nonrevolving": {
+        "column_id": "N30",
+        "period_type": "monthly",
+        "period": "2026-10",
+        "printed_column_label": "Oct",
+        "column_qualifiers": [
+          "p"
+        ],
+        "revision_status": "preliminary",
+        "printed_cell_text": " 3,870.9  ",
+        "printed": "3,870.9",
+        "numeric": 3870.9,
+        "status": "value"
+      }
+    },
+    "nsa_annualized_flow_billions": {
+      "total": {
+        "column_id": "N63",
+        "period_type": "monthly",
+        "period": "2026-10",
+        "printed_column_label": "Oct",
+        "column_qualifiers": [
+          "p"
+        ],
+        "revision_status": "preliminary",
+        "printed_cell_text": " 53.4  ",
+        "printed": "53.4",
+        "numeric": 53.4,
+        "status": "value"
+      },
+      "revolving": {
+        "column_id": "N63",
+        "period_type": "monthly",
+        "period": "2026-10",
+        "printed_column_label": "Oct",
+        "column_qualifiers": [
+          "p"
+        ],
+        "revision_status": "preliminary",
+        "printed_cell_text": " 5.8  ",
+        "printed": "5.8",
+        "numeric": 5.8,
+        "status": "value"
+      },
+      "nonrevolving": {
+        "column_id": "N63",
+        "period_type": "monthly",
+        "period": "2026-10",
+        "printed_column_label": "Oct",
+        "column_qualifiers": [
+          "p"
+        ],
+        "revision_status": "preliminary",
+        "printed_cell_text": " 47.6  ",
+        "printed": "47.6",
+        "numeric": 47.6,
+        "status": "value"
+      }
+    }
+  },
+  "tables": [
+    {
+      "table_id": "sa_summary_credit",
+      "title_printed": "Consumer Credit Outstanding",
+      "unit_printed": "Seasonally adjusted. Billions of dollars except as noted.",
+      "seasonal_basis_printed": "Seasonally adjusted",
+      "columns": [
+        {
+          "column_id": "B4",
+          "printed_label": "2021",
+          "printed_qualifiers": [],
+          "year": "2021",
+          "period_type": "annual",
+          "period": "2021",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "C4",
+          "printed_label": "2022",
+          "printed_qualifiers": [],
+          "year": "2022",
+          "period_type": "annual",
+          "period": "2022",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "D4",
+          "printed_label": "2023",
+          "printed_qualifiers": [],
+          "year": "2023",
+          "period_type": "annual",
+          "period": "2023",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "E4",
+          "printed_label": "2024",
+          "printed_qualifiers": [],
+          "year": "2024",
+          "period_type": "annual",
+          "period": "2024",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "F4",
+          "printed_label": "2025",
+          "printed_qualifiers": [],
+          "year": "2025",
+          "period_type": "annual",
+          "period": "2025",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "G4",
+          "printed_label": "Q3",
+          "printed_qualifiers": [],
+          "year": "2025",
+          "period_type": "quarterly",
+          "period": "2025-Q3",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "H4",
+          "printed_label": "Q4",
+          "printed_qualifiers": [],
+          "year": "2025",
+          "period_type": "quarterly",
+          "period": "2025-Q4",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "I4",
+          "printed_label": "Q1",
+          "printed_qualifiers": [],
+          "year": "2026",
+          "period_type": "quarterly",
+          "period": "2026-Q1",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "J4",
+          "printed_label": "Q2",
+          "printed_qualifiers": [
+            "r"
+          ],
+          "year": "2026",
+          "period_type": "quarterly",
+          "period": "2026-Q2",
+          "revision_status": "revised"
+        },
+        {
+          "column_id": "K4",
+          "printed_label": "Q3",
+          "printed_qualifiers": [
+            "r"
+          ],
+          "year": "2026",
+          "period_type": "quarterly",
+          "period": "2026-Q3",
+          "revision_status": "revised"
+        },
+        {
+          "column_id": "L4",
+          "printed_label": "Aug",
+          "printed_qualifiers": [
+            "r"
+          ],
+          "year": "2026",
+          "period_type": "monthly",
+          "period": "2026-08",
+          "revision_status": "revised"
+        },
+        {
+          "column_id": "M4",
+          "printed_label": "Sep",
+          "printed_qualifiers": [
+            "r"
+          ],
+          "year": "2026",
+          "period_type": "monthly",
+          "period": "2026-09",
+          "revision_status": "revised"
+        },
+        {
+          "column_id": "N4",
+          "printed_label": "Oct",
+          "printed_qualifiers": [
+            "p"
+          ],
+          "year": "2026",
+          "period_type": "monthly",
+          "period": "2026-10",
+          "revision_status": "preliminary"
+        }
+      ],
+      "rows": [
+        {
+          "row_id": "A5",
+          "label_printed": "Total percent change (annual rate)",
+          "footnotes": [
+            "2a"
+          ],
+          "measure": "annualized_growth",
+          "unit_printed": "percent, annual rate",
+          "sa_nsa": "SA",
+          "component": "total",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 5.7 ",
+              "printed": "5.7",
+              "numeric": 5.7,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 7.7 ",
+              "printed": "7.7",
+              "numeric": 7.7,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 2.7 ",
+              "printed": "2.7",
+              "numeric": 2.7,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 2.0 ",
+              "printed": "2.0",
+              "numeric": 2,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 2.2 ",
+              "printed": "2.2",
+              "numeric": 2.2,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 2.3 ",
+              "printed": "2.3",
+              "numeric": 2.3,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 2.1 ",
+              "printed": "2.1",
+              "numeric": 2.1,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 2.6 ",
+              "printed": "2.6",
+              "numeric": 2.6,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 3.1 ",
+              "printed": "3.1",
+              "numeric": 3.1,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 3.7 ",
+              "printed": "3.7",
+              "numeric": 3.7,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 1.7 ",
+              "printed": "1.7",
+              "numeric": 1.7,
+              "status": "value"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 6.0 ",
+              "printed": "6.0",
+              "numeric": 6,
+              "status": "value"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " 1.4 ",
+              "printed": "1.4",
+              "numeric": 1.4,
+              "status": "value"
+            }
+          ]
+        },
+        {
+          "row_id": "A6",
+          "label_printed": "Revolving",
+          "footnotes": [],
+          "measure": "annualized_growth",
+          "unit_printed": "percent, annual rate",
+          "sa_nsa": "SA",
+          "component": "revolving",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 6.9 ",
+              "printed": "6.9",
+              "numeric": 6.9,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 15.4 ",
+              "printed": "15.4",
+              "numeric": 15.4,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 8.9 ",
+              "printed": "8.9",
+              "numeric": 8.9,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 4.1 ",
+              "printed": "4.1",
+              "numeric": 4.1,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3.1 ",
+              "printed": "3.1",
+              "numeric": 3.1,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3.4 ",
+              "printed": "3.4",
+              "numeric": 3.4,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3.5 ",
+              "printed": "3.5",
+              "numeric": 3.5,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 4.2 ",
+              "printed": "4.2",
+              "numeric": 4.2,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 4.9 ",
+              "printed": "4.9",
+              "numeric": 4.9,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 2.9 ",
+              "printed": "2.9",
+              "numeric": 2.9,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " -4.6 ",
+              "printed": "-4.6",
+              "numeric": -4.6,
+              "status": "value"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 13.4 ",
+              "printed": "13.4",
+              "numeric": 13.4,
+              "status": "value"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " -2.6 ",
+              "printed": "-2.6",
+              "numeric": -2.6,
+              "status": "value"
+            }
+          ]
+        },
+        {
+          "row_id": "A7",
+          "label_printed": "Nonrevolving",
+          "footnotes": [
+            "3a"
+          ],
+          "measure": "annualized_growth",
+          "unit_printed": "percent, annual rate",
+          "sa_nsa": "SA",
+          "component": "nonrevolving",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 5.4 ",
+              "printed": "5.4",
+              "numeric": 5.4,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 5.4 ",
+              "printed": "5.4",
+              "numeric": 5.4,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 0.6 ",
+              "printed": "0.6",
+              "numeric": 0.6,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1.2 ",
+              "printed": "1.2",
+              "numeric": 1.2,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1.8 ",
+              "printed": "1.8",
+              "numeric": 1.8,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1.9 ",
+              "printed": "1.9",
+              "numeric": 1.9,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1.6 ",
+              "printed": "1.6",
+              "numeric": 1.6,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 2.0 ",
+              "printed": "2.0",
+              "numeric": 2,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 2.4 ",
+              "printed": "2.4",
+              "numeric": 2.4,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 3.9 ",
+              "printed": "3.9",
+              "numeric": 3.9,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 3.9 ",
+              "printed": "3.9",
+              "numeric": 3.9,
+              "status": "value"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 3.4 ",
+              "printed": "3.4",
+              "numeric": 3.4,
+              "status": "value"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " 2.8 ",
+              "printed": "2.8",
+              "numeric": 2.8,
+              "status": "value"
+            }
+          ]
+        },
+        {
+          "row_id": "A5a",
+          "label_printed": "Total flow (annual rate)",
+          "footnotes": [
+            "2a",
+            "4a"
+          ],
+          "measure": "annualized_flow",
+          "unit_printed": "billions of dollars, annual rate",
+          "sa_nsa": "SA",
+          "component": "total",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 237.8 ",
+              "printed": "237.8",
+              "numeric": 237.8,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 345.7 ",
+              "printed": "345.7",
+              "numeric": 345.7,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 129.8 ",
+              "printed": "129.8",
+              "numeric": 129.8,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 98.0 ",
+              "printed": "98.0",
+              "numeric": 98,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 107.2 ",
+              "printed": "107.2",
+              "numeric": 107.2,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 113.7 ",
+              "printed": "113.7",
+              "numeric": 113.7,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 107.4 ",
+              "printed": "107.4",
+              "numeric": 107.4,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 130.4 ",
+              "printed": "130.4",
+              "numeric": 130.4,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 157.4 ",
+              "printed": "157.4",
+              "numeric": 157.4,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 189.9 ",
+              "printed": "189.9",
+              "numeric": 189.9,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 87.2 ",
+              "printed": "87.2",
+              "numeric": 87.2,
+              "status": "value"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 313.1 ",
+              "printed": "313.1",
+              "numeric": 313.1,
+              "status": "value"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " 73.8 ",
+              "printed": "73.8",
+              "numeric": 73.8,
+              "status": "value"
+            }
+          ]
+        },
+        {
+          "row_id": "A6a",
+          "label_printed": "Revolving",
+          "footnotes": [],
+          "measure": "annualized_flow",
+          "unit_printed": "billions of dollars, annual rate",
+          "sa_nsa": "SA",
+          "component": "revolving",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 65.7 ",
+              "printed": "65.7",
+              "numeric": 65.7,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 159.1 ",
+              "printed": "159.1",
+              "numeric": 159.1,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 106.2 ",
+              "printed": "106.2",
+              "numeric": 106.2,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 52.9 ",
+              "printed": "52.9",
+              "numeric": 52.9,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 40.0 ",
+              "printed": "40.0",
+              "numeric": 40,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 43.9 ",
+              "printed": "43.9",
+              "numeric": 43.9,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 46.4 ",
+              "printed": "46.4",
+              "numeric": 46.4,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 55.4 ",
+              "printed": "55.4",
+              "numeric": 55.4,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 64.9 ",
+              "printed": "64.9",
+              "numeric": 64.9,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 39.3 ",
+              "printed": "39.3",
+              "numeric": 39.3,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " -61.9 ",
+              "printed": "-61.9",
+              "numeric": -61.9,
+              "status": "value"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 181.3 ",
+              "printed": "181.3",
+              "numeric": 181.3,
+              "status": "value"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " -35.2 ",
+              "printed": "-35.2",
+              "numeric": -35.2,
+              "status": "value"
+            }
+          ]
+        },
+        {
+          "row_id": "A7a",
+          "label_printed": "Nonrevolving",
+          "footnotes": [
+            "3a"
+          ],
+          "measure": "annualized_flow",
+          "unit_printed": "billions of dollars, annual rate",
+          "sa_nsa": "SA",
+          "component": "nonrevolving",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 172.2 ",
+              "printed": "172.2",
+              "numeric": 172.2,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 186.6 ",
+              "printed": "186.6",
+              "numeric": 186.6,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 23.6 ",
+              "printed": "23.6",
+              "numeric": 23.6,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 45.1 ",
+              "printed": "45.1",
+              "numeric": 45.1,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 67.2 ",
+              "printed": "67.2",
+              "numeric": 67.2,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 69.8 ",
+              "printed": "69.8",
+              "numeric": 69.8,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 61.0 ",
+              "printed": "61.0",
+              "numeric": 61,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 75.0 ",
+              "printed": "75.0",
+              "numeric": 75,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 92.5 ",
+              "printed": "92.5",
+              "numeric": 92.5,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 150.6 ",
+              "printed": "150.6",
+              "numeric": 150.6,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 149.1 ",
+              "printed": "149.1",
+              "numeric": 149.1,
+              "status": "value"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 131.8 ",
+              "printed": "131.8",
+              "numeric": 131.8,
+              "status": "value"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " 109.1 ",
+              "printed": "109.1",
+              "numeric": 109.1,
+              "status": "value"
+            }
+          ]
+        },
+        {
+          "row_id": "A9",
+          "label_printed": "Total outstanding",
+          "footnotes": [],
+          "measure": "outstanding_level",
+          "unit_printed": "billions of dollars",
+          "sa_nsa": "SA",
+          "component": "total",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 4,512.7 ",
+              "printed": "4,512.7",
+              "numeric": 4512.7,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 4,858.4 ",
+              "printed": "4,858.4",
+              "numeric": 4858.4,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 4,988.2 ",
+              "printed": "4,988.2",
+              "numeric": 4988.2,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 4,947.2 ",
+              "printed": "4,947.2",
+              "numeric": 4947.2,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 5,098.8 ",
+              "printed": "5,098.8",
+              "numeric": 5098.8,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 5,072.0 ",
+              "printed": "5,072.0",
+              "numeric": 5072,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 5,098.8 ",
+              "printed": "5,098.8",
+              "numeric": 5098.8,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 5,131.4 ",
+              "printed": "5,131.4",
+              "numeric": 5131.4,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 5,170.8 ",
+              "printed": "5,170.8",
+              "numeric": 5170.8,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 5,218.2 ",
+              "printed": "5,218.2",
+              "numeric": 5218.2,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 5,192.2 ",
+              "printed": "5,192.2",
+              "numeric": 5192.2,
+              "status": "value"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 5,218.2 ",
+              "printed": "5,218.2",
+              "numeric": 5218.2,
+              "status": "value"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " 5,224.4 ",
+              "printed": "5,224.4",
+              "numeric": 5224.4,
+              "status": "value"
+            }
+          ]
+        },
+        {
+          "row_id": "A10",
+          "label_printed": "Revolving",
+          "footnotes": [],
+          "measure": "outstanding_level",
+          "unit_printed": "billions of dollars",
+          "sa_nsa": "SA",
+          "component": "revolving",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1,033.5 ",
+              "printed": "1,033.5",
+              "numeric": 1033.5,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1,192.6 ",
+              "printed": "1,192.6",
+              "numeric": 1192.6,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1,298.9 ",
+              "printed": "1,298.9",
+              "numeric": 1298.9,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1,297.0 ",
+              "printed": "1,297.0",
+              "numeric": 1297,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1,324.3 ",
+              "printed": "1,324.3",
+              "numeric": 1324.3,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1,312.7 ",
+              "printed": "1,312.7",
+              "numeric": 1312.7,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1,324.3 ",
+              "printed": "1,324.3",
+              "numeric": 1324.3,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1,338.2 ",
+              "printed": "1,338.2",
+              "numeric": 1338.2,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 1,354.4 ",
+              "printed": "1,354.4",
+              "numeric": 1354.4,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 1,364.2 ",
+              "printed": "1,364.2",
+              "numeric": 1364.2,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 1,349.1 ",
+              "printed": "1,349.1",
+              "numeric": 1349.1,
+              "status": "value"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 1,364.2 ",
+              "printed": "1,364.2",
+              "numeric": 1364.2,
+              "status": "value"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " 1,361.3 ",
+              "printed": "1,361.3",
+              "numeric": 1361.3,
+              "status": "value"
+            }
+          ]
+        },
+        {
+          "row_id": "A11",
+          "label_printed": "Nonrevolving",
+          "footnotes": [
+            "3a"
+          ],
+          "measure": "outstanding_level",
+          "unit_printed": "billions of dollars",
+          "sa_nsa": "SA",
+          "component": "nonrevolving",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3,479.2 ",
+              "printed": "3,479.2",
+              "numeric": 3479.2,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3,665.8 ",
+              "printed": "3,665.8",
+              "numeric": 3665.8,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3,689.4 ",
+              "printed": "3,689.4",
+              "numeric": 3689.4,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3,650.3 ",
+              "printed": "3,650.3",
+              "numeric": 3650.3,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3,774.5 ",
+              "printed": "3,774.5",
+              "numeric": 3774.5,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3,759.2 ",
+              "printed": "3,759.2",
+              "numeric": 3759.2,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3,774.5 ",
+              "printed": "3,774.5",
+              "numeric": 3774.5,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3,793.2 ",
+              "printed": "3,793.2",
+              "numeric": 3793.2,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 3,816.4 ",
+              "printed": "3,816.4",
+              "numeric": 3816.4,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 3,854.0 ",
+              "printed": "3,854.0",
+              "numeric": 3854,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 3,843.0 ",
+              "printed": "3,843.0",
+              "numeric": 3843,
+              "status": "value"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 3,854.0 ",
+              "printed": "3,854.0",
+              "numeric": 3854,
+              "status": "value"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " 3,863.1 ",
+              "printed": "3,863.1",
+              "numeric": 3863.1,
+              "status": "value"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "table_id": "sa_summary_terms",
+      "title_printed": "Consumer Credit Outstanding / Terms of Credit",
+      "unit_printed": "Not seasonally adjusted. Percent except as noted.",
+      "seasonal_basis_printed": "Not seasonally adjusted",
+      "columns": [
+        {
+          "column_id": "B4",
+          "printed_label": "2021",
+          "printed_qualifiers": [],
+          "year": "2021",
+          "period_type": "annual",
+          "period": "2021",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "C4",
+          "printed_label": "2022",
+          "printed_qualifiers": [],
+          "year": "2022",
+          "period_type": "annual",
+          "period": "2022",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "D4",
+          "printed_label": "2023",
+          "printed_qualifiers": [],
+          "year": "2023",
+          "period_type": "annual",
+          "period": "2023",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "E4",
+          "printed_label": "2024",
+          "printed_qualifiers": [],
+          "year": "2024",
+          "period_type": "annual",
+          "period": "2024",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "F4",
+          "printed_label": "2025",
+          "printed_qualifiers": [],
+          "year": "2025",
+          "period_type": "annual",
+          "period": "2025",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "G4",
+          "printed_label": "Q3",
+          "printed_qualifiers": [],
+          "year": "2025",
+          "period_type": "quarterly",
+          "period": "2025-Q3",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "H4",
+          "printed_label": "Q4",
+          "printed_qualifiers": [],
+          "year": "2025",
+          "period_type": "quarterly",
+          "period": "2025-Q4",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "I4",
+          "printed_label": "Q1",
+          "printed_qualifiers": [],
+          "year": "2026",
+          "period_type": "quarterly",
+          "period": "2026-Q1",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "J4",
+          "printed_label": "Q2",
+          "printed_qualifiers": [
+            "r"
+          ],
+          "year": "2026",
+          "period_type": "quarterly",
+          "period": "2026-Q2",
+          "revision_status": "revised"
+        },
+        {
+          "column_id": "K4",
+          "printed_label": "Q3",
+          "printed_qualifiers": [
+            "r"
+          ],
+          "year": "2026",
+          "period_type": "quarterly",
+          "period": "2026-Q3",
+          "revision_status": "revised"
+        },
+        {
+          "column_id": "L4",
+          "printed_label": "Aug",
+          "printed_qualifiers": [
+            "r"
+          ],
+          "year": "2026",
+          "period_type": "monthly",
+          "period": "2026-08",
+          "revision_status": "revised"
+        },
+        {
+          "column_id": "M4",
+          "printed_label": "Sep",
+          "printed_qualifiers": [
+            "r"
+          ],
+          "year": "2026",
+          "period_type": "monthly",
+          "period": "2026-09",
+          "revision_status": "revised"
+        },
+        {
+          "column_id": "N4",
+          "printed_label": "Oct",
+          "printed_qualifiers": [
+            "p"
+          ],
+          "year": "2026",
+          "period_type": "monthly",
+          "period": "2026-10",
+          "revision_status": "preliminary"
+        }
+      ],
+      "rows": [
+        {
+          "row_id": "A16",
+          "label_printed": "60-month",
+          "footnotes": [],
+          "measure": "terms_of_credit",
+          "unit_printed": "as printed on summary table",
+          "sa_nsa": "NSA",
+          "component": "60-month",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 4.82 ",
+              "printed": "4.82",
+              "numeric": 4.82,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 5.36 ",
+              "printed": "5.36",
+              "numeric": 5.36,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 7.83 ",
+              "printed": "7.83",
+              "numeric": 7.83,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 8.16 ",
+              "printed": "8.16",
+              "numeric": 8.16,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 7.65 ",
+              "printed": "7.65",
+              "numeric": 7.65,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 7.64 ",
+              "printed": "7.64",
+              "numeric": 7.64,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 7.24 ",
+              "printed": "7.24",
+              "numeric": 7.24,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 7.53 ",
+              "printed": "7.53",
+              "numeric": 7.53,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 7.14 ",
+              "printed": "7.14",
+              "numeric": 7.14,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 7.54 ",
+              "printed": "7.54",
+              "numeric": 7.54,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 7.54 ",
+              "printed": "7.54",
+              "numeric": 7.54,
+              "status": "value"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " n.a. ",
+              "printed": "n.a.",
+              "numeric": null,
+              "status": "not_available"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " n.a. ",
+              "printed": "n.a.",
+              "numeric": null,
+              "status": "not_available"
+            }
+          ]
+        },
+        {
+          "row_id": "A17",
+          "label_printed": "72-month",
+          "footnotes": [],
+          "measure": "terms_of_credit",
+          "unit_printed": "as printed on summary table",
+          "sa_nsa": "NSA",
+          "component": "72-month",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 4.82 ",
+              "printed": "4.82",
+              "numeric": 4.82,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 5.50 ",
+              "printed": "5.50",
+              "numeric": 5.5,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 7.89 ",
+              "printed": "7.89",
+              "numeric": 7.89,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 8.29 ",
+              "printed": "8.29",
+              "numeric": 8.29,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 7.80 ",
+              "printed": "7.80",
+              "numeric": 7.8,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 7.80 ",
+              "printed": "7.80",
+              "numeric": 7.8,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 7.50 ",
+              "printed": "7.50",
+              "numeric": 7.5,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 7.53 ",
+              "printed": "7.53",
+              "numeric": 7.53,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 6.97 ",
+              "printed": "6.97",
+              "numeric": 6.97,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 7.17 ",
+              "printed": "7.17",
+              "numeric": 7.17,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 7.17",
+              "printed": "7.17",
+              "numeric": 7.17,
+              "status": "value"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " n.a.",
+              "printed": "n.a.",
+              "numeric": null,
+              "status": "not_available"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " n.a. ",
+              "printed": "n.a.",
+              "numeric": null,
+              "status": "not_available"
+            }
+          ]
+        },
+        {
+          "row_id": "A19",
+          "label_printed": "All accounts",
+          "footnotes": [],
+          "measure": "terms_of_credit",
+          "unit_printed": "as printed on summary table",
+          "sa_nsa": "NSA",
+          "component": "All accounts",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 14.60 ",
+              "printed": "14.60",
+              "numeric": 14.6,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 16.26 ",
+              "printed": "16.26",
+              "numeric": 16.26,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 20.90 ",
+              "printed": "20.90",
+              "numeric": 20.9,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 21.58 ",
+              "printed": "21.58",
+              "numeric": 21.58,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 21.22 ",
+              "printed": "21.22",
+              "numeric": 21.22,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 21.39 ",
+              "printed": "21.39",
+              "numeric": 21.39,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 20.97 ",
+              "printed": "20.97",
+              "numeric": 20.97,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 21.00 ",
+              "printed": "21.00",
+              "numeric": 21,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 20.94 ",
+              "printed": "20.94",
+              "numeric": 20.94,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 21.19 ",
+              "printed": "21.19",
+              "numeric": 21.19,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 21.19 ",
+              "printed": "21.19",
+              "numeric": 21.19,
+              "status": "value"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " n.a. ",
+              "printed": "n.a.",
+              "numeric": null,
+              "status": "not_available"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " n.a.",
+              "printed": "n.a.",
+              "numeric": null,
+              "status": "not_available"
+            }
+          ]
+        },
+        {
+          "row_id": "A20",
+          "label_printed": "Accounts assessed interest",
+          "footnotes": [],
+          "measure": "terms_of_credit",
+          "unit_printed": "as printed on summary table",
+          "sa_nsa": "NSA",
+          "component": "Accounts assessed interest",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 16.45 ",
+              "printed": "16.45",
+              "numeric": 16.45,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 17.91 ",
+              "printed": "17.91",
+              "numeric": 17.91,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 22.15 ",
+              "printed": "22.15",
+              "numeric": 22.15,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 22.89 ",
+              "printed": "22.89",
+              "numeric": 22.89,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 22.32 ",
+              "printed": "22.32",
+              "numeric": 22.32,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 22.83 ",
+              "printed": "22.83",
+              "numeric": 22.83,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 22.30 ",
+              "printed": "22.30",
+              "numeric": 22.3,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 21.52 ",
+              "printed": "21.52",
+              "numeric": 21.52,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 22.15 ",
+              "printed": "22.15",
+              "numeric": 22.15,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 22.36 ",
+              "printed": "22.36",
+              "numeric": 22.36,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 22.36 ",
+              "printed": "22.36",
+              "numeric": 22.36,
+              "status": "value"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " n.a. ",
+              "printed": "n.a.",
+              "numeric": null,
+              "status": "not_available"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " n.a. ",
+              "printed": "n.a.",
+              "numeric": null,
+              "status": "not_available"
+            }
+          ]
+        },
+        {
+          "row_id": "A21",
+          "label_printed": "24-month",
+          "footnotes": [],
+          "measure": "terms_of_credit",
+          "unit_printed": "as printed on summary table",
+          "sa_nsa": "NSA",
+          "component": "24-month",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 9.38 ",
+              "printed": "9.38",
+              "numeric": 9.38,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 9.87 ",
+              "printed": "9.87",
+              "numeric": 9.87,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 11.87 ",
+              "printed": "11.87",
+              "numeric": 11.87,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 12.27 ",
+              "printed": "12.27",
+              "numeric": 12.27,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 11.50 ",
+              "printed": "11.50",
+              "numeric": 11.5,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 11.14 ",
+              "printed": "11.14",
+              "numeric": 11.14,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 11.63 ",
+              "printed": "11.63",
+              "numeric": 11.63,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 11.36 ",
+              "printed": "11.36",
+              "numeric": 11.36,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 11.86 ",
+              "printed": "11.86",
+              "numeric": 11.86,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 11.90 ",
+              "printed": "11.90",
+              "numeric": 11.9,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 11.90 ",
+              "printed": "11.90",
+              "numeric": 11.9,
+              "status": "value"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " n.a. ",
+              "printed": "n.a.",
+              "numeric": null,
+              "status": "not_available"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " n.a. ",
+              "printed": "n.a.",
+              "numeric": null,
+              "status": "not_available"
+            }
+          ]
+        },
+        {
+          "row_id": "A22b",
+          "label_printed": "Interest rates",
+          "footnotes": [],
+          "measure": "terms_of_credit",
+          "unit_printed": "as printed on summary table",
+          "sa_nsa": "NSA",
+          "component": "Interest rates",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 4.6 ",
+              "printed": "4.6",
+              "numeric": 4.6,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 5.2 ",
+              "printed": "5.2",
+              "numeric": 5.2,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 6.7 ",
+              "printed": "6.7",
+              "numeric": 6.7,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 6.2 ",
+              "printed": "6.2",
+              "numeric": 6.2,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 6.4 ",
+              "printed": "6.4",
+              "numeric": 6.4,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 6.3 ",
+              "printed": "6.3",
+              "numeric": 6.3,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 6.1 ",
+              "printed": "6.1",
+              "numeric": 6.1,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 6.2 ",
+              "printed": "6.2",
+              "numeric": 6.2,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 6.2 ",
+              "printed": "6.2",
+              "numeric": 6.2,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 6.4 ",
+              "printed": "6.4",
+              "numeric": 6.4,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " n.a. ",
+              "printed": "n.a.",
+              "numeric": null,
+              "status": "not_available"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 6.4 ",
+              "printed": "6.4",
+              "numeric": 6.4,
+              "status": "value"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " n.a. ",
+              "printed": "n.a.",
+              "numeric": null,
+              "status": "not_available"
+            }
+          ]
+        },
+        {
+          "row_id": "A23",
+          "label_printed": "Maturity (months)",
+          "footnotes": [],
+          "measure": "terms_of_credit",
+          "unit_printed": "as printed on summary table",
+          "sa_nsa": "NSA",
+          "component": "Maturity (months)",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 67 ",
+              "printed": "67",
+              "numeric": 67,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 67 ",
+              "printed": "67",
+              "numeric": 67,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 66 ",
+              "printed": "66",
+              "numeric": 66,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 66 ",
+              "printed": "66",
+              "numeric": 66,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 66 ",
+              "printed": "66",
+              "numeric": 66,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 66 ",
+              "printed": "66",
+              "numeric": 66,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 66 ",
+              "printed": "66",
+              "numeric": 66,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 67 ",
+              "printed": "67",
+              "numeric": 67,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 67 ",
+              "printed": "67",
+              "numeric": 67,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 67 ",
+              "printed": "67",
+              "numeric": 67,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " n.a. ",
+              "printed": "n.a.",
+              "numeric": null,
+              "status": "not_available"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 67 ",
+              "printed": "67",
+              "numeric": 67,
+              "status": "value"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " n.a. ",
+              "printed": "n.a.",
+              "numeric": null,
+              "status": "not_available"
+            }
+          ]
+        },
+        {
+          "row_id": "A24",
+          "label_printed": "Amount financed (dollars)",
+          "footnotes": [],
+          "measure": "terms_of_credit",
+          "unit_printed": "as printed on summary table",
+          "sa_nsa": "NSA",
+          "component": "Amount financed (dollars)",
+          "cells": [
+            {
+              "column_id": "B4",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 35,307 ",
+              "printed": "35,307",
+              "numeric": 35307,
+              "status": "value"
+            },
+            {
+              "column_id": "C4",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 38,900 ",
+              "printed": "38,900",
+              "numeric": 38900,
+              "status": "value"
+            },
+            {
+              "column_id": "D4",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 38,716 ",
+              "printed": "38,716",
+              "numeric": 38716,
+              "status": "value"
+            },
+            {
+              "column_id": "E4",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 39,386 ",
+              "printed": "39,386",
+              "numeric": 39386,
+              "status": "value"
+            },
+            {
+              "column_id": "F4",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 40,582 ",
+              "printed": "40,582",
+              "numeric": 40582,
+              "status": "value"
+            },
+            {
+              "column_id": "G4",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 40,803 ",
+              "printed": "40,803",
+              "numeric": 40803,
+              "status": "value"
+            },
+            {
+              "column_id": "H4",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 41,742 ",
+              "printed": "41,742",
+              "numeric": 41742,
+              "status": "value"
+            },
+            {
+              "column_id": "I4",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 41,727 ",
+              "printed": "41,727",
+              "numeric": 41727,
+              "status": "value"
+            },
+            {
+              "column_id": "J4",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 41,814 ",
+              "printed": "41,814",
+              "numeric": 41814,
+              "status": "value"
+            },
+            {
+              "column_id": "K4",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 42,734 ",
+              "printed": "42,734",
+              "numeric": 42734,
+              "status": "value"
+            },
+            {
+              "column_id": "L4",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " n.a. ",
+              "printed": "n.a.",
+              "numeric": null,
+              "status": "not_available"
+            },
+            {
+              "column_id": "M4",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 42,734 ",
+              "printed": "42,734",
+              "numeric": 42734,
+              "status": "value"
+            },
+            {
+              "column_id": "N4",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " n.a. ",
+              "printed": "n.a.",
+              "numeric": null,
+              "status": "not_available"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "table_id": "nsa_levels",
+      "title_printed": "Consumer Credit Outstanding (Levels)",
+      "unit_printed": "Not seasonally adjusted. Billions of dollars.",
+      "seasonal_basis_printed": "Not seasonally adjusted",
+      "columns": [
+        {
+          "column_id": "B4",
+          "printed_label": "2021",
+          "printed_qualifiers": [],
+          "year": "2021",
+          "period_type": "annual",
+          "period": "2021",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "C4",
+          "printed_label": "2022",
+          "printed_qualifiers": [],
+          "year": "2022",
+          "period_type": "annual",
+          "period": "2022",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "D4",
+          "printed_label": "2023",
+          "printed_qualifiers": [],
+          "year": "2023",
+          "period_type": "annual",
+          "period": "2023",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "E4",
+          "printed_label": "2024",
+          "printed_qualifiers": [],
+          "year": "2024",
+          "period_type": "annual",
+          "period": "2024",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "F4",
+          "printed_label": "2025",
+          "printed_qualifiers": [],
+          "year": "2025",
+          "period_type": "annual",
+          "period": "2025",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "G4",
+          "printed_label": "Q3",
+          "printed_qualifiers": [],
+          "year": "2025",
+          "period_type": "quarterly",
+          "period": "2025-Q3",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "H4",
+          "printed_label": "Q4",
+          "printed_qualifiers": [],
+          "year": "2025",
+          "period_type": "quarterly",
+          "period": "2025-Q4",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "I4",
+          "printed_label": "Q1",
+          "printed_qualifiers": [],
+          "year": "2026",
+          "period_type": "quarterly",
+          "period": "2026-Q1",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "J4",
+          "printed_label": "Q2",
+          "printed_qualifiers": [
+            "r"
+          ],
+          "year": "2026",
+          "period_type": "quarterly",
+          "period": "2026-Q2",
+          "revision_status": "revised"
+        },
+        {
+          "column_id": "K4",
+          "printed_label": "Q3",
+          "printed_qualifiers": [
+            "r"
+          ],
+          "year": "2026",
+          "period_type": "quarterly",
+          "period": "2026-Q3",
+          "revision_status": "revised"
+        },
+        {
+          "column_id": "L4",
+          "printed_label": "Aug",
+          "printed_qualifiers": [
+            "r"
+          ],
+          "year": "2026",
+          "period_type": "monthly",
+          "period": "2026-08",
+          "revision_status": "revised"
+        },
+        {
+          "column_id": "M4",
+          "printed_label": "Sep",
+          "printed_qualifiers": [
+            "r"
+          ],
+          "year": "2026",
+          "period_type": "monthly",
+          "period": "2026-09",
+          "revision_status": "revised"
+        },
+        {
+          "column_id": "N4",
+          "printed_label": "Oct",
+          "printed_qualifiers": [
+            "p"
+          ],
+          "year": "2026",
+          "period_type": "monthly",
+          "period": "2026-10",
+          "revision_status": "preliminary"
+        }
+      ],
+      "rows": [
+        {
+          "row_id": "A32",
+          "label_printed": "Total",
+          "footnotes": [],
+          "measure": "outstanding_level",
+          "unit_printed": "billions of dollars",
+          "sa_nsa": "NSA",
+          "component": "total",
+          "cells": [
+            {
+              "column_id": "B30",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 4,512.7  ",
+              "printed": "4,512.7",
+              "numeric": 4512.7,
+              "status": "value"
+            },
+            {
+              "column_id": "C30",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 4,858.4  ",
+              "printed": "4,858.4",
+              "numeric": 4858.4,
+              "status": "value"
+            },
+            {
+              "column_id": "D30",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 4,988.2  ",
+              "printed": "4,988.2",
+              "numeric": 4988.2,
+              "status": "value"
+            },
+            {
+              "column_id": "E30",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 4,947.2  ",
+              "printed": "4,947.2",
+              "numeric": 4947.2,
+              "status": "value"
+            },
+            {
+              "column_id": "F30",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 5,098.8  ",
+              "printed": "5,098.8",
+              "numeric": 5098.8,
+              "status": "value"
+            },
+            {
+              "column_id": "G30",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 5,039.6  ",
+              "printed": "5,039.6",
+              "numeric": 5039.6,
+              "status": "value"
+            },
+            {
+              "column_id": "H30",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 5,098.8  ",
+              "printed": "5,098.8",
+              "numeric": 5098.8,
+              "status": "value"
+            },
+            {
+              "column_id": "I30",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 5,072.1  ",
+              "printed": "5,072.1",
+              "numeric": 5072.1,
+              "status": "value"
+            },
+            {
+              "column_id": "J30",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 5,122.9  ",
+              "printed": "5,122.9",
+              "numeric": 5122.9,
+              "status": "value"
+            },
+            {
+              "column_id": "K30",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 5,185.9  ",
+              "printed": "5,185.9",
+              "numeric": 5185.9,
+              "status": "value"
+            },
+            {
+              "column_id": "L30",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 5,158.3  ",
+              "printed": "5,158.3",
+              "numeric": 5158.3,
+              "status": "value"
+            },
+            {
+              "column_id": "M30",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 5,185.9  ",
+              "printed": "5,185.9",
+              "numeric": 5185.9,
+              "status": "value"
+            },
+            {
+              "column_id": "N30",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " 5,190.4  ",
+              "printed": "5,190.4",
+              "numeric": 5190.4,
+              "status": "value"
+            }
+          ]
+        },
+        {
+          "row_id": "A43",
+          "label_printed": "Revolving",
+          "footnotes": [],
+          "measure": "outstanding_level",
+          "unit_printed": "billions of dollars",
+          "sa_nsa": "NSA",
+          "component": "revolving",
+          "cells": [
+            {
+              "column_id": "B30",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1,033.5  ",
+              "printed": "1,033.5",
+              "numeric": 1033.5,
+              "status": "value"
+            },
+            {
+              "column_id": "C30",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1,192.6  ",
+              "printed": "1,192.6",
+              "numeric": 1192.6,
+              "status": "value"
+            },
+            {
+              "column_id": "D30",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1,298.9  ",
+              "printed": "1,298.9",
+              "numeric": 1298.9,
+              "status": "value"
+            },
+            {
+              "column_id": "E30",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1,297.0  ",
+              "printed": "1,297.0",
+              "numeric": 1297,
+              "status": "value"
+            },
+            {
+              "column_id": "F30",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1,324.3  ",
+              "printed": "1,324.3",
+              "numeric": 1324.3,
+              "status": "value"
+            },
+            {
+              "column_id": "G30",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1,267.4  ",
+              "printed": "1,267.4",
+              "numeric": 1267.4,
+              "status": "value"
+            },
+            {
+              "column_id": "H30",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1,324.3  ",
+              "printed": "1,324.3",
+              "numeric": 1324.3,
+              "status": "value"
+            },
+            {
+              "column_id": "I30",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 1,277.4  ",
+              "printed": "1,277.4",
+              "numeric": 1277.4,
+              "status": "value"
+            },
+            {
+              "column_id": "J30",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 1,309.0  ",
+              "printed": "1,309.0",
+              "numeric": 1309,
+              "status": "value"
+            },
+            {
+              "column_id": "K30",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 1,318.9  ",
+              "printed": "1,318.9",
+              "numeric": 1318.9,
+              "status": "value"
+            },
+            {
+              "column_id": "L30",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 1,311.9  ",
+              "printed": "1,311.9",
+              "numeric": 1311.9,
+              "status": "value"
+            },
+            {
+              "column_id": "M30",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 1,318.9  ",
+              "printed": "1,318.9",
+              "numeric": 1318.9,
+              "status": "value"
+            },
+            {
+              "column_id": "N30",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " 1,319.4  ",
+              "printed": "1,319.4",
+              "numeric": 1319.4,
+              "status": "value"
+            }
+          ]
+        },
+        {
+          "row_id": "A51",
+          "label_printed": "Nonrevolving",
+          "footnotes": [],
+          "measure": "outstanding_level",
+          "unit_printed": "billions of dollars",
+          "sa_nsa": "NSA",
+          "component": "nonrevolving",
+          "cells": [
+            {
+              "column_id": "B30",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3,479.2  ",
+              "printed": "3,479.2",
+              "numeric": 3479.2,
+              "status": "value"
+            },
+            {
+              "column_id": "C30",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3,665.8  ",
+              "printed": "3,665.8",
+              "numeric": 3665.8,
+              "status": "value"
+            },
+            {
+              "column_id": "D30",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3,689.4  ",
+              "printed": "3,689.4",
+              "numeric": 3689.4,
+              "status": "value"
+            },
+            {
+              "column_id": "E30",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3,650.3  ",
+              "printed": "3,650.3",
+              "numeric": 3650.3,
+              "status": "value"
+            },
+            {
+              "column_id": "F30",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3,774.5  ",
+              "printed": "3,774.5",
+              "numeric": 3774.5,
+              "status": "value"
+            },
+            {
+              "column_id": "G30",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3,772.2  ",
+              "printed": "3,772.2",
+              "numeric": 3772.2,
+              "status": "value"
+            },
+            {
+              "column_id": "H30",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3,774.5  ",
+              "printed": "3,774.5",
+              "numeric": 3774.5,
+              "status": "value"
+            },
+            {
+              "column_id": "I30",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 3,794.7  ",
+              "printed": "3,794.7",
+              "numeric": 3794.7,
+              "status": "value"
+            },
+            {
+              "column_id": "J30",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 3,813.9  ",
+              "printed": "3,813.9",
+              "numeric": 3813.9,
+              "status": "value"
+            },
+            {
+              "column_id": "K30",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 3,867.0  ",
+              "printed": "3,867.0",
+              "numeric": 3867,
+              "status": "value"
+            },
+            {
+              "column_id": "L30",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 3,846.3  ",
+              "printed": "3,846.3",
+              "numeric": 3846.3,
+              "status": "value"
+            },
+            {
+              "column_id": "M30",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 3,867.0  ",
+              "printed": "3,867.0",
+              "numeric": 3867,
+              "status": "value"
+            },
+            {
+              "column_id": "N30",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " 3,870.9  ",
+              "printed": "3,870.9",
+              "numeric": 3870.9,
+              "status": "value"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "table_id": "nsa_flows",
+      "title_printed": "Consumer Credit Outstanding (Flows)",
+      "unit_printed": "Not seasonally adjusted. Billions of dollars, annual rate.",
+      "seasonal_basis_printed": "Not seasonally adjusted",
+      "columns": [
+        {
+          "column_id": "B4",
+          "printed_label": "2021",
+          "printed_qualifiers": [],
+          "year": "2021",
+          "period_type": "annual",
+          "period": "2021",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "C4",
+          "printed_label": "2022",
+          "printed_qualifiers": [],
+          "year": "2022",
+          "period_type": "annual",
+          "period": "2022",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "D4",
+          "printed_label": "2023",
+          "printed_qualifiers": [],
+          "year": "2023",
+          "period_type": "annual",
+          "period": "2023",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "E4",
+          "printed_label": "2024",
+          "printed_qualifiers": [],
+          "year": "2024",
+          "period_type": "annual",
+          "period": "2024",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "F4",
+          "printed_label": "2025",
+          "printed_qualifiers": [],
+          "year": "2025",
+          "period_type": "annual",
+          "period": "2025",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "G4",
+          "printed_label": "Q3",
+          "printed_qualifiers": [],
+          "year": "2025",
+          "period_type": "quarterly",
+          "period": "2025-Q3",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "H4",
+          "printed_label": "Q4",
+          "printed_qualifiers": [],
+          "year": "2025",
+          "period_type": "quarterly",
+          "period": "2025-Q4",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "I4",
+          "printed_label": "Q1",
+          "printed_qualifiers": [],
+          "year": "2026",
+          "period_type": "quarterly",
+          "period": "2026-Q1",
+          "revision_status": "as_printed"
+        },
+        {
+          "column_id": "J4",
+          "printed_label": "Q2",
+          "printed_qualifiers": [
+            "r"
+          ],
+          "year": "2026",
+          "period_type": "quarterly",
+          "period": "2026-Q2",
+          "revision_status": "revised"
+        },
+        {
+          "column_id": "K4",
+          "printed_label": "Q3",
+          "printed_qualifiers": [
+            "r"
+          ],
+          "year": "2026",
+          "period_type": "quarterly",
+          "period": "2026-Q3",
+          "revision_status": "revised"
+        },
+        {
+          "column_id": "L4",
+          "printed_label": "Aug",
+          "printed_qualifiers": [
+            "r"
+          ],
+          "year": "2026",
+          "period_type": "monthly",
+          "period": "2026-08",
+          "revision_status": "revised"
+        },
+        {
+          "column_id": "M4",
+          "printed_label": "Sep",
+          "printed_qualifiers": [
+            "r"
+          ],
+          "year": "2026",
+          "period_type": "monthly",
+          "period": "2026-09",
+          "revision_status": "revised"
+        },
+        {
+          "column_id": "N4",
+          "printed_label": "Oct",
+          "printed_qualifiers": [
+            "p"
+          ],
+          "year": "2026",
+          "period_type": "monthly",
+          "period": "2026-10",
+          "revision_status": "preliminary"
+        }
+      ],
+      "rows": [
+        {
+          "row_id": "A65",
+          "label_printed": "Total",
+          "footnotes": [],
+          "measure": "annualized_flow",
+          "unit_printed": "billions of dollars, annual rate",
+          "sa_nsa": "NSA",
+          "component": "total",
+          "cells": [
+            {
+              "column_id": "B63",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 237.8  ",
+              "printed": "237.8",
+              "numeric": 237.8,
+              "status": "value"
+            },
+            {
+              "column_id": "C63",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 345.7  ",
+              "printed": "345.7",
+              "numeric": 345.7,
+              "status": "value"
+            },
+            {
+              "column_id": "D63",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 129.8  ",
+              "printed": "129.8",
+              "numeric": 129.8,
+              "status": "value"
+            },
+            {
+              "column_id": "E63",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 98.0  ",
+              "printed": "98.0",
+              "numeric": 98,
+              "status": "value"
+            },
+            {
+              "column_id": "F63",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 107.2  ",
+              "printed": "107.2",
+              "numeric": 107.2,
+              "status": "value"
+            },
+            {
+              "column_id": "G63",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 175.9   ",
+              "printed": "175.9",
+              "numeric": 175.9,
+              "status": "value"
+            },
+            {
+              "column_id": "H63",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 236.7   ",
+              "printed": "236.7",
+              "numeric": 236.7,
+              "status": "value"
+            },
+            {
+              "column_id": "I63",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " -106.9   ",
+              "printed": "-106.9",
+              "numeric": -106.9,
+              "status": "value"
+            },
+            {
+              "column_id": "J63",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 203.2   ",
+              "printed": "203.2",
+              "numeric": 203.2,
+              "status": "value"
+            },
+            {
+              "column_id": "K63",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 252.1   ",
+              "printed": "252.1",
+              "numeric": 252.1,
+              "status": "value"
+            },
+            {
+              "column_id": "L63",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 260.0  ",
+              "printed": "260.0",
+              "numeric": 260,
+              "status": "value"
+            },
+            {
+              "column_id": "M63",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 331.6  ",
+              "printed": "331.6",
+              "numeric": 331.6,
+              "status": "value"
+            },
+            {
+              "column_id": "N63",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " 53.4  ",
+              "printed": "53.4",
+              "numeric": 53.4,
+              "status": "value"
+            }
+          ]
+        },
+        {
+          "row_id": "A76",
+          "label_printed": "Revolving",
+          "footnotes": [],
+          "measure": "annualized_flow",
+          "unit_printed": "billions of dollars, annual rate",
+          "sa_nsa": "NSA",
+          "component": "revolving",
+          "cells": [
+            {
+              "column_id": "B63",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 65.7  ",
+              "printed": "65.7",
+              "numeric": 65.7,
+              "status": "value"
+            },
+            {
+              "column_id": "C63",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 159.1  ",
+              "printed": "159.1",
+              "numeric": 159.1,
+              "status": "value"
+            },
+            {
+              "column_id": "D63",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 106.2  ",
+              "printed": "106.2",
+              "numeric": 106.2,
+              "status": "value"
+            },
+            {
+              "column_id": "E63",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 52.9  ",
+              "printed": "52.9",
+              "numeric": 52.9,
+              "status": "value"
+            },
+            {
+              "column_id": "F63",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 40.0  ",
+              "printed": "40.0",
+              "numeric": 40,
+              "status": "value"
+            },
+            {
+              "column_id": "G63",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 44.5  ",
+              "printed": "44.5",
+              "numeric": 44.5,
+              "status": "value"
+            },
+            {
+              "column_id": "H63",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 227.6  ",
+              "printed": "227.6",
+              "numeric": 227.6,
+              "status": "value"
+            },
+            {
+              "column_id": "I63",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " -187.6  ",
+              "printed": "-187.6",
+              "numeric": -187.6,
+              "status": "value"
+            },
+            {
+              "column_id": "J63",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 126.2  ",
+              "printed": "126.2",
+              "numeric": 126.2,
+              "status": "value"
+            },
+            {
+              "column_id": "K63",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 39.8  ",
+              "printed": "39.8",
+              "numeric": 39.8,
+              "status": "value"
+            },
+            {
+              "column_id": "L63",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " -15.3  ",
+              "printed": "-15.3",
+              "numeric": -15.3,
+              "status": "value"
+            },
+            {
+              "column_id": "M63",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 83.9  ",
+              "printed": "83.9",
+              "numeric": 83.9,
+              "status": "value"
+            },
+            {
+              "column_id": "N63",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " 5.8  ",
+              "printed": "5.8",
+              "numeric": 5.8,
+              "status": "value"
+            }
+          ]
+        },
+        {
+          "row_id": "A84",
+          "label_printed": "Nonrevolving",
+          "footnotes": [],
+          "measure": "annualized_flow",
+          "unit_printed": "billions of dollars, annual rate",
+          "sa_nsa": "NSA",
+          "component": "nonrevolving",
+          "cells": [
+            {
+              "column_id": "B63",
+              "period_type": "annual",
+              "period": "2021",
+              "printed_column_label": "2021",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 172.2  ",
+              "printed": "172.2",
+              "numeric": 172.2,
+              "status": "value"
+            },
+            {
+              "column_id": "C63",
+              "period_type": "annual",
+              "period": "2022",
+              "printed_column_label": "2022",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 186.6  ",
+              "printed": "186.6",
+              "numeric": 186.6,
+              "status": "value"
+            },
+            {
+              "column_id": "D63",
+              "period_type": "annual",
+              "period": "2023",
+              "printed_column_label": "2023",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 23.6  ",
+              "printed": "23.6",
+              "numeric": 23.6,
+              "status": "value"
+            },
+            {
+              "column_id": "E63",
+              "period_type": "annual",
+              "period": "2024",
+              "printed_column_label": "2024",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 45.1  ",
+              "printed": "45.1",
+              "numeric": 45.1,
+              "status": "value"
+            },
+            {
+              "column_id": "F63",
+              "period_type": "annual",
+              "period": "2025",
+              "printed_column_label": "2025",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 67.2  ",
+              "printed": "67.2",
+              "numeric": 67.2,
+              "status": "value"
+            },
+            {
+              "column_id": "G63",
+              "period_type": "quarterly",
+              "period": "2025-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 131.5  ",
+              "printed": "131.5",
+              "numeric": 131.5,
+              "status": "value"
+            },
+            {
+              "column_id": "H63",
+              "period_type": "quarterly",
+              "period": "2025-Q4",
+              "printed_column_label": "Q4",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 9.1  ",
+              "printed": "9.1",
+              "numeric": 9.1,
+              "status": "value"
+            },
+            {
+              "column_id": "I63",
+              "period_type": "quarterly",
+              "period": "2026-Q1",
+              "printed_column_label": "Q1",
+              "column_qualifiers": [],
+              "revision_status": "as_printed",
+              "printed_cell_text": " 80.7  ",
+              "printed": "80.7",
+              "numeric": 80.7,
+              "status": "value"
+            },
+            {
+              "column_id": "J63",
+              "period_type": "quarterly",
+              "period": "2026-Q2",
+              "printed_column_label": "Q2",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 77.0  ",
+              "printed": "77.0",
+              "numeric": 77,
+              "status": "value"
+            },
+            {
+              "column_id": "K63",
+              "period_type": "quarterly",
+              "period": "2026-Q3",
+              "printed_column_label": "Q3",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 212.2  ",
+              "printed": "212.2",
+              "numeric": 212.2,
+              "status": "value"
+            },
+            {
+              "column_id": "L63",
+              "period_type": "monthly",
+              "period": "2026-08",
+              "printed_column_label": "Aug",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 275.3  ",
+              "printed": "275.3",
+              "numeric": 275.3,
+              "status": "value"
+            },
+            {
+              "column_id": "M63",
+              "period_type": "monthly",
+              "period": "2026-09",
+              "printed_column_label": "Sep",
+              "column_qualifiers": [
+                "r"
+              ],
+              "revision_status": "revised",
+              "printed_cell_text": " 247.6  ",
+              "printed": "247.6",
+              "numeric": 247.6,
+              "status": "value"
+            },
+            {
+              "column_id": "N63",
+              "period_type": "monthly",
+              "period": "2026-10",
+              "printed_column_label": "Oct",
+              "column_qualifiers": [
+                "p"
+              ],
+              "revision_status": "preliminary",
+              "printed_cell_text": " 47.6  ",
+              "printed": "47.6",
+              "numeric": 47.6,
+              "status": "value"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "tables": 4,
+    "rows": 23,
+    "cells": 299,
+    "value_cells": 283,
+    "not_available_cells": 16,
+    "not_applicable_cells": 0,
+    "dash_unknown_cells": 0,
+    "absent_cells": 0,
+    "unparsed_cells": 0
+  },
+  "unknown_policy": "Printed n.a., ..., dash, absent, or unparsed cells are stored with numeric null. They are not converted to zero."
+}

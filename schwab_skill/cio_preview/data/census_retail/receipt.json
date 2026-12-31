@@ -1,0 +1,20 @@
+{
+  "kind": "receipt",
+  "immutable": true,
+  "root": "C:/Users/stton/TradingBot_laptop_macro_retail_20261230",
+  "url": "https://www.census.gov/retail/marts/www/adv44X72.txt",
+  "method": "GET",
+  "timeout_ms": 20000,
+  "redirects_followed": false,
+  "retries": 0,
+  "attempt_started_utc": "2026-12-30T19:27:18.008Z",
+  "retrieval_utc": "2026-12-30T19:27:18.433Z",
+  "http_status": 200,
+  "location_header": null,
+  "content_type": "text/plain;charset=UTF-8",
+  "bytes": 9345,
+  "sha256": "99d36a31d52401e0da311bdf780155db0680f11228031b1552673ae90f596eec",
+  "raw_written": true,
+  "raw_path": "adv44X72.raw.bin",
+  "denied": false
+}

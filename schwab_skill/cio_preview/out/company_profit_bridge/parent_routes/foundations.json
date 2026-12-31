@@ -1,0 +1,2788 @@
+{
+  "ok": true,
+  "data": {
+    "schema_id": "research_foundations_v1",
+    "engine": "research_foundations_v1",
+    "status": "ok",
+    "reason": null,
+    "audience": "operator",
+    "authorized": true,
+    "fixtures_used": false,
+    "promotion": false,
+    "places_order": false,
+    "plugin_live": "regime_v2_only",
+    "promotion_floors": {
+      "pf_mean": 1.2,
+      "worst_era_pf": 1.0
+    },
+    "phase1_control_legacy": {
+      "pf_mean": 1.089,
+      "worst_era_pf": 0.903,
+      "sample_status": "measured"
+    },
+    "counts": {
+      "annotated_sources": 15,
+      "planned_experiments": 8,
+      "baseline_runs": 32,
+      "baseline_failures": 30,
+      "falsification_conditions": 15,
+      "evidence_snapshots": 136,
+      "evidence_events": 0
+    },
+    "categories": [
+      "short_term_reversal",
+      "cross_sectional_momentum",
+      "time_series_trend",
+      "stage_breakout",
+      "investment_profitability",
+      "overnight_intraday",
+      "opening_range",
+      "expectations_surprise"
+    ],
+    "sources": [
+      {
+        "id": "jegadeesh_1990",
+        "category": "short_term_reversal",
+        "title": "Evidence of Predictable Behavior of Security Returns",
+        "authors": [
+          "Narasimhan Jegadeesh"
+        ],
+        "published": "1990-07",
+        "venue": "Journal of Finance 45(3)",
+        "primary_url": "https://doi.org/10.1111/j.1540-6261.1990.tb05110.x",
+        "url_status": "verified_publisher",
+        "read_depth": "abstract",
+        "project_citations": [
+          "core/scan_catalog.py st_reversal_5d / weekly_reversal",
+          "wiki/horizon-strategies.md"
+        ],
+        "mechanism": "Publisher abstract: monthly individual-stock returns show negative first-order serial correlation, with stronger positive correlation at longer lags, including twelve months.",
+        "limits": "The paper studies monthly loser/winner portfolios. Local screens are single-name completed-bar bounce rules with a dollar-volume floor, not that portfolio book.",
+        "proposed_experiment": "Keep the local 5-day and weekly bounce screens in research. Do not treat a bounce hit as a Jegadeesh 1990 portfolio replication.",
+        "local_sleeve_ids": [
+          "st_reversal_5d",
+          "weekly_reversal"
+        ],
+        "local_result": {
+          "status": "UNMEASURED",
+          "reason": "no_stored_local_score_for_this_source",
+          "pf": null,
+          "cost_note": null,
+          "benchmark": null
+        },
+        "promotion": false
+      },
+      {
+        "id": "lehmann_1990",
+        "category": "short_term_reversal",
+        "title": "Fads, Martingales, and Market Efficiency",
+        "authors": [
+          "Bruce N. Lehmann"
+        ],
+        "published": "1990-02",
+        "venue": "Quarterly Journal of Economics 105(1)",
+        "primary_url": "https://doi.org/10.2307/2937816",
+        "url_status": "verified_publisher",
+        "read_depth": "abstract",
+        "project_citations": [
+          "core/scan_catalog.py st_reversal_5d / weekly_reversal"
+        ],
+        "mechanism": "Publisher abstract: weekly winners and losers reverse the next week; the abstract attributes the pattern to liquidity provision around large price changes.",
+        "limits": "Weekly winner/loser reversal is not the local single-name bounce screen. Transaction-cost survival is a paper claim, not a local PF.",
+        "proposed_experiment": "If a weekly reversal sleeve is scored, measure it as a local completed-Friday screen after costs, not as the Lehmann portfolio.",
+        "local_sleeve_ids": [
+          "st_reversal_5d",
+          "weekly_reversal"
+        ],
+        "local_result": {
+          "status": "UNMEASURED",
+          "reason": "no_stored_local_score_for_this_source",
+          "pf": null,
+          "cost_note": null,
+          "benchmark": null
+        },
+        "promotion": false
+      },
+      {
+        "id": "avramov_chordia_goyal_2006",
+        "category": "short_term_reversal",
+        "title": "Liquidity and Autocorrelations in Individual Stock Returns",
+        "authors": [
+          "Doron Avramov",
+          "Tarun Chordia",
+          "Amit Goyal"
+        ],
+        "published": "2006-10",
+        "venue": "Journal of Finance 61(5)",
+        "primary_url": "https://doi.org/10.1111/j.1540-6261.2006.01060.x",
+        "url_status": "verified_publisher",
+        "read_depth": "abstract",
+        "project_citations": [
+          "core/scan_catalog.py st_reversal_5d caveat"
+        ],
+        "mechanism": "Publisher abstract: short-run reversals concentrate in high-turnover, low-liquidity stocks; contrarian profits are smaller than likely transaction costs.",
+        "limits": "The local $2M ADV floor removes many illiquid names where the paper effect concentrated. That is a construction difference, not a local replication.",
+        "proposed_experiment": "Do not score the bounce screen on the illiquid tail the paper used. Keep the liquidity floor and label the sleeve a proxy.",
+        "local_sleeve_ids": [
+          "st_reversal_5d"
+        ],
+        "local_result": {
+          "status": "UNMEASURED",
+          "reason": "no_stored_local_score_for_this_source",
+          "pf": null,
+          "cost_note": null,
+          "benchmark": null
+        },
+        "promotion": false
+      },
+      {
+        "id": "jegadeesh_titman_1993",
+        "category": "cross_sectional_momentum",
+        "title": "Returns to Buying Winners and Selling Losers: Implications for Stock Market Efficiency",
+        "authors": [
+          "Narasimhan Jegadeesh",
+          "Sheridan Titman"
+        ],
+        "published": "1993-03",
+        "venue": "Journal of Finance 48(1)",
+        "primary_url": "https://doi.org/10.1111/j.1540-6261.1993.tb04702.x",
+        "url_status": "verified_publisher",
+        "read_depth": "abstract",
+        "project_citations": [
+          "core/scan_catalog.py momentum_12_1",
+          "research/edge_preregistration.json simple_momentum control"
+        ],
+        "mechanism": "Publisher abstract: buying past winners and selling past losers produced positive 3- to 12-month returns that the authors say were not explained by systematic risk; part of the first-year abnormal return dissipated over the next two years.",
+        "limits": "The paper is a winner-minus-loser book. The local 12-1 sleeve is a single-name strength screen. Edge-discovery used 12-1 as a control, and that control itself had negative development excess versus SPY.",
+        "proposed_experiment": "Keep 12-1 as a control. A local screen that beats a negative 12-1 control is not positive alpha versus SPY.",
+        "local_sleeve_ids": [
+          "momentum_12_1"
+        ],
+        "local_result": {
+          "status": "UNMEASURED",
+          "reason": "no_stored_local_score_for_this_source",
+          "pf": null,
+          "cost_note": null,
+          "benchmark": null
+        },
+        "promotion": false
+      },
+      {
+        "id": "jegadeesh_titman_2001",
+        "category": "cross_sectional_momentum",
+        "title": "Profitability of Momentum Strategies: An Evaluation of Alternative Explanations",
+        "authors": [
+          "Narasimhan Jegadeesh",
+          "Sheridan Titman"
+        ],
+        "published": "2001-04",
+        "venue": "Journal of Finance 56(2)",
+        "primary_url": "https://doi.org/10.1111/0022-1082.00342",
+        "url_status": "verified_publisher",
+        "read_depth": "abstract",
+        "project_citations": [
+          "core/scan_catalog.py momentum_12_1"
+        ],
+        "mechanism": "Publisher abstract: momentum profits continued in the 1990s, which the authors treat as evidence against data-snooping of the 1993 result; behavioral delayed-overreaction support is described as requiring caution.",
+        "limits": "A 1990s continuation result is not a 2015-2026 local measurement. The local 12-1 control on the edge-discovery panel was negative versus SPY after costs.",
+        "proposed_experiment": "Do not import the 2001 continuation claim as a local expected PF. Score any 12-1 sleeve on the frozen local panel after costs.",
+        "local_sleeve_ids": [
+          "momentum_12_1"
+        ],
+        "local_result": {
+          "status": "UNMEASURED",
+          "reason": "no_stored_local_score_for_this_source",
+          "pf": null,
+          "cost_note": null,
+          "benchmark": null
+        },
+        "promotion": false
+      },
+      {
+        "id": "moskowitz_ooi_pedersen_2012",
+        "category": "time_series_trend",
+        "title": "Time series momentum",
+        "authors": [
+          "Tobias J. Moskowitz",
+          "Yao Hua Ooi",
+          "Lasse Heje Pedersen"
+        ],
+        "published": "2012",
+        "venue": "Journal of Financial Economics 104(2)",
+        "primary_url": "https://doi.org/10.1016/j.jfineco.2011.11.003",
+        "url_status": "verified_publisher",
+        "read_depth": "abstract",
+        "project_citations": [
+          "core/scan_catalog.py tsmom_12m"
+        ],
+        "mechanism": "Publisher abstract: 1- to 12-month return persistence in equity-index, currency, commodity, and bond futures, with partial reversal at longer horizons; the paper studies a diversified futures overlay.",
+        "limits": "Original TSMOM is a vol-scaled futures book. The local sleeve is a single-name month-end close versus the close 12 months earlier.",
+        "proposed_experiment": "Keep tsmom_12m labeled as a single-name analog. Do not present it as crisis-alpha futures TSMOM.",
+        "local_sleeve_ids": [
+          "tsmom_12m"
+        ],
+        "local_result": {
+          "status": "UNMEASURED",
+          "reason": "no_stored_local_score_for_this_source",
+          "pf": null,
+          "cost_note": null,
+          "benchmark": null
+        },
+        "promotion": false
+      },
+      {
+        "id": "faber_2007",
+        "category": "time_series_trend",
+        "title": "A Quantitative Approach to Tactical Asset Allocation",
+        "authors": [
+          "Meb Faber"
+        ],
+        "published": "2007",
+        "venue": "Journal of Wealth Management; SSRN 962461",
+        "primary_url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=962461",
+        "url_status": "verified_publisher",
+        "read_depth": "abstract",
+        "project_citations": [
+          "core/scan_catalog.py monthly_position",
+          "wiki/horizon-strategies.md"
+        ],
+        "mechanism": "Publisher/SSRN abstract: a moving-average timing model on asset-class indices, tested in-sample on U.S. equities and out-of-sample on other markets, with later updates posted on the same SSRN record.",
+        "limits": "The paper uses asset-class total-return indices. The local sleeve is a single-name month-end close versus a rising 10-month SMA on split-adjusted prices, not dividend-adjusted total return.",
+        "proposed_experiment": "Score monthly_position as a local single-name analog. Do not treat it as the Faber GTAA ETF book.",
+        "local_sleeve_ids": [
+          "monthly_position"
+        ],
+        "local_result": {
+          "status": "UNMEASURED",
+          "reason": "no_stored_local_score_for_this_source",
+          "pf": null,
+          "cost_note": null,
+          "benchmark": null
+        },
+        "promotion": false
+      },
+      {
+        "id": "cooper_gulen_schill_2008",
+        "category": "investment_profitability",
+        "title": "Asset Growth and the Cross-Section of Stock Returns",
+        "authors": [
+          "Michael J. Cooper",
+          "Huseyin Gulen",
+          "Michael J. Schill"
+        ],
+        "published": "2008-08",
+        "venue": "Journal of Finance 63(4)",
+        "primary_url": "https://doi.org/10.1111/j.1540-6261.2008.01370.x",
+        "url_status": "verified_publisher",
+        "read_depth": "abstract",
+        "project_citations": [
+          "docs/INVENTED_EDGE_SWARM.md conservative_compounder"
+        ],
+        "mechanism": "Publisher abstract: firm-level annual asset growth predicts later abnormal returns and retains forecasting ability on large-cap stocks.",
+        "limits": "The invented-edge book combined low asset growth with a gross-profit median filter, a 200-day trend gate, and a 63-session hold. That is not the paper's cross-sectional sort.",
+        "proposed_experiment": "The stored conservative_compounder development book failed its bar. Do not retune that sample. A new test needs a new preregistration.",
+        "local_sleeve_ids": [
+          "conservative_compounder"
+        ],
+        "local_result": {
+          "status": "failed_local_bar",
+          "reason": null,
+          "runs": [
+            {
+              "id": "invented_edge:conservative_compounder:development",
+              "family": "invented_edge",
+              "kind": "baseline_run",
+              "window": "development",
+              "n": 294,
+              "pf": 1.2547,
+              "expectancy_r": 0.1525,
+              "stress_2x_profit_factor": 1.1907,
+              "failed": true,
+              "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+              "cost_note": "15 bps per side; stress 30 bps.",
+              "benchmark": "development pass bar; holdout 2020+ was not scored.",
+              "promotion": false
+            }
+          ],
+          "pf": null,
+          "cost_note": "Local costs stay on each run row when stored.",
+          "benchmark": "See run rows. Literature returns are not local PF."
+        },
+        "promotion": false
+      },
+      {
+        "id": "novy_marx_2013",
+        "category": "investment_profitability",
+        "title": "The other side of value: The gross profitability premium",
+        "authors": [
+          "Robert Novy-Marx"
+        ],
+        "published": "2013",
+        "venue": "Journal of Financial Economics 108(1)",
+        "primary_url": "https://doi.org/10.1016/j.jfineco.2013.01.003",
+        "url_status": "verified_publisher",
+        "read_depth": "abstract",
+        "project_citations": [
+          "docs/INVENTED_EDGE_SWARM.md conservative_compounder"
+        ],
+        "mechanism": "Publisher abstract: gross profits-to-assets predicts the cross section of average returns with power comparable to book-to-market.",
+        "limits": "Gross profit is missing for many financials in the local SEC book. The stored development book did not beat its random control on average R.",
+        "proposed_experiment": "Do not treat the failed conservative_compounder development print as a Novy-Marx replication. Missing gross profit stays missing.",
+        "local_sleeve_ids": [
+          "conservative_compounder"
+        ],
+        "local_result": {
+          "status": "failed_local_bar",
+          "reason": null,
+          "runs": [
+            {
+              "id": "invented_edge:conservative_compounder:development",
+              "family": "invented_edge",
+              "kind": "baseline_run",
+              "window": "development",
+              "n": 294,
+              "pf": 1.2547,
+              "expectancy_r": 0.1525,
+              "stress_2x_profit_factor": 1.1907,
+              "failed": true,
+              "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+              "cost_note": "15 bps per side; stress 30 bps.",
+              "benchmark": "development pass bar; holdout 2020+ was not scored.",
+              "promotion": false
+            }
+          ],
+          "pf": null,
+          "cost_note": "Local costs stay on each run row when stored.",
+          "benchmark": "See run rows. Literature returns are not local PF."
+        },
+        "promotion": false
+      },
+      {
+        "id": "bogousslavsky_2021",
+        "category": "overnight_intraday",
+        "title": "The cross-section of intraday and overnight returns",
+        "authors": [
+          "Vincent Bogousslavsky"
+        ],
+        "published": "2021",
+        "venue": "Journal of Financial Economics 141(1)",
+        "primary_url": "https://doi.org/10.1016/j.jfineco.2020.07.020",
+        "url_status": "verified_publisher",
+        "read_depth": "abstract",
+        "project_citations": [
+          "core/scan_catalog.py overnight_gap_fade"
+        ],
+        "mechanism": "Publisher abstract: overnight margin and lending constraints give arbitrageurs a reason to cut mispricing positions before the close; a mispricing factor earns daytime returns and does poorly at day's end.",
+        "limits": "The local sleeve labels a completed session where a gap down recovered by the close. It is not an overnight hold and not the paper's mispricing-factor book.",
+        "proposed_experiment": "Keep overnight_gap_fade as an EOD diagnostic label. Do not score it as an open fade or overnight premium harvest.",
+        "local_sleeve_ids": [
+          "overnight_gap_fade"
+        ],
+        "local_result": {
+          "status": "UNMEASURED",
+          "reason": "no_stored_local_score_for_this_source",
+          "pf": null,
+          "cost_note": null,
+          "benchmark": null
+        },
+        "promotion": false
+      },
+      {
+        "id": "nyfed_overnight_drift_2021",
+        "category": "overnight_intraday",
+        "title": "The Overnight Drift in U.S. Equity Returns",
+        "authors": [
+          "Nina Boyarchenko",
+          "Lars C. Larsen",
+          "Paul Whelan"
+        ],
+        "published": "2021-05-26",
+        "venue": "Liberty Street Economics, Federal Reserve Bank of New York",
+        "primary_url": "https://libertystreeteconomics.newyorkfed.org/2021/05/the-overnight-drift-in-us-equity-returns/",
+        "url_status": "verified_publisher",
+        "read_depth": "abstract",
+        "project_citations": [
+          "core/scan_catalog.py overnight_gap_fade cites NY Fed overnight drift"
+        ],
+        "mechanism": "The New York Fed post documents positive overnight S&P 500 futures returns concentrated around the European open, which the authors interpret as compensation for end-of-day liquidity provision.",
+        "limits": "The post studies index futures, not single-name gap-recovery labels. The catalog citation groups this post with Bogousslavsky 2021; they are distinct sources.",
+        "proposed_experiment": "Do not use the NY Fed futures overnight drift as a local single-name expected return. Keep the gap-recovery sleeve diagnostic.",
+        "local_sleeve_ids": [
+          "overnight_gap_fade"
+        ],
+        "local_result": {
+          "status": "UNMEASURED",
+          "reason": "no_stored_local_score_for_this_source",
+          "pf": null,
+          "cost_note": null,
+          "benchmark": null
+        },
+        "promotion": false
+      },
+      {
+        "id": "zarattini_barbon_aziz_2024",
+        "category": "opening_range",
+        "title": "A Profitable Day Trading Strategy For The U.S. Equity Market",
+        "authors": [
+          "Carlo Zarattini",
+          "Andrea Barbon",
+          "Andrew Aziz"
+        ],
+        "published": "2024-02-16",
+        "venue": "Swiss Finance Institute Research Paper 24-98; SSRN 4729284",
+        "primary_url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4729284",
+        "url_status": "verified_publisher",
+        "read_depth": "abstract",
+        "project_citations": [
+          "core/scan_catalog.py opening_range_breakout"
+        ],
+        "mechanism": "SSRN abstract: 5-minute opening-range breakout on stocks in play, with a top-20 relative-volume portfolio, using 2016-2023 U.S. stocks.",
+        "limits": "The local sleeve is a completed-daily RVOL strong-close screen. It is not a 5-minute ORB engine. Paper performance figures are not local measurements and are not imported here.",
+        "proposed_experiment": "If ORB is tested locally, it needs minute bars and a stocks-in-play definition. The daily proxy cannot stand in for that test.",
+        "local_sleeve_ids": [
+          "opening_range_breakout"
+        ],
+        "local_result": {
+          "status": "UNMEASURED",
+          "reason": "no_stored_local_score_for_this_source",
+          "pf": null,
+          "cost_note": null,
+          "benchmark": null
+        },
+        "promotion": false
+      },
+      {
+        "id": "weinstein_1988",
+        "category": "stage_breakout",
+        "title": "Stan Weinstein's Secrets for Profiting in Bull and Bear Markets",
+        "authors": [
+          "Stan Weinstein"
+        ],
+        "published": "1988",
+        "venue": "McGraw-Hill practitioner book",
+        "primary_url": null,
+        "url_status": "no_verified_publisher_html",
+        "read_depth": "citation_only",
+        "project_citations": [
+          "docs/THREE_MINDS.md",
+          "research/edge_preregistration.json purpose",
+          "wiki/horizon-strategies.md weekly_swing"
+        ],
+        "mechanism": "Project notes implement a Stage 2 analog: price above a rising 30-week / 150-day average, with a market filter. The book itself was not reviewed in this pass.",
+        "limits": "Citation-only. No publisher HTML abstract was verified. Local three-minds and Stage 2 books are rule translations, not a book replication, and the stored three-minds books failed their bar.",
+        "proposed_experiment": "Keep Stage 2 rules frozen. Do not retune on the examined 2020-2026 window. Prospective paper remains the untouched path.",
+        "local_sleeve_ids": [
+          "weekly_swing",
+          "C_base",
+          "weinstein_only"
+        ],
+        "local_result": {
+          "status": "failed_local_bar",
+          "reason": null,
+          "runs": [
+            {
+              "id": "three_minds:weinstein_only:development",
+              "family": "three_minds",
+              "kind": "baseline_run",
+              "window": "development",
+              "n": 147,
+              "pf": 1.22289921267736,
+              "expectancy_r": 0.12354004761977358,
+              "stress_2x_profit_factor": 1.6367215788218423,
+              "failed": true,
+              "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+              "cost_note": "15 bps per side; stress 30 bps.",
+              "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+              "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+              "promotion": false
+            },
+            {
+              "id": "three_minds:weinstein_only:holdout",
+              "family": "three_minds",
+              "kind": "baseline_run",
+              "window": "holdout",
+              "n": 198,
+              "pf": 1.1127417027156639,
+              "expectancy_r": 0.10981954554626956,
+              "stress_2x_profit_factor": 1.2450689753891389,
+              "failed": true,
+              "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+              "cost_note": "15 bps per side; stress 30 bps.",
+              "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+              "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+              "promotion": false
+            },
+            {
+              "id": "C_base",
+              "family": "C",
+              "kind": "examined_hypothesis",
+              "economic_rationale": "weekly close > 30-week SMA; 30-week SMA > its value 4 weeks earlier; close between -2% and +8% of the 10-week SMA; 10-week high-low range / 30-week high-low range <= 0.60; weekly volume >= 1.0x prior 10-week average volume",
+              "result": "rejected",
+              "failed": true,
+              "development_n": 17073,
+              "examined_n": 25275,
+              "development_mean_excess_spy": -0.004142931966046556,
+              "examined_mean_excess_spy": -0.02044043964293993,
+              "development_ci95": [
+                -0.007119266139284201,
+                -0.0011358662449554783
+              ],
+              "holm": false,
+              "cost_bps_per_side": 15.0,
+              "benchmark": "SPY open-to-close over the same fill-to-exit window",
+              "window_note": "2020-2026 is examined evidence, not a holdout.",
+              "rejection_reason": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity.",
+              "limitations": [
+                "2020-2026 is examined development evidence, not a holdout.",
+                "Universe is partial PIT.",
+                "Overlapping 13-week holds remain dependent after week-block resampling."
+              ],
+              "promotion": false
+            }
+          ],
+          "pf": null,
+          "cost_note": "Local costs stay on each run row when stored.",
+          "benchmark": "See run rows. Literature returns are not local PF."
+        },
+        "promotion": false
+      },
+      {
+        "id": "minervini_trend_template",
+        "category": "stage_breakout",
+        "title": "Minervini trend template and volatility contraction (project citation)",
+        "authors": [
+          "Mark Minervini"
+        ],
+        "published": null,
+        "venue": "Practitioner method cited by project research notes",
+        "primary_url": null,
+        "url_status": "no_verified_primary_url",
+        "read_depth": "citation_only",
+        "project_citations": [
+          "docs/THREE_MINDS.md",
+          "agent_mode_prompt.md stage_analysis"
+        ],
+        "mechanism": "Project notes encode an eight-point trend template plus a VCP-style range contraction. The underlying practitioner texts were not reviewed in this pass.",
+        "limits": "Citation-only. The stored minervini_only holdout book lost money after costs. weekly_vcp in the scan catalog is volume dryness, not Minervini range contraction.",
+        "proposed_experiment": "Do not relabel weekly volume dryness as Minervini VCP. Keep the failed three-minds comparison books as failed baselines.",
+        "local_sleeve_ids": [
+          "minervini_only",
+          "vcp_pre_breakout"
+        ],
+        "local_result": {
+          "status": "failed_local_bar",
+          "reason": null,
+          "runs": [
+            {
+              "id": "three_minds:minervini_only:development",
+              "family": "three_minds",
+              "kind": "baseline_run",
+              "window": "development",
+              "n": 180,
+              "pf": 1.047548014834999,
+              "expectancy_r": 0.022346111480379408,
+              "stress_2x_profit_factor": 1.0876201087171973,
+              "failed": true,
+              "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+              "cost_note": "15 bps per side; stress 30 bps.",
+              "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+              "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+              "promotion": false
+            },
+            {
+              "id": "three_minds:minervini_only:holdout",
+              "family": "three_minds",
+              "kind": "baseline_run",
+              "window": "holdout",
+              "n": 187,
+              "pf": 0.5214651837576398,
+              "expectancy_r": -0.3743797444859401,
+              "stress_2x_profit_factor": 0.6436597730662864,
+              "failed": true,
+              "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4,slippage_2x_expectancy_negative,walk_forward_median_oos_expectancy_negative_or_thin",
+              "cost_note": "15 bps per side; stress 30 bps.",
+              "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+              "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+              "promotion": false
+            }
+          ],
+          "pf": null,
+          "cost_note": "Local costs stay on each run row when stored.",
+          "benchmark": "See run rows. Literature returns are not local PF."
+        },
+        "promotion": false
+      },
+      {
+        "id": "oneil_canslim",
+        "category": "stage_breakout",
+        "title": "O'Neil CAN SLIM earnings and breakout rules (project citation)",
+        "authors": [
+          "William J. O'Neil"
+        ],
+        "published": null,
+        "venue": "Practitioner method cited by project research notes",
+        "primary_url": null,
+        "url_status": "no_verified_primary_url",
+        "read_depth": "citation_only",
+        "project_citations": [
+          "docs/THREE_MINDS.md",
+          "docs/INVENTED_EDGE_SWARM.md eps_beat_pullback"
+        ],
+        "mechanism": "Project notes use quarterly EPS growth, annual EPS growth, relative strength, and a base breakout as O'Neil-style rules. Institutional sponsorship was declared unavailable.",
+        "limits": "Citation-only. Actual EPS growth is not a consensus surprise. Cycle-4 forbids substituting growth for surprise. Stored oneil_only and eps_beat_pullback books failed their bars.",
+        "proposed_experiment": "E1/M1 remain the planned surprise tests. They stay UNMEASURED until pre-event consensus vintages and announcement clocks exist.",
+        "local_sleeve_ids": [
+          "oneil_only",
+          "eps_beat_pullback",
+          "B1_eps_accel"
+        ],
+        "local_result": {
+          "status": "failed_local_bar",
+          "reason": null,
+          "runs": [
+            {
+              "id": "invented_edge:eps_beat_pullback:development",
+              "family": "invented_edge",
+              "kind": "baseline_run",
+              "window": "development",
+              "n": 407,
+              "pf": 0.9407,
+              "expectancy_r": -0.0194,
+              "stress_2x_profit_factor": 0.8733,
+              "failed": true,
+              "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4,slippage_2x_expectancy_negative",
+              "cost_note": "15 bps per side; stress 30 bps.",
+              "benchmark": "development pass bar; holdout 2020+ was not scored.",
+              "promotion": false
+            },
+            {
+              "id": "three_minds:oneil_only:development",
+              "family": "three_minds",
+              "kind": "baseline_run",
+              "window": "development",
+              "n": 161,
+              "pf": 1.1789338401107277,
+              "expectancy_r": 0.14067340131271638,
+              "stress_2x_profit_factor": 1.2350470303382042,
+              "failed": true,
+              "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+              "cost_note": "15 bps per side; stress 30 bps.",
+              "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+              "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+              "promotion": false
+            },
+            {
+              "id": "three_minds:oneil_only:holdout",
+              "family": "three_minds",
+              "kind": "baseline_run",
+              "window": "holdout",
+              "n": 187,
+              "pf": 1.0884625128960346,
+              "expectancy_r": 0.0479228434072404,
+              "stress_2x_profit_factor": 1.0211301390648344,
+              "failed": true,
+              "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4,slippage_2x_expectancy_negative",
+              "cost_note": "15 bps per side; stress 30 bps.",
+              "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+              "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+              "promotion": false
+            },
+            {
+              "id": "B1_eps_accel",
+              "family": "B",
+              "kind": "examined_hypothesis",
+              "economic_rationale": "latest quarterly EPS YoY > 0 and latest YoY > prior-quarter YoY, using only facts filed on or before the signal date",
+              "result": "rejected",
+              "failed": true,
+              "development_n": 60995,
+              "examined_n": 111356,
+              "development_mean_excess_spy": -0.008113566413916726,
+              "examined_mean_excess_spy": -0.01313575791623682,
+              "development_ci95": [
+                -0.010372250673892615,
+                -0.005989582663390955
+              ],
+              "holm": false,
+              "cost_bps_per_side": 15.0,
+              "benchmark": "SPY open-to-close over the same fill-to-exit window",
+              "window_note": "2020-2026 is examined evidence, not a holdout.",
+              "rejection_reason": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity.",
+              "limitations": [
+                "2020-2026 is examined development evidence, not a holdout.",
+                "Universe is partial PIT.",
+                "Overlapping 13-week holds remain dependent after week-block resampling."
+              ],
+              "promotion": false
+            }
+          ],
+          "pf": null,
+          "cost_note": "Local costs stay on each run row when stored.",
+          "benchmark": "See run rows. Literature returns are not local PF."
+        },
+        "promotion": false
+      }
+    ],
+    "hypotheses": [
+      {
+        "id": "A1_rs_market",
+        "family": "A",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "126-session stock return minus SPY 126-session return; top quintile among that week's eligible names",
+        "result": "rejected",
+        "failed": true,
+        "development_n": 43733,
+        "examined_n": 84400,
+        "development_mean_excess_spy": -0.008890726134177756,
+        "examined_mean_excess_spy": -0.008529388842795874,
+        "development_ci95": [
+          -0.012669670163553933,
+          -0.0050820397821323285
+        ],
+        "holm": false,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity.",
+        "limitations": [
+          "2020-2026 is examined development evidence, not a holdout.",
+          "Universe is partial PIT.",
+          "Overlapping 13-week holds remain dependent after week-block resampling."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "A2_rs_industry",
+        "family": "A",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "126-session stock return minus mapped sector SPDR 126-session return; top quintile among eligible names with a sector",
+        "result": "rejected",
+        "failed": true,
+        "development_n": 40967,
+        "examined_n": 83783,
+        "development_mean_excess_spy": -0.006686748538324246,
+        "examined_mean_excess_spy": -0.007121159171972334,
+        "development_ci95": [
+          -0.010330950153374766,
+          -0.0033622343086312937
+        ],
+        "holm": false,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity.",
+        "limitations": [
+          "2020-2026 is examined development evidence, not a holdout.",
+          "Universe is partial PIT.",
+          "Overlapping 13-week holds remain dependent after week-block resampling."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "A3_rs_accel",
+        "family": "A",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "21-session RS vs SPY minus 63-session RS vs SPY; top quintile among eligible",
+        "result": "rejected",
+        "failed": true,
+        "development_n": 43733,
+        "examined_n": 84400,
+        "development_mean_excess_spy": -0.010959108491430933,
+        "examined_mean_excess_spy": -0.013045253753285807,
+        "development_ci95": [
+          -0.025646208428991304,
+          0.013443907810169698
+        ],
+        "holm": false,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity.",
+        "limitations": [
+          "2020-2026 is examined development evidence, not a holdout.",
+          "Universe is partial PIT.",
+          "Overlapping 13-week holds remain dependent after week-block resampling."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "A4_mom_medium",
+        "family": "A",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "126-session return skipping the last 5 sessions; top quintile among eligible",
+        "result": "rejected",
+        "failed": true,
+        "development_n": 43733,
+        "examined_n": 84400,
+        "development_mean_excess_spy": -0.008571170759564546,
+        "examined_mean_excess_spy": -0.00778813245567166,
+        "development_ci95": [
+          -0.012569706282980493,
+          -0.004764238869894484
+        ],
+        "holm": false,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity.",
+        "limitations": [
+          "2020-2026 is examined development evidence, not a holdout.",
+          "Universe is partial PIT.",
+          "Overlapping 13-week holds remain dependent after week-block resampling."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "A5_near_high",
+        "family": "A",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "close >= 0.85 * 252-session high",
+        "result": "rejected",
+        "failed": true,
+        "development_n": 132358,
+        "examined_n": 211832,
+        "development_mean_excess_spy": -0.006952904884894866,
+        "examined_mean_excess_spy": -0.01868221965552479,
+        "development_ci95": [
+          -0.008901023405581859,
+          -0.005142538340376681
+        ],
+        "holm": false,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity.",
+        "limitations": [
+          "2020-2026 is examined development evidence, not a holdout.",
+          "Universe is partial PIT.",
+          "Overlapping 13-week holds remain dependent after week-block resampling."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "B1_eps_accel",
+        "family": "B",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "latest quarterly EPS YoY > 0 and latest YoY > prior-quarter YoY, using only facts filed on or before the signal date",
+        "result": "rejected",
+        "failed": true,
+        "development_n": 60995,
+        "examined_n": 111356,
+        "development_mean_excess_spy": -0.008113566413916726,
+        "examined_mean_excess_spy": -0.01313575791623682,
+        "development_ci95": [
+          -0.010372250673892615,
+          -0.005989582663390955
+        ],
+        "holm": false,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity.",
+        "limitations": [
+          "2020-2026 is examined development evidence, not a holdout.",
+          "Universe is partial PIT.",
+          "Overlapping 13-week holds remain dependent after week-block resampling."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "B2_rev_accel",
+        "family": "B",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "latest quarterly revenue YoY > 0 and latest YoY > prior-quarter YoY, filed on or before the signal date",
+        "result": "rejected",
+        "failed": true,
+        "development_n": 70002,
+        "examined_n": 142756,
+        "development_mean_excess_spy": -0.007088234145556474,
+        "examined_mean_excess_spy": -0.011997704317976414,
+        "development_ci95": [
+          -0.00940253465151812,
+          -0.004802951349987983
+        ],
+        "holm": false,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity.",
+        "limitations": [
+          "2020-2026 is examined development evidence, not a holdout.",
+          "Universe is partial PIT.",
+          "Overlapping 13-week holds remain dependent after week-block resampling."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "B3_margin",
+        "family": "B",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "gross margin (gp/revenue) above the year-ago quarter, both filed on or before the signal date",
+        "result": "rejected",
+        "failed": true,
+        "development_n": 43145,
+        "examined_n": 86431,
+        "development_mean_excess_spy": -0.006580421107480253,
+        "examined_mean_excess_spy": -0.007567631189716482,
+        "development_ci95": [
+          -0.009426960225056517,
+          -0.003675406361430558
+        ],
+        "holm": false,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity.",
+        "limitations": [
+          "2020-2026 is examined development evidence, not a holdout.",
+          "Universe is partial PIT.",
+          "Overlapping 13-week holds remain dependent after week-block resampling."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "C_base",
+        "family": "C",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "weekly close > 30-week SMA; 30-week SMA > its value 4 weeks earlier; close between -2% and +8% of the 10-week SMA; 10-week high-low range / 30-week high-low range <= 0.60; weekly volume >= 1.0x prior 10-week average volume",
+        "result": "rejected",
+        "failed": true,
+        "development_n": 17073,
+        "examined_n": 25275,
+        "development_mean_excess_spy": -0.004142931966046556,
+        "examined_mean_excess_spy": -0.02044043964293993,
+        "development_ci95": [
+          -0.007119266139284201,
+          -0.0011358662449554783
+        ],
+        "holm": false,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity.",
+        "limitations": [
+          "2020-2026 is examined development evidence, not a holdout.",
+          "Universe is partial PIT.",
+          "Overlapping 13-week holds remain dependent after week-block resampling."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "C_dur_8_12",
+        "family": "C",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "C_base and weeks since the 30-week SMA last turned from non-rising to rising is between 8 and 12 inclusive",
+        "result": "development_survivor_examined_fail",
+        "failed": true,
+        "development_n": 2117,
+        "examined_n": 2841,
+        "development_mean_excess_spy": 0.010016210217002238,
+        "examined_mean_excess_spy": -0.030123007246822906,
+        "development_ci95": [
+          0.0011544650647851795,
+          0.019530664733744096
+        ],
+        "holm": true,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": null,
+        "limitations": [
+          "2020-2026 is examined development evidence, not a holdout.",
+          "Universe is partial PIT.",
+          "Overlapping 13-week holds remain dependent after week-block resampling."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "C_dur_13p",
+        "family": "C",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "C_base and weeks since the 30-week SMA last turned rising is >= 13",
+        "result": "rejected",
+        "failed": true,
+        "development_n": 12785,
+        "examined_n": 18774,
+        "development_mean_excess_spy": -0.007315755011588696,
+        "examined_mean_excess_spy": -0.018973851006096852,
+        "development_ci95": [
+          -0.010879787454965078,
+          -0.004145500532892217
+        ],
+        "holm": false,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity.",
+        "limitations": [
+          "2020-2026 is examined development evidence, not a holdout.",
+          "Universe is partial PIT.",
+          "Overlapping 13-week holds remain dependent after week-block resampling."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "C_breakout",
+        "family": "C",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "C_base and weekly close > prior 10-week high",
+        "result": "rejected",
+        "failed": true,
+        "development_n": 2839,
+        "examined_n": 2841,
+        "development_mean_excess_spy": -0.00036993720481292365,
+        "examined_mean_excess_spy": -0.034168339463367295,
+        "development_ci95": [
+          -0.007047570561154612,
+          0.0056904946057289236
+        ],
+        "holm": false,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity.",
+        "limitations": [
+          "2020-2026 is examined development evidence, not a holdout.",
+          "Universe is partial PIT.",
+          "Overlapping 13-week holds remain dependent after week-block resampling."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "C_pullback",
+        "family": "C",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "within 4 weeks after a C_breakout, weekly close within 3% of the 10-week SMA and still above the 30-week SMA; first such week only",
+        "result": "rejected",
+        "failed": true,
+        "development_n": 1583,
+        "examined_n": 1533,
+        "development_mean_excess_spy": -0.0004463721507996472,
+        "examined_mean_excess_spy": -0.027531017065423557,
+        "development_ci95": [
+          -0.0067629440708768225,
+          0.005971673825617955
+        ],
+        "holm": false,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity.",
+        "limitations": [
+          "2020-2026 is examined development evidence, not a holdout.",
+          "Universe is partial PIT.",
+          "Overlapping 13-week holds remain dependent after week-block resampling."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "D1_B_and_A",
+        "family": "D",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "B1 and A1, compared with A1 alone",
+        "result": "rejected",
+        "failed": true,
+        "development_n": 14039,
+        "examined_n": 24784,
+        "development_mean_excess_spy": -0.008203908782585438,
+        "examined_mean_excess_spy": -0.01265849972155272,
+        "development_ci95": [
+          -0.011925890945132593,
+          -0.004329232611173995
+        ],
+        "holm": false,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity.",
+        "limitations": [
+          "2020-2026 is examined development evidence, not a holdout.",
+          "Universe is partial PIT.",
+          "Overlapping 13-week holds remain dependent after week-block resampling."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "D2_plus_C",
+        "family": "D",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "D1 and C_base, compared with D1",
+        "result": "rejected",
+        "failed": true,
+        "development_n": 2368,
+        "examined_n": 3107,
+        "development_mean_excess_spy": -0.006187596712182315,
+        "examined_mean_excess_spy": -0.019767014739019814,
+        "development_ci95": [
+          -0.013223022329121184,
+          0.00024199603650321163
+        ],
+        "holm": false,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity.",
+        "limitations": [
+          "2020-2026 is examined development evidence, not a holdout.",
+          "Universe is partial PIT.",
+          "Overlapping 13-week holds remain dependent after week-block resampling."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "B1_ttm_proxy",
+        "family": "B_amendment",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "TTM EPS YoY > 0 and latest TTM YoY > prior-quarter TTM YoY. Distinct from quarterly B1. Not a substitute for B1.",
+        "result": "measured",
+        "failed": false,
+        "development_n": 57282,
+        "examined_n": null,
+        "development_mean_excess_spy": -0.011533409237150322,
+        "examined_mean_excess_spy": null,
+        "development_ci95": [
+          -0.013632162035130653,
+          -0.009376075970627624
+        ],
+        "holm": null,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Amendment hypotheses are diagnostic. They cannot rescue original B1.",
+        "limitations": [
+          "Prospective amendment. Not part of the original Holm families."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "B1_q_growth",
+        "family": "B_amendment",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "Latest quarterly EPS YoY > 0, same fiscal quarter last year, PIT filings. Growth only.",
+        "result": "measured",
+        "failed": false,
+        "development_n": 102123,
+        "examined_n": null,
+        "development_mean_excess_spy": -0.007047172250362431,
+        "examined_mean_excess_spy": null,
+        "development_ci95": [
+          -0.009134877446733386,
+          -0.004948129541869242
+        ],
+        "holm": null,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Amendment hypotheses are diagnostic. They cannot rescue original B1.",
+        "limitations": [
+          "Prospective amendment. Not part of the original Holm families."
+        ],
+        "promotion": false
+      },
+      {
+        "id": "B1_q_accel",
+        "family": "B_amendment",
+        "kind": "examined_hypothesis",
+        "economic_rationale": "Latest quarterly EPS YoY > prior-quarter YoY, both measured. Acceleration only, without requiring growth > 0.",
+        "result": "measured",
+        "failed": false,
+        "development_n": 79605,
+        "examined_n": null,
+        "development_mean_excess_spy": -0.00840481007964556,
+        "examined_mean_excess_spy": null,
+        "development_ci95": [
+          -0.010938928792231146,
+          -0.005903134592684404
+        ],
+        "holm": null,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "SPY open-to-close over the same fill-to-exit window",
+        "window_note": "2020-2026 is examined evidence, not a holdout.",
+        "rejection_reason": "Amendment hypotheses are diagnostic. They cannot rescue original B1.",
+        "limitations": [
+          "Prospective amendment. Not part of the original Holm families."
+        ],
+        "promotion": false
+      }
+    ],
+    "planned_experiments": [
+      {
+        "id": "E1_eps_consensus_surprise",
+        "family": "E",
+        "kind": "planned_experiment",
+        "mechanism": "Reported EPS differs from the point-in-time consensus that was timestamped before the announcement. The unexpected difference, not the level of growth, is the information shock.",
+        "definition": "actual_eps minus last consensus EPS vintage with snapshot_ts strictly before announcement_ts. Positive surprise: difference > 0 and abs(difference) / max(abs(consensus), 0.01) >= 0.05. Negative surprises are recorded but the long book is positive surprises only.",
+        "historical_status": "UNMEASURED",
+        "historical_status_reason": null,
+        "required_fields": [
+          "actual_eps",
+          "consensus_eps_vintage",
+          "consensus_snapshot_ts",
+          "announcement_ts"
+        ],
+        "forbidden_substitutes": [
+          "eps_yoy_growth",
+          "revenue_yoy_growth",
+          "current_calendar_estimate_eps_without_vintage"
+        ],
+        "falsification": "Falsified if prospective positive consensus surprises have mean net excess vs SPY <= 0 at 20 sessions, or CI95 lower bound <= 0, or fail Holm, or fail 30 bps stress. Also falsified if the measured input is actual growth rather than surprise versus a pre-event vintage.",
+        "measured_pf": null,
+        "promotion": false
+      },
+      {
+        "id": "E2_guidance_surprise",
+        "family": "E",
+        "kind": "planned_experiment",
+        "mechanism": "Reported results or newly published guidance differ from the company's previously published guidance that was public before the event.",
+        "definition": "actual or new midpoint versus the last company guidance midpoint published strictly before announcement_ts. Requires guidance_published_ts and numeric guidance. Text-only guidance without a parsed number stays UNMEASURED.",
+        "historical_status": "UNMEASURED",
+        "historical_status_reason": null,
+        "required_fields": [
+          "prior_guidance_number",
+          "guidance_published_ts",
+          "actual_or_new_guidance",
+          "announcement_ts"
+        ],
+        "forbidden_substitutes": [
+          "actual_growth",
+          "consensus_without_guidance"
+        ],
+        "falsification": "Falsified on the same return tests as E1, using guidance surprise. Missing prior guidance keeps the event UNMEASURED rather than converting it to E1 or to growth.",
+        "measured_pf": null,
+        "promotion": false
+      },
+      {
+        "id": "R1_revision_persistence",
+        "family": "R",
+        "kind": "planned_experiment",
+        "mechanism": "After a catalyst, sell-side expectations keep moving in the surprise direction. Persistence of revisions is distinct from the initial surprise.",
+        "definition": "consensus EPS vintage at least 10 sessions after the catalyst is higher than the first post-catalyst vintage, and the first post-catalyst vintage is higher than the last pre-catalyst vintage. All three vintages must have snapshot_ts. Meaningful: revision >= 2 percent of abs(pre-catalyst consensus) or 0.01, whichever is larger.",
+        "historical_status": "UNMEASURED",
+        "historical_status_reason": null,
+        "required_fields": [
+          "pre_catalyst_consensus_vintage",
+          "post_catalyst_consensus_vintage",
+          "later_consensus_vintage",
+          "snapshot_ts on each",
+          "announcement_ts"
+        ],
+        "forbidden_substitutes": [
+          "single current estimate_eps",
+          "realized EPS growth"
+        ],
+        "falsification": "Falsified if names with persistent upward revisions after a catalyst do not earn positive mean net excess vs SPY at 20 sessions, or if revision is measured from a single current estimate.",
+        "measured_pf": null,
+        "promotion": false
+      },
+      {
+        "id": "O1_margin_inflection",
+        "family": "O",
+        "kind": "planned_experiment",
+        "mechanism": "Gross or operating margin accelerates versus the company's own prior trend and versus comparable peers, and the stock is not already priced as if that inflection were known.",
+        "definition": "latest PIT gross margin minus prior-quarter gross margin exceeds the company's trailing four-quarter median sequential change, and exceeds the peer median sequential change. Pre-event valuation: derived PIT price-to-sales using last close before availability and latest filed revenue and shares. Select names at or below the peer median pre-event P/S. Filed date is the availability date for this family when announcement_ts is missing; that weaker clock is labeled filed_date_clock, not announcement_ts.",
+        "historical_status": "UNMEASURED",
+        "historical_status_reason": "PIT gross profit and revenue exist with filed dates, but the locked definition also requires peer-relative inflection, pre-event valuation, and an event clock. Phase 3 does not score this family.",
+        "required_fields": [
+          "pit_gross_profit",
+          "pit_revenue",
+          "filed",
+          "peer_margins",
+          "pre_event_close",
+          "shares"
+        ],
+        "forbidden_substitutes": [],
+        "falsification": "Falsified if margin inflection versus own trend and peers, among names at or below peer-median pre-event P/S, has mean net excess vs SPY <= 0. Using B3 year-ago margin without the inflection and valuation tests does not pass O1.",
+        "measured_pf": null,
+        "promotion": false
+      },
+      {
+        "id": "O2_cashflow_inflection",
+        "family": "O",
+        "kind": "planned_experiment",
+        "mechanism": "Operating cash flow or free cash flow accelerates versus the company's own prior trend and peers, relative to pre-event valuation.",
+        "definition": "same structure as O1 using PIT operating cash flow, and free cash flow when capex is also filed. Missing cash-flow facts stay missing.",
+        "historical_status": "UNMEASURED",
+        "historical_status_reason": "Cash-flow concepts exist inside companyfacts.zip with filed dates, but no extracted PIT cash-flow book is in the research store. Phase 3 does not extract or score.",
+        "required_fields": [
+          "pit_operating_cash_flow",
+          "filed",
+          "peer_cash_flow",
+          "pre_event_close"
+        ],
+        "forbidden_substitutes": [],
+        "falsification": "Falsified on the same return tests as O1 using cash-flow inflection. Missing cash-flow facts keep the event UNMEASURED.",
+        "measured_pf": null,
+        "promotion": false
+      },
+      {
+        "id": "O3_backlog_demand_inflection",
+        "family": "O",
+        "kind": "planned_experiment",
+        "mechanism": "Backlog, remaining performance obligation, orders, or demand accelerates versus the company's own prior trend and peers.",
+        "definition": "PIT RevenueRemainingPerformanceObligation or equivalent orders/backlog fact, sequential acceleration versus own trend and peers. Revenue acceleration alone is not backlog.",
+        "historical_status": "UNMEASURED",
+        "historical_status_reason": "RPO coverage in companyfacts is sparse. No orders or backlog series is stored. Revenue growth is not a substitute.",
+        "required_fields": [
+          "pit_backlog_or_rpo_or_orders",
+          "filed",
+          "peers"
+        ],
+        "forbidden_substitutes": [
+          "revenue_yoy_growth as backlog"
+        ],
+        "falsification": "Falsified on the same return tests as O1 using backlog or RPO. Revenue growth is not a passing substitute.",
+        "measured_pf": null,
+        "promotion": false
+      },
+      {
+        "id": "M1_surprise_plus_confirmation",
+        "family": "M",
+        "kind": "planned_experiment",
+        "mechanism": "A fundamental surprise that the market confirms over the next few sessions is distinct from the surprise alone. Confirmation is persistence of industry-relative reaction, not the overnight gap.",
+        "definition": "E1 or E2 event whose industry-relative return from the first executable open through session 5 has the same sign as the surprise, and whose executable 20-session excess versus industry is compared with the surprise_alone book.",
+        "historical_status": "UNMEASURED",
+        "historical_status_reason": null,
+        "required_fields": [
+          "measured_surprise",
+          "announcement_ts",
+          "first_executable_session",
+          "industry_bars"
+        ],
+        "forbidden_substitutes": [],
+        "falsification": "Falsified if surprise-plus-confirmation does not beat surprise-alone on mean net excess vs SPY, or if confirmation is defined from the overnight gap that is not executable.",
+        "measured_pf": null,
+        "promotion": false
+      },
+      {
+        "id": "M2_reaction_persistence",
+        "family": "M",
+        "kind": "planned_experiment",
+        "mechanism": "The initial reaction persists after the catalyst and the market subsequently prices the change. Gap exposure is measured separately from the executable fill.",
+        "definition": "record event-to-availability clock, gap from prior close to first executable open, first-session industry-relative reaction, and whether sessions 2-20 continue in that direction. Executable return starts at the first executable open.",
+        "historical_status": "UNMEASURED",
+        "historical_status_reason": "Universe-scale true announcement timestamps are missing. Earnings cache dates have no clock time. Filing-intel accepted_at covers 12 names only.",
+        "required_fields": [
+          "announcement_ts",
+          "availability_ts",
+          "first_executable_session",
+          "gap",
+          "industry_relative_reaction"
+        ],
+        "forbidden_substitutes": [],
+        "falsification": "Falsified if reaction persistence after the first executable session has mean net excess vs industry <= 0, or if date-only events are treated as timed announcements.",
+        "measured_pf": null,
+        "promotion": false
+      }
+    ],
+    "examined_runs": [
+      {
+        "id": "edge_discovery_cycle2",
+        "kind": "examined_run",
+        "verdict": "no_credible_alpha",
+        "promotion": false,
+        "generated_at": "2026-12-29T19:02:02Z",
+        "hypothesis_count": 18,
+        "cost_bps_per_side": 15.0,
+        "benchmark": "65-session excess versus SPY",
+        "window_note": "Development 2015-2019; 2020-2026 examined, not holdout."
+      },
+      {
+        "id": "edge_discovery_cycle4",
+        "kind": "examined_run",
+        "verdict": "no_credible_alpha",
+        "promotion": false,
+        "generated_at": "2026-12-29T19:20:39Z",
+        "label": "diagnostic_not_qualification",
+        "window_note": "Prospective paper after 2026-12-29T19:12:00Z. 2015-2026 is contaminated development evidence."
+      }
+    ],
+    "baseline_runs": [
+      {
+        "id": "phase1:control_legacy",
+        "family": "phase1_signal_gate",
+        "kind": "baseline_run",
+        "window": "multi_era",
+        "sample_status": "measured",
+        "n": null,
+        "pf": 1.089,
+        "worst_era_pf": 0.903,
+        "pf_placeholder_ignored": null,
+        "failed": true,
+        "fail_reason": "below_promotion_floors",
+        "cost_note": "Phase-1 multi-era artifacts; floors PF mean 1.20 / worst era 1.00.",
+        "benchmark": "era profit factor, not a literature portfolio",
+        "promotion": false
+      },
+      {
+        "id": "phase1:breakout_vol_100",
+        "family": "phase1_signal_gate",
+        "kind": "baseline_run",
+        "window": "multi_era",
+        "sample_status": "measured",
+        "n": null,
+        "pf": 0.7102,
+        "worst_era_pf": 0.562,
+        "pf_placeholder_ignored": null,
+        "failed": true,
+        "fail_reason": "below_promotion_floors",
+        "cost_note": "Phase-1 multi-era artifacts; floors PF mean 1.20 / worst era 1.00.",
+        "benchmark": "era profit factor, not a literature portfolio",
+        "promotion": false
+      },
+      {
+        "id": "phase1:breakout_vol_120",
+        "family": "phase1_signal_gate",
+        "kind": "baseline_run",
+        "window": "multi_era",
+        "sample_status": "insufficient_sample",
+        "n": null,
+        "pf": null,
+        "worst_era_pf": null,
+        "pf_placeholder_ignored": 0.0,
+        "failed": true,
+        "fail_reason": "insufficient_sample_empty_book",
+        "cost_note": "Phase-1 multi-era artifacts; floors PF mean 1.20 / worst era 1.00.",
+        "benchmark": "era profit factor, not a literature portfolio",
+        "promotion": false
+      },
+      {
+        "id": "phase1:confluence_both",
+        "family": "phase1_signal_gate",
+        "kind": "baseline_run",
+        "window": "multi_era",
+        "sample_status": "insufficient_sample",
+        "n": null,
+        "pf": null,
+        "worst_era_pf": null,
+        "pf_placeholder_ignored": 0.0,
+        "failed": true,
+        "fail_reason": "insufficient_sample_empty_book",
+        "cost_note": "Phase-1 multi-era artifacts; floors PF mean 1.20 / worst era 1.00.",
+        "benchmark": "era profit factor, not a literature portfolio",
+        "promotion": false
+      },
+      {
+        "id": "phase1:confluence_either",
+        "family": "phase1_signal_gate",
+        "kind": "baseline_run",
+        "window": "multi_era",
+        "sample_status": "insufficient_sample",
+        "n": null,
+        "pf": null,
+        "worst_era_pf": null,
+        "pf_placeholder_ignored": 0.0,
+        "failed": true,
+        "fail_reason": "insufficient_sample_empty_book",
+        "cost_note": "Phase-1 multi-era artifacts; floors PF mean 1.20 / worst era 1.00.",
+        "benchmark": "era profit factor, not a literature portfolio",
+        "promotion": false
+      },
+      {
+        "id": "phase1:signal_gate_combo",
+        "family": "phase1_signal_gate",
+        "kind": "baseline_run",
+        "window": "multi_era",
+        "sample_status": "insufficient_sample",
+        "n": null,
+        "pf": null,
+        "worst_era_pf": null,
+        "pf_placeholder_ignored": 0.0,
+        "failed": true,
+        "fail_reason": "insufficient_sample_empty_book",
+        "cost_note": "Phase-1 multi-era artifacts; floors PF mean 1.20 / worst era 1.00.",
+        "benchmark": "era profit factor, not a literature portfolio",
+        "promotion": false
+      },
+      {
+        "id": "phase1:vcp_pre_breakout",
+        "family": "phase1_signal_gate",
+        "kind": "baseline_run",
+        "window": "multi_era",
+        "sample_status": "insufficient_sample",
+        "n": null,
+        "pf": null,
+        "worst_era_pf": null,
+        "pf_placeholder_ignored": 0.0,
+        "failed": true,
+        "fail_reason": "insufficient_sample_empty_book",
+        "cost_note": "Phase-1 multi-era artifacts; floors PF mean 1.20 / worst era 1.00.",
+        "benchmark": "era profit factor, not a literature portfolio",
+        "promotion": false
+      },
+      {
+        "id": "phase1:breakout_vol_150",
+        "family": "phase1_signal_gate",
+        "kind": "baseline_run",
+        "window": "multi_era",
+        "sample_status": "failed_process",
+        "n": null,
+        "pf": null,
+        "worst_era_pf": null,
+        "failed": true,
+        "fail_reason": "process_rc_2",
+        "cost_note": null,
+        "benchmark": null,
+        "promotion": false
+      },
+      {
+        "id": "three_minds:three_minds:development",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 125,
+        "pf": 1.2571564778714188,
+        "expectancy_r": 0.20748660704606292,
+        "stress_2x_profit_factor": 1.2449470165583714,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:three_minds:holdout",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "holdout",
+        "n": 121,
+        "pf": 1.3334016145315035,
+        "expectancy_r": 0.22937047732532168,
+        "stress_2x_profit_factor": 1.2022373316627304,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:three_minds_no_fundamentals:development",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 165,
+        "pf": 1.2520301435034915,
+        "expectancy_r": 0.16417612834644454,
+        "stress_2x_profit_factor": 1.159324140952533,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:three_minds_no_fundamentals:holdout",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "holdout",
+        "n": 171,
+        "pf": 0.9571883363652639,
+        "expectancy_r": -0.008271962448373641,
+        "stress_2x_profit_factor": 0.78075067893755,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4,slippage_2x_expectancy_negative,walk_forward_median_oos_expectancy_negative_or_thin",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:weinstein_only:development",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 147,
+        "pf": 1.22289921267736,
+        "expectancy_r": 0.12354004761977358,
+        "stress_2x_profit_factor": 1.6367215788218423,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:weinstein_only:holdout",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "holdout",
+        "n": 198,
+        "pf": 1.1127417027156639,
+        "expectancy_r": 0.10981954554626956,
+        "stress_2x_profit_factor": 1.2450689753891389,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:minervini_only:development",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 180,
+        "pf": 1.047548014834999,
+        "expectancy_r": 0.022346111480379408,
+        "stress_2x_profit_factor": 1.0876201087171973,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:minervini_only:holdout",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "holdout",
+        "n": 187,
+        "pf": 0.5214651837576398,
+        "expectancy_r": -0.3743797444859401,
+        "stress_2x_profit_factor": 0.6436597730662864,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4,slippage_2x_expectancy_negative,walk_forward_median_oos_expectancy_negative_or_thin",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:oneil_only:development",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 161,
+        "pf": 1.1789338401107277,
+        "expectancy_r": 0.14067340131271638,
+        "stress_2x_profit_factor": 1.2350470303382042,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:oneil_only:holdout",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "holdout",
+        "n": 187,
+        "pf": 1.0884625128960346,
+        "expectancy_r": 0.0479228434072404,
+        "stress_2x_profit_factor": 1.0211301390648344,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4,slippage_2x_expectancy_negative",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "invented_edge:deletion_bounce:development",
+        "family": "invented_edge",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 100,
+        "pf": 0.7377,
+        "expectancy_r": -0.0954,
+        "stress_2x_profit_factor": 0.6642,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4,slippage_2x_expectancy_negative",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "development pass bar; holdout 2020+ was not scored.",
+        "promotion": false
+      },
+      {
+        "id": "invented_edge:addition_drift:development",
+        "family": "invented_edge",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 399,
+        "pf": 0.9366,
+        "expectancy_r": -0.0235,
+        "stress_2x_profit_factor": 0.8651,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4,slippage_2x_expectancy_negative",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "development pass bar; holdout 2020+ was not scored.",
+        "promotion": false
+      },
+      {
+        "id": "invented_edge:buyback_shrink:development",
+        "family": "invented_edge",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 283,
+        "pf": 1.3919,
+        "expectancy_r": 0.1833,
+        "stress_2x_profit_factor": 1.312,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "development pass bar; holdout 2020+ was not scored.",
+        "promotion": false
+      },
+      {
+        "id": "invented_edge:conservative_compounder:development",
+        "family": "invented_edge",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 294,
+        "pf": 1.2547,
+        "expectancy_r": 0.1525,
+        "stress_2x_profit_factor": 1.1907,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "development pass bar; holdout 2020+ was not scored.",
+        "promotion": false
+      },
+      {
+        "id": "invented_edge:eps_beat_pullback:development",
+        "family": "invented_edge",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 407,
+        "pf": 0.9407,
+        "expectancy_r": -0.0194,
+        "stress_2x_profit_factor": 0.8733,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4,slippage_2x_expectancy_negative",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "development pass bar; holdout 2020+ was not scored.",
+        "promotion": false
+      },
+      {
+        "id": "invented_edge:monthly_random:development",
+        "family": "invented_edge",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 281,
+        "pf": 1.5184,
+        "expectancy_r": 0.2248,
+        "stress_2x_profit_factor": 1.431,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "development pass bar; holdout 2020+ was not scored.",
+        "promotion": false
+      },
+      {
+        "id": "operator_2x2:op_pit_next_open",
+        "family": "operator_2x2",
+        "kind": "baseline_run",
+        "window": "2015_2026_sample",
+        "n": 5643,
+        "pf": 0.9551,
+        "worst_era_pf": 0.7838,
+        "pooled_pf": 0.9894,
+        "avg_cost_pct": 0.1901,
+        "failed": true,
+        "fail_reason": "does_not_clear_numeric_floors",
+        "cost_note": "Stored avg_cost_pct from the 2x2 aggregate.",
+        "benchmark": "Promotion floors PF mean 1.20 / worst-era PF 1.00. Not promotion evidence.",
+        "promotion": false
+      },
+      {
+        "id": "operator_2x2:op_pit_same_close",
+        "family": "operator_2x2",
+        "kind": "baseline_run",
+        "window": "2015_2026_sample",
+        "n": 5726,
+        "pf": 0.9738,
+        "worst_era_pf": 0.7734,
+        "pooled_pf": 1.014,
+        "avg_cost_pct": 0.19,
+        "failed": true,
+        "fail_reason": "does_not_clear_numeric_floors",
+        "cost_note": "Stored avg_cost_pct from the 2x2 aggregate.",
+        "benchmark": "Promotion floors PF mean 1.20 / worst-era PF 1.00. Not promotion evidence.",
+        "promotion": false
+      },
+      {
+        "id": "operator_2x2:op_fixed_next_open",
+        "family": "operator_2x2",
+        "kind": "baseline_run",
+        "window": "2015_2026_sample",
+        "n": 5740,
+        "pf": 1.0014,
+        "worst_era_pf": 0.8577,
+        "pooled_pf": 1.0335,
+        "avg_cost_pct": 0.1923,
+        "failed": true,
+        "fail_reason": "does_not_clear_numeric_floors",
+        "cost_note": "Stored avg_cost_pct from the 2x2 aggregate.",
+        "benchmark": "Promotion floors PF mean 1.20 / worst-era PF 1.00. Not promotion evidence.",
+        "promotion": false
+      },
+      {
+        "id": "operator_2x2:op_fixed_same_close",
+        "family": "operator_2x2",
+        "kind": "baseline_run",
+        "window": "2015_2026_sample",
+        "n": 5825,
+        "pf": 1.036,
+        "worst_era_pf": 0.8903,
+        "pooled_pf": 1.0674,
+        "avg_cost_pct": 0.1921,
+        "failed": true,
+        "fail_reason": "does_not_clear_numeric_floors",
+        "cost_note": "Stored avg_cost_pct from the 2x2 aggregate.",
+        "benchmark": "Promotion floors PF mean 1.20 / worst-era PF 1.00. Not promotion evidence.",
+        "promotion": false
+      },
+      {
+        "id": "signal_edge_ledger:bare_pre_cap",
+        "family": "signal_edge_ledger",
+        "kind": "baseline_run",
+        "window": "quoted_historical",
+        "n": 16423,
+        "pf": 1.1624,
+        "worst_era_pf": 1.0323,
+        "failed": true,
+        "fail_reason": "iterate_with_caution",
+        "cost_note": "Quoted from the artifact on 2026-10-06. Not recomputed in that pass.",
+        "benchmark": "Quoted from signal_edge_ledger.json; not recomputed here.",
+        "promotion": false
+      },
+      {
+        "id": "signal_edge_ledger:bare_pts52w_cap37",
+        "family": "signal_edge_ledger",
+        "kind": "baseline_run",
+        "window": "quoted_historical",
+        "n": 15994,
+        "pf": 1.2137,
+        "worst_era_pf": 1.1054,
+        "failed": false,
+        "fail_reason": null,
+        "cost_note": "Quoted from the artifact on 2026-10-06. Not recomputed in that pass. total_return and max_dd in that file are not portfolio results.",
+        "benchmark": "Quoted from signal_edge_ledger.json; not recomputed here.",
+        "promotion": false
+      },
+      {
+        "id": "signal_edge_ledger:setup_confidence",
+        "family": "signal_edge_ledger",
+        "kind": "baseline_run",
+        "window": "quoted_historical",
+        "n": 16433,
+        "pf": null,
+        "worst_era_pf": null,
+        "failed": true,
+        "fail_reason": "keep_shadow_single_variable_explains_it",
+        "cost_note": "confidence_p76 does not clear the +0.03 bar versus inv_pts52w_p76. On that book, selecting the top of signal_score is worse than taking every trade. Live sort stays signal_score until a shadow comparison beats the single-variable control.",
+        "benchmark": "Quoted from signal_edge_ledger.json; not recomputed here.",
+        "promotion": false
+      },
+      {
+        "id": "signal_edge_ledger:capped_replay",
+        "family": "signal_edge_ledger",
+        "kind": "baseline_run",
+        "window": "quoted_historical",
+        "n": 15994,
+        "pf": 1.2137,
+        "worst_era_pf": 1.1054,
+        "failed": false,
+        "fail_reason": null,
+        "cost_note": "Signed capped replay quoted from the ledger. Plugin LIVE remains regime_v2_only.",
+        "benchmark": "Floors 1.20 / 1.00. Quote only; this library does not promote.",
+        "promotion": false
+      }
+    ],
+    "failed_tests": [
+      {
+        "id": "phase1:control_legacy",
+        "family": "phase1_signal_gate",
+        "kind": "baseline_run",
+        "window": "multi_era",
+        "sample_status": "measured",
+        "n": null,
+        "pf": 1.089,
+        "worst_era_pf": 0.903,
+        "pf_placeholder_ignored": null,
+        "failed": true,
+        "fail_reason": "below_promotion_floors",
+        "cost_note": "Phase-1 multi-era artifacts; floors PF mean 1.20 / worst era 1.00.",
+        "benchmark": "era profit factor, not a literature portfolio",
+        "promotion": false
+      },
+      {
+        "id": "phase1:breakout_vol_100",
+        "family": "phase1_signal_gate",
+        "kind": "baseline_run",
+        "window": "multi_era",
+        "sample_status": "measured",
+        "n": null,
+        "pf": 0.7102,
+        "worst_era_pf": 0.562,
+        "pf_placeholder_ignored": null,
+        "failed": true,
+        "fail_reason": "below_promotion_floors",
+        "cost_note": "Phase-1 multi-era artifacts; floors PF mean 1.20 / worst era 1.00.",
+        "benchmark": "era profit factor, not a literature portfolio",
+        "promotion": false
+      },
+      {
+        "id": "phase1:breakout_vol_120",
+        "family": "phase1_signal_gate",
+        "kind": "baseline_run",
+        "window": "multi_era",
+        "sample_status": "insufficient_sample",
+        "n": null,
+        "pf": null,
+        "worst_era_pf": null,
+        "pf_placeholder_ignored": 0.0,
+        "failed": true,
+        "fail_reason": "insufficient_sample_empty_book",
+        "cost_note": "Phase-1 multi-era artifacts; floors PF mean 1.20 / worst era 1.00.",
+        "benchmark": "era profit factor, not a literature portfolio",
+        "promotion": false
+      },
+      {
+        "id": "phase1:confluence_both",
+        "family": "phase1_signal_gate",
+        "kind": "baseline_run",
+        "window": "multi_era",
+        "sample_status": "insufficient_sample",
+        "n": null,
+        "pf": null,
+        "worst_era_pf": null,
+        "pf_placeholder_ignored": 0.0,
+        "failed": true,
+        "fail_reason": "insufficient_sample_empty_book",
+        "cost_note": "Phase-1 multi-era artifacts; floors PF mean 1.20 / worst era 1.00.",
+        "benchmark": "era profit factor, not a literature portfolio",
+        "promotion": false
+      },
+      {
+        "id": "phase1:confluence_either",
+        "family": "phase1_signal_gate",
+        "kind": "baseline_run",
+        "window": "multi_era",
+        "sample_status": "insufficient_sample",
+        "n": null,
+        "pf": null,
+        "worst_era_pf": null,
+        "pf_placeholder_ignored": 0.0,
+        "failed": true,
+        "fail_reason": "insufficient_sample_empty_book",
+        "cost_note": "Phase-1 multi-era artifacts; floors PF mean 1.20 / worst era 1.00.",
+        "benchmark": "era profit factor, not a literature portfolio",
+        "promotion": false
+      },
+      {
+        "id": "phase1:signal_gate_combo",
+        "family": "phase1_signal_gate",
+        "kind": "baseline_run",
+        "window": "multi_era",
+        "sample_status": "insufficient_sample",
+        "n": null,
+        "pf": null,
+        "worst_era_pf": null,
+        "pf_placeholder_ignored": 0.0,
+        "failed": true,
+        "fail_reason": "insufficient_sample_empty_book",
+        "cost_note": "Phase-1 multi-era artifacts; floors PF mean 1.20 / worst era 1.00.",
+        "benchmark": "era profit factor, not a literature portfolio",
+        "promotion": false
+      },
+      {
+        "id": "phase1:vcp_pre_breakout",
+        "family": "phase1_signal_gate",
+        "kind": "baseline_run",
+        "window": "multi_era",
+        "sample_status": "insufficient_sample",
+        "n": null,
+        "pf": null,
+        "worst_era_pf": null,
+        "pf_placeholder_ignored": 0.0,
+        "failed": true,
+        "fail_reason": "insufficient_sample_empty_book",
+        "cost_note": "Phase-1 multi-era artifacts; floors PF mean 1.20 / worst era 1.00.",
+        "benchmark": "era profit factor, not a literature portfolio",
+        "promotion": false
+      },
+      {
+        "id": "phase1:breakout_vol_150",
+        "family": "phase1_signal_gate",
+        "kind": "baseline_run",
+        "window": "multi_era",
+        "sample_status": "failed_process",
+        "n": null,
+        "pf": null,
+        "worst_era_pf": null,
+        "failed": true,
+        "fail_reason": "process_rc_2",
+        "cost_note": null,
+        "benchmark": null,
+        "promotion": false
+      },
+      {
+        "id": "three_minds:three_minds:development",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 125,
+        "pf": 1.2571564778714188,
+        "expectancy_r": 0.20748660704606292,
+        "stress_2x_profit_factor": 1.2449470165583714,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:three_minds:holdout",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "holdout",
+        "n": 121,
+        "pf": 1.3334016145315035,
+        "expectancy_r": 0.22937047732532168,
+        "stress_2x_profit_factor": 1.2022373316627304,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:three_minds_no_fundamentals:development",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 165,
+        "pf": 1.2520301435034915,
+        "expectancy_r": 0.16417612834644454,
+        "stress_2x_profit_factor": 1.159324140952533,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:three_minds_no_fundamentals:holdout",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "holdout",
+        "n": 171,
+        "pf": 0.9571883363652639,
+        "expectancy_r": -0.008271962448373641,
+        "stress_2x_profit_factor": 0.78075067893755,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4,slippage_2x_expectancy_negative,walk_forward_median_oos_expectancy_negative_or_thin",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:weinstein_only:development",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 147,
+        "pf": 1.22289921267736,
+        "expectancy_r": 0.12354004761977358,
+        "stress_2x_profit_factor": 1.6367215788218423,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:weinstein_only:holdout",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "holdout",
+        "n": 198,
+        "pf": 1.1127417027156639,
+        "expectancy_r": 0.10981954554626956,
+        "stress_2x_profit_factor": 1.2450689753891389,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:minervini_only:development",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 180,
+        "pf": 1.047548014834999,
+        "expectancy_r": 0.022346111480379408,
+        "stress_2x_profit_factor": 1.0876201087171973,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:minervini_only:holdout",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "holdout",
+        "n": 187,
+        "pf": 0.5214651837576398,
+        "expectancy_r": -0.3743797444859401,
+        "stress_2x_profit_factor": 0.6436597730662864,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4,slippage_2x_expectancy_negative,walk_forward_median_oos_expectancy_negative_or_thin",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:oneil_only:development",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 161,
+        "pf": 1.1789338401107277,
+        "expectancy_r": 0.14067340131271638,
+        "stress_2x_profit_factor": 1.2350470303382042,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "three_minds:oneil_only:holdout",
+        "family": "three_minds",
+        "kind": "baseline_run",
+        "window": "holdout",
+        "n": 187,
+        "pf": 1.0884625128960346,
+        "expectancy_r": 0.0479228434072404,
+        "stress_2x_profit_factor": 1.0211301390648344,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4,slippage_2x_expectancy_negative",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "R-multiple book versus locked pass bar, not SPY PF floors.",
+        "holdout_note": "three_minds labeled 2020+ as holdout at run time; later notes treat overlapping history as examined.",
+        "promotion": false
+      },
+      {
+        "id": "invented_edge:deletion_bounce:development",
+        "family": "invented_edge",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 100,
+        "pf": 0.7377,
+        "expectancy_r": -0.0954,
+        "stress_2x_profit_factor": 0.6642,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4,slippage_2x_expectancy_negative",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "development pass bar; holdout 2020+ was not scored.",
+        "promotion": false
+      },
+      {
+        "id": "invented_edge:addition_drift:development",
+        "family": "invented_edge",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 399,
+        "pf": 0.9366,
+        "expectancy_r": -0.0235,
+        "stress_2x_profit_factor": 0.8651,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4,slippage_2x_expectancy_negative",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "development pass bar; holdout 2020+ was not scored.",
+        "promotion": false
+      },
+      {
+        "id": "invented_edge:buyback_shrink:development",
+        "family": "invented_edge",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 283,
+        "pf": 1.3919,
+        "expectancy_r": 0.1833,
+        "stress_2x_profit_factor": 1.312,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "development pass bar; holdout 2020+ was not scored.",
+        "promotion": false
+      },
+      {
+        "id": "invented_edge:conservative_compounder:development",
+        "family": "invented_edge",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 294,
+        "pf": 1.2547,
+        "expectancy_r": 0.1525,
+        "stress_2x_profit_factor": 1.1907,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "development pass bar; holdout 2020+ was not scored.",
+        "promotion": false
+      },
+      {
+        "id": "invented_edge:eps_beat_pullback:development",
+        "family": "invented_edge",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 407,
+        "pf": 0.9407,
+        "expectancy_r": -0.0194,
+        "stress_2x_profit_factor": 0.8733,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R,profit_factor_below_1.4,slippage_2x_expectancy_negative",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "development pass bar; holdout 2020+ was not scored.",
+        "promotion": false
+      },
+      {
+        "id": "invented_edge:monthly_random:development",
+        "family": "invented_edge",
+        "kind": "baseline_run",
+        "window": "development",
+        "n": 281,
+        "pf": 1.5184,
+        "expectancy_r": 0.2248,
+        "stress_2x_profit_factor": 1.431,
+        "failed": true,
+        "fail_reason": "expectancy_below_0.3R",
+        "cost_note": "15 bps per side; stress 30 bps.",
+        "benchmark": "development pass bar; holdout 2020+ was not scored.",
+        "promotion": false
+      },
+      {
+        "id": "operator_2x2:op_pit_next_open",
+        "family": "operator_2x2",
+        "kind": "baseline_run",
+        "window": "2015_2026_sample",
+        "n": 5643,
+        "pf": 0.9551,
+        "worst_era_pf": 0.7838,
+        "pooled_pf": 0.9894,
+        "avg_cost_pct": 0.1901,
+        "failed": true,
+        "fail_reason": "does_not_clear_numeric_floors",
+        "cost_note": "Stored avg_cost_pct from the 2x2 aggregate.",
+        "benchmark": "Promotion floors PF mean 1.20 / worst-era PF 1.00. Not promotion evidence.",
+        "promotion": false
+      },
+      {
+        "id": "operator_2x2:op_pit_same_close",
+        "family": "operator_2x2",
+        "kind": "baseline_run",
+        "window": "2015_2026_sample",
+        "n": 5726,
+        "pf": 0.9738,
+        "worst_era_pf": 0.7734,
+        "pooled_pf": 1.014,
+        "avg_cost_pct": 0.19,
+        "failed": true,
+        "fail_reason": "does_not_clear_numeric_floors",
+        "cost_note": "Stored avg_cost_pct from the 2x2 aggregate.",
+        "benchmark": "Promotion floors PF mean 1.20 / worst-era PF 1.00. Not promotion evidence.",
+        "promotion": false
+      },
+      {
+        "id": "operator_2x2:op_fixed_next_open",
+        "family": "operator_2x2",
+        "kind": "baseline_run",
+        "window": "2015_2026_sample",
+        "n": 5740,
+        "pf": 1.0014,
+        "worst_era_pf": 0.8577,
+        "pooled_pf": 1.0335,
+        "avg_cost_pct": 0.1923,
+        "failed": true,
+        "fail_reason": "does_not_clear_numeric_floors",
+        "cost_note": "Stored avg_cost_pct from the 2x2 aggregate.",
+        "benchmark": "Promotion floors PF mean 1.20 / worst-era PF 1.00. Not promotion evidence.",
+        "promotion": false
+      },
+      {
+        "id": "operator_2x2:op_fixed_same_close",
+        "family": "operator_2x2",
+        "kind": "baseline_run",
+        "window": "2015_2026_sample",
+        "n": 5825,
+        "pf": 1.036,
+        "worst_era_pf": 0.8903,
+        "pooled_pf": 1.0674,
+        "avg_cost_pct": 0.1921,
+        "failed": true,
+        "fail_reason": "does_not_clear_numeric_floors",
+        "cost_note": "Stored avg_cost_pct from the 2x2 aggregate.",
+        "benchmark": "Promotion floors PF mean 1.20 / worst-era PF 1.00. Not promotion evidence.",
+        "promotion": false
+      },
+      {
+        "id": "signal_edge_ledger:bare_pre_cap",
+        "family": "signal_edge_ledger",
+        "kind": "baseline_run",
+        "window": "quoted_historical",
+        "n": 16423,
+        "pf": 1.1624,
+        "worst_era_pf": 1.0323,
+        "failed": true,
+        "fail_reason": "iterate_with_caution",
+        "cost_note": "Quoted from the artifact on 2026-10-06. Not recomputed in that pass.",
+        "benchmark": "Quoted from signal_edge_ledger.json; not recomputed here.",
+        "promotion": false
+      },
+      {
+        "id": "signal_edge_ledger:setup_confidence",
+        "family": "signal_edge_ledger",
+        "kind": "baseline_run",
+        "window": "quoted_historical",
+        "n": 16433,
+        "pf": null,
+        "worst_era_pf": null,
+        "failed": true,
+        "fail_reason": "keep_shadow_single_variable_explains_it",
+        "cost_note": "confidence_p76 does not clear the +0.03 bar versus inv_pts52w_p76. On that book, selecting the top of signal_score is worse than taking every trade. Live sort stays signal_score until a shadow comparison beats the single-variable control.",
+        "benchmark": "Quoted from signal_edge_ledger.json; not recomputed here.",
+        "promotion": false
+      }
+    ],
+    "data_blockers": [
+      {
+        "id": "B4 consensus revision vintages",
+        "source": "preregistration",
+        "status": "blocked"
+      },
+      {
+        "id": "B5 estimate vintages",
+        "source": "preregistration",
+        "status": "blocked"
+      },
+      {
+        "id": "pre-report earnings schedule vintages",
+        "source": "preregistration",
+        "status": "blocked"
+      },
+      {
+        "id": "point-in-time GICS (sector_map uses today's GICS for current members)",
+        "source": "preregistration",
+        "status": "blocked"
+      },
+      {
+        "id": "dividend-adjusted research prices",
+        "source": "preregistration",
+        "status": "blocked"
+      },
+      {
+        "id": "permanent security ids for every spell",
+        "source": "preregistration",
+        "status": "blocked"
+      },
+      {
+        "id": "B4_consensus_revisions",
+        "source": "preregistration",
+        "status": "blocked",
+        "reason": "BLOCKED: no historical consensus vintages"
+      },
+      {
+        "id": "B5_post_report_surprise",
+        "source": "preregistration",
+        "status": "blocked",
+        "reason": "BLOCKED: estimate_eps exists on a current calendar without a vintage proving it was known before the report"
+      },
+      {
+        "id": "historical consensus vintages",
+        "source": "cycle4_preregistration",
+        "status": "blocked"
+      },
+      {
+        "id": "estimate vintages proving estimate_eps was known before the report",
+        "source": "cycle4_preregistration",
+        "status": "blocked"
+      },
+      {
+        "id": "true historical announcement timestamps at universe scale",
+        "source": "cycle4_preregistration",
+        "status": "blocked"
+      },
+      {
+        "id": "company guidance text or numbers with publication timestamps",
+        "source": "cycle4_preregistration",
+        "status": "blocked"
+      },
+      {
+        "id": "extracted PIT cash-flow book",
+        "source": "cycle4_preregistration",
+        "status": "blocked"
+      },
+      {
+        "id": "backlog or orders series",
+        "source": "cycle4_preregistration",
+        "status": "blocked"
+      },
+      {
+        "id": "stored PIT valuation panel",
+        "source": "cycle4_preregistration",
+        "status": "blocked"
+      },
+      {
+        "id": "universe-scale SEC accepted times",
+        "source": "cycle4_preregistration",
+        "status": "blocked"
+      },
+      {
+        "id": "pre_announcement_consensus_eps_vintage",
+        "source": "data_readiness",
+        "status": "CANNOT_CAPTURE",
+        "reason": "No stored vintage proves a consensus was known before the report. A future hashed snapshot from Finnhub or yfinance could create a prospective vintage, but collection is not authorized and the current cache is not a vintage."
+      },
+      {
+        "id": "reported_eps_same_accounting_basis",
+        "source": "data_readiness",
+        "status": "PARTIAL",
+        "reason": "Vendor actual_eps exists on the earnings cache, and SEC GAAP diluted EPS exists locally. Neither store records whether street consensus and reported EPS share a basis."
+      },
+      {
+        "id": "true_release_or_availability_time",
+        "source": "data_readiness",
+        "status": "PARTIAL",
+        "reason": "Earnings cache dates are date-only. Filing-intel accepted_at with a clock covers 12 names. Finnhub hour, if later captured, is bmo/amc, not a clock time. Date-only stays UNMEASURED."
+      },
+      {
+        "id": "executable_subsequent_prices",
+        "source": "data_readiness",
+        "status": "CAN_CAPTURE",
+        "reason": "Local EODHD compact daily OHLC covers the research universe, including SPY and sector files. Executable fill is the next eligible session open. Daily bars cannot prove an intraday print."
+      },
+      {
+        "id": "genuine_surprise_observable",
+        "source": "data_readiness",
+        "status": "UNMEASURED",
+        "reason": "Genuine surprise is not observable on stored historical caches."
+      },
+      {
+        "id": "partial_pit_spell_filtered",
+        "source": "cycle4_ledger",
+        "status": "partial_pit_spell_filtered",
+        "reason": "Blank starts, missing bars, and GICS/SIC mix keep this from a PIT qualification study.",
+        "blank_start_rows": 1087,
+        "missing_bars_ended_only": 17
+      }
+    ],
+    "falsification": [
+      {
+        "id": "cycle2:Week-block CI lower bound at or below 0 on a rerun with frozen inputs",
+        "source": "dossier",
+        "condition": "Week-block CI lower bound at or below 0 on a rerun with frozen inputs"
+      },
+      {
+        "id": "cycle2:Mean excess fails to beat the 12-1 momentum control",
+        "source": "dossier",
+        "condition": "Mean excess fails to beat the 12-1 momentum control"
+      },
+      {
+        "id": "cycle2:Sign flip under the preregistered sensitivity change",
+        "source": "dossier",
+        "condition": "Sign flip under the preregistered sensitivity change"
+      },
+      {
+        "id": "cycle2:Prospective paper after 2026-12-29 fails to show positive 13-week excess",
+        "source": "dossier",
+        "condition": "Prospective paper after 2026-12-29 fails to show positive 13-week excess"
+      },
+      {
+        "id": "cycle2:examined_window_rule",
+        "source": "preregistration",
+        "condition": "A development survivor remains a candidate only if examined-window mean net excess vs SPY is also > 0. Examined results cannot promote."
+      },
+      {
+        "id": "cycle4:E1",
+        "source": "cycle4_preregistration",
+        "condition": "Falsified if prospective positive consensus surprises have mean net excess vs SPY <= 0 at 20 sessions, or CI95 lower bound <= 0, or fail Holm, or fail 30 bps stress. Also falsified if the measured input is actual growth rather than surprise versus a pre-event vintage."
+      },
+      {
+        "id": "cycle4:E2",
+        "source": "cycle4_preregistration",
+        "condition": "Falsified on the same return tests as E1, using guidance surprise. Missing prior guidance keeps the event UNMEASURED rather than converting it to E1 or to growth."
+      },
+      {
+        "id": "cycle4:R1",
+        "source": "cycle4_preregistration",
+        "condition": "Falsified if names with persistent upward revisions after a catalyst do not earn positive mean net excess vs SPY at 20 sessions, or if revision is measured from a single current estimate."
+      },
+      {
+        "id": "cycle4:O1",
+        "source": "cycle4_preregistration",
+        "condition": "Falsified if margin inflection versus own trend and peers, among names at or below peer-median pre-event P/S, has mean net excess vs SPY <= 0. Using B3 year-ago margin without the inflection and valuation tests does not pass O1."
+      },
+      {
+        "id": "cycle4:O2",
+        "source": "cycle4_preregistration",
+        "condition": "Falsified on the same return tests as O1 using cash-flow inflection. Missing cash-flow facts keep the event UNMEASURED."
+      },
+      {
+        "id": "cycle4:O3",
+        "source": "cycle4_preregistration",
+        "condition": "Falsified on the same return tests as O1 using backlog or RPO. Revenue growth is not a passing substitute."
+      },
+      {
+        "id": "cycle4:M1",
+        "source": "cycle4_preregistration",
+        "condition": "Falsified if surprise-plus-confirmation does not beat surprise-alone on mean net excess vs SPY, or if confirmation is defined from the overnight gap that is not executable."
+      },
+      {
+        "id": "cycle4:M2",
+        "source": "cycle4_preregistration",
+        "condition": "Falsified if reaction persistence after the first executable session has mean net excess vs industry <= 0, or if date-only events are treated as timed announcements."
+      },
+      {
+        "id": "cycle4:negative_controls_must_fail",
+        "source": "cycle4_preregistration",
+        "condition": "[\"random_eligible\", \"actual_growth_labeled_as_surprise\", \"current_calendar_estimate_without_vintage\"]"
+      },
+      {
+        "id": "cycle4:unmeasured_is_not_a_pass",
+        "source": "cycle4_preregistration",
+        "condition": "true"
+      }
+    ],
+    "unmeasured": [
+      {
+        "id": "E1_eps_consensus_surprise",
+        "kind": "planned_experiment",
+        "status": "UNMEASURED",
+        "reason": "Locked UNMEASURED at cycle-4 preregistration."
+      },
+      {
+        "id": "E2_guidance_surprise",
+        "kind": "planned_experiment",
+        "status": "UNMEASURED",
+        "reason": "Locked UNMEASURED at cycle-4 preregistration."
+      },
+      {
+        "id": "R1_revision_persistence",
+        "kind": "planned_experiment",
+        "status": "UNMEASURED",
+        "reason": "Locked UNMEASURED at cycle-4 preregistration."
+      },
+      {
+        "id": "O1_margin_inflection",
+        "kind": "planned_experiment",
+        "status": "UNMEASURED",
+        "reason": "PIT gross profit and revenue exist with filed dates, but the locked definition also requires peer-relative inflection, pre-event valuation, and an event clock. Phase 3 does not score this family."
+      },
+      {
+        "id": "O2_cashflow_inflection",
+        "kind": "planned_experiment",
+        "status": "UNMEASURED",
+        "reason": "Cash-flow concepts exist inside companyfacts.zip with filed dates, but no extracted PIT cash-flow book is in the research store. Phase 3 does not extract or score."
+      },
+      {
+        "id": "O3_backlog_demand_inflection",
+        "kind": "planned_experiment",
+        "status": "UNMEASURED",
+        "reason": "RPO coverage in companyfacts is sparse. No orders or backlog series is stored. Revenue growth is not a substitute."
+      },
+      {
+        "id": "M1_surprise_plus_confirmation",
+        "kind": "planned_experiment",
+        "status": "UNMEASURED",
+        "reason": "Locked UNMEASURED at cycle-4 preregistration."
+      },
+      {
+        "id": "M2_reaction_persistence",
+        "kind": "planned_experiment",
+        "status": "UNMEASURED",
+        "reason": "Universe-scale true announcement timestamps are missing. Earnings cache dates have no clock time. Filing-intel accepted_at covers 12 names only."
+      },
+      {
+        "id": "B3_margin_missing_rows",
+        "kind": "coverage_gap",
+        "status": "UNMEASURED",
+        "missing": 416367,
+        "measured": 250563
+      },
+      {
+        "id": "prospective_e1_m1_events",
+        "kind": "prospective",
+        "status": "UNMEASURED",
+        "reason": "Evidence ledger stores consensus snapshots and zero announced events.",
+        "event_count": 0
+      },
+      {
+        "id": "phase1:breakout_vol_120",
+        "kind": "insufficient_sample",
+        "status": "UNMEASURED",
+        "reason": "Every era had fewer than 50 trades. The stored profit factor of 0 was an empty-book placeholder and is not a measurement."
+      },
+      {
+        "id": "phase1:confluence_both",
+        "kind": "insufficient_sample",
+        "status": "UNMEASURED",
+        "reason": "Every era had fewer than 50 trades. The stored profit factor of 0 was an empty-book placeholder and is not a measurement."
+      },
+      {
+        "id": "phase1:confluence_either",
+        "kind": "insufficient_sample",
+        "status": "UNMEASURED",
+        "reason": "Every era had fewer than 50 trades. The stored profit factor of 0 was an empty-book placeholder and is not a measurement."
+      },
+      {
+        "id": "phase1:signal_gate_combo",
+        "kind": "insufficient_sample",
+        "status": "UNMEASURED",
+        "reason": "Every era had fewer than 50 trades. The stored profit factor of 0 was an empty-book placeholder and is not a measurement."
+      },
+      {
+        "id": "phase1:vcp_pre_breakout",
+        "kind": "insufficient_sample",
+        "status": "UNMEASURED",
+        "reason": "Every era had fewer than 50 trades. The stored profit factor of 0 was an empty-book placeholder and is not a measurement."
+      }
+    ],
+    "quarantined_alpha_audit": {
+      "label": "quarantined_from_promotion",
+      "kind": "diagnostic_not_confirmatory",
+      "cycle2_verdict": "no_survivor",
+      "strongest_candidate": null,
+      "candidate_quarantined": "C_dur_8_12",
+      "development_matched_peer_excess": -0.01427192758905116,
+      "development_top_sector_share": 0.8760095734644595,
+      "examined_mean_excess_spy_15bps": -0.030123007246822906,
+      "effect_disappears_when": [
+        "examined_not_holdout mean excess vs SPY is negative",
+        "development matched-peer difference <= 0"
+      ],
+      "promotion": false,
+      "note": "Cycle-3 attacks on C_dur_8_12 were run after the development print. They are diagnostic. Examined-window failure keeps the name quarantined from candidate status."
+    },
+    "evidence_ledger": {
+      "schema_id": "edge_discovery_v2_expectations_evidence_v1",
+      "status": "capturing",
+      "fixture": false,
+      "updated_at": "2026-12-30T13:16:56Z",
+      "snapshot_count": 136,
+      "event_count": 0,
+      "real_events_stored": 0,
+      "paid_upgrade": false,
+      "note": "Counts only. Snapshot rows, estimates, and tickers are omitted. Zero events is a stored count, not a return."
+    },
+    "source_status": {
+      "preregistration": {
+        "status": "ok",
+        "reason": null,
+        "relpath": "research/edge_preregistration.json"
+      },
+      "cycle4_preregistration": {
+        "status": "ok",
+        "reason": null,
+        "relpath": "research/edge_preregistration_cycle4.json"
+      },
+      "e1_amendment": {
+        "status": "ok",
+        "reason": null,
+        "relpath": "research/edge_amendment_e1_m1_prospective.json"
+      },
+      "experiment_ledger": {
+        "status": "ok",
+        "reason": null,
+        "relpath": "research/out/edge_discovery_experiment_ledger.json"
+      },
+      "dossier": {
+        "status": "ok",
+        "reason": null,
+        "relpath": "research/out/edge_discovery_dossier.json"
+      },
+      "cio_verdict": {
+        "status": "ok",
+        "reason": null,
+        "relpath": "research/out/edge_discovery_cio_verdict.md"
+      },
+      "cycle3_audit": {
+        "status": "ok",
+        "reason": null,
+        "relpath": "research/out/edge_discovery_cycle3_audit.json"
+      },
+      "cycle4_ledger": {
+        "status": "ok",
+        "reason": null,
+        "relpath": "research/out/cycle4/cycle4_experiment_ledger.json"
+      },
+      "cycle4_verdict": {
+        "status": "ok",
+        "reason": null,
+        "relpath": "research/out/cycle4/cycle4_cio_verdict.md"
+      },
+      "evidence_ledger": {
+        "status": "ok",
+        "reason": null,
+        "relpath": "research/out/prospective/evidence_ledger.json"
+      },
+      "data_readiness": {
+        "status": "ok",
+        "reason": null,
+        "relpath": "research/out/prospective/data_readiness_audit.json"
+      },
+      "invented_edge": {
+        "status": "ok",
+        "reason": null,
+        "relpath": "research/out/invented_edge_swarm.json"
+      },
+      "three_minds": {
+        "status": "ok",
+        "reason": null,
+        "relpath": "research/out/three_minds.json"
+      },
+      "signal_edge_ledger": {
+        "status": "ok",
+        "reason": null,
+        "relpath": "signal_edge_ledger.json"
+      },
+      "phase1_gate": {
+        "status": "ok",
+        "reason": null,
+        "relpath": "phase1_progress_signal_gate.json"
+      },
+      "experiments_v2_analysis": {
+        "status": "ok",
+        "reason": null,
+        "relpath": "validation_artifacts/omega2/experiments_v2/analysis.json"
+      }
+    },
+    "caveats": [
+      "Literature claims are not local measurements.",
+      "Read-depth labels record what this library actually reviewed.",
+      "2020-2026 is examined development evidence, not a holdout.",
+      "UNMEASURED is not a pass. Missing numbers stay Unknown.",
+      "Promotion stays false. Plugin LIVE is quoted from the stored ledger.",
+      "This assembler does not place orders or call Schwab."
+    ],
+    "missing_sources": [],
+    "filter": {
+      "query": null,
+      "category": null,
+      "read_depth": null,
+      "matched_sources": 15,
+      "unfiltered_sources": 15
+    }
+  },
+  "error": null
+}

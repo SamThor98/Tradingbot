@@ -22,6 +22,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from core.json_shapes import dict_or_empty
+
 LOG = logging.getLogger(__name__)
 
 REPLAY_FILE = ".tab_agent_replay.jsonl"
@@ -302,7 +304,7 @@ def attach_replay_combination(
 
 def pit_payload(signal: dict[str, Any], as_of: str) -> dict[str, Any]:
     """Fields the live prompt is allowed to see. Outcomes and future keys stay out."""
-    refs = signal.get("refs") if isinstance(signal.get("refs"), dict) else {}
+    refs = dict_or_empty(signal.get("refs"))
     payload: dict[str, Any] = {
         "as_of": as_of,
         "instruction": "Decide from these fields only. Long or cash. Never a short or an option.",
@@ -314,7 +316,7 @@ def pit_payload(signal: dict[str, Any], as_of: str) -> dict[str, Any]:
             payload[key] = signal[key]
         elif key in refs:
             payload[key] = refs[key]
-    grade = signal.get("debate_grade") if isinstance(signal.get("debate_grade"), dict) else {}
+    grade = dict_or_empty(signal.get("debate_grade"))
     for key in ("qual_trend", "qual_setup", "qual_asymmetry", "qual_crowding", "qual_business", "qual_raw"):
         if signal.get(key) is not None:
             payload[key] = signal.get(key)
@@ -448,7 +450,7 @@ def _usable_round(text: str) -> dict[str, Any] | None:
     parsed = _parse_round(text)
     if not isinstance(parsed, dict):
         return None
-    seats = parsed.get("seats") if isinstance(parsed.get("seats"), dict) else {}
+    seats = dict_or_empty(parsed.get("seats"))
     scores = [
         float(seat["score"]) for seat in seats.values() if isinstance(seat, dict) and seat.get("score") is not None
     ]
@@ -760,11 +762,12 @@ def scale_out_return(
             derived, stop_source = _derive_stop_pct(window, int(entry_pos), entry_value, skill_dir)
             packet["stop_pct"] = derived
     label_packet_horizons(packet, history_provider=lambda _ticker: window, params=params, now=now)
-    outcome = packet.get("outcome") if isinstance(packet.get("outcome"), dict) else {}
+    outcome = dict_or_empty(packet.get("outcome"))
     if str(outcome.get("label") or "pending") in {"pending", "unknown", ""}:
         return None
     try:
-        if int(outcome.get("horizon_days")) != horizon:
+        raw_horizon: Any = outcome.get("horizon_days")
+        if int(raw_horizon) != horizon:
             return None
         return {
             "realized_return_pct": float(outcome["realized_return_pct"]),
@@ -825,10 +828,10 @@ def _merge_missing_fields(dst: dict[str, Any], src: dict[str, Any]) -> None:
     for key in _MERGE_KEYS:
         if _blank(dst.get(key)) and not _blank(src.get(key)):
             dst[key] = src[key]
-    src_grade = src.get("debate_grade") if isinstance(src.get("debate_grade"), dict) else {}
+    src_grade = dict_or_empty(src.get("debate_grade"))
     if not src_grade:
         return
-    grade = dst.get("debate_grade") if isinstance(dst.get("debate_grade"), dict) else {}
+    grade = dict_or_empty(dst.get("debate_grade"))
     for _name, keys in _FILL_GROUPS:
         if not str(_name).startswith("qual_"):
             continue
@@ -843,9 +846,9 @@ def _merge_missing_fields(dst: dict[str, Any], src: dict[str, Any]) -> None:
 
 def missing_pit_fields(signal: dict[str, Any] | None) -> list[str]:
     """Names of the point-in-time groups that are still empty."""
-    payload = signal if isinstance(signal, dict) else {}
-    grade = payload.get("debate_grade") if isinstance(payload.get("debate_grade"), dict) else {}
-    refs = payload.get("refs") if isinstance(payload.get("refs"), dict) else {}
+    payload = dict_or_empty(signal)
+    grade = dict_or_empty(payload.get("debate_grade"))
+    refs = dict_or_empty(payload.get("refs"))
     missing: list[str] = []
     for name, keys in _FILL_GROUPS:
         found = False
@@ -899,7 +902,7 @@ def fill_case_from_history(
     the network. Returns the field groups that are still missing. The case is
     kept either way.
     """
-    signal = case.get("signal") if isinstance(case.get("signal"), dict) else {}
+    signal = dict_or_empty(case.get("signal"))
     case["signal"] = signal
     if _blank(signal.get("ticker")) and not _blank(case.get("ticker")):
         signal["ticker"] = case.get("ticker")
@@ -1012,7 +1015,7 @@ def payload_hash(payload: dict[str, Any]) -> str:
 
 def stamp_input_hash(case: dict[str, Any]) -> str:
     payload = pit_payload(
-        case.get("signal") if isinstance(case.get("signal"), dict) else {}, str(case.get("as_of") or "")
+        dict_or_empty(case.get("signal")), str(case.get("as_of") or "")
     )
     digest = payload_hash(payload)
     case["input_hash"] = digest
@@ -1096,7 +1099,7 @@ def _fill_qual_from_grade(signal: dict[str, Any]) -> None:
         return
     if not isinstance(grade, dict):
         return
-    stored = signal.get("debate_grade") if isinstance(signal.get("debate_grade"), dict) else {}
+    stored = dict_or_empty(signal.get("debate_grade"))
     for key in ("qual_trend", "qual_setup", "qual_asymmetry", "qual_crowding", "qual_business", "qual_raw"):
         if _blank(signal.get(key)) and not _blank(grade.get(key)):
             signal[key] = grade[key]
@@ -1112,7 +1115,7 @@ def tally_unfilled(cases: list[dict[str, Any]]) -> dict[str, Any]:
     examples: list[dict[str, Any]] = []
     n = 0
     for case in cases:
-        signal = case.get("signal") if isinstance(case.get("signal"), dict) else {}
+        signal = dict_or_empty(case.get("signal"))
         missing = missing_pit_fields(signal)
         if not missing:
             continue
@@ -1151,7 +1154,7 @@ def collect_cases(
     if database.exists():
         scan_rows = load_local_scan_signals(database, since=since, user_id=user_id)
         for row in scan_rows:
-            signal = row.get("signal") if isinstance(row.get("signal"), dict) else {}
+            signal = dict_or_empty(row.get("signal"))
             created = row.get("created_at")
             if not isinstance(created, datetime):
                 continue
@@ -1175,7 +1178,7 @@ def collect_cases(
         extra = scan_index.get((symbol, day))
         if isinstance(extra, dict) and extra is not signal:
             _merge_missing_fields(merged, extra)
-        refs = merged.get("refs") if isinstance(merged.get("refs"), dict) else {}
+        refs = dict_or_empty(merged.get("refs"))
         if refs:
             _merge_missing_fields(merged, refs)
         entry = merged.get("entry_price")
@@ -1204,7 +1207,7 @@ def collect_cases(
             continue
         _add(str(packet.get("ticker") or ""), created, packet)
     for row in scan_rows:
-        signal = row.get("signal") if isinstance(row.get("signal"), dict) else {}
+        signal = dict_or_empty(row.get("signal"))
         created = row.get("created_at")
         if not isinstance(created, datetime):
             continue
@@ -1534,7 +1537,7 @@ def _case_payload(case: dict[str, Any]) -> dict[str, Any]:
         return cached
     stamp_input_hash(case)
     payload = case.get("_pit_payload")
-    return payload if isinstance(payload, dict) else {}
+    return dict_or_empty(payload)
 
 
 def _sample_key(version: dict[str, Any], case: dict[str, Any]) -> tuple[str, str, str, str]:
@@ -2140,7 +2143,7 @@ def rescore_replay(
     provider = history_provider or _default_history(root)
     cache: dict[str, Any] = {}
     needs: set[str] = set()
-    summary = {
+    summary: dict[str, Any] = {
         "ok": True,
         "rows": 0,
         "non_decision": 0,
@@ -2162,7 +2165,8 @@ def rescore_replay(
             continue
         if tab_id == "debate" and not row.get("raw_reply"):
             try:
-                score = float(row.get("debate_score"))
+                raw_score: Any = row.get("debate_score")
+                score = float(raw_score)
             except (TypeError, ValueError):
                 score = 0.0
             if score == 0.0 and str(row.get("decision") or "") == "cash":

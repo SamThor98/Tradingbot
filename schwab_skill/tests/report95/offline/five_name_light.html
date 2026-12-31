@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CIO Relationships offline fixture — light</title>
+  <style>
+    html, body { margin: 0; background: #f6f7f9; }
+    body { padding: 12px; }
+    /* Scoped CIO relationship-study renderer. No remote assets. */
+
+.research-relationship-study {
+  --rrs-bg: #f6f7f9;
+  --rrs-surface: #ffffff;
+  --rrs-text: #111418;
+  --rrs-muted: #3d4654;
+  --rrs-border: #c5cad3;
+  --rrs-accent: #14352c;
+  --rrs-focus: #8a7340;
+  --rrs-unknown: #5e6772;
+  --rrs-neg: #8d2424;
+  --rrs-pos: #1d4a3e;
+  color: var(--rrs-text);
+  background: var(--rrs-surface);
+  border: 1px solid var(--rrs-border);
+  border-radius: 0.65rem;
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  padding: clamp(0.8rem, 1.5vw, 1.2rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+
+.research-relationship-study[data-rrs-theme="dark"],
+[data-rrs-theme="dark"] .research-relationship-study {
+  --rrs-bg: #12161c;
+  --rrs-surface: #1b212b;
+  --rrs-text: #f3f5f8;
+  --rrs-muted: #c5ced8;
+  --rrs-border: #4a5564;
+  --rrs-accent: #d7e6df;
+  --rrs-focus: #e0c27a;
+  --rrs-unknown: #d0d7e0;
+  --rrs-neg: #ffb4b4;
+  --rrs-pos: #b7e0d0;
+}
+
+.research-relationship-study h2,
+.research-relationship-study h3,
+.research-relationship-study p,
+.research-relationship-study li,
+.research-relationship-study dt,
+.research-relationship-study dd {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.research-relationship-study .rrs-kicker,
+.research-relationship-study .rrs-lead,
+.research-relationship-study .rrs-n,
+.research-relationship-study .rrs-diag {
+  color: var(--rrs-muted);
+}
+
+.research-relationship-study .rrs-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.research-relationship-study [role="tab"],
+.research-relationship-study .rrs-cell-btn {
+  font: inherit;
+  color: inherit;
+  background: var(--rrs-bg);
+  border: 1px solid var(--rrs-border);
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.research-relationship-study [role="tab"][aria-selected="true"] {
+  border-color: var(--rrs-accent);
+  font-weight: 650;
+}
+
+.research-relationship-study [role="tab"]:focus-visible,
+.research-relationship-study .rrs-cell-btn:focus-visible,
+.research-relationship-study .rrs-scroll:focus-visible {
+  outline: 2px solid var(--rrs-focus);
+  outline-offset: 2px;
+}
+
+.research-relationship-study .rrs-panel,
+.research-relationship-study .rrs-legend,
+.research-relationship-study .rrs-detail {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.research-relationship-study .rrs-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid var(--rrs-border);
+  border-radius: 0.45rem;
+}
+
+.research-relationship-study .rrs-matrix {
+  border-collapse: collapse;
+  min-width: 36rem;
+  width: max-content;
+}
+
+.research-relationship-study .rrs-matrix th,
+.research-relationship-study .rrs-matrix td {
+  border: 1px solid var(--rrs-border);
+  padding: 0.3rem;
+  text-align: right;
+  vertical-align: top;
+}
+
+.research-relationship-study .rrs-matrix th[scope="row"],
+.research-relationship-study .rrs-matrix th[scope="col"] {
+  text-align: left;
+}
+
+.research-relationship-study .rrs-cell-btn {
+  display: grid;
+  gap: 0.1rem;
+  width: 100%;
+  min-width: 5.6rem;
+  text-align: right;
+  padding: 0.25rem 0.35rem;
+}
+
+.research-relationship-study .rrs-cell[data-rrs-status="measured"] .rrs-coeff {
+  color: var(--rrs-text);
+}
+
+.research-relationship-study .rrs-coeff:first-letter {
+  font-variant-numeric: tabular-nums;
+}
+
+.research-relationship-study .rrs-cell[data-rrs-status="unmeasured"],
+.research-relationship-study .rrs-cell[data-rrs-status="unavailable"],
+.research-relationship-study .rrs-cell[data-rrs-status="insufficient_sample"],
+.research-relationship-study .rrs-cell[data-rrs-status="constant_series"],
+.research-relationship-study .rrs-cell[data-rrs-status="unknown"] {
+  background: color-mix(in srgb, var(--rrs-unknown) 12%, var(--rrs-surface));
+}
+
+.research-relationship-study .rrs-detail,
+.research-relationship-study .rrs-legend {
+  min-width: 0;
+  background: var(--rrs-bg);
+  border: 1px solid var(--rrs-border);
+  border-radius: 0.45rem;
+  padding: 0.7rem 0.8rem;
+}
+
+.research-relationship-study .rrs-detail dl {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.research-relationship-study .rrs-detail dl > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr);
+  gap: 0.4rem;
+}
+
+.research-relationship-study .rrs-detail dt {
+  font-weight: 650;
+}
+
+.research-relationship-study .rrs-detail dd {
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .research-relationship-study .rrs-detail dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+  </style>
+</head>
+<body data-rrs-theme="light">
+  <p>OFFLINE FIXTURE — NOT DEPLOYED. Actual report95 five-name payload. No live endpoint.</p>
+  <div id="rrs-mount">
+  <section class="research-relationship-study" data-rrs-theme="light" data-rrs-status="ok" aria-labelledby="rrs-heading">
+    <header class="rrs-hero">
+      <p class="rrs-kicker">CIO Relationships</p>
+      <h2 id="rrs-heading">Pairwise return relationships</h2>
+      <p class="rrs-lead">Descriptive raw, residual, and down-market correlations on matched consecutive sessions. Not a ranking, hedge, or trade recommendation.</p>
+      <p class="rrs-banner" role="status">Status ok. As-of 2026-12-29. Basis split_adjusted_close.</p>
+    </header>
+    <section class="rrs-legend" aria-labelledby="rrs-legend-heading">
+    <h3 id="rrs-legend-heading">Source, window, and definitions</h3>
+    <ul>
+      <li>Cutoff as-of 2026-12-29. Window 2025-12-26 to 2026-12-29. Return start 2025-12-29.</li>
+      <li>Price basis split_adjusted_close; field close. Not certified total return.</li>
+      <li>Benchmark SPY close date 2026-12-29. Down-market uses SPY daily return strictly less than zero.</li>
+      <li>Lookback 252 SPY return slots. Measured SPY returns 252 of 252 slots.</li>
+      <li>Accepted universe AAPL, NVDA, CVX, CAT, WMT, SPY. Latest-known identity, not historical qualification.</li>
+      <li>Flag file sha256 f743bdee9a8f4ac13b4775e98e2ca621779a9f9ebfc43e47776337655eb200b9. CIK map sha256 737c2f45912dade2bb043ba3315c320736f70e18575383c0f8f81393f339d953.</li>
+      <li>External source scope: local compact cache only. No paid, global catalog, holdings, or live quote.</li>
+      <li>Measured zero stays 0. Missing, constant, and insufficient sample stay labeled and are not shown as zero.</li>
+    </ul>
+  </section>
+    <div class="rrs-tabs" role="tablist" aria-label="Correlation metric"><button type="button" role="tab" id="rrs-tab-raw" aria-controls="rrs-panel-raw" aria-selected="true" tabindex="0" data-rrs-metric="raw">Raw Pearson</button><button type="button" role="tab" id="rrs-tab-residual" aria-controls="rrs-panel-residual" aria-selected="false" tabindex="-1" data-rrs-metric="residual">Residual Pearson</button><button type="button" role="tab" id="rrs-tab-down_market" aria-controls="rrs-panel-down_market" aria-selected="false" tabindex="-1" data-rrs-metric="down_market">Down-market Pearson</button></div>
+    <div class="rrs-panel" role="tabpanel" id="rrs-panel-raw" aria-labelledby="rrs-tab-raw"><div class="rrs-scroll" tabindex="0" role="region" aria-label="raw correlation matrix, internally scrollable">
+    <table class="rrs-matrix">
+      <caption>raw coefficients with sample size n. Diagonal is self-correlation. Unknown is not zero.</caption>
+      <thead><tr><th scope="col">Ticker</th><th scope="col">AAPL</th><th scope="col">NVDA</th><th scope="col">CVX</th><th scope="col">CAT</th><th scope="col">WMT</th></tr></thead>
+      <tbody><tr><th scope="row">AAPL</th><td class="rrs-cell diagonal" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="AAPL" data-rrs-right="AAPL" data-rrs-metric="raw" aria-label="AAPL AAPL raw +1.000000 n 252 diagonal self">
+              <span class="rrs-coeff">+1.000000</span>
+              <span class="rrs-n">n=252</span>
+              <span class="rrs-diag">diagonal</span>
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="AAPL" data-rrs-right="NVDA" data-rrs-metric="raw" aria-label="AAPL NVDA raw +0.115290 n 252">
+              <span class="rrs-coeff">+0.115290</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="AAPL" data-rrs-right="CVX" data-rrs-metric="raw" aria-label="AAPL CVX raw -0.117012 n 252">
+              <span class="rrs-coeff">-0.117012</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="AAPL" data-rrs-right="CAT" data-rrs-metric="raw" aria-label="AAPL CAT raw +0.060383 n 252">
+              <span class="rrs-coeff">+0.060383</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="AAPL" data-rrs-right="WMT" data-rrs-metric="raw" aria-label="AAPL WMT raw +0.181907 n 252">
+              <span class="rrs-coeff">+0.181907</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td></tr><tr><th scope="row">NVDA</th><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="NVDA" data-rrs-right="AAPL" data-rrs-metric="raw" aria-label="NVDA AAPL raw +0.115290 n 252">
+              <span class="rrs-coeff">+0.115290</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell diagonal" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="NVDA" data-rrs-right="NVDA" data-rrs-metric="raw" aria-label="NVDA NVDA raw +1.000000 n 252 diagonal self">
+              <span class="rrs-coeff">+1.000000</span>
+              <span class="rrs-n">n=252</span>
+              <span class="rrs-diag">diagonal</span>
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="NVDA" data-rrs-right="CVX" data-rrs-metric="raw" aria-label="NVDA CVX raw -0.132092 n 252">
+              <span class="rrs-coeff">-0.132092</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="NVDA" data-rrs-right="CAT" data-rrs-metric="raw" aria-label="NVDA CAT raw +0.464422 n 252">
+              <span class="rrs-coeff">+0.464422</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="NVDA" data-rrs-right="WMT" data-rrs-metric="raw" aria-label="NVDA WMT raw -0.082462 n 252">
+              <span class="rrs-coeff">-0.082462</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td></tr><tr><th scope="row">CVX</th><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CVX" data-rrs-right="AAPL" data-rrs-metric="raw" aria-label="CVX AAPL raw -0.117012 n 252">
+              <span class="rrs-coeff">-0.117012</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CVX" data-rrs-right="NVDA" data-rrs-metric="raw" aria-label="CVX NVDA raw -0.132092 n 252">
+              <span class="rrs-coeff">-0.132092</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell diagonal" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CVX" data-rrs-right="CVX" data-rrs-metric="raw" aria-label="CVX CVX raw +1.000000 n 252 diagonal self">
+              <span class="rrs-coeff">+1.000000</span>
+              <span class="rrs-n">n=252</span>
+              <span class="rrs-diag">diagonal</span>
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CVX" data-rrs-right="CAT" data-rrs-metric="raw" aria-label="CVX CAT raw -0.104410 n 252">
+              <span class="rrs-coeff">-0.104410</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CVX" data-rrs-right="WMT" data-rrs-metric="raw" aria-label="CVX WMT raw +0.068413 n 252">
+              <span class="rrs-coeff">+0.068413</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td></tr><tr><th scope="row">CAT</th><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CAT" data-rrs-right="AAPL" data-rrs-metric="raw" aria-label="CAT AAPL raw +0.060383 n 252">
+              <span class="rrs-coeff">+0.060383</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CAT" data-rrs-right="NVDA" data-rrs-metric="raw" aria-label="CAT NVDA raw +0.464422 n 252">
+              <span class="rrs-coeff">+0.464422</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CAT" data-rrs-right="CVX" data-rrs-metric="raw" aria-label="CAT CVX raw -0.104410 n 252">
+              <span class="rrs-coeff">-0.104410</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell diagonal" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CAT" data-rrs-right="CAT" data-rrs-metric="raw" aria-label="CAT CAT raw +1.000000 n 252 diagonal self">
+              <span class="rrs-coeff">+1.000000</span>
+              <span class="rrs-n">n=252</span>
+              <span class="rrs-diag">diagonal</span>
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CAT" data-rrs-right="WMT" data-rrs-metric="raw" aria-label="CAT WMT raw +0.016865 n 252">
+              <span class="rrs-coeff">+0.016865</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td></tr><tr><th scope="row">WMT</th><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="WMT" data-rrs-right="AAPL" data-rrs-metric="raw" aria-label="WMT AAPL raw +0.181907 n 252">
+              <span class="rrs-coeff">+0.181907</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="WMT" data-rrs-right="NVDA" data-rrs-metric="raw" aria-label="WMT NVDA raw -0.082462 n 252">
+              <span class="rrs-coeff">-0.082462</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="WMT" data-rrs-right="CVX" data-rrs-metric="raw" aria-label="WMT CVX raw +0.068413 n 252">
+              <span class="rrs-coeff">+0.068413</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="WMT" data-rrs-right="CAT" data-rrs-metric="raw" aria-label="WMT CAT raw +0.016865 n 252">
+              <span class="rrs-coeff">+0.016865</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell diagonal" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="WMT" data-rrs-right="WMT" data-rrs-metric="raw" aria-label="WMT WMT raw +1.000000 n 252 diagonal self">
+              <span class="rrs-coeff">+1.000000</span>
+              <span class="rrs-n">n=252</span>
+              <span class="rrs-diag">diagonal</span>
+            </button>
+          </td></tr></tbody>
+    </table>
+  </div></div><div class="rrs-panel" role="tabpanel" id="rrs-panel-residual" aria-labelledby="rrs-tab-residual" hidden><div class="rrs-scroll" tabindex="0" role="region" aria-label="residual correlation matrix, internally scrollable">
+    <table class="rrs-matrix">
+      <caption>residual coefficients with sample size n. Diagonal is self-correlation. Unknown is not zero.</caption>
+      <thead><tr><th scope="col">Ticker</th><th scope="col">AAPL</th><th scope="col">NVDA</th><th scope="col">CVX</th><th scope="col">CAT</th><th scope="col">WMT</th></tr></thead>
+      <tbody><tr><th scope="row">AAPL</th><td class="rrs-cell diagonal" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="AAPL" data-rrs-right="AAPL" data-rrs-metric="residual" aria-label="AAPL AAPL residual +1.000000 n 252 diagonal self">
+              <span class="rrs-coeff">+1.000000</span>
+              <span class="rrs-n">n=252</span>
+              <span class="rrs-diag">diagonal</span>
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="AAPL" data-rrs-right="NVDA" data-rrs-metric="residual" aria-label="AAPL NVDA residual -0.223039 n 252">
+              <span class="rrs-coeff">-0.223039</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="AAPL" data-rrs-right="CVX" data-rrs-metric="residual" aria-label="AAPL CVX residual -0.041552 n 252">
+              <span class="rrs-coeff">-0.041552</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="AAPL" data-rrs-right="CAT" data-rrs-metric="residual" aria-label="AAPL CAT residual -0.242442 n 252">
+              <span class="rrs-coeff">-0.242442</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="AAPL" data-rrs-right="WMT" data-rrs-metric="residual" aria-label="AAPL WMT residual +0.183918 n 252">
+              <span class="rrs-coeff">+0.183918</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td></tr><tr><th scope="row">NVDA</th><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="NVDA" data-rrs-right="AAPL" data-rrs-metric="residual" aria-label="NVDA AAPL residual -0.223039 n 252">
+              <span class="rrs-coeff">-0.223039</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell diagonal" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="NVDA" data-rrs-right="NVDA" data-rrs-metric="residual" aria-label="NVDA NVDA residual +1.000000 n 252 diagonal self">
+              <span class="rrs-coeff">+1.000000</span>
+              <span class="rrs-n">n=252</span>
+              <span class="rrs-diag">diagonal</span>
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="NVDA" data-rrs-right="CVX" data-rrs-metric="residual" aria-label="NVDA CVX residual +0.037505 n 252">
+              <span class="rrs-coeff">+0.037505</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="NVDA" data-rrs-right="CAT" data-rrs-metric="residual" aria-label="NVDA CAT residual +0.001464 n 252">
+              <span class="rrs-coeff">+0.001464</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="NVDA" data-rrs-right="WMT" data-rrs-metric="residual" aria-label="NVDA WMT residual -0.148721 n 252">
+              <span class="rrs-coeff">-0.148721</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td></tr><tr><th scope="row">CVX</th><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CVX" data-rrs-right="AAPL" data-rrs-metric="residual" aria-label="CVX AAPL residual -0.041552 n 252">
+              <span class="rrs-coeff">-0.041552</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CVX" data-rrs-right="NVDA" data-rrs-metric="residual" aria-label="CVX NVDA residual +0.037505 n 252">
+              <span class="rrs-coeff">+0.037505</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell diagonal" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CVX" data-rrs-right="CVX" data-rrs-metric="residual" aria-label="CVX CVX residual +1.000000 n 252 diagonal self">
+              <span class="rrs-coeff">+1.000000</span>
+              <span class="rrs-n">n=252</span>
+              <span class="rrs-diag">diagonal</span>
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CVX" data-rrs-right="CAT" data-rrs-metric="residual" aria-label="CVX CAT residual +0.049519 n 252">
+              <span class="rrs-coeff">+0.049519</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CVX" data-rrs-right="WMT" data-rrs-metric="residual" aria-label="CVX WMT residual +0.076672 n 252">
+              <span class="rrs-coeff">+0.076672</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td></tr><tr><th scope="row">CAT</th><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CAT" data-rrs-right="AAPL" data-rrs-metric="residual" aria-label="CAT AAPL residual -0.242442 n 252">
+              <span class="rrs-coeff">-0.242442</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CAT" data-rrs-right="NVDA" data-rrs-metric="residual" aria-label="CAT NVDA residual +0.001464 n 252">
+              <span class="rrs-coeff">+0.001464</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CAT" data-rrs-right="CVX" data-rrs-metric="residual" aria-label="CAT CVX residual +0.049519 n 252">
+              <span class="rrs-coeff">+0.049519</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell diagonal" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CAT" data-rrs-right="CAT" data-rrs-metric="residual" aria-label="CAT CAT residual +1.000000 n 252 diagonal self">
+              <span class="rrs-coeff">+1.000000</span>
+              <span class="rrs-n">n=252</span>
+              <span class="rrs-diag">diagonal</span>
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CAT" data-rrs-right="WMT" data-rrs-metric="residual" aria-label="CAT WMT residual -0.002441 n 252">
+              <span class="rrs-coeff">-0.002441</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td></tr><tr><th scope="row">WMT</th><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="WMT" data-rrs-right="AAPL" data-rrs-metric="residual" aria-label="WMT AAPL residual +0.183918 n 252">
+              <span class="rrs-coeff">+0.183918</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="WMT" data-rrs-right="NVDA" data-rrs-metric="residual" aria-label="WMT NVDA residual -0.148721 n 252">
+              <span class="rrs-coeff">-0.148721</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="WMT" data-rrs-right="CVX" data-rrs-metric="residual" aria-label="WMT CVX residual +0.076672 n 252">
+              <span class="rrs-coeff">+0.076672</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="WMT" data-rrs-right="CAT" data-rrs-metric="residual" aria-label="WMT CAT residual -0.002441 n 252">
+              <span class="rrs-coeff">-0.002441</span>
+              <span class="rrs-n">n=252</span>
+              
+            </button>
+          </td><td class="rrs-cell diagonal" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="WMT" data-rrs-right="WMT" data-rrs-metric="residual" aria-label="WMT WMT residual +1.000000 n 252 diagonal self">
+              <span class="rrs-coeff">+1.000000</span>
+              <span class="rrs-n">n=252</span>
+              <span class="rrs-diag">diagonal</span>
+            </button>
+          </td></tr></tbody>
+    </table>
+  </div></div><div class="rrs-panel" role="tabpanel" id="rrs-panel-down_market" aria-labelledby="rrs-tab-down_market" hidden><div class="rrs-scroll" tabindex="0" role="region" aria-label="down_market correlation matrix, internally scrollable">
+    <table class="rrs-matrix">
+      <caption>down_market coefficients with sample size n. Diagonal is self-correlation. Unknown is not zero.</caption>
+      <thead><tr><th scope="col">Ticker</th><th scope="col">AAPL</th><th scope="col">NVDA</th><th scope="col">CVX</th><th scope="col">CAT</th><th scope="col">WMT</th></tr></thead>
+      <tbody><tr><th scope="row">AAPL</th><td class="rrs-cell diagonal" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="AAPL" data-rrs-right="AAPL" data-rrs-metric="down_market" aria-label="AAPL AAPL down_market +1.000000 n 127 diagonal self">
+              <span class="rrs-coeff">+1.000000</span>
+              <span class="rrs-n">n=127</span>
+              <span class="rrs-diag">diagonal</span>
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="AAPL" data-rrs-right="NVDA" data-rrs-metric="down_market" aria-label="AAPL NVDA down_market +0.090634 n 127">
+              <span class="rrs-coeff">+0.090634</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="AAPL" data-rrs-right="CVX" data-rrs-metric="down_market" aria-label="AAPL CVX down_market +0.183228 n 127">
+              <span class="rrs-coeff">+0.183228</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="AAPL" data-rrs-right="CAT" data-rrs-metric="down_market" aria-label="AAPL CAT down_market -0.102481 n 127">
+              <span class="rrs-coeff">-0.102481</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="AAPL" data-rrs-right="WMT" data-rrs-metric="down_market" aria-label="AAPL WMT down_market +0.153978 n 127">
+              <span class="rrs-coeff">+0.153978</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td></tr><tr><th scope="row">NVDA</th><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="NVDA" data-rrs-right="AAPL" data-rrs-metric="down_market" aria-label="NVDA AAPL down_market +0.090634 n 127">
+              <span class="rrs-coeff">+0.090634</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td><td class="rrs-cell diagonal" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="NVDA" data-rrs-right="NVDA" data-rrs-metric="down_market" aria-label="NVDA NVDA down_market +1.000000 n 127 diagonal self">
+              <span class="rrs-coeff">+1.000000</span>
+              <span class="rrs-n">n=127</span>
+              <span class="rrs-diag">diagonal</span>
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="NVDA" data-rrs-right="CVX" data-rrs-metric="down_market" aria-label="NVDA CVX down_market -0.020839 n 127">
+              <span class="rrs-coeff">-0.020839</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="NVDA" data-rrs-right="CAT" data-rrs-metric="down_market" aria-label="NVDA CAT down_market +0.409180 n 127">
+              <span class="rrs-coeff">+0.409180</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="NVDA" data-rrs-right="WMT" data-rrs-metric="down_market" aria-label="NVDA WMT down_market -0.149765 n 127">
+              <span class="rrs-coeff">-0.149765</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td></tr><tr><th scope="row">CVX</th><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CVX" data-rrs-right="AAPL" data-rrs-metric="down_market" aria-label="CVX AAPL down_market +0.183228 n 127">
+              <span class="rrs-coeff">+0.183228</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CVX" data-rrs-right="NVDA" data-rrs-metric="down_market" aria-label="CVX NVDA down_market -0.020839 n 127">
+              <span class="rrs-coeff">-0.020839</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td><td class="rrs-cell diagonal" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CVX" data-rrs-right="CVX" data-rrs-metric="down_market" aria-label="CVX CVX down_market +1.000000 n 127 diagonal self">
+              <span class="rrs-coeff">+1.000000</span>
+              <span class="rrs-n">n=127</span>
+              <span class="rrs-diag">diagonal</span>
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CVX" data-rrs-right="CAT" data-rrs-metric="down_market" aria-label="CVX CAT down_market +0.052900 n 127">
+              <span class="rrs-coeff">+0.052900</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CVX" data-rrs-right="WMT" data-rrs-metric="down_market" aria-label="CVX WMT down_market +0.176603 n 127">
+              <span class="rrs-coeff">+0.176603</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td></tr><tr><th scope="row">CAT</th><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CAT" data-rrs-right="AAPL" data-rrs-metric="down_market" aria-label="CAT AAPL down_market -0.102481 n 127">
+              <span class="rrs-coeff">-0.102481</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CAT" data-rrs-right="NVDA" data-rrs-metric="down_market" aria-label="CAT NVDA down_market +0.409180 n 127">
+              <span class="rrs-coeff">+0.409180</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CAT" data-rrs-right="CVX" data-rrs-metric="down_market" aria-label="CAT CVX down_market +0.052900 n 127">
+              <span class="rrs-coeff">+0.052900</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td><td class="rrs-cell diagonal" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CAT" data-rrs-right="CAT" data-rrs-metric="down_market" aria-label="CAT CAT down_market +1.000000 n 127 diagonal self">
+              <span class="rrs-coeff">+1.000000</span>
+              <span class="rrs-n">n=127</span>
+              <span class="rrs-diag">diagonal</span>
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="CAT" data-rrs-right="WMT" data-rrs-metric="down_market" aria-label="CAT WMT down_market -0.050117 n 127">
+              <span class="rrs-coeff">-0.050117</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td></tr><tr><th scope="row">WMT</th><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="WMT" data-rrs-right="AAPL" data-rrs-metric="down_market" aria-label="WMT AAPL down_market +0.153978 n 127">
+              <span class="rrs-coeff">+0.153978</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="WMT" data-rrs-right="NVDA" data-rrs-metric="down_market" aria-label="WMT NVDA down_market -0.149765 n 127">
+              <span class="rrs-coeff">-0.149765</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="WMT" data-rrs-right="CVX" data-rrs-metric="down_market" aria-label="WMT CVX down_market +0.176603 n 127">
+              <span class="rrs-coeff">+0.176603</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td><td class="rrs-cell" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="WMT" data-rrs-right="CAT" data-rrs-metric="down_market" aria-label="WMT CAT down_market -0.050117 n 127">
+              <span class="rrs-coeff">-0.050117</span>
+              <span class="rrs-n">n=127</span>
+              
+            </button>
+          </td><td class="rrs-cell diagonal" data-rrs-status="measured">
+            <button type="button" class="rrs-cell-btn" data-rrs-left="WMT" data-rrs-right="WMT" data-rrs-metric="down_market" aria-label="WMT WMT down_market +1.000000 n 127 diagonal self">
+              <span class="rrs-coeff">+1.000000</span>
+              <span class="rrs-n">n=127</span>
+              <span class="rrs-diag">diagonal</span>
+            </button>
+          </td></tr></tbody>
+    </table>
+  </div></div>
+    <aside class="rrs-detail" id="rrs-pair-detail" aria-live="polite">
+    <h3>Pair detail: NVDA / CAT</h3>
+    <dl>
+      <div><dt>Metric</dt><dd>raw</dd></div>
+      <div><dt>Coefficient</dt><dd data-rrs-status="measured">+0.464422</dd></div>
+      <div><dt>Sample n</dt><dd>252</dd></div>
+      <div><dt>Pairwise matched returns</dt><dd>252</dd></div>
+      <div><dt>Matched with SPY</dt><dd>252</dd></div>
+      <div><dt>Down-market matched SPY&lt;0</dt><dd>127</dd></div>
+      <div><dt>NVDA provenance</dt><dd>eod/NVDA.parquet sha256 8b2f2c10db9651d4e7f20621cb6bd7ed7f2bf825d9e472180572d2cd2291d4d7 field close basis split_adjusted_close</dd></div>
+      <div><dt>CAT provenance</dt><dd>eod/CAT.parquet sha256 c9ccbb878df2b90307e639df36fff903357505de39c18540d0e07c5a346ceaa8 field close basis split_adjusted_close</dd></div>
+    </dl>
+    <p>Descriptive contemporaneous sample only. Not a hedge ratio, ranking, or trade recommendation.</p>
+  </aside>
+  </section>
+  </div>
+  <script type="application/json" id="rrs-payload">{"abspath_omitted":true,"as_of":"2026-12-29","audience":"operator","authorized":true,"benchmark":{"close_date":"2026-12-29","future_excluded":0,"price_basis":"split_adjusted_close","price_field":"close","provenance":{"abspath_omitted":true,"bytes":184996,"corporate_action_equivalence_certified":false,"field":"close","price_basis":"split_adjusted_close","relpath":"eod_extra/SPY.parquet","sha256":"f3cdcf26655d606bbe4dd1c5e1c9834e861f95d4cd2de9227e16e429d02efd94","source":"eodhd_compact_local"},"reason":null,"stale":false,"status":"ok","ticker":"SPY"},"causal_claim":false,"caveats":["Descriptive contemporaneous relationships only. Not a forecast, trade rank, or causal claim.","Latest-known liquid-issuer list is disclosure only. Accepted study names are AAPL, NVDA, CVX, CAT, WMT, and SPY.","Issuer identity uses the latest-known CIK map. Weak, ambiguous, flagged, or inactive names are quarantined.","Compact close is split-adjusted price, not certified total return.","Missing sessions are not forward-filled. Missing correlation is not zero.","Constant series and samples below the floor fail closed.","Residual OLS uses same-session SPY returns. It is not a lead-lag or prediction model.","Down-market uses SPY return strictly less than zero. Zero SPY sessions are excluded from that subset.","Promotion stays false. This adapter does not place orders."],"count":5,"coverage":{"forward_fill":false,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"missing_tickers":[],"pair_count":10,"pairs_down_market_measured":10,"pairs_raw_measured":10,"pairs_raw_unmeasured":0,"pairs_residual_measured":10,"requested":5,"series_missing":0,"series_ok":5,"spy_return_slots":252,"spy_returns_measured":252,"spy_sessions_available":4020,"spy_sessions_in_window":253,"stale_tickers":[]},"fabricated_zero":false,"forward_fill":false,"masters":{"cik_map_bytes":246697,"cik_map_sha256":"737c2f45912dade2bb043ba3315c320736f70e18575383c0f8f81393f339d953","flagged_bytes":277,"flagged_sha256":"f743bdee9a8f4ac13b4775e98e2ca621779a9f9ebfc43e47776337655eb200b9"},"matrix":{"diagonal_is_self":true,"down_market":[[1,0.09063378838920826,0.18322845843851773,-0.10248083456605135,0.15397806495377483],[0.09063378838920826,1,-0.020838892182324376,0.40917970135588766,-0.14976463088865677],[0.18322845843851773,-0.020838892182324376,1,0.05289971031937294,0.17660277617200346],[-0.10248083456605135,0.40917970135588766,0.05289971031937294,1,-0.05011747138959187],[0.15397806495377483,-0.14976463088865677,0.17660277617200346,-0.05011747138959187,1]],"down_market_n":[[127,127,127,127,127],[127,127,127,127,127],[127,127,127,127,127],[127,127,127,127,127],[127,127,127,127,127]],"down_market_status":[["measured","measured","measured","measured","measured"],["measured","measured","measured","measured","measured"],["measured","measured","measured","measured","measured"],["measured","measured","measured","measured","measured"],["measured","measured","measured","measured","measured"]],"missing_is_null":true,"raw":[[1,0.11528998101267472,-0.11701177051518452,0.060383388661323784,0.1819068546975327],[0.11528998101267472,1,-0.13209233283571933,0.46442216861206254,-0.08246215475545135],[-0.11701177051518452,-0.13209233283571933,1,-0.10440994192282348,0.06841293519883201],[0.060383388661323784,0.46442216861206254,-0.10440994192282348,1,0.01686535334977207],[0.1819068546975327,-0.08246215475545135,0.06841293519883201,0.01686535334977207,1]],"raw_n":[[252,252,252,252,252],[252,252,252,252,252],[252,252,252,252,252],[252,252,252,252,252],[252,252,252,252,252]],"raw_status":[["measured","measured","measured","measured","measured"],["measured","measured","measured","measured","measured"],["measured","measured","measured","measured","measured"],["measured","measured","measured","measured","measured"],["measured","measured","measured","measured","measured"]],"residual":[[1,-0.22303898026054242,-0.04155238149978943,-0.24244211261484094,0.18391782468432563],[-0.22303898026054242,1,0.03750527103845526,0.0014640004932324421,-0.14872057911616077],[-0.04155238149978943,0.03750527103845526,1,0.04951932972793622,0.07667176130879678],[-0.24244211261484094,0.0014640004932324421,0.04951932972793622,1,-0.002440719162814855],[0.18391782468432563,-0.14872057911616077,0.07667176130879678,-0.002440719162814855,1]],"residual_n":[[252,252,252,252,252],[252,252,252,252,252],[252,252,252,252,252],[252,252,252,252,252],[252,252,252,252,252]],"residual_status":[["measured","measured","measured","measured","measured"],["measured","measured","measured","measured","measured"],["measured","measured","measured","measured","measured"],["measured","measured","measured","measured","measured"],["measured","measured","measured","measured","measured"]],"tickers":["AAPL","NVDA","CVX","CAT","WMT"]},"metric_definitions":{"daily_return":"close_t / close_prev_spy_session - 1, only when both closes exist.","down_market_pearson":"Pearson correlation of pairwise matched daily simple returns on sessions where the matched SPY return is strictly negative.","raw_pearson":"Pearson correlation of pairwise matched daily simple returns on valid consecutive SPY sessions. Contemporaneous, not a forecast.","residual_pearson":"Pearson correlation of OLS residuals after each name is residualized against the same-session SPY return on the pairwise matched sample. Aligned contemporaneous regression, not a prediction."},"pairs":[{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"n":127,"reason":null,"sample":"down_market_matched","status":"measured","value":0.09063378838920826},"left":"AAPL","ols":{"aligned":"contemporaneous_spy_return","left":{"alpha":0.000855582691402889,"beta":0.5797316057701294,"n":252,"reason":null,"status":"measured"},"n":252,"prediction":false,"right":{"alpha":-0.0014144346526391537,"beta":2.498048262807539,"n":252,"reason":null,"status":"measured"}},"raw":{"n":252,"reason":null,"sample":"pairwise_matched_returns","status":"measured","value":0.11528998101267472},"residual":{"n":252,"reason":null,"sample":"pairwise_matched_with_spy","status":"measured","value":-0.22303898026054242},"right":"NVDA"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"n":127,"reason":null,"sample":"down_market_matched","status":"measured","value":0.18322845843851773},"left":"AAPL","ols":{"aligned":"contemporaneous_spy_return","left":{"alpha":0.000855582691402889,"beta":0.5797316057701294,"n":252,"reason":null,"status":"measured"},"n":252,"prediction":false,"right":{"alpha":0.0016722419906477141,"beta":-0.3570529454210886,"n":252,"reason":null,"status":"measured"}},"raw":{"n":252,"reason":null,"sample":"pairwise_matched_returns","status":"measured","value":-0.11701177051518452},"residual":{"n":252,"reason":null,"sample":"pairwise_matched_with_spy","status":"measured","value":-0.04155238149978943},"right":"CVX"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"n":127,"reason":null,"sample":"down_market_matched","status":"measured","value":-0.10248083456605135},"left":"AAPL","ols":{"aligned":"contemporaneous_spy_return","left":{"alpha":0.000855582691402889,"beta":0.5797316057701294,"n":252,"reason":null,"status":"measured"},"n":252,"prediction":false,"right":{"alpha":-0.00016010684080817317,"beta":1.7735778799245239,"n":252,"reason":null,"status":"measured"}},"raw":{"n":252,"reason":null,"sample":"pairwise_matched_returns","status":"measured","value":0.060383388661323784},"residual":{"n":252,"reason":null,"sample":"pairwise_matched_with_spy","status":"measured","value":-0.24244211261484094},"right":"CAT"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"n":127,"reason":null,"sample":"down_market_matched","status":"measured","value":0.15397806495377483},"left":"AAPL","ols":{"aligned":"contemporaneous_spy_return","left":{"alpha":0.000855582691402889,"beta":0.5797316057701294,"n":252,"reason":null,"status":"measured"},"n":252,"prediction":false,"right":{"alpha":0.00055221517589173,"beta":0.047586245283974565,"n":252,"reason":null,"status":"measured"}},"raw":{"n":252,"reason":null,"sample":"pairwise_matched_returns","status":"measured","value":0.1819068546975327},"residual":{"n":252,"reason":null,"sample":"pairwise_matched_with_spy","status":"measured","value":0.18391782468432563},"right":"WMT"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"n":127,"reason":null,"sample":"down_market_matched","status":"measured","value":-0.020838892182324376},"left":"NVDA","ols":{"aligned":"contemporaneous_spy_return","left":{"alpha":-0.0014144346526391537,"beta":2.498048262807539,"n":252,"reason":null,"status":"measured"},"n":252,"prediction":false,"right":{"alpha":0.0016722419906477141,"beta":-0.3570529454210886,"n":252,"reason":null,"status":"measured"}},"raw":{"n":252,"reason":null,"sample":"pairwise_matched_returns","status":"measured","value":-0.13209233283571933},"residual":{"n":252,"reason":null,"sample":"pairwise_matched_with_spy","status":"measured","value":0.03750527103845526},"right":"CVX"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"n":127,"reason":null,"sample":"down_market_matched","status":"measured","value":0.40917970135588766},"left":"NVDA","ols":{"aligned":"contemporaneous_spy_return","left":{"alpha":-0.0014144346526391537,"beta":2.498048262807539,"n":252,"reason":null,"status":"measured"},"n":252,"prediction":false,"right":{"alpha":-0.00016010684080817317,"beta":1.7735778799245239,"n":252,"reason":null,"status":"measured"}},"raw":{"n":252,"reason":null,"sample":"pairwise_matched_returns","status":"measured","value":0.46442216861206254},"residual":{"n":252,"reason":null,"sample":"pairwise_matched_with_spy","status":"measured","value":0.0014640004932324421},"right":"CAT"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"n":127,"reason":null,"sample":"down_market_matched","status":"measured","value":-0.14976463088865677},"left":"NVDA","ols":{"aligned":"contemporaneous_spy_return","left":{"alpha":-0.0014144346526391537,"beta":2.498048262807539,"n":252,"reason":null,"status":"measured"},"n":252,"prediction":false,"right":{"alpha":0.00055221517589173,"beta":0.047586245283974565,"n":252,"reason":null,"status":"measured"}},"raw":{"n":252,"reason":null,"sample":"pairwise_matched_returns","status":"measured","value":-0.08246215475545135},"residual":{"n":252,"reason":null,"sample":"pairwise_matched_with_spy","status":"measured","value":-0.14872057911616077},"right":"WMT"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"n":127,"reason":null,"sample":"down_market_matched","status":"measured","value":0.05289971031937294},"left":"CVX","ols":{"aligned":"contemporaneous_spy_return","left":{"alpha":0.0016722419906477141,"beta":-0.3570529454210886,"n":252,"reason":null,"status":"measured"},"n":252,"prediction":false,"right":{"alpha":-0.00016010684080817317,"beta":1.7735778799245239,"n":252,"reason":null,"status":"measured"}},"raw":{"n":252,"reason":null,"sample":"pairwise_matched_returns","status":"measured","value":-0.10440994192282348},"residual":{"n":252,"reason":null,"sample":"pairwise_matched_with_spy","status":"measured","value":0.04951932972793622},"right":"CAT"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"n":127,"reason":null,"sample":"down_market_matched","status":"measured","value":0.17660277617200346},"left":"CVX","ols":{"aligned":"contemporaneous_spy_return","left":{"alpha":0.0016722419906477141,"beta":-0.3570529454210886,"n":252,"reason":null,"status":"measured"},"n":252,"prediction":false,"right":{"alpha":0.00055221517589173,"beta":0.047586245283974565,"n":252,"reason":null,"status":"measured"}},"raw":{"n":252,"reason":null,"sample":"pairwise_matched_returns","status":"measured","value":0.06841293519883201},"residual":{"n":252,"reason":null,"sample":"pairwise_matched_with_spy","status":"measured","value":0.07667176130879678},"right":"WMT"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"n":127,"reason":null,"sample":"down_market_matched","status":"measured","value":-0.05011747138959187},"left":"CAT","ols":{"aligned":"contemporaneous_spy_return","left":{"alpha":-0.00016010684080817317,"beta":1.7735778799245239,"n":252,"reason":null,"status":"measured"},"n":252,"prediction":false,"right":{"alpha":0.00055221517589173,"beta":0.047586245283974565,"n":252,"reason":null,"status":"measured"}},"raw":{"n":252,"reason":null,"sample":"pairwise_matched_returns","status":"measured","value":0.01686535334977207},"residual":{"n":252,"reason":null,"sample":"pairwise_matched_with_spy","status":"measured","value":-0.002440719162814855},"right":"WMT"}],"places_order":false,"price_basis":"split_adjusted_close","price_field":"close","price_only":true,"promotion":false,"reason":null,"renderer":{"as_of":"2026-12-29","audience":"operator","authorized":true,"causal_claim":false,"caveats":["Descriptive contemporaneous relationships only. Not a forecast, trade rank, or causal claim.","Latest-known liquid-issuer list is disclosure only. Accepted study names are AAPL, NVDA, CVX, CAT, WMT, and SPY.","Issuer identity uses the latest-known CIK map. Weak, ambiguous, flagged, or inactive names are quarantined.","Compact close is split-adjusted price, not certified total return.","Missing sessions are not forward-filled. Missing correlation is not zero.","Constant series and samples below the floor fail closed.","Residual OLS uses same-session SPY returns. It is not a lead-lag or prediction model.","Down-market uses SPY return strictly less than zero. Zero SPY sessions are excluded from that subset.","Promotion stays false. This adapter does not place orders."],"cells":[{"down_market":{"display":"1.000000","n":127,"status":"measured","value":1},"left":"AAPL","raw":{"display":"1.000000","n":252,"status":"measured","value":1},"residual":{"display":"1.000000","n":252,"status":"measured","value":1},"right":"AAPL"},{"down_market":{"display":"0.090634","n":127,"status":"measured","value":0.09063378838920826},"left":"AAPL","raw":{"display":"0.115290","n":252,"status":"measured","value":0.11528998101267472},"residual":{"display":"-0.223039","n":252,"status":"measured","value":-0.22303898026054242},"right":"NVDA"},{"down_market":{"display":"0.183228","n":127,"status":"measured","value":0.18322845843851773},"left":"AAPL","raw":{"display":"-0.117012","n":252,"status":"measured","value":-0.11701177051518452},"residual":{"display":"-0.041552","n":252,"status":"measured","value":-0.04155238149978943},"right":"CVX"},{"down_market":{"display":"-0.102481","n":127,"status":"measured","value":-0.10248083456605135},"left":"AAPL","raw":{"display":"0.060383","n":252,"status":"measured","value":0.060383388661323784},"residual":{"display":"-0.242442","n":252,"status":"measured","value":-0.24244211261484094},"right":"CAT"},{"down_market":{"display":"0.153978","n":127,"status":"measured","value":0.15397806495377483},"left":"AAPL","raw":{"display":"0.181907","n":252,"status":"measured","value":0.1819068546975327},"residual":{"display":"0.183918","n":252,"status":"measured","value":0.18391782468432563},"right":"WMT"},{"down_market":{"display":"0.090634","n":127,"status":"measured","value":0.09063378838920826},"left":"NVDA","raw":{"display":"0.115290","n":252,"status":"measured","value":0.11528998101267472},"residual":{"display":"-0.223039","n":252,"status":"measured","value":-0.22303898026054242},"right":"AAPL"},{"down_market":{"display":"1.000000","n":127,"status":"measured","value":1},"left":"NVDA","raw":{"display":"1.000000","n":252,"status":"measured","value":1},"residual":{"display":"1.000000","n":252,"status":"measured","value":1},"right":"NVDA"},{"down_market":{"display":"-0.020839","n":127,"status":"measured","value":-0.020838892182324376},"left":"NVDA","raw":{"display":"-0.132092","n":252,"status":"measured","value":-0.13209233283571933},"residual":{"display":"0.037505","n":252,"status":"measured","value":0.03750527103845526},"right":"CVX"},{"down_market":{"display":"0.409180","n":127,"status":"measured","value":0.40917970135588766},"left":"NVDA","raw":{"display":"0.464422","n":252,"status":"measured","value":0.46442216861206254},"residual":{"display":"0.001464","n":252,"status":"measured","value":0.0014640004932324421},"right":"CAT"},{"down_market":{"display":"-0.149765","n":127,"status":"measured","value":-0.14976463088865677},"left":"NVDA","raw":{"display":"-0.082462","n":252,"status":"measured","value":-0.08246215475545135},"residual":{"display":"-0.148721","n":252,"status":"measured","value":-0.14872057911616077},"right":"WMT"},{"down_market":{"display":"0.183228","n":127,"status":"measured","value":0.18322845843851773},"left":"CVX","raw":{"display":"-0.117012","n":252,"status":"measured","value":-0.11701177051518452},"residual":{"display":"-0.041552","n":252,"status":"measured","value":-0.04155238149978943},"right":"AAPL"},{"down_market":{"display":"-0.020839","n":127,"status":"measured","value":-0.020838892182324376},"left":"CVX","raw":{"display":"-0.132092","n":252,"status":"measured","value":-0.13209233283571933},"residual":{"display":"0.037505","n":252,"status":"measured","value":0.03750527103845526},"right":"NVDA"},{"down_market":{"display":"1.000000","n":127,"status":"measured","value":1},"left":"CVX","raw":{"display":"1.000000","n":252,"status":"measured","value":1},"residual":{"display":"1.000000","n":252,"status":"measured","value":1},"right":"CVX"},{"down_market":{"display":"0.052900","n":127,"status":"measured","value":0.05289971031937294},"left":"CVX","raw":{"display":"-0.104410","n":252,"status":"measured","value":-0.10440994192282348},"residual":{"display":"0.049519","n":252,"status":"measured","value":0.04951932972793622},"right":"CAT"},{"down_market":{"display":"0.176603","n":127,"status":"measured","value":0.17660277617200346},"left":"CVX","raw":{"display":"0.068413","n":252,"status":"measured","value":0.06841293519883201},"residual":{"display":"0.076672","n":252,"status":"measured","value":0.07667176130879678},"right":"WMT"},{"down_market":{"display":"-0.102481","n":127,"status":"measured","value":-0.10248083456605135},"left":"CAT","raw":{"display":"0.060383","n":252,"status":"measured","value":0.060383388661323784},"residual":{"display":"-0.242442","n":252,"status":"measured","value":-0.24244211261484094},"right":"AAPL"},{"down_market":{"display":"0.409180","n":127,"status":"measured","value":0.40917970135588766},"left":"CAT","raw":{"display":"0.464422","n":252,"status":"measured","value":0.46442216861206254},"residual":{"display":"0.001464","n":252,"status":"measured","value":0.0014640004932324421},"right":"NVDA"},{"down_market":{"display":"0.052900","n":127,"status":"measured","value":0.05289971031937294},"left":"CAT","raw":{"display":"-0.104410","n":252,"status":"measured","value":-0.10440994192282348},"residual":{"display":"0.049519","n":252,"status":"measured","value":0.04951932972793622},"right":"CVX"},{"down_market":{"display":"1.000000","n":127,"status":"measured","value":1},"left":"CAT","raw":{"display":"1.000000","n":252,"status":"measured","value":1},"residual":{"display":"1.000000","n":252,"status":"measured","value":1},"right":"CAT"},{"down_market":{"display":"-0.050117","n":127,"status":"measured","value":-0.05011747138959187},"left":"CAT","raw":{"display":"0.016865","n":252,"status":"measured","value":0.01686535334977207},"residual":{"display":"-0.002441","n":252,"status":"measured","value":-0.002440719162814855},"right":"WMT"},{"down_market":{"display":"0.153978","n":127,"status":"measured","value":0.15397806495377483},"left":"WMT","raw":{"display":"0.181907","n":252,"status":"measured","value":0.1819068546975327},"residual":{"display":"0.183918","n":252,"status":"measured","value":0.18391782468432563},"right":"AAPL"},{"down_market":{"display":"-0.149765","n":127,"status":"measured","value":-0.14976463088865677},"left":"WMT","raw":{"display":"-0.082462","n":252,"status":"measured","value":-0.08246215475545135},"residual":{"display":"-0.148721","n":252,"status":"measured","value":-0.14872057911616077},"right":"NVDA"},{"down_market":{"display":"0.176603","n":127,"status":"measured","value":0.17660277617200346},"left":"WMT","raw":{"display":"0.068413","n":252,"status":"measured","value":0.06841293519883201},"residual":{"display":"0.076672","n":252,"status":"measured","value":0.07667176130879678},"right":"CVX"},{"down_market":{"display":"-0.050117","n":127,"status":"measured","value":-0.05011747138959187},"left":"WMT","raw":{"display":"0.016865","n":252,"status":"measured","value":0.01686535334977207},"residual":{"display":"-0.002441","n":252,"status":"measured","value":-0.002440719162814855},"right":"CAT"},{"down_market":{"display":"1.000000","n":127,"status":"measured","value":1},"left":"WMT","raw":{"display":"1.000000","n":252,"status":"measured","value":1},"residual":{"display":"1.000000","n":252,"status":"measured","value":1},"right":"WMT"}],"coverage":{"forward_fill":false,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"missing_tickers":[],"pair_count":10,"pairs_down_market_measured":10,"pairs_raw_measured":10,"pairs_raw_unmeasured":0,"pairs_residual_measured":10,"requested":5,"series_missing":0,"series_ok":5,"spy_return_slots":252,"spy_returns_measured":252,"spy_sessions_available":4020,"spy_sessions_in_window":253,"stale_tickers":[]},"display_rules":{"do_not_imply_cause":true,"do_not_rank":true,"negative_kept_signed":true,"null_is_unmeasured":true,"zero_is_measured_zero":true},"fabricated_zero":false,"forward_fill":false,"honest_missing":true,"metric_definitions":{"daily_return":"close_t / close_prev_spy_session - 1, only when both closes exist.","down_market_pearson":"Pearson correlation of pairwise matched daily simple returns on sessions where the matched SPY return is strictly negative.","raw_pearson":"Pearson correlation of pairwise matched daily simple returns on valid consecutive SPY sessions. Contemporaneous, not a forecast.","residual_pearson":"Pearson correlation of OLS residuals after each name is residualized against the same-session SPY return on the pairwise matched sample. Aligned contemporaneous regression, not a prediction."},"pairs":[{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"display":"0.090634","n":127,"status":"measured","value":0.09063378838920826},"left":"AAPL","raw":{"display":"0.115290","n":252,"status":"measured","value":0.11528998101267472},"residual":{"display":"-0.223039","n":252,"status":"measured","value":-0.22303898026054242},"right":"NVDA"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"display":"0.183228","n":127,"status":"measured","value":0.18322845843851773},"left":"AAPL","raw":{"display":"-0.117012","n":252,"status":"measured","value":-0.11701177051518452},"residual":{"display":"-0.041552","n":252,"status":"measured","value":-0.04155238149978943},"right":"CVX"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"display":"-0.102481","n":127,"status":"measured","value":-0.10248083456605135},"left":"AAPL","raw":{"display":"0.060383","n":252,"status":"measured","value":0.060383388661323784},"residual":{"display":"-0.242442","n":252,"status":"measured","value":-0.24244211261484094},"right":"CAT"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"display":"0.153978","n":127,"status":"measured","value":0.15397806495377483},"left":"AAPL","raw":{"display":"0.181907","n":252,"status":"measured","value":0.1819068546975327},"residual":{"display":"0.183918","n":252,"status":"measured","value":0.18391782468432563},"right":"WMT"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"display":"-0.020839","n":127,"status":"measured","value":-0.020838892182324376},"left":"NVDA","raw":{"display":"-0.132092","n":252,"status":"measured","value":-0.13209233283571933},"residual":{"display":"0.037505","n":252,"status":"measured","value":0.03750527103845526},"right":"CVX"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"display":"0.409180","n":127,"status":"measured","value":0.40917970135588766},"left":"NVDA","raw":{"display":"0.464422","n":252,"status":"measured","value":0.46442216861206254},"residual":{"display":"0.001464","n":252,"status":"measured","value":0.0014640004932324421},"right":"CAT"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"display":"-0.149765","n":127,"status":"measured","value":-0.14976463088865677},"left":"NVDA","raw":{"display":"-0.082462","n":252,"status":"measured","value":-0.08246215475545135},"residual":{"display":"-0.148721","n":252,"status":"measured","value":-0.14872057911616077},"right":"WMT"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"display":"0.052900","n":127,"status":"measured","value":0.05289971031937294},"left":"CVX","raw":{"display":"-0.104410","n":252,"status":"measured","value":-0.10440994192282348},"residual":{"display":"0.049519","n":252,"status":"measured","value":0.04951932972793622},"right":"CAT"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"display":"0.176603","n":127,"status":"measured","value":0.17660277617200346},"left":"CVX","raw":{"display":"0.068413","n":252,"status":"measured","value":0.06841293519883201},"residual":{"display":"0.076672","n":252,"status":"measured","value":0.07667176130879678},"right":"WMT"},{"coverage":{"down_market_matched":127,"left_consecutive_returns":252,"left_missing_vs_spy_slots":0,"min_down_n":20,"min_raw_n":60,"min_residual_n":60,"pairwise_matched_returns":252,"pairwise_matched_with_spy":252,"right_consecutive_returns":252,"right_missing_vs_spy_slots":0,"spy_return_slots":252,"spy_sessions_in_window":253},"down_market":{"display":"-0.050117","n":127,"status":"measured","value":-0.05011747138959187},"left":"CAT","raw":{"display":"0.016865","n":252,"status":"measured","value":0.01686535334977207},"residual":{"display":"-0.002441","n":252,"status":"measured","value":-0.002440719162814855},"right":"WMT"}],"places_order":false,"price_basis":"split_adjusted_close","price_field":"close","promotion":false,"provenance":{"abspath_omitted":true,"benchmark":{"abspath_omitted":true,"bytes":184996,"corporate_action_equivalence_certified":false,"field":"close","price_basis":"split_adjusted_close","relpath":"eod_extra/SPY.parquet","sha256":"f3cdcf26655d606bbe4dd1c5e1c9834e861f95d4cd2de9227e16e429d02efd94","source":"eodhd_compact_local"},"series":[{"close_date":"2026-12-29","provenance":{"abspath_omitted":true,"bytes":248554,"corporate_action_equivalence_certified":false,"field":"close","price_basis":"split_adjusted_close","relpath":"eod/AAPL.parquet","sha256":"314922553aa73c3bc084f4342b89ba8724b08ff634d6d092586c791b1c527f93","source":"eodhd_compact_local"},"reason":null,"status":"ok","ticker":"AAPL"},{"close_date":"2026-12-29","provenance":{"abspath_omitted":true,"bytes":231807,"corporate_action_equivalence_certified":false,"field":"close","price_basis":"split_adjusted_close","relpath":"eod/NVDA.parquet","sha256":"8b2f2c10db9651d4e7f20621cb6bd7ed7f2bf825d9e472180572d2cd2291d4d7","source":"eodhd_compact_local"},"reason":null,"status":"ok","ticker":"NVDA"},{"close_date":"2026-12-29","provenance":{"abspath_omitted":true,"bytes":174602,"corporate_action_equivalence_certified":false,"field":"close","price_basis":"split_adjusted_close","relpath":"eod/CVX.parquet","sha256":"e1a734e06668c323ec7d6ad64752633d630a955d846b8966743df37e77c40cb7","source":"eodhd_compact_local"},"reason":null,"status":"ok","ticker":"CVX"},{"close_date":"2026-12-29","provenance":{"abspath_omitted":true,"bytes":188439,"corporate_action_equivalence_certified":false,"field":"close","price_basis":"split_adjusted_close","relpath":"eod/CAT.parquet","sha256":"c9ccbb878df2b90307e639df36fff903357505de39c18540d0e07c5a346ceaa8","source":"eodhd_compact_local"},"reason":null,"status":"ok","ticker":"CAT"},{"close_date":"2026-12-29","provenance":{"abspath_omitted":true,"bytes":231606,"corporate_action_equivalence_certified":false,"field":"close","price_basis":"split_adjusted_close","relpath":"eod/WMT.parquet","sha256":"c853356e138cb868644aa8ec2a33c897f314da5ee0ce1a56506afa3e3159c01f","source":"eodhd_compact_local"},"reason":null,"status":"ok","ticker":"WMT"}],"source":"eodhd_compact_local"},"reason":null,"schema_id":"research_relationship_study_renderer_v1","status":"ok","tickers":["AAPL","NVDA","CVX","CAT","WMT"],"trade_rank":false,"ui_status":"ok","universe":{"accepted_universe":["AAPL","NVDA","CVX","CAT","WMT","SPY"],"allowlist":["AAPL","MSFT","NVDA","AMZN","GOOGL","GOOG","META","TSLA","AVGO","JPM","V","MA","UNH","XOM","JNJ","WMT","PG","HD","COST","NFLX","AMD","BAC","ORCL","CRM","ADBE","CSCO","PEP","KO","MRK","ABBV","CVX","LLY","CAT","GE","IBM","QCOM","TXN","AMAT","INTU","ISRG","SPY"],"benchmark":"SPY","five_name_study":["AAPL","NVDA","CVX","CAT","WMT"],"flag_file":"price_jump_flagged.txt","historical_qualification":false,"identity_basis":"latest_known_cik_map","kind":"constrained_five_name_study","liquid_issuers":["AAPL","MSFT","NVDA","AMZN","GOOGL","GOOG","META","TSLA","AVGO","JPM","V","MA","UNH","XOM","JNJ","WMT","PG","HD","COST","NFLX","AMD","BAC","ORCL","CRM","ADBE","CSCO","PEP","KO","MRK","ABBV","CVX","LLY","CAT","GE","IBM","QCOM","TXN","AMAT","INTU","ISRG"],"not_a_trade_rank":true,"present_certified_membership":false,"requested":["AAPL","NVDA","CVX","CAT","WMT"],"selection":"operator_requested_subset_of_constrained_five_name_universe"},"window":{"lookback_sessions_requested":252,"return_start":"2025-12-29","spy_return_slots":252,"spy_sessions_available":4020,"spy_sessions_in_window":253,"window_end":"2026-12-29","window_start":"2025-12-26"}},"schema_id":"research_relationship_study_v1","series":[{"bars_on_or_before_as_of":4021,"close_date":"2026-12-29","consecutive_returns":252,"forward_fill":false,"future_excluded":0,"missing_return_slots":0,"price_basis":"split_adjusted_close","price_field":"close","provenance":{"abspath_omitted":true,"bytes":248554,"corporate_action_equivalence_certified":false,"field":"close","price_basis":"split_adjusted_close","relpath":"eod/AAPL.parquet","sha256":"314922553aa73c3bc084f4342b89ba8724b08ff634d6d092586c791b1c527f93","source":"eodhd_compact_local"},"reason":null,"spy_returns_measured":252,"stale":false,"status":"ok","ticker":"AAPL","window_closes":253},{"bars_on_or_before_as_of":4021,"close_date":"2026-12-29","consecutive_returns":252,"forward_fill":false,"future_excluded":0,"missing_return_slots":0,"price_basis":"split_adjusted_close","price_field":"close","provenance":{"abspath_omitted":true,"bytes":231807,"corporate_action_equivalence_certified":false,"field":"close","price_basis":"split_adjusted_close","relpath":"eod/NVDA.parquet","sha256":"8b2f2c10db9651d4e7f20621cb6bd7ed7f2bf825d9e472180572d2cd2291d4d7","source":"eodhd_compact_local"},"reason":null,"spy_returns_measured":252,"stale":false,"status":"ok","ticker":"NVDA","window_closes":253},{"bars_on_or_before_as_of":4021,"close_date":"2026-12-29","consecutive_returns":252,"forward_fill":false,"future_excluded":0,"missing_return_slots":0,"price_basis":"split_adjusted_close","price_field":"close","provenance":{"abspath_omitted":true,"bytes":174602,"corporate_action_equivalence_certified":false,"field":"close","price_basis":"split_adjusted_close","relpath":"eod/CVX.parquet","sha256":"e1a734e06668c323ec7d6ad64752633d630a955d846b8966743df37e77c40cb7","source":"eodhd_compact_local"},"reason":null,"spy_returns_measured":252,"stale":false,"status":"ok","ticker":"CVX","window_closes":253},{"bars_on_or_before_as_of":4021,"close_date":"2026-12-29","consecutive_returns":252,"forward_fill":false,"future_excluded":0,"missing_return_slots":0,"price_basis":"split_adjusted_close","price_field":"close","provenance":{"abspath_omitted":true,"bytes":188439,"corporate_action_equivalence_certified":false,"field":"close","price_basis":"split_adjusted_close","relpath":"eod/CAT.parquet","sha256":"c9ccbb878df2b90307e639df36fff903357505de39c18540d0e07c5a346ceaa8","source":"eodhd_compact_local"},"reason":null,"spy_returns_measured":252,"stale":false,"status":"ok","ticker":"CAT","window_closes":253},{"bars_on_or_before_as_of":4021,"close_date":"2026-12-29","consecutive_returns":252,"forward_fill":false,"future_excluded":0,"missing_return_slots":0,"price_basis":"split_adjusted_close","price_field":"close","provenance":{"abspath_omitted":true,"bytes":231606,"corporate_action_equivalence_certified":false,"field":"close","price_basis":"split_adjusted_close","relpath":"eod/WMT.parquet","sha256":"c853356e138cb868644aa8ec2a33c897f314da5ee0ce1a56506afa3e3159c01f","source":"eodhd_compact_local"},"reason":null,"spy_returns_measured":252,"stale":false,"status":"ok","ticker":"WMT","window_closes":253}],"status":"ok","tickers":["AAPL","NVDA","CVX","CAT","WMT"],"trade_rank":false,"universe":{"accepted_universe":["AAPL","NVDA","CVX","CAT","WMT","SPY"],"allowlist":["AAPL","MSFT","NVDA","AMZN","GOOGL","GOOG","META","TSLA","AVGO","JPM","V","MA","UNH","XOM","JNJ","WMT","PG","HD","COST","NFLX","AMD","BAC","ORCL","CRM","ADBE","CSCO","PEP","KO","MRK","ABBV","CVX","LLY","CAT","GE","IBM","QCOM","TXN","AMAT","INTU","ISRG","SPY"],"benchmark":"SPY","five_name_study":["AAPL","NVDA","CVX","CAT","WMT"],"flag_file":"price_jump_flagged.txt","historical_qualification":false,"identity_basis":"latest_known_cik_map","kind":"constrained_five_name_study","liquid_issuers":["AAPL","MSFT","NVDA","AMZN","GOOGL","GOOG","META","TSLA","AVGO","JPM","V","MA","UNH","XOM","JNJ","WMT","PG","HD","COST","NFLX","AMD","BAC","ORCL","CRM","ADBE","CSCO","PEP","KO","MRK","ABBV","CVX","LLY","CAT","GE","IBM","QCOM","TXN","AMAT","INTU","ISRG"],"not_a_trade_rank":true,"present_certified_membership":false,"requested":["AAPL","NVDA","CVX","CAT","WMT"],"selection":"operator_requested_subset_of_constrained_five_name_universe"},"window":{"lookback_sessions_requested":252,"return_start":"2025-12-29","spy_return_slots":252,"spy_sessions_available":4020,"spy_sessions_in_window":253,"window_end":"2026-12-29","window_start":"2025-12-26"}}</script>
+  <script type="module">
+    import { bindResearchRelationshipStudy } from "/webapp/static/modules/researchRelationshipStudy.js";
+    const payload = JSON.parse(document.getElementById("rrs-payload").textContent);
+    const mount = document.getElementById("rrs-mount");
+    bindResearchRelationshipStudy(mount, payload, { metric: "raw", left: "NVDA", right: "CAT" });
+  </script>
+</body>
+</html>

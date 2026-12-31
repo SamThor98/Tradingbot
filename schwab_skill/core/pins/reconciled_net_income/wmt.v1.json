@@ -1,0 +1,1085 @@
+{
+ "schema_id": "reconciled_net_income_pin_v1",
+ "version": 1,
+ "ticker": "WMT",
+ "cik": "0000104169",
+ "entity_name": "Walmart Inc.",
+ "as_of": "2026-12-29",
+ "statement_text_available": true,
+ "lines": [
+  {
+   "line_id": "net_income",
+   "label": "Net income",
+   "tag": "NetIncomeLoss",
+   "basis": "Attributable to the parent company's shareholders"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "label": "Net income incl. noncontrolling",
+   "tag": "ProfitLoss",
+   "basis": "Consolidated, before subtracting noncontrolling interests"
+  },
+  {
+   "line_id": "total_revenues",
+   "label": "Total revenues",
+   "tag": "Revenues",
+   "basis": "Net sales plus membership and other income"
+  },
+  {
+   "line_id": "net_sales",
+   "label": "Net sales",
+   "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "basis": "Excludes membership and other income"
+  }
+ ],
+ "quarters": [
+  {
+   "fiscal_year": 2027,
+   "fiscal_period": "Q3",
+   "start": "2026-08-01",
+   "end": "2026-10-31",
+   "accession": "0000104169-26-000174"
+  },
+  {
+   "fiscal_year": 2027,
+   "fiscal_period": "Q2",
+   "start": "2026-05-01",
+   "end": "2026-07-31",
+   "accession": "0000104169-26-000154"
+  },
+  {
+   "fiscal_year": 2027,
+   "fiscal_period": "Q1",
+   "start": "2026-02-01",
+   "end": "2026-04-30",
+   "accession": "0000104169-26-000102"
+  },
+  {
+   "fiscal_year": 2026,
+   "fiscal_period": "Q4",
+   "start": "2025-11-01",
+   "end": "2026-01-31",
+   "accession": "0000104169-26-000055",
+   "fiscal_year_start": "2025-02-01",
+   "legs": [
+    {
+     "accession": "0000104169-25-000090",
+     "start": "2025-02-01",
+     "end": "2025-04-30"
+    },
+    {
+     "accession": "0000104169-25-000137",
+     "start": "2025-05-01",
+     "end": "2025-07-31"
+    },
+    {
+     "accession": "0000104169-25-000191",
+     "start": "2025-08-01",
+     "end": "2025-10-31"
+    }
+   ]
+  },
+  {
+   "fiscal_year": 2026,
+   "fiscal_period": "Q3",
+   "start": "2025-08-01",
+   "end": "2025-10-31",
+   "accession": "0000104169-25-000191"
+  },
+  {
+   "fiscal_year": 2026,
+   "fiscal_period": "Q2",
+   "start": "2025-05-01",
+   "end": "2025-07-31",
+   "accession": "0000104169-25-000137"
+  },
+  {
+   "fiscal_year": 2026,
+   "fiscal_period": "Q1",
+   "start": "2025-02-01",
+   "end": "2025-04-30",
+   "accession": "0000104169-25-000090"
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q4",
+   "start": "2024-11-01",
+   "end": "2025-01-31",
+   "accession": "0000104169-25-000021",
+   "fiscal_year_start": "2024-02-01",
+   "legs": [
+    {
+     "accession": "0000104169-24-000105",
+     "start": "2024-02-01",
+     "end": "2024-04-30"
+    },
+    {
+     "accession": "0000104169-24-000141",
+     "start": "2024-05-01",
+     "end": "2024-07-31"
+    },
+    {
+     "accession": "0000104169-24-000178",
+     "start": "2024-08-01",
+     "end": "2024-10-31"
+    }
+   ]
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q3",
+   "start": "2024-08-01",
+   "end": "2024-10-31",
+   "accession": "0000104169-24-000178"
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q2",
+   "start": "2024-05-01",
+   "end": "2024-07-31",
+   "accession": "0000104169-24-000141"
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q1",
+   "start": "2024-02-01",
+   "end": "2024-04-30",
+   "accession": "0000104169-24-000105"
+  },
+  {
+   "fiscal_year": 2024,
+   "fiscal_period": "Q4",
+   "start": "2023-11-01",
+   "end": "2024-01-31",
+   "accession": "0000104169-24-000056",
+   "fiscal_year_start": "2023-02-01",
+   "legs": [
+    {
+     "accession": "0000104169-23-000052",
+     "start": "2023-02-01",
+     "end": "2023-04-30"
+    },
+    {
+     "accession": "0000104169-23-000097",
+     "start": "2023-05-01",
+     "end": "2023-07-31"
+    },
+    {
+     "accession": "0000104169-23-000132",
+     "start": "2023-08-01",
+     "end": "2023-10-31"
+    }
+   ]
+  }
+ ],
+ "filings": [
+  {
+   "accession": "0000104169-26-000174",
+   "form": "10-Q",
+   "report_date": "2026-10-31",
+   "filed": "2026-11-30",
+   "accepted_at": "2026-11-30T21:08:59.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000174/wmt-20261031.htm",
+   "sha256": "56a47f7566bfdb6c44882bd5c25d1ac50ef7e464046f09ec148d7b12435e8d61"
+  },
+  {
+   "accession": "0000104169-26-000154",
+   "form": "10-Q",
+   "report_date": "2026-07-31",
+   "filed": "2026-08-28",
+   "accepted_at": "2026-08-28T20:11:28.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000154/wmt-20260731.htm",
+   "sha256": "2e26da81c517623f86f05309c2952c4fc5e9f181becdb448080c49387bdb405e"
+  },
+  {
+   "accession": "0000104169-26-000102",
+   "form": "10-Q",
+   "report_date": "2026-04-30",
+   "filed": "2026-05-29",
+   "accepted_at": "2026-05-29T20:17:26.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000102/wmt-20260430.htm",
+   "sha256": "fccc5ec81b1cdb67b7685a31e4084f4b36f7d079bac80ceef30d546f22e86379"
+  },
+  {
+   "accession": "0000104169-26-000055",
+   "form": "10-K",
+   "report_date": "2026-01-31",
+   "filed": "2026-03-13",
+   "accepted_at": "2026-03-13T20:06:24.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000055/wmt-20260131.htm",
+   "sha256": "c3cb708be66255d02e38d256db2873018547eac6f2d8aeb8a97b7334335a3a6e"
+  },
+  {
+   "accession": "0000104169-25-000191",
+   "form": "10-Q",
+   "report_date": "2025-10-31",
+   "filed": "2025-12-03",
+   "accepted_at": "2025-12-03T21:45:34.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416925000191/wmt-20251031.htm",
+   "sha256": "ac2d685a4f241e02846247ad003e122627df3c0014f3d07f40b4fea8c22f73d3"
+  },
+  {
+   "accession": "0000104169-25-000137",
+   "form": "10-Q",
+   "report_date": "2025-07-31",
+   "filed": "2025-08-29",
+   "accepted_at": "2025-08-29T20:13:07.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416925000137/wmt-20250731.htm",
+   "sha256": "f3ab6b25608c0303a041bb6061d1f089faab53703e3511cf3393bf7a5a1689c6"
+  },
+  {
+   "accession": "0000104169-25-000090",
+   "form": "10-Q",
+   "report_date": "2025-04-30",
+   "filed": "2025-06-06",
+   "accepted_at": "2025-06-06T20:36:50.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416925000090/wmt-20250430.htm",
+   "sha256": "afd49a5140c6cc4626ef79672964516d83c45c9b5305d3a0472896848ea6b148"
+  },
+  {
+   "accession": "0000104169-25-000021",
+   "form": "10-K",
+   "report_date": "2025-01-31",
+   "filed": "2025-03-14",
+   "accepted_at": "2025-03-14T20:40:52.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416925000021/wmt-20250131.htm",
+   "sha256": "997afdc128fc5a9fcf491b68297cc0ca8cb050d1b7fb6a319a5fef100c8d9840"
+  },
+  {
+   "accession": "0000104169-24-000178",
+   "form": "10-Q",
+   "report_date": "2024-10-31",
+   "filed": "2024-12-06",
+   "accepted_at": "2024-12-06T21:15:42.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416924000178/wmt-20241031.htm",
+   "sha256": "7d0ff7d69d9020d1523dfc2e1ed03472b2d5a8bcb485af15ac26e9c8077e3b87"
+  },
+  {
+   "accession": "0000104169-24-000141",
+   "form": "10-Q",
+   "report_date": "2024-07-31",
+   "filed": "2024-08-30",
+   "accepted_at": "2024-08-30T20:50:41.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416924000141/wmt-20240731.htm",
+   "sha256": "5a0c7be519f19c8607d2ee9f08c40e9cb6223a4be0e8e2f59a3f344c63821d54"
+  },
+  {
+   "accession": "0000104169-24-000105",
+   "form": "10-Q",
+   "report_date": "2024-04-30",
+   "filed": "2024-06-07",
+   "accepted_at": "2024-06-07T20:45:14.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416924000105/wmt-20240430.htm",
+   "sha256": "459179266c9201f69fae6d30aef12ce2fb57fa7988c77e07e156051072a9f133"
+  },
+  {
+   "accession": "0000104169-24-000056",
+   "form": "10-K",
+   "report_date": "2024-01-31",
+   "filed": "2024-03-15",
+   "accepted_at": "2024-03-15T20:54:48.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416924000056/wmt-20240131.htm",
+   "sha256": "df19cb8a225b62eb69dbd3979a1fd6bfa9a429250c0c13922af8dc5c3e1120a0"
+  },
+  {
+   "accession": "0000104169-23-000132",
+   "form": "10-Q",
+   "report_date": "2023-10-31",
+   "filed": "2023-11-30",
+   "accepted_at": "2023-11-30T22:21:40.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416923000132/wmt-20231031.htm",
+   "sha256": "80a7815a6f18ad95e1192ff12337aa4ea9d4a8718e8ee49f4e85ac4810b9f3ca"
+  },
+  {
+   "accession": "0000104169-23-000097",
+   "form": "10-Q",
+   "report_date": "2023-07-31",
+   "filed": "2023-09-01",
+   "accepted_at": "2023-09-01T20:46:53.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416923000097/wmt-20230731.htm",
+   "sha256": "4b0a8516b7fe9bdc54b4f82d8f9df12ffa0c9c4df2a83a49eb052946a5f452d3"
+  },
+  {
+   "accession": "0000104169-23-000052",
+   "form": "10-Q",
+   "report_date": "2023-04-30",
+   "filed": "2023-06-02",
+   "accepted_at": "2023-06-02T20:25:13.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416923000052/wmt-20230430.htm",
+   "sha256": "ccfdddb4cfcf17c1940056de141cb76739058b95ed6ae1fe7c914f641badcf96"
+  }
+ ],
+ "facts": [
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-23-000052",
+   "start": "2023-02-01",
+   "end": "2023-04-30",
+   "statement_value": 1673000000,
+   "companyfacts_value": 1673000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-23-000097",
+   "start": "2023-05-01",
+   "end": "2023-07-31",
+   "statement_value": 7891000000,
+   "companyfacts_value": 7891000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-23-000132",
+   "start": "2023-08-01",
+   "end": "2023-10-31",
+   "statement_value": 453000000,
+   "companyfacts_value": 453000000,
+   "caption": "Consolidated net income (loss) attributable to Walmart",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-23-000132",
+   "start": "2023-02-01",
+   "end": "2023-10-31",
+   "statement_value": 10017000000,
+   "companyfacts_value": 10017000000,
+   "caption": "Consolidated net income (loss) attributable to Walmart",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-24-000056",
+   "start": "2023-02-01",
+   "end": "2024-01-31",
+   "statement_value": 15511000000,
+   "companyfacts_value": 15511000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-24-000105",
+   "start": "2024-02-01",
+   "end": "2024-04-30",
+   "statement_value": 5104000000,
+   "companyfacts_value": 5104000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-24-000141",
+   "start": "2024-05-01",
+   "end": "2024-07-31",
+   "statement_value": 4501000000,
+   "companyfacts_value": 4501000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-24-000178",
+   "start": "2024-08-01",
+   "end": "2024-10-31",
+   "statement_value": 4577000000,
+   "companyfacts_value": 4577000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-24-000178",
+   "start": "2024-02-01",
+   "end": "2024-10-31",
+   "statement_value": 14182000000,
+   "companyfacts_value": 14182000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-25-000021",
+   "start": "2024-02-01",
+   "end": "2025-01-31",
+   "statement_value": 19436000000,
+   "companyfacts_value": 19436000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-25-000090",
+   "start": "2025-02-01",
+   "end": "2025-04-30",
+   "statement_value": 4487000000,
+   "companyfacts_value": 4487000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-25-000137",
+   "start": "2025-05-01",
+   "end": "2025-07-31",
+   "statement_value": 7026000000,
+   "companyfacts_value": 7026000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-25-000191",
+   "start": "2025-08-01",
+   "end": "2025-10-31",
+   "statement_value": 6143000000,
+   "companyfacts_value": 6143000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-25-000191",
+   "start": "2025-02-01",
+   "end": "2025-10-31",
+   "statement_value": 17656000000,
+   "companyfacts_value": 17656000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-26-000055",
+   "start": "2025-02-01",
+   "end": "2026-01-31",
+   "statement_value": 21893000000,
+   "companyfacts_value": 21893000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-26-000102",
+   "start": "2026-02-01",
+   "end": "2026-04-30",
+   "statement_value": 5330000000,
+   "companyfacts_value": 5330000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-26-000154",
+   "start": "2026-05-01",
+   "end": "2026-07-31",
+   "statement_value": 6366000000,
+   "companyfacts_value": 6366000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-26-000174",
+   "start": "2026-08-01",
+   "end": "2026-10-31",
+   "statement_value": 4945000000,
+   "companyfacts_value": 4945000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000104169-26-000174",
+   "start": "2026-02-01",
+   "end": "2026-10-31",
+   "statement_value": 16641000000,
+   "companyfacts_value": 16641000000,
+   "caption": "Consolidated net income attributable to Walmart",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-23-000052",
+   "start": "2023-02-01",
+   "end": "2023-04-30",
+   "statement_value": 1896000000,
+   "companyfacts_value": 1896000000,
+   "caption": "Consolidated net income",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-23-000097",
+   "start": "2023-05-01",
+   "end": "2023-07-31",
+   "statement_value": 8053000000,
+   "companyfacts_value": 8053000000,
+   "caption": "Consolidated net income",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-23-000132",
+   "start": "2023-08-01",
+   "end": "2023-10-31",
+   "statement_value": 643000000,
+   "companyfacts_value": 643000000,
+   "caption": "Consolidated net income (loss)",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-23-000132",
+   "start": "2023-02-01",
+   "end": "2023-10-31",
+   "statement_value": 10592000000,
+   "companyfacts_value": 10592000000,
+   "caption": "Consolidated net income (loss)",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-24-000056",
+   "start": "2023-02-01",
+   "end": "2024-01-31",
+   "statement_value": 16270000000,
+   "companyfacts_value": 16270000000,
+   "caption": "Consolidated net income",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-24-000105",
+   "start": "2024-02-01",
+   "end": "2024-04-30",
+   "statement_value": 5307000000,
+   "companyfacts_value": 5307000000,
+   "caption": "Consolidated net income",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-24-000141",
+   "start": "2024-05-01",
+   "end": "2024-07-31",
+   "statement_value": 4711000000,
+   "companyfacts_value": 4711000000,
+   "caption": "Consolidated net income",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-24-000178",
+   "start": "2024-08-01",
+   "end": "2024-10-31",
+   "statement_value": 4714000000,
+   "companyfacts_value": 4714000000,
+   "caption": "Consolidated net income",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-24-000178",
+   "start": "2024-02-01",
+   "end": "2024-10-31",
+   "statement_value": 14732000000,
+   "companyfacts_value": 14732000000,
+   "caption": "Consolidated net income",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-25-000021",
+   "start": "2024-02-01",
+   "end": "2025-01-31",
+   "statement_value": 20157000000,
+   "companyfacts_value": 20157000000,
+   "caption": "Consolidated net income",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-25-000090",
+   "start": "2025-02-01",
+   "end": "2025-04-30",
+   "statement_value": 4639000000,
+   "companyfacts_value": 4639000000,
+   "caption": "Consolidated net income",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-25-000137",
+   "start": "2025-05-01",
+   "end": "2025-07-31",
+   "statement_value": 7151000000,
+   "companyfacts_value": 7151000000,
+   "caption": "Consolidated net income",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-25-000191",
+   "start": "2025-08-01",
+   "end": "2025-10-31",
+   "statement_value": 6088000000,
+   "companyfacts_value": 6088000000,
+   "caption": "Consolidated net income",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-25-000191",
+   "start": "2025-02-01",
+   "end": "2025-10-31",
+   "statement_value": 17878000000,
+   "companyfacts_value": 17878000000,
+   "caption": "Consolidated net income",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-26-000055",
+   "start": "2025-02-01",
+   "end": "2026-01-31",
+   "statement_value": 22270000000,
+   "companyfacts_value": 22270000000,
+   "caption": "Consolidated net income",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-26-000102",
+   "start": "2026-02-01",
+   "end": "2026-04-30",
+   "statement_value": 5490000000,
+   "companyfacts_value": 5490000000,
+   "caption": "Consolidated net income",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-26-000154",
+   "start": "2026-05-01",
+   "end": "2026-07-31",
+   "statement_value": 6529000000,
+   "companyfacts_value": 6529000000,
+   "caption": "Consolidated net income",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-26-000174",
+   "start": "2026-08-01",
+   "end": "2026-10-31",
+   "statement_value": 5095000000,
+   "companyfacts_value": 5095000000,
+   "caption": "Consolidated net income",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "consolidated_net_income",
+   "accession": "0000104169-26-000174",
+   "start": "2026-02-01",
+   "end": "2026-10-31",
+   "statement_value": 17114000000,
+   "companyfacts_value": 17114000000,
+   "caption": "Consolidated net income",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-23-000052",
+   "start": "2023-02-01",
+   "end": "2023-04-30",
+   "statement_value": 152301000000,
+   "companyfacts_value": 152301000000,
+   "caption": "Total revenues",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-23-000097",
+   "start": "2023-05-01",
+   "end": "2023-07-31",
+   "statement_value": 161632000000,
+   "companyfacts_value": 161632000000,
+   "caption": "Total revenues",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-23-000132",
+   "start": "2023-08-01",
+   "end": "2023-10-31",
+   "statement_value": 160804000000,
+   "companyfacts_value": 160804000000,
+   "caption": "Total revenues",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-23-000132",
+   "start": "2023-02-01",
+   "end": "2023-10-31",
+   "statement_value": 474737000000,
+   "companyfacts_value": 474737000000,
+   "caption": "Total revenues",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-24-000056",
+   "start": "2023-02-01",
+   "end": "2024-01-31",
+   "statement_value": 648125000000,
+   "companyfacts_value": 648125000000,
+   "caption": "Total revenues",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-24-000105",
+   "start": "2024-02-01",
+   "end": "2024-04-30",
+   "statement_value": 161508000000,
+   "companyfacts_value": 161508000000,
+   "caption": "Total revenues",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-24-000141",
+   "start": "2024-05-01",
+   "end": "2024-07-31",
+   "statement_value": 169335000000,
+   "companyfacts_value": 169335000000,
+   "caption": "Total revenues",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-24-000178",
+   "start": "2024-08-01",
+   "end": "2024-10-31",
+   "statement_value": 169588000000,
+   "companyfacts_value": 169588000000,
+   "caption": "Total revenues",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-24-000178",
+   "start": "2024-02-01",
+   "end": "2024-10-31",
+   "statement_value": 500431000000,
+   "companyfacts_value": 500431000000,
+   "caption": "Total revenues",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-25-000021",
+   "start": "2024-02-01",
+   "end": "2025-01-31",
+   "statement_value": 680985000000,
+   "companyfacts_value": 680985000000,
+   "caption": "Total revenues",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-25-000090",
+   "start": "2025-02-01",
+   "end": "2025-04-30",
+   "statement_value": 165609000000,
+   "companyfacts_value": 165609000000,
+   "caption": "Total revenues",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-25-000137",
+   "start": "2025-05-01",
+   "end": "2025-07-31",
+   "statement_value": 177402000000,
+   "companyfacts_value": 177402000000,
+   "caption": "Total revenues",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-25-000191",
+   "start": "2025-08-01",
+   "end": "2025-10-31",
+   "statement_value": 179496000000,
+   "companyfacts_value": 179496000000,
+   "caption": "Total revenues",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-25-000191",
+   "start": "2025-02-01",
+   "end": "2025-10-31",
+   "statement_value": 522507000000,
+   "companyfacts_value": 522507000000,
+   "caption": "Total revenues",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-26-000055",
+   "start": "2025-02-01",
+   "end": "2026-01-31",
+   "statement_value": 713163000000,
+   "companyfacts_value": 713163000000,
+   "caption": "Total revenues",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-26-000102",
+   "start": "2026-02-01",
+   "end": "2026-04-30",
+   "statement_value": 177751000000,
+   "companyfacts_value": 177751000000,
+   "caption": "Total revenues",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-26-000154",
+   "start": "2026-05-01",
+   "end": "2026-07-31",
+   "statement_value": 187937000000,
+   "companyfacts_value": 187937000000,
+   "caption": "Total revenues",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-26-000174",
+   "start": "2026-08-01",
+   "end": "2026-10-31",
+   "statement_value": 188835000000,
+   "companyfacts_value": 188835000000,
+   "caption": "Total revenues",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "total_revenues",
+   "accession": "0000104169-26-000174",
+   "start": "2026-02-01",
+   "end": "2026-10-31",
+   "statement_value": 554523000000,
+   "companyfacts_value": 554523000000,
+   "caption": "Total revenues",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-23-000052",
+   "start": "2023-02-01",
+   "end": "2023-04-30",
+   "statement_value": 151004000000,
+   "companyfacts_value": 151004000000,
+   "caption": "Net sales",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-23-000097",
+   "start": "2023-05-01",
+   "end": "2023-07-31",
+   "statement_value": 160280000000,
+   "companyfacts_value": 160280000000,
+   "caption": "Net sales",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-23-000132",
+   "start": "2023-08-01",
+   "end": "2023-10-31",
+   "statement_value": 159439000000,
+   "companyfacts_value": 159439000000,
+   "caption": "Net sales",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-23-000132",
+   "start": "2023-02-01",
+   "end": "2023-10-31",
+   "statement_value": 470723000000,
+   "companyfacts_value": 470723000000,
+   "caption": "Net sales",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-24-000056",
+   "start": "2023-02-01",
+   "end": "2024-01-31",
+   "statement_value": 642637000000,
+   "companyfacts_value": 642637000000,
+   "caption": "Net sales",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-24-000105",
+   "start": "2024-02-01",
+   "end": "2024-04-30",
+   "statement_value": 159938000000,
+   "companyfacts_value": 159938000000,
+   "caption": "Net sales",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-24-000141",
+   "start": "2024-05-01",
+   "end": "2024-07-31",
+   "statement_value": 167767000000,
+   "companyfacts_value": 167767000000,
+   "caption": "Net sales",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-24-000178",
+   "start": "2024-08-01",
+   "end": "2024-10-31",
+   "statement_value": 168003000000,
+   "companyfacts_value": 168003000000,
+   "caption": "Net sales",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-24-000178",
+   "start": "2024-02-01",
+   "end": "2024-10-31",
+   "statement_value": 495708000000,
+   "companyfacts_value": 495708000000,
+   "caption": "Net sales",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-25-000021",
+   "start": "2024-02-01",
+   "end": "2025-01-31",
+   "statement_value": 674538000000,
+   "companyfacts_value": 674538000000,
+   "caption": "Net sales",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-25-000090",
+   "start": "2025-02-01",
+   "end": "2025-04-30",
+   "statement_value": 163981000000,
+   "companyfacts_value": 163981000000,
+   "caption": "Net sales",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-25-000137",
+   "start": "2025-05-01",
+   "end": "2025-07-31",
+   "statement_value": 175750000000,
+   "companyfacts_value": 175750000000,
+   "caption": "Net sales",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-25-000191",
+   "start": "2025-08-01",
+   "end": "2025-10-31",
+   "statement_value": 177769000000,
+   "companyfacts_value": 177769000000,
+   "caption": "Net sales",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-25-000191",
+   "start": "2025-02-01",
+   "end": "2025-10-31",
+   "statement_value": 517500000000,
+   "companyfacts_value": 517500000000,
+   "caption": "Net sales",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-26-000055",
+   "start": "2025-02-01",
+   "end": "2026-01-31",
+   "statement_value": 706413000000,
+   "companyfacts_value": 706413000000,
+   "caption": "Net sales",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-26-000102",
+   "start": "2026-02-01",
+   "end": "2026-04-30",
+   "statement_value": 175684000000,
+   "companyfacts_value": 175684000000,
+   "caption": "Net sales",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-26-000154",
+   "start": "2026-05-01",
+   "end": "2026-07-31",
+   "statement_value": 186100000000,
+   "companyfacts_value": 186100000000,
+   "caption": "Net sales",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-26-000174",
+   "start": "2026-08-01",
+   "end": "2026-10-31",
+   "statement_value": 186757000000,
+   "companyfacts_value": 186757000000,
+   "caption": "Net sales",
+   "section": "Condensed Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_sales",
+   "accession": "0000104169-26-000174",
+   "start": "2026-02-01",
+   "end": "2026-10-31",
+   "statement_value": 548541000000,
+   "companyfacts_value": 548541000000,
+   "caption": "Net sales",
+   "section": "Condensed Consolidated Statements of Income"
+  }
+ ],
+ "caveats": [
+  "Walmart's Net sales and Total revenues are different statement lines and are not interchangeable.",
+  "SEC companyfacts is the latest vintage, not a certified point-in-time dataset.",
+  "Amounts come from the original filing for each period. Later restated comparatives are not used.",
+  "Q4 is the annual amount minus the first three quarters, only when they match the nine-month total in the Q3 filing.",
+  "Missing stays unavailable. Missing is not zero."
+ ],
+ "companyfacts": {
+  "member": "CIK0000104169.json",
+  "sha256": "05aff527f9a1343daa31292b3747885b9dc4dade59223c65e2e142698f9fe93b"
+ }
+}

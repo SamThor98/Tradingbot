@@ -1,0 +1,1081 @@
+{
+  "operator_industry": {
+    "data": {
+      "alpha_claim": false,
+      "artifact_label": "locked_sector_total_return_20261229",
+      "audience": "operator",
+      "authorization": "operator",
+      "authorized": true,
+      "basis": {
+        "cash_reinvested": "cash_reinvested",
+        "etf_proxy": true,
+        "french_industry_dataset": false,
+        "price_basis": "split-adjusted close",
+        "price_field": "close",
+        "price_only": "price_only"
+      },
+      "caveats": [
+        "This is a locked matched diagnostic. It is not qualification, not promotion, and not alpha.",
+        "Cash-reinvested issuer distributions reverse the positive 88-month price-only result.",
+        "Ordered ranked-book list changes are not the same as target-weight or membership changes.",
+        "The earlier 178-month price-only Industry baseline is a separate period and was not remeasured here.",
+        "Locked spec is 12-month momentum, one skip, 10 bp trading cost, 50 bp annual borrow. No retune.",
+        "Gross cash reinvestment at ex-date close is not official NAV, payable-date cash, or a tax result.",
+        "XLY FY25 annual 0.006 USD reconciliation failed. The one-cent sanity check is not a waiver.",
+        "Terminal positions stay open. Estimated liquidation cost is reported separately and is not charged.",
+        "Production caches, scanner inputs, and the earlier Industry baseline are not replaced."
+      ],
+      "coverage_notes": {
+        "candidate_rows": 506,
+        "common_panel_distribution_rows": 365,
+        "excluded_candidate_rows": 9,
+        "extract_sha256": "5edbd781a4a076aba1abd8104ff2c2942a621bdb9e640b7d218036d86404cb59",
+        "issuer_total_rows": 515,
+        "issuer_workbook_sha256": "cda51ef2c83cf024abc960ef072cdb7e4b452598d762bc793a99bd1a7c50e663",
+        "xly_annual_amount_abs_error_usd": 0.00620950000000009,
+        "xly_one_cent_sanity_only": true,
+        "xly_strict_0_006_amount_pass": false
+      },
+      "data_replacement": false,
+      "engine": "industry_study_v1",
+      "limitations": [
+        "XLF pre/2016 in-kind distribution excluded: workbook $0.139146 2016-09-19 vs Form 8937 $4.5292 total. Unknown basis cannot be safely combined with already-adjusted close.",
+        "XLRE seven missing initial sessions quarantined through last gap; retained span complete on rule-based calendar.",
+        "XLC begins Jun 2018 and XLRE Oct 2015: fixed all-eleven comparison begins Jul 2018. No synthetic pre-inception; Dec 2026 incomplete so excluded monthly.",
+        "Split effective Dec 5 2025 validated issuer pre-split quotes vs local adjusted closes; issuer exact historical amounts divided by 2 pre-split for five ETFs. FY25 annual independent 0.006 USD check FAILED XLY (0.0062095 difference); less than 1 cent sanity only, no tolerance waiver or promotion.",
+        "Gross cash reinvestment at ex-date close, not official NAV or actual payable date; no taxes. Blank gain fields treated zero components. Current retrospective issuer data not PIT revisions; development only.",
+        "Historical vendor price accuracy and unknown earlier corporate actions not independently certified; no production changes."
+      ],
+      "matched": {
+        "cash_reinvested": {
+          "cagr_gross": -0.0033308581185040875,
+          "cagr_net": -0.012345493998746182,
+          "cash_months": 0,
+          "ending_equity_gross": 0.9758298286260882,
+          "ending_equity_net": 0.9129290554653544,
+          "ending_equity_net_after_estimated_close": 0.9119939175887218,
+          "first_holding_date": "2019-08-31",
+          "last_holding_date": "2026-11-30",
+          "max_drawdown_net": 0.2600512086398103,
+          "mean_turnover": 0.548295417196393,
+          "n_months": 88,
+          "price_basis": "split-adjusted close",
+          "price_field": "close",
+          "return_basis": "cash_reinvested",
+          "terminal_estimated_liquidation_cost": 0.0010243269956568372,
+          "terminal_estimated_liquidation_turnover": 1.0243269956568373,
+          "terminal_liquidation_charged": false,
+          "terminal_open_gross": 1.0243269956568373,
+          "terminal_positions_open": true
+        },
+        "changed_books": 34,
+        "headline": {
+          "cash_reinvested_cagr_net": -0.012345493998746182,
+          "cash_reinvested_cagr_net_pct": -1.2345,
+          "cash_reinvested_max_drawdown_net": 0.2600512086398103,
+          "cash_reinvested_max_drawdown_net_pct": 26.0051,
+          "price_only_cagr_net": 0.006481466626434784,
+          "price_only_cagr_net_pct": 0.6481,
+          "price_only_max_drawdown_net": 0.17813437144216135,
+          "price_only_max_drawdown_net_pct": 17.8134
+        },
+        "membership_or_weight_changes": 29,
+        "n_months": 88,
+        "order_only_holding_dates": [
+          "2024-06-30",
+          "2026-05-31",
+          "2026-06-30",
+          "2026-07-31",
+          "2026-11-30"
+        ],
+        "ordered_book_list_changes": 34,
+        "price_only": {
+          "cagr_gross": 0.016255886537725583,
+          "cagr_net": 0.006481466626434784,
+          "cash_months": 0,
+          "ending_equity_gross": 1.1255268959962186,
+          "ending_equity_net": 1.0485176272781156,
+          "ending_equity_net_after_estimated_close": 1.0474436023670726,
+          "first_holding_date": "2019-08-31",
+          "last_holding_date": "2026-11-30",
+          "max_drawdown_net": 0.17813437144216135,
+          "mean_turnover": 0.597276437199925,
+          "n_months": 88,
+          "price_basis": "split-adjusted close",
+          "price_field": "close",
+          "return_basis": "price_only",
+          "terminal_estimated_liquidation_cost": 0.001024326995656837,
+          "terminal_estimated_liquidation_turnover": 1.024326995656837,
+          "terminal_liquidation_charged": false,
+          "terminal_open_gross": 1.024326995656837,
+          "terminal_positions_open": true
+        }
+      },
+      "ok": true,
+      "period": {
+        "as_of": "2026-12-29",
+        "common_price_end": "2026-11-30",
+        "common_price_start": "2018-06-29",
+        "first_holding_date": "2019-08-31",
+        "last_holding_date": "2026-11-30",
+        "monthly_panel_rows": 1111,
+        "n_months": 88,
+        "panel_months": 101
+      },
+      "prior_price_only_178": {
+        "comparable_to_matched_88": false,
+        "first_holding_date": "2012-02-29",
+        "id": "earlier_178_month_price_only",
+        "label": "Earlier 178-month price-only Industry baseline",
+        "last_holding_date": "2026-11-30",
+        "n_months": 178,
+        "note": "Separate earlier period. This loader did not remeasure that baseline and does not treat undocumented figures as verified by the locked 88-month artifact. Do not compare windows without matching dates.",
+        "remeasured_by_this_loader": false,
+        "return_basis": "price_only",
+        "verified_by_locked_artifact": false
+      },
+      "profitability_claim": false,
+      "promotion": false,
+      "qualification": false,
+      "read_only": true,
+      "reason": null,
+      "receipts": {
+        "artifact_sha256": {
+          "sector_daily_candidates.csv": "0b183b941d5e0de6d8ded8d8d9e756fc558418d7ffc6802618efac16ce350b86",
+          "sector_issuer_distributions_audited.csv": "034710194c19e291ef78983a686424dc536440d9f1ab7103775c3eb436f38ca4",
+          "sector_monthly_matched_panel.csv": "c549e0584d8547245f81aabe124ee45427fa1c24f1bdc4e150fe61c1653c44b8",
+          "study_cash_reinvested.json": "c65723aa120533072dd51f021339adf7a800bb1e9226c6e5db69385a8bb937e7",
+          "study_price_only.json": "41130f7a33d042380b566819dffbe0b3acca658d2b0501114e25f806c3a05520",
+          "verified_issuer_sector_source_extract.csv": "5edbd781a4a076aba1abd8104ff2c2942a621bdb9e640b7d218036d86404cb59"
+        },
+        "engine_sha256": "d9f78a80b9872c2278a1ab94049065ae869626765d39235e4475e1a80b715bcf",
+        "extract_sha256": "5edbd781a4a076aba1abd8104ff2c2942a621bdb9e640b7d218036d86404cb59",
+        "issuer_workbook_sha256": "cda51ef2c83cf024abc960ef072cdb7e4b452598d762bc793a99bd1a7c50e663",
+        "manifest_sha256": "f309cf12ff54f49847928ad06190fb81871f40f22debfcfb25d5f7a17e482d9b"
+      },
+      "research_only": true,
+      "retune": false,
+      "schema_id": "industry_total_return_evidence_v1",
+      "spec": {
+        "annual_borrow_bps": 50,
+        "as_of": "2026-12-29",
+        "end": null,
+        "lookback": 12,
+        "signal": "momentum",
+        "skip": 1,
+        "start": null,
+        "trading_cost_bps": 10
+      },
+      "status": "diagnostic_not_qualified_no_promotion"
+    },
+    "error": null,
+    "ok": true
+  },
+  "operator_prospective": {
+    "data": {
+      "actionable_failure_modes": [
+        {
+          "gap": "snapshot_identity_missing_strong_cik",
+          "prerequisite": "identity",
+          "status": "PARTIAL"
+        },
+        {
+          "gap": "vendor_hour_is_not_a_release_clock",
+          "prerequisite": "timing",
+          "status": "MISSING"
+        },
+        {
+          "gap": "no_announced_event_clock",
+          "prerequisite": "timing",
+          "status": "MISSING"
+        },
+        {
+          "gap": "release_clock_unverified_no_events",
+          "prerequisite": "timing",
+          "status": "MISSING"
+        },
+        {
+          "gap": "classifier_timestamp_string_compare",
+          "prerequisite": "timing",
+          "status": "MISSING"
+        },
+        {
+          "gap": "capture_cannot_verify_release_clock",
+          "prerequisite": "timing",
+          "status": "MISSING"
+        },
+        {
+          "gap": "stored_snapshots_undocumented_eps_basis",
+          "prerequisite": "eps_basis",
+          "status": "MISSING"
+        },
+        {
+          "gap": "issuer_level_eps_basis_unreconciled",
+          "prerequisite": "eps_basis",
+          "status": "MISSING"
+        },
+        {
+          "gap": "capture_cannot_prove_issuer_basis",
+          "prerequisite": "eps_basis",
+          "status": "MISSING"
+        },
+        {
+          "gap": "os_scheduler_not_registered",
+          "prerequisite": "source_rights",
+          "status": "PARTIAL"
+        },
+        {
+          "gap": "event_observations_key_absent",
+          "prerequisite": "duplicate_revisions",
+          "status": "PARTIAL"
+        },
+        {
+          "gap": "next_session_capture_will_append_new_vintages",
+          "prerequisite": "duplicate_revisions",
+          "status": "PARTIAL"
+        },
+        {
+          "gap": "stored_snapshots_fail_receipt_verification",
+          "prerequisite": "event_receipt",
+          "status": "MISSING"
+        },
+        {
+          "gap": "no_event_receipts_stored",
+          "prerequisite": "event_receipt",
+          "status": "MISSING"
+        },
+        {
+          "gap": "completed_horizon_unobservable_without_events",
+          "prerequisite": "completed_horizon_benchmark",
+          "status": "MISSING"
+        },
+        {
+          "gap": "no_observed_session_after_asof_for_horizons",
+          "prerequisite": "completed_horizon_benchmark",
+          "status": "MISSING"
+        },
+        {
+          "gap": "next_calendar_weekday_is_not_verified_exchange_session",
+          "prerequisite": "completed_horizon_benchmark",
+          "status": "MISSING"
+        },
+        {
+          "gap": "observed_spy_bars_are_not_certified_calendar",
+          "prerequisite": "completed_horizon_benchmark",
+          "status": "MISSING"
+        },
+        {
+          "gap": "first_real_filing_will_enroll_unmeasured_until_issuer_original_clock",
+          "prerequisite": "event_receipt",
+          "status": "MISSING"
+        },
+        {
+          "gap": "stored_snapshot_eligibility_is_capture_day_not_verified_pre_event",
+          "prerequisite": "identity",
+          "status": "PARTIAL"
+        }
+      ],
+      "alpha_claim": false,
+      "amendment_locked_at": "2026-12-29T19:40:00Z",
+      "amendment_read_error": null,
+      "amendment_sha256": "489740360fbfc6123ec886c0ab6f96a59df7df960cc3a2d8336c123b1034e93a",
+      "asof_america_new_york": "2026-12-29",
+      "audience": "operator",
+      "audited_at": "2026-12-30T03:47:07Z",
+      "authorization": "operator",
+      "authorization_read_error": null,
+      "authorized": true,
+      "capture_asof_from_rows": "2026-12-29",
+      "capture_dates_from_rows": [
+        "2026-12-29"
+      ],
+      "confidence_score": null,
+      "days_until_earliest_stored_earnings_date": 7,
+      "e1_status": "UNMEASURED",
+      "earliest_stored_earnings_date": "2027-01-05",
+      "env_read": false,
+      "evidence_ledger_sha256": "fd43faf49de4821e10a3943e8d2908e9bd66e63217e7e52991c973c80ac3f24f",
+      "genuine_surprise_observable": false,
+      "last_capture_at": "2026-12-29T21:10:26Z",
+      "last_capture_events_added": 0,
+      "last_capture_read_error": null,
+      "last_capture_snapshots_added": 56,
+      "ledger_fixture": false,
+      "ledger_mutated": false,
+      "ledger_read_error": null,
+      "ledger_status": "capturing",
+      "ledger_updated_at": "2026-12-29T21:10:27Z",
+      "legacy_unverified": true,
+      "locked_amendment_sha256": "489740360fbfc6123ec886c0ab6f96a59df7df960cc3a2d8336c123b1034e93a",
+      "locked_preregistration_sha256": "3da71bf2bac07eb33771e0411613b29ac333fbe52e8daf5892fdd2da27ad7a27",
+      "locks_unchanged": true,
+      "m1_status": "UNMEASURED",
+      "n_completed_horizons": null,
+      "n_consensus_snapshots": 56,
+      "n_event_observations": null,
+      "n_events": 0,
+      "n_legacy_snapshots": 56,
+      "n_malformed_snapshots": 0,
+      "n_receipt_verified_snapshots": 0,
+      "n_verified_snapshots": 0,
+      "network_called": false,
+      "next_calendar_weekday": "2026-12-30",
+      "next_calendar_weekday_is_verified_exchange_session": false,
+      "note": "Read-only research diagnostic. Stored hashed snapshots are not measured E1/M1 evidence. UNMEASURED is not a pass. Fixture scores are not prospective evidence. No promotion.",
+      "paid_apis_called": false,
+      "parent_locked_at": "2026-12-29T19:12:00Z",
+      "plugin_live": "regime_v2_only",
+      "prereg_locked_at": "2026-12-29T19:12:00Z",
+      "prereg_read_error": null,
+      "preregistration_sha256": "3da71bf2bac07eb33771e0411613b29ac333fbe52e8daf5892fdd2da27ad7a27",
+      "prerequisites": [
+        {
+          "evidence": {
+            "capture_dates_from_rows": [
+              "2026-12-29"
+            ],
+            "future_pit_membership_assumed": false,
+            "missing_cik_how": {
+              "ambiguous": 1,
+              "symbol_weakname": 1,
+              "unmatched": 1
+            },
+            "n_hash_mismatch": 0,
+            "n_malformed_snapshots": 0,
+            "n_member_on_capture_asof": 56,
+            "n_member_on_earnings_date": null,
+            "n_missing_strong_cik": 3,
+            "n_sector_mapped": 56,
+            "n_snapshots": 56,
+            "n_strong_cik": 53,
+            "n_unique_ticker_period": 56
+          },
+          "gaps": [
+            "snapshot_identity_missing_strong_cik"
+          ],
+          "id": "identity",
+          "met": false,
+          "status": "PARTIAL"
+        },
+        {
+          "evidence": {
+            "earnings_date_max": "2027-01-18",
+            "earnings_date_min": "2027-01-05",
+            "n_after_parent_lock": 56,
+            "n_naive_or_invalid_clock": 0,
+            "n_release_clock_verified": 0,
+            "n_vendor_hour_blank": 29,
+            "n_vendor_hour_clock": 0,
+            "parent_locked_at": "2026-12-29T19:12:00Z",
+            "snapshot_ts_unique": [
+              "2026-12-29T21:10:26Z"
+            ]
+          },
+          "gaps": [
+            "vendor_hour_is_not_a_release_clock",
+            "no_announced_event_clock",
+            "release_clock_unverified_no_events",
+            "classifier_timestamp_string_compare",
+            "capture_cannot_verify_release_clock"
+          ],
+          "id": "timing",
+          "met": false,
+          "status": "MISSING"
+        },
+        {
+          "evidence": {
+            "basis_values": {
+              "undocumented_finnhub": 56
+            },
+            "n_endpoint_basis_label": 0,
+            "n_estimate_null": 0,
+            "n_estimate_zero": 0,
+            "n_issuer_reconciled_basis": 0,
+            "n_self_flag_basis_proven_same": 0,
+            "n_undocumented_basis": 56
+          },
+          "gaps": [
+            "stored_snapshots_undocumented_eps_basis",
+            "issuer_level_eps_basis_unreconciled",
+            "capture_cannot_prove_issuer_basis"
+          ],
+          "id": "eps_basis",
+          "met": false,
+          "status": "MISSING"
+        },
+        {
+          "evidence": {
+            "authorized": true,
+            "authorized_at": "2026-12-29T21:07:00Z",
+            "live_orders": false,
+            "maximum_cost_usd": 0,
+            "new_vendor": false,
+            "paid_upgrade": false,
+            "plugin_live": "regime_v2_only",
+            "promotion": false,
+            "providers_match_signed_set": true,
+            "scheduler_registered": false,
+            "status": "MET"
+          },
+          "gaps": [
+            "os_scheduler_not_registered"
+          ],
+          "id": "source_rights",
+          "met": false,
+          "status": "PARTIAL"
+        },
+        {
+          "evidence": {
+            "n_duplicate_ticker_period": 0,
+            "n_event_observations": null,
+            "n_events": 0
+          },
+          "gaps": [
+            "event_observations_key_absent",
+            "next_session_capture_will_append_new_vintages"
+          ],
+          "id": "duplicate_revisions",
+          "met": false,
+          "status": "PARTIAL"
+        },
+        {
+          "evidence": {
+            "n_event_observations": null,
+            "n_events": 0,
+            "n_receipt_verified": 0,
+            "n_snapshots": 56,
+            "real_events_stored": 0
+          },
+          "gaps": [
+            "stored_snapshots_fail_receipt_verification",
+            "no_event_receipts_stored"
+          ],
+          "id": "event_receipt",
+          "met": false,
+          "status": "MISSING"
+        },
+        {
+          "evidence": {
+            "future_sessions_inferred": false,
+            "locked_horizons_sessions": [
+              5,
+              20,
+              40,
+              65
+            ],
+            "n_completed_horizons": null,
+            "n_events_with_outcomes": 0,
+            "n_ticker_bars_missing": 0,
+            "n_ticker_bars_present": 56,
+            "next_calendar_weekday": "2026-12-30",
+            "next_calendar_weekday_is_verified_exchange_session": false,
+            "sector_etf_files_present": 11,
+            "spy_last_session": "2026-12-29"
+          },
+          "gaps": [
+            "completed_horizon_unobservable_without_events",
+            "no_observed_session_after_asof_for_horizons",
+            "next_calendar_weekday_is_not_verified_exchange_session",
+            "observed_spy_bars_are_not_certified_calendar"
+          ],
+          "id": "completed_horizon_benchmark",
+          "met": false,
+          "status": "MISSING"
+        }
+      ],
+      "primary_endpoint": null,
+      "profitability_claim": false,
+      "promotion": false,
+      "promotion_verdict": null,
+      "protocol_source": {
+        "capture_day_level_snapshot_dedup": true,
+        "capture_hardcodes_basis_unproven": true,
+        "capture_hardcodes_release_clock_unverified": true,
+        "capture_snapshot_eligibility_unknown": true,
+        "capture_writes_endpoint_basis_label": true,
+        "classifier_compares_timestamp_strings": true,
+        "classifier_rejects_date_only_announcement": true,
+        "ledger_event_observations_append_only": true,
+        "ledger_requires_basis_proven_same": true,
+        "ledger_requires_receipt_verified_snapshot": true,
+        "paid_api_default_fetchers_present": true,
+        "protocol_refuses_live_scoring": true
+      },
+      "qualification": false,
+      "read_only": true,
+      "real_events_stored": 0,
+      "research_only": true,
+      "returns_scored": false,
+      "schema_id": "edge_prospective_readiness_audit_v1",
+      "source_receipts": [
+        {
+          "bytes": 18058,
+          "exists": true,
+          "path": "research/edge_preregistration_cycle4.json",
+          "role": "locked_preregistration",
+          "sha256": "3da71bf2bac07eb33771e0411613b29ac333fbe52e8daf5892fdd2da27ad7a27"
+        },
+        {
+          "bytes": 10412,
+          "exists": true,
+          "path": "research/edge_amendment_e1_m1_prospective.json",
+          "role": "locked_amendment",
+          "sha256": "489740360fbfc6123ec886c0ab6f96a59df7df960cc3a2d8336c123b1034e93a"
+        },
+        {
+          "bytes": 37518,
+          "exists": true,
+          "path": "research/out/prospective/evidence_ledger.json",
+          "role": "live_evidence_ledger",
+          "sha256": "fd43faf49de4821e10a3943e8d2908e9bd66e63217e7e52991c973c80ac3f24f"
+        },
+        {
+          "bytes": 696,
+          "exists": true,
+          "path": "research/out/prospective/last_capture_run.json",
+          "role": "last_capture_run",
+          "sha256": "27e0f36b9d6d5343c98c4d1497f8f1ee758043a4fad3aaa0fb4ea598b28a15fe"
+        },
+        {
+          "bytes": 1382,
+          "exists": true,
+          "path": "research/out/prospective/operator_authorization.json",
+          "role": "operator_authorization",
+          "sha256": "d7731141c350606e7bb5e8076c72501097854c8b4c1532acb2d80f664643b9a8"
+        },
+        {
+          "bytes": 752,
+          "exists": true,
+          "path": "research/out/prospective/setup_lock.json",
+          "role": "setup_lock",
+          "sha256": "6ebde175948825090c2e7827392e4598b8f81b1cec952769e308b951a68339e1"
+        },
+        {
+          "bytes": 24871,
+          "exists": true,
+          "path": "research/edge_prospective_capture.py",
+          "role": "capture_source",
+          "sha256": "8acd128c3783236fe164048eeebee34543fc5a834a2cb6a319a292c0d1423f12"
+        },
+        {
+          "bytes": 23413,
+          "exists": true,
+          "path": "research/edge_prospective_ledger.py",
+          "role": "ledger_source",
+          "sha256": "2d167a01f5ab29e56ca034e15f38cdfdac881a193303bf3f13f8c0c9824ed751"
+        },
+        {
+          "bytes": 10457,
+          "exists": true,
+          "path": "research/edge_prospective_protocol.py",
+          "role": "protocol_source",
+          "sha256": "c7912a0dfe51e73e8c6dde5c9ce1ba9109613c002fdfd7b408299a0ebf5cbf8c"
+        },
+        {
+          "bytes": 30046,
+          "exists": true,
+          "path": "research/edge_cycle4_expectations.py",
+          "role": "surprise_classifier_source",
+          "sha256": "0938036480b6e98f299be0638de9129c0b5c6b19c75a570bff1d4ae3cb628e58"
+        },
+        {
+          "bytes": 39752,
+          "exists": true,
+          "path": "research/edge_prospective_outcome_readiness.py",
+          "role": "outcome_readiness_source",
+          "sha256": "86b8d87805df2cd6c757b3b4d6ad681d962dee04fff269367b9528ece991e1c9"
+        }
+      ],
+      "status": "UNMEASURED",
+      "stored_earnings_on_next_calendar_weekday": 0
+    },
+    "error": null,
+    "ok": true
+  },
+  "operator_repair": {
+    "data": {
+      "acceptance_matrix": [
+        {
+          "blocker": "permanent_security_id_and_dated_cik_unresolved",
+          "candidate_count": 2,
+          "certified": false,
+          "dimension": "identity",
+          "frozen_count": 107,
+          "status": "CANDIDATE_ONLY"
+        },
+        {
+          "blocker": "blank_starts_and_non_pit_classification",
+          "candidate_count": 1086,
+          "certified": false,
+          "dimension": "pit_membership",
+          "frozen_count": 1087,
+          "status": "CANDIDATE_ONLY"
+        },
+        {
+          "blocker": "missing_bars_and_unverified_terminal_proceeds",
+          "candidate_count": 4,
+          "certified": false,
+          "dimension": "delistings_terminal",
+          "frozen_count": 17,
+          "status": "CANDIDATE_ONLY"
+        },
+        {
+          "blocker": "flagged_histories_unreconciled",
+          "candidate_count": 1701,
+          "certified": false,
+          "dimension": "corporate_actions",
+          "frozen_count": 61,
+          "status": "CANDIDATE_ONLY"
+        },
+        {
+          "blocker": "benchmark_not_independently_certified",
+          "candidate_count": 3015,
+          "certified": false,
+          "dimension": "benchmark",
+          "frozen_count": 48,
+          "status": "CANDIDATE_ONLY"
+        },
+        {
+          "blocker": "independent_full_history_prices_missing",
+          "candidate_count": 44,
+          "certified": false,
+          "dimension": "independent_price_sources",
+          "frozen_count": 6,
+          "status": "CANDIDATE_ONLY"
+        }
+      ],
+      "alpha_claim": false,
+      "as_of": "2026-12-29",
+      "audience": "operator",
+      "authorization": "operator",
+      "authorized": true,
+      "blockers": [
+        "qualification_not_certified",
+        "candidate_repairs_are_not_certified_data",
+        "independent_price_source_missing",
+        "permanent_identity_unresolved",
+        "pit_membership_incomplete",
+        "delisting_and_terminal_unverified",
+        "corporate_action_flags_unresolved",
+        "benchmark_candidate_uncertified"
+      ],
+      "can_promote": false,
+      "candidate_repairs_are_not_certified_data": true,
+      "hash_checks": {
+        "failed": 0,
+        "files": [
+          {
+            "bundle": "membership",
+            "name": "followup_summary",
+            "sha256": "c0b578d107135f2ec8effd1827b134cf0f06c1f75cc15ad5fc4181fcca29d5eb",
+            "status": "verified"
+          },
+          {
+            "bundle": "membership",
+            "name": "summary",
+            "sha256": "15bc4768c3ed03821111c0decb7f6930bd12ead663449405d5d5e14cdac26bea",
+            "status": "verified"
+          },
+          {
+            "bundle": "membership",
+            "name": "candidate_v2",
+            "sha256": "935ea77c3817e532b8aed1fe25db3e9de9254c9abfbee334b60e8c88077152e9",
+            "status": "verified"
+          },
+          {
+            "bundle": "membership",
+            "name": "candidate_v1",
+            "sha256": "26905fd8c38dd3a2aca544b1df564ef250c632f3c5329087b3e4fd530d247be2",
+            "status": "verified"
+          },
+          {
+            "bundle": "membership",
+            "name": "remaining_overlap",
+            "sha256": "9f0e3688e6eae0cf7ba4bfaa93bd9925f5ccec591679fcfb111606a5fbe508b9",
+            "status": "verified"
+          },
+          {
+            "bundle": "quarantine",
+            "name": "data_gate",
+            "sha256": "2b65a72f5812f84107ab9a9ccf43a35475e623ff320e9fc61245259e33f06883",
+            "status": "verified"
+          },
+          {
+            "bundle": "quarantine",
+            "name": "quarantine_summary",
+            "sha256": "bbf2efdf0af919f47d2bf3d47a40500bd6eabec721ee077a39fe42faf3271fe8",
+            "status": "verified"
+          },
+          {
+            "bundle": "quarantine",
+            "name": "quarantine_manifest",
+            "sha256": "c5438ba6c3e78022f77f12bed162419c9f357c984b4a79cee37f1479682ce2b8",
+            "status": "verified"
+          },
+          {
+            "bundle": "quarantine",
+            "name": "triage_json",
+            "sha256": "f12e988b1b8a00fd8906551ede5c8caf63a650324f790f38ee4f6121a1418e24",
+            "status": "verified"
+          },
+          {
+            "bundle": "quarantine",
+            "name": "triage_csv",
+            "sha256": "8a2d9aef1291c224962a33393c96261e298936b6f3cc219f353f73720fc05553",
+            "status": "verified"
+          },
+          {
+            "bundle": "quarantine",
+            "name": "reuse_receipts",
+            "sha256": "83e8611b1db03090e9a8f347ef2f22b5a5fb7ab7960552450001e0cbd3cea5d1",
+            "status": "verified"
+          },
+          {
+            "bundle": "quarantine",
+            "name": "more_reuse_receipts",
+            "sha256": "b9abe8ca39ff15364d72f9915c65318d610c80302b742eb634923300afb4ddab",
+            "status": "verified"
+          },
+          {
+            "bundle": "quarantine",
+            "name": "reuse_inventory",
+            "sha256": "9537a9304d39d73c45fe23db08de9a6b998f9d1a78b31fc8232125d47e0a2bba",
+            "status": "verified"
+          },
+          {
+            "bundle": "symbol_chain",
+            "name": "chain_results",
+            "sha256": "a3d8af863b2af2a07217f2a5e74245fd50085e05038ede691faa6e4da3b695c3",
+            "status": "verified"
+          },
+          {
+            "bundle": "symbol_chain",
+            "name": "pvac_rocc",
+            "sha256": "44ef090b30dc20a263088347b0e9e46a6ccd8c87c967cea619366ad67fb107ce",
+            "status": "verified"
+          },
+          {
+            "bundle": "symbol_chain",
+            "name": "coh_tpr",
+            "sha256": "b945fd4d9f369282e2e800e4335ceac9fe4ab96284d0fc6c6e2f4c9a22a51c7e",
+            "status": "verified"
+          },
+          {
+            "bundle": "symbol_chain",
+            "name": "atu_epac",
+            "sha256": "a2e9d2f6eff45194937502a07ff39e71c1dec107a3d09b4c07315eb5817c0afd",
+            "status": "verified"
+          },
+          {
+            "bundle": "symbol_chain",
+            "name": "myl_vtrs",
+            "sha256": "0060fdd0e3d6870d8e3e8e8ec0e4bfad34850365f983b150fb67d995afc5a244",
+            "status": "verified"
+          },
+          {
+            "bundle": "acceptance",
+            "name": "asrt_report",
+            "sha256": "e15c23c68771dc1f9bc322e669ab35620d28f6b6aa6cc58695187f44fe87db19",
+            "status": "verified"
+          },
+          {
+            "bundle": "acceptance",
+            "name": "asrt_manifest",
+            "sha256": "b17be0932e57e979fa7801c51a1b6f41cbf4a5b423deb55364dd2c68fe5a736a",
+            "status": "verified"
+          },
+          {
+            "bundle": "spy_benchmark",
+            "name": "manifest",
+            "sha256": "a87cdad32543bd99bb727e765db4a0ffa5a5cb5d286e7fe8235d9fe75fb5d8a8",
+            "status": "verified"
+          },
+          {
+            "bundle": "spy_benchmark",
+            "name": "distributions",
+            "sha256": "1d00b25f2a23856457a2738670511e49af99617f254d26bb7277accb901cd2d9",
+            "status": "verified"
+          },
+          {
+            "bundle": "spy_benchmark",
+            "name": "candidate",
+            "sha256": "aaeb1ea85e6caf427735da84e5f1c07f31e495f36c22cd182dfc42f6defb0979",
+            "status": "verified"
+          },
+          {
+            "bundle": "spy_benchmark",
+            "name": "lean_overlap",
+            "sha256": "b47855a14264954c40b6ba084b857e01b46da4b89fa343b5a231dfb88996df06",
+            "status": "verified"
+          },
+          {
+            "bundle": "price_repair",
+            "name": "receipts",
+            "sha256": "e674adf92850896e94872c7801b9df8d3ad237e4493432e479b96df93e4d81a9",
+            "status": "verified"
+          },
+          {
+            "bundle": "price_repair",
+            "name": "asrt_depo",
+            "sha256": "04e55afd1d9febc552fee0db9d4ab1dbf470529ddbb24b38a5164cdc439fb176",
+            "status": "verified"
+          },
+          {
+            "bundle": "price_repair",
+            "name": "caa_spf",
+            "sha256": "754da91135ff28c730baeacbb54064919f5f22461b4c5db716251579ac2c1d71",
+            "status": "verified"
+          },
+          {
+            "bundle": "price_repair",
+            "name": "aoi_pyx",
+            "sha256": "52bde2a553b6ebf92abf2839d41dfb66d3d790233b83348f814532aeaca84737",
+            "status": "verified"
+          },
+          {
+            "bundle": "price_repair",
+            "name": "anchors",
+            "sha256": "02b6cd47f47512cc02977fa1a4c419ab1ad69e2bc7ae941c413d0d800445e364",
+            "status": "verified"
+          },
+          {
+            "bundle": "compact",
+            "name": "membership",
+            "sha256": "a1f0ea81d274f5deca30ba7ccc439ee85172b9935db987a6501a1426bf9bd80f",
+            "status": "verified"
+          },
+          {
+            "bundle": "compact",
+            "name": "cik_map",
+            "sha256": "737c2f45912dade2bb043ba3315c320736f70e18575383c0f8f81393f339d953",
+            "status": "verified"
+          },
+          {
+            "bundle": "compact",
+            "name": "sector_map",
+            "sha256": "1a2251d183c08cfd1596901aa1187a282a6c05e35aec346a77e6ce622eaadf0a",
+            "status": "verified"
+          },
+          {
+            "bundle": "compact",
+            "name": "flag_file",
+            "sha256": "f743bdee9a8f4ac13b4775e98e2ca621779a9f9ebfc43e47776337655eb200b9",
+            "status": "verified"
+          }
+        ],
+        "hashed": 33,
+        "missing": 0,
+        "passed": 33,
+        "verified": 33
+      },
+      "hash_mismatches": [],
+      "limitations": [
+        "Candidate repairs remain quarantined and are not certified data.",
+        "Hashed bytes are not verified until the reviewed digest and required SHA claim match.",
+        "Same-provider histories and issuer anchors do not independently certify daily prices.",
+        "This diagnostic does not edit acceptance gates, ledgers, or production caches.",
+        "Missing or invalid receipts stay fail-closed and are not reported as zero."
+      ],
+      "measured": {
+        "acceptance_missing_independent_receipts": 6,
+        "candidate_v2_blank_start": 1086,
+        "candidate_v2_duplicates_2015_01_02": [
+          "COHR"
+        ],
+        "candidate_v2_inverted": 0,
+        "candidate_v2_rows": 3705,
+        "cik_ambiguous": 47,
+        "cik_unmatched": 60,
+        "confirmed_reuse_cases": 2,
+        "flagged_events": 244,
+        "flagged_histories": 61,
+        "frozen_blank_start": 1087,
+        "frozen_blank_start_and_end": 173,
+        "frozen_membership_rows": 3723,
+        "issuer_primary_anchors": 44,
+        "membership_tickers_missing_cik_row": 1,
+        "missing_bars": 17,
+        "price_repair_candidate_rows": 1701,
+        "remaining_overlap_rows": 6,
+        "reuse_inventory_tickers": 136,
+        "secondary_unverified_anchors": 7,
+        "sector_rows": 2744,
+        "spy_candidate_sessions": 3015,
+        "spy_distributions": 48,
+        "spy_lean_overlap_distribution_events": 25,
+        "spy_strict_tolerance_failures": 12,
+        "symbol_chain_independent_bars_verified": false,
+        "symbol_chain_rows": 498,
+        "triage_classifications": {
+          "RAW_AND_VENDOR_ADJUSTED_BOTH_EXTREME": 107,
+          "RAW_ONLY_EXTREME": 1,
+          "RAW_PAIR_UNAVAILABLE": 129,
+          "VENDOR_ADJUSTED_ONLY_EXTREME": 7
+        },
+        "unresolved_cik": 107
+      },
+      "profitability_claim": false,
+      "promotion": false,
+      "qualification": "NOT_CERTIFIED",
+      "read_only": true,
+      "reason": null,
+      "research_only": true,
+      "schema_id": "research_data_repair_readiness_v1",
+      "status": "NOT_QUALIFIED"
+    },
+    "error": null,
+    "ok": true
+  },
+  "tenant_industry": {
+    "data": {
+      "alpha_claim": false,
+      "artifact_label": "locked_sector_total_return_20261229",
+      "audience": "tenant",
+      "authorization": "not_authorized",
+      "authorized": false,
+      "caveats": [],
+      "coverage_notes": null,
+      "data_replacement": false,
+      "limitations": [],
+      "matched": null,
+      "ok": false,
+      "prior_price_only_178": null,
+      "profitability_claim": false,
+      "promotion": false,
+      "qualification": false,
+      "read_only": true,
+      "reason": "tenant_access_denied",
+      "receipts": null,
+      "research_only": true,
+      "retune": false,
+      "schema_id": "industry_total_return_evidence_v1",
+      "status": "rejected"
+    },
+    "error": null,
+    "ok": true
+  },
+  "tenant_prospective": {
+    "data": {
+      "alpha_claim": false,
+      "audience": "tenant",
+      "authorization": "not_authorized",
+      "authorized": false,
+      "confidence_score": null,
+      "e1_status": "UNMEASURED",
+      "genuine_surprise_observable": null,
+      "headline": "CIO evidence readiness is operator-scoped. The tenant desk is not authorized to read operator artifacts or private research paths.",
+      "limitations": [
+        "CIO evidence readiness is operator-scoped. The tenant desk is not authorized to read operator artifacts or private research paths."
+      ],
+      "m1_status": "UNMEASURED",
+      "n_completed_horizons": null,
+      "n_consensus_snapshots": null,
+      "n_event_observations": null,
+      "n_events": null,
+      "n_legacy_snapshots": null,
+      "n_receipt_verified_snapshots": null,
+      "n_verified_snapshots": null,
+      "plugin_live": "regime_v2_only",
+      "prerequisites": [],
+      "primary_endpoint": null,
+      "profitability_claim": false,
+      "promotion": false,
+      "qualification": false,
+      "read_only": true,
+      "real_events_stored": null,
+      "reason": "tenant_access_denied",
+      "research_only": true,
+      "schema_id": "edge_prospective_readiness_audit_v1",
+      "source_receipts": [],
+      "status": "unavailable"
+    },
+    "error": null,
+    "ok": true
+  },
+  "tenant_repair": {
+    "data": {
+      "acceptance_matrix": [
+        {
+          "blocker": "tenant_fail_closed",
+          "candidate_count": null,
+          "certified": false,
+          "dimension": "identity",
+          "frozen_count": null,
+          "status": "FAIL_CLOSED"
+        },
+        {
+          "blocker": "tenant_fail_closed",
+          "candidate_count": null,
+          "certified": false,
+          "dimension": "pit_membership",
+          "frozen_count": null,
+          "status": "FAIL_CLOSED"
+        },
+        {
+          "blocker": "tenant_fail_closed",
+          "candidate_count": null,
+          "certified": false,
+          "dimension": "delistings_terminal",
+          "frozen_count": null,
+          "status": "FAIL_CLOSED"
+        },
+        {
+          "blocker": "tenant_fail_closed",
+          "candidate_count": null,
+          "certified": false,
+          "dimension": "corporate_actions",
+          "frozen_count": null,
+          "status": "FAIL_CLOSED"
+        },
+        {
+          "blocker": "tenant_fail_closed",
+          "candidate_count": null,
+          "certified": false,
+          "dimension": "benchmark",
+          "frozen_count": null,
+          "status": "FAIL_CLOSED"
+        },
+        {
+          "blocker": "tenant_fail_closed",
+          "candidate_count": null,
+          "certified": false,
+          "dimension": "independent_price_sources",
+          "frozen_count": null,
+          "status": "FAIL_CLOSED"
+        }
+      ],
+      "alpha_claim": false,
+      "as_of": null,
+      "audience": "tenant",
+      "authorization": "not_authorized",
+      "authorized": false,
+      "blockers": [
+        "tenant_fail_closed"
+      ],
+      "can_promote": false,
+      "candidate_repairs_are_not_certified_data": true,
+      "hash_checks": {
+        "failed": 0,
+        "files": [],
+        "missing": 0,
+        "passed": 0
+      },
+      "hash_mismatches": [],
+      "limitations": [
+        "No certified dataset is available from this diagnostic.",
+        "Candidate repairs remain quarantined and unqualified."
+      ],
+      "measured": {},
+      "profitability_claim": false,
+      "promotion": false,
+      "qualification": "NOT_CERTIFIED",
+      "read_only": true,
+      "reason": "tenant_fail_closed",
+      "research_only": true,
+      "schema_id": "research_data_repair_readiness_v1",
+      "status": "FAIL_CLOSED"
+    },
+    "error": null,
+    "ok": true
+  }
+}

@@ -3932,6 +3932,25 @@ def get_tradeable_brief_timezone(skill_dir: Path | None = None) -> str:
     return raw or "America/Chicago"
 
 
+# --- Dashboard startup roles (default off: importing or serving the app only serves it) ---
+
+
+def get_webapp_startup_job_recovery_enabled(skill_dir: Path | None = None) -> bool:
+    """When true, dashboard startup fails orphaned backtests, drains the queue, and marks a dead scan.
+
+    ``scripts/start_local_dashboard.py`` turns this on. ``--dashboard-reload`` keeps it off.
+    """
+    return _get_bool("WEBAPP_STARTUP_JOB_RECOVERY", False, skill_dir)
+
+
+def get_webapp_startup_operator_clock_enabled(skill_dir: Path | None = None) -> bool:
+    """When true, the dashboard competes for the operator-desk and tradeable-brief clock lock.
+
+    ``scripts/start_local_dashboard.py`` turns this on. ``--dashboard-reload`` keeps it off.
+    """
+    return _get_bool("WEBAPP_STARTUP_OPERATOR_CLOCK", False, skill_dir)
+
+
 # --- Grok agent (default off: no xAI calls) ---
 
 

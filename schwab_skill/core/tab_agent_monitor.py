@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from core.json_shapes import dict_or_empty, list_or_empty
 from core.tab_agent import (
     STATUS_PENDING,
     STATUS_SHADOW,
@@ -326,7 +327,7 @@ def _recent_packets(packets: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ordered = sorted(packets, key=lambda row: str(row.get("created_at") or ""), reverse=True)
     out: list[dict[str, Any]] = []
     for row in ordered:
-        refs = row.get("refs") if isinstance(row.get("refs"), dict) else {}
+        refs = dict_or_empty(row.get("refs"))
         out.append(
             {
                 "ticker": row.get("ticker"),
@@ -353,11 +354,11 @@ def _scan_votes(last_scan: dict[str, Any] | None) -> list[dict[str, Any]]:
         if not isinstance(signal, dict):
             continue
         ticker = str(signal.get("ticker") or signal.get("symbol") or "").upper()
-        miro = signal.get("mirofish_result") if isinstance(signal.get("mirofish_result"), dict) else {}
+        miro = dict_or_empty(signal.get("mirofish_result"))
         votes = signal.get("agent_votes") or miro.get("agent_votes") or []
         if not ticker or not isinstance(votes, list):
             continue
-        compact = []
+        compact: list[dict[str, Any]] = []
         for vote in votes:
             if not isinstance(vote, dict):
                 continue
@@ -366,7 +367,7 @@ def _scan_votes(last_scan: dict[str, Any] | None) -> list[dict[str, Any]]:
                     "name": vote.get("name"),
                     "score": vote.get("score", vote.get("conviction_score")),
                     "reason": _excerpt(str(vote.get("reason") or ""), 120),
-                    "key_drivers": vote.get("key_drivers") if isinstance(vote.get("key_drivers"), list) else [],
+                    "key_drivers": list_or_empty(vote.get("key_drivers")),
                 }
             )
         if compact:
@@ -440,7 +441,7 @@ def _agent_status(
 def _debate_live_text(skill_dir: Path, live: dict[str, Any] | None) -> tuple[str, list[str]]:
     registry = PromptRegistry(skill_dir)
     versions = live.get("prompt_versions") if isinstance(live, dict) else None
-    members = versions if isinstance(versions, dict) else {}
+    members = dict_or_empty(versions)
     chunks: list[str] = []
     missing: list[str] = []
     from core.debate_tab_agent import DEBATE_PROMPT_KEYS
@@ -517,15 +518,15 @@ def _prompt_workers(
             decisions = _decision_rows(replay_rows, live_id or None)
             uniq_flags = list(dict.fromkeys(flags))
             decision_prompt = is_decision_prompt(tab_id, prompt_key)
-            status = _agent_status(
+            agent_status = _agent_status(
                 enabled=enabled,
                 flags=uniq_flags,
                 last_activity=activity,
                 tab_id=tab_id,
                 now=now,
             )
-            if status == "stale" and not decision_prompt:
-                status = "on_task" if enabled else "off"
+            if agent_status == "stale" and not decision_prompt:
+                agent_status = "on_task" if enabled else "off"
             task = _task_from_prompt(live_text)
             if tab_id == "debate" and prompt_key == "combination":
                 task = "Score the debate committee and choose long or cash from the seat scores."
@@ -538,7 +539,7 @@ def _prompt_workers(
                     "task": task,
                     "decision_prompt": decision_prompt,
                     "enabled": enabled,
-                    "status": status,
+                    "status": agent_status,
                     "flags": uniq_flags,
                     "live": None
                     if live is None
@@ -558,7 +559,7 @@ def _prompt_workers(
 
 
 def _summary(workers: list[dict[str, Any]], lab: dict[str, Any], grok: dict[str, Any]) -> dict[str, Any]:
-    counts = {
+    counts: dict[str, Any] = {
         "agents": len(workers),
         "on_task": 0,
         "waiting_for_you": 0,

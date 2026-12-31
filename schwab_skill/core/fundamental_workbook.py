@@ -533,7 +533,7 @@ def _kv_sheet(
         _hdr(*headers),
     ]
     rows.extend(rows_data)
-    widths = [28] + [18] * max(0, len(headers) - 1)
+    widths: list[float] = [28, *[18] * max(0, len(headers) - 1)]
     return SheetSpec(name=name, rows=rows, col_widths=widths, freeze="A4", tab_color=tab_color)
 
 

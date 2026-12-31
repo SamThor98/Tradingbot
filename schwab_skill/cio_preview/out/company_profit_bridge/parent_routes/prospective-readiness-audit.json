@@ -1,0 +1,441 @@
+{
+  "ok": true,
+  "data": {
+    "schema_id": "edge_prospective_readiness_audit_v1",
+    "audited_at": "2026-12-30T18:53:01Z",
+    "asof_america_new_york": "2026-12-30",
+    "next_calendar_weekday": "2026-12-31",
+    "next_calendar_weekday_is_verified_exchange_session": false,
+    "capture_dates_from_rows": [
+      "2026-12-29",
+      "2026-12-30"
+    ],
+    "capture_asof_from_rows": null,
+    "status": "UNMEASURED",
+    "e1_status": "UNMEASURED",
+    "m1_status": "UNMEASURED",
+    "genuine_surprise_observable": false,
+    "promotion": false,
+    "promotion_verdict": null,
+    "confidence_score": null,
+    "primary_endpoint": null,
+    "returns_scored": false,
+    "paid_apis_called": false,
+    "network_called": false,
+    "env_read": false,
+    "ledger_mutated": false,
+    "plugin_live": "regime_v2_only",
+    "locks_unchanged": true,
+    "parent_locked_at": "2026-12-29T19:12:00Z",
+    "preregistration_sha256": "3da71bf2bac07eb33771e0411613b29ac333fbe52e8daf5892fdd2da27ad7a27",
+    "amendment_sha256": "489740360fbfc6123ec886c0ab6f96a59df7df960cc3a2d8336c123b1034e93a",
+    "evidence_ledger_sha256": "79169a8356043047cf41ec8bf787ab783754bb5cacdee68d3fdcaba9c0ef0780",
+    "locked_preregistration_sha256": "3da71bf2bac07eb33771e0411613b29ac333fbe52e8daf5892fdd2da27ad7a27",
+    "locked_amendment_sha256": "489740360fbfc6123ec886c0ab6f96a59df7df960cc3a2d8336c123b1034e93a",
+    "prereg_read_error": null,
+    "amendment_read_error": null,
+    "ledger_read_error": null,
+    "authorization_read_error": null,
+    "last_capture_read_error": null,
+    "prereg_locked_at": "2026-12-29T19:12:00Z",
+    "amendment_locked_at": "2026-12-29T19:40:00Z",
+    "ledger_status": "capturing",
+    "ledger_updated_at": "2026-12-30T13:16:56Z",
+    "ledger_fixture": false,
+    "n_consensus_snapshots": 136,
+    "n_malformed_snapshots": 0,
+    "n_receipt_verified_snapshots": 80,
+    "n_events": 0,
+    "real_events_stored": 0,
+    "n_event_observations": null,
+    "n_completed_horizons": null,
+    "last_capture_at": "2026-12-30T13:16:50.530583Z",
+    "last_capture_snapshots_added": 80,
+    "last_capture_events_added": 0,
+    "earliest_stored_earnings_date": "2027-01-05",
+    "days_until_earliest_stored_earnings_date": 6,
+    "stored_earnings_on_next_calendar_weekday": 0,
+    "prerequisites": [
+      {
+        "id": "identity",
+        "status": "PARTIAL",
+        "met": false,
+        "gaps": [
+          "snapshot_identity_missing_strong_cik",
+          "multiple_capture_dates_from_rows",
+          "capture_asof_membership_unknown"
+        ],
+        "evidence": {
+          "n_snapshots": 136,
+          "n_unique_ticker_period": 80,
+          "n_hash_mismatch": 0,
+          "n_sector_mapped": 136,
+          "n_malformed_snapshots": 0,
+          "n_member_on_capture_asof": null,
+          "n_member_on_earnings_date": null,
+          "capture_dates_from_rows": [
+            "2026-12-29",
+            "2026-12-30"
+          ],
+          "future_pit_membership_assumed": false
+        }
+      },
+      {
+        "id": "timing",
+        "status": "MISSING",
+        "met": false,
+        "gaps": [
+          "vendor_hour_is_not_a_release_clock",
+          "no_announced_event_clock",
+          "release_clock_unverified_no_events",
+          "classifier_timestamp_string_compare",
+          "capture_cannot_verify_release_clock"
+        ],
+        "evidence": {
+          "parent_locked_at": "2026-12-29T19:12:00Z",
+          "n_after_parent_lock": 136,
+          "n_naive_or_invalid_clock": 0,
+          "snapshot_ts_unique": [
+            "2026-12-29T21:10:26Z",
+            "2026-12-30T13:16:50.530583Z"
+          ],
+          "n_vendor_hour_clock": 0,
+          "n_vendor_hour_blank": 67,
+          "earnings_date_min": "2027-01-05",
+          "earnings_date_max": "2027-01-19",
+          "n_release_clock_verified": 0
+        }
+      },
+      {
+        "id": "eps_basis",
+        "status": "MISSING",
+        "met": false,
+        "gaps": [
+          "stored_snapshots_undocumented_eps_basis",
+          "issuer_level_eps_basis_unreconciled",
+          "capture_cannot_prove_issuer_basis",
+          "endpoint_basis_label_is_not_issuer_reconciliation"
+        ],
+        "evidence": {
+          "basis_values": {
+            "undocumented_finnhub": 56,
+            "finnhub_calendar_non_gaap": 80
+          },
+          "n_undocumented_basis": 56,
+          "n_endpoint_basis_label": 80,
+          "n_issuer_reconciled_basis": 0,
+          "n_self_flag_basis_proven_same": 0
+        }
+      },
+      {
+        "id": "source_rights",
+        "status": "PARTIAL",
+        "met": false,
+        "gaps": [
+          "os_scheduler_not_registered"
+        ],
+        "evidence": {
+          "status": "MET",
+          "authorized": true,
+          "maximum_cost_usd": 0,
+          "paid_upgrade": false,
+          "new_vendor": false,
+          "scheduler_registered": false,
+          "live_orders": false,
+          "promotion": false,
+          "plugin_live": "regime_v2_only",
+          "providers_match_signed_set": true,
+          "authorized_at": "2026-12-29T21:07:00Z"
+        }
+      },
+      {
+        "id": "duplicate_revisions",
+        "status": "PARTIAL",
+        "met": false,
+        "gaps": [
+          "duplicate_ticker_period_snapshots_present",
+          "event_observations_key_absent",
+          "next_session_capture_will_append_new_vintages"
+        ],
+        "evidence": {
+          "n_duplicate_ticker_period": 56,
+          "n_event_observations": null,
+          "n_events": 0
+        }
+      },
+      {
+        "id": "event_receipt",
+        "status": "MISSING",
+        "met": false,
+        "gaps": [
+          "stored_snapshots_fail_receipt_verification",
+          "no_event_receipts_stored"
+        ],
+        "evidence": {
+          "n_snapshots": 136,
+          "n_receipt_verified": 80,
+          "n_events": 0,
+          "real_events_stored": 0,
+          "n_event_observations": null
+        }
+      },
+      {
+        "id": "completed_horizon_benchmark",
+        "status": "MISSING",
+        "met": false,
+        "gaps": [
+          "completed_horizon_unobservable_without_events",
+          "no_observed_session_after_asof_for_horizons",
+          "next_calendar_weekday_is_not_verified_exchange_session",
+          "observed_spy_bars_are_not_certified_calendar"
+        ],
+        "evidence": {
+          "locked_horizons_sessions": [
+            5,
+            20,
+            40,
+            65
+          ],
+          "n_completed_horizons": null,
+          "n_events_with_outcomes": 0,
+          "spy_last_session": "2026-12-29",
+          "sector_etf_files_present": 11,
+          "n_ticker_bars_present": 136,
+          "n_ticker_bars_missing": 0,
+          "next_calendar_weekday": "2026-12-31",
+          "next_calendar_weekday_is_verified_exchange_session": false,
+          "future_sessions_inferred": false
+        }
+      }
+    ],
+    "actionable_failure_modes": [
+      {
+        "prerequisite": "identity",
+        "gap": "snapshot_identity_missing_strong_cik",
+        "status": "PARTIAL"
+      },
+      {
+        "prerequisite": "identity",
+        "gap": "multiple_capture_dates_from_rows",
+        "status": "PARTIAL"
+      },
+      {
+        "prerequisite": "identity",
+        "gap": "capture_asof_membership_unknown",
+        "status": "PARTIAL"
+      },
+      {
+        "prerequisite": "timing",
+        "gap": "vendor_hour_is_not_a_release_clock",
+        "status": "MISSING"
+      },
+      {
+        "prerequisite": "timing",
+        "gap": "no_announced_event_clock",
+        "status": "MISSING"
+      },
+      {
+        "prerequisite": "timing",
+        "gap": "release_clock_unverified_no_events",
+        "status": "MISSING"
+      },
+      {
+        "prerequisite": "timing",
+        "gap": "classifier_timestamp_string_compare",
+        "status": "MISSING"
+      },
+      {
+        "prerequisite": "timing",
+        "gap": "capture_cannot_verify_release_clock",
+        "status": "MISSING"
+      },
+      {
+        "prerequisite": "eps_basis",
+        "gap": "stored_snapshots_undocumented_eps_basis",
+        "status": "MISSING"
+      },
+      {
+        "prerequisite": "eps_basis",
+        "gap": "issuer_level_eps_basis_unreconciled",
+        "status": "MISSING"
+      },
+      {
+        "prerequisite": "eps_basis",
+        "gap": "capture_cannot_prove_issuer_basis",
+        "status": "MISSING"
+      },
+      {
+        "prerequisite": "eps_basis",
+        "gap": "endpoint_basis_label_is_not_issuer_reconciliation",
+        "status": "MISSING"
+      },
+      {
+        "prerequisite": "source_rights",
+        "gap": "os_scheduler_not_registered",
+        "status": "PARTIAL"
+      },
+      {
+        "prerequisite": "duplicate_revisions",
+        "gap": "duplicate_ticker_period_snapshots_present",
+        "status": "PARTIAL"
+      },
+      {
+        "prerequisite": "duplicate_revisions",
+        "gap": "event_observations_key_absent",
+        "status": "PARTIAL"
+      },
+      {
+        "prerequisite": "duplicate_revisions",
+        "gap": "next_session_capture_will_append_new_vintages",
+        "status": "PARTIAL"
+      },
+      {
+        "prerequisite": "event_receipt",
+        "gap": "stored_snapshots_fail_receipt_verification",
+        "status": "MISSING"
+      },
+      {
+        "prerequisite": "event_receipt",
+        "gap": "no_event_receipts_stored",
+        "status": "MISSING"
+      },
+      {
+        "prerequisite": "completed_horizon_benchmark",
+        "gap": "completed_horizon_unobservable_without_events",
+        "status": "MISSING"
+      },
+      {
+        "prerequisite": "completed_horizon_benchmark",
+        "gap": "no_observed_session_after_asof_for_horizons",
+        "status": "MISSING"
+      },
+      {
+        "prerequisite": "completed_horizon_benchmark",
+        "gap": "next_calendar_weekday_is_not_verified_exchange_session",
+        "status": "MISSING"
+      },
+      {
+        "prerequisite": "completed_horizon_benchmark",
+        "gap": "observed_spy_bars_are_not_certified_calendar",
+        "status": "MISSING"
+      },
+      {
+        "prerequisite": "event_receipt",
+        "gap": "first_real_filing_will_enroll_unmeasured_until_issuer_original_clock",
+        "status": "MISSING"
+      },
+      {
+        "prerequisite": "identity",
+        "gap": "stored_snapshot_eligibility_is_capture_day_not_verified_pre_event",
+        "status": "PARTIAL"
+      }
+    ],
+    "protocol_source": {
+      "capture_hardcodes_release_clock_unverified": true,
+      "capture_hardcodes_basis_unproven": true,
+      "capture_writes_endpoint_basis_label": true,
+      "capture_snapshot_eligibility_unknown": true,
+      "capture_day_level_snapshot_dedup": true,
+      "ledger_requires_receipt_verified_snapshot": true,
+      "ledger_requires_basis_proven_same": true,
+      "ledger_event_observations_append_only": true,
+      "protocol_refuses_live_scoring": true,
+      "classifier_compares_timestamp_strings": true,
+      "classifier_rejects_date_only_announcement": true,
+      "paid_api_default_fetchers_present": true
+    },
+    "source_receipts": [
+      {
+        "path": "research/edge_preregistration_cycle4.json",
+        "role": "locked_preregistration",
+        "exists": true,
+        "sha256": "3da71bf2bac07eb33771e0411613b29ac333fbe52e8daf5892fdd2da27ad7a27",
+        "bytes": 18058
+      },
+      {
+        "path": "research/edge_amendment_e1_m1_prospective.json",
+        "role": "locked_amendment",
+        "exists": true,
+        "sha256": "489740360fbfc6123ec886c0ab6f96a59df7df960cc3a2d8336c123b1034e93a",
+        "bytes": 10412
+      },
+      {
+        "path": "research/out/prospective/evidence_ledger.json",
+        "role": "live_evidence_ledger",
+        "exists": true,
+        "sha256": "79169a8356043047cf41ec8bf787ab783754bb5cacdee68d3fdcaba9c0ef0780",
+        "bytes": 164622
+      },
+      {
+        "path": "research/out/prospective/last_capture_run.json",
+        "role": "last_capture_run",
+        "exists": true,
+        "sha256": "1eaabfcdf3ad50766c80f45caec53ce01b12f8cbde0497b130e726594cd6d6b7",
+        "bytes": 770
+      },
+      {
+        "path": "research/out/prospective/operator_authorization.json",
+        "role": "operator_authorization",
+        "exists": true,
+        "sha256": "d7731141c350606e7bb5e8076c72501097854c8b4c1532acb2d80f664643b9a8",
+        "bytes": 1382
+      },
+      {
+        "path": "research/out/prospective/setup_lock.json",
+        "role": "setup_lock",
+        "exists": true,
+        "sha256": "6ebde175948825090c2e7827392e4598b8f81b1cec952769e308b951a68339e1",
+        "bytes": 752
+      },
+      {
+        "path": "research/edge_prospective_capture.py",
+        "role": "capture_source",
+        "exists": true,
+        "sha256": "8acd128c3783236fe164048eeebee34543fc5a834a2cb6a319a292c0d1423f12",
+        "bytes": 24871
+      },
+      {
+        "path": "research/edge_prospective_ledger.py",
+        "role": "ledger_source",
+        "exists": true,
+        "sha256": "2d167a01f5ab29e56ca034e15f38cdfdac881a193303bf3f13f8c0c9824ed751",
+        "bytes": 23413
+      },
+      {
+        "path": "research/edge_prospective_protocol.py",
+        "role": "protocol_source",
+        "exists": true,
+        "sha256": "c7912a0dfe51e73e8c6dde5c9ce1ba9109613c002fdfd7b408299a0ebf5cbf8c",
+        "bytes": 10457
+      },
+      {
+        "path": "research/edge_cycle4_expectations.py",
+        "role": "surprise_classifier_source",
+        "exists": true,
+        "sha256": "0938036480b6e98f299be0638de9129c0b5c6b19c75a570bff1d4ae3cb628e58",
+        "bytes": 30046
+      },
+      {
+        "path": "research/edge_prospective_outcome_readiness.py",
+        "role": "outcome_readiness_source",
+        "exists": true,
+        "sha256": "86b8d87805df2cd6c757b3b4d6ad681d962dee04fff269367b9528ece991e1c9",
+        "bytes": 39752
+      }
+    ],
+    "note": "Read-only research diagnostic. Stored hashed snapshots are not measured E1/M1 evidence. UNMEASURED is not a pass. Fixture scores are not prospective evidence. No promotion.",
+    "n_legacy_snapshots": 0,
+    "n_verified_snapshots": 80,
+    "legacy_unverified": false,
+    "audience": "operator",
+    "authorized": true,
+    "authorization": "operator",
+    "research_only": true,
+    "read_only": true,
+    "alpha_claim": false,
+    "profitability_claim": false,
+    "qualification": false,
+    "n_provisional_snapshots": 56
+  },
+  "error": null
+}

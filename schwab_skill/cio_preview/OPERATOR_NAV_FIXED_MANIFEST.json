@@ -1,0 +1,62 @@
+{
+  "status": "STAGED_NOT_DEPLOYED",
+  "parent_report": 153,
+  "parent_report_sha256": "2f0270d686c86945e16b307b1327f344c5b936fef7afddf29762e800e981c716",
+  "fixed_cutoff": "2026-12-29",
+  "read_only": true,
+  "promotion": false,
+  "files": {
+    "PARENT_153_REPORT.md": {
+      "sha256": "2f0270d686c86945e16b307b1327f344c5b936fef7afddf29762e800e981c716",
+      "bytes": 5489
+    },
+    "PARENT_153_REPORT.md.sha256": {
+      "sha256": "53d149a260d4bdbc0f495852d6df622907c6bff16823e80ed1627893ea91bcc1",
+      "bytes": 100
+    },
+    "PARENT_153_OPERATOR_NAV_MANIFEST.json": {
+      "sha256": "52f10c0f6f513125e22a0495a6b6ee96d6bb677ed67ab5296649c7eac66d54d8",
+      "bytes": 4074
+    },
+    "index.html": {
+      "sha256": "d3c1d29ae851449bd1b9ccc59d5a3a5b5c8462e53c3413f7be02f5d4ca649934",
+      "bytes": 17391
+    },
+    "preview.js": {
+      "sha256": "e80b7da828df1b39799d0cc3137f662e3d83b4331fc495c5fbcd99e7c6d562b0",
+      "bytes": 135406
+    },
+    "preview_app.py": {
+      "sha256": "d8d9ea915add1739a40bad3ae62fccdb660fa1398ed8501bc746ae6a02719417",
+      "bytes": 31231
+    },
+    "researchOperatorNavigation.js": {
+      "sha256": "7e510249c6d274ea62c197b3b908c63de666b2be1455483b525e3d9b5c9e6388",
+      "bytes": 19048
+    },
+    "researchOperatorNavigation.css": {
+      "sha256": "5db1c0b028e8f96f78642fa7f26e2d600b02cd4238544d205de08fe71f919962",
+      "bytes": 3377
+    },
+    "company_recompute_memo.py": {
+      "sha256": "7038f664b6cd8dc6d4db522db988072f451b69e258f867dacf40d38d1711a764",
+      "bytes": 14474
+    },
+    "semicap_history_route.py": {
+      "sha256": "d09bef595abb6f1bc94119dd3d07f8de567aaf16cb5570720aba636152050729",
+      "bytes": 2934
+    },
+    "tests/researchOperatorNavigation.test.mjs": {
+      "sha256": "27800a39e394fb98bcd1a6544b50258e096599a18f7eeef30a28845c327beaf0",
+      "bytes": 4241
+    },
+    "test_operator_navigation_hold.mjs": {
+      "sha256": "3574c7763a2c5316d68d5dd17cceb3407fa56482f703dfdcb584248166256278",
+      "bytes": 15363
+    },
+    "out/operator_navigation_hold_report_v4.json": {
+      "sha256": "577ca34e58fc0d75901fa45c1219d3522a9303d8f0e1e73158333a153aea704c",
+      "bytes": 2306
+    }
+  }
+}

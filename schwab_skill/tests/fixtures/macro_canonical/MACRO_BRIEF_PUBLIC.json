@@ -1,0 +1,1217 @@
+{
+ "schema": "offline_cio_macro_brief_public_v1",
+ "mode": "offline_preview_snapshot_not_live_activation",
+ "network_used": false,
+ "source_fetch_used": false,
+ "new_source_count": 0,
+ "source_group_count": 12,
+ "indicator_row_count": 29,
+ "averaging_used": false,
+ "regime_prediction_causal_trading_alpha": false,
+ "pit_claim": false,
+ "latest_claim_beyond_existing_evidence": false,
+ "raw_html_read": false,
+ "raw_headers_read": false,
+ "ppi_original_private_receipt_read": false,
+ "stale_policy": {
+  "source_specific_freshness_policy_verified": false,
+  "stale_status_default": "unknown",
+  "publication_unknown_is_not_stale": true
+ },
+ "clock_master": {
+  "artifact": "CLOCK_MATRIX_PUBLIC.json",
+  "sha256": "7bec1466ccf5382862fde6aa76337cbcbf3f90e9831a276901424e31c9f49b4b",
+  "bytes": 32451,
+  "verified_locally": true
+ },
+ "clock_delta_corrected": {
+  "artifact": "DELTA_PUBLIC.json",
+  "sha256": "dc61ac50695018f7c1827a49a6994825de6813f14bf30751ecc57ca37c8300a4",
+  "bytes": 23889,
+  "verified_locally": true,
+  "correction": "public_source_raw_metadata_pins_included"
+ },
+ "groups": [
+  "inflation_wages",
+  "labor",
+  "activity_demand",
+  "rates_credit"
+ ],
+ "source_groups": [
+  {
+   "dataset_id": "inflation",
+   "group": "inflation_wages",
+   "official_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+   "cutoff": "2026-12-29",
+   "latest_observation_period_in_extract": "2026-11",
+   "clocks": {
+    "publication_release_utc": null,
+    "retrieval_utc_start": "2026-12-30T19:05:28.833198Z",
+    "retrieval_utc_end": "2026-12-30T19:05:29.185434Z",
+    "revision_clock_utc": null,
+    "publication_unknown": true
+   },
+   "public_receipt": {
+    "role": "recovered_original_receipt",
+    "sha256": "7a1f5067502c4ea4ce1a17ffd2fd3116f0c63d057dd2236e8f8223740f4dc151",
+    "bytes": 1276
+   },
+   "public_extract": {
+    "role": "report.md",
+    "sha256": "2f969eabaf322a8aab3677a62794ac9c4c054df66cd6b41b47528894ad64d6d0",
+    "bytes": 2995
+   },
+   "raw_source_pin_from_clock_master": {
+    "sha256": "7374f5a7db1b6f3120fa54718b8f43a6cedd7f992c24ca6365264a9c3412a1fa",
+    "bytes": 6503,
+    "role": "recovered_original_lf_bytes"
+   },
+   "vintage_label_from_source": "latest retrieved after cutoff; not PIT/as-known-at-cutoff",
+   "point_in_time": false,
+   "stale_status": "unknown",
+   "rows": [
+    {
+     "id": "cpi_u_all_items_sa_index",
+     "name": "CPI-U all items, seasonally adjusted",
+     "series_id": "CUSR0000SA0",
+     "value": 337.196,
+     "value_printed": "337.196",
+     "unit": "index",
+     "measure_basis": "seasonally adjusted index; base period not stated in pinned payload; nominal price index level",
+     "seasonal_adjustment": "SA",
+     "nominal_or_real": "nominal_price_index",
+     "period": "2026-11",
+     "printed_or_derived": "printed_in_public_report",
+     "revision": "unknown",
+     "preliminary": "unknown",
+     "stale_status": "unknown",
+     "reported_change": {
+      "mom": {
+       "value": -0.083,
+       "value_printed": "-0.0830",
+       "unit": "percent",
+       "horizon": "month_over_month",
+       "denominator_period": "2026-10",
+       "denominator_value_printed": "337.476",
+       "printed_or_derived": "derived_in_public_report_from_sa_index_levels",
+       "formula_printed": "100 × (337.196 / 337.476 − 1)"
+      },
+      "yoy": {
+       "value": 3.7325,
+       "value_printed": "3.7325",
+       "unit": "percent",
+       "horizon": "year_over_year_same_month",
+       "denominator_period": "2025-11",
+       "denominator_value_printed": "325.063",
+       "printed_or_derived": "derived_in_public_report_from_sa_index_levels",
+       "formula_printed": "100 × (337.196 / 325.063 − 1)"
+      }
+     }
+    },
+    {
+     "id": "cpi_u_core_sa_index",
+     "name": "CPI-U all items less food and energy, seasonally adjusted",
+     "series_id": "CUSR0000SA0L1E",
+     "value": 340.732,
+     "value_printed": "340.732",
+     "unit": "index",
+     "measure_basis": "seasonally adjusted index; base period not stated in pinned payload; nominal price index level",
+     "seasonal_adjustment": "SA",
+     "nominal_or_real": "nominal_price_index",
+     "period": "2026-11",
+     "printed_or_derived": "printed_in_public_report",
+     "revision": "unknown",
+     "preliminary": "unknown",
+     "stale_status": "unknown",
+     "reported_change": {
+      "mom": {
+       "value": 0.2448,
+       "value_printed": "0.2448",
+       "unit": "percent",
+       "horizon": "month_over_month",
+       "denominator_period": "2026-10",
+       "denominator_value_printed": "339.900",
+       "printed_or_derived": "derived_in_public_report_from_sa_index_levels",
+       "formula_printed": "100 × (340.732 / 339.900 − 1)"
+      },
+      "yoy": {
+       "value": 2.9268,
+       "value_printed": "2.9268",
+       "unit": "percent",
+       "horizon": "year_over_year_same_month",
+       "denominator_period": "2025-11",
+       "denominator_value_printed": "331.043",
+       "printed_or_derived": "derived_in_public_report_from_sa_index_levels",
+       "formula_printed": "100 × (340.732 / 331.043 − 1)"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "dataset_id": "bea_pce",
+   "group": "inflation_wages",
+   "official_url": "https://bea.gov/news/2026/personal-income-and-outlays-november-2026",
+   "release_id": "BEA 26-57",
+   "cutoff": null,
+   "latest_observation_period_in_extract": "2026-11",
+   "clocks": {
+    "publication_release_utc": "2026-12-23T13:30:00Z",
+    "publication_release_local_stated": "8:30 a.m. EST, Wednesday, December 23, 2026",
+    "retrieval_utc_start": "2026-12-30T21:15:37.878Z",
+    "retrieval_utc_end": "2026-12-30T21:15:38.447Z",
+    "revision_clock_utc": null
+   },
+   "public_receipt": {
+    "role": "public_fetch_receipt",
+    "sha256": "b0cad3f18e40c34ec27a9a820cf6f14091a49d4043e91fc5849afd5587dd0bb0",
+    "bytes": 367
+   },
+   "public_extract": {
+    "role": "extracted.json",
+    "sha256": "9c3a5626b1dc525e9df106696a2ce082f136e9490bfd04673e586ab4cd9cb832",
+    "bytes": 6936
+   },
+   "raw_source_pin_from_clock_master": {
+    "sha256": "a5ce4feba770ce25ca354da1898b69a70229fb3727e1e2c01504cd41d5e29c0d",
+    "bytes": 54317
+   },
+   "vintage_label_from_source": "release snapshot as retrieved; later revision unknown",
+   "point_in_time": false,
+   "stale_status": "unknown",
+   "revisions_stated": "July through October estimates updated in this release; pre-release vintages not retrieved",
+   "rows": [
+    {
+     "id": "pce_price_index_mom",
+     "name": "PCE price index",
+     "value": 0.1,
+     "unit": "percent",
+     "measure_basis": "percent change from preceding month; seasonal adjustment not restated in public extract",
+     "seasonal_adjustment": "not_restated_in_public_extract",
+     "nominal_or_real": "price_index_percent_change",
+     "period": "2026-11",
+     "printed_or_derived": "printed",
+     "revision": "July through October estimates updated; this November print is the retrieved snapshot",
+     "preliminary": "unknown",
+     "stale_status": "unknown",
+     "reported_change": {
+      "yoy": {
+       "value": 3.8,
+       "unit": "percent",
+       "horizon": "year_over_year",
+       "denominator": "same_month_prior_year_as_published_yoy_rate",
+       "printed_or_derived": "printed"
+      }
+     }
+    },
+    {
+     "id": "core_pce_price_index_mom",
+     "name": "PCE price index excluding food and energy",
+     "value": 0.2,
+     "unit": "percent",
+     "measure_basis": "percent change from preceding month; seasonal adjustment not restated in public extract",
+     "seasonal_adjustment": "not_restated_in_public_extract",
+     "nominal_or_real": "price_index_percent_change",
+     "period": "2026-11",
+     "printed_or_derived": "printed",
+     "revision": "July through October estimates updated; this November print is the retrieved snapshot",
+     "preliminary": "unknown",
+     "stale_status": "unknown",
+     "reported_change": {
+      "yoy": {
+       "value": 3.4,
+       "unit": "percent",
+       "horizon": "year_over_year",
+       "denominator": "same_month_prior_year_as_published_yoy_rate",
+       "printed_or_derived": "printed"
+      }
+     }
+    },
+    {
+     "id": "real_pce_mom",
+     "name": "Real PCE",
+     "value": 0.3,
+     "unit": "percent",
+     "measure_basis": "percent change from preceding month at a monthly rate; real",
+     "seasonal_adjustment": "not_restated_in_public_extract",
+     "nominal_or_real": "real",
+     "period": "2026-11",
+     "printed_or_derived": "printed",
+     "revision": "July through October estimates updated; this November print is the retrieved snapshot",
+     "preliminary": "unknown",
+     "stale_status": "unknown"
+    }
+   ]
+  },
+  {
+   "dataset_id": "ppi",
+   "group": "inflation_wages",
+   "official_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+   "cutoff": "2026-12-29",
+   "latest_observation_period_in_extract": "2026-11",
+   "clocks": {
+    "publication_release_utc": "2026-12-15T13:30:00Z",
+    "publication_release_utc_status": "stated_in_public_report; absent_from_PUBLIC_RECEIPT",
+    "retrieval_utc_start": null,
+    "retrieval_utc_end": "2026-12-30T19:52:55.719Z",
+    "revision_clock_utc": null,
+    "api_revision_clock": "unknown"
+   },
+   "public_receipt": {
+    "role": "PUBLIC_RECEIPT",
+    "sha256": "ca1184e6b682374c340044f174f3517d0d3a74c0183593b0a776f8412a0513a6",
+    "bytes": 1634
+   },
+   "public_extract": {
+    "role": "computed_changes.json",
+    "sha256": "efceaf0595a74b09a56ea7cbb5b5e3f8ed7349f16008b40f52c6f81e2171b206",
+    "bytes": 75436
+   },
+   "public_report": {
+    "role": "REPORT.txt",
+    "sha256": "eaf92ee00e5c20ceaae4e662ff515c01142dad0eaefc7b6c8bd7a62298de06b8",
+    "bytes": 695
+   },
+   "raw_source_pin_from_clock_master": {
+    "sha256": "6aa9b8091356283cdfab60666bd9ac6639e2273be8eebbf17949312a64c47879",
+    "bytes": 7338
+   },
+   "vintage_label_from_source": "latest vintage retrieved after cutoff; not PIT/as-known-at-cutoff",
+   "point_in_time": false,
+   "stale_status": "unknown",
+   "rows": [
+    {
+     "id": "ppi_final_demand_sa_index",
+     "name": "PPI final demand, seasonally adjusted",
+     "series_id": "WPSFD4",
+     "value": 159.731,
+     "value_printed": "159.731",
+     "unit": "index, November 2009=100",
+     "measure_basis": "seasonally adjusted index level; nominal producer price index",
+     "seasonal_adjustment": "SA",
+     "nominal_or_real": "nominal_price_index",
+     "period": "2026-11",
+     "printed_or_derived": "printed",
+     "revision": "indexes subject to monthly revisions up to four months after original publication; API revision clock unknown",
+     "preliminary": true,
+     "stale_status": "unknown",
+     "reported_change": {
+      "mom": {
+       "value_printed": "-0.1250539295",
+       "unit": "percent",
+       "horizon": "month_over_month",
+       "denominator_period": "2026-10",
+       "denominator_value_printed": "159.931",
+       "printed_or_derived": "derived_computed_SA_prior_month_percent_change"
+      },
+      "yoy": {
+       "value_printed": "5.7443033617",
+       "unit": "percent",
+       "horizon": "year_over_year_same_month",
+       "denominator_period": "2025-11",
+       "denominator_value_printed": "151.054",
+       "printed_or_derived": "derived_computed_SA_same_month_prior_year_percent_change_not_official_NSA_YoY"
+      }
+     }
+    },
+    {
+     "id": "ppi_final_demand_less_foods_energy_trade_sa_index",
+     "name": "PPI final demand less foods, energy, and trade services, seasonally adjusted",
+     "series_id": "WPSFD49116",
+     "value": 145.355,
+     "value_printed": "145.355",
+     "unit": "index, August 2013=100",
+     "measure_basis": "seasonally adjusted index level; nominal producer price index",
+     "seasonal_adjustment": "SA",
+     "nominal_or_real": "nominal_price_index",
+     "period": "2026-11",
+     "printed_or_derived": "printed",
+     "revision": "indexes subject to monthly revisions up to four months after original publication; API revision clock unknown",
+     "preliminary": true,
+     "stale_status": "unknown",
+     "reported_change": {
+      "mom": {
+       "value_printed": "0.3562576377",
+       "unit": "percent",
+       "horizon": "month_over_month",
+       "denominator_period": "2026-10",
+       "denominator_value_printed": "144.839",
+       "printed_or_derived": "derived_computed_SA_prior_month_percent_change"
+      },
+      "yoy": {
+       "value_printed": "4.8934143490",
+       "unit": "percent",
+       "horizon": "year_over_year_same_month",
+       "denominator_period": "2025-11",
+       "denominator_value_printed": "138.574",
+       "printed_or_derived": "derived_computed_SA_same_month_prior_year_percent_change_not_official_NSA_YoY"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "dataset_id": "bls_eci",
+   "group": "inflation_wages",
+   "official_url": "https://www.bls.gov/news.release/eci.nr0.htm",
+   "release_id": "USDL-26-1620",
+   "cutoff": "2026-12-29",
+   "latest_observation_period_in_extract": "2026-Q3",
+   "reference_period_printed": "September 2026",
+   "clocks": {
+    "publication_release_date": "2026-10-30",
+    "publication_release_local_stated": "8:30 a.m. (ET) Friday, October 30, 2026",
+    "publication_release_utc_printed": null,
+    "publication_utc_derived_from_independent_receipt": "2026-10-30T12:30:00Z",
+    "publication_utc_derived_label": "derived_utc_not_printed_on_bls_page",
+    "page_last_modified_date": "2026-12-11",
+    "retrieval_utc_start": "2026-12-30T21:51:21.657Z",
+    "retrieval_utc_end": "2026-12-30T21:51:21.852Z",
+    "revision_clock_utc": null
+   },
+   "public_receipt": {
+    "role": "public_transfer_RECEIPT",
+    "sha256": "24ac1d93c2631b9b707eac0e0d61f549781fadebfcbc9f2f23a5d20768f6a0b5",
+    "bytes": 566
+   },
+   "public_extract": {
+    "role": "SANITIZED_ECI",
+    "sha256": "8db31298202448677f672d0d2c974b057a16f91f848df74a752dba5cff02e91e",
+    "bytes": 20624
+   },
+   "raw_source_pin_from_clock_delta": {
+    "sha256": "280a59779855621b7dd154df5afee538f659ed99a87be567da2cc9b573b9dd4d",
+    "bytes": 66262
+   },
+   "vintage_label_from_source": "retrieved summary-page snapshot; later vintage unknown",
+   "point_in_time": false,
+   "stale_status": "unknown",
+   "rows": [
+    {
+     "id": "eci_civilian_compensation_3m_sa",
+     "name": "Civilian workers compensation, 3-month",
+     "value": 0.8,
+     "unit": "percent change",
+     "measure_basis": "3-month percent change, seasonally adjusted, current dollar",
+     "seasonal_adjustment": "SA",
+     "nominal_or_real": "nominal_current_dollar",
+     "period": "2026-Q3",
+     "period_printed": "Sep. 2026",
+     "printed_or_derived": "printed",
+     "revision": "no revision table or revision amounts printed; revised_values null",
+     "preliminary": "unknown",
+     "stale_status": "unknown"
+    },
+    {
+     "id": "eci_civilian_compensation_12m_nsa",
+     "name": "Civilian workers compensation, 12-month",
+     "value": 3.4,
+     "unit": "percent change",
+     "measure_basis": "12-month percent change, not seasonally adjusted, current dollar",
+     "seasonal_adjustment": "NSA",
+     "nominal_or_real": "nominal_current_dollar",
+     "period": "2026-Q3",
+     "period_printed": "Sep. 2026",
+     "printed_or_derived": "printed",
+     "revision": "no revision table or revision amounts printed; revised_values null",
+     "preliminary": "unknown",
+     "stale_status": "unknown"
+    },
+    {
+     "id": "eci_civilian_wages_12m_nsa",
+     "name": "Civilian workers wages and salaries, 12-month",
+     "value": 3.1,
+     "unit": "percent change",
+     "measure_basis": "12-month percent change, not seasonally adjusted, current dollar",
+     "seasonal_adjustment": "NSA",
+     "nominal_or_real": "nominal_current_dollar",
+     "period": "2026-Q3",
+     "period_printed": "Sep. 2026",
+     "printed_or_derived": "printed",
+     "revision": "no revision table or revision amounts printed; revised_values null",
+     "preliminary": "unknown",
+     "stale_status": "unknown"
+    }
+   ]
+  },
+  {
+   "dataset_id": "labor",
+   "group": "labor",
+   "official_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+   "cutoff": "2026-12-29",
+   "latest_observation_period_in_extract": "2026-11",
+   "clocks": {
+    "publication_release_utc": null,
+    "retrieval_utc_start": "2026-12-30T18:52:35.912Z",
+    "retrieval_utc_end": "2026-12-30T18:52:36.396Z",
+    "revision_clock_utc": null,
+    "publication_unknown": true
+   },
+   "public_receipt": {
+    "role": "attempt_receipt",
+    "sha256": "7875f2bae06677a53eb8fc719ccd1a4a4aaf6e0650a9f313e8a0fa9844ba0c14",
+    "bytes": 967
+   },
+   "public_extract": {
+    "role": "report.json",
+    "sha256": "c5632348469d41ed7120f8b9dc86e781b3961a29c3ee759f6dcea712339f84b9",
+    "bytes": 3159
+   },
+   "raw_source_pin_from_clock_master": {
+    "sha256": "685ca8bdef48ec91a8bde839ce51ac4d6a45b1385bb3e6d3c136e5e3a51fa4e5",
+    "bytes": 4562
+   },
+   "vintage_label_from_source": "latest-vintage; not as-known-at-cutoff",
+   "point_in_time": false,
+   "stale_status": "unknown",
+   "rows": [
+    {
+     "id": "unemployment_rate",
+     "name": "Unemployment rate",
+     "series_id": "LNS14000000",
+     "value": 4,
+     "unit": "percent",
+     "measure_basis": "percent; seasonally adjusted as labeled in labor source module SERIES metadata; report.json does not restate SA/NSA",
+     "seasonal_adjustment": "SA_labeled_in_source_module",
+     "nominal_or_real": "rate",
+     "period": "2026-11",
+     "printed_or_derived": "printed_in_public_report",
+     "revision": "January 2026 estimates revised to incorporate updated population controls; latest revision unknown",
+     "preliminary": "unknown",
+     "stale_status": "unknown",
+     "reported_change": {
+      "mom": {
+       "value": -0.1,
+       "unit": "percentage_points",
+       "horizon": "month_over_month",
+       "denominator_period": "2026-10",
+       "denominator_value": 4.1,
+       "printed_or_derived": "derived_in_public_report"
+      },
+      "yoy": {
+       "value": -0.5,
+       "unit": "percentage_points",
+       "horizon": "year_over_year_same_month",
+       "denominator_period": "2025-11",
+       "denominator_value": 4.5,
+       "printed_or_derived": "derived_in_public_report"
+      }
+     }
+    },
+    {
+     "id": "labor_force_participation_rate",
+     "name": "Labor force participation rate",
+     "series_id": "LNS11300000",
+     "value": 61.8,
+     "unit": "percent",
+     "measure_basis": "percent; seasonally adjusted as labeled in labor source module SERIES metadata; report.json does not restate SA/NSA",
+     "seasonal_adjustment": "SA_labeled_in_source_module",
+     "nominal_or_real": "rate",
+     "period": "2026-11",
+     "printed_or_derived": "printed_in_public_report",
+     "revision": "January 2026 estimates revised to incorporate updated population controls; latest revision unknown",
+     "preliminary": "unknown",
+     "stale_status": "unknown",
+     "reported_change": {
+      "mom": {
+       "value": -0.1,
+       "unit": "percentage_points",
+       "horizon": "month_over_month",
+       "denominator_period": "2026-10",
+       "denominator_value": 61.9,
+       "printed_or_derived": "derived_in_public_report"
+      },
+      "yoy": {
+       "value": -0.7,
+       "unit": "percentage_points",
+       "horizon": "year_over_year_same_month",
+       "denominator_period": "2025-11",
+       "denominator_value": 62.5,
+       "printed_or_derived": "derived_in_public_report"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "dataset_id": "jolts",
+   "group": "labor",
+   "official_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+   "official_release_page_url_stated_in_independent_validation": "https://www.bls.gov/news.release/jolts.htm",
+   "release_id_stated": "USDL-26-1744",
+   "cutoff": null,
+   "latest_observation_period_in_extract": "2026-10",
+   "clocks": {
+    "publication_release_utc": "2026-12-01T15:00:00Z",
+    "publication_release_utc_status": "stated_in_statistical_receipt_and_independent_validation",
+    "retrieval_utc_start": "2026-12-30T21:26:37.385134Z",
+    "retrieval_utc_end": "2026-12-30T21:26:37.560366Z",
+    "revision_clock_utc": null,
+    "api_revision_clock": "unknown"
+   },
+   "public_receipt": {
+    "role": "transport_receipt",
+    "sha256": "f411d2a714ba60d52a14f8409277c6f45f8e5ce5c180c554b4f3ab596c52c084",
+    "bytes": 477
+   },
+   "public_extract": {
+    "role": "statistical_receipt",
+    "sha256": "26cd86f669d71b0e638081c7ac491de409eb5fc7e593ce5731fb2add72ce58c2",
+    "bytes": 5895
+   },
+   "raw_source_pin_from_clock_master": {
+    "sha256": "532a9c4f788cce6425b1ef1eff43da81ce511079a23932f70e6e082fb962d2c3",
+    "bytes": 18271
+   },
+   "vintage_label_from_source": "later retrieval, not point-in-time",
+   "point_in_time": false,
+   "stale_status": "unknown",
+   "independent_release_page_verification_in_original_statistical_receipt": "unknown",
+   "rows": [
+    {
+     "id": "jolts_job_openings_level",
+     "name": "Job openings level",
+     "series_id": "JTS000000000000000JOL",
+     "value": 7739,
+     "value_printed": "7739",
+     "unit": "thousands of jobs",
+     "measure_basis": "stock, last business day of the month; seasonal adjustment not stated in statistical receipt",
+     "seasonal_adjustment": "not_stated_in_statistical_receipt",
+     "nominal_or_real": "level",
+     "period": "2026-10",
+     "printed_or_derived": "printed",
+     "revision": "API revision clock unknown",
+     "preliminary": true,
+     "stale_status": "unknown",
+     "reported_change": {
+      "mom_level": {
+       "value": 214,
+       "value_printed": "214",
+       "unit": "thousands of jobs",
+       "horizon": "month_over_month_level_delta",
+       "printed_or_derived": "derived_in_statistical_receipt"
+      }
+     }
+    },
+    {
+     "id": "jolts_job_openings_rate",
+     "name": "Job openings rate",
+     "series_id": "JTS000000000000000JOR",
+     "value": 4.6,
+     "value_printed": "4.6",
+     "unit": "percent",
+     "measure_basis": "percent; denominator employment plus openings; seasonal adjustment not stated in statistical receipt",
+     "seasonal_adjustment": "not_stated_in_statistical_receipt",
+     "nominal_or_real": "rate",
+     "period": "2026-10",
+     "printed_or_derived": "printed",
+     "revision": "API revision clock unknown",
+     "preliminary": true,
+     "stale_status": "unknown",
+     "reported_change": {
+      "mom": {
+       "value": 0.1,
+       "value_printed": "0.1",
+       "unit": "percentage_points",
+       "horizon": "month_over_month",
+       "printed_or_derived": "derived_in_statistical_receipt"
+      },
+      "yoy": {
+       "value": 0.3,
+       "value_printed": "0.3",
+       "unit": "percentage_points",
+       "horizon": "year_over_year_same_month",
+       "printed_or_derived": "derived_in_statistical_receipt"
+      }
+     }
+    },
+    {
+     "id": "jolts_quits_rate",
+     "name": "Quits rate",
+     "series_id": "JTS000000000000000QUR",
+     "value": 2.1,
+     "value_printed": "2.1",
+     "unit": "percent",
+     "measure_basis": "percent; denominator employment; quits are voluntary separations, not layoffs; seasonal adjustment not stated in statistical receipt",
+     "seasonal_adjustment": "not_stated_in_statistical_receipt",
+     "nominal_or_real": "rate",
+     "period": "2026-10",
+     "printed_or_derived": "printed",
+     "revision": "API revision clock unknown",
+     "preliminary": true,
+     "stale_status": "unknown",
+     "reported_change": {
+      "mom": {
+       "value": -0.1,
+       "value_printed": "-0.1",
+       "unit": "percentage_points",
+       "horizon": "month_over_month",
+       "printed_or_derived": "derived_in_statistical_receipt"
+      },
+      "yoy": {
+       "value": 0.2,
+       "value_printed": "0.2",
+       "unit": "percentage_points",
+       "horizon": "year_over_year_same_month",
+       "printed_or_derived": "derived_in_statistical_receipt"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "dataset_id": "housing_final",
+   "group": "activity_demand",
+   "official_url": "https://www.census.gov/construction/nrc/pdf/newresconst_202611.pdf",
+   "release_id": "CB26-201",
+   "cutoff": "2026-12-29",
+   "latest_observation_period_in_extract": "2026-11",
+   "clocks": {
+    "publication_release_utc": "2026-12-17T13:30:00Z",
+    "publication_release_local_stated": "December 17 2026 at 08:30 EST",
+    "retrieval_utc_start": null,
+    "retrieval_utc_end": null,
+    "rendered_verified_at_utc": "2026-12-30T21:04:55Z",
+    "revision_clock_utc": null
+   },
+   "public_receipt": {
+    "role": "PUBLIC_RENDERED_RECEIPT",
+    "sha256": "09dab918232cd0fe141cef50ca57a1f5c5f864fbe057f98482b7937a00be2e77",
+    "bytes": 4418
+   },
+   "public_extract": {
+    "role": "PUBLIC_RENDERED_RECEIPT",
+    "sha256": "09dab918232cd0fe141cef50ca57a1f5c5f864fbe057f98482b7937a00be2e77",
+    "bytes": 4418
+   },
+   "raw_source_pin_from_clock_master": {
+    "sha256": null,
+    "bytes": null,
+    "note": "No raw PDF bytes were acquired; raw SHA and bytes remain null."
+   },
+   "vintage_label_from_source": "December 17 release snapshot; later revisions unknown",
+   "point_in_time": false,
+   "latest_vintage_verified": false,
+   "stale_status": "unknown",
+   "rows": [
+    {
+     "id": "housing_permits_total_saar",
+     "name": "United States privately-owned housing units authorized by building permits",
+     "value": 1191,
+     "unit": "thousands of units, seasonally adjusted annual rate",
+     "measure_basis": "SAAR thousands of privately-owned housing units; not actual monthly counts; nominal unit count not inflation-adjusted",
+     "seasonal_adjustment": "SAAR",
+     "nominal_or_real": "unit_count_saar",
+     "period": "2026-11",
+     "printed_or_derived": "printed_transcribed_from_rendered_tables",
+     "revision": "2026-10 permits revised",
+     "preliminary": true,
+     "stale_status": "unknown",
+     "reported_change": {
+      "mom": {
+       "value": -8.2,
+       "unit": "percent",
+       "horizon": "month_over_month",
+       "printed_or_derived": "published_from_unrounded_data",
+       "denominator": "prior_month_unrounded_as_published"
+      },
+      "yoy": {
+       "value": -15.8,
+       "unit": "percent",
+       "horizon": "year_over_year",
+       "printed_or_derived": "published_from_unrounded_data",
+       "denominator": "same_month_prior_year_unrounded_as_published"
+      }
+     }
+    },
+    {
+     "id": "housing_starts_total_saar",
+     "name": "United States privately-owned housing starts",
+     "value": 1191,
+     "unit": "thousands of units, seasonally adjusted annual rate",
+     "measure_basis": "SAAR thousands of privately-owned housing units; not actual monthly counts; nominal unit count not inflation-adjusted",
+     "seasonal_adjustment": "SAAR",
+     "nominal_or_real": "unit_count_saar",
+     "period": "2026-11",
+     "printed_or_derived": "printed_transcribed_from_rendered_tables",
+     "revision": "2026-09 starts revised; 2026-10 starts revised",
+     "preliminary": true,
+     "stale_status": "unknown",
+     "reported_change": {
+      "mom": {
+       "value": -7.1,
+       "unit": "percent",
+       "horizon": "month_over_month",
+       "printed_or_derived": "published_from_unrounded_data",
+       "ci90_pp": 12.6,
+       "significant": false
+      },
+      "yoy": {
+       "value": -9.7,
+       "unit": "percent",
+       "horizon": "year_over_year",
+       "printed_or_derived": "published_from_unrounded_data",
+       "ci90_pp": 11.9,
+       "significant": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "dataset_id": "fed_g17",
+   "group": "activity_demand",
+   "official_url": "https://www.federalreserve.gov/releases/g17/20261216/table11.htm",
+   "cutoff": null,
+   "latest_observation_period_in_extract": "2026-11",
+   "clocks": {
+    "publication_release_utc": null,
+    "publication_release_date_stated": "2026-12-16",
+    "publication_release_time": null,
+    "retrieval_utc_start": "2026-12-30T21:21:21.035564Z",
+    "retrieval_utc_end": "2026-12-30T21:21:21.287018Z",
+    "revision_clock_utc": null,
+    "annual_revision_date_from_official_release_context": "2026-11-24"
+   },
+   "public_receipt": {
+    "role": "public_fetch_receipt",
+    "sha256": "523759f0dc6937e5d8127ecb557c2e0dfeace60c001702e361e78117abceae43",
+    "bytes": 539
+   },
+   "public_extract": {
+    "role": "table11_summary.json",
+    "sha256": "518428b6eb6eed3512a019d91f40009b127d094b7f3f72d1234307544b9aed6d",
+    "bytes": 1867
+   },
+   "raw_source_pin_from_clock_master": {
+    "sha256": "348680e3569c234b49e61341390c4b76186900726785328e61a56656dadcf416",
+    "bytes": 135676
+   },
+   "vintage_label_from_source": "retrieved table snapshot; later revisions unknown",
+   "point_in_time": false,
+   "stale_status": "unknown",
+   "rows": [
+    {
+     "id": "g17_total_industry_ip",
+     "name": "G.17 Table 11 Total Industry industrial production",
+     "value": 102.3,
+     "unit": "index 2022=100",
+     "measure_basis": "seasonally adjusted index 2022=100; real industrial production quantity index",
+     "seasonal_adjustment": "SA",
+     "nominal_or_real": "real_quantity_index",
+     "period": "2026-11",
+     "printed_or_derived": "printed",
+     "revision": "later revisions unknown",
+     "preliminary": "unknown",
+     "stale_status": "unknown",
+     "reported_change": {
+      "mom": {
+       "value": -0.1,
+       "unit": "percent",
+       "horizon": "month_over_month",
+       "printed_or_derived": "published_ip_pct_change",
+       "note": "Published percent change kept separate from rounded-level recomputation -0.097656, which is derived and not used as the headline change."
+      }
+     }
+    },
+    {
+     "id": "g17_total_industry_utilization",
+     "name": "G.17 Table 11 Total Industry utilization",
+     "value": 76.7,
+     "unit": "percent",
+     "measure_basis": "percent utilization; seasonally adjusted Total Industry",
+     "seasonal_adjustment": "SA",
+     "nominal_or_real": "rate",
+     "period": "2026-11",
+     "printed_or_derived": "printed",
+     "revision": "later revisions unknown",
+     "preliminary": "unknown",
+     "stale_status": "unknown",
+     "reported_change": {
+      "mom": {
+       "value": -0.2,
+       "unit": "percentage_points",
+       "horizon": "month_over_month",
+       "printed_or_derived": "derived_in_table11_summary_from_rounded_levels"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "dataset_id": "bea_gdp",
+   "group": "activity_demand",
+   "official_url": "https://bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-3rd",
+   "canonical_url_in_html_stated": "https://www.bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-3rd",
+   "release_id": "BEA 26-56",
+   "cutoff": null,
+   "latest_observation_period_in_extract": "2026Q3",
+   "estimate_vintage": "third",
+   "clocks": {
+    "publication_release_utc": "2026-12-23T13:30:00Z",
+    "publication_release_local_stated": "8:30 a.m. EST, Wednesday, December 23, 2026",
+    "retrieval_utc_start": "2026-12-30T21:38:18.580639Z",
+    "retrieval_utc_end_public_clock_matrix": "2026-12-30T21:38:18.95251Z",
+    "retrieval_utc_end_parsed_receipt": "2026-12-30T21:38:18.952510Z",
+    "gdp_retrieval_clock_strings_differ_flagged_not_repaired": true,
+    "revision_clock_utc": null
+   },
+   "public_receipt": {
+    "role": "receipt",
+    "sha256": "ee54f7ca21dad853b9671d9858c4d229b237b8b922bf07adbeb93710623da644",
+    "bytes": 381
+   },
+   "public_extract": {
+    "role": "parsed.json",
+    "sha256": "daacbbe3e6a92dc6438f89bd635d5b47d248b3072ec3166544b6a21d37ad7a8d",
+    "bytes": 15027
+   },
+   "raw_source_pin_from_clock_master": {
+    "sha256": "1bdced82f0047a192d07df332c981074582bcad462ca4d5671d3f5dbf4e8262c",
+    "bytes": 67808
+   },
+   "vintage_label_from_source": "release snapshot of Q3 2026 third estimate; later revisions unknown",
+   "point_in_time": false,
+   "stale_status": "unknown",
+   "gdp_price_index_deflator": null,
+   "rows": [
+    {
+     "id": "real_gdp_q3_third_saar",
+     "name": "Real GDP, 2026Q3 third estimate",
+     "value": 4.3,
+     "unit": "percent change SAAR",
+     "measure_basis": "percent change SAAR from 2026:Q2 to 2026:Q3; real chained-dollar quantity growth; third estimate of the same quarter",
+     "seasonal_adjustment": "SAAR",
+     "nominal_or_real": "real",
+     "period": "2026Q3",
+     "printed_or_derived": "printed",
+     "revision": "third vs second unchanged at 4.3; later revision after retrieval unknown",
+     "preliminary": "third estimate is the current published vintage of 2026Q3, not a distinct later quarter",
+     "stale_status": "unknown"
+    },
+    {
+     "id": "current_dollar_gdp_q3_third_saar",
+     "name": "Current-dollar GDP, 2026Q3 third estimate",
+     "value": 6.3,
+     "unit": "percent change SAAR",
+     "measure_basis": "percent change SAAR from 2026:Q2 to 2026:Q3; current-dollar/nominal; third estimate of the same quarter",
+     "seasonal_adjustment": "SAAR",
+     "nominal_or_real": "nominal",
+     "period": "2026Q3",
+     "printed_or_derived": "printed",
+     "revision": "advance 5.6; second 6.2; third 6.3; later revision after retrieval unknown",
+     "preliminary": "third estimate is the current published vintage of 2026Q3, not a distinct later quarter",
+     "stale_status": "unknown"
+    },
+    {
+     "id": "real_gdi_q3_third_saar",
+     "name": "Real GDI, 2026Q3 third estimate",
+     "value": 4.6,
+     "unit": "percent change SAAR",
+     "measure_basis": "percent change SAAR; real; third estimate; advance ellipsis remains null",
+     "seasonal_adjustment": "SAAR",
+     "nominal_or_real": "real",
+     "period": "2026Q3",
+     "printed_or_derived": "printed",
+     "revision": "revised up 0.2 percentage point from the previous estimate; later revision after retrieval unknown",
+     "preliminary": "third estimate is the current published vintage of 2026Q3, not a distinct later quarter",
+     "stale_status": "unknown"
+    }
+   ]
+  },
+  {
+   "dataset_id": "retail",
+   "group": "activity_demand",
+   "official_url": "https://www.census.gov/retail/marts/www/adv44X72.txt",
+   "cutoff": "2026-12-29",
+   "latest_observation_period_in_extract": "2026-11",
+   "clocks": {
+    "publication_release_utc": null,
+    "retrieval_utc_start": "2026-12-30T19:27:18.008Z",
+    "retrieval_utc_end": "2026-12-30T19:27:18.433Z",
+    "revision_clock_utc": null,
+    "publication_unknown": true
+   },
+   "public_receipt": {
+    "role": "receipt",
+    "sha256": "d8219a541245875eb9dfda9be57e605266bf6206e0a4897d12443cdd5df41816",
+    "bytes": 635
+   },
+   "public_extract": {
+    "role": "report.html_public_report",
+    "sha256": "843b27666a0470b0e3ad0f77eef49202e2a22df93ff4056db37d63882e1bfb71",
+    "bytes": 9784
+   },
+   "raw_source_pin_from_clock_master": {
+    "sha256": "99d36a31d52401e0da311bdf780155db0680f11228031b1552673ae90f596eec",
+    "bytes": 9345
+   },
+   "vintage_label_from_source": "latest vintage at retrieval; not as-known-at-cutoff or point-in-time",
+   "point_in_time": false,
+   "stale_status": "unknown",
+   "rows": [
+    {
+     "id": "retail_food_services_sales_sa_level",
+     "name": "US total retail and food services sales",
+     "value": 748738,
+     "value_printed": "748,738",
+     "unit": "millions of US dollars",
+     "measure_basis": "adjusted for seasonal, holiday, and trading-day variation; not inflation adjusted; nominal",
+     "seasonal_adjustment": "SA_holiday_trading_day",
+     "nominal_or_real": "nominal",
+     "period": "2026-11",
+     "printed_or_derived": "printed_in_public_report",
+     "revision": "publication clock unknown; revision clock unknown",
+     "preliminary": "unknown",
+     "stale_status": "unknown",
+     "reported_change": {
+      "mom": {
+       "value_printed": "+0.006010",
+       "unit": "percent",
+       "horizon": "month_over_month",
+       "denominator_period": "2026-10",
+       "denominator_value": 748693,
+       "denominator_printed": "748,693",
+       "printed_or_derived": "derived_in_public_report_nominal_percent_change_of_published_levels_not_annualized"
+      },
+      "yoy": {
+       "value_printed": "+6.248279",
+       "unit": "percent",
+       "horizon": "year_over_year_same_month",
+       "denominator_period": "2025-11",
+       "denominator_value": 704706,
+       "denominator_printed": "704,706",
+       "printed_or_derived": "derived_in_public_report_nominal_percent_change_of_published_levels_not_annualized"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "dataset_id": "treasury_curve",
+   "group": "rates_credit",
+   "official_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=2026",
+   "cutoff": "2026-12-29",
+   "latest_observation_period_in_extract": "2026-12-29",
+   "clocks": {
+    "publication_release_utc": null,
+    "retrieval_utc_start": "2026-12-30T21:31:40.388995Z",
+    "retrieval_utc_end": "2026-12-30T21:31:40.672523Z",
+    "entry_updated_utc_cutoff_date": "2026-12-29T20:46:01Z",
+    "feed_updated_utc": "2026-12-30T20:43:16Z",
+    "revision_clock_utc": null,
+    "clock_semantics": "entry updated XML and feed updated are source update clocks, not verified original publication clocks or quote timestamps; retrieval clock separate",
+    "publication_unknown": true
+   },
+   "public_receipt": {
+    "role": "retrieval_receipt",
+    "sha256": "b3ec97011263a4285d089387261c01c6c4cb0cba1ff8d3db43014b3bc0d1e973",
+    "bytes": 450
+   },
+   "public_extract": {
+    "role": "curve_latest_cutoff.json",
+    "sha256": "28c1767a538a7a75ca55348fc8c45a10a6c2507e395a665af6d5a7bdac4b40d8",
+    "bytes": 4338
+   },
+   "raw_source_pin_from_clock_master": {
+    "sha256": "b75a470bc2a316db6452fb5eb06958db02ef8863328759c04ab54e4af4f9c896",
+    "bytes": 385353
+   },
+   "vintage_label_from_source": "latest retrieved XML vintage; not a historical point-in-time reconstruction",
+   "point_in_time": false,
+   "stale_status": "unknown",
+   "quote_nature": "Modeled indicative bid-side quotations at or near 3:30 p.m. Eastern Time on each trading day; not transactions; not a publication clock.",
+   "fred_separation": "Treasury XML par yield curve observations are distinct from FRED redistributed series. No FRED numerical substitution.",
+   "newer_than_cutoff_excluded": "2026-12-30",
+   "rows": [
+    {
+     "id": "treasury_2y_nominal_cmt",
+     "name": "Daily Treasury Par Yield Curve Rate, 2-year nominal CMT",
+     "value": 4.85,
+     "value_printed": "4.85",
+     "unit": "percent",
+     "measure_basis": "nominal CMT par yield; not a real yield; seasonal adjustment not applicable",
+     "seasonal_adjustment": "not_applicable",
+     "nominal_or_real": "nominal",
+     "period": "2026-12-29",
+     "printed_or_derived": "printed",
+     "revision": "unknown",
+     "preliminary": "unknown",
+     "stale_status": "unknown"
+    },
+    {
+     "id": "treasury_10y_nominal_cmt",
+     "name": "Daily Treasury Par Yield Curve Rate, 10-year nominal CMT",
+     "value": 5.07,
+     "value_printed": "5.07",
+     "unit": "percent",
+     "measure_basis": "nominal CMT par yield; not a real yield; seasonal adjustment not applicable",
+     "seasonal_adjustment": "not_applicable",
+     "nominal_or_real": "nominal",
+     "period": "2026-12-29",
+     "printed_or_derived": "printed",
+     "revision": "unknown",
+     "preliminary": "unknown",
+     "stale_status": "unknown"
+    },
+    {
+     "id": "treasury_10y_minus_2y_spread",
+     "name": "10-year minus 2-year Treasury par yield spread",
+     "value": 22.0,
+     "unit": "basis points",
+     "measure_basis": "spread of nominal CMT yields on the same cutoff date 2026-12-29",
+     "seasonal_adjustment": "not_applicable",
+     "nominal_or_real": "nominal",
+     "period": "2026-12-29",
+     "printed_or_derived": "derived_in_public_extract_from_same_date_printed_yields",
+     "revision": "unknown",
+     "preliminary": "unknown",
+     "stale_status": "unknown",
+     "reported_change": {
+      "vs_prior_actual_date": {
+       "value": 3.0,
+       "unit": "basis points",
+       "horizon": "change_versus_prior_actual_observed_date",
+       "denominator_period": "2026-12-28",
+       "denominator_value": 19.0,
+       "printed_or_derived": "derived_in_public_extract"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "dataset_id": "fed_g19",
+   "group": "rates_credit",
+   "official_url": "https://www.federalreserve.gov/releases/g19/current/",
+   "cutoff": "2026-12-29",
+   "latest_observation_period_in_extract": "2026-10",
+   "latest_observation_qualifier": "preliminary",
+   "clocks": {
+    "publication_release_date": "2026-12-07",
+    "publication_release_date_printed": "December 7, 2026",
+    "publication_release_time": null,
+    "publication_release_utc": null,
+    "last_update_date": "2026-12-07",
+    "retrieval_utc_start": "2026-12-30T21:57:34.943Z",
+    "retrieval_utc_end": "2026-12-30T21:57:35.205Z",
+    "revision_clock_utc": null
+   },
+   "public_receipt": {
+    "role": "public_transfer_RECEIPT",
+    "sha256": "90b041edc8c92bbdc10b44d79a3fbcb24d34c6e18354f83f0d60b18824c280e1",
+    "bytes": 399
+   },
+   "public_extract": {
+    "role": "SANITIZED_G19",
+    "sha256": "a65ff19146cfbe4e417b626f8216366d3134bbf7cc1366a4806ea77abae4f73b",
+    "bytes": 164035
+   },
+   "raw_source_pin_from_clock_delta": {
+    "sha256": "d764a97927c93ce47b4b1276cc88237acc8285a84a08aa869258735daf3cc8aa",
+    "bytes": 135048
+   },
+   "vintage_label_from_source": "retrieved current-release HTML snapshot; later vintage unknown",
+   "point_in_time": false,
+   "stale_status": "unknown",
+   "rows": [
+    {
+     "id": "g19_sa_total_outstanding",
+     "name": "Consumer credit outstanding, total, seasonally adjusted",
+     "value": 5224.4,
+     "unit": "billions of dollars",
+     "measure_basis": "seasonally adjusted outstanding level; billions of dollars; nominal",
+     "seasonal_adjustment": "SA",
+     "nominal_or_real": "nominal",
+     "period": "2026-10",
+     "printed_or_derived": "printed",
+     "revision": "2026-08 and 2026-09 revised",
+     "preliminary": true,
+     "stale_status": "unknown"
+    },
+    {
+     "id": "g19_sa_total_growth",
+     "name": "Consumer credit percent change, total, seasonally adjusted annual rate",
+     "value": 1.4,
+     "unit": "percent, annual rate",
+     "measure_basis": "seasonally adjusted annual rate percent change; distinct from flow",
+     "seasonal_adjustment": "SA",
+     "nominal_or_real": "nominal_credit_growth",
+     "period": "2026-10",
+     "printed_or_derived": "printed",
+     "revision": "2026-08 and 2026-09 revised",
+     "preliminary": true,
+     "stale_status": "unknown"
+    },
+    {
+     "id": "g19_sa_total_flow",
+     "name": "Consumer credit flow, total, seasonally adjusted annual rate",
+     "value": 73.8,
+     "unit": "billions of dollars, annual rate",
+     "measure_basis": "seasonally adjusted annual-rate flow; distinct from percent growth",
+     "seasonal_adjustment": "SA",
+     "nominal_or_real": "nominal",
+     "period": "2026-10",
+     "printed_or_derived": "printed",
+     "revision": "2026-08 and 2026-09 revised",
+     "preliminary": true,
+     "stale_status": "unknown"
+    }
+   ]
+  }
+ ],
+ "blocked_access_note": {
+  "evidence_id": "nvidia_ir_fy2027q3_http_403",
+  "counted_as_dataset": false,
+  "counted_as_source_group": false,
+  "valid_source": false,
+  "macro_observation": false,
+  "earnings_data": false,
+  "guidance_observation": false,
+  "issuer": "NVIDIA",
+  "official_url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Third-Quarter-Fiscal-2027/default.aspx",
+  "http_status": 403,
+  "access": "denied",
+  "denial_class": "http_403_access_interstitial",
+  "press_release_body_returned": false,
+  "publication_release_utc": null,
+  "published_clock": null,
+  "retrieval_utc": "2026-12-30T22:01:57.770Z",
+  "clock_semantics": "Retrieval UTC is not publication time. Published date and clock remain unknown because the source body was not returned.",
+  "sanitized_failure_receipt": {
+   "sha256": "0ba952b8821526c71b5284c6442b8adf4ce414fb36a159eb833808b51a0060c4",
+   "bytes": 1082
+  },
+  "note": "Access blocker only. Not a macro observation, not earnings data, and not a thirteenth source group."
+ },
+ "contradictions_flagged_not_repaired": [
+  "jolts_release_verification_status",
+  "pce_public_vs_local_receipt_digest",
+  "cpi_current_ondisk_vs_recovered_original",
+  "gdp_url_www_variant",
+  "ppi_release_clock_absent_from_public_receipt",
+  "treasury_fred_dashboard_labels_unresolved",
+  "eci_printed_utc_null_vs_independent_derived_utc",
+  "gdp_public_vs_local_retrieval_end_string"
+ ],
+ "unknowns": [
+  "source-specific freshness/stale status for all twelve groups",
+  "housing raw PDF SHA and bytes",
+  "housing HTTP retrieval clocks",
+  "CPI publication/release clock",
+  "labor publication/release clock",
+  "retail publication/release clock",
+  "Treasury original publication clock",
+  "G.17 release time",
+  "G.19 release time",
+  "ECI publication UTC printed on the BLS page",
+  "PPI retrieval start clock",
+  "BEA PCE operator cutoff",
+  "BEA GDP operator cutoff",
+  "JOLTS operator cutoff",
+  "G.17 operator cutoff",
+  "GDP price index/deflator",
+  "NVIDIA published date and clock"
+ ],
+ "transfer_note": "Public sanitized CIO preview snapshot only. No raw data, no private paths, no new source calls. NVIDIA 403 remains blocked-access evidence only."
+}

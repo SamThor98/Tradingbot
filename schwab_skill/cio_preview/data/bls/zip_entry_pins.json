@@ -1,0 +1,66 @@
+{
+  "receipt/recovered/attempt_start.json": {
+    "sha256": "ac634eb3780bd6b11387ea1ce89492e65e8104b0a172afe7afebca682154c5e1",
+    "bytes": 683
+  },
+  "receipt/recovered/bls_timeseries_raw.bin": {
+    "sha256": "7374f5a7db1b6f3120fa54718b8f43a6cedd7f992c24ca6365264a9c3412a1fa",
+    "bytes": 6503
+  },
+  "receipt/recovered/receipt.json": {
+    "sha256": "7a1f5067502c4ea4ce1a17ffd2fd3116f0c63d057dd2236e8f8223740f4dc151",
+    "bytes": 1276
+  },
+  "receipt/transported/attempt_start.json": {
+    "sha256": "07c30d7036118daa2aa840bb9c4a0af3d5cdcf86b51c4f4b6be1422e779d034c",
+    "bytes": 703
+  },
+  "receipt/transported/bls_timeseries_raw.bin": {
+    "sha256": "c18174666bc7657d5218fa52ff59f168e6e167c8cf44766ff3e7e7a9f6061682",
+    "bytes": 6507
+  },
+  "receipt/transported/receipt.json": {
+    "sha256": "cb6a6430e1ffca378188ff41eb47b51036b16f13ba0fb1d402bac1e1b36f9023",
+    "bytes": 1312
+  },
+  "receipt/transport_recovery.json": {
+    "sha256": "08ce2f6171d493ebc8074c7020e33b69f97bcf9f4f342513d088def563d63547",
+    "bytes": 2656
+  },
+  "report.md": {
+    "sha256": "2f969eabaf322a8aab3677a62794ac9c4c054df66cd6b41b47528894ad64d6d0",
+    "bytes": 2995
+  },
+  "manifest.json": {
+    "sha256": "0e20433f6471849c34c18cb73cbab2021d337464f4f35f7449e39c8d309691ed",
+    "bytes": 1766
+  },
+  "seal.json": {
+    "sha256": "5d9d48da55ab5fe8d8276b2c191a1e5dca6c33ac5886f718df4305de3e9835db",
+    "bytes": 2085
+  },
+  "trusted_validator.py": {
+    "sha256": "bda84c200f3906fec17a3d1dc1f9132013a899bdc7bafddb0b79a318e668539e",
+    "bytes": 11118
+  },
+  "cpi_compute.py": {
+    "sha256": "f39bff8b85e651ba6ab90cbecc1c279eb0c5d8bb4a02a4a068ef051818e326df",
+    "bytes": 8082
+  },
+  "render_cpi_module.py": {
+    "sha256": "72495af9fc2521b780d9d1d6d9d98f1ad983eaec87dcb8cf50576c3771567cc6",
+    "bytes": 6756
+  },
+  "cpi_module.html": {
+    "sha256": "b6b68b1c775954fe49cf850317991b160d14421cdc584cfb0e12cd991ac5aa06",
+    "bytes": 8176
+  },
+  "cpi_module.css": {
+    "sha256": "56ce8d08be2b8a78b921a171dde4f2e75b82b8c04af2589b0a980815b25393c9",
+    "bytes": 1784
+  },
+  "tests/test_cpi_readonly.py": {
+    "sha256": "8c26fff678f9094fb493636feb8cb2df91d1839b934546cb2e5422407aff94b6",
+    "bytes": 8191
+  }
+}

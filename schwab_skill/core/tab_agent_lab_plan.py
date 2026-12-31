@@ -413,8 +413,8 @@ def plan_split(
     rows, removed = _dedupe(list(cases))
     duplicates_removed += removed
     stamped = stamp_cohort_baseline(rows)
-    live_days = [_parse_day(case.as_of) for case in stamped if not _is_rebuild(case)]
-    live_days = [day for day in live_days if day is not None]
+    parsed_live_days = [_parse_day(case.as_of) for case in stamped if not _is_rebuild(case)]
+    live_days: list[date] = [day for day in parsed_live_days if day is not None]
     resolved_days = resolve_holdout_days(holdout_days=holdout_days, holdout_weeks=holdout_weeks)
     embargo_n = max(0, int(embargo_days))
 
@@ -443,8 +443,8 @@ def plan_split(
             else:
                 earlier.append(case)
         holdout = [case for case in in_window if not _is_rebuild(case)]
-        holdout_dates = [_parse_day(case.as_of) for case in holdout]
-        holdout_dates = [day for day in holdout_dates if day is not None]
+        parsed_holdout_dates = [_parse_day(case.as_of) for case in holdout]
+        holdout_dates: list[date] = [day for day in parsed_holdout_dates if day is not None]
         holdout_start = min(holdout_dates) if holdout_dates else None
         for case in earlier:
             day = _parse_day(case.as_of)

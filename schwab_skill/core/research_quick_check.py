@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from core.json_shapes import dict_or_empty
+
 LOG = logging.getLogger(__name__)
 
 PROMPT_RULES = "verdict_rules"
@@ -204,7 +206,7 @@ def record_quick_check_packet(
         day = _utc_day(when)
         symbol = str(ticker).upper()
         for packet in load_packets(skill_dir):
-            refs = packet.get("refs") if isinstance(packet.get("refs"), dict) else {}
+            refs = dict_or_empty(packet.get("refs"))
             if (
                 str(packet.get("ticker") or "").upper() == symbol
                 and _utc_day(packet.get("created_at")) == day
@@ -223,8 +225,8 @@ def record_quick_check_packet(
             "p_up_calibrated": decision.get("stated_confidence"),
             "rank_score": decision.get("min_score"),
         }
-        packet = build_packet(ticker=symbol, kind="staged", signal=signal, created_at=when)
-        dumped = packet.model_dump(mode="json")
+        staged = build_packet(ticker=symbol, kind="staged", signal=signal, created_at=when)
+        dumped = staged.model_dump(mode="json")
         refs = dumped.setdefault("refs", {})
         refs["source"] = "quick_check"
         refs["verdict"] = decision.get("verdict")

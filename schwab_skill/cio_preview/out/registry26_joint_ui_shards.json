@@ -1,0 +1,27 @@
+{
+  "elapsed_sec": 480.802,
+  "shards": [
+    {
+      "worker": "0",
+      "exit_code": 0,
+      "elapsed_sec": 480.703,
+      "out": "registry26_joint_ui_w0",
+      "profile": "chrome_w0_*"
+    },
+    {
+      "worker": "1",
+      "exit_code": 0,
+      "elapsed_sec": 480.669,
+      "out": "registry26_joint_ui_w1",
+      "profile": "chrome_w1_*"
+    },
+    {
+      "worker": "2",
+      "exit_code": 0,
+      "elapsed_sec": 480.664,
+      "out": "registry26_joint_ui_w2",
+      "profile": "chrome_w2_*"
+    }
+  ],
+  "failed": false
+}

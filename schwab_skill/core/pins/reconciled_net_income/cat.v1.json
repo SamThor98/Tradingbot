@@ -1,0 +1,770 @@
+{
+ "schema_id": "reconciled_net_income_pin_v1",
+ "version": 1,
+ "ticker": "CAT",
+ "cik": "0000018230",
+ "entity_name": "Caterpillar Inc.",
+ "as_of": "2026-12-29",
+ "statement_text_available": true,
+ "lines": [
+  {
+   "line_id": "net_income",
+   "label": "Net income",
+   "tag": "ProfitLoss",
+   "basis": "Consolidated, before subtracting noncontrolling interests"
+  },
+  {
+   "line_id": "parent_profit",
+   "label": "Profit (parent)",
+   "tag": "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "basis": "Attributable to the parent company's shareholders"
+  },
+  {
+   "line_id": "noncontrolling_interest",
+   "label": "Noncontrolling interests",
+   "tag": "NetIncomeLossAttributableToNoncontrollingInterest",
+   "basis": "Share of profit owned by outside holders"
+  }
+ ],
+ "quarters": [
+  {
+   "fiscal_year": 2026,
+   "fiscal_period": "Q3",
+   "start": "2026-07-01",
+   "end": "2026-09-30",
+   "accession": "0000018230-26-000057"
+  },
+  {
+   "fiscal_year": 2026,
+   "fiscal_period": "Q2",
+   "start": "2026-04-01",
+   "end": "2026-06-30",
+   "accession": "0000018230-26-000046"
+  },
+  {
+   "fiscal_year": 2026,
+   "fiscal_period": "Q1",
+   "start": "2026-01-01",
+   "end": "2026-03-31",
+   "accession": "0000018230-26-000021"
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q4",
+   "start": "2025-10-01",
+   "end": "2025-12-31",
+   "accession": "0000018230-26-000008",
+   "fiscal_year_start": "2025-01-01",
+   "legs": [
+    {
+     "accession": "0000018230-25-000016",
+     "start": "2025-01-01",
+     "end": "2025-03-31"
+    },
+    {
+     "accession": "0000018230-25-000040",
+     "start": "2025-04-01",
+     "end": "2025-06-30"
+    },
+    {
+     "accession": "0000018230-25-000048",
+     "start": "2025-07-01",
+     "end": "2025-09-30"
+    }
+   ]
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q3",
+   "start": "2025-07-01",
+   "end": "2025-09-30",
+   "accession": "0000018230-25-000048"
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q2",
+   "start": "2025-04-01",
+   "end": "2025-06-30",
+   "accession": "0000018230-25-000040"
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q1",
+   "start": "2025-01-01",
+   "end": "2025-03-31",
+   "accession": "0000018230-25-000016"
+  },
+  {
+   "fiscal_year": 2024,
+   "fiscal_period": "Q4",
+   "start": "2024-10-01",
+   "end": "2024-12-31",
+   "accession": "0000018230-25-000008",
+   "fiscal_year_start": "2024-01-01",
+   "legs": [
+    {
+     "accession": "0000018230-24-000020",
+     "start": "2024-01-01",
+     "end": "2024-03-31"
+    },
+    {
+     "accession": "0000018230-24-000045",
+     "start": "2024-04-01",
+     "end": "2024-06-30"
+    },
+    {
+     "accession": "0000018230-24-000053",
+     "start": "2024-07-01",
+     "end": "2024-09-30"
+    }
+   ]
+  },
+  {
+   "fiscal_year": 2024,
+   "fiscal_period": "Q3",
+   "start": "2024-07-01",
+   "end": "2024-09-30",
+   "accession": "0000018230-24-000053"
+  },
+  {
+   "fiscal_year": 2024,
+   "fiscal_period": "Q2",
+   "start": "2024-04-01",
+   "end": "2024-06-30",
+   "accession": "0000018230-24-000045"
+  },
+  {
+   "fiscal_year": 2024,
+   "fiscal_period": "Q1",
+   "start": "2024-01-01",
+   "end": "2024-03-31",
+   "accession": "0000018230-24-000020"
+  },
+  {
+   "fiscal_year": 2023,
+   "fiscal_period": "Q4",
+   "start": "2023-10-01",
+   "end": "2023-12-31",
+   "accession": "0000018230-24-000009",
+   "fiscal_year_start": "2023-01-01",
+   "legs": [
+    {
+     "accession": "0000018230-23-000022",
+     "start": "2023-01-01",
+     "end": "2023-03-31"
+    },
+    {
+     "accession": "0000018230-23-000047",
+     "start": "2023-04-01",
+     "end": "2023-06-30"
+    },
+    {
+     "accession": "0000018230-23-000056",
+     "start": "2023-07-01",
+     "end": "2023-09-30"
+    }
+   ]
+  }
+ ],
+ "filings": [
+  {
+   "accession": "0000018230-26-000057",
+   "form": "10-Q",
+   "report_date": "2026-09-30",
+   "filed": "2026-11-04",
+   "accepted_at": "2026-11-04T15:49:09.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823026000057/cat-20260930.htm",
+   "sha256": "2ee03ab198a9171d936e1e5fc76c0e125b4fe3ce355907c81764f91bcf1a7a7f"
+  },
+  {
+   "accession": "0000018230-26-000046",
+   "form": "10-Q",
+   "report_date": "2026-06-30",
+   "filed": "2026-08-05",
+   "accepted_at": "2026-08-05T12:43:40.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823026000046/cat-20260630.htm",
+   "sha256": "d87c5ba9f01b841202e05aca9889f0be4ba3bef97db8edb717b92c07d851ae97"
+  },
+  {
+   "accession": "0000018230-26-000021",
+   "form": "10-Q",
+   "report_date": "2026-03-31",
+   "filed": "2026-05-06",
+   "accepted_at": "2026-05-06T15:08:09.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823026000021/cat-20260331.htm",
+   "sha256": "b3ca0fc76822176a0d0f60f8c35713f38cb00ee5ac1516372c89ae2e9b5c0a63"
+  },
+  {
+   "accession": "0000018230-26-000008",
+   "form": "10-K",
+   "report_date": "2025-12-31",
+   "filed": "2026-02-13",
+   "accepted_at": "2026-02-13T15:18:27.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823026000008/cat-20251231.htm",
+   "sha256": "e5090869ccc18acc5f6d48acc940412b6c6de98e182c15d410274622615c923f"
+  },
+  {
+   "accession": "0000018230-25-000048",
+   "form": "10-Q",
+   "report_date": "2025-09-30",
+   "filed": "2025-11-03",
+   "accepted_at": "2025-11-03T16:06:23.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823025000048/cat-20250930.htm",
+   "sha256": "b9806fafe7e545692b74044256bdceb9938c49e33a699de4c3af3dbfeecd855f"
+  },
+  {
+   "accession": "0000018230-25-000040",
+   "form": "10-Q",
+   "report_date": "2025-06-30",
+   "filed": "2025-08-06",
+   "accepted_at": "2025-08-06T13:35:30.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823025000040/cat-20250630.htm",
+   "sha256": "3d8ab8ba08f6b3cd34f98b5b8332192549ff4fbb889e1158c9418004f2e8c83a"
+  },
+  {
+   "accession": "0000018230-25-000016",
+   "form": "10-Q",
+   "report_date": "2025-03-31",
+   "filed": "2025-05-07",
+   "accepted_at": "2025-05-07T13:31:50.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823025000016/cat-20250331.htm",
+   "sha256": "399439607cdcfcf1a0f2469d28da94d9f9f8fff3e1d7d3e5e8785dc8c7d85e01"
+  },
+  {
+   "accession": "0000018230-25-000008",
+   "form": "10-K",
+   "report_date": "2024-12-31",
+   "filed": "2025-02-14",
+   "accepted_at": "2025-02-14T14:36:30.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823025000008/cat-20241231.htm",
+   "sha256": "7e1b2ca07aa03177cf5fc8ef42606cf9b595255169d266f2d93d29810d714932"
+  },
+  {
+   "accession": "0000018230-24-000053",
+   "form": "10-Q",
+   "report_date": "2024-09-30",
+   "filed": "2024-11-06",
+   "accepted_at": "2024-11-06T15:40:15.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823024000053/cat-20240930.htm",
+   "sha256": "e60b883263cbdfc64c5bb23c00c69133ff2a519da643f34ad00e4c607f2761cb"
+  },
+  {
+   "accession": "0000018230-24-000045",
+   "form": "10-Q",
+   "report_date": "2024-06-30",
+   "filed": "2024-08-07",
+   "accepted_at": "2024-08-07T14:40:25.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823024000045/cat-20240630.htm",
+   "sha256": "d8c8ef9a398e8f9617f31f9aa94431c145b2105dc282acae06fa92a31f224a80"
+  },
+  {
+   "accession": "0000018230-24-000020",
+   "form": "10-Q",
+   "report_date": "2024-03-31",
+   "filed": "2024-05-01",
+   "accepted_at": "2024-05-01T14:05:24.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823024000020/cat-20240331.htm",
+   "sha256": "b8e958cebd12339e3fd122f476ed412c22606e661ac5a5c41056156189ec40a9"
+  },
+  {
+   "accession": "0000018230-24-000009",
+   "form": "10-K",
+   "report_date": "2023-12-31",
+   "filed": "2024-02-16",
+   "accepted_at": "2024-02-16T15:05:13.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823024000009/cat-20231231.htm",
+   "sha256": "2b0f7a9e2973dd439e340e93414424df77b5851beacbf22ef2dbb959ab2201e1"
+  },
+  {
+   "accession": "0000018230-23-000056",
+   "form": "10-Q",
+   "report_date": "2023-09-30",
+   "filed": "2023-11-01",
+   "accepted_at": "2023-11-01T14:03:02.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823023000056/cat-20230930.htm",
+   "sha256": null
+  },
+  {
+   "accession": "0000018230-23-000047",
+   "form": "10-Q",
+   "report_date": "2023-06-30",
+   "filed": "2023-08-02",
+   "accepted_at": "2023-08-02T14:16:35.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823023000047/cat-20230630.htm",
+   "sha256": null
+  },
+  {
+   "accession": "0000018230-23-000022",
+   "form": "10-Q",
+   "report_date": "2023-03-31",
+   "filed": "2023-05-03",
+   "accepted_at": "2023-05-03T14:19:47.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823023000022/cat-20230331.htm",
+   "sha256": null
+  }
+ ],
+ "facts": [
+  {
+   "line_id": "net_income",
+   "accession": "0000018230-24-000009",
+   "start": "2023-01-01",
+   "end": "2023-12-31",
+   "statement_value": 10332000000,
+   "companyfacts_value": 10332000000,
+   "caption": "Profit of consolidated and affiliated companies",
+   "section": "Consolidated Results of Operations"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000018230-24-000020",
+   "start": "2024-01-01",
+   "end": "2024-03-31",
+   "statement_value": 2854000000,
+   "companyfacts_value": 2854000000,
+   "caption": "Profit of consolidated and affiliated companies",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000018230-24-000045",
+   "start": "2024-04-01",
+   "end": "2024-06-30",
+   "statement_value": 2681000000,
+   "companyfacts_value": 2681000000,
+   "caption": "Profit of consolidated and affiliated companies",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000018230-24-000053",
+   "start": "2024-07-01",
+   "end": "2024-09-30",
+   "statement_value": 2463000000,
+   "companyfacts_value": 2463000000,
+   "caption": "Profit of consolidated and affiliated companies",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000018230-24-000053",
+   "start": "2024-01-01",
+   "end": "2024-09-30",
+   "statement_value": 7998000000,
+   "companyfacts_value": 7998000000,
+   "caption": "Profit of consolidated and affiliated companies",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000018230-25-000008",
+   "start": "2024-01-01",
+   "end": "2024-12-31",
+   "statement_value": 10788000000,
+   "companyfacts_value": 10788000000,
+   "caption": "Profit of consolidated and affiliated companies",
+   "section": "Consolidated Results of Operations"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000018230-25-000016",
+   "start": "2025-01-01",
+   "end": "2025-03-31",
+   "statement_value": 2003000000,
+   "companyfacts_value": 2003000000,
+   "caption": "Profit of consolidated and affiliated companies",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000018230-25-000040",
+   "start": "2025-04-01",
+   "end": "2025-06-30",
+   "statement_value": 2179000000,
+   "companyfacts_value": 2179000000,
+   "caption": "Profit of consolidated and affiliated companies",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000018230-25-000048",
+   "start": "2025-07-01",
+   "end": "2025-09-30",
+   "statement_value": 2299000000,
+   "companyfacts_value": 2299000000,
+   "caption": "Profit of consolidated and affiliated companies",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000018230-25-000048",
+   "start": "2025-01-01",
+   "end": "2025-09-30",
+   "statement_value": 6481000000,
+   "companyfacts_value": 6481000000,
+   "caption": "Profit of consolidated and affiliated companies",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000018230-26-000008",
+   "start": "2025-01-01",
+   "end": "2025-12-31",
+   "statement_value": 8882000000,
+   "companyfacts_value": 8882000000,
+   "caption": "Profit of consolidated and affiliated companies",
+   "section": "Consolidated Results of Operations"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000018230-26-000021",
+   "start": "2026-01-01",
+   "end": "2026-03-31",
+   "statement_value": 2548000000,
+   "companyfacts_value": 2548000000,
+   "caption": "Profit of consolidated and affiliated companies",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000018230-26-000046",
+   "start": "2026-04-01",
+   "end": "2026-06-30",
+   "statement_value": 3593000000,
+   "companyfacts_value": 3593000000,
+   "caption": "Profit of consolidated and affiliated companies",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000018230-26-000057",
+   "start": "2026-07-01",
+   "end": "2026-09-30",
+   "statement_value": 3286000000,
+   "companyfacts_value": 3286000000,
+   "caption": "Profit of consolidated and affiliated companies",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000018230-26-000057",
+   "start": "2026-01-01",
+   "end": "2026-09-30",
+   "statement_value": 9427000000,
+   "companyfacts_value": 9427000000,
+   "caption": "Profit of consolidated and affiliated companies",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "parent_profit",
+   "accession": "0000018230-24-000009",
+   "start": "2023-01-01",
+   "end": "2023-12-31",
+   "statement_value": 10335000000,
+   "companyfacts_value": 10335000000,
+   "caption": "Profit",
+   "section": "Consolidated Results of Operations"
+  },
+  {
+   "line_id": "parent_profit",
+   "accession": "0000018230-24-000020",
+   "start": "2024-01-01",
+   "end": "2024-03-31",
+   "statement_value": 2856000000,
+   "companyfacts_value": 2856000000,
+   "caption": "Profit",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "parent_profit",
+   "accession": "0000018230-24-000045",
+   "start": "2024-04-01",
+   "end": "2024-06-30",
+   "statement_value": 2681000000,
+   "companyfacts_value": 2681000000,
+   "caption": "Profit",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "parent_profit",
+   "accession": "0000018230-24-000053",
+   "start": "2024-07-01",
+   "end": "2024-09-30",
+   "statement_value": 2464000000,
+   "companyfacts_value": 2464000000,
+   "caption": "Profit",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "parent_profit",
+   "accession": "0000018230-24-000053",
+   "start": "2024-01-01",
+   "end": "2024-09-30",
+   "statement_value": 8001000000,
+   "companyfacts_value": 8001000000,
+   "caption": "Profit",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "parent_profit",
+   "accession": "0000018230-25-000008",
+   "start": "2024-01-01",
+   "end": "2024-12-31",
+   "statement_value": 10792000000,
+   "companyfacts_value": 10792000000,
+   "caption": "Profit",
+   "section": "Consolidated Results of Operations"
+  },
+  {
+   "line_id": "parent_profit",
+   "accession": "0000018230-25-000016",
+   "start": "2025-01-01",
+   "end": "2025-03-31",
+   "statement_value": 2003000000,
+   "companyfacts_value": 2003000000,
+   "caption": "Profit",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "parent_profit",
+   "accession": "0000018230-25-000040",
+   "start": "2025-04-01",
+   "end": "2025-06-30",
+   "statement_value": 2179000000,
+   "companyfacts_value": 2179000000,
+   "caption": "Profit",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "parent_profit",
+   "accession": "0000018230-25-000048",
+   "start": "2025-07-01",
+   "end": "2025-09-30",
+   "statement_value": 2300000000,
+   "companyfacts_value": 2300000000,
+   "caption": "Profit",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "parent_profit",
+   "accession": "0000018230-25-000048",
+   "start": "2025-01-01",
+   "end": "2025-09-30",
+   "statement_value": 6482000000,
+   "companyfacts_value": 6482000000,
+   "caption": "Profit",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "parent_profit",
+   "accession": "0000018230-26-000008",
+   "start": "2025-01-01",
+   "end": "2025-12-31",
+   "statement_value": 8884000000,
+   "companyfacts_value": 8884000000,
+   "caption": "Profit",
+   "section": "Consolidated Results of Operations"
+  },
+  {
+   "line_id": "parent_profit",
+   "accession": "0000018230-26-000021",
+   "start": "2026-01-01",
+   "end": "2026-03-31",
+   "statement_value": 2549000000,
+   "companyfacts_value": 2549000000,
+   "caption": "Profit",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "parent_profit",
+   "accession": "0000018230-26-000046",
+   "start": "2026-04-01",
+   "end": "2026-06-30",
+   "statement_value": 3593000000,
+   "companyfacts_value": 3593000000,
+   "caption": "Profit",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "parent_profit",
+   "accession": "0000018230-26-000057",
+   "start": "2026-07-01",
+   "end": "2026-09-30",
+   "statement_value": 3287000000,
+   "companyfacts_value": 3287000000,
+   "caption": "Profit",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "parent_profit",
+   "accession": "0000018230-26-000057",
+   "start": "2026-01-01",
+   "end": "2026-09-30",
+   "statement_value": 9429000000,
+   "companyfacts_value": 9429000000,
+   "caption": "Profit",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "noncontrolling_interest",
+   "accession": "0000018230-24-000009",
+   "start": "2023-01-01",
+   "end": "2023-12-31",
+   "statement_value": -3000000,
+   "companyfacts_value": -3000000,
+   "caption": "Less: Profit (loss) attributable to noncontrolling interests",
+   "section": "Consolidated Results of Operations"
+  },
+  {
+   "line_id": "noncontrolling_interest",
+   "accession": "0000018230-24-000020",
+   "start": "2024-01-01",
+   "end": "2024-03-31",
+   "statement_value": -2000000,
+   "companyfacts_value": -2000000,
+   "caption": "Less: Profit (loss) attributable to noncontrolling interests",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "noncontrolling_interest",
+   "accession": "0000018230-24-000045",
+   "start": "2024-04-01",
+   "end": "2024-06-30",
+   "statement_value": 0,
+   "companyfacts_value": 0,
+   "caption": "Less: Profit (loss) attributable to noncontrolling interests",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "noncontrolling_interest",
+   "accession": "0000018230-24-000053",
+   "start": "2024-07-01",
+   "end": "2024-09-30",
+   "statement_value": -1000000,
+   "companyfacts_value": -1000000,
+   "caption": "Less: Profit (loss) attributable to noncontrolling interests",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "noncontrolling_interest",
+   "accession": "0000018230-24-000053",
+   "start": "2024-01-01",
+   "end": "2024-09-30",
+   "statement_value": -3000000,
+   "companyfacts_value": -3000000,
+   "caption": "Less: Profit (loss) attributable to noncontrolling interests",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "noncontrolling_interest",
+   "accession": "0000018230-25-000008",
+   "start": "2024-01-01",
+   "end": "2024-12-31",
+   "statement_value": -4000000,
+   "companyfacts_value": -4000000,
+   "caption": "Less: Profit (loss) attributable to noncontrolling interests",
+   "section": "Consolidated Results of Operations"
+  },
+  {
+   "line_id": "noncontrolling_interest",
+   "accession": "0000018230-25-000016",
+   "start": "2025-01-01",
+   "end": "2025-03-31",
+   "statement_value": 0,
+   "companyfacts_value": 0,
+   "caption": "Less: Profit (loss) attributable to noncontrolling interests",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "noncontrolling_interest",
+   "accession": "0000018230-25-000040",
+   "start": "2025-04-01",
+   "end": "2025-06-30",
+   "statement_value": 0,
+   "companyfacts_value": 0,
+   "caption": "Less: Profit (loss) attributable to noncontrolling interests",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "noncontrolling_interest",
+   "accession": "0000018230-25-000048",
+   "start": "2025-07-01",
+   "end": "2025-09-30",
+   "statement_value": -1000000,
+   "companyfacts_value": -1000000,
+   "caption": "Less: Profit (loss) attributable to noncontrolling interests",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "noncontrolling_interest",
+   "accession": "0000018230-25-000048",
+   "start": "2025-01-01",
+   "end": "2025-09-30",
+   "statement_value": -1000000,
+   "companyfacts_value": -1000000,
+   "caption": "Less: Profit (loss) attributable to noncontrolling interests",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "noncontrolling_interest",
+   "accession": "0000018230-26-000008",
+   "start": "2025-01-01",
+   "end": "2025-12-31",
+   "statement_value": -2000000,
+   "companyfacts_value": -2000000,
+   "caption": "Less: Profit (loss) attributable to noncontrolling interests",
+   "section": "Consolidated Results of Operations"
+  },
+  {
+   "line_id": "noncontrolling_interest",
+   "accession": "0000018230-26-000021",
+   "start": "2026-01-01",
+   "end": "2026-03-31",
+   "statement_value": -1000000,
+   "companyfacts_value": -1000000,
+   "caption": "Less: Profit (loss) attributable to noncontrolling interests",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "noncontrolling_interest",
+   "accession": "0000018230-26-000046",
+   "start": "2026-04-01",
+   "end": "2026-06-30",
+   "statement_value": 0,
+   "companyfacts_value": 0,
+   "caption": "Less: Profit (loss) attributable to noncontrolling interests",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "noncontrolling_interest",
+   "accession": "0000018230-26-000057",
+   "start": "2026-07-01",
+   "end": "2026-09-30",
+   "statement_value": -1000000,
+   "companyfacts_value": -1000000,
+   "caption": "Less: Profit (loss) attributable to noncontrolling interests",
+   "section": "Consolidated Statement of Results of Operations"
+  },
+  {
+   "line_id": "noncontrolling_interest",
+   "accession": "0000018230-26-000057",
+   "start": "2026-01-01",
+   "end": "2026-09-30",
+   "statement_value": -2000000,
+   "companyfacts_value": -2000000,
+   "caption": "Less: Profit (loss) attributable to noncontrolling interests",
+   "section": "Consolidated Statement of Results of Operations"
+  }
+ ],
+ "caveats": [
+  "Caterpillar prints parent-only Profit as a separate line. It is shown for comparison and is not used as net income.",
+  "2023 Q4 is unavailable because the original 2023 Q1-Q3 filings have not been fetched.",
+  "SEC companyfacts is the latest vintage, not a certified point-in-time dataset.",
+  "Amounts come from the original filing for each period. Later restated comparatives are not used.",
+  "Q4 is the annual amount minus the first three quarters, only when they match the nine-month total in the Q3 filing.",
+  "Missing stays unavailable. Missing is not zero."
+ ],
+ "companyfacts": {
+  "member": "CIK0000018230.json",
+  "sha256": "0fe50d57bf90ee91f2997ca309353b4b86c2adc192ba9c469623ea7c2f52cfb7"
+ }
+}

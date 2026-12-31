@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from core.json_shapes import dict_or_empty
+
 MIN_SIDE_N = 8
 MIN_MEAN_GAP = 2.0
 EXTENSION_FLAG = 0.12
@@ -36,14 +38,14 @@ def s0_t5_rows(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         if str(record.get("sleeve_id") or "S0").upper() != "S0":
             continue
-        outcomes = record.get("outcomes") if isinstance(record.get("outcomes"), dict) else {}
+        outcomes = dict_or_empty(record.get("outcomes"))
         metrics = outcomes.get(HORIZON)
         if not isinstance(metrics, dict) or metrics.get("return_pct") is None:
             continue
-        prediction = record.get("prediction") if isinstance(record.get("prediction"), dict) else {}
-        levels = prediction.get("levels") if isinstance(prediction.get("levels"), dict) else {}
-        raw = record.get("raw_context") if isinstance(record.get("raw_context"), dict) else {}
-        advisory = prediction.get("advisory") if isinstance(prediction.get("advisory"), dict) else {}
+        prediction = dict_or_empty(record.get("prediction"))
+        levels = dict_or_empty(prediction.get("levels"))
+        raw = dict_or_empty(record.get("raw_context"))
+        advisory = dict_or_empty(prediction.get("advisory"))
         price = _num(prediction.get("entry_reference_px"))
         sma50 = _num(levels.get("sma_50"))
         sma200 = _num(levels.get("sma_200"))

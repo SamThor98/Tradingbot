@@ -49,7 +49,10 @@ def _as_log_count(value: object) -> int | str:
     if isinstance(value, str):
         text = value.strip()
         if text.lstrip("-").isdigit():
-            return int(text)
+            try:
+                return int(text)
+            except ValueError:
+                return value
         return value
     return str(value)
 
@@ -975,22 +978,6 @@ def run_scheduler() -> None:
                 env_path=SKILL_DIR / ".env",
             )
 
-    def _run_operator_desk_if_scheduled() -> None:
-        try:
-            from operator_desk import tick_operator_desk
-        except Exception as exc:
-            log.warning("Operator desk config failed: %s", exc)
-            return
-        tick_operator_desk(SKILL_DIR, datetime.now(TZ_NY))
-
-    def _run_tradeable_brief_if_scheduled() -> None:
-        try:
-            from core.tradeable_brief import tick_tradeable_brief
-
-            tick_tradeable_brief(SKILL_DIR)
-        except Exception as exc:
-            log.warning("Tradeable brief failed: %s", exc)
-
     _last_liquid_collect_key: int | None = None
 
     def _run_liquid_collect_if_scheduled() -> None:
@@ -1022,8 +1009,6 @@ def run_scheduler() -> None:
 
     schedule.every().minute.do(_run_liquid_collect_if_scheduled)
     schedule.every().minute.do(_run_morning_brief_if_scheduled)
-    schedule.every().minute.do(_run_operator_desk_if_scheduled)
-    schedule.every().minute.do(_run_tradeable_brief_if_scheduled)
     schedule.every().minute.do(_run_pead_warm_if_scheduled)
     schedule.every().minute.do(_run_signal_scan_if_scheduled)
     schedule.every().minute.do(_run_hold_reminder_if_scheduled)
@@ -1278,6 +1263,15 @@ def run_scheduler() -> None:
             log.warning("Filing Intelligence tick failed: %s", e)
 
     schedule.every().minute.do(_run_filing_intel_if_scheduled)
+
+    # The operator desk and tradeable brief tick on their own thread. The brief
+    # only fires in its exact minute, and a long job in the loop below can skip it.
+    # The lock keeps this clock and the dashboard's from both running.
+    from core.operator_clock import OperatorClock
+
+    operator_clock = OperatorClock(SKILL_DIR, owner="scheduler")
+    operator_clock.start()
+
     try:
         from core.ops_automation import chicago_now, tick_weekly_scan_desk
 
@@ -1314,6 +1308,8 @@ def run_scheduler() -> None:
             env_path=SKILL_DIR / ".env",
         )
         raise
+    finally:
+        operator_clock.stop()
 
 
 if __name__ == "__main__":

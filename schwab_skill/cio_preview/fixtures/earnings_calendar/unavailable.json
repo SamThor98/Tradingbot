@@ -1,0 +1,20 @@
+{
+  "read_only": true,
+  "research_only": true,
+  "promotion": false,
+  "qualification": false,
+  "status": "unavailable",
+  "as_of": null,
+  "capture_at": null,
+  "ledger_sha256": null,
+  "counts": {
+    "total_snapshots": null,
+    "receipt_verified": null,
+    "provisional": null,
+    "malformed": null,
+    "upcoming_unique": null,
+    "events": null
+  },
+  "rows": [],
+  "reason": "synthetic_unavailable"
+}

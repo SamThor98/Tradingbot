@@ -1,0 +1,230 @@
+{
+  "status": "STAGED_FOUR_MOUNTS_ONLY_NOT_ACTIVATED",
+  "source_seals": {
+    "base": [
+      "2066cbd1005292bd4c5099dafacd9d9b29f471635deb28b975c3c7bbf6e1dbd1",
+      3294,
+      "52a16960ecab529b13da776fac0d008bb9d8cd006ba3e41d79f63438d8c1f35b",
+      23497,
+      "runtime"
+    ],
+    "bea_g17": [
+      "00be33e550a2ab24c18610d0365f81974aeb6220e6097c0f990f922f32eb819a",
+      4241,
+      "8bf137b019534030f5b05228d494e341f144d8959bfd08347873d527d484c32a",
+      57101,
+      "pins"
+    ],
+    "msft": [
+      "12b19d100e58c0ff0a7604037c8246a50bc913267d92e155be8a0d07e3fc79bd",
+      4368,
+      "544e27af6301a82442b41c7f2b68efe21d2710890017ca114f85c65f53e06201",
+      27672,
+      "runtime_and_evidence"
+    ],
+    "treasury": [
+      "acb8407a697bab612efb3095d125618f686f44328b682dbe0d8f05a8f378513d",
+      3290,
+      "1a5c4c64024f5d01777b2212d9efdf3ad4dab467a3cee90a2d681e534cdb626c",
+      6968,
+      "runtime"
+    ]
+  },
+  "source_verified_pins": {
+    "base": 130,
+    "bea_g17": 355,
+    "msft": 161,
+    "treasury": 38
+  },
+  "host_hunks": {
+    "preview_app.py": {
+      "sha256": "f8a11e0582dd6e6ae49c492608bb4f5144ed7e8b98291ff5e0be49ccfb6b253e",
+      "bytes": 53508,
+      "nonoverlapping_hunks": 18
+    },
+    "preview.js": {
+      "sha256": "cfb13c0622d451962bcbea28c61890a15c841760e39984a454f719b2e1688f4a",
+      "bytes": 203532,
+      "nonoverlapping_hunks": 29
+    },
+    "index.html": {
+      "sha256": "033bc58bb93457cacea67d8761ff3586a51c2e8d8073ee18074b941c5f19567b",
+      "bytes": 27500,
+      "nonoverlapping_hunks": 5
+    }
+  },
+  "new_source_assets": {
+    "researchBeaPce.mjs": {
+      "lane": "bea_g17",
+      "sha256": "423bd5b828a30f509fc014b79cd4020b604bba7165f55af559041f463a1eaaf4",
+      "bytes": 3722
+    },
+    "beaPceCanonical.mjs": {
+      "lane": "bea_g17",
+      "sha256": "b07ce1333f6b7ac1a72f887743b634a585a83ec7abe391eb12d336b9c029dde9",
+      "bytes": 2110
+    },
+    "researchBeaPce.css": {
+      "lane": "bea_g17",
+      "sha256": "269d157701095493afda5828d73a948aa74c4451044c10c3756eeeac0b9f3f88",
+      "bytes": 684
+    },
+    "researchFedG17.mjs": {
+      "lane": "bea_g17",
+      "sha256": "2c07c29b0cd922e03ba07fe019ba8532fbe25649c2e902e0d0f440db579edca7",
+      "bytes": 3855
+    },
+    "fedG17Canonical.mjs": {
+      "lane": "bea_g17",
+      "sha256": "2635732b114d7492f13f6eeab33077c412ea86febf506cf0ac121ad490f7e307",
+      "bytes": 10374
+    },
+    "researchFedG17.css": {
+      "lane": "bea_g17",
+      "sha256": "19664a1240ed3272f6e758de1ad84cab14c3139feb948e042a5af795f10b25b0",
+      "bytes": 1300
+    },
+    "bea_evidence/__init__.py": {
+      "lane": "bea_g17",
+      "sha256": "cf9a6a95028bfc1b31053015f7703ad6a015ebc48b3dc7fad5a7e36d1abc3437",
+      "bytes": 44
+    },
+    "bea_evidence/bea_pce_static.py": {
+      "lane": "bea_g17",
+      "sha256": "668c34157bc68b9d86b9f2345f6a377defd407481b12f591aac774fb88b784d2",
+      "bytes": 2300
+    },
+    "bea_evidence/bea_pce_route.py": {
+      "lane": "bea_g17",
+      "sha256": "c1ca767ea792e4817129907e3b0d98129899fbf3b6e661e938df19ee1fcccd09",
+      "bytes": 630
+    },
+    "bea_evidence/INDEPENDENT_SOURCE_REVIEW.json": {
+      "lane": "bea_g17",
+      "sha256": "246af21cd5e5b6c8a52ee498819003fd664bc843c44cd16751ef89709129de8c",
+      "bytes": 1454
+    },
+    "g17_evidence/__init__.py": {
+      "lane": "bea_g17",
+      "sha256": "cf9a6a95028bfc1b31053015f7703ad6a015ebc48b3dc7fad5a7e36d1abc3437",
+      "bytes": 44
+    },
+    "g17_evidence/fed_g17_static.py": {
+      "lane": "bea_g17",
+      "sha256": "592f6a6945d916f472a2add96a20d2c901fee4f97be11747491e3e6d0b3523e4",
+      "bytes": 2948
+    },
+    "g17_evidence/fed_g17_route.py": {
+      "lane": "bea_g17",
+      "sha256": "d913d08b47f3f691bc6afcc79718e0b7f7708705a40d8d2e5b6a51f54d92f69a",
+      "bytes": 620
+    },
+    "g17_evidence/INDEPENDENT_SOURCE_REVIEW.json": {
+      "lane": "bea_g17",
+      "sha256": "4c0b31455851237841b42e2b168db74af5923538dda7ea15286e7940358c4406",
+      "bytes": 2890
+    },
+    "bea_evidence/data/extracted.json": {
+      "lane": "bea_g17",
+      "sha256": "9c3a5626b1dc525e9df106696a2ce082f136e9490bfd04673e586ab4cd9cb832",
+      "bytes": 6936
+    },
+    "bea_evidence/data/fetch_receipt.json": {
+      "lane": "bea_g17",
+      "sha256": "b0cad3f18e40c34ec27a9a820cf6f14091a49d4043e91fc5849afd5587dd0bb0",
+      "bytes": 367
+    },
+    "bea_evidence/data/bea_pce_payload.json": {
+      "lane": "bea_g17",
+      "sha256": "5f530874f58ab6bc19c88116a7eb29e98ef417d1bb7f6f16c722281d4fda7676",
+      "bytes": 2520
+    },
+    "g17_evidence/data/fetch_receipt.json": {
+      "lane": "bea_g17",
+      "sha256": "523759f0dc6937e5d8127ecb557c2e0dfeace60c001702e361e78117abceae43",
+      "bytes": 539
+    },
+    "g17_evidence/data/table11_monthly.json": {
+      "lane": "bea_g17",
+      "sha256": "e528fa66955667c08eb58ca46a3f573e0882e7c9529cfd710600d054b71d2d54",
+      "bytes": 13530
+    },
+    "g17_evidence/data/table11_summary.json": {
+      "lane": "bea_g17",
+      "sha256": "518428b6eb6eed3512a019d91f40009b127d094b7f3f72d1234307544b9aed6d",
+      "bytes": 1867
+    },
+    "g17_evidence/data/table11_monthly.csv": {
+      "lane": "bea_g17",
+      "sha256": "6355a3776fa0df3f42343ea6016fd4c18738445481cee3d6fd2d2a486ad65fea",
+      "bytes": 2434
+    },
+    "g17_evidence/data/fed_g17_payload.json": {
+      "lane": "bea_g17",
+      "sha256": "946742de59d89b8c493cab8e6a38b5a3966afe628fb436b0331ce75f29ffa011",
+      "bytes": 13506
+    },
+    "msft_annual_cash_static.py": {
+      "lane": "msft",
+      "sha256": "b057195cabddbe456b11fd862f21017df6991b242b8c5b4003068b79403912e5",
+      "bytes": 1980
+    },
+    "msft_annual_cash_route.py": {
+      "lane": "msft",
+      "sha256": "295396eeb6c85fcefc9ad26096b17817c4eecca56ec5ff09c6918b3c0b478d2b",
+      "bytes": 681
+    },
+    "researchMsftAnnualCash.js": {
+      "lane": "msft",
+      "sha256": "22ad219a23cffb914c177c26bd241f7a3bb4ce4da969bb8e81e1d560c2b545d5",
+      "bytes": 15214
+    },
+    "researchMsftAnnualCash.css": {
+      "lane": "msft",
+      "sha256": "bb24113b46f540c12e87eb356877f340fbcb3cbad2890cfa77f0a02fcf66a839",
+      "bytes": 1561
+    },
+    "out/msft_annual_cash.json": {
+      "lane": "msft",
+      "sha256": "f1c1f336f3373336fb73ce2e5ec11bc343c2468777cb62d8f86a8f281420a05b",
+      "bytes": 14148
+    },
+    "treasury_curve_static.py": {
+      "lane": "treasury",
+      "sha256": "fd0e5579e2031c50bb9c1165939880624e2d9a19d4f457ff5df5956640c7673d",
+      "bytes": 869
+    },
+    "treasury_curve_route.py": {
+      "lane": "treasury",
+      "sha256": "8acf1fc857ba9a21ac38a19ec2857f48d28966840a60b318c6af3c8979e94777",
+      "bytes": 1032
+    },
+    "researchTreasuryCurve.mjs": {
+      "lane": "treasury",
+      "sha256": "0e38688e68870b3cfb6bdf020b6c26ad4f03b215aaca388cd792c5f01635c581",
+      "bytes": 5246
+    },
+    "researchTreasuryCurve.css": {
+      "lane": "treasury",
+      "sha256": "c4ce14f223bdb2414e966117e406cc79a35f15411fa78ac0fcbafe0c73a6413c",
+      "bytes": 1470
+    },
+    "treasury_curve.json": {
+      "lane": "treasury",
+      "sha256": "9e2fff24977e81f61a94916aa3aac5ef00e5244a85e0a72cdc3d8842097cd45f",
+      "bytes": 5304
+    }
+  },
+  "restored_public_receipts": [
+    "data/bls/receipt/recovered/bls_timeseries_raw.bin",
+    "data/bls/receipt/transported/bls_timeseries_raw.bin",
+    "data/bls_ppi/bls_timeseries_raw.bin",
+    "data/census_retail/adv44X72.raw.bin",
+    "data/labor_macro/raw_response.bin",
+    "receipts/nyse_2026_yearly_trading_calendar.pdf"
+  ],
+  "parent_registry_18_unchanged": true,
+  "jolts": "not included pending host approval",
+  "registry_expansion": "not included",
+  "live_ports_called": false
+}

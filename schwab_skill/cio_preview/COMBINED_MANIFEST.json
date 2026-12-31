@@ -1,0 +1,138 @@
+{
+  "status": "SEALED_FOR_INDEPENDENT_REVIEW",
+  "approved": false,
+  "brief_mounted": true,
+  "sibling": "D:/TradingBot_cio_operator_brief_combined_20261230",
+  "parents": {
+    "visual_nav_combined": {
+      "path": "D:/TradingBot_cio_operator_combined_20261230/RELEASE_REPORT.md",
+      "sha256": "ec896613aa344cd4af863601f950f41af5c82f560f991367072e9afee9025e06",
+      "bytes": 5159
+    },
+    "visual_nav_manifest": {
+      "path": "D:/TradingBot_cio_operator_combined_20261230/COMBINED_MANIFEST.json",
+      "sha256": "0462992169b3ea6c6629e1bd98074526c7d5968b4cdac89631d8f7f0fedfc0c8",
+      "bytes": 2270
+    },
+    "brief_final_report": {
+      "path": "D:/TradingBot_cio_operator_brief_final_20261230/report156_operator_brief_final.md",
+      "sha256": "32e1d9743013f9f449f3d855dfd3a77be66c9446ece255bf3ba6c1835f18d1db",
+      "bytes": 3120
+    },
+    "brief_final_manifest": {
+      "path": "D:/TradingBot_cio_operator_brief_final_20261230/SOURCE_MANIFEST.json",
+      "sha256": "b0021c95eb5d53aadd0493e348dc5d43699e924812ec815316eaff549d248db3",
+      "bytes": 1956
+    },
+    "brief_final_js": {
+      "path": "D:/TradingBot_cio_operator_brief_final_20261230/operatorBrief.js",
+      "sha256": "18347da4a93266d89f11b0d071fdd0990d4841af13bf940a4822c7d58884f528",
+      "bytes": 38325
+    },
+    "report152": {
+      "path": "D:/TradingBot_cio_preview_company_semicap_20261230/RELEASE_REPORT.md",
+      "sha256": "6de16f2a97bef23d6c0902d2ad81c97da83acfd293365799d1a7b0bf59394ba8",
+      "bytes": 20683
+    }
+  },
+  "kicker_delta": {
+    "file": "operatorBrief.js",
+    "line": 746,
+    "from": "Operator Brief \u00b7 read-only \u00b7 not mounted",
+    "to": "Operator Brief \u00b7 read-only research preview"
+  },
+  "files": {
+    "index.html": {
+      "sha256": "35c085d1844403d5d275757aac8f2884e800224af6fce2144e8e83654c4dd51b",
+      "bytes": 19142
+    },
+    "preview.css": {
+      "sha256": "2a71801bcbbaea48f26a980b5f44431a04417efc89573ae4f130ed505cee40f5",
+      "bytes": 22643
+    },
+    "preview.js": {
+      "sha256": "e4e828233df73ba28b884ef6749c4d6662a702469da9c77f9b87e617127b1bfd",
+      "bytes": 139444
+    },
+    "preview_app.py": {
+      "sha256": "f071ed962910b74962a5c23d3993ed56da047f08a903f6e1ddfdcf37092bc596",
+      "bytes": 31675
+    },
+    "researchOperatorNavigation.js": {
+      "sha256": "75b1b24da421a71e65cec11c9dd17d95b33074f3c95818a4aebc2652ff4e76eb",
+      "bytes": 19055
+    },
+    "researchOperatorNavigation.css": {
+      "sha256": "5db1c0b028e8f96f78642fa7f26e2d600b02cd4238544d205de08fe71f919962",
+      "bytes": 3377
+    },
+    "operatorBrief.js": {
+      "sha256": "3c7ac316f68a0b505e1f5156318c362eff9ec2103d5dec4b61d5926c2a408834",
+      "bytes": 38327
+    },
+    "operatorBrief.css": {
+      "sha256": "3e596303e526f9aaeb71214d223c40ce591719605cecbd17c99ca7d53b6718e5",
+      "bytes": 3636
+    },
+    "operatorBriefContract.js": {
+      "sha256": "b43a6c77943aff4500beccb32857485c211eb1c93b337826e9aeccdf613ccf06",
+      "bytes": 4585
+    },
+    "company_recompute_memo.py": {
+      "sha256": "7038f664b6cd8dc6d4db522db988072f451b69e258f867dacf40d38d1711a764",
+      "bytes": 14474
+    },
+    "semicap_history_route.py": {
+      "sha256": "d09bef595abb6f1bc94119dd3d07f8de567aaf16cb5570720aba636152050729",
+      "bytes": 2934
+    },
+    "PARENT_CONFLICT_MAP.md": {
+      "sha256": "68de2a5a1880427e0890d2ca4e6c4be543bd9cebdf57d401cbb8d64395977efd",
+      "bytes": 2984
+    },
+    "RELEASE_REPORT.md": {
+      "sha256": "0fcee5a043282ef9af990b78b1a0b5b08683bb5ace62de47af3af07c10f7f2fe",
+      "bytes": 7046
+    },
+    "out/brief_combined_asgi/results.json": {
+      "sha256": "236bb4a6bf67048c373103ab9b548498cf2af21b0fe625c57ae71bea68f9a435",
+      "bytes": 9667
+    },
+    "out/brief_combined_chrome_report_v2.json": {
+      "sha256": "a49bcfe92c1f870f42938c0839493cc55dd38ccfc40c40a1fdeb21de6766aa44",
+      "bytes": 15923
+    },
+    "out/brief_combined_visual/banner_contrast_report.json": {
+      "sha256": "6374695a431cd49f62c26c16c30880c93a688d4d3ad6420d4230cdbb4c6c0c75",
+      "bytes": 12126
+    },
+    "out/brief_combined_visual/pixel_fill_contrast.json": {
+      "sha256": "1a4c058accd8031ca285093d5b69601dec3b85802a2492f3ea1e99da6e2ce3e6",
+      "bytes": 2809
+    },
+    "out/brief_combined_landing/landing_contrast_report.json": {
+      "sha256": "a64b45d10ea0974a588ddff2bc49872c263a2769c23f9edac1bba16f54f00e96",
+      "bytes": 1550
+    },
+    "out/brief_combined_timeout_deeplink_report_v8.json": {
+      "sha256": "1f216a2a961e2250baa12a88870b939a92f657f26abda5ab29ab3fb8d860d983",
+      "bytes": 412
+    },
+    "out/brief_combined_landing/brief_landing_390_light.png": {
+      "sha256": "00caed371a80d70db7383c771b8c4f89480abe3c1b1105b3c71b2651636a76b9",
+      "bytes": 46755
+    },
+    "out/brief_combined_landing/brief_landing_390_dark.png": {
+      "sha256": "7d92f50aa0848fb684904231a0de022548efe8378e556d716737058f5d20d9bf",
+      "bytes": 46545
+    },
+    "out/brief_combined_landing/brief_landing_1440_light.png": {
+      "sha256": "23dbf88e1c4ddd0961654499406f9260cc57a1be3c2634d2d2d71a8d9b1c3e28",
+      "bytes": 103551
+    },
+    "out/brief_combined_landing/brief_landing_1440_dark.png": {
+      "sha256": "4c38854d724fe1a0508f14794cefbb82a36c28163eb54af9241e75677672a650",
+      "bytes": 106820
+    }
+  }
+}

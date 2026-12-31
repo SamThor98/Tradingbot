@@ -1,0 +1,119 @@
+#sector-breadth-card {
+  margin-top: 1rem;
+}
+
+#sector-breadth-card .summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+
+#sector-breadth-card .summary div {
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+}
+
+#sector-breadth-card .summary dt {
+  font-size: 0.85rem;
+}
+
+#sector-breadth-card .summary dd {
+  margin: 0.15rem 0 0;
+  font-weight: 650;
+}
+
+#sector-breadth-card .table-wrap {
+  overflow-x: auto;
+}
+
+#sector-breadth-card table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+#sector-breadth-card caption {
+  text-align: left;
+  margin-bottom: 0.6rem;
+}
+
+#sector-breadth-card th,
+#sector-breadth-card td {
+  border-bottom: 1px solid currentColor;
+  padding: 0.45rem 0.4rem;
+  text-align: right;
+  vertical-align: top;
+  overflow-wrap: break-word;
+  background: transparent;
+  color: inherit;
+}
+
+html[data-color-theme="dark"] #sector-breadth-card th,
+html[data-color-theme="dark"] #sector-breadth-card td,
+body[data-color-theme="dark"] #sector-breadth-card th,
+body[data-color-theme="dark"] #sector-breadth-card td {
+  background: transparent;
+  color: inherit;
+}
+
+#sector-breadth-card td {
+  white-space: nowrap;
+}
+
+#sector-breadth-card th[scope="row"] {
+  white-space: normal;
+  text-align: left;
+}
+
+#sector-breadth-card tbody tr[data-unknown="true"] th,
+#sector-breadth-card tbody tr[data-unknown="true"] td {
+  font-weight: 650;
+}
+
+#sector-breadth-card #sector-breadth-unknown {
+  padding-left: 1.2rem;
+}
+
+@media (max-width: 900px) {
+  #sector-breadth-card table,
+  #sector-breadth-card caption,
+  #sector-breadth-card thead,
+  #sector-breadth-card tbody,
+  #sector-breadth-card th,
+  #sector-breadth-card td,
+  #sector-breadth-card tr {
+    display: block;
+    width: 100%;
+  }
+
+  #sector-breadth-card caption {
+    margin-bottom: 0.75rem;
+  }
+
+  #sector-breadth-card thead {
+    position: absolute;
+    left: -9999px;
+  }
+
+  #sector-breadth-card tbody tr {
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    margin-bottom: 0.75rem;
+    padding: 0.4rem 0.55rem;
+  }
+
+  #sector-breadth-card td,
+  #sector-breadth-card th[scope="row"] {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    text-align: left;
+    border-bottom: 0;
+  }
+
+  #sector-breadth-card td::before {
+    content: attr(data-label);
+    font-weight: 600;
+  }
+}

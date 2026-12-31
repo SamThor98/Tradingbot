@@ -430,7 +430,7 @@ def _step_is_harmful(parent: dict[str, Any] | None, child: dict[str, Any] | None
     child_n = _trades(child)
     if child_n == 0:
         return True
-    if None in (parent_pf, child_pf, parent_n, child_n):
+    if parent_pf is None or child_pf is None or parent_n is None or child_n is None:
         return False
     return bool(child_pf < parent_pf and child_n < parent_n)
 
@@ -727,8 +727,10 @@ def _factor_effects(
                 }
             )
             continue
-        scored = [(row, screen_utility(row.get("result"), anchor_result)) for row in screens]
-        scored = [(row, utility) for row, utility in scored if utility is not None]
+        scored_raw = [(row, screen_utility(row.get("result"), anchor_result)) for row in screens]
+        scored: list[tuple[dict[str, Any], float]] = [
+            (row, utility) for row, utility in scored_raw if utility is not None
+        ]
         if not scored or anchor_u is None:
             rows.append(
                 {

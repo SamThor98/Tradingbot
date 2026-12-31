@@ -1,0 +1,238 @@
+{
+  "body_table_crosscheck": [
+    {
+      "body": 0.3,
+      "field": "personal_income_mom_pct",
+      "match": true,
+      "table_november": 0.3
+    },
+    {
+      "body": 0.3,
+      "field": "dpi_mom_pct",
+      "match": true,
+      "table_november": 0.3
+    },
+    {
+      "body": 0.4,
+      "field": "pce_mom_pct",
+      "match": true,
+      "table_november": 0.4
+    },
+    {
+      "body": 0.3,
+      "field": "real_pce_mom_pct",
+      "match": true,
+      "table_november": 0.3
+    },
+    {
+      "body": 0.1,
+      "field": "pce_price_index_mom_pct",
+      "match": true,
+      "table_november": 0.1
+    },
+    {
+      "body": 0.2,
+      "field": "core_pce_price_index_mom_pct",
+      "match": true,
+      "table_november": 0.2
+    }
+  ],
+  "clocks": {
+    "clocks_are_separate": true,
+    "later_revision_unknown": true,
+    "point_in_time_history": false,
+    "publication_local": "8:30 a.m. EST, Wednesday, December 23, 2026",
+    "publication_utc": "2026-12-23T13:30:00Z",
+    "retrieval_utc_end": "2026-12-30T21:15:38.447Z",
+    "retrieval_utc_start": "2026-12-30T21:15:37.878Z",
+    "snapshot": "release snapshot as retrieved; later revision unknown"
+  },
+  "headline_crosscheck": [
+    {
+      "field": "pce_price_index_mom_pct",
+      "headline_crosscheck": 0.1,
+      "match": true,
+      "parsed": 0.1,
+      "role": "cross-check only; parsed source remains authoritative"
+    },
+    {
+      "field": "core_pce_price_index_mom_pct",
+      "headline_crosscheck": 0.2,
+      "match": true,
+      "parsed": 0.2,
+      "role": "cross-check only; parsed source remains authoritative"
+    },
+    {
+      "field": "pce_price_index_yoy_pct",
+      "headline_crosscheck": 3.8,
+      "match": true,
+      "parsed": 3.8,
+      "role": "cross-check only; parsed source remains authoritative"
+    },
+    {
+      "field": "core_pce_price_index_yoy_pct",
+      "headline_crosscheck": 3.4,
+      "match": true,
+      "parsed": 3.4,
+      "role": "cross-check only; parsed source remains authoritative"
+    },
+    {
+      "field": "personal_income_mom_pct",
+      "headline_crosscheck": 0.3,
+      "match": true,
+      "parsed": 0.3,
+      "role": "cross-check only; parsed source remains authoritative"
+    },
+    {
+      "field": "dpi_mom_pct",
+      "headline_crosscheck": 0.3,
+      "match": true,
+      "parsed": 0.3,
+      "role": "cross-check only; parsed source remains authoritative"
+    },
+    {
+      "field": "pce_mom_pct",
+      "headline_crosscheck": 0.4,
+      "match": true,
+      "parsed": 0.4,
+      "role": "cross-check only; parsed source remains authoritative"
+    },
+    {
+      "field": "saving_rate_pct",
+      "headline_crosscheck": 4.2,
+      "match": true,
+      "parsed": 4.2,
+      "role": "cross-check only; parsed source remains authoritative"
+    }
+  ],
+  "identity": {
+    "publication_local": "8:30 a.m. EST, Wednesday, December 23, 2026",
+    "publication_utc": "2026-12-23T13:30:00Z",
+    "reference_month": "November 2026",
+    "release_id": "BEA 26-57",
+    "title": "Personal Income and Outlays, November 2026"
+  },
+  "monthly_observations_in_source": 2,
+  "notes": [
+    "Values are copied only from the saved official HTML release body and published table.",
+    "The published percent-change table contains two monthly observations: October and November.",
+    "October dollar changes, saving level, saving rate, and YoY rates are not in the published table.",
+    "July through October estimates were revised in this release; pre-release vintages were not retrieved.",
+    "No causation or alpha claim is made."
+  ],
+  "november_body": {
+    "body_text_excerpt_verified": true,
+    "disposable_personal_income": {
+      "dollar_change": 85.6,
+      "dollar_change_unit": "billion USD",
+      "mom_pct": 0.3,
+      "mom_unit": "percent"
+    },
+    "pce_nominal": {
+      "dollar_change": 89.2,
+      "dollar_change_unit": "billion USD",
+      "mom_pct": 0.4,
+      "mom_unit": "percent"
+    },
+    "pce_price_index": {
+      "mom_pct": 0.1,
+      "unit": "percent",
+      "yoy_pct": 3.8
+    },
+    "pce_price_index_excluding_food_and_energy": {
+      "mom_pct": 0.2,
+      "unit": "percent",
+      "yoy_pct": 3.4
+    },
+    "pce_real": {
+      "dollar_change": 57.6,
+      "dollar_change_unit": "billion USD",
+      "mom_pct": 0.3,
+      "mom_unit": "percent at a monthly rate"
+    },
+    "personal_income": {
+      "dollar_change": 94.3,
+      "dollar_change_unit": "billion USD",
+      "mom_pct": 0.3,
+      "mom_unit": "percent at a monthly rate"
+    },
+    "personal_saving": {
+      "level": 1.04,
+      "level_unit": "trillion USD",
+      "rate_pct": 4.2,
+      "rate_unit": "percent of DPI"
+    },
+    "revisions_stated": "July through October"
+  },
+  "november_from_table_pct": {
+    "Current-dollar DPI": 0.3,
+    "Current-dollar PCE": 0.4,
+    "Current-dollar personal income": 0.3,
+    "PCE price index": 0.1,
+    "PCE price index excluding food and energy": 0.2,
+    "Real DPI": 0.3,
+    "Real PCE": 0.3
+  },
+  "october_from_table_pct": {
+    "Current-dollar DPI": 0.8,
+    "Current-dollar PCE": 0.2,
+    "Current-dollar personal income": 0.8,
+    "PCE price index": 0.3,
+    "PCE price index excluding food and energy": 0.3,
+    "Real DPI": 0.5,
+    "Real PCE": -0.1
+  },
+  "older_dates_measured": false,
+  "receipt": {
+    "byte_count": 54317,
+    "content_type": "text/html; charset=utf-8",
+    "http_status": 200,
+    "method": "GET",
+    "sha256": "a5ce4feba770ce25ca354da1898b69a70229fb3727e1e2c01504cd41d5e29c0d",
+    "url": "https://bea.gov/news/2026/personal-income-and-outlays-november-2026",
+    "utc_end": "2026-12-30T21:15:38.447Z",
+    "utc_start": "2026-12-30T21:15:37.878Z"
+  },
+  "source_bytes": 54317,
+  "source_sha256": "a5ce4feba770ce25ca354da1898b69a70229fb3727e1e2c01504cd41d5e29c0d",
+  "source_url": "https://bea.gov/news/2026/personal-income-and-outlays-november-2026",
+  "table": {
+    "months": [
+      "October",
+      "November"
+    ],
+    "observation_count": 2,
+    "rows": {
+      "Current-dollar DPI": {
+        "November": 0.3,
+        "October": 0.8
+      },
+      "Current-dollar PCE": {
+        "November": 0.4,
+        "October": 0.2
+      },
+      "Current-dollar personal income": {
+        "November": 0.3,
+        "October": 0.8
+      },
+      "PCE price index": {
+        "November": 0.1,
+        "October": 0.3
+      },
+      "PCE price index excluding food and energy": {
+        "November": 0.2,
+        "October": 0.3
+      },
+      "Real DPI": {
+        "November": 0.3,
+        "October": 0.5
+      },
+      "Real PCE": {
+        "November": 0.3,
+        "October": -0.1
+      }
+    },
+    "title": "Personal Income and Related Measures",
+    "unit": "percent change from preceding month"
+  }
+}

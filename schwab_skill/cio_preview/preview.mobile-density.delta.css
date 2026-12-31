@@ -1,0 +1,122 @@
+/* Minimal merge delta. Append to approved Brief preview.css. max-width 600px only. */
+/* Mobile density HOLD fix: readable theme select and decision values. */
+@media (max-width: 600px) {
+  html body.cio-preview-body .cio-preview-banner {
+    padding: 0.28rem 0.55rem 0.3rem;
+  }
+
+  html body.cio-preview-body .cio-op-banner-line {
+    line-height: 1.3;
+  }
+
+  html body.cio-preview-body .cio-op-status-row {
+    margin-top: 0.18rem;
+    gap: 0.16rem;
+  }
+
+  html body.cio-preview-body .cio-preview-header {
+    position: relative;
+    margin: 0.16rem 0 0.12rem;
+    gap: 0.16rem 0.4rem;
+  }
+
+  html body.cio-preview-body .cio-preview-header h1 {
+    padding-right: 7.1rem;
+    min-height: 3.45rem;
+  }
+
+  html body.cio-preview-body .cio-op-lead {
+    font-size: 0.74rem;
+    line-height: 1.3;
+  }
+
+  html body.cio-preview-body .cio-op-decision {
+    margin-top: 0.18rem;
+    gap: 0.16rem;
+  }
+
+  html body.cio-preview-body .cio-op-decision > div {
+    padding: 0.16rem 0.2rem;
+  }
+
+  html body.cio-preview-body .cio-op-decision dt {
+    font-size: 0.62rem;
+  }
+
+  html body.cio-preview-body .cio-op-decision dd {
+    font-size: 0.75rem;
+    line-height: 1.25;
+  }
+
+  html body.cio-preview-body .cio-preview-theme {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: auto;
+    min-width: 6.4rem;
+    gap: 0.12rem;
+  }
+
+  html body.cio-preview-body .cio-preview-theme label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    font-size: 0.62rem;
+    line-height: 1.2;
+  }
+
+  html body.cio-preview-body .cio-preview-theme select {
+    box-sizing: border-box;
+    min-height: 34px;
+    height: auto;
+    max-height: none;
+    padding: 0.4rem 0.5rem;
+    line-height: 1.35;
+    font-size: 0.84rem;
+    overflow: visible;
+  }
+
+  html body.cio-preview-body #cioOperatorNavHost.cio-operator-nav {
+    gap: 0.22rem;
+    margin: 0 0 0.24rem;
+    padding: 0.32rem 0.4rem;
+  }
+
+  html body.cio-preview-body #cioOperatorNavHost .cio-operator-nav-actions {
+    flex-wrap: nowrap;
+    gap: 0.22rem;
+  }
+
+  html body.cio-preview-body #cioOperatorNavHost .cio-operator-nav-actions button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 34px;
+    padding: 0.28rem 0.24rem;
+    font-size: 0.72rem;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  html body.cio-preview-body #cioOperatorStatus.cio-operator-status {
+    font-size: 0.7rem;
+    line-height: 1.25;
+  }
+
+  html body.cio-preview-body[data-theme="editorial"].ui-screen-research #mainContent > .research-desk-shell {
+    margin: 0 0 0.18rem;
+    padding-block: 0;
+  }
+
+  html body.cio-preview-body[data-theme="editorial"].ui-screen-research #researchTabNav.research-mode-chips.research-tab-nav.research-desk-rail {
+    gap: 0.16rem !important;
+    padding: 0.16rem;
+  }
+
+  html body.cio-preview-body[data-theme="editorial"].ui-screen-research .research-desk-rail .research-tab-btn {
+    min-height: 1.9rem;
+    padding: 0.18rem 0.34rem;
+    font-size: 0.8rem;
+  }
+}
