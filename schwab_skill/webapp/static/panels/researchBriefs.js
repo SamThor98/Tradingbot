@@ -3,6 +3,7 @@
  */
 
 import { api } from "../modules/api.js";
+import { escapeHtml } from "../modules/format.js";
 import {
   normalizeBriefTicker,
   researchBriefHtml,
@@ -52,7 +53,7 @@ async function loadList() {
   if (!host) return;
   const out = await api.get("/api/research-briefs");
   if (!out.ok) {
-    host.innerHTML = `<p class="muted">${out.user_message || out.error || "Brief list unavailable."}</p>`;
+    host.innerHTML = `<p class="muted">${escapeHtml(out.user_message || out.error || "Brief list unavailable.")}</p>`;
     return;
   }
   host.innerHTML = researchBriefListHtml(out.data || {});
@@ -73,7 +74,7 @@ export async function generateResearchBrief(ticker) {
   const out = await api.get(`/api/research-briefs/${encodeURIComponent(symbol)}${query}`);
   if (!out.ok) {
     lastBrief = null;
-    host.innerHTML = `<p class="rb-banner rb-banner--incomplete">${out.user_message || out.error || "Brief unavailable."}</p>`;
+    host.innerHTML = `<p class="rb-banner rb-banner--incomplete">${escapeHtml(out.user_message || out.error || "Brief unavailable.")}</p>`;
     return;
   }
   lastBrief = out.data || null;

@@ -272,9 +272,18 @@ function pillar1SubitemHtml(sub, id) {
   if (id === "stock_personality") {
     const source = sub?.intraday_source || evidence.intraday_source || "daily_fallback";
     const todo = sub?.intraday_todo || "";
+    const pull = evidence.pullback_20d && typeof evidence.pullback_20d === "object" ? evidence.pullback_20d : {};
+    const gaps = evidence.gap_behavior_20d && typeof evidence.gap_behavior_20d === "object" ? evidence.gap_behavior_20d : {};
     extra = `<p class="rb-note">CLV 20d ${num(evidence.clv_mean_20d, 2)} · 50d ${num(evidence.clv_mean_50d, 2)} · top-quartile closes ${pct(
       evidence.pct_closes_top_quartile_20d,
     )}</p>
+      <p class="rb-note">Range 20d ${pct(pull.avg_range_pct)} · pullback ${pct(pull.avg_pullback_from_swing_high_pct)} · ${htmlText(
+        pull.pullback_class || "Unmeasured",
+      )}</p>
+      <p class="rb-note">Gap avg ${pct(gaps.avg_abs_gap_pct)} · max ${pct(gaps.max_abs_gap_pct)} · gap-and-go ${num(
+        gaps.gap_and_go_rate,
+        2,
+      )} · gap-fade ${num(gaps.gap_fade_rate, 2)}</p>
       <p class="rb-badge rb-badge--todo">${htmlText(source)}</p>
       ${todo ? `<p class="rb-todo">${htmlText(todo)}</p>` : ""}`;
   }
@@ -376,8 +385,16 @@ export function researchBriefMarkdown(brief, samConfidence = brief?.sam_confiden
         const item = sub[subId] || {};
         lines.push(`- ${PILLAR1_SUBITEM_TITLES[subId]}: ${typeof item.score === "number" ? item.score : "Unmeasured"}`);
         if (subId === "insider_form4") lines.push("  - usually noise (low weight)");
-        if (subId === "stock_personality" && (item.intraday_todo || item.intraday_source === "daily_fallback")) {
-          lines.push(`  - ${item.intraday_todo || "TODO: wire read-only intraday/minute bar history when available"}`);
+        if (subId === "stock_personality") {
+          const evidence = item.evidence && typeof item.evidence === "object" ? item.evidence : {};
+          const pull = evidence.pullback_20d && typeof evidence.pullback_20d === "object" ? evidence.pullback_20d : {};
+          const gaps = evidence.gap_behavior_20d && typeof evidence.gap_behavior_20d === "object" ? evidence.gap_behavior_20d : {};
+          lines.push(
+            `  - CLV 20d ${evidence.clv_mean_20d ?? "Unmeasured"} · range ${pull.avg_range_pct ?? "Unmeasured"} · gap avg ${gaps.avg_abs_gap_pct ?? "Unmeasured"}`,
+          );
+          if (item.intraday_todo || item.intraday_source === "daily_fallback") {
+            lines.push(`  - ${item.intraday_todo || "TODO: wire read-only intraday/minute bar history when available"}`);
+          }
         }
       });
     }
@@ -431,12 +448,13 @@ export function researchBriefListHtml(payload) {
   if (!rows.length) return `<p class="muted">No bench or scanner names available.</p>`;
   return `<ul class="rb-badge-list">${rows
     .map((row) => {
-      const verdict = text(row.verdict, "NOT_ALL_FOUR_HIGH");
-      const tone =
-        verdict === "INSTANT_PASS" ? "pass" : verdict === "ALL_FOUR_PASS_HIGH_CONFIDENCE" ? "clear" : "incomplete";
+      const reasons = Array.isArray(row.instant_pass_reasons) ? row.instant_pass_reasons.filter(Boolean) : [];
+      const instant = row.verdict === "INSTANT_PASS" || reasons.length > 0;
+      const badge = instant ? `INSTANT PASS${reasons.length ? `: ${reasons.join(", ")}` : ""}` : "0 instant-pass flags";
+      const tone = instant ? "pass" : "clear";
       return `<li><button type="button" class="rb-chip" data-brief-ticker="${htmlText(row.ticker)}">${htmlText(
         row.ticker,
-      )}</button> <span class="rb-badge rb-badge--${tone}">${htmlText(verdict)}</span></li>`;
+      )}</button> <span class="rb-badge rb-badge--${tone}">${htmlText(badge)}</span></li>`;
     })
     .join("")}</ul>`;
 }
