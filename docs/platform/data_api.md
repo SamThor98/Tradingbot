@@ -1,8 +1,10 @@
 # Platform data API
 
-Free public market-data streams for the research platform. Every payload carries `status`, `as_of`, `source`, and `retrieved_at`. Missing cache (and a failed or disabled fetch) returns `status: "no_data_yet"` and `message: "no data yet"`. Numbers are never invented.
+Free public market-data streams for the research platform. Every payload carries `status`, `as_of`, `source`, and `retrieved_at`. Missing cache returns `status: "no_data_yet"` and `message: "no data yet"`. Numbers are never invented.
 
-Cache directory: `TRADINGBOT_PLATFORM_DATA_DIR` (default `~/.tradingbot/platform_data`). Set `PLATFORM_DATA_ALLOW_FETCH=0` to read cache only.
+Dashboard GET routes read the local cache only. They do not fetch FINRA, SEC, or FRED.
+
+Cache directory: `TRADINGBOT_PLATFORM_DATA_DIR` (default `~/.tradingbot/platform_data`). `PLATFORM_DATA_ALLOW_FETCH` gates the refresh script, not dashboard reads.
 
 Refresh: `python scripts/refresh_platform_mktdata.py --as-of YYYY-MM-DD --tickers AAPL,MSFT`
 

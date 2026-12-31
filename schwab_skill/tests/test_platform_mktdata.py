@@ -106,6 +106,21 @@ def test_earnings_history_estimates_next_and_labels_est() -> None:
     assert same_day["next_earnings_label"] == "2026-10-30"
 
 
+def test_earnings_reads_cached_submissions_without_ticker_map(cache_dir: Path) -> None:
+    submissions = cache_dir / "earnings" / "submissions"
+    submissions.mkdir(parents=True, exist_ok=True)
+    (submissions / "CIK0000320193.json").write_text(
+        (FIXTURE / "AAPL_submissions.json").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    payload = earnings_for_symbol("AAPL", as_of="2026-12-31")
+    assert payload["status"] == "ok"
+    assert payload["confirmed_dates"][-1] == "2026-10-30"
+    upcoming = upcoming_earnings(as_of="2026-12-31")
+    assert upcoming["status"] == "ok"
+    assert any(row["symbol"] == "AAPL" for row in upcoming["rows"])
+
+
 def test_earnings_hides_future_filings() -> None:
     payload = earnings_for_symbol("AAPL", as_of="2026-02-01", fixture_dir=FIXTURE)
     assert "2026-04-30" not in payload["confirmed_dates"]
@@ -160,6 +175,43 @@ def test_sector_strength_fail_closed_without_spy(tmp_path: Path, cache_dir: Path
     payload = build_sector_strength(as_of="2026-12-31", fixture_dir=bars, symbols=["AAPL"])
     assert payload["status"] == "no_data_yet"
     assert payload["message"] == "no data yet"
+
+
+def test_dashboard_reads_do_not_fetch_even_when_fetch_allowed(
+    cache_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PLATFORM_DATA_ALLOW_FETCH", "1")
+    calls: list[str] = []
+
+    def _blocked(url: str, **_kwargs: object) -> bytes:
+        calls.append(url)
+        raise RuntimeError("network_blocked")
+
+    monkeypatch.setattr("core.platform_short_interest.http_get", _blocked)
+    monkeypatch.setattr("core.platform_macro_supplement.http_get", _blocked)
+    monkeypatch.setattr("core.platform_earnings.http_get", _blocked)
+    monkeypatch.setattr("core.platform_data.http_get", _blocked)
+    assert short_interest_for_symbol("AAPL", as_of="2026-12-31")["status"] == "no_data_yet"
+    assert build_macro_supplement(as_of="2026-12-31")["status"] == "no_data_yet"
+    assert earnings_for_symbol("AAPL", as_of="2026-12-31")["status"] == "no_data_yet"
+    ingest_file_text((FIXTURE / "shrt20261215.csv").read_text(encoding="utf-8"))
+    warmed = short_interest_for_symbol("AAPL", as_of="2026-12-31")
+    assert warmed["status"] == "ok"
+    assert calls == []
+
+
+def test_sector_strength_read_does_not_write_cache(tmp_path: Path, cache_dir: Path) -> None:
+    bars = tmp_path / "bars"
+    n = 140
+    spy = [100 + i * 0.05 for i in range(n)]
+    aapl = [100 + i * 0.20 for i in range(n)]
+    _write_bars(bars, "SPY", "2026-05-01", spy)
+    _write_bars(bars, "AAPL", "2026-05-01", aapl)
+    payload = build_sector_strength(as_of="2026-12-31", fixture_dir=bars, symbols=["AAPL"])
+    assert payload["status"] == "ok"
+    sector_dir = cache_dir / "sector"
+    written = list(sector_dir.glob("rank_*.json")) if sector_dir.exists() else []
+    assert written == []
 
 
 def test_platform_routes_fail_closed_and_read_cache(cache_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:

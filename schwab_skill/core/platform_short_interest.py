@@ -300,7 +300,7 @@ def short_interest_for_symbol(
     if cutoff is None:
         return no_data(stream=STREAM, as_of=None, source=SOURCE, reason="invalid_as_of")
     ticker = str(symbol or "").strip().upper()
-    record = refresh_short_interest(as_of=cutoff, skill_dir=skill_dir)
+    record = _latest_cached(cutoff, skill_dir)
     if not record:
         return no_data(stream=STREAM, as_of=cutoff, source=SOURCE, extra={"symbol": ticker})
     settlement = str(record.get("settlement_date") or "")
@@ -339,7 +339,7 @@ def short_interest_movers(
     cutoff = parse_as_of(as_of)
     if cutoff is None:
         return no_data(stream=STREAM, as_of=None, source=SOURCE, reason="invalid_as_of")
-    record = refresh_short_interest(as_of=cutoff, skill_dir=skill_dir)
+    record = _latest_cached(cutoff, skill_dir)
     if not record:
         return no_data(stream=STREAM, as_of=cutoff, source=SOURCE, extra={"increases": [], "declines": []})
     prior = _prior_cached(str(record.get("settlement_date") or ""), skill_dir)

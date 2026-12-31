@@ -1,7 +1,8 @@
 """Read-only free market-data APIs: short interest, earnings, macro supplement, SIC RS.
 
-Operator routes read the platform cache and may refresh from free public
-sources. Tenant routes fail closed without local reads. Research only; no orders.
+Operator routes read the platform cache only and fail closed with no data yet.
+Network refresh belongs to scripts/refresh_platform_mktdata.py. Tenant routes
+fail closed without local reads. Research only; no orders.
 """
 
 from __future__ import annotations

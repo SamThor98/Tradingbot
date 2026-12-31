@@ -15,12 +15,9 @@ from typing import Any
 
 from core.platform_data import (
     STATUS_OK,
-    cache_path,
     no_data,
     parse_as_of,
     stamp,
-    utc_now_iso,
-    write_json,
 )
 from core.platform_sic import filing_intel_sic, load_fallback_map, sic2, sic_group_label
 
@@ -163,7 +160,6 @@ def build_sector_strength(
         for rank, item in enumerate(ordered, start=1):
             item[f"rank_{name}"] = rank
     ranked.sort(key=lambda item: int(item.get("rank_1m") or 999))
-    retrieved_at = utc_now_iso()
     payload = {
         "stream": STREAM,
         "groups": ranked,
@@ -172,5 +168,4 @@ def build_sector_strength(
         "bar_sources": sorted(bar_sources),
         "sic_note": "Groups use 2-digit SIC. Filing Intelligence SIC is preferred; otherwise the local fallback map.",
     }
-    write_json(cache_path("sector", f"rank_{cutoff}.json", skill_dir=skill_dir), payload)
-    return stamp(payload, as_of=cutoff, source=SOURCE, retrieved_at=retrieved_at, status=STATUS_OK)
+    return stamp(payload, as_of=cutoff, source=SOURCE, retrieved_at=None, status=STATUS_OK)

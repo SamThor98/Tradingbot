@@ -168,11 +168,7 @@ def build_macro_supplement(
     series_rows: list[dict[str, Any]] = []
     retrieved: list[str] = []
     for spec in SERIES:
-        record = (
-            _load_cached_series(spec["id"], skill_dir, fixture_dir)
-            if fixture_dir is not None
-            else refresh_series(spec["id"], skill_dir=skill_dir)
-        )
+        record = _load_cached_series(spec["id"], skill_dir, fixture_dir)
         if not record:
             series_rows.append(
                 {

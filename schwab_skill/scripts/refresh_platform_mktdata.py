@@ -34,10 +34,10 @@ def main() -> int:
     report["fred"] = fred
     tickers = [part.strip().upper() for part in args.tickers.split(",") if part.strip()]
     if tickers:
-        load_company_tickers(skill_dir=SKILL_DIR)
+        load_company_tickers(skill_dir=SKILL_DIR, fetch=True)
         fetched = {}
         for ticker in tickers:
-            payload, origin = load_submissions(ticker, skill_dir=SKILL_DIR)
+            payload, origin = load_submissions(ticker, skill_dir=SKILL_DIR, fetch=True)
             fetched[ticker] = origin if payload else None
         report["earnings"] = fetched
     print(json.dumps(report, indent=2))

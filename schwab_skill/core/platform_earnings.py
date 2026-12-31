@@ -60,12 +60,75 @@ def _filing_intel_submissions(cik: str, skill_dir: Path | None) -> dict[str, Any
     return payload if isinstance(payload, dict) else None
 
 
-def load_company_tickers(*, skill_dir: Path | None = None, fixture_dir: Path | None = None) -> dict[str, str]:
+def _submission_dirs(skill_dir: Path | None) -> list[Path]:
+    root = Path(skill_dir) if skill_dir else Path(__file__).resolve().parents[1]
+    return [
+        cache_path("earnings", "submissions", skill_dir=skill_dir),
+        root / ".filing_intel" / "submissions",
+    ]
+
+
+def _cik_from_cached_files(ticker: str, skill_dir: Path | None) -> str | None:
+    wanted = str(ticker or "").strip().upper()
+    if not wanted:
+        return None
+    for folder in _submission_dirs(skill_dir):
+        if not folder.is_dir():
+            continue
+        for path in folder.glob("CIK*.meta.json"):
+            payload = read_json(path)
+            if isinstance(payload, dict) and str(payload.get("ticker") or "").strip().upper() == wanted:
+                cik = str(payload.get("cik") or "").strip()
+                if cik:
+                    return cik.zfill(10)
+        for path in folder.glob("CIK*.json"):
+            if path.name.endswith(".meta.json"):
+                continue
+            payload = read_json(path)
+            if not isinstance(payload, dict):
+                continue
+            names = payload.get("tickers") or []
+            if isinstance(names, list) and wanted in {str(item).strip().upper() for item in names}:
+                cik = str(payload.get("cik") or path.stem.replace("CIK", "", 1)).strip()
+                if cik:
+                    return cik.zfill(10)
+    return None
+
+
+def cached_submission_tickers(skill_dir: Path | None = None) -> list[str]:
+    found: set[str] = set()
+    for folder in _submission_dirs(skill_dir):
+        if not folder.is_dir():
+            continue
+        for path in folder.glob("CIK*.meta.json"):
+            payload = read_json(path)
+            ticker = str((payload or {}).get("ticker") or "").strip().upper() if isinstance(payload, dict) else ""
+            if ticker:
+                found.add(ticker)
+        for path in folder.glob("CIK*.json"):
+            if path.name.endswith(".meta.json"):
+                continue
+            payload = read_json(path)
+            if not isinstance(payload, dict):
+                continue
+            for item in payload.get("tickers") or []:
+                ticker = str(item).strip().upper()
+                if ticker:
+                    found.add(ticker)
+    return sorted(found)
+
+
+def load_company_tickers(
+    *,
+    skill_dir: Path | None = None,
+    fixture_dir: Path | None = None,
+    fetch: bool = False,
+) -> dict[str, str]:
     if fixture_dir is not None:
         payload = read_json(Path(fixture_dir) / "company_tickers.json")
     else:
         payload = read_json(_tickers_path(skill_dir))
-        if payload is None and allow_fetch(skill_dir):
+        if payload is None and fetch and allow_fetch(skill_dir):
             try:
                 raw = http_get(TICKERS_URL, user_agent=SEC_USER_AGENT)
                 payload = json.loads(raw.decode("utf-8"))
@@ -91,12 +154,13 @@ def load_submissions(
     *,
     skill_dir: Path | None = None,
     fixture_dir: Path | None = None,
+    fetch: bool = False,
 ) -> tuple[dict[str, Any] | None, str | None]:
     if fixture_dir is not None:
         payload = read_json(Path(fixture_dir) / f"{ticker}_submissions.json")
         return (payload, "fixture") if isinstance(payload, dict) else (None, None)
-    cik_map = load_company_tickers(skill_dir=skill_dir)
-    cik = cik_map.get(ticker)
+    cik_map = load_company_tickers(skill_dir=skill_dir, fetch=fetch)
+    cik = cik_map.get(ticker) or _cik_from_cached_files(ticker, skill_dir)
     if not cik:
         return None, None
     cached = read_json(_submissions_path(cik, skill_dir))
@@ -105,7 +169,7 @@ def load_submissions(
     fi = _filing_intel_submissions(cik, skill_dir)
     if fi is not None:
         return fi, "filing_intel_cache"
-    if not allow_fetch(skill_dir):
+    if not fetch or not allow_fetch(skill_dir):
         return None, None
     try:
         payload = _edgar_json(SUBMISSIONS_URL.format(cik=cik))
@@ -255,6 +319,7 @@ def upcoming_earnings(
         universe = sorted(load_company_tickers(skill_dir=skill_dir, fixture_dir=fixture_dir))
         # Keep the first request bounded; callers can pass symbols.
         universe = universe[:50]
+        universe = sorted(set(universe) | set(cached_submission_tickers(skill_dir)))
         try:
             from core.cio_company_sources import COMPANIES
 

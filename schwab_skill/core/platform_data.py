@@ -1,8 +1,9 @@
 """Shared cache, clocks, and fail-closed envelopes for free platform data streams.
 
 Reads and writes stay under ``TRADINGBOT_PLATFORM_DATA_DIR`` (default outside
-the repo). GET handlers never invent numbers. Missing cache plus a failed or
-disabled fetch returns ``no_data_yet``.
+the repo). Dashboard GET handlers read cache only and never invent numbers.
+Missing cache returns ``no_data_yet``. Network refresh belongs to the offline
+refresh script.
 """
 
 from __future__ import annotations
