@@ -160,6 +160,8 @@ EXPECTED_ALIASES = {
     "four-pillar-screen": "fourPillarScreenerSection",
     "four-pillar-screener": "fourPillarScreenerSection",
     "4-pillar": "fourPillarScreenerSection",
+    "bench-health": "benchHealthSection",
+    "bench-health-panel": "benchHealthSection",
     "research-notes": "researchNotesSection",
     "research-library": "researchLibrarySection",
     "following": "researchFollowingSection",

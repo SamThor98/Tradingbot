@@ -595,6 +595,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "researchScreenerSection",
     "capitalFlowScannerSection",
     "fourPillarScreenerSection",
+    "benchHealthSection",
     "researchNotesSection",
     "researchLibrarySection",
     "researchFollowingSection",
@@ -5676,6 +5677,10 @@ const SCREEN_REFRESH_JOBS = Object.freeze({
       mod.bindFourPillarScreener?.();
       return mod.refreshFourPillarScreener?.();
     })],
+    ["bench_health", () => import("./panels/benchHealth.js").then((mod) => {
+      mod.bindBenchHealth?.();
+      return mod.refreshBenchHealth?.();
+    })],
   ],
   backtest: [
     ["backtest_hub", () => refreshBacktestHub()],
@@ -6385,6 +6390,13 @@ function connectSSE() {
       void import("./panels/fourPillarScreener.js").then((mod) => {
         mod.bindFourPillarScreener?.();
         return mod.refreshFourPillarScreener?.();
+      });
+    });
+    window.addEventListener("research_tab_change", (event) => {
+      if (event?.detail?.tab !== "bench") return;
+      void import("./panels/benchHealth.js").then((mod) => {
+        mod.bindBenchHealth?.();
+        return mod.refreshBenchHealth?.();
       });
     });
     document.getElementById("tickerInput")?.addEventListener("input", refresh);

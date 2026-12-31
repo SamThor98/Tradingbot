@@ -139,6 +139,7 @@ from .route_helpers import (
     resolve_schwab_redirect_uri as _shared_resolve_schwab_redirect_uri,
 )
 from .routes.alpha_disposition_evidence import router as alpha_disposition_evidence_router
+from .routes.bench_health import router as bench_health_router
 from .routes.book import router as book_router
 from .routes.capital_flow_scanner import router as capital_flow_scanner_router
 from .routes.catalyst_calendar import router as catalyst_calendar_router
@@ -510,6 +511,7 @@ app.include_router(capital_flow_scanner_router)
 app.include_router(catalyst_journal_entry_router)
 app.include_router(four_pillar_screener_router)
 app.include_router(catalyst_calendar_router)
+app.include_router(bench_health_router)
 app.include_router(filing_intel_router)
 app.include_router(position_intel_router)
 app.include_router(event_probability_router)

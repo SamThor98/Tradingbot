@@ -1,0 +1,124 @@
+/* Ready Bench health panel. Tokens come from the editorial theme. */
+
+#benchHealthSection .bench-health-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0.75rem 0 1rem;
+}
+
+#benchHealthSection .bench-health-toolbar label {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+#benchHealthSection .bench-health-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.35rem 0 0.6rem;
+  color: var(--ol-muted, #5a5a5a);
+  font-size: 0.82rem;
+}
+
+#benchHealthSection .bench-health-cards {
+  display: grid;
+  gap: 0.85rem;
+}
+
+#benchHealthSection .bench-health-card {
+  border: 1px solid color-mix(in srgb, var(--ol-muted, #5a5a5a) 25%, transparent);
+  border-radius: 0.6rem;
+  padding: 0.75rem 0.85rem;
+  background: var(--ol-surface, #fffefb);
+}
+
+#benchHealthSection .bench-health-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin-bottom: 0.5rem;
+}
+
+#benchHealthSection .bench-health-ticker {
+  font-size: 1.05rem;
+}
+
+#benchHealthSection .bench-health-zone-track {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.35rem 0.45rem;
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--ol-gold, #c9a962) 16%, transparent);
+  font-size: 0.75rem;
+}
+
+#benchHealthSection .bench-health-zone-meta,
+#benchHealthSection .bench-health-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+#benchHealthSection .bench-health-badge,
+#benchHealthSection .bench-health-chip {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+
+#benchHealthSection .bench-health-chip--pass,
+#benchHealthSection .bench-health-badge--in_buy_zone,
+#benchHealthSection .bench-health-badge--upcoming {
+  color: var(--ol-ok, #2d5a4a);
+  background: color-mix(in srgb, var(--ol-ok, #2d5a4a) 12%, transparent);
+}
+
+#benchHealthSection .bench-health-chip--fail,
+#benchHealthSection .bench-health-badge--below_stop,
+#benchHealthSection .bench-health-badge--overdue {
+  color: var(--ol-bad, #c94949);
+  background: color-mix(in srgb, var(--ol-bad, #c94949) 12%, transparent);
+}
+
+#benchHealthSection .bench-health-chip--unmeasured,
+#benchHealthSection .bench-health-badge--unmeasured,
+#benchHealthSection .bench-health-badge--unscheduled,
+#benchHealthSection .bench-health-badge--above_buy_zone {
+  color: var(--ol-muted, #5a5a5a);
+  background: color-mix(in srgb, var(--ol-muted, #5a5a5a) 12%, transparent);
+}
+
+#benchHealthSection .bench-health-badge--near_stop,
+#benchHealthSection .bench-health-badge--urgent_le_5d,
+#benchHealthSection .bench-health-badge--at_trim_target {
+  color: var(--ol-warn, #8a5c1f);
+  background: color-mix(in srgb, var(--ol-warn, #8a5c1f) 14%, transparent);
+}
+
+#benchHealthSection .bench-health-flip {
+  margin-bottom: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.4rem;
+  color: var(--ol-bad, #c94949);
+  background: color-mix(in srgb, var(--ol-bad, #c94949) 12%, transparent);
+  font-size: 0.82rem;
+}
+
+#benchHealthSection .bench-health-caveats {
+  margin: 0.75rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.78rem;
+}
+
+#benchHealthSection .mono-nums {
+  font-variant-numeric: tabular-nums;
+}
