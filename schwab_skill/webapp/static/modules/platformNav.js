@@ -127,7 +127,6 @@ const NAV_GROUP_LIST = [
       { id: "liquidPositioningSection", label: "Short interest / positioning", screen: "research" },
       { id: "researchSourceCoverageSection", label: "Data coverage", screen: "research" },
       { id: "dataStreamsHealth", label: "Data streams health", screen: "diagnostics" },
-      { id: "platformRefreshSection", label: "Refresh status", screen: "diagnostics" },
     ],
   },
   {
@@ -171,7 +170,6 @@ const NAV_GROUP_LIST = [
       { id: "governmentNewsSection", label: "Government news", screen: "diagnostics" },
       { id: "jobHeartbeatSection", label: "Job heartbeat", screen: "diagnostics" },
       { id: "dataStreamsHealth", label: "Data streams", screen: "diagnostics" },
-      { id: "platformRefreshSection", label: "Refresh status", screen: "diagnostics" },
       { id: "synapsesSection", label: "Synapses", screen: "operations" },
       { id: "calibrationSection", label: "Calibration", screen: "diagnostics" },
       { id: "shadowScoreboardSection", label: "Shadow scoreboard", screen: "diagnostics" },

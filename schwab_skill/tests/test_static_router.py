@@ -242,8 +242,8 @@ EXPECTED_ALIASES = {
     "ticker-hub": "tickerHubSection",
     "hub": "tickerHubSection",
     "synapses": "synapsesSection",
-    "refresh-status": "platformRefreshSection",
-    "platform-refresh": "platformRefreshSection",
+    "refresh-status": "dataStreamsHealth",
+    "platform-refresh": "dataStreamsHealth",
 }
 
 

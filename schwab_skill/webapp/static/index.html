@@ -291,7 +291,6 @@
           <a href="#governmentNewsSection" data-nav-screens="diagnostics" data-system-lane-jump="ready">Government news</a>
           <a href="#jobHeartbeatSection" data-nav-screens="diagnostics" data-system-lane-jump="ready">Job heartbeat</a>
           <a href="#dataStreamsHealth" data-nav-screens="diagnostics" data-system-lane-jump="ready">Data streams</a>
-          <a href="#platformRefreshSection" data-nav-screens="diagnostics" data-system-lane-jump="ready">Refresh status</a>
           <a href="#synapsesSection" data-nav-screens="operations">Synapses</a>
           <a href="#statusDetailsPanel" data-nav-screens="diagnostics" data-system-lane-jump="advanced">Status</a>
           <a href="#systemQualityDiagnostics" data-nav-screens="diagnostics" data-system-lane-jump="calibrate">Calibrate</a>
@@ -2228,7 +2227,7 @@
         <p class="dsh-lead">Local cache completeness, as-of stamps, coverage, and which research screens depend on each stream. This panel does not fetch vendor data.</p>
       </section>
 
-      <section id="platformRefreshSection" class="card diagnostics-surface" aria-labelledby="platformRefreshTitle">
+      <section id="platformRefreshSection" class="card diagnostics-surface" hidden aria-labelledby="platformRefreshTitle">
         <div class="section-title">
           <h2 id="platformRefreshTitle">Data-stream refresh status</h2>
           <small class="muted">Read-only cache clocks. Missing manifests stay “No data yet”. This panel never starts a paid fetch.</small>

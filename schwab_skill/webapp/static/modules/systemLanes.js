@@ -50,7 +50,6 @@ export const SYSTEM_LANE_PANELS = Object.freeze({
     "governmentNewsSection",
     "jobHeartbeatSection",
     "dataStreamsHealth",
-    "platformRefreshSection",
   ],
   decide: ["systemDecisionPanel", "decisionDashboardCard", "decisionBookWidth"],
   calibrate: ["systemQualityDiagnostics", "calibrationSection"],
