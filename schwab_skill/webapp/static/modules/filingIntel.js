@@ -1,5 +1,7 @@
 /** Render helpers for the Filings research panel. Evidence is escaped text. */
 
+import { tickerHubAnchor } from "./tickerHub.js";
+
 export function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -32,7 +34,7 @@ export function filingIntelHtml(view) {
   }
   const tableRows = view.rows
     .map((row) => {
-      return `<tr data-ticker="${escapeHtml(row.ticker)}"><td>${escapeHtml(row.tier)}</td><td>${escapeHtml(row.ticker)}</td><td>${escapeHtml(row.hard_floor ?? "—")}</td><td>${escapeHtml(row.chart_floor_weeks ?? "—")}</td><td>${escapeHtml(row.ttm_fcf ?? "—")}</td><td>${escapeHtml(row.through_cycle_fcf ?? "—")}</td><td>${escapeHtml(row.action ?? "—")}</td></tr>`;
+      return `<tr data-ticker="${escapeHtml(row.ticker)}"><td>${escapeHtml(row.tier)}</td><td>${tickerHubAnchor(row.ticker, row.ticker)}</td><td>${escapeHtml(row.hard_floor ?? "—")}</td><td>${escapeHtml(row.chart_floor_weeks ?? "—")}</td><td>${escapeHtml(row.ttm_fcf ?? "—")}</td><td>${escapeHtml(row.through_cycle_fcf ?? "—")}</td><td>${escapeHtml(row.action ?? "—")}</td></tr>`;
     })
     .join("");
   const feed = view.events
@@ -52,7 +54,7 @@ export function filingIntelHtml(view) {
       const doc = secUrl
         ? ` · <a href="${escapeHtml(secUrl)}" target="_blank" rel="noopener">Full document</a>`
         : " · Full document Unknown";
-      return `<li><strong>${escapeHtml(event.ticker)}</strong> · ${escapeHtml(event.event_date || "Unknown date")} · ${escapeHtml(source)} · sev ${escapeHtml(event.severity)} · ${escapeHtml(event.summary)}${accession ? ` · ${escapeHtml(accession)}` : ""}${doc}${detail}</li>`;
+      return `<li><strong>${tickerHubAnchor(event.ticker, event.ticker)}</strong> · ${escapeHtml(event.event_date || "Unknown date")} · ${escapeHtml(source)} · sev ${escapeHtml(event.severity)} · ${escapeHtml(event.summary)}${accession ? ` · ${escapeHtml(accession)}` : ""}${doc}${detail}</li>`;
     })
     .join("");
   return `${header}
@@ -77,5 +79,5 @@ export function filingsBlockHtml(payload) {
     .map((event) => `<li>sev ${escapeHtml(event.severity)} · ${escapeHtml(event.event_date)} · ${escapeHtml(event.summary)}</li>`)
     .join("");
   const ticker = escapeHtml(payload.ticker || "");
-  return `<h5 class="scan-brief-note-label">What changed in filings</h5><p>${escapeHtml(block.tier || "—")} · ${escapeHtml(block.plan_line || "")}</p><ul>${items}</ul><a href="?screen=research&section=filings&ticker=${ticker}">Open in Filings</a>`;
+  return `<h5 class="scan-brief-note-label">What changed in filings</h5><p>${escapeHtml(block.tier || "—")} · ${escapeHtml(block.plan_line || "")}</p><ul>${items}</ul><a href="?screen=research&section=filings&ticker=${ticker}">Open in Filings</a> · ${tickerHubAnchor(payload.ticker, "Open ticker hub")}`;
 }

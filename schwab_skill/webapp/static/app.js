@@ -328,6 +328,7 @@ import { createSettingsController } from "./screens/settings.js";
 import { createPositionIntelController } from "./screens/positionIntel.js";
 import { initPositionIntelPanel, primePositionIntelPanel } from "./panels/positionIntel.js";
 import { createBacktestController } from "./screens/backtest.js";
+import { createTickerHubController } from "./screens/tickerHub.js";
 import { refreshBacktestHub, getSelectedBacktestRun } from "./panels/backtestHub.js";
 import { refreshOsLibrary } from "./panels/osLibrary.js";
 import { refreshCatalystScorecard } from "./panels/catalystScorecard.js";
@@ -443,17 +444,20 @@ const SCREEN_LAZY_KEYS = Object.freeze({
   backtest: ["backtest"],
   diagnostics: ["calibration", "shadowScoreboard", "reviewLoop"],
   settings: ["onboarding", "profiles"],
+  ticker: [],
 });
 let _ablationCyclePollTimer = null;
 let _lastAblationRunStatus = "idle";
 
-const SCREEN_MODES = Object.freeze(["operations", "research", "intel", "diagnostics", "backtest"]);
+const SCREEN_MODES = Object.freeze(["operations", "research", "intel", "diagnostics", "backtest", "ticker"]);
 const SCREEN_ALIASES = Object.freeze({
   cockpit: "research",
   today: "operations",
   system: "diagnostics",
   // Settings merged into the System screen; old ?screen=settings deep links keep working.
   settings: "diagnostics",
+  hub: "ticker",
+  "ticker-hub": "ticker",
 });
 const SCREEN_CONTEXT = Object.freeze({
   operations: {
@@ -504,6 +508,17 @@ const SCREEN_CONTEXT = Object.freeze({
     ctaHref: "#systemSummaryLanding",
     altCtaLabel: "Connect Schwab",
     altCtaHref: "#onboardingSection",
+    altCta2Label: "",
+    altCta2Href: "",
+  },
+  ticker: {
+    title: "Ticker",
+    subtitle: "One name, every stream",
+    text: "Open one ticker and read price, flow, filings, fundamentals, journal, and bench data together. Missing streams stay empty.",
+    ctaLabel: "Search ticker",
+    ctaHref: "#tickerHubSearchInput",
+    altCtaLabel: "Hub sections",
+    altCtaHref: "#tickerHubSection",
     altCta2Label: "",
     altCta2Href: "",
   },
@@ -651,6 +666,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "researchBacktestWrap",
     "backtestSection",
   ],
+  ticker: ["tickerHubSection"],
 });
 const SECTION_TO_SCREEN = Object.freeze(
   Object.entries(SCREEN_SECTIONS).reduce((acc, [screen, ids]) => {
@@ -757,6 +773,7 @@ function writeScreenModeToUrl(mode, { resetHash = false } = {}) {
   try {
     const u = new URL(window.location.href);
     u.searchParams.set("screen", mode);
+    if (mode !== "ticker") u.searchParams.delete("symbol");
     if (resetHash && mode !== "diagnostics") u.searchParams.delete("lane");
     const hash = resetHash ? "" : u.hash || "";
     const q = u.searchParams.toString();
@@ -1009,7 +1026,7 @@ function renderScreenContext(mode) {
   const hintEl = document.getElementById("screenContextHint");
   if (titleEl) titleEl.textContent = cfg.title;
   if (textEl) textEl.textContent = cfg.text;
-  if (hintEl) hintEl.textContent = "Press Ctrl/Cmd + 1 Today, 2 Research, 3 Intel, 4 System, 5 Backtest.";
+  if (hintEl) hintEl.textContent = "Press Ctrl/Cmd + 1 Today, 2 Research, 3 Intel, 4 System, 5 Backtest, 6 Ticker.";
   refreshLandingFrameState(mode);
 }
 
@@ -1035,6 +1052,7 @@ function maybeShowScreenNudge(mode) {
     backtest: "Read the latest result first, then queue another run if you need more evidence.",
     intel: "Conviction, volatility, and options tables for your open positions — hit Refresh to recompute.",
     diagnostics: "Validate reliability, troubleshoot blockers, and manage connectivity + account settings here.",
+    ticker: "Search a ticker in the nav or on this page. Each stream loads on its own and fails closed.",
     cockpit: "Click any opportunity row for the decision card and order-intent preview.",
   };
   const hint = nudgeMap[mode] || "Use the context actions to jump into this screen.";
@@ -1064,6 +1082,7 @@ function applyScreenMode(mode, { updateUrl = false, resetHash = false } = {}) {
     "ui-screen-settings",
     "ui-screen-cockpit",
     "ui-screen-backtest",
+    "ui-screen-ticker",
   );
   document.body.classList.add(`ui-screen-${m}`);
   refreshScreenSwitchUi(m);
@@ -5661,6 +5680,7 @@ const SCREEN_REFRESH_JOBS = Object.freeze({
     ["ablation_cycle", () => refreshAblationCycleStatus({ quiet: true })],
   ],
   settings: [["auth_debug", () => refreshAuthDebugPanel()]],
+  ticker: [["ticker_hub", () => Promise.resolve(screenControllers.ticker?.prime())]],
 });
 
 let refreshAllInFlight = null;
@@ -5956,6 +5976,7 @@ function buildScreenControllers() {
     diagnostics: createDiagnosticsController(ctx),
     cockpit: createCockpitController(ctx),
     intel: createPositionIntelController(ctx),
+    ticker: createTickerHubController(),
   };
 }
 

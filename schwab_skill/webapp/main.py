@@ -163,6 +163,7 @@ from .routes.retest_status import router as retest_status_router
 from .routes.sharadar import router as sharadar_router
 from .routes.theme_stage2 import router as theme_stage2_router
 from .routes.three_minds_paper import router as three_minds_paper_router
+from .routes.ticker_hub import router as ticker_hub_router
 from .routes.trading_os import router as trading_os_router
 from .routes.weekly_holdings import router as weekly_holdings_router
 from .runtime_identity import (
@@ -503,6 +504,7 @@ app.include_router(pricing_router)
 app.include_router(sharadar_router)
 app.include_router(liquid_router)
 app.include_router(theme_stage2_router)
+app.include_router(ticker_hub_router)
 app.include_router(weekly_holdings_router)
 app.include_router(retest_status_router)
 app.include_router(trading_os_router)

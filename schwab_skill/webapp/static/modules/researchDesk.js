@@ -4,6 +4,7 @@
 
 import { escapeHtml, htmlText, safeHttpUrl } from "./format.js";
 import { renderScreener } from "./researchScreener.js";
+import { tickerHubAnchor } from "./tickerHub.js";
 
 export function shouldMountCompanyChart(renderGen, currentGen) {
   return renderGen === currentGen;
@@ -357,7 +358,7 @@ export function kpiStripHtml(kpis) {
 export function tickerLink(ticker) {
   const symbol = tickerSymbol(ticker);
   if (!symbol) return htmlText(ticker || "-");
-  return `<button type="button" class="research-desk-ticker" data-research-ticker="${escapeHtml(symbol)}">${escapeHtml(symbol)}</button>`;
+  return `<span class="ticker-with-hub"><button type="button" class="research-desk-ticker" data-research-ticker="${escapeHtml(symbol)}">${escapeHtml(symbol)}</button>${tickerHubAnchor(symbol, "Hub")}</span>`;
 }
 
 
@@ -533,6 +534,7 @@ export function companyHtml(data) {
   return `
     <header class="research-desk-editorial research-desk-filehead">
       <div class="research-desk-lead-meta"><span class="research-desk-flag">${htmlText(symbol)}</span>
+        ${tickerHubAnchor(symbol, "Open ticker hub")}
         <span class="research-desk-source-note">Sharadar snapshot: ${htmlText(valuationDate)}</span>
         <span class="research-desk-source-note">${Array.isArray(payload.source_gaps) ? `${payload.source_gaps.length} disclosed source gaps` : "Source-gap register unavailable"}</span></div>
       <div class="research-desk-fileidentity">

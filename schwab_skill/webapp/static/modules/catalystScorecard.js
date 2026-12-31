@@ -5,6 +5,7 @@
  */
 
 import { escapeHtml, safeText } from "./format.js";
+import { tickerHubAnchor } from "./tickerHub.js";
 
 export const FIRST_READ_RESOLVED = 24;
 
@@ -85,7 +86,7 @@ function callRows(calls) {
     .map((row) => {
       const excess = row?.resolved ? formatExcess(row.excess_return_20d) : "Not resolved";
       return `<tr>
-        <td>${escapeHtml(safeText(row?.ticker || "—"))}</td>
+        <td>${tickerHubAnchor(row?.ticker, safeText(row?.ticker || "—"))}</td>
         <td>${escapeHtml(safeText(row?.event_date || "—"))}</td>
         <td>${escapeHtml(safeText(row?.event || "—"))}</td>
         <td class="mono-nums">${escapeHtml(excess)}</td>
