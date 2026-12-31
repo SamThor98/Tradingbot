@@ -1,7 +1,7 @@
 ---
 source: schwab_skill/webapp/static/modules/router.js, schwab_skill/webapp/static/app.js
 created: 2026-06-10
-updated: 2026-12-29
+updated: 2026-12-31
 tags: [frontend, routing, deep-links, contract]
 ---
 
@@ -13,10 +13,13 @@ tags: [frontend, routing, deep-links, contract]
 
 ## Contract
 
-The dashboard is a single HTML page with **five top-level tabs** (Today /
-Research / Intel / System / Backtest). Settings merged into System on 2026-07-27; all
+The dashboard is a single HTML page. Visible chrome uses grouped platform
+tabs (Home / Ticker / Research Desk / Ideas / Journal / Data / Intel / Lab / System).
+The five screen modes (`operations` / `research` / `intel` / `diagnostics` /
+`backtest`) stay the visibility engine. Settings merged into System on 2026-07-27; all
 old `?screen=settings` links normalize to the System screen via
-`SCREEN_ALIASES`. Three URL surfaces exist, each with one job:
+`SCREEN_ALIASES`. New `?screen=` aliases: `home`, `ideas`, `journal` →
+`operations`; `ticker`, `data` → `research`; `lab` → `backtest`. Three URL surfaces exist, each with one job:
 
 | Surface | Job | Owner |
 |---------|-----|-------|
@@ -46,11 +49,11 @@ top-level tab via `SCREEN_ALIASES` in `app.js` (e.g. `cockpit` → `research`,
 
 | Order / shortcut | Screen mode | Tab label | Purpose |
 |------------------|-------------|-----------|---------|
-| 1 | `operations` | Today | CIO briefing, decision inbox, morning note, catalyst/retest, then scan → review → approve kanban |
-| 2 | `research` | Research | Sub-tabs: Portfolio, Brief, Map, Sectors, Earnings, Financing, Company, Screener, Notes, Library, Following, Edge, Guide, Quick check. Default Portfolio. Quick check Brief = one ticker; Deep = dossier + SEC. `?section=sectors` still targets `#sectorsSection`. Movers/recovery stay parked. See [[research-desk]]. |
-| 3 | `intel` | Intel | Position Intelligence: conviction scorecard, GARCH volatility signals, long-call and covered-call tables (`/api/position-intel`) |
+| 1 | `operations` | Home / Ideas / Journal | CIO briefing, decision inbox, scanner, catalyst scorecard. Grouped chrome labels: Home, Ideas, Journal. |
+| 2 | `research` | Ticker / Research Desk / Data | Company file, Brief, Edge, terrain, sources, filings. `?section=sectors` now targets `#researchSectorsSection`. `?section=movers` now targets `#researchScreenerSection`. Parked `#sectorsSection` and `#moversSection` stay in the DOM for hash links. See [[research-desk]]. |
+| 3 | `intel` | Ticker (intel) | Position Intelligence: conviction scorecard, GARCH volatility signals, long-call and covered-call tables (`/api/position-intel`) |
 | 4 | `diagnostics` | System | Summary + health ribbon; collapsed status/decision/quality panels; settings sections re-homed below (overview, connect, presets, account security) |
-| 5 | `backtest` | Backtest | OS home and library (`#osHome`, `#osLibrary`), then leaderboard + compact worker + queue + briefing (`#backtestLeaderboard`, `#backtestLiveMonitor`, `#backtestWorkspace`). Edit settings reuses Scan studio indexes/strategies/variables. Optional `?run=<id>` loads a job. `/os` redirects to `?screen=backtest&section=os`. |
+| 5 | `backtest` | Lab | OS home and library (`#osHome`, `#osLibrary`), then leaderboard + compact worker + queue + briefing (`#backtestLeaderboard`, `#backtestLiveMonitor`, `#backtestWorkspace`). Edit settings reuses Scan studio indexes/strategies/variables. Optional `?run=<id>` loads a job. `/os` redirects to `?screen=backtest&section=os`. |
 
 Default landing: `operations` (Today).
 
@@ -71,7 +74,7 @@ Default landing: `operations` (Today).
 | `inbox`, `decision-inbox` | `decisionInboxSection` | operations (human decision records; no orders) |
 | `workflow` | `workflowPrimary` | operations |
 | `operations` | `operationsWorkspaceIntro` | operations |
-| `sectors` | `sectorsSection` | research |
+| `sectors` | `researchSectorsSection` | research (redirected from parked `#sectorsSection`) |
 | `brief`, `research-brief` | `researchBriefSection` | research |
 | `research-map`, `map` | `researchMapSection` | research (measured sector vs-SPY map) |
 | `research-sectors` | `researchSectorsSection` | research |
@@ -86,7 +89,7 @@ Default landing: `operations` (Today).
 | `research-guide` | `researchGuideSection` | research (read-only research loop; disk guide includes historical and prospective Edge evidence) |
 | `edge`, `research-edge` | `researchEdgeSection` | research (historical discovery dossier and prospective evidence; aliases frozen) |
 | `themes`, `theme-stage2` | `themeStage2Section` | research (read-only Stage 2 for each theme and sector ETF) |
-| `movers` | `moversSection` | research |
+| `movers` | `researchScreenerSection` | research (redirected from parked `#moversSection`) |
 | `research` | `researchWorkspaceIntro` | research |
 | `backtest`, `backtests` | `backtestSection` | backtest |
 | `lab` | `backtestSummaryLanding` | backtest |

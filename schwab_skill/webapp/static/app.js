@@ -119,6 +119,7 @@ import {
   closeCommandPalette,
 } from "./modules/commandPalette.js";
 import { setupKeyboardShortcuts } from "./modules/shortcuts.js";
+import { installPlatformNav, syncPlatformNav } from "./modules/platformNav.js";
 import {
   logEvent,
   updateActionCenter,
@@ -458,6 +459,12 @@ const SCREEN_MODES = Object.freeze(["operations", "research", "intel", "diagnost
 const SCREEN_ALIASES = Object.freeze({
   cockpit: "research",
   today: "operations",
+  home: "operations",
+  ideas: "operations",
+  journal: "operations",
+  ticker: "research",
+  data: "research",
+  lab: "backtest",
   system: "diagnostics",
   // Settings merged into the System screen; old ?screen=settings deep links keep working.
   settings: "diagnostics",
@@ -563,6 +570,8 @@ const SCREEN_SECTIONS = Object.freeze({
   operations: [
     "dashboardToday",
     "iwmGateSection",
+    "cioBriefingSection",
+    "decisionInboxSection",
     "catalystScorecardSection",
     "stage2ForwardScorecardSection",
     "readyBenchSection",
@@ -598,6 +607,12 @@ const SCREEN_SECTIONS = Object.freeze({
     "researchLibrarySection",
     "researchFollowingSection",
     "researchGuideSection",
+    "researchEdgeSection",
+    "researchDriverStudiesSection",
+    "researchFoundationsSection",
+    "researchSourceCoverageSection",
+    "researchMarketTerrainSection",
+    "researchValuationWorkbookSection",
     "researchSummaryLanding",
     "researchCheckPanel",
     "researchPortfolioPrimary",
@@ -792,6 +807,11 @@ function setWorkspaceMenuOpen(open) {
 }
 
 function refreshScreenSwitchUi(mode) {
+  const grouped = document.querySelector(".screen-switch-btn[data-nav-group]");
+  if (grouped) {
+    syncPlatformNav(mode);
+    return;
+  }
   document.querySelectorAll(".screen-switch-btn[data-screen-mode]").forEach((btn) => {
     const active = btn.getAttribute("data-screen-mode") === mode;
     btn.setAttribute("aria-selected", active ? "true" : "false");
@@ -6097,6 +6117,7 @@ function wireEvents() {
   const screenSwitchButtons = [...document.querySelectorAll(".screen-switch-btn[data-screen-mode]")];
   document.querySelectorAll("[data-mobile-screen]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (btn.hasAttribute("data-mobile-nav-group")) return;
       const mode = btn.getAttribute("data-mobile-screen") || "operations";
       applyScreenMode(mode, { updateUrl: true, resetHash: true });
       setWorkspaceMenuOpen(false);
@@ -6112,6 +6133,7 @@ function wireEvents() {
   });
   screenSwitchButtons.forEach((btn, idx) => {
     btn.addEventListener("click", () => {
+      if (btn.hasAttribute("data-nav-group")) return;
       const mode = btn.getAttribute("data-screen-mode") || "operations";
       applyScreenMode(mode, { updateUrl: true, resetHash: true });
       setWorkspaceMenuOpen(false);
@@ -6449,6 +6471,7 @@ function connectSSE() {
       applyScreenMode,
     }),
   );
+  safeInit("installPlatformNav", () => installPlatformNav({ applyScreenMode }));
   safeInit("setupNotifications", setupNotifications);
   safeInit("installRouter", () => {
     installRouter();

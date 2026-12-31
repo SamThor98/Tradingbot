@@ -472,7 +472,7 @@ export function dataRepairReadinessHtml(payload, { retryKey = "repair" } = {}) {
       ${kpi("Members without compact bars", formatCount(measured.missing_bars), countTone(measured.missing_bars))}
       ${kpi("Hash checks passed", formatCount(hashes.passed), measuredInteger(hashes.passed) == null ? "unknown" : "ok")}
     </div>
-    <div class="reac-table-wrap">
+    <div class="reac-table-wrap" tabindex="0" role="region" aria-label="Frozen versus candidate counts">
       <table class="reac-table">
         <caption>Frozen versus candidate counts. Missing stays Unknown, not zero.</caption>
         <thead>
@@ -563,7 +563,7 @@ export function prospectiveReadinessAuditHtml(payload, { retryKey = "prospective
     )} events. Malformed snapshots stay ${escapeHtml(formatNonNegCount(payload.n_malformed_snapshots))}. Earliest stored earnings date ${escapeHtml(
       safeDisplay(payload.earliest_stored_earnings_date),
     )}. Maturity stays ${escapeHtml(horizons == null ? UNKNOWN : formatCount(horizons))} until genuine post-lock events have observed bars.</p>
-    <div class="reac-table-wrap">
+    <div class="reac-table-wrap" tabindex="0" role="region" aria-label="Prerequisite verdicts">
       <table class="reac-table">
         <caption>Prerequisite verdicts. Missing stays missing.</caption>
         <thead><tr><th scope="col">Prerequisite</th><th scope="col">Status</th><th scope="col">Met</th></tr></thead>
