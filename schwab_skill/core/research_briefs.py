@@ -16,11 +16,13 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from core.four_pillars_config import pillar_4_label, pillar_labels
 from core.research_brief_pillars import (
     PILLAR_ORDER,
     all_four_pillars_pass,
     build_four_pillars,
     get_capital_flow_provider,
+    resolve_pending_catalyst_tier,
 )
 
 LOG = logging.getLogger(__name__)
@@ -376,9 +378,13 @@ def load_filing_intel(ticker: str) -> dict[str, Any]:
                 select(FiEvent).where(FiEvent.ticker == ticker).order_by(FiEvent.event_date.desc()).limit(12)
             ).all()
         )
-        fundamentals = session.scalars(
-            select(FiFundamentals).where(FiFundamentals.ticker == ticker).order_by(FiFundamentals.as_of.desc()).limit(1)
-        ).first()
+        fundamentals_rows = list(
+            session.scalars(
+                select(FiFundamentals).where(FiFundamentals.ticker == ticker).order_by(FiFundamentals.as_of.desc()).limit(2)
+            ).all()
+        )
+        fundamentals = fundamentals_rows[0] if fundamentals_rows else None
+        prior_fundamentals = fundamentals_rows[1] if len(fundamentals_rows) > 1 else None
         insider_rows = list(
             session.scalars(
                 select(FiInsiderTrade)
@@ -423,11 +429,21 @@ def load_filing_intel(ticker: str) -> dict[str, Any]:
                 "gross_margin_pct": _finite(fundamentals.gross_margin_pct),
                 "operating_margin_pct": _finite(fundamentals.operating_margin_pct),
                 "ttm_eps_diluted": _finite(fundamentals.ttm_eps_diluted),
+                "ttm_operating_income": _finite(fundamentals.ttm_operating_income),
+                "ttm_net_income": _finite(fundamentals.ttm_net_income),
                 "net_cash": _finite(fundamentals.net_cash),
                 "debt_total": _finite(fundamentals.debt_total),
                 "fcf_yield_pct": _finite(fundamentals.fcf_yield_pct),
                 "cash_sti": _finite(fundamentals.cash_sti),
             }
+            if prior_fundamentals is not None:
+                fund["revenue_yoy_pct_prior"] = _finite(prior_fundamentals.revenue_yoy_pct)
+                fund["gross_margin_pct_prior"] = _finite(prior_fundamentals.gross_margin_pct)
+                fund["operating_margin_pct_prior"] = _finite(prior_fundamentals.operating_margin_pct)
+                fund["ttm_eps_diluted_prior"] = _finite(prior_fundamentals.ttm_eps_diluted)
+                fund["ttm_operating_income_prior"] = _finite(prior_fundamentals.ttm_operating_income)
+                fund["ttm_net_income_prior"] = _finite(prior_fundamentals.ttm_net_income)
+                fund["prior_as_of"] = prior_fundamentals.as_of
         insider_trades = [
             {
                 "accession": row.accession,
@@ -587,6 +603,14 @@ def resolve_fundamentals(ticker: str, filing: dict[str, Any]) -> dict[str, Any]:
         "market_cap": None,
         "ttm_revenue": None,
         "ttm_eps_diluted": None,
+        "ttm_operating_income": None,
+        "ttm_net_income": None,
+        "revenue_yoy_pct_prior": None,
+        "gross_margin_pct_prior": None,
+        "operating_margin_pct_prior": None,
+        "ttm_eps_diluted_prior": None,
+        "ttm_operating_income_prior": None,
+        "ttm_net_income_prior": None,
         "net_cash": None,
         "debt_total": None,
         "fcf_yield_pct": None,
@@ -934,28 +958,39 @@ def evaluate_instant_pass(
     sector: dict[str, Any],
     technical: dict[str, Any],
     filing: dict[str, Any],
+    pending_catalyst_tier: int | None = None,
 ) -> list[dict[str, Any]]:
     rules: list[dict[str, Any]] = []
     revenue = _finite(fundamentals.get("revenue_yoy_pct"))
+    pending_tier = pending_catalyst_tier
+    if pending_tier is None:
+        pending_tier = resolve_pending_catalyst_tier(filing)
     if revenue is None:
         rules.append(
             _rule(
                 "shrinking_revenue",
                 status=RULE_UNMEASURED,
                 measured_value=None,
-                threshold={"yoy_pct_lt": 0.0},
+                threshold={"yoy_pct_lt": 0.0, "tier1_exception": True},
                 detail="YoY revenue growth is unmeasured.",
             )
         )
     else:
-        triggered = revenue < 0.0
+        shrinking = revenue < 0.0
+        tier1_exception = bool(shrinking and pending_tier == 1)
+        triggered = bool(shrinking and not tier1_exception)
+        detail = f"YoY revenue growth {revenue:.4f}%"
+        if shrinking and tier1_exception:
+            detail += "; Tier 1 catalyst pending allows shrinking revenue."
+        elif shrinking:
+            detail += "; shrinking revenue fails unless a Tier 1 catalyst is pending."
         rules.append(
             _rule(
                 "shrinking_revenue",
                 status=RULE_FAIL if triggered else RULE_PASS,
                 measured_value=_round(revenue),
-                threshold={"yoy_pct_lt": 0.0},
-                detail=f"YoY revenue growth {revenue:.4f}%",
+                threshold={"yoy_pct_lt": 0.0, "tier1_exception": True},
+                detail=detail,
             )
         )
 
@@ -1126,6 +1161,8 @@ def build_research_brief(
     allow_llm: bool = False,
     sam_confidence: Any = None,
     capital_flow_provider_id: str | None = None,
+    catalyst_text: str | None = None,
+    catalyst_tier: int | None = None,
 ) -> dict[str, Any]:
     symbol = normalize_ticker(ticker)
     generated_at = utc_now_iso()
@@ -1142,11 +1179,17 @@ def build_research_brief(
     technical = build_technical_alignment(bars)
     price = build_price_action(bars)
     criteria = [sector, moat, funds, technical, price]
+    pending_tier = resolve_pending_catalyst_tier(
+        filing,
+        catalyst_text=catalyst_text,
+        explicit_tier=catalyst_tier,
+    )
     rules = evaluate_instant_pass(
         fundamentals=fundamentals,
         sector=sector,
         technical=technical,
         filing=filing,
+        pending_catalyst_tier=pending_tier,
     )
     compact_override = (os.getenv(COMPACT_DIR_ENV) or "").strip()
     skill_override = (os.getenv(SKILL_DIR_ENV) or "").strip()
@@ -1161,6 +1204,8 @@ def build_research_brief(
         provider=provider,
         compact_dir=Path(compact_override) if compact_override else None,
         skill_dir=Path(skill_override) if skill_override else skill_root(),
+        pending_catalyst_tier=pending_tier,
+        catalyst_text=catalyst_text,
     )
     four_pass = all_four_pillars_pass(pillars)
     high_conf = high_confidence_for(confidence_raw, confidence_num)
@@ -1184,6 +1229,9 @@ def build_research_brief(
         "criteria_order": list(CRITERIA_ORDER),
         "pillars": pillars,
         "pillar_order": list(PILLAR_ORDER),
+        "pillar_labels": pillar_labels(),
+        "pillar_4_label": pillar_4_label(),
+        "pending_catalyst_tier": pending_tier,
         "all_four_pillars_pass": four_pass,
         "high_confidence": high_conf,
         "sam_confidence": confidence_raw,
