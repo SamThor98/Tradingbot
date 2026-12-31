@@ -2679,6 +2679,20 @@ def get_fred_regime_mode(skill_dir: Path | None = None) -> str:
     return raw
 
 
+def get_platform_data_dir(skill_dir: Path | None = None) -> str:
+    """Cache directory for free public market-data streams. Default is outside the repo."""
+    env = _load_env(skill_dir)
+    raw = _env_value("TRADINGBOT_PLATFORM_DATA_DIR", env).strip()
+    if raw:
+        return raw
+    return str(Path.home() / ".tradingbot" / "platform_data")
+
+
+def get_platform_data_allow_fetch(skill_dir: Path | None = None) -> bool:
+    """When false, platform data APIs read cache only and fail closed."""
+    return _get_bool("PLATFORM_DATA_ALLOW_FETCH", True, skill_dir)
+
+
 def get_finnhub_timeout_sec(skill_dir: Path | None = None) -> float:
     """Per-request timeout in seconds for Finnhub HTTP calls."""
     value = _get_float("FINNHUB_TIMEOUT_SEC", 8.0, skill_dir)
