@@ -47,6 +47,7 @@
     <link rel="stylesheet" href="/static/catalystScorecard.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/signalLab.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/dataStreamsHealth.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/tickerHub.css?v=__APP_VERSION__" />
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
             integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"
             crossorigin="anonymous"
@@ -118,6 +119,20 @@
         <button type="button" class="screen-switch-btn" data-nav-group="system" data-screen-mode="diagnostics" role="tab" aria-selected="false" tabindex="-1" aria-controls="healthRibbon">
           <span class="tab-copy"><span class="tab-label">System</span><span class="tab-subtitle" aria-hidden="true">Health and settings</span></span>
         </button>
+        <button
+          type="button"
+          class="screen-switch-btn"
+          data-screen-mode="ticker"
+          role="tab"
+          aria-selected="false"
+          aria-controls="tickerHubSection"
+        >
+          <span class="tab-num" aria-hidden="true">6</span>
+          <span class="tab-copy">
+            <span class="tab-label">Ticker</span>
+            <span class="tab-subtitle" aria-hidden="true">One name, every stream</span>
+          </span>
+        </button>
       </nav>
 
       <div class="app-topbar-actions">
@@ -149,6 +164,22 @@
           <input id="platformTickerInput" maxlength="10" autocomplete="off" spellcheck="false" placeholder="AAPL" />
           <button type="submit" class="btn secondary small">Open</button>
           <span id="platformTickerStatus" class="platform-ticker-status" aria-live="polite"></span>
+        </form>
+        <form id="navTickerSearchForm" class="nav-ticker-search" role="search">
+          <label class="visually-hidden" for="navTickerSearchInput">Search ticker</label>
+          <input
+            id="navTickerSearchInput"
+            type="text"
+            maxlength="10"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Ticker"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="navTickerSearchList"
+          />
+          <ul id="navTickerSearchList" class="ticker-hub-search-list" role="listbox" hidden></ul>
         </form>
         <a href="/?screen=backtest&amp;section=os" class="btn secondary small" title="TradingBot OS home and backtest library">OS</a>
         <button id="refreshBtn" class="btn secondary small" type="button">Refresh</button>
@@ -205,6 +236,7 @@
             <p class="workspace-eyebrow mode-eyebrow" data-mode-eyebrow="intel">Intel</p>
             <p class="workspace-eyebrow mode-eyebrow" data-mode-eyebrow="diagnostics">System</p>
             <p class="workspace-eyebrow mode-eyebrow" data-mode-eyebrow="backtest">Backtest</p>
+            <p class="workspace-eyebrow mode-eyebrow" data-mode-eyebrow="ticker">Ticker</p>
             <p class="workspace-eyebrow mode-eyebrow" data-mode-eyebrow="settings">Settings</p>
             <p id="screenContextSubtitle" class="tab-landing-subtitle">Scan → review → approve</p>
             <p id="screenContextText" class="visually-hidden">
@@ -252,6 +284,7 @@
           <a href="#backtestLiveMonitor" data-nav-screens="backtest">Live</a>
           <a href="#backtestQueuePanel" data-nav-screens="backtest">Queue</a>
           <a href="#backtestSection" data-nav-screens="backtest">Settings</a>
+          <a href="#tickerHubSection" data-nav-screens="ticker">Hub</a>
           <a href="#positionIntelSection" data-nav-screens="intel">Tables</a>
           <a href="#intelTickerInput" data-nav-screens="intel">Look up</a>
           <a href="#healthRibbon" data-nav-screens="diagnostics" data-system-lane-jump="ready">Health</a>
@@ -1519,6 +1552,34 @@
           </article>
         </details>
       </div>
+
+      <section id="tickerHubSection" class="card ticker-surface" aria-labelledby="tickerHubTitle">
+        <div class="section-title">
+          <h2 id="tickerHubTitle">Ticker Hub</h2>
+          <small class="muted">One page per name. Each stream loads on its own and fails closed.</small>
+        </div>
+        <form id="tickerHubSearchForm" class="ticker-hub-search" role="search">
+          <label class="field-label" for="tickerHubSearchInput">Ticker</label>
+          <input
+            id="tickerHubSearchInput"
+            type="text"
+            maxlength="10"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="AAPL"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="tickerHubSearchList"
+          />
+          <button type="submit" class="btn small">Open hub</button>
+          <ul id="tickerHubSearchList" class="ticker-hub-search-list" role="listbox" hidden></ul>
+        </form>
+        <p id="tickerHubStatus" class="muted" role="status">Enter a ticker to open its hub.</p>
+        <div id="tickerHubBody" aria-live="polite">
+          <p class="muted">Search a ticker to join price, flow, filings, fundamentals, journal, and bench data.</p>
+        </div>
+      </section>
 
       <section id="positionIntelSection" class="card intel-surface" aria-label="Position intelligence">
         <div class="section-title">

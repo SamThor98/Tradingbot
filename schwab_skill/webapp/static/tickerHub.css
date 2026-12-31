@@ -1,0 +1,213 @@
+/* Ticker Hub: one research page per name. Tokens follow the editorial theme. */
+
+.ticker-surface {
+  display: none;
+}
+
+body.ui-screen-ticker .ticker-surface {
+  display: block;
+}
+
+body.ui-screen-ticker #mainContent > *:not(#screenContextCard):not(#supabaseAuthBlock):not(#connectSchwabBanner):not(#platformKillSwitchBanner):not(#tickerHubSection):not(.site-footer) {
+  display: none !important;
+}
+
+body:not(.ui-screen-ticker) .ticker-surface {
+  display: none !important;
+}
+
+.ticker-hub-search,
+.nav-ticker-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  position: relative;
+}
+
+.ticker-with-hub {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.ticker-hub-link {
+  color: var(--ol-accent, #1a3a2e);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.nav-ticker-search {
+  position: relative;
+}
+
+.nav-ticker-search input,
+.ticker-hub-search input {
+  min-height: 2.5rem;
+  min-width: 8rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--ol-border, #cfc6b6);
+  border-radius: 0.4rem;
+  background: var(--ol-surface, #fffefb);
+  color: var(--ol-text, #1a1a1a);
+}
+
+.ticker-hub-search-list {
+  position: absolute;
+  z-index: 20;
+  margin: 0.25rem 0 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  min-width: 14rem;
+  max-height: 16rem;
+  overflow: auto;
+  background: var(--ol-surface, #fffefb);
+  color: var(--ol-text, #1a1a1a);
+  border: 1px solid var(--ol-border, #cfc6b6);
+  border-radius: 0.4rem;
+}
+
+.ticker-hub-search-list [role="option"] {
+  padding: 0.45rem 0.7rem;
+  cursor: pointer;
+}
+
+.ticker-hub-search-list [aria-selected="true"],
+.ticker-hub-search-list [role="option"]:hover {
+  background: var(--ol-surface-soft, #f3eee3);
+}
+
+.ticker-hub-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  position: sticky;
+  top: 4.5rem;
+  z-index: 3;
+  padding: 0.5rem 0;
+  background: var(--ol-bg, #f5f1e8);
+}
+
+.ticker-hub-jump a {
+  min-height: 2.25rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--ol-border, #cfc6b6);
+  color: var(--ol-text, #1a1a1a);
+  text-decoration: none;
+}
+
+.ticker-hub-freshness ul,
+.ticker-hub-list,
+.ticker-hub-peers,
+.ticker-hub-levels {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.ticker-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.ticker-hub-card {
+  border: 1px solid var(--ol-border, #cfc6b6);
+  border-radius: 0.6rem;
+  padding: 0.85rem 1rem;
+  background: var(--ol-surface, #fffefb);
+  color: var(--ol-text, #1a1a1a);
+}
+
+.ticker-hub-why,
+.ticker-hub-stamp,
+.ticker-hub-empty {
+  color: var(--ol-muted, #5a5a5a);
+}
+
+.ticker-hub-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.ticker-hub-kpis dt {
+  font-size: 0.8rem;
+  color: var(--ol-muted, #5a5a5a);
+}
+
+.ticker-hub-kpis dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ticker-hub-chart {
+  min-height: 280px;
+  margin: 0.6rem 0;
+}
+
+.ticker-hub-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ticker-hub-table th,
+.ticker-hub-table td {
+  text-align: left;
+  padding: 0.3rem 0.4rem;
+  border-bottom: 1px solid var(--ol-border, #cfc6b6);
+}
+
+.ticker-hub-link:focus-visible,
+.ticker-hub-jump a:focus-visible,
+.nav-ticker-search input:focus-visible,
+.ticker-hub-search input:focus-visible {
+  outline: 2px solid var(--ol-accent, #1a3a2e);
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .ticker-hub-grid,
+  .ticker-hub-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nav-ticker-search input {
+    min-width: 6.5rem;
+  }
+}
+
+@media (max-width: 1100px) {
+  html body[data-theme="editorial"] .mobile-primary-dock,
+  html body[data-theme="editorial"].ui-screen-ticker .mobile-primary-dock {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+
+  html body[data-theme="editorial"] .app-topbar-tabs {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+
+  .mobile-dock-tab {
+    font-size: 0.72rem;
+    padding-left: 0.15rem;
+    padding-right: 0.15rem;
+  }
+}
+
+html[data-color-theme="dark"] .ticker-hub-card,
+body[data-color-theme="dark"] .ticker-hub-card,
+html[data-color-theme="dark"] .ticker-hub-search-list,
+body[data-color-theme="dark"] .ticker-hub-search-list {
+  background: #191c1a;
+  color: #ece7dc;
+  border-color: #343a35;
+}
+
+html[data-color-theme="dark"] .ticker-hub-jump,
+body[data-color-theme="dark"] .ticker-hub-jump {
+  background: #101211;
+}

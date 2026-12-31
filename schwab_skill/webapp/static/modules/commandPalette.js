@@ -78,6 +78,7 @@ function buildActions({ runLazyApi, applyDisplayMode, applyScreenMode, openTrade
     { id: "screen-intel", label: "Switch Screen: Intel", shortcut: "Ctrl+3", icon: "chart", action: setScreenMode("intel") },
     { id: "screen-diagnostics", label: "Switch Screen: System", shortcut: "Ctrl+4", icon: "pulse", action: setScreenMode("diagnostics") },
     { id: "screen-backtest", label: "Switch Screen: Lab", shortcut: "Ctrl+5", icon: "clock", action: setScreenMode("backtest") },
+    { id: "screen-ticker", label: "Switch Screen: Ticker", shortcut: "Ctrl+6", icon: "chart", action: setScreenMode("ticker") },
     { id: "simple-view", label: "Switch to Simple view", icon: "eye", action: setDisplayMode("simple") },
     { id: "standard-view", label: "Switch to Standard view", icon: "eye", action: setDisplayMode("standard") },
     { id: "pro-view", label: "Switch to Pro view", icon: "eye", action: setDisplayMode("pro") },

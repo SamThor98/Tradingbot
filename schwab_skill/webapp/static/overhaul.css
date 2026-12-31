@@ -1304,12 +1304,13 @@ body[data-theme="editorial"].ui-screen-research .mode-header .mode-eyebrow[data-
 body[data-theme="editorial"].ui-screen-intel .mode-header .mode-eyebrow[data-mode-eyebrow="intel"],
 body[data-theme="editorial"].ui-screen-diagnostics .mode-header .mode-eyebrow[data-mode-eyebrow="diagnostics"],
 body[data-theme="editorial"].ui-screen-backtest .mode-header .mode-eyebrow[data-mode-eyebrow="backtest"],
+body[data-theme="editorial"].ui-screen-ticker .mode-header .mode-eyebrow[data-mode-eyebrow="ticker"],
 body[data-theme="editorial"].ui-screen-settings .mode-header .mode-eyebrow[data-mode-eyebrow="settings"] {
   display: block;
 }
 
 /* Default to operations eyebrow when no body class is set yet. */
-body[data-theme="editorial"]:not(.ui-screen-operations):not(.ui-screen-research):not(.ui-screen-intel):not(.ui-screen-diagnostics):not(.ui-screen-backtest):not(.ui-screen-settings) .mode-header .mode-eyebrow[data-mode-eyebrow="operations"] {
+body[data-theme="editorial"]:not(.ui-screen-operations):not(.ui-screen-research):not(.ui-screen-intel):not(.ui-screen-diagnostics):not(.ui-screen-backtest):not(.ui-screen-ticker):not(.ui-screen-settings) .mode-header .mode-eyebrow[data-mode-eyebrow="operations"] {
   display: block;
 }
 

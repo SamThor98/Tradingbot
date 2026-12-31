@@ -5,6 +5,7 @@
 
 import { api } from "../modules/api.js";
 import { escapeHtml, safeHttpUrl } from "../modules/format.js";
+import { tickerHubAnchor } from "../modules/tickerHub.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -43,7 +44,7 @@ function journalRow(entry) {
   const wrap = document.createElement("div");
   wrap.className = "os-journal-row";
   wrap.innerHTML = `
-    <strong>${escapeHtml(entry.ticker || "")}</strong>
+    <strong>${tickerHubAnchor(entry.ticker, entry.ticker || "")}</strong>
     · ${escapeHtml(entry.decision || "")}
     · ${escapeHtml(entry.decision_date || "")}
     <div class="os-muted">${escapeHtml(entry.catalyst_type || "—")} — ${escapeHtml(entry.reason || "")}</div>
