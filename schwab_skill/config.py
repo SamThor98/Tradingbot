@@ -4172,3 +4172,13 @@ def get_filing_intel_brief_time_ct(skill_dir: Path | None = None) -> str:
     env = _load_env(skill_dir)
     raw = _env_value("FILING_INTEL_BRIEF_TIME_CT", env).strip() or "07:45"
     return raw if len(raw) == 5 and raw[2] == ":" else "07:45"
+
+
+def get_catalyst_tiers_config_path(skill_dir: Path | None = None) -> str:
+    """Path to Sam-editable catalyst tier config. ``CATALYST_TIERS_CONFIG_PATH`` overrides the repo file."""
+    env = _load_env(skill_dir)
+    raw = _env_value("CATALYST_TIERS_CONFIG_PATH", env).strip()
+    if raw:
+        return raw
+    root = skill_dir or SKILL_DIR
+    return str(root / "config" / "catalyst_tiers.json")
