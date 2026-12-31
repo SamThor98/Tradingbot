@@ -248,4 +248,36 @@ test("pillar columns, Form 4 noise label, and all-four-high split render", () =>
   assert.match(html, />5</);
   assert.match(html, />high</);
   assert.match(html, />yes</);
+  assert.match(html, /scope="col"/);
+});
+
+test("theme-watch fields are escaped and the list stays keyboard reachable", () => {
+  const view = scorecardView({
+    ok: true,
+    data: {
+      call_count: 0,
+      resolved_count: 0,
+      ready: false,
+      calls: [],
+      entries: [],
+      theme_watches: {
+        count: 1,
+        entries: [
+          {
+            ticker: "THM<script>",
+            date_logged: "2026-01-09",
+            catalyst_type: "theme",
+            catalyst_detail: "Watch <b>only</b>",
+            expected_date_or_window: "2026-Q1",
+          },
+        ],
+      },
+    },
+  });
+  const html = scorecardHtml(view);
+  assert.match(html, /THM&lt;script&gt;/);
+  assert.match(html, /Watch &lt;b&gt;only&lt;\/b&gt;/);
+  assert.doesNotMatch(html, /THM<script>/);
+  assert.match(html, /aria-label="Theme watch rows excluded from scoring"/);
+  assert.match(html, /tabindex="0"/);
 });

@@ -185,7 +185,7 @@ function callRows(calls) {
   return `<div class="catalyst-journal-scroll" role="region" tabindex="0" aria-label="Catalyst calls table">
     <table class="catalyst-scorecard-table">
     <caption class="visually-hidden">Catalyst calls, read only</caption>
-    <thead><tr><th>Ticker</th><th>Event</th><th>What</th><th>Excess vs SPY, 20 sessions</th></tr></thead>
+    <thead><tr><th scope="col">Ticker</th><th scope="col">Event</th><th scope="col">What</th><th scope="col">Excess vs SPY, 20 sessions</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>
   </div>`;
@@ -227,12 +227,12 @@ function entryRows(entries) {
     <table class="catalyst-scorecard-table catalyst-journal-table">
     <caption class="visually-hidden">Scored and pending catalyst calls, read only</caption>
     <thead><tr>
-      <th>Ticker</th><th>Logged</th><th>Type</th><th>Detail</th><th>Odds</th><th>Outcome</th><th>Excess vs SPY, 20 sessions</th>
-      <th>P1 Flows</th><th>P2 Price</th><th>P3 Catalyst</th><th>P4 Quality</th>
-      <th>Sam Confidence</th><th>All-4-High</th>
-      <th>(a) Up-Day Vol</th><th>(b) Levels Eaten</th>
-      <th title="Form 4 insider buying is usually noise">(c) Form 4 <span class="catalyst-form4-noise">usually noise</span></th>
-      <th>(d) Personality</th>
+      <th scope="col">Ticker</th><th scope="col">Logged</th><th scope="col">Type</th><th scope="col">Detail</th><th scope="col">Odds</th><th scope="col">Outcome</th><th scope="col">Excess vs SPY, 20 sessions</th>
+      <th scope="col">P1 Flows</th><th scope="col">P2 Price</th><th scope="col">P3 Catalyst</th><th scope="col">P4 Quality</th>
+      <th scope="col">Sam Confidence</th><th scope="col">All-4-High</th>
+      <th scope="col">(a) Up-Day Vol</th><th scope="col">(b) Levels Eaten</th>
+      <th scope="col" title="Form 4 insider buying is usually noise">(c) Form 4 <span class="catalyst-form4-noise">usually noise</span></th>
+      <th scope="col">(d) Personality</th>
     </tr></thead>
     <tbody>${rows}</tbody>
   </table>
@@ -255,11 +255,13 @@ function themeWatchBlock(themeWatches) {
   return `<details class="catalyst-theme-watch">
     <summary>Theme Watch (excluded from scoring) · ${themeWatches.length}</summary>
     <p class="muted">These rows are tracked separately and do not enter excess return, hit rate, resolved count, or Brier score.</p>
+    <div class="catalyst-journal-scroll" role="region" tabindex="0" aria-label="Theme watch rows excluded from scoring">
     <table class="catalyst-scorecard-table">
       <caption class="visually-hidden">Theme watch rows excluded from scoring</caption>
-      <thead><tr><th>Ticker</th><th>Logged</th><th>Type</th><th>Detail</th><th>Window</th></tr></thead>
+      <thead><tr><th scope="col">Ticker</th><th scope="col">Logged</th><th scope="col">Type</th><th scope="col">Detail</th><th scope="col">Window</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
+    </div>
   </details>`;
 }
 
