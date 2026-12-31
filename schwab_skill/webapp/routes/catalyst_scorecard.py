@@ -32,3 +32,11 @@ def get_catalyst_scorecard() -> ApiResponse:
         return _ok(load_scorecard())
     except Exception as exc:
         return _err("catalyst_scorecard", exc)
+
+
+@router.get("/api/catalyst-journal", response_model=ApiResponse)
+def get_catalyst_journal() -> ApiResponse:
+    try:
+        return _ok(load_scorecard())
+    except Exception as exc:
+        return _err("catalyst_journal", exc)

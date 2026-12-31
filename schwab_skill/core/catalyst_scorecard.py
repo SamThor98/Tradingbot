@@ -2,11 +2,14 @@
 
 The main number is the mean excess return over SPY across the 20 sessions
 after each event. That mean is a first read only once 24 calls have resolved.
-This module does not fetch prices, place orders, or change a scan.
+CSV journals also report a Brier score on resolved bullish odds. Theme-watch
+rows are listed separately and never enter the score. This module does not
+fetch prices, place orders, or change a scan.
 """
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 from pathlib import Path
@@ -14,8 +17,13 @@ from typing import Any
 
 FIRST_READ_RESOLVED = 24
 WINDOW_SESSIONS = 20
+BRIER_COIN_FLIP = 0.25
+THEME_WATCH = "theme_watch"
 
 _CALL_KEYS = ("calls", "journal", "entries")
+_TRUE_TOKENS = frozenset({"true", "1", "yes", "y", "t"})
+_FALSE_TOKENS = frozenset({"false", "0", "no", "n", "f"})
+_JOURNAL_SUFFIXES = frozenset({".json", ".csv"})
 
 
 def cumulative_return(returns: list[float]) -> float:
@@ -43,28 +51,47 @@ def _skill_dir() -> Path:
     return Path(__file__).resolve().parents[1]
 
 
-def _safe_json_path(path: Path) -> bool:
-    name = path.name.lower()
-    if name.startswith(".env"):
+def _safe_journal_path(path: Path) -> bool:
+    parts = [part.lower() for part in path.parts]
+    if any(part.startswith(".env") or part in {".secrets", "secrets"} for part in parts):
         return False
-    return path.suffix.lower() == ".json"
+    name = path.name.lower()
+    if name.startswith(".env") or "secret" in name:
+        return False
+    return path.suffix.lower() in _JOURNAL_SUFFIXES
 
 
 def candidate_paths(skill_dir: Path | None = None) -> list[Path]:
     root = skill_dir or _skill_dir()
     paths: list[Path] = []
+    csv_configured = os.environ.get("CATALYST_JOURNAL_CSV_PATH", "").strip()
+    if csv_configured:
+        paths.append(Path(csv_configured))
     configured = os.environ.get("CATALYST_SCORECARD_PATH", "").strip()
     if configured:
         paths.append(Path(configured))
     paths.extend(
         [
+            root / "data" / "catalyst_journal.csv",
             root / "data" / "catalyst_scorecard.json",
             root / "data" / "catalyst_journal.json",
             root.parent / "Brain" / "catalyst-scorecard.json",
             root.parent / "Brain" / "catalyst-journal.json",
+            root.parent / "playbook" / "catalyst_journal.csv",
+            root / "playbook" / "catalyst_journal.csv",
         ]
     )
-    return paths
+    if skill_dir is None:
+        paths.append(Path("/workspace/playbook/catalyst_journal.csv"))
+    seen: set[str] = set()
+    out: list[Path] = []
+    for path in paths:
+        key = str(path)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(path)
+    return out
 
 
 def _number(value: Any) -> float | None:
@@ -76,6 +103,38 @@ def _number(value: Any) -> float | None:
             return None
         return number
     return None
+
+
+def _parse_float(value: Any) -> float | None:
+    parsed = _number(value)
+    if parsed is not None:
+        return parsed
+    if isinstance(value, bool) or value is None:
+        return None
+    text = str(value).strip().replace("%", "").replace(",", "")
+    if not text:
+        return None
+    try:
+        number = float(text)
+    except ValueError:
+        return None
+    if number != number or number in (float("inf"), float("-inf")):
+        return None
+    return number
+
+
+def _pct_points_to_decimal(value: Any) -> float | None:
+    """CSV ``*_pct`` columns are percentage points (4.2 means 4.2%)."""
+    number = _parse_float(value)
+    if number is None:
+        return None
+    return number / 100.0
+
+
+def _decimal_to_pct_points(value: float | None) -> float | None:
+    if value is None:
+        return None
+    return float(value) * 100.0
 
 
 def _returns(value: Any) -> list[float]:
@@ -99,6 +158,51 @@ def _text(row: dict[str, Any], *keys: str) -> str:
         if text:
             return text
     return ""
+
+
+def _is_theme_watch(row: dict[str, Any]) -> bool:
+    return _text(row, "entry_type").lower() == THEME_WATCH
+
+
+def _outcome_bit(value: Any) -> float | None:
+    if isinstance(value, bool):
+        return 1.0 if value else 0.0
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        number = float(value)
+        if number == 1.0:
+            return 1.0
+        if number == 0.0:
+            return 0.0
+        return None
+    text = str(value or "").strip().lower()
+    if text in _TRUE_TOKENS:
+        return 1.0
+    if text in _FALSE_TOKENS:
+        return 0.0
+    return None
+
+
+def _odds_probability(value: Any) -> float | None:
+    number = _parse_float(value)
+    if number is None:
+        return None
+    if number < 0.0 or number > 100.0:
+        return None
+    return number / 100.0
+
+
+def _looks_like_journal_row(row: dict[str, Any]) -> bool:
+    keys = {str(key).strip().lower() for key in row}
+    markers = {
+        "entry_id",
+        "entry_type",
+        "odds_bullish_pct",
+        "excess_20d_vs_spy_pct",
+        "ret_20d_pct",
+        "outcome_bullish",
+        "date_logged",
+    }
+    return bool(keys & markers)
 
 
 def normalize_call(row: dict[str, Any]) -> dict[str, Any]:
@@ -136,6 +240,100 @@ def normalize_call(row: dict[str, Any]) -> dict[str, Any]:
         "excess_return_20d": excess if resolved else None,
         "sessions": observed if observed else 0,
         "resolved": resolved,
+        "entry_type": _text(row, "entry_type") or "call",
+        "theme_watch": _is_theme_watch(row),
+    }
+
+
+def _csv_excess_decimal(row: dict[str, Any]) -> float | None:
+    direct = _pct_points_to_decimal(row.get("excess_20d_vs_spy_pct"))
+    if direct is not None:
+        return direct
+    stock = _pct_points_to_decimal(row.get("ret_20d_pct"))
+    spy = _pct_points_to_decimal(row.get("spy_ret_20d_pct"))
+    if stock is None or spy is None:
+        return None
+    return stock - spy
+
+
+def normalize_journal_entry(row: dict[str, Any]) -> dict[str, Any]:
+    excess = _csv_excess_decimal(row)
+    resolved = excess is not None and row.get("resolved") is not False
+    odds = _parse_float(row.get("odds_bullish_pct"))
+    theme_watch = _is_theme_watch(row)
+    ticker = _text(row, "ticker", "symbol").upper()
+    date_logged = _text(row, "date_logged", "entry_date", "event_date", "date")
+    detail = _text(row, "catalyst_detail", "catalyst_type", "event", "notes") or "catalyst"
+    return {
+        "entry_id": _text(row, "entry_id", "id"),
+        "entry_type": _text(row, "entry_type") or "call",
+        "date_logged": date_logged,
+        "ticker": ticker,
+        "catalyst_type": _text(row, "catalyst_type"),
+        "catalyst_detail": _text(row, "catalyst_detail"),
+        "expected_date_or_window": _text(row, "expected_date_or_window"),
+        "odds_bullish_pct": odds,
+        "bought": _text(row, "bought"),
+        "outcome": _text(row, "outcome"),
+        "outcome_bullish": _text(row, "outcome_bullish"),
+        "outcome_bit": _outcome_bit(row.get("outcome_bullish")),
+        "excess_return_20d": excess if resolved else None,
+        "excess_20d_vs_spy_pct": _decimal_to_pct_points(excess) if resolved else None,
+        "resolved": resolved,
+        "theme_watch": theme_watch,
+        "event_date": date_logged,
+        "event": detail,
+        "call": _text(row, "bought", "call", "side"),
+        "sessions": WINDOW_SESSIONS if resolved else 0,
+    }
+
+
+def _entry_from_call(call: dict[str, Any]) -> dict[str, Any]:
+    excess = call.get("excess_return_20d") if call.get("resolved") else None
+    return {
+        "entry_id": "",
+        "entry_type": call.get("entry_type") or "call",
+        "date_logged": call.get("event_date") or "",
+        "ticker": call.get("ticker") or "",
+        "catalyst_type": "",
+        "catalyst_detail": call.get("event") or "",
+        "expected_date_or_window": "",
+        "odds_bullish_pct": None,
+        "bought": call.get("call") or "",
+        "outcome": "",
+        "outcome_bullish": "",
+        "excess_20d_vs_spy_pct": _decimal_to_pct_points(excess) if excess is not None else None,
+        "resolved": bool(call.get("resolved")),
+    }
+
+
+def _public_entry(entry: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "entry_id": entry.get("entry_id") or "",
+        "entry_type": entry.get("entry_type") or "call",
+        "date_logged": entry.get("date_logged") or "",
+        "ticker": entry.get("ticker") or "",
+        "catalyst_type": entry.get("catalyst_type") or "",
+        "catalyst_detail": entry.get("catalyst_detail") or "",
+        "expected_date_or_window": entry.get("expected_date_or_window") or "",
+        "odds_bullish_pct": entry.get("odds_bullish_pct"),
+        "bought": entry.get("bought") or "",
+        "outcome": entry.get("outcome") or "",
+        "outcome_bullish": entry.get("outcome_bullish") or "",
+        "excess_20d_vs_spy_pct": entry.get("excess_20d_vs_spy_pct"),
+        "resolved": bool(entry.get("resolved")),
+    }
+
+
+def _call_from_entry(entry: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "ticker": entry.get("ticker") or "",
+        "event_date": entry.get("date_logged") or entry.get("event_date") or "",
+        "event": entry.get("event") or entry.get("catalyst_detail") or "catalyst",
+        "call": entry.get("call") or "",
+        "excess_return_20d": entry.get("excess_return_20d") if entry.get("resolved") else None,
+        "sessions": entry.get("sessions") or 0,
+        "resolved": bool(entry.get("resolved")),
     }
 
 
@@ -150,54 +348,205 @@ def _rows_from_payload(payload: Any) -> list[dict[str, Any]]:
     return []
 
 
+def _brier(entries: list[dict[str, Any]]) -> tuple[float | None, int]:
+    scores: list[float] = []
+    for entry in entries:
+        if entry.get("theme_watch") or not entry.get("resolved"):
+            continue
+        probability = _odds_probability(entry.get("odds_bullish_pct"))
+        outcome = entry.get("outcome_bit")
+        if outcome is None:
+            outcome = _outcome_bit(entry.get("outcome_bullish"))
+        if probability is None or outcome is None:
+            continue
+        scores.append((probability - float(outcome)) ** 2)
+    if not scores:
+        return None, 0
+    return sum(scores) / len(scores), len(scores)
+
+
+def _hit_rate(resolved: list[dict[str, Any]]) -> float | None:
+    if not resolved:
+        return None
+    hits = 0
+    counted = 0
+    for row in resolved:
+        outcome = row.get("outcome_bit")
+        if outcome is None:
+            outcome = _outcome_bit(row.get("outcome_bullish"))
+        if outcome is not None:
+            counted += 1
+            if outcome >= 1.0:
+                hits += 1
+            continue
+        excess = row.get("excess_return_20d")
+        if excess is None:
+            continue
+        counted += 1
+        if float(excess) > 0.0:
+            hits += 1
+    if counted == 0:
+        return None
+    return hits / counted
+
+
 def _empty(source: str | None = None) -> dict[str, Any]:
-    return {
+    payload = {
         "empty": True,
         "error": "",
         "source": source,
+        "source_kind": None,
         "call_count": 0,
         "resolved_count": 0,
         "first_read_at": FIRST_READ_RESOLVED,
+        "first_read_threshold": FIRST_READ_RESOLVED,
+        "first_read_ready": False,
+        "remaining_for_first_read": FIRST_READ_RESOLVED,
         "window_sessions": WINDOW_SESSIONS,
         "ready": False,
         "mean_excess_return_20d": None,
+        "mean_excess_20d_vs_spy_pct": None,
+        "excess_return_unit": "decimal",
+        "excess_pct_unit": "percentage_points",
+        "brier": None,
+        "brier_count": 0,
+        "brier_coin_flip": BRIER_COIN_FLIP,
+        "hit_rate": None,
         "calls": [],
+        "entries": [],
+        "theme_watches": {"count": 0, "entries": []},
+        "theme_watch_count": 0,
     }
+    return payload
 
 
-def summarize_calls(rows: list[dict[str, Any]], source: str | None = None) -> dict[str, Any]:
-    calls = [normalize_call(row) for row in rows]
-    calls = [row for row in calls if row["ticker"] or row["event_date"]]
-    resolved = [row for row in calls if row["resolved"] and row["excess_return_20d"] is not None]
+def _finalize(
+    *,
+    scored: list[dict[str, Any]],
+    theme_watches: list[dict[str, Any]],
+    source: str | None,
+    source_kind: str | None,
+) -> dict[str, Any]:
+    resolved = [row for row in scored if row.get("resolved") and row.get("excess_return_20d") is not None]
     ready = len(resolved) >= FIRST_READ_RESOLVED
     mean = None
     if ready:
         mean = sum(float(row["excess_return_20d"]) for row in resolved) / len(resolved)
+    brier, brier_count = _brier(scored)
+    public_entries = [_public_entry(row) for row in scored]
+    public_themes = [_public_entry(row) for row in theme_watches]
+    calls = [_call_from_entry(row) if "date_logged" in row else row for row in scored]
+    # JSON normalize_call rows already look like calls; keep that shape.
+    if scored and "event_date" in scored[0] and "date_logged" not in scored[0]:
+        calls = [
+            {
+                "ticker": row.get("ticker") or "",
+                "event_date": row.get("event_date") or "",
+                "event": row.get("event") or "catalyst",
+                "call": row.get("call") or "",
+                "excess_return_20d": row.get("excess_return_20d") if row.get("resolved") else None,
+                "sessions": row.get("sessions") or 0,
+                "resolved": bool(row.get("resolved")),
+            }
+            for row in scored
+        ]
+        public_entries = [_entry_from_call(row) for row in scored]
+    remaining = max(0, FIRST_READ_RESOLVED - len(resolved))
+    empty = len(scored) == 0 and len(theme_watches) == 0
     return {
-        "empty": len(calls) == 0,
+        "empty": empty,
         "error": "",
         "source": source,
-        "call_count": len(calls),
+        "source_kind": source_kind,
+        "call_count": len(scored),
         "resolved_count": len(resolved),
         "first_read_at": FIRST_READ_RESOLVED,
+        "first_read_threshold": FIRST_READ_RESOLVED,
+        "first_read_ready": ready,
+        "remaining_for_first_read": remaining,
         "window_sessions": WINDOW_SESSIONS,
         "ready": ready,
         "mean_excess_return_20d": mean,
+        "mean_excess_20d_vs_spy_pct": _decimal_to_pct_points(mean),
+        "excess_return_unit": "decimal",
+        "excess_pct_unit": "percentage_points",
+        "brier": brier,
+        "brier_count": brier_count,
+        "brier_coin_flip": BRIER_COIN_FLIP,
+        "hit_rate": _hit_rate(resolved),
         "calls": calls,
+        "entries": public_entries,
+        "theme_watches": {"count": len(public_themes), "entries": public_themes},
+        "theme_watch_count": len(public_themes),
     }
+
+
+def summarize_calls(rows: list[dict[str, Any]], source: str | None = None) -> dict[str, Any]:
+    if rows and all(_looks_like_journal_row(row) for row in rows):
+        return summarize_journal(rows, source=source, source_kind="json")
+    scored: list[dict[str, Any]] = []
+    theme_watches: list[dict[str, Any]] = []
+    for raw in rows:
+        call = normalize_call(raw)
+        if not (call["ticker"] or call["event_date"]):
+            continue
+        if call.get("theme_watch"):
+            theme_watches.append(
+                {
+                    **_entry_from_call(call),
+                    "entry_type": THEME_WATCH,
+                    "catalyst_detail": call.get("event") or "",
+                    "resolved": bool(call.get("resolved")),
+                    "excess_return_20d": call.get("excess_return_20d"),
+                    "theme_watch": True,
+                    "outcome_bit": None,
+                    "odds_bullish_pct": _parse_float(raw.get("odds_bullish_pct")),
+                    "outcome_bullish": _text(raw, "outcome_bullish"),
+                }
+            )
+            continue
+        scored.append(call)
+    return _finalize(scored=scored, theme_watches=theme_watches, source=source, source_kind="json")
+
+
+def summarize_journal(
+    rows: list[dict[str, Any]],
+    source: str | None = None,
+    source_kind: str | None = "csv",
+) -> dict[str, Any]:
+    scored: list[dict[str, Any]] = []
+    theme_watches: list[dict[str, Any]] = []
+    for raw in rows:
+        entry = normalize_journal_entry(raw)
+        if not (entry["ticker"] or entry["date_logged"] or entry["entry_id"]):
+            continue
+        if entry["theme_watch"]:
+            theme_watches.append(entry)
+            continue
+        scored.append(entry)
+    return _finalize(scored=scored, theme_watches=theme_watches, source=source, source_kind=source_kind)
+
+
+def _configured_path() -> tuple[str, Path] | None:
+    csv_configured = os.environ.get("CATALYST_JOURNAL_CSV_PATH", "").strip()
+    if csv_configured:
+        return "CATALYST_JOURNAL_CSV_PATH", Path(csv_configured)
+    configured = os.environ.get("CATALYST_SCORECARD_PATH", "").strip()
+    if configured:
+        return "CATALYST_SCORECARD_PATH", Path(configured)
+    return None
 
 
 def load_scorecard(skill_dir: Path | None = None) -> dict[str, Any]:
     """Load the first usable journal. Missing files are an empty scorecard."""
     root = skill_dir or _skill_dir()
-    configured = os.environ.get("CATALYST_SCORECARD_PATH", "").strip()
-    paths = candidate_paths(root)
+    configured = _configured_path()
     if configured:
-        chosen = paths[0]
-        if not _safe_json_path(chosen):
+        _env_name, chosen = configured
+        if not _safe_journal_path(chosen):
             payload = _empty()
             payload["empty"] = False
-            payload["error"] = "Catalyst scorecard path must be a JSON file."
+            payload["error"] = "Catalyst scorecard path must be a JSON or CSV file."
             return payload
         if not chosen.is_file():
             payload = _empty(str(chosen))
@@ -205,14 +554,29 @@ def load_scorecard(skill_dir: Path | None = None) -> dict[str, Any]:
             payload["error"] = "Catalyst scorecard file was set but is not there."
             return payload
         return _read_file(chosen)
-    for path in paths:
-        if not _safe_json_path(path) or not path.is_file():
+    for path in candidate_paths(root if skill_dir is not None else None):
+        if not _safe_journal_path(path) or not path.is_file():
             continue
         return _read_file(path)
     return _empty()
 
 
+def _read_csv(path: Path) -> dict[str, Any]:
+    try:
+        with path.open(newline="", encoding="utf-8-sig") as handle:
+            reader = csv.DictReader(handle)
+            rows = [dict(row) for row in reader if isinstance(row, dict)]
+    except (OSError, UnicodeError, csv.Error):
+        result = _empty(path.name)
+        result["empty"] = False
+        result["error"] = f"Could not read {path.name}."
+        return result
+    return summarize_journal(rows, source=path.name, source_kind="csv")
+
+
 def _read_file(path: Path) -> dict[str, Any]:
+    if path.suffix.lower() == ".csv":
+        return _read_csv(path)
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError):
