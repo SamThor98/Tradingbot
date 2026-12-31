@@ -1,0 +1,90 @@
+"""Catalyst journal entry routes. Display/research logging only; no orders."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from fastapi import APIRouter, Body, Depends, HTTPException, Path, Query
+
+from core.catalyst_journal_entry import (
+    JournalEntryError,
+    append_journal_entry,
+    list_recent_entries,
+    prefill_journal_entry,
+)
+from core.research_briefs import TICKER_RE, normalize_ticker
+
+from ..route_helpers import require_api_key_if_set as _require_api_key_if_set
+from ..schemas import ApiResponse
+
+LOG = logging.getLogger(__name__)
+router = APIRouter(tags=["catalyst-journal-entry"], dependencies=[Depends(_require_api_key_if_set)])
+
+
+def _ok(data: Any = None) -> ApiResponse:
+    return ApiResponse(ok=True, data=data)
+
+
+def _err(endpoint: str, exc: Exception) -> ApiResponse:
+    LOG.warning("%s failed: %s", endpoint, exc)
+    return ApiResponse(ok=False, error=f"{endpoint} failed.")
+
+
+def _require_ticker(ticker: str) -> str:
+    symbol = normalize_ticker(ticker)
+    if symbol is None or not TICKER_RE.fullmatch(ticker.strip().upper()):
+        raise HTTPException(status_code=400, detail="invalid_ticker")
+    if ticker.strip() != symbol:
+        raise HTTPException(status_code=400, detail="invalid_ticker")
+    return symbol
+
+
+@router.get("/api/catalyst-journal/prefill/{ticker}", response_model=ApiResponse)
+def get_catalyst_journal_prefill(
+    ticker: str = Path(..., min_length=1, max_length=10),
+    catalyst: str | None = Query(default=None, max_length=500),
+) -> ApiResponse:
+    symbol = _require_ticker(ticker)
+    try:
+        return _ok(prefill_journal_entry(symbol, catalyst_text=catalyst))
+    except JournalEntryError as exc:
+        if str(exc) == "invalid_ticker":
+            raise HTTPException(status_code=400, detail="invalid_ticker") from exc
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ValueError as exc:
+        if str(exc) == "invalid_ticker":
+            raise HTTPException(status_code=400, detail="invalid_ticker") from exc
+        return _err("catalyst_journal_prefill", exc)
+    except Exception as exc:
+        return _err("catalyst_journal_prefill", exc)
+
+
+@router.post("/api/catalyst-journal/entries", response_model=ApiResponse, status_code=201)
+def post_catalyst_journal_entry(payload: dict[str, Any] = Body(...)) -> ApiResponse:
+    try:
+        saved = append_journal_entry(payload)
+        return _ok(
+            {
+                "entry": saved,
+                "entry_id": saved.get("entry_id"),
+                "ticker": saved.get("ticker"),
+                "logged_at": saved.get("logged_at"),
+                "places_order": False,
+            }
+        )
+    except JournalEntryError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        return _err("catalyst_journal_append", exc)
+
+
+@router.get("/api/catalyst-journal/entries", response_model=ApiResponse)
+def get_catalyst_journal_entries(limit: int = Query(default=20, ge=1, le=200)) -> ApiResponse:
+    try:
+        entries = list_recent_entries(limit=limit)
+        return _ok({"entries": entries, "count": len(entries), "places_order": False})
+    except JournalEntryError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        return _err("catalyst_journal_list", exc)
