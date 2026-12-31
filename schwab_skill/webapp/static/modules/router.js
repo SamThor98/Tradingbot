@@ -104,6 +104,8 @@ export const SECTION_ALIASES = Object.freeze({
   "catalyst-scorecard": "catalystScorecardSection",
   "stage2-forward": "stage2ForwardScorecardSection",
   "forward-paper": "stage2ForwardScorecardSection",
+  "ready-bench": "readyBenchSection",
+  bench: "readyBenchSection",
   retest: "retestStatusSection",
   "retest-status": "retestStatusSection",
   lessons: "settledLessonsSection",

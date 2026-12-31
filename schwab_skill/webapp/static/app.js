@@ -332,6 +332,7 @@ import { refreshBacktestHub, getSelectedBacktestRun } from "./panels/backtestHub
 import { refreshOsLibrary } from "./panels/osLibrary.js";
 import { refreshCatalystScorecard } from "./panels/catalystScorecard.js";
 import { refreshStage2ForwardScorecard } from "./panels/stage2ForwardScorecard.js";
+import { refreshReadyBench } from "./panels/readyBench.js";
 import { refreshFilingIntel, refreshScanDetailFilings } from "./panels/filingIntel.js";
 import { refreshRetestStatus } from "./panels/retestStatus.js";
 import { refreshThreeMindsPaper } from "./panels/threeMindsPaper.js";
@@ -558,6 +559,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "dashboardToday",
     "catalystScorecardSection",
     "stage2ForwardScorecardSection",
+    "readyBenchSection",
     "retestStatusSection",
     "todaySummaryLanding",
     "settledLessonsSection",
@@ -6279,6 +6281,7 @@ function connectSSE() {
   const startTodayOpeningPanels = () => {
     void refreshCatalystScorecard();
     void refreshStage2ForwardScorecard();
+    void refreshReadyBench();
     void refreshFilingIntel();
     void refreshRetestStatus();
   };

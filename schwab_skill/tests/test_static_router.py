@@ -106,6 +106,8 @@ EXPECTED_ALIASES = {
     "catalyst-scorecard": "catalystScorecardSection",
     "stage2-forward": "stage2ForwardScorecardSection",
     "forward-paper": "stage2ForwardScorecardSection",
+    "ready-bench": "readyBenchSection",
+    "bench": "readyBenchSection",
     "retest": "retestStatusSection",
     "three-minds-paper": "threeMindsPaperSection",
     "paper": "threeMindsPaperSection",

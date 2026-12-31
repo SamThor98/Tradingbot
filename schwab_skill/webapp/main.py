@@ -151,6 +151,7 @@ from .routes.liquid import router as liquid_router
 from .routes.operator_desk import router as operator_desk_router
 from .routes.position_intel import router as position_intel_router
 from .routes.pricing import router as pricing_router
+from .routes.ready_bench import router as ready_bench_router
 from .routes.research import router as research_router
 from .routes.research_amd_tagged_cash_scopes import operator_router as amd_tagged_cash_scopes_router
 from .routes.research_candidate_company_operating_history import operator_router as candidate_history_operator_router
@@ -495,6 +496,7 @@ app.include_router(learning_router)
 app.include_router(book_router)
 app.include_router(catalyst_scorecard_router)
 app.include_router(stage2_forward_scorecard_router)
+app.include_router(ready_bench_router)
 app.include_router(filing_intel_router)
 app.include_router(position_intel_router)
 app.include_router(event_probability_router)

@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "system": "B0_IWM",
+  "direction": "long_only",
+  "gate": "IWM >= 200-day SMA (else 100% cash)",
+  "benchmark": "IWM",
+  "sma_window": 200,
+  "min_slots": 4,
+  "max_slots": 6,
+  "max_slots_label": "4-6",
+  "hard_stop_pct": -12.0,
+  "max_position_pct": 20.0,
+  "add_max_above_entry_pct": 20.0,
+  "pre_earnings_trim": true,
+  "sizing_plan": "Hard floor first: 1/2 starter at the low, then +1/4 on a new breakout or retest",
+  "urgency_calendar_days": 10,
+  "starter_fraction": 0.5,
+  "add_fraction": 0.25,
+  "bench": [
+    {
+      "ticker": "NTCT",
+      "floor": 34.38,
+      "starter_low": 34.4,
+      "starter_high": 35.9,
+      "stop": null,
+      "adds": [40.88],
+      "earnings_approx": "2027-02-04",
+      "action_label": "earnings ~Feb 4",
+      "tags": []
+    },
+    {
+      "ticker": "KLIC",
+      "floor_low": 52.99,
+      "floor_high": 55.15,
+      "starter_low": 52.99,
+      "starter_high": 55.15,
+      "stop_low": 49.15,
+      "stop_high": 49.45,
+      "adds": [62.79, 66.19],
+      "earnings_approx": "2027-02-03",
+      "action_label": "earnings ~Feb 3",
+      "tags": ["Cyclical exception"]
+    },
+    {
+      "ticker": "PLAB",
+      "floor": 17.85,
+      "starter_low": 18.48,
+      "starter_high": 19.6,
+      "stop": null,
+      "adds": [20.06, 25.38],
+      "trim_before": "2027-02-24",
+      "action_label": "trim before ~Feb 24",
+      "tags": []
+    },
+    {
+      "ticker": "STAA",
+      "floor": null,
+      "starter_low": 23.26,
+      "starter_high": 23.93,
+      "stop": 22.1,
+      "adds": [26.48, 29.57],
+      "earnings_approx": "2027-03-02",
+      "action_label": "earnings ~Mar 2",
+      "tags": []
+    },
+    {
+      "ticker": "PEGA",
+      "floor": null,
+      "starter_low": 26.55,
+      "starter_high": 27.28,
+      "stop": 24.95,
+      "adds": [31.17],
+      "trim_before": "2027-02-09",
+      "action_label": "trim before ~Feb 9",
+      "tags": []
+    },
+    {
+      "ticker": "USLM",
+      "floor": null,
+      "starter_low": 96.27,
+      "starter_high": 100.34,
+      "stop": 90.5,
+      "adds_zone": [113.5, 117.97],
+      "trim_before": "2027-02-03",
+      "action_label": "trim before ~Feb 3",
+      "tags": []
+    }
+  ]
+}
