@@ -336,6 +336,7 @@ import { refreshRetestStatus } from "./panels/retestStatus.js";
 import { refreshThreeMindsPaper } from "./panels/threeMindsPaper.js";
 import { refreshGovernmentNews } from "./panels/governmentNews.js";
 import { refreshJobHeartbeat } from "./panels/jobHeartbeat.js";
+import { refreshDataHealth } from "./panels/dataHealth.js";
 
 if (typeof window !== "undefined") window.__todayBootOwned = true;
 
@@ -619,6 +620,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "healthRibbon",
     "governmentNewsSection",
     "jobHeartbeatSection",
+    "dataHealthSection",
     "systemDecisionPanel",
     "decisionDashboardCard",
     "decisionBookWidth",
@@ -1072,6 +1074,7 @@ function applyScreenMode(mode, { updateUrl = false, resetHash = false } = {}) {
   if (m === "diagnostics") {
     void refreshGovernmentNews();
     void refreshJobHeartbeat();
+    void refreshDataHealth();
   }
   maybePrimeScreenData(m);
   maybeShowScreenNudge(m);

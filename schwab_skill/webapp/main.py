@@ -141,6 +141,7 @@ from .route_helpers import (
 from .routes.alpha_disposition_evidence import router as alpha_disposition_evidence_router
 from .routes.book import router as book_router
 from .routes.catalyst_scorecard import router as catalyst_scorecard_router
+from .routes.data_health import router as data_health_router
 from .routes.event_probability import router as event_probability_router
 from .routes.filing_intel import router as filing_intel_router
 from .routes.government_news import router as government_news_router
@@ -499,6 +500,7 @@ app.include_router(event_probability_router)
 app.include_router(government_news_router)
 app.include_router(grok_agent_router)
 app.include_router(job_heartbeat_router)
+app.include_router(data_health_router)
 app.include_router(pricing_router)
 app.include_router(sharadar_router)
 app.include_router(liquid_router)

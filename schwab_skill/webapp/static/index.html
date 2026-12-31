@@ -36,6 +36,7 @@
     <link rel="stylesheet" href="/static/valuationWorkbook.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/government-news.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/job-heartbeat.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/data-health.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/os.css?v=__APP_VERSION__" />
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
             integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"
@@ -278,6 +279,7 @@
           <a href="#healthRibbon" data-nav-screens="diagnostics" data-system-lane-jump="ready">Health</a>
           <a href="#governmentNewsSection" data-nav-screens="diagnostics" data-system-lane-jump="ready">Government news</a>
           <a href="#jobHeartbeatSection" data-nav-screens="diagnostics" data-system-lane-jump="ready">Job heartbeat</a>
+          <a href="#dataHealthSection" data-nav-screens="diagnostics" data-system-lane-jump="ready">Data health</a>
           <a href="#statusDetailsPanel" data-nav-screens="diagnostics" data-system-lane-jump="advanced">Status</a>
           <a href="#systemQualityDiagnostics" data-nav-screens="diagnostics" data-system-lane-jump="calibrate">Calibrate</a>
           <a href="#settingsSummaryLanding" data-nav-screens="diagnostics,settings" data-system-lane-jump="connect">Settings</a>
@@ -1979,6 +1981,18 @@
         </div>
       </section>
 
+      <section id="dataHealthSection" class="card diagnostics-surface data-health-panel" aria-label="Data health">
+        <div class="section-head">
+          <h2 style="margin: 0">Data health</h2>
+          <button id="dataHealthRefresh" class="btn small secondary" type="button">Refresh</button>
+        </div>
+        <p class="muted data-health-note">Read-only. Each stream shows last refresh, row count, cadence color, last error, and next run. Missing caches stay “no data yet.” Refresh jobs stay off until their DATAOPS flag is on.</p>
+        <p id="dataHealthSummary" class="muted data-health-summary">Reading data-stream health…</p>
+        <div id="dataHealthBody" data-state="loading" aria-live="polite">
+          <p class="muted">Reading data-stream health…</p>
+        </div>
+      </section>
+
       <details id="systemDecisionPanel" class="card section-advanced panel-disclosure diagnostics-surface system-decision-disclosure" open>
         <summary class="panel-disclosure-summary">
           <span class="ops-disclosure-title">Decide · promotion &amp; signal edge</span>
@@ -3449,6 +3463,7 @@
     </script>
     <script src="/static/panels/governmentNews.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/jobHeartbeat.js?v=__APP_VERSION__" type="module"></script>
+    <script src="/static/panels/dataHealth.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/cioBriefing.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/researchCompanyEvidence.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/decisionInbox.js?v=__APP_VERSION__" type="module"></script>

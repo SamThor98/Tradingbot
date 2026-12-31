@@ -123,6 +123,8 @@ EXPECTED_ALIASES = {
     "government-news": "governmentNewsSection",
     "heartbeat": "jobHeartbeatSection",
     "job-heartbeat": "jobHeartbeatSection",
+    "data-health": "dataHealthSection",
+    "datahealth": "dataHealthSection",
     "operations": "operationsWorkspaceIntro",
     "research": "researchWorkspaceIntro",
     "cockpit": "cockpitWorkspaceIntro",

@@ -1,7 +1,7 @@
 ---
 source: schwab_skill/webapp/static/modules/router.js, schwab_skill/webapp/static/app.js
 created: 2026-06-10
-updated: 2026-12-29
+updated: 2026-12-31
 tags: [frontend, routing, deep-links, contract]
 ---
 
@@ -116,6 +116,7 @@ Default landing: `operations` (Today).
 | `diagnostics`, `health` | `healthRibbon` | diagnostics |
 | `government`, `government-news` | `governmentNewsSection` | diagnostics (Ready lane; keyword-tagged headlines, read-only) |
 | `heartbeat`, `job-heartbeat` | `jobHeartbeatSection` | diagnostics (Ready lane; last success and missed windows, read-only) |
+| `data-health`, `datahealth` | `dataHealthSection` | diagnostics (Ready lane; data-stream last refresh, row counts, cadence, last error, next run) |
 | `intel`, `positionintel` | `positionIntelSection` | intel |
 | `connect`, `onboarding`, `setup` | `onboardingSection` | diagnostics (settings merged) |
 | `settings` | `settingsWorkspaceIntro` | diagnostics (settings merged) |

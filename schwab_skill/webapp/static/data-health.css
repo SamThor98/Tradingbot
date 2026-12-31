@@ -1,0 +1,42 @@
+.data-health-panel .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.data-health-panel .data-health-note,
+.data-health-panel .data-health-summary {
+  margin: 0 0 8px;
+}
+
+.data-health-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-health-table th,
+.data-health-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ol-border, rgba(26, 26, 26, 0.12));
+}
+
+.data-health-table td:nth-child(2),
+.data-health-table td:nth-child(3),
+.data-health-table td:nth-child(6) {
+  white-space: nowrap;
+}
+
+.data-health-table td[data-tone="ok"] {
+  color: var(--ol-ok, #2d5a4a);
+}
+
+.data-health-table td[data-tone="bad"] {
+  color: var(--ol-bad, #c94949);
+}
+
+.data-health-table td[data-tone="warn"] {
+  color: var(--ol-warn, #8a5c1f);
+}
