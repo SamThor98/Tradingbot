@@ -6,6 +6,8 @@ import {
   journalShellHtml,
   normalizeJournalTicker,
   payloadFromForm,
+  pillar4InflectionHtml,
+  pillar4LabelFrom,
   pillarCardsHtml,
   recentEntriesHtml,
   suggestedStopPrice,
@@ -26,6 +28,17 @@ function samplePrefill(overrides = {}) {
     ],
     suggested_entry: 42.5,
     suggested_stop: 37.4,
+    pillar_4_label: "Business about to inflect",
+    pillar_labels: { pillar_4: "Business about to inflect" },
+    pillar4_inflection: {
+      checks: {
+        accelerating_revenue_growth: true,
+        margins_inflecting_up: true,
+        losses_narrowing: true,
+        tier_1_2_catalyst_pending: true,
+      },
+      shrinking_revenue_note: "Shrinking revenue is allowed only when a Tier 1 (binary) catalyst is pending.",
+    },
     ...overrides,
   };
 }
@@ -51,10 +64,12 @@ test("prefill display fills ticker, catalyst, pillars, and plan levels", () => {
   assert.equal(form.entry_price, "42.5");
   assert.equal(form.stop_price, "37.4");
   assert.equal(form.pillars[0].passed, true);
-  const html = pillarCardsHtml(form.pillars);
+  const html = pillarCardsHtml(form.pillars, samplePrefill(), samplePrefill().pillar4_inflection);
   assert.match(html, /Capital flows/);
   assert.match(html, /Up-volume 1.8x/);
   assert.match(html, /data-pillar="quality_growth_business"/);
+  assert.match(html, /Business about to inflect/);
+  assert.doesNotMatch(html, /Quality growth/);
 });
 
 test("Tier 3 and Tier 4 show a warning badge", () => {
@@ -93,6 +108,36 @@ test("renderer escapes hostile ticker, catalyst, and evidence text", () => {
   assert.equal(html.includes("<img"), false);
   assert.match(html, /&lt;script&gt;/);
   assert.match(html, /&lt;img/);
+});
+
+test("Pillar 4 label is config-driven and shows inflection evidence", () => {
+  const custom = {
+    pillar_4_label: "Custom inflection label",
+    pillar_labels: { pillar_4: "Custom inflection label" },
+  };
+  assert.equal(pillar4LabelFrom(custom), "Custom inflection label");
+  const html = [
+    journalShellHtml(custom, samplePrefill().pillar4_inflection),
+    pillarCardsHtml(samplePrefill().pillars, custom, samplePrefill().pillar4_inflection),
+    pillar4InflectionHtml({
+      checks: { accelerating_revenue_growth: true },
+      shrinking_revenue_note: "Shrinking revenue is allowed only when a Tier 1 (binary) catalyst is pending.",
+      tier1_shrinking_revenue_exception: true,
+    }),
+  ].join("");
+  assert.match(html, /Custom inflection label/);
+  assert.match(html, /Inflection evidence/);
+  assert.match(html, /Accelerating revenue growth/);
+  assert.match(html, /Tier 1 \(binary\) catalyst is pending/);
+  assert.match(html, /Tier 1 catalyst pending: shrinking revenue is allowed/);
+  assert.doesNotMatch(html, /Quality growth/);
+  const escaped = pillarCardsHtml(
+    [{ id: "quality_growth_business", score: 3, passed: false, evidence: "ok" }],
+    { pillar_4_label: "<script>alert(1)</script>" },
+    { shrinking_revenue_note: "<img src=x onerror=alert(1)>" },
+  );
+  assert.equal(escaped.includes("<script>"), false);
+  assert.equal(escaped.includes("<img"), false);
 });
 
 test("ticker normalize and -12 percent stop helper", () => {

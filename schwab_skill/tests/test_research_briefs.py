@@ -15,9 +15,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
+from core.four_pillars_config import clear_four_pillars_cache, pillar_4_label
 from core.research_brief_pillars import (
     DEFAULT_CAPITAL_FLOW_PROVIDER_ID,
     PILLAR_ORDER,
+    build_pillar_quality,
     measure_key_levels_eaten,
     register_capital_flow_provider,
     reset_capital_flow_providers,
@@ -204,6 +206,27 @@ def _seed_world(
                         value_usd=400_000,
                     )
                 )
+            prior_growth = None if revenue_yoy_pct is None else float(revenue_yoy_pct) - 3.0
+            session.add(
+                FiFundamentals(
+                    ticker=ticker,
+                    as_of="2026-09-30",
+                    price=name_closes[-1],
+                    shares_diluted=49_500_000,
+                    shares_yoy_pct=shares_yoy_pct,
+                    market_cap=1_900_000_000,
+                    ttm_revenue=370_000_000,
+                    revenue_yoy_pct=prior_growth,
+                    gross_margin_pct=40.0,
+                    operating_margin_pct=16.0,
+                    ttm_eps_diluted=2.0,
+                    ttm_operating_income=60_000_000,
+                    ttm_net_income=50_000_000,
+                    net_cash=90_000_000,
+                    debt_total=20_000_000,
+                    fcf_yield_pct=3.5,
+                )
+            )
             session.add(
                 FiFundamentals(
                     ticker=ticker,
@@ -217,6 +240,8 @@ def _seed_world(
                     gross_margin_pct=42.0,
                     operating_margin_pct=18.0,
                     ttm_eps_diluted=2.5,
+                    ttm_operating_income=72_000_000,
+                    ttm_net_income=60_000_000,
                     net_cash=100_000_000,
                     debt_total=20_000_000,
                     fcf_yield_pct=4.0,
@@ -715,3 +740,93 @@ def test_quality_moat_is_not_inferred_from_filing_existence(tmp_path: Path, monk
     catalyst = _pillar(brief, "catalyst_significance")
     assert catalyst["score"] is None
     assert catalyst["status"] == "unmeasured"
+
+
+def test_pillar4_label_is_config_driven(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _seed_world(tmp_path, monkeypatch, catalyst=True)
+    cfg = tmp_path / "four_pillars.json"
+    cfg.write_text(json.dumps({"pillars": {"pillar_4": {"label": "Brief inflection label"}}}), encoding="utf-8")
+    monkeypatch.setenv("FOUR_PILLARS_CONFIG_PATH", str(cfg))
+    clear_four_pillars_cache()
+    brief = build_research_brief("NTCT")
+    assert brief["pillar_4_label"] == "Brief inflection label"
+    assert brief["pillar_labels"]["pillar_4"] == "Brief inflection label"
+    quality = _pillar(brief, "quality_growth_business")
+    assert quality["label"] == "Brief inflection label"
+    assert pillar_4_label() == "Brief inflection label"
+    assert "Quality growth" not in json.dumps(brief["pillar_labels"])
+
+
+def test_pillar4_inflection_and_heavy_dilution_still_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _seed_world(tmp_path, monkeypatch, revenue_yoy_pct=12.0, catalyst=True)
+    brief = build_research_brief("NTCT")
+    quality = _pillar(brief, "quality_growth_business")
+    assert quality["evidence"]["checks"]["accelerating_revenue_growth"] is True
+    assert quality["evidence"]["checks"]["margins_inflecting_up"] is True
+    assert quality["evidence"]["checks"]["tier_1_2_catalyst_pending"] is True
+    assert quality["score"] is not None and quality["score"] >= 4
+
+    diluted_dir = tmp_path / "diluted"
+    diluted_dir.mkdir()
+    _seed_world(diluted_dir, monkeypatch, shares_yoy_pct=8.0, catalyst=True)
+    diluted = build_research_brief("NTCT")
+    diluted_quality = _pillar(diluted, "quality_growth_business")
+    assert diluted_quality["score"] == 1
+    assert diluted_quality["passed"] is False
+    assert diluted_quality["evidence"]["fail_reason"] == "heavy_dilution"
+    rule = next(row for row in diluted["instant_pass_rules"] if row["id"] == "heavy_dilution")
+    assert rule["triggered"] is True
+
+
+def test_shrinking_revenue_allowed_only_with_tier1_pending(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _seed_world(tmp_path, monkeypatch, revenue_yoy_pct=-3.25)
+    blocked = build_research_brief("NTCT")
+    blocked_rule = next(row for row in blocked["instant_pass_rules"] if row["id"] == "shrinking_revenue")
+    assert blocked_rule["triggered"] is True
+    blocked_quality = _pillar(blocked, "quality_growth_business")
+    assert blocked_quality["score"] == 1
+    assert blocked_quality["evidence"]["fail_reason"] == "shrinking_revenue"
+
+    allowed = build_research_brief("NTCT", catalyst_text="FDA PDUFA decision tomorrow")
+    allowed_rule = next(row for row in allowed["instant_pass_rules"] if row["id"] == "shrinking_revenue")
+    assert allowed_rule["triggered"] is False
+    allowed_quality = _pillar(allowed, "quality_growth_business")
+    assert allowed_quality["evidence"]["tier1_shrinking_revenue_exception"] is True
+    assert allowed_quality["evidence"]["fail_reason"] != "shrinking_revenue"
+
+    scored = build_pillar_quality(
+        {
+            "revenue_yoy_pct": -1.5,
+            "revenue_yoy_pct_prior": -4.0,
+            "gross_margin_pct": 30.0,
+            "gross_margin_pct_prior": 28.0,
+            "operating_margin_pct": -4.0,
+            "operating_margin_pct_prior": -8.0,
+            "shares_yoy_pct": 1.0,
+            "ttm_eps_diluted": -0.4,
+            "ttm_eps_diluted_prior": -0.9,
+            "ttm_operating_income": -4_000_000,
+            "ttm_operating_income_prior": -9_000_000,
+        },
+        {"events": [], "filings": []},
+        pending_catalyst_tier=1,
+    )
+    assert scored["evidence"]["tier1_shrinking_revenue_exception"] is True
+    assert scored["evidence"]["checks"]["losses_narrowing"] is True
+    blocked_score = build_pillar_quality(
+        {
+            "revenue_yoy_pct": -1.5,
+            "revenue_yoy_pct_prior": -4.0,
+            "gross_margin_pct": 30.0,
+            "gross_margin_pct_prior": 28.0,
+            "operating_margin_pct": -4.0,
+            "operating_margin_pct_prior": -8.0,
+            "shares_yoy_pct": 1.0,
+            "ttm_operating_income": -4_000_000,
+            "ttm_operating_income_prior": -9_000_000,
+        },
+        {"events": [], "filings": []},
+        pending_catalyst_tier=2,
+    )
+    assert blocked_score["score"] == 1
+    assert blocked_score["evidence"]["fail_reason"] == "shrinking_revenue"

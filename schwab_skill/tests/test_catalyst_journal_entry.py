@@ -23,6 +23,8 @@ from core.catalyst_journal_entry import (
     resolve_safe_journal_path,
     sanitize_csv_text,
 )
+from core.four_pillars_config import clear_four_pillars_cache, pillar_4_label
+from core.research_brief_pillars import build_pillar_quality
 from webapp.models import Base, FiCompany, FiEvent, FiFiling, FiFundamentals
 from webapp.routes.catalyst_journal_entry import router
 
@@ -106,6 +108,26 @@ def _seed_world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, ticker: str 
         session.add(
             FiFundamentals(
                 ticker=ticker,
+                as_of="2026-09-30",
+                price=closes[-1],
+                shares_diluted=49_500_000,
+                shares_yoy_pct=1.0,
+                market_cap=1_900_000_000,
+                ttm_revenue=370_000_000,
+                revenue_yoy_pct=5.0,
+                gross_margin_pct=40.0,
+                operating_margin_pct=16.0,
+                ttm_eps_diluted=2.0,
+                ttm_operating_income=60_000_000,
+                ttm_net_income=50_000_000,
+                net_cash=90_000_000,
+                debt_total=20_000_000,
+                fcf_yield_pct=3.5,
+            )
+        )
+        session.add(
+            FiFundamentals(
+                ticker=ticker,
                 as_of="2026-12-30",
                 price=closes[-1],
                 shares_diluted=50_000_000,
@@ -116,6 +138,8 @@ def _seed_world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, ticker: str 
                 gross_margin_pct=42.0,
                 operating_margin_pct=18.0,
                 ttm_eps_diluted=2.5,
+                ttm_operating_income=72_000_000,
+                ttm_net_income=60_000_000,
                 net_cash=100_000_000,
                 debt_total=20_000_000,
                 fcf_yield_pct=4.0,
@@ -299,6 +323,9 @@ def test_api_prefill_append_list_and_201(tmp_path: Path, monkeypatch: pytest.Mon
     assert body["ok"] is True
     assert body["data"]["ticker"] == "NTCT"
     assert body["data"]["places_order"] is False
+    assert body["data"]["pillar_4_label"]
+    assert body["data"]["pillar_labels"]["pillar_4"] == body["data"]["pillar_4_label"]
+    assert "Quality" not in str(body["data"]["pillar_4_label"])
     created = client.post("/api/catalyst-journal/entries", json=_payload())
     assert created.status_code == 201
     saved = created.json()
@@ -309,6 +336,8 @@ def test_api_prefill_append_list_and_201(tmp_path: Path, monkeypatch: pytest.Mon
     listed = client.get("/api/catalyst-journal/entries", params={"limit": 20})
     assert listed.status_code == 200
     assert listed.json()["data"]["count"] == 1
+    assert listed.json()["data"]["pillar_labels"]["pillar_4"]
+    assert listed.json()["data"]["pillar_4_label"] == listed.json()["data"]["pillar_labels"]["pillar_4"]
     bad = client.post("/api/catalyst-journal/entries", json=_payload(catalyst=""))
     assert bad.status_code == 400
     lower = client.get("/api/catalyst-journal/prefill/ntct")
@@ -330,3 +359,93 @@ def test_api_auth_required(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     assert keyed.status_code == 200
     created = client.post("/api/catalyst-journal/entries", json=_payload(), headers=headers)
     assert created.status_code == 201
+
+
+def _inflection_fundamentals(**overrides: Any) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "revenue_yoy_pct": 12.0,
+        "revenue_yoy_pct_prior": 7.0,
+        "gross_margin_pct": 44.0,
+        "gross_margin_pct_prior": 40.0,
+        "operating_margin_pct": 18.0,
+        "operating_margin_pct_prior": 14.0,
+        "shares_yoy_pct": 1.0,
+        "ttm_eps_diluted": 1.2,
+        "ttm_eps_diluted_prior": 0.4,
+        "ttm_operating_income": 20_000_000,
+        "ttm_operating_income_prior": 8_000_000,
+        "source": "test",
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_pillar4_label_reads_temp_config_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    clear_four_pillars_cache()
+    cfg = tmp_path / "four_pillars.json"
+    cfg.write_text(json.dumps({"pillars": {"pillar_4": {"label": "Custom inflection label"}}}), encoding="utf-8")
+    monkeypatch.setenv("FOUR_PILLARS_CONFIG_PATH", str(cfg))
+    clear_four_pillars_cache()
+    assert pillar_4_label() == "Custom inflection label"
+    alt = tmp_path / "alt_pillars.json"
+    alt.write_text(json.dumps({"pillar_labels": {"pillar_4": "Alt config label"}}), encoding="utf-8")
+    monkeypatch.setenv("FOUR_PILLARS_CONFIG_PATH", str(alt))
+    clear_four_pillars_cache()
+    assert pillar_4_label() == "Alt config label"
+    listed = tmp_path / "list_pillars.json"
+    listed.write_text(json.dumps({"pillars": [{"id": "pillar_4", "number": 4, "label": "List config label"}]}), encoding="utf-8")
+    monkeypatch.setenv("FOUR_PILLARS_CONFIG_PATH", str(listed))
+    clear_four_pillars_cache()
+    assert pillar_4_label() == "List config label"
+
+
+def test_prefill_uses_config_driven_pillar4_label_and_inflection_score(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _seed_world(tmp_path, monkeypatch)
+    _journal_path(tmp_path, monkeypatch)
+    cfg = tmp_path / "override_pillars.json"
+    cfg.write_text(json.dumps({"pillar_4": {"label": "Inflection override"}}), encoding="utf-8")
+    monkeypatch.setenv("FOUR_PILLARS_CONFIG_PATH", str(cfg))
+    clear_four_pillars_cache()
+    prefill = prefill_journal_entry("NTCT", catalyst_text="Earnings and revenue guidance raised")
+    assert prefill["pillar_4_label"] == "Inflection override"
+    assert prefill["pillar_labels"]["pillar_4"] == "Inflection override"
+    pillar4 = next(row for row in prefill["pillars"] if row["id"] == "quality_growth_business")
+    assert pillar4["label"] == "Inflection override"
+    assert pillar4["score"] is not None
+    assert "Inflection checks" in str(pillar4["evidence"])
+    assert prefill["pillar4_inflection"]["checks"]["accelerating_revenue_growth"] is True
+    assert prefill["pillar4_inflection"]["checks"]["margins_inflecting_up"] is True
+    assert "Quality growth" not in json.dumps(prefill)
+
+
+def test_pillar4_inflection_scoring_heavy_dilution_and_shrinking_revenue() -> None:
+    filing: dict[str, Any] = {"events": [], "filings": []}
+    scored = build_pillar_quality(_inflection_fundamentals(), filing, pending_catalyst_tier=2)
+    assert scored["score"] is not None and scored["score"] >= 4
+    assert scored["passed"] is True
+    assert scored["evidence"]["checks"]["accelerating_revenue_growth"] is True
+    diluted = build_pillar_quality(
+        _inflection_fundamentals(shares_yoy_pct=8.5),
+        filing,
+        pending_catalyst_tier=1,
+    )
+    assert diluted["score"] == 1
+    assert diluted["passed"] is False
+    assert diluted["evidence"]["fail_reason"] == "heavy_dilution"
+    shrinking = build_pillar_quality(
+        _inflection_fundamentals(revenue_yoy_pct=-2.0, revenue_yoy_pct_prior=-6.0),
+        filing,
+        pending_catalyst_tier=2,
+    )
+    assert shrinking["score"] == 1
+    assert shrinking["evidence"]["fail_reason"] == "shrinking_revenue"
+    allowed = build_pillar_quality(
+        _inflection_fundamentals(revenue_yoy_pct=-2.0, revenue_yoy_pct_prior=-6.0),
+        filing,
+        pending_catalyst_tier=1,
+    )
+    assert allowed["evidence"]["fail_reason"] is None
+    assert allowed["evidence"]["tier1_shrinking_revenue_exception"] is True
+    assert allowed["score"] is not None and allowed["score"] > 1
