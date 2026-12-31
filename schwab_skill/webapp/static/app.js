@@ -575,6 +575,7 @@ const SCREEN_SECTIONS = Object.freeze({
   research: [
     "researchTabNav",
     "researchBriefSection",
+    "researchBriefsSection",
     "researchMapSection",
     "researchSectorsSection",
     "researchEarningsSection",
@@ -5656,6 +5657,7 @@ const SCREEN_REFRESH_JOBS = Object.freeze({
       mod.bindCapitalFlowScanner?.();
       return mod.refreshCapitalFlowScanner?.();
     })],
+    ["research_briefs", () => import("./panels/researchBriefs.js").then((mod) => mod.refreshResearchBriefs?.())],
   ],
   backtest: [
     ["backtest_hub", () => refreshBacktestHub()],
