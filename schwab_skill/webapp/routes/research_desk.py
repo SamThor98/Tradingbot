@@ -1825,7 +1825,16 @@ def compact_operator_prospective_readiness_audit(raw: dict[str, Any]) -> dict[st
         cleaned = {}
     cleaned["n_legacy_snapshots"] = cleaned.get("n_consensus_snapshots")
     cleaned["n_verified_snapshots"] = cleaned.get("n_receipt_verified_snapshots")
-    cleaned["legacy_unverified"] = True
+    n_snap = cleaned.get("n_consensus_snapshots")
+    n_verified = cleaned.get("n_receipt_verified_snapshots")
+    cleaned["legacy_unverified"] = not (
+        isinstance(n_snap, int)
+        and not isinstance(n_snap, bool)
+        and isinstance(n_verified, int)
+        and not isinstance(n_verified, bool)
+        and n_snap > 0
+        and n_verified == n_snap
+    )
     return _cio_readiness_envelope(
         cleaned,
         audience="operator",
