@@ -53,6 +53,18 @@ def _manifest_path(store_dir: Path) -> Path:
     return Path(store_dir) / "manifest.json"
 
 
+def _load_manifest(store_dir: Path) -> dict[str, Any]:
+    path = _manifest_path(store_dir)
+    if not path.is_file():
+        return {}
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        LOG.warning("Feature store manifest unreadable: %s", exc)
+        return {}
+    return loaded if isinstance(loaded, dict) else {}
+
+
 def store_status(store_dir: str | Path | None = None) -> dict[str, Any]:
     root = feature_store_dir(store_dir)
     features_root = root / "features"
@@ -66,17 +78,11 @@ def store_status(store_dir: str | Path | None = None) -> dict[str, Any]:
             "ticker_count": 0,
             "message": NO_DATA_MESSAGE,
         }
-    tickers = list_tickers(root)
-    manifest: dict[str, Any] = {}
-    path = _manifest_path(root)
-    if path.is_file():
-        try:
-            loaded = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                manifest = loaded
-        except Exception as exc:
-            LOG.warning("Feature store manifest unreadable: %s", exc)
-    if not tickers:
+    manifest = _load_manifest(root)
+    ticker_count = manifest.get("ticker_count")
+    if not isinstance(ticker_count, int) or ticker_count <= 0:
+        ticker_count = _count_partitions(features_root)
+    if ticker_count <= 0:
         return {
             "status": "no_data",
             "as_of": manifest.get("as_of"),
@@ -92,15 +98,34 @@ def store_status(store_dir: str | Path | None = None) -> dict[str, Any]:
         "source": manifest.get("source") or SCHEMA_VERSION,
         "schema_version": manifest.get("schema_version") or SCHEMA_VERSION,
         "store_dir": str(root),
-        "ticker_count": len(tickers),
+        "ticker_count": ticker_count,
         "bar_dir": manifest.get("bar_dir"),
         "message": None,
         "research_labels": "labels/ partitions are research-only forward returns",
     }
 
 
+def _count_partitions(features_root: Path) -> int:
+    count = 0
+    try:
+        for child in features_root.iterdir():
+            if child.is_dir() and child.name.startswith("ticker="):
+                count += 1
+    except OSError as exc:
+        LOG.warning("Could not count feature partitions: %s", exc)
+    return count
+
+
 def list_tickers(store_dir: str | Path | None = None) -> list[str]:
     root = feature_store_dir(store_dir)
+    index_path = root / "tickers.json"
+    if index_path.is_file():
+        try:
+            loaded = json.loads(index_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                return [str(item).strip().upper() for item in loaded if str(item).strip()]
+        except Exception as exc:
+            LOG.warning("Feature store ticker index unreadable: %s", exc)
     features_root = root / "features"
     if not features_root.is_dir():
         return []
@@ -195,10 +220,9 @@ def ticker_hub_snapshot(
     """Latest PIT feature row for Ticker Hub. Never includes forward returns."""
     symbol = str(ticker or "").strip().upper()
     root = feature_store_dir(store_dir)
-    status = store_status(root)
     if not symbol:
         return _no_data(symbol, root, "ticker is required")
-    if status["status"] != "ready":
+    if not feature_partition_path(root, symbol).is_file():
         return _no_data(symbol, root)
     row = latest_features(symbol, as_of=as_of, store_dir=root)
     if row is None:

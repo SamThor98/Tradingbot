@@ -196,7 +196,9 @@ def test_precompute_cli_writes_partitions_and_resumes(tmp_path: Path) -> None:
     manifest = json.loads((store_dir / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["skipped"] >= 2
     assert manifest["computed"] == 0
+    assert manifest["ticker_count"] >= 2
     assert (store_dir / "done.jsonl").read_text(encoding="utf-8") == done_before
+    assert (store_dir / "tickers.json").is_file()
 
 
 def test_short_history_stays_unmeasured_not_zero() -> None:

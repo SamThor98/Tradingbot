@@ -334,9 +334,12 @@ def main(argv: list[str] | None = None) -> int:
 
     jobs: list[dict[str, str]] = []
     skipped = 0
-    for path in files:
+    LOG.info("Hashing %s input files for incremental resume", len(files))
+    for index, path in enumerate(files, start=1):
         ticker = path.stem.upper()
         digest = input_hash(path, spy_hash=spy_hash, iwm_hash=iwm_hash)
+        if index == 1 or index % 1000 == 0 or index == len(files):
+            LOG.info("Hashed %s/%s", index, len(files))
         if not args.force and ticker_is_done(store_dir, ticker, digest, done):
             skipped += 1
             continue
@@ -394,7 +397,9 @@ def main(argv: list[str] | None = None) -> int:
                 initializer=worker_init,
                 initargs=(str(spy_path) if spy_path else None, str(iwm_path) if iwm_path else None, str(bar_dir)),
             ) as pool:
+                set_below_normal_priority()
                 for offset in range(0, len(jobs), batch_size):
+                    set_below_normal_priority()
                     if not args.skip_pause:
                         wait_if_paused(LOG)
                     batch = jobs[offset : offset + batch_size]
@@ -439,7 +444,26 @@ def main(argv: list[str] | None = None) -> int:
 
     elapsed = time.time() - started
     as_of = max(as_of_values) if as_of_values else None
-    ticker_count = len(list((store_dir / "features").glob("ticker=*"))) if (store_dir / "features").is_dir() else 0
+    ticker_names = []
+    features_root = store_dir / "features"
+    if features_root.is_dir():
+        ticker_names = sorted(
+            child.name.split("=", 1)[1].upper()
+            for child in features_root.iterdir()
+            if child.is_dir() and child.name.startswith("ticker=")
+        )
+    ticker_count = len(ticker_names)
+    previous: dict[str, Any] = {}
+    previous_path = store_dir / "manifest.json"
+    if previous_path.is_file():
+        try:
+            loaded = json.loads(previous_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                previous = loaded
+        except Exception:
+            previous = {}
+    if as_of is None:
+        as_of = previous.get("as_of")
     manifest = {
         "status": "ready" if ticker_count else "no_data",
         "schema_version": SCHEMA_VERSION,
@@ -449,19 +473,29 @@ def main(argv: list[str] | None = None) -> int:
         "store_dir": str(store_dir),
         "spy_path": str(spy_path) if spy_path else None,
         "iwm_path": str(iwm_path) if iwm_path else None,
-        "universe": len(files),
+        "universe": previous.get("universe") if skipped and not completed and previous.get("universe") else len(files),
         "computed": completed,
         "skipped": skipped,
         "errors": errors,
-        "rows_this_run": rows,
+        "rows_this_run": rows if rows or not previous.get("rows_this_run") else previous.get("rows_this_run"),
         "ticker_count": ticker_count,
         "workers": workers,
-        "elapsed_sec": round(elapsed, 1),
-        "peak_cpu_pct": sampler.peak,
+        "elapsed_sec": round(elapsed, 1)
+        if completed or not previous.get("elapsed_sec")
+        else previous.get("elapsed_sec"),
+        "peak_cpu_pct": sampler.peak if completed or not previous.get("peak_cpu_pct") else previous.get("peak_cpu_pct"),
         "finished_at": datetime.now(CT).isoformat(),
         "research_labels": "labels/ holds fwd_ret_5/20/60 and is research-only",
     }
+    if skipped and not completed and previous.get("status") == "ready":
+        manifest["universe"] = previous.get("universe") or ticker_count
+        manifest["elapsed_sec"] = previous.get("elapsed_sec")
+        manifest["peak_cpu_pct"] = previous.get("peak_cpu_pct")
+        manifest["rows_this_run"] = previous.get("rows_this_run")
+        manifest["last_resume_skipped"] = skipped
+        manifest["last_resume_at"] = manifest["finished_at"]
     _write_json(store_dir / "manifest.json", manifest)
+    _write_json(store_dir / "tickers.json", ticker_names)
     progress.update({"status": "complete", **manifest})
     _write_json(store_dir / "progress.json", progress)
     LOG.info(
