@@ -69,3 +69,88 @@ test("a failed load is an error with retry and does not invent a return", () => 
   assert.match(scorecardHtml(view), /data-scorecard-retry/);
   assert.match(scorecardHtml(view), /catalyst_scorecard failed/);
 });
+
+test("journal KPIs, first-read progress, and theme watches stay separated", () => {
+  const view = scorecardView({
+    ok: true,
+    data: {
+      call_count: 2,
+      resolved_count: 2,
+      first_read_at: 24,
+      first_read_threshold: 24,
+      remaining_for_first_read: 22,
+      ready: false,
+      mean_excess_return_20d: null,
+      brier: 0.125,
+      brier_count: 2,
+      calls: [call(1, 0.04), call(2, -0.02)],
+      entries: [
+        {
+          ticker: "AAA",
+          date_logged: "2026-01-06",
+          catalyst_type: "earnings",
+          catalyst_detail: "Synthetic beat",
+          odds_bullish_pct: 70,
+          outcome: "up",
+          excess_20d_vs_spy_pct: 4,
+          resolved: true,
+        },
+        {
+          ticker: "BBB<script>",
+          date_logged: "2026-01-08",
+          catalyst_type: "fda",
+          catalyst_detail: "Synthetic approval",
+          odds_bullish_pct: 40,
+          outcome: "down",
+          excess_20d_vs_spy_pct: -2,
+          resolved: true,
+        },
+      ],
+      theme_watches: {
+        count: 1,
+        entries: [
+          {
+            ticker: "THM",
+            date_logged: "2026-01-09",
+            catalyst_type: "theme",
+            catalyst_detail: "Watch only",
+            expected_date_or_window: "2026-Q1",
+          },
+        ],
+      },
+    },
+  });
+  assert.equal(view.state, "partial");
+  assert.equal(view.mean, null);
+  assert.equal(view.brier, 0.125);
+  assert.equal(view.themeWatches.length, 1);
+  const html = scorecardHtml(view);
+  assert.match(html, /20-session excess vs SPY/);
+  assert.match(html, /Brier score/);
+  assert.match(html, /0\.125/);
+  assert.match(html, /0\.25 = coin flip/);
+  assert.match(html, /2 \/ 24 resolved — first read at 24/);
+  assert.match(html, /Theme Watch \(excluded from scoring\)/);
+  assert.match(html, /THM/);
+  assert.match(html, /AAA/);
+  assert.match(html, /\+4\.00%/);
+  assert.match(html, /BBB&lt;script&gt;/);
+  assert.doesNotMatch(html, /BBB<script>/);
+  assert.doesNotMatch(html, /Mean excess return over SPY/);
+});
+
+test("theme-watch-only journal is not treated as empty", () => {
+  const view = scorecardView({
+    ok: true,
+    data: {
+      call_count: 0,
+      resolved_count: 0,
+      ready: false,
+      calls: [],
+      entries: [],
+      theme_watches: { count: 1, entries: [{ ticker: "THM", catalyst_detail: "Watch only" }] },
+    },
+  });
+  assert.notEqual(view.state, "empty");
+  assert.match(scorecardHtml(view), /Theme Watch \(excluded from scoring\)/);
+});

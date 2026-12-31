@@ -1,0 +1,56 @@
+/* Read-only catalyst journal scorecard. Tokens come from the editorial theme. */
+
+.catalyst-scorecard-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 8px;
+}
+
+.catalyst-scorecard-kpi {
+  padding: 10px 12px;
+  border: 1px solid var(--ol-border, #d9d3c5);
+  background: var(--ol-surface, #fffefb);
+  color: var(--ol-text, #1a1a1a);
+}
+
+.catalyst-scorecard-kpi .health-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ol-muted, #5a5a5a);
+}
+
+.catalyst-scorecard-kpi .health-value {
+  margin-top: 4px;
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.catalyst-scorecard-progress {
+  margin: 0 0 8px;
+  color: var(--ol-muted, #5a5a5a);
+  font-size: 0.86rem;
+}
+
+.catalyst-theme-watch {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--ol-border, #d9d3c5);
+  background: var(--ol-surface, #fffefb);
+}
+
+.catalyst-theme-watch summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.catalyst-journal-table {
+  margin-top: 8px;
+}
+
+@media (max-width: 640px) {
+  .catalyst-scorecard-kpis {
+    grid-template-columns: 1fr;
+  }
+}
