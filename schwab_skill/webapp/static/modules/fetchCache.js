@@ -13,6 +13,7 @@ const DEFAULT_SWR_MS = 8000;
 
 const inflightGets = new Map();
 const responseCache = new Map();
+const keyEpoch = new Map();
 
 let ttlMs = DEFAULT_TTL_MS;
 let swrMs = DEFAULT_SWR_MS;
@@ -25,18 +26,43 @@ function methodOf(options = {}) {
   return String(options.method || "GET").toUpperCase();
 }
 
+function headerEntries(headers) {
+  if (!headers) return [];
+  const entries = [];
+  const push = (name, value) => {
+    const key = String(name || "").toLowerCase();
+    if (!key || key === "x-request-id") return;
+    entries.push([key, String(value)]);
+  };
+  if (typeof headers.forEach === "function") {
+    headers.forEach((value, name) => push(name, value));
+  } else {
+    Object.entries(headers).forEach(([name, value]) => push(name, value));
+  }
+  entries.sort((a, b) => a[0].localeCompare(b[0]));
+  return entries;
+}
+
 function cacheKey(url, options = {}) {
   const method = methodOf(options);
   let extra = "";
   try {
     extra = JSON.stringify({
-      headers: options.headers || null,
+      headers: headerEntries(options.headers),
       credentials: options.credentials || "same-origin",
     });
   } catch {
     extra = "";
   }
   return `${method} ${String(url)} ${extra}`;
+}
+
+function epochOf(key) {
+  return keyEpoch.get(key) || 0;
+}
+
+function bumpEpoch(key) {
+  keyEpoch.set(key, epochOf(key) + 1);
 }
 
 function snapshotFromResponse(response, bodyText) {
@@ -107,13 +133,14 @@ function storeSnapshot(key, snapshot, options = {}) {
 function refresh(key, url, options) {
   const existing = inflightGets.get(key);
   if (existing) return existing;
+  const epoch = epochOf(key);
   const pending = networkGet(url, options)
     .then((snapshot) => {
-      storeSnapshot(key, snapshot, options);
+      if (epochOf(key) === epoch) storeSnapshot(key, snapshot, options);
       return snapshot;
     })
     .finally(() => {
-      inflightGets.delete(key);
+      if (inflightGets.get(key) === pending) inflightGets.delete(key);
     });
   inflightGets.set(key, pending);
   return pending;
@@ -132,17 +159,19 @@ export function configureFetchCache({ ttlMs: nextTtl, swrMs: nextSwr } = {}) {
 export function resetFetchCache() {
   inflightGets.clear();
   responseCache.clear();
+  keyEpoch.clear();
   ttlMs = DEFAULT_TTL_MS;
   swrMs = DEFAULT_SWR_MS;
 }
 
 export function invalidateFetchCache(prefix = "") {
   const needle = String(prefix || "");
-  for (const key of [...responseCache.keys()]) {
-    if (!needle || key.includes(needle)) responseCache.delete(key);
-  }
-  for (const key of [...inflightGets.keys()]) {
-    if (!needle || key.includes(needle)) inflightGets.delete(key);
+  const keys = new Set([...responseCache.keys(), ...inflightGets.keys(), ...keyEpoch.keys()]);
+  for (const key of keys) {
+    if (needle && !key.includes(needle)) continue;
+    bumpEpoch(key);
+    responseCache.delete(key);
+    inflightGets.delete(key);
   }
 }
 

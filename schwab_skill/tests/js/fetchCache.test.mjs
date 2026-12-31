@@ -66,16 +66,74 @@ test("invalidateFetchCache(prefix) forces the next GET to refetch", async () => 
 });
 
 test("stale-while-revalidate returns the cached body and refreshes in the background", async () => {
-  configureFetchCache({ ttlMs: 40, swrMs: 1000 });
+  configureFetchCache({ ttlMs: 80, swrMs: 2000 });
   const first = await cachedFetch("/api/health");
   assert.equal((await first.json()).seq, 1);
-  await new Promise((resolve) => setTimeout(resolve, 60));
+  await new Promise((resolve) => setTimeout(resolve, 120));
   const stale = await cachedFetch("/api/health");
   assert.equal((await stale.json()).seq, 1);
-  await new Promise((resolve) => setTimeout(resolve, 30));
-  const refreshed = await cachedFetch("/api/health");
+  let body = null;
+  const deadline = Date.now() + 1000;
+  while (Date.now() < deadline) {
+    const probe = await cachedFetch("/api/health");
+    body = await probe.json();
+    if (body.seq === 2) break;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  assert.equal(body.seq, 2);
   assert.equal(fetchCalls.length, 2);
-  assert.equal((await refreshed.json()).seq, 2);
+});
+
+test("non-OK responses are not cached", async () => {
+  fetchImpl = async (url, options = {}) => {
+    fetchCalls.push({ url: String(url), method: String(options.method || "GET").toUpperCase() });
+    return new Response("nope", { status: 500 });
+  };
+  const first = await cachedFetch("/api/fail");
+  const second = await cachedFetch("/api/fail");
+  assert.equal(first.status, 500);
+  assert.equal(second.status, 500);
+  assert.equal(fetchCalls.length, 2);
+});
+
+test("invalidateFetchCache does not restash an in-flight GET", async () => {
+  let release;
+  fetchImpl = (url, options = {}) => {
+    fetchCalls.push({ url: String(url), method: String(options.method || "GET").toUpperCase() });
+    const seq = fetchCalls.length;
+    return new Promise((resolve) => {
+      release = () =>
+        resolve(
+          new Response(JSON.stringify({ ok: true, url: String(url), seq }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+    });
+  };
+  const pending = cachedFetch("/api/status");
+  const startDeadline = Date.now() + 1000;
+  while (fetchCalls.length < 1 && Date.now() < startDeadline) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  invalidateFetchCache("/api/status");
+  release();
+  await pending;
+  const next = cachedFetch("/api/status");
+  const nextDeadline = Date.now() + 1000;
+  while (fetchCalls.length < 2 && Date.now() < nextDeadline) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  release();
+  const body = await (await next).json();
+  assert.equal(fetchCalls.length, 2);
+  assert.equal(body.seq, 2);
+});
+
+test("X-Request-ID does not split the GET cache key", async () => {
+  await cachedFetch("/api/status", { headers: { "X-Request-ID": "one", "X-API-Key": "k" } });
+  await cachedFetch("/api/status", { headers: { "X-Request-ID": "two", "X-API-Key": "k" } });
+  assert.equal(fetchCalls.length, 1);
 });
 
 test("POSTs are never cached or deduplicated", async () => {

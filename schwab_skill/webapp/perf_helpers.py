@@ -85,6 +85,7 @@ def cached_json_response(
     headers = {
         "ETag": etag,
         "Cache-Control": cache_control_private(max_age),
+        "Vary": "Authorization, Cookie, X-API-Key",
     }
     if etag_matches(request.headers.get("if-none-match"), etag):
         return Response(status_code=304, headers=headers)

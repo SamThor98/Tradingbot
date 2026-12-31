@@ -156,6 +156,10 @@ def test_cached_json_returns_etag_and_304(helper_client: TestClient) -> None:
     first = helper_client.get("/api/cached")
     assert first.status_code == 200
     assert first.headers["cache-control"] == "private, max-age=5"
+    vary = first.headers["vary"].lower()
+    assert "authorization" in vary
+    assert "cookie" in vary
+    assert "x-api-key" in vary
     etag = first.headers["etag"]
     assert etag.startswith('W/"')
     body = first.json()
@@ -164,6 +168,7 @@ def test_cached_json_returns_etag_and_304(helper_client: TestClient) -> None:
     assert second.status_code == 304
     assert second.headers["etag"] == etag
     assert second.content == b""
+    assert "authorization" in second.headers["vary"].lower()
 
 
 def test_server_timing_header_is_duration_only(helper_client: TestClient) -> None:
@@ -178,7 +183,9 @@ def test_server_timing_header_is_duration_only(helper_client: TestClient) -> Non
     assert "server-timing" in {k.lower() for k in response.headers}
 
 
-def _http_get(url: str, headers: dict[str, str] | None = None, timeout: float = 10.0) -> tuple[int, dict[str, str], bytes, float]:
+def _http_get(
+    url: str, headers: dict[str, str] | None = None, timeout: float = 10.0
+) -> tuple[int, dict[str, str], bytes, float]:
     request = urllib.request.Request(url, headers=headers or {}, method="GET")
     started = time.perf_counter()
     try:
