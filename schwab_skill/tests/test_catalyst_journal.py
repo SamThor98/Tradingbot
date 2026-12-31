@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from core.catalyst_scorecard import (
     FIRST_READ_RESOLVED,
+    excess_over_spy,
     load_scorecard,
     summarize_journal,
 )
@@ -454,3 +455,153 @@ def test_json_journal_with_pillar_columns_and_numeric_confidence(tmp_path: Path,
     assert entry["p1_key_levels_eaten"] == "yes"
     assert payload["all_four_high_split"]["all_four_high"]["count"] == 1
     assert payload["all_four_high_split"]["all_four_high"]["mean_excess_20d_vs_spy_pct"] == pytest.approx(4.0)
+
+
+def test_json_scorecard_keeps_legacy_excess_when_journal_markers_are_present(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _clear_journal_env(monkeypatch)
+    path = tmp_path / "catalyst_scorecard.json"
+    path.write_text(
+        json.dumps(
+            {
+                "calls": [
+                    {
+                        "ticker": "NVDA",
+                        "event_date": "2026-01-06",
+                        "event": "earnings",
+                        "entry_type": "call",
+                        "date_logged": "2026-01-05",
+                        "odds_bullish_pct": 70,
+                        "outcome_bullish": True,
+                        "excess_return_20d": 0.04,
+                    },
+                    {
+                        "ticker": "AMD",
+                        "event_date": "2026-01-07",
+                        "entry_type": "call",
+                        "stock_returns": [0.01] * 20,
+                        "spy_returns": [0.0] * 20,
+                    },
+                    {
+                        "ticker": "SHORT",
+                        "event_date": "2026-01-08",
+                        "entry_type": "call",
+                        "excess_return_20d": 0.10,
+                        "sessions_observed": 7,
+                    },
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("CATALYST_SCORECARD_PATH", str(path))
+    payload = load_scorecard()
+    by_ticker = {row["ticker"]: row for row in payload["calls"]}
+    assert payload["source_kind"] == "json"
+    assert payload["resolved_count"] == 2
+    assert by_ticker["NVDA"]["resolved"] is True
+    assert by_ticker["NVDA"]["excess_return_20d"] == pytest.approx(0.04)
+    assert by_ticker["AMD"]["resolved"] is True
+    assert by_ticker["AMD"]["excess_return_20d"] == pytest.approx(excess_over_spy([0.01] * 20, [0.0] * 20))
+    assert by_ticker["SHORT"]["resolved"] is False
+    assert payload["calls"][0]["event"] == "earnings"
+    assert set(payload["calls"][0]) == {
+        "ticker",
+        "event_date",
+        "event",
+        "call",
+        "excess_return_20d",
+        "sessions",
+        "resolved",
+    }
+    assert payload["brier_count"] == 1
+    assert payload["brier"] == pytest.approx((0.70 - 1.0) ** 2)
+    entries = {row["ticker"]: row for row in payload["entries"]}
+    assert entries["NVDA"]["excess_20d_vs_spy_pct"] == pytest.approx(4.0)
+
+
+def test_theme_watch_does_not_unlock_first_read_or_hit_rate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_journal_env(monkeypatch)
+    rows = [_resolved_row(i, 2.0, 60.0, "true") for i in range(23)]
+    poisoned = dict(rows[0])
+    poisoned.update(
+        {
+            "entry_id": "syn-theme",
+            "entry_type": " Theme_Watch ",
+            "ticker": "THM",
+            "odds_bullish_pct": "99",
+            "outcome_bullish": "true",
+            "excess_20d_vs_spy_pct": "80.0",
+        }
+    )
+    path = tmp_path / "first-read.csv"
+    _write_csv(path, rows + [poisoned])
+    monkeypatch.setenv("CATALYST_JOURNAL_CSV_PATH", str(path))
+    payload = load_scorecard()
+    assert payload["resolved_count"] == 23
+    assert payload["first_read_ready"] is False
+    assert payload["remaining_for_first_read"] == 1
+    assert payload["mean_excess_return_20d"] is None
+    assert payload["theme_watch_count"] == 1
+    assert payload["brier_count"] == 23
+    assert payload["hit_rate"] == pytest.approx(1.0)
+    assert payload["all_four_high_split"]["all_four_high"]["count"] == 0
+    assert payload["all_four_high_split"]["not_all_four_high"]["resolved_count"] == 23
+
+
+def test_brier_accepts_yes_no_outcomes_and_skips_out_of_range_odds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _clear_journal_env(monkeypatch)
+    rows = [
+        _resolved_row(1, 4.0, 70.0, "yes"),
+        _resolved_row(2, -2.0, 40.0, "no"),
+        _resolved_row(3, 1.0, 140.0, "true"),
+    ]
+    path = tmp_path / "brier.csv"
+    _write_csv(path, rows)
+    monkeypatch.setenv("CATALYST_JOURNAL_CSV_PATH", str(path))
+    payload = load_scorecard()
+    expected = ((0.70 - 1.0) ** 2 + (0.40 - 0.0) ** 2) / 2
+    assert payload["resolved_count"] == 3
+    assert payload["brier_count"] == 2
+    assert payload["brier"] == pytest.approx(expected)
+
+
+def test_all_four_high_requires_each_pillar_and_confidence_in_band(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _clear_journal_env(monkeypatch)
+    high = _resolved_row(1, 4.0, 70.0, "true")
+    high.update(
+        {
+            "pillar_capital_flows": "4",
+            "pillar_price_action": "5",
+            "pillar_catalyst_significance": "4",
+            "pillar_quality_growth": "4",
+            "sam_confidence": "4",
+        }
+    )
+    one_low = dict(high)
+    one_low.update({"entry_id": "syn-002", "ticker": "T02", "pillar_price_action": "3"})
+    medium = dict(high)
+    medium.update({"entry_id": "syn-003", "ticker": "T03", "sam_confidence": "medium"})
+    out_of_band = dict(high)
+    out_of_band.update({"entry_id": "syn-004", "ticker": "T04", "pillar_capital_flows": "6", "sam_confidence": "6"})
+    path = tmp_path / "pillars.csv"
+    _write_csv(path, [high, one_low, medium, out_of_band], fieldnames=CSV_COLUMNS + PILLAR_COLUMNS)
+    monkeypatch.setenv("CATALYST_JOURNAL_CSV_PATH", str(path))
+    payload = load_scorecard()
+    by_ticker = {row["ticker"]: row for row in payload["entries"]}
+    assert by_ticker["T01"]["all_four_high"] is True
+    assert by_ticker["T01"]["high_confidence"] is True
+    assert by_ticker["T02"]["all_four_high"] is False
+    assert by_ticker["T03"]["all_four_high"] is False
+    assert by_ticker["T04"]["pillar_capital_flows"] == 6
+    assert by_ticker["T04"]["high_confidence"] is False
+    assert by_ticker["T04"]["all_four_high"] is False
+    split = payload["all_four_high_split"]
+    assert split["all_four_high"]["count"] == 1
+    assert split["all_four_high"]["mean_excess_20d_vs_spy_pct"] == pytest.approx(4.0)
+    assert split["not_all_four_high"]["count"] == 3
