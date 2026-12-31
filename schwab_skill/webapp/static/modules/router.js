@@ -130,6 +130,7 @@ export const SECTION_ALIASES = Object.freeze({
   "data-health": "dataStreamsHealth",
   "data-streams": "dataStreamsHealth",
   datastreams: "dataStreamsHealth",
+  datahealth: "dataStreamsHealth",
   operations: "operationsWorkspaceIntro",
   sectors: "researchSectorsSection",
   brief: "researchBriefSection",

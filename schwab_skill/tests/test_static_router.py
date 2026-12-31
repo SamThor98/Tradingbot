@@ -134,6 +134,7 @@ EXPECTED_ALIASES = {
     "data-health": "dataStreamsHealth",
     "data-streams": "dataStreamsHealth",
     "datastreams": "dataStreamsHealth",
+    "datahealth": "dataStreamsHealth",
     "operations": "operationsWorkspaceIntro",
     "research": "researchWorkspaceIntro",
     "cockpit": "cockpitWorkspaceIntro",

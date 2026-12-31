@@ -4292,3 +4292,101 @@ def get_feature_precompute_bar_dir(skill_dir: Path | None = None) -> str:
     """Optional override for the local daily-bar cache used by universe precompute."""
     env = _load_env(skill_dir)
     return _env_value("FEATURE_PRECOMPUTE_BAR_DIR", env).strip()
+
+def _hhmm_or_default(raw: str, default: str) -> str:
+    text = (raw or "").strip() or default
+    return text if len(text) == 5 and text[2] == ":" else default
+
+
+def get_dataops_cache_dir(skill_dir: Path | None = None) -> Path:
+    """Platform data-stream cache. Defaults outside the repo."""
+    env = _load_env(skill_dir)
+    raw = _env_value("TRADINGBOT_PLATFORM_CACHE_DIR", env).strip()
+    if not raw:
+        raw = _env_value("DATAOPS_CACHE_DIR", env).strip()
+    if raw:
+        return Path(raw)
+    local = (os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_CACHE_HOME") or "").strip()
+    if local:
+        return Path(local) / "TradingBot" / "platform_cache"
+    return Path.home() / ".tradingbot" / "platform_cache"
+
+
+def get_dataops_form4_enabled(skill_dir: Path | None = None) -> bool:
+    """SEC Form 4 daily refresh. Default off."""
+    return _get_bool("DATAOPS_FORM4_ENABLED", False, skill_dir)
+
+
+def get_dataops_13f_enabled(skill_dir: Path | None = None) -> bool:
+    """SEC 13F quarterly refresh. Default off."""
+    return _get_bool("DATAOPS_13F_ENABLED", False, skill_dir)
+
+
+def get_dataops_xbrl_enabled(skill_dir: Path | None = None) -> bool:
+    """XBRL fundamentals weekly refresh. Default off."""
+    return _get_bool("DATAOPS_XBRL_ENABLED", False, skill_dir)
+
+
+def get_dataops_finra_si_enabled(skill_dir: Path | None = None) -> bool:
+    """FINRA short-interest twice-monthly refresh. Default off."""
+    return _get_bool("DATAOPS_FINRA_SI_ENABLED", False, skill_dir)
+
+
+def get_dataops_earnings_enabled(skill_dir: Path | None = None) -> bool:
+    """Earnings-date daily refresh. Default off."""
+    return _get_bool("DATAOPS_EARNINGS_ENABLED", False, skill_dir)
+
+
+def get_dataops_fred_enabled(skill_dir: Path | None = None) -> bool:
+    """FRED macro daily refresh. Default off."""
+    return _get_bool("DATAOPS_FRED_ENABLED", False, skill_dir)
+
+
+def get_dataops_sector_strength_enabled(skill_dir: Path | None = None) -> bool:
+    """Sector-strength nightly refresh. Default off."""
+    return _get_bool("DATAOPS_SECTOR_STRENGTH_ENABLED", False, skill_dir)
+
+
+def get_dataops_precompute_enabled(skill_dir: Path | None = None) -> bool:
+    """Universe feature precompute after 6 PM CT. Default off."""
+    return _get_bool("DATAOPS_PRECOMPUTE_ENABLED", False, skill_dir)
+
+
+def get_dataops_form4_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    return _hhmm_or_default(_env_value("DATAOPS_FORM4_TIME_CT", env), "18:20")
+
+
+def get_dataops_13f_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    return _hhmm_or_default(_env_value("DATAOPS_13F_TIME_CT", env), "18:30")
+
+
+def get_dataops_xbrl_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    return _hhmm_or_default(_env_value("DATAOPS_XBRL_TIME_CT", env), "18:30")
+
+
+def get_dataops_finra_si_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    return _hhmm_or_default(_env_value("DATAOPS_FINRA_SI_TIME_CT", env), "18:25")
+
+
+def get_dataops_earnings_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    return _hhmm_or_default(_env_value("DATAOPS_EARNINGS_TIME_CT", env), "18:10")
+
+
+def get_dataops_fred_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    return _hhmm_or_default(_env_value("DATAOPS_FRED_TIME_CT", env), "18:05")
+
+
+def get_dataops_sector_strength_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    return _hhmm_or_default(_env_value("DATAOPS_SECTOR_STRENGTH_TIME_CT", env), "18:35")
+
+
+def get_dataops_precompute_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    return _hhmm_or_default(_env_value("DATAOPS_PRECOMPUTE_TIME_CT", env), "18:40")

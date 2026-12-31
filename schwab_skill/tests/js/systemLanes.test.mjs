@@ -25,6 +25,7 @@ test("systemLaneForPanelId maps onboarding hash to connect", () => {
   assert.equal(systemLaneForPanelId("onboardingSection"), "connect");
   assert.equal(systemLaneForPanelId("connect"), "connect");
   assert.equal(systemLaneForPanelId("healthRibbon"), "ready");
+  assert.equal(systemLaneForPanelId("dataStreamsHealth"), "ready");
   assert.equal(systemLaneForPanelId("calibrationSection"), "calibrate");
   assert.equal(systemLaneForPanelId("unknown"), "");
 });

@@ -146,6 +146,7 @@ from .routes.capital_flow_scanner import router as capital_flow_scanner_router
 from .routes.catalyst_calendar import router as catalyst_calendar_router
 from .routes.catalyst_journal_entry import router as catalyst_journal_entry_router
 from .routes.catalyst_scorecard import router as catalyst_scorecard_router
+from .routes.data_health import router as data_health_router
 from .routes.event_probability import router as event_probability_router
 from .routes.filing_intel import router as filing_intel_router
 from .routes.four_pillar_screener import router as four_pillar_screener_router
@@ -528,6 +529,7 @@ app.include_router(event_probability_router)
 app.include_router(government_news_router)
 app.include_router(grok_agent_router)
 app.include_router(job_heartbeat_router)
+app.include_router(data_health_router)
 app.include_router(pricing_router)
 app.include_router(sharadar_router)
 app.include_router(liquid_router)
