@@ -135,6 +135,8 @@ EXPECTED_ALIASES = {
     "earnings": "researchEarningsSection",
     "financing": "researchFinancingSection",
     "company": "researchCompanySection",
+    "personality": "stockPersonalitySection",
+    "stock-personality": "stockPersonalitySection",
     "screener": "researchScreenerSection",
     "flow": "capitalFlowScannerSection",
     "flow-scan": "capitalFlowScannerSection",
