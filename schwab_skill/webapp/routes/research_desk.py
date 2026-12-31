@@ -1942,7 +1942,19 @@ def research_prospective_readiness_audit() -> ApiResponse:
             )
             return _ok(_json_payload(closed))
         raw = audit_prospective_readiness(skill_dir=SKILL_DIR, compact_dir=compact_path)
-        payload = compact_operator_prospective_readiness_audit(raw if isinstance(raw, dict) else {})
+        if not isinstance(raw, dict):
+            raw = {
+                "schema_id": "edge_prospective_readiness_audit_v1",
+                "status": "unavailable",
+                "reason": "prospective_audit_payload_invalid",
+                "n_consensus_snapshots": None,
+                "n_events": None,
+            }
+        elif raw.get("ledger_read_error") == "missing" and not raw.get("reason"):
+            raw = {**raw, "reason": "prospective_ledger_missing"}
+        elif raw.get("ledger_read_error") == "malformed" and not raw.get("reason"):
+            raw = {**raw, "reason": "prospective_ledger_malformed"}
+        payload = compact_operator_prospective_readiness_audit(raw)
         if _contains_abs_path(payload):
             return _ok(
                 _json_payload(

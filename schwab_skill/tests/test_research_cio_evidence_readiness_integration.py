@@ -454,6 +454,7 @@ def _fixture_prospective_skill(root: Path) -> Path:
         snapshots.append({"ticker": f"FIX{len(snapshots)}", "fixture": True})
     payload["consensus_snapshots"] = snapshots
     payload["events"] = []
+    payload.setdefault("real_events_stored", 0)
     (prospective / "evidence_ledger.json").write_text(json.dumps(payload), encoding="utf-8")
     return skill
 
@@ -464,7 +465,6 @@ def test_operator_prospective_readiness_audit_matches_direct_compact_counts(
     if not (importlib.util.find_spec("research.edge_prospective_readiness_audit") is not None):
         pytest.skip('untracked local edge_prospective_readiness_audit module not present in CI')
     from research.edge_prospective_readiness_audit import audit_prospective_readiness
-
     from webapp.routes import research_desk as operator
 
     fixture_skill = _fixture_prospective_skill(tmp_path)
