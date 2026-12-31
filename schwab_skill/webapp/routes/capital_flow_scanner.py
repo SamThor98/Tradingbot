@@ -50,7 +50,7 @@ def get_capital_flow_scanner(
     ticker: str | None = Query(default=None, max_length=10),
 ) -> ApiResponse:
     try:
-        snapshot = load_latest_snapshot()
+        snapshot = load_latest_snapshot()  # TTL/mtime memo avoids re-parsing JSON on dashboard reloads
         filtered = filter_snapshot(snapshot, limit=limit, min_score=min_score, ticker=ticker)
         filtered["next_nightly_ct"] = next_nightly_ct()
         filtered["read_only"] = True

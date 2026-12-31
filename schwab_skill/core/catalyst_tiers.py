@@ -1,8 +1,9 @@
-"""Sam-editable catalyst tiers for Pillar 3 (Degrees 1-4).
+"""Sam-editable catalyst tiers for Pillar 3 (Degrees 1-4) and Pillar 4 inflection.
 
 Display and research only. This module does not place orders or change a scan.
 Pillar 3 can only pass on Tier 1-2. Tier 4 never counts as a catalyst, and dip
-buy on Tier 4 or soft news stays banned.
+buy on Tier 4 or soft news stays banned. Tier 1 planning uses a wider hard stop
+and a smaller size so dollar risk stays on the 2% rule.
 """
 
 from __future__ import annotations
@@ -18,6 +19,19 @@ from typing import Any
 LOG = logging.getLogger(__name__)
 
 PILLAR3_ELIGIBLE_TIERS = (1, 2)
+PILLAR4_ID = "business_about_to_inflect"
+PILLAR4_LABEL = "Business about to inflect"
+PILLAR4_SHORT_LABEL = "P4 Inflection"
+PILLAR4_LEGACY_IDS = ("quality_growth_business",)
+PILLAR4_CSV_KEY = "pillar_business_inflection"
+PILLAR4_LEGACY_CSV_KEYS = ("pillar_quality_growth",)
+RISK_RULE_PCT = 2.0
+DEFAULT_HARD_STOP_PCT = -12.0
+TIER1_HARD_STOP_PCT = -25.0
+TIER1_SIZE_SCALE = round(12.0 / 25.0, 2)
+NORMAL_STARTER_FRACTION = 0.5
+NORMAL_ADD_FRACTION = 0.25
+DISPLAY_PLANNING_NOTE = "Display & planning only — no order execution"
 SHORT_LABELS = {
     1: "T1 Binary",
     2: "T2 Major",
@@ -36,13 +50,45 @@ _CACHE: dict[str, tuple[str, dict[str, Any]]] = {}
 # Built-in fallback if the repo JSON is missing or unreadable. Keep in sync with
 # schwab_skill/config/catalyst_tiers.json.
 _DEFAULT_CONFIG: dict[str, Any] = {
-    "version": 1,
+    "version": 2,
     "updated": "2026-12-31",
     "hard_rules": {
         "pillar3_eligible_tiers": [1, 2],
         "tier4_counts_as_catalyst": False,
         "tier4_dip_buy_banned": True,
         "soft_news_dip_buy_banned": True,
+    },
+    "risk_rule_pct": RISK_RULE_PCT,
+    "default_hard_stop_pct": DEFAULT_HARD_STOP_PCT,
+    "pillar4_inflection": {
+        "name": PILLAR4_LABEL,
+        "key": PILLAR4_ID,
+        "short_label": PILLAR4_SHORT_LABEL,
+        "legacy_ids": list(PILLAR4_LEGACY_IDS),
+        "legacy_csv_keys": list(PILLAR4_LEGACY_CSV_KEYS),
+        "csv_key": PILLAR4_CSV_KEY,
+        "criteria": [
+            {
+                "id": "revenue_growth_accelerating_qoq",
+                "label": "Revenue growth accelerating quarter over quarter",
+                "weight": 0.30,
+            },
+            {
+                "id": "margin_inflecting_up",
+                "label": "Gross or operating margin inflecting upward",
+                "weight": 0.25,
+            },
+            {
+                "id": "losses_narrowing_to_profitability",
+                "label": "Losses narrowing toward profitability",
+                "weight": 0.25,
+            },
+            {
+                "id": "hard_catalyst_trajectory_change",
+                "label": "Hard catalyst (Tier 1-2) that could change the revenue trajectory",
+                "weight": 0.20,
+            },
+        ],
     },
     "tiers": [
         {
@@ -52,6 +98,8 @@ _DEFAULT_CONFIG: dict[str, Any] = {
             "pillar3_eligible": True,
             "counts_as_catalyst": True,
             "dip_buy_banned": False,
+            "hard_stop_pct": TIER1_HARD_STOP_PCT,
+            "size_scale_vs_normal": TIER1_SIZE_SCALE,
             "catalyst_types": [
                 "phase_3",
                 "phase3",
@@ -102,6 +150,8 @@ _DEFAULT_CONFIG: dict[str, Any] = {
             "pillar3_eligible": True,
             "counts_as_catalyst": True,
             "dip_buy_banned": False,
+            "hard_stop_pct": DEFAULT_HARD_STOP_PCT,
+            "size_scale_vs_normal": 1.0,
             "catalyst_types": [
                 "earnings",
                 "earnings_release",
@@ -146,6 +196,8 @@ _DEFAULT_CONFIG: dict[str, Any] = {
             "pillar3_eligible": False,
             "counts_as_catalyst": True,
             "dip_buy_banned": False,
+            "hard_stop_pct": DEFAULT_HARD_STOP_PCT,
+            "size_scale_vs_normal": 1.0,
             "catalyst_types": ["investor_day", "conference", "product_launch"],
             "form_types": [],
             "keywords": [
@@ -165,6 +217,8 @@ _DEFAULT_CONFIG: dict[str, Any] = {
             "pillar3_eligible": False,
             "counts_as_catalyst": False,
             "dip_buy_banned": True,
+            "hard_stop_pct": DEFAULT_HARD_STOP_PCT,
+            "size_scale_vs_normal": 1.0,
             "catalyst_types": [
                 "price_target",
                 "price_target_change",
@@ -511,3 +565,91 @@ def enrich_filing_intel_event(
     out["counts_as_catalyst"] = classified["counts_as_catalyst"]
     out["dip_buy_banned"] = classified["dip_buy_banned"]
     return out
+
+
+def _as_float(value: Any) -> float | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number
+
+
+def pillar4_inflection_config(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Return the editable Pillar 4 inflection block, with built-in defaults."""
+    config = cfg if isinstance(cfg, dict) else load_catalyst_tiers_config()
+    block = config.get("pillar4_inflection")
+    defaults = dict(_DEFAULT_CONFIG["pillar4_inflection"])
+    if not isinstance(block, dict):
+        return defaults
+    merged = {**defaults, **block}
+    criteria = block.get("criteria")
+    if not isinstance(criteria, list) or not criteria:
+        merged["criteria"] = list(defaults["criteria"])
+    merged["name"] = str(merged.get("name") or PILLAR4_LABEL)
+    merged["key"] = str(merged.get("key") or PILLAR4_ID)
+    merged["short_label"] = str(merged.get("short_label") or PILLAR4_SHORT_LABEL)
+    return merged
+
+
+def stop_and_size_for_tier(tier: int | None, cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Tier-matched hard stop and size scale. Display and planning only."""
+    config = cfg if isinstance(cfg, dict) else load_catalyst_tiers_config()
+    parsed = parse_explicit_tier(tier) if not isinstance(tier, int) else (tier if tier in (1, 2, 3, 4) else None)
+    row = _tier_map(config).get(parsed) if parsed is not None else None
+    default_stop = _as_float(config.get("default_hard_stop_pct"))
+    if default_stop is None:
+        default_stop = DEFAULT_HARD_STOP_PCT
+    risk_rule = _as_float(config.get("risk_rule_pct"))
+    if risk_rule is None:
+        risk_rule = RISK_RULE_PCT
+    if parsed == 1:
+        hard_stop = _as_float((row or {}).get("hard_stop_pct"))
+        if hard_stop is None:
+            hard_stop = TIER1_HARD_STOP_PCT
+        scale = _as_float((row or {}).get("size_scale_vs_normal"))
+        if scale is None:
+            scale = TIER1_SIZE_SCALE
+    elif parsed in (2, 3, 4):
+        hard_stop = _as_float((row or {}).get("hard_stop_pct"))
+        if hard_stop is None:
+            hard_stop = default_stop
+        scale = _as_float((row or {}).get("size_scale_vs_normal"))
+        if scale is None:
+            scale = 1.0
+    else:
+        hard_stop = default_stop
+        scale = 1.0
+    starter = round(NORMAL_STARTER_FRACTION * float(scale), 4)
+    add = round(NORMAL_ADD_FRACTION * float(scale), 4)
+    if parsed == 1:
+        explanation = (
+            f"Tier 1 uses a {hard_stop:.0f}% hard stop and {scale:.2f}x size so dollar risk "
+            f"matches a {default_stop:.0f}% stop at normal size ({risk_rule:.0f}% risk rule). "
+            f"{DISPLAY_PLANNING_NOTE}."
+        )
+    elif parsed in (2, 3, 4):
+        explanation = (
+            f"Tier {parsed} uses a {hard_stop:.0f}% hard stop and {scale:.2f}x normal starter size "
+            f"({risk_rule:.0f}% risk rule). {DISPLAY_PLANNING_NOTE}."
+        )
+    else:
+        explanation = (
+            f"Unclassified names use the default {hard_stop:.0f}% hard stop and {scale:.2f}x size "
+            f"({risk_rule:.0f}% risk rule). {DISPLAY_PLANNING_NOTE}."
+        )
+    return {
+        "tier": parsed,
+        "hard_stop_pct": float(hard_stop),
+        "size_scale_vs_normal": float(scale),
+        "risk_rule_pct": float(risk_rule),
+        "starter_fraction_adjusted": starter,
+        "add_fraction_adjusted": add,
+        "explanation": explanation,
+        "display_only": True,
+        "execution_enabled": False,
+        "places_order": False,
+        "label": DISPLAY_PLANNING_NOTE,
+    }

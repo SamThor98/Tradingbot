@@ -332,6 +332,9 @@ import { createBacktestController } from "./screens/backtest.js";
 import { refreshBacktestHub, getSelectedBacktestRun } from "./panels/backtestHub.js";
 import { refreshOsLibrary } from "./panels/osLibrary.js";
 import { refreshCatalystScorecard } from "./panels/catalystScorecard.js";
+import { refreshStage2ForwardScorecard } from "./panels/stage2ForwardScorecard.js";
+import { refreshReadyBench } from "./panels/readyBench.js";
+import { refreshIwmGate } from "./panels/iwmGate.js";
 import { refreshFilingIntel, refreshScanDetailFilings } from "./panels/filingIntel.js";
 import { refreshRetestStatus } from "./panels/retestStatus.js";
 import { refreshThreeMindsPaper } from "./panels/threeMindsPaper.js";
@@ -556,7 +559,10 @@ const FEATURE_GUIDE_SEEN_KEY = "tradingbot.ui.feature_guide_seen";
 const SCREEN_SECTIONS = Object.freeze({
   operations: [
     "dashboardToday",
+    "iwmGateSection",
     "catalystScorecardSection",
+    "stage2ForwardScorecardSection",
+    "readyBenchSection",
     "retestStatusSection",
     "todaySummaryLanding",
     "settledLessonsSection",
@@ -576,6 +582,7 @@ const SCREEN_SECTIONS = Object.freeze({
   research: [
     "researchTabNav",
     "researchBriefSection",
+    "researchBriefsSection",
     "researchMapSection",
     "researchSectorsSection",
     "researchEarningsSection",
@@ -5655,6 +5662,7 @@ const SCREEN_REFRESH_JOBS = Object.freeze({
   operations: [["settled_lessons", () => refreshSettledLessons()]],
   research: [
     ["research_desk", () => import("./panels/researchDesk.js").then((mod) => mod.refreshResearchDeskTab?.())],
+    ["research_briefs", () => import("./panels/researchBriefs.js").then((mod) => mod.refreshResearchBriefs?.())],
     ["capital_flow_scanner", () => import("./panels/capitalFlowScanner.js").then((mod) => {
       mod.bindCapitalFlowScanner?.();
       return mod.refreshCapitalFlowScanner?.();
@@ -6284,6 +6292,9 @@ function connectSSE() {
   paintTodayBoot();
   const startTodayOpeningPanels = () => {
     void refreshCatalystScorecard();
+    void refreshIwmGate();
+    void refreshStage2ForwardScorecard();
+    void refreshReadyBench();
     void refreshFilingIntel();
     void refreshRetestStatus();
   };

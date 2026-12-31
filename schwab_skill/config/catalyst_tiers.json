@@ -1,12 +1,44 @@
 {
-  "version": 1,
+  "version": 2,
   "updated": "2026-12-31",
-  "notes": "Sam-editable Pillar 3 catalyst tiers. Pillar 3 can only pass on Tier 1-2. Tier 4 never counts as a catalyst and dip buy stays banned.",
+  "notes": "Sam-editable Pillar 3 catalyst tiers and Pillar 4 inflection screen. Pillar 3 can only pass on Tier 1-2. Tier 4 never counts as a catalyst and dip buy stays banned. Tier 1 uses a -25% hard stop and 0.48x size so dollar risk matches a -12% stop at normal size (2% risk rule). Display and planning only.",
   "hard_rules": {
     "pillar3_eligible_tiers": [1, 2],
     "tier4_counts_as_catalyst": false,
     "tier4_dip_buy_banned": true,
     "soft_news_dip_buy_banned": true
+  },
+  "risk_rule_pct": 2.0,
+  "default_hard_stop_pct": -12.0,
+  "pillar4_inflection": {
+    "name": "Business about to inflect",
+    "key": "business_about_to_inflect",
+    "short_label": "P4 Inflection",
+    "legacy_ids": ["quality_growth_business"],
+    "legacy_csv_keys": ["pillar_quality_growth"],
+    "csv_key": "pillar_business_inflection",
+    "criteria": [
+      {
+        "id": "revenue_growth_accelerating_qoq",
+        "label": "Revenue growth accelerating quarter over quarter",
+        "weight": 0.30
+      },
+      {
+        "id": "margin_inflecting_up",
+        "label": "Gross or operating margin inflecting upward",
+        "weight": 0.25
+      },
+      {
+        "id": "losses_narrowing_to_profitability",
+        "label": "Losses narrowing toward profitability",
+        "weight": 0.25
+      },
+      {
+        "id": "hard_catalyst_trajectory_change",
+        "label": "Hard catalyst (Tier 1-2) that could change the revenue trajectory",
+        "weight": 0.20
+      }
+    ]
   },
   "tiers": [
     {
@@ -16,6 +48,8 @@
       "pillar3_eligible": true,
       "counts_as_catalyst": true,
       "dip_buy_banned": false,
+      "hard_stop_pct": -25.0,
+      "size_scale_vs_normal": 0.48,
       "catalyst_types": [
         "phase_3",
         "phase3",
@@ -72,6 +106,8 @@
       "pillar3_eligible": true,
       "counts_as_catalyst": true,
       "dip_buy_banned": false,
+      "hard_stop_pct": -12.0,
+      "size_scale_vs_normal": 1.0,
       "catalyst_types": [
         "earnings",
         "earnings_release",
@@ -129,6 +165,8 @@
       "pillar3_eligible": false,
       "counts_as_catalyst": true,
       "dip_buy_banned": false,
+      "hard_stop_pct": -12.0,
+      "size_scale_vs_normal": 1.0,
       "catalyst_types": [
         "investor_day",
         "conference",
@@ -157,6 +195,8 @@
       "pillar3_eligible": false,
       "counts_as_catalyst": false,
       "dip_buy_banned": true,
+      "hard_stop_pct": -12.0,
+      "size_scale_vs_normal": 1.0,
       "catalyst_types": [
         "price_target",
         "price_target_change",

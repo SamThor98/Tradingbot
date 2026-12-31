@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -12,6 +14,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from core.capital_flow_scanner import (
+    clear_snapshot_memo,
     detect_level_absorption,
     discover_universe,
     filter_snapshot,
@@ -22,6 +25,7 @@ from core.capital_flow_scanner import (
     run_scan,
     score_bars,
     score_ticker_job,
+    snapshot_memo_stats,
     tick_nightly_scan,
 )
 from webapp.routes.capital_flow_scanner import router
@@ -282,8 +286,20 @@ def test_scan_workers_one_and_two_match(tmp_path: Path) -> None:
     cache.mkdir()
     out1 = tmp_path / "scan1.json"
     out2 = tmp_path / "scan2.json"
-    first = run_scan(workers=1, compact_dir=compact, price_cache_dir=cache, output_path=out1)
-    second = run_scan(workers=2, compact_dir=compact, price_cache_dir=cache, output_path=out2)
+    first = run_scan(
+        workers=1,
+        compact_dir=compact,
+        price_cache_dir=cache,
+        output_path=out1,
+        use_disk_cache=False,
+    )
+    second = run_scan(
+        workers=2,
+        compact_dir=compact,
+        price_cache_dir=cache,
+        output_path=out2,
+        use_disk_cache=False,
+    )
     assert first["workers"] == 1
     assert second["workers"] == 2
     assert first["scored_count"] == 10
@@ -583,3 +599,172 @@ def test_routes_require_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
     allowed = client.get("/api/capital-flow-scanner", headers=headers)
     assert allowed.status_code == 200
     assert allowed.json()["ok"] is True
+
+
+def _universe_compact(tmp_path: Path, count: int) -> Path:
+    compact = tmp_path / "compact"
+    eod = compact / "eod"
+    for idx in range(count):
+        ticker = f"U{idx:03d}"
+        rows = _absorbing_bars() if idx % 3 == 0 else _mixed_bars(70)
+        _write_parquet(eod, ticker, rows)
+    return compact
+
+
+def _row_signature(snapshot: dict) -> list[tuple]:
+    return [
+        (
+            row["ticker"],
+            row["flow_score"],
+            row["pillar1_score"],
+            row["as_of"],
+            row["accum_days_20d"],
+            row["absorbed_levels_count"],
+        )
+        for row in snapshot["rows"]
+    ]
+
+
+def test_cold_multicore_chunked_matches_single_core(tmp_path: Path) -> None:
+    compact = _universe_compact(tmp_path, 40)
+    cache = tmp_path / "empty_cache"
+    cache.mkdir()
+    serial = run_scan(
+        workers=1,
+        compact_dir=compact,
+        price_cache_dir=cache,
+        output_path=tmp_path / "serial.json",
+        cache_path=tmp_path / "serial_cache.json",
+        use_disk_cache=False,
+    )
+    parallel = run_scan(
+        workers=max(2, os.cpu_count() or 2),
+        compact_dir=compact,
+        price_cache_dir=cache,
+        output_path=tmp_path / "parallel.json",
+        cache_path=tmp_path / "parallel_cache.json",
+        use_disk_cache=False,
+    )
+    assert serial["workers"] == 1
+    assert parallel["workers"] > 1
+    assert parallel["chunk_size"] == 32
+    assert serial["scored_count"] == 40
+    assert _row_signature(serial) == _row_signature(parallel)
+
+
+def test_warm_cache_hits_and_invalidates_on_mtime_or_size(tmp_path: Path) -> None:
+    compact = _universe_compact(tmp_path, 12)
+    price_cache = tmp_path / "empty_cache"
+    price_cache.mkdir()
+    disk_cache = tmp_path / ".capital_flow_scan_cache.json"
+    first = run_scan(
+        workers=1,
+        compact_dir=compact,
+        price_cache_dir=price_cache,
+        output_path=tmp_path / "cold.json",
+        cache_path=disk_cache,
+    )
+    assert first["cache_misses"] == 12
+    assert first["cache_hits"] == 0
+    assert disk_cache.is_file()
+    warm = run_scan(
+        workers=1,
+        compact_dir=compact,
+        price_cache_dir=price_cache,
+        output_path=tmp_path / "warm.json",
+        cache_path=disk_cache,
+    )
+    assert warm["cache_hits"] == 12
+    assert warm["cache_misses"] == 0
+    assert _row_signature(first) == _row_signature(warm)
+
+    target = compact / "eod" / "U000.parquet"
+    before = target.stat()
+    os.utime(target, ns=(before.st_atime_ns, before.st_mtime_ns + 5_000_000))
+    mtime_bust = run_scan(
+        workers=1,
+        compact_dir=compact,
+        price_cache_dir=price_cache,
+        output_path=tmp_path / "mtime.json",
+        cache_path=disk_cache,
+    )
+    assert mtime_bust["cache_misses"] == 1
+    assert mtime_bust["cache_hits"] == 11
+
+    rewritten = _mixed_bars(72)
+    _write_parquet(compact / "eod", "U001", rewritten)
+    size_bust = run_scan(
+        workers=1,
+        compact_dir=compact,
+        price_cache_dir=price_cache,
+        output_path=tmp_path / "size.json",
+        cache_path=disk_cache,
+    )
+    assert size_bust["cache_misses"] == 1
+    assert size_bust["cache_hits"] == 11
+    changed = next(row for row in size_bust["rows"] if row["ticker"] == "U001")
+    assert changed["bars"] == 72
+
+
+def test_get_snapshot_memo_skips_reparse(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    compact = _compact_tree(tmp_path)
+    cache = tmp_path / "empty_cache"
+    cache.mkdir()
+    out = tmp_path / "latest.json"
+    monkeypatch.setenv("CAPITAL_FLOW_SCAN_COMPACT_DIR", str(compact))
+    monkeypatch.setenv("CAPITAL_FLOW_SCAN_PRICE_CACHE_DIR", str(cache))
+    monkeypatch.setenv("CAPITAL_FLOW_SCAN_OUTPUT_PATH", str(out))
+    monkeypatch.setattr("webapp.routes.capital_flow_scanner.in_close_blackout", lambda: False)
+    clear_snapshot_memo()
+    client = _client()
+    ran = client.post("/api/capital-flow-scanner/run", json={"workers": 1, "limit": 10})
+    assert ran.json()["ok"] is True
+    first = client.get("/api/capital-flow-scanner")
+    second = client.get("/api/capital-flow-scanner")
+    assert first.json()["ok"] is True
+    assert second.json()["data"]["scored_count"] == first.json()["data"]["scored_count"]
+    stats = snapshot_memo_stats()
+    assert stats["hits"] >= 1
+    assert stats["misses"] >= 1
+
+
+def test_synthetic_universe_cold_parallel_and_warm_cache(tmp_path: Path) -> None:
+    compact = _universe_compact(tmp_path, 200)
+    price_cache = tmp_path / "empty_cache"
+    price_cache.mkdir()
+    disk_cache = tmp_path / ".capital_flow_scan_cache.json"
+    workers = max(2, os.cpu_count() or 2)
+    started = time.perf_counter()
+    cold = run_scan(
+        workers=workers,
+        compact_dir=compact,
+        price_cache_dir=price_cache,
+        output_path=tmp_path / "cold200.json",
+        cache_path=disk_cache,
+    )
+    cold_s = time.perf_counter() - started
+    started = time.perf_counter()
+    warm = run_scan(
+        workers=workers,
+        compact_dir=compact,
+        price_cache_dir=price_cache,
+        output_path=tmp_path / "warm200.json",
+        cache_path=disk_cache,
+    )
+    warm_s = time.perf_counter() - started
+    serial = run_scan(
+        workers=1,
+        compact_dir=compact,
+        price_cache_dir=price_cache,
+        output_path=tmp_path / "serial200.json",
+        cache_path=tmp_path / "serial_cache.json",
+        use_disk_cache=False,
+    )
+    assert cold["scored_count"] == 200
+    assert cold["workers"] > 1
+    assert cold["cache_misses"] == 200
+    assert warm["cache_hits"] == 200
+    assert warm["cache_misses"] == 0
+    assert _row_signature(cold) == _row_signature(warm) == _row_signature(serial)
+    assert warm_s < cold_s
+    print(f"capital_flow_bench cold_s={cold_s:.4f} warm_s={warm_s:.4f} workers={cold['workers']}")
