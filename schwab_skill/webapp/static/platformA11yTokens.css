@@ -1,0 +1,112 @@
+/*
+  Standalone WCAG 2.2 AA enhancement tokens for the operator dashboard.
+
+  Integration hook (do not load until the dashboard shell opts in):
+    <link rel="stylesheet" href="/static/platformA11yTokens.css?v=__APP_VERSION__" />
+
+  Focus rings are 3px with a 2px offset. Contrast against the editorial
+  surfaces is at least 3:1:
+    light  #0b1f18 on #f5f1e8
+    dark   #f4efe4 on #0b1220
+*/
+
+:root {
+  --platform-a11y-focus-light: #0b1f18;
+  --platform-a11y-focus-dark: #f4efe4;
+  --platform-a11y-focus-width: 3px;
+  --platform-a11y-focus-offset: 2px;
+  --platform-a11y-touch-min: 44px;
+  --platform-a11y-focus: var(--platform-a11y-focus-light);
+}
+
+html[data-color-theme="dark"],
+body[data-color-theme="dark"] {
+  --platform-a11y-focus: var(--platform-a11y-focus-dark);
+}
+
+html[data-color-theme="light"],
+body[data-color-theme="light"] {
+  --platform-a11y-focus: var(--platform-a11y-focus-light);
+}
+
+:focus-visible {
+  outline: var(--platform-a11y-focus-width) solid var(--platform-a11y-focus);
+  outline-offset: var(--platform-a11y-focus-offset);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  outline: var(--platform-a11y-focus-width) solid var(--platform-a11y-focus);
+  outline-offset: var(--platform-a11y-focus-offset);
+}
+
+.visually-hidden,
+.platform-a11y-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.platform-a11y-table-scroll,
+.table-wrap,
+.table-responsive,
+.table-scroll {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 1024px) {
+  main table {
+    display: block;
+    width: max-content;
+    min-width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  button,
+  .btn,
+  .mobile-dock-tab,
+  .screen-switch-btn,
+  a.btn,
+  summary,
+  select,
+  textarea,
+  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+    min-height: var(--platform-a11y-touch-min);
+    min-width: var(--platform-a11y-touch-min);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: var(--platform-a11y-touch-min);
+    height: var(--platform-a11y-touch-min);
+  }
+
+  .mobile-primary-dock .mobile-dock-tab {
+    min-height: var(--platform-a11y-touch-min);
+    min-width: var(--platform-a11y-touch-min);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
