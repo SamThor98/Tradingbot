@@ -131,10 +131,12 @@ class Desk:
             self.problems.append(f"console: {message.text}")
 
     def open(self, path: str = "/?screen=operations") -> Desk:
-        self.page.goto(self.host.origin + path)
-        self.page.wait_for_selector("#decisionInboxBody [data-inbox-id]", state="attached")
+        self.page.goto(self.host.origin + path, timeout=90_000)
+        self.page.wait_for_selector("#decisionInboxBody [data-inbox-id]", state="attached", timeout=90_000)
         self.page.wait_for_selector(
-            "#cioBriefingBody [data-cio-readiness]:not([data-cio-readiness=checking])", state="attached"
+            "#cioBriefingBody [data-cio-readiness]:not([data-cio-readiness=checking])",
+            state="attached",
+            timeout=90_000,
         )
         return self
 

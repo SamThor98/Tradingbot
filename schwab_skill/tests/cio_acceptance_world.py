@@ -24,6 +24,7 @@ import os
 import random
 import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -688,14 +689,117 @@ def _point_at_repo(patch: pytest.MonkeyPatch, world: World) -> None:
             patch.setattr(module, "SKILL_DIR", skill)
 
 
-def checkout_files() -> dict[str, tuple[int, int]]:
-    """Size and mtime of every file in the real checkout, to prove a run changed none of them."""
-    found = {}
+# pytest-xdist sibling workers write gitignored runtime files while the CIO
+# snapshot is open. Desk-route writes to tracked or unignored files still fail.
+_CHECKOUT_SKIP_DIRS = frozenset(
+    {
+        "__pycache__",
+        ".hypothesis",
+        ".pytest_cache",
+        ".mypy_cache",
+        ".ruff_cache",
+        "htmlcov",
+    }
+)
+_CHECKOUT_SKIP_FILES = frozenset(
+    {
+        "trading_bot.log",
+        "webapp.db",
+        "webapp.db-wal",
+        "webapp.db-shm",
+        ".coverage",
+    }
+)
+
+
+def _checkout_relpath_skipped(relpath: str) -> bool:
+    parts = Path(relpath).parts
+    if not parts:
+        return True
+    if any(part in _CHECKOUT_SKIP_DIRS or part.endswith("_cache") for part in parts[:-1]):
+        return True
+    name = parts[-1]
+    if name in _CHECKOUT_SKIP_FILES or name.endswith(".pyc"):
+        return True
+    normalized = relpath.replace("\\", "/")
+    return normalized.startswith("data/shadow_setup_filter/")
+
+
+def _stat_checkout_file(relpath: str) -> tuple[int, int] | None:
+    path = _REPO_SKILL_DIR / relpath
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    if not path.is_file():
+        return None
+    return (stat.st_size, stat.st_mtime_ns)
+
+
+def _git_checkout_relpaths() -> list[str] | None:
+    repo = _REPO_SKILL_DIR.parent
+    try:
+        proc = subprocess.run(
+            [
+                "git",
+                "-C",
+                str(repo),
+                "ls-files",
+                "-z",
+                "-co",
+                "--exclude-standard",
+                "--",
+                _REPO_SKILL_DIR.name,
+            ],
+            capture_output=True,
+            check=False,
+        )
+    except OSError:
+        return None
+    if proc.returncode != 0:
+        return None
+    prefix = _REPO_SKILL_DIR.name + "/"
+    found: list[str] = []
+    for raw in proc.stdout.split(b"\0"):
+        if not raw:
+            continue
+        rel = raw.decode("utf-8", "surrogateescape").replace("\\", "/")
+        if rel.startswith(prefix):
+            found.append(rel[len(prefix) :])
+    return found
+
+
+def _walk_checkout_files() -> dict[str, tuple[int, int]]:
+    found: dict[str, tuple[int, int]] = {}
     for folder, names, files in os.walk(_REPO_SKILL_DIR):
-        names[:] = [name for name in names if name != "__pycache__" and not name.endswith("_cache")]
+        names[:] = [
+            name
+            for name in names
+            if name not in _CHECKOUT_SKIP_DIRS and not name.endswith("_cache")
+        ]
         for name in files:
-            stat = os.stat(os.path.join(folder, name))
-            found[os.path.relpath(os.path.join(folder, name), _REPO_SKILL_DIR)] = (stat.st_size, stat.st_mtime_ns)
+            path = os.path.join(folder, name)
+            relpath = os.path.relpath(path, _REPO_SKILL_DIR)
+            if _checkout_relpath_skipped(relpath):
+                continue
+            stamped = _stat_checkout_file(relpath)
+            if stamped is not None:
+                found[relpath] = stamped
+    return found
+
+
+def checkout_files() -> dict[str, tuple[int, int]]:
+    """Size and mtime of checkout files, to prove a desk run changed none of them."""
+    listed = _git_checkout_relpaths()
+    if listed is None:
+        return _walk_checkout_files()
+    found: dict[str, tuple[int, int]] = {}
+    for relpath in listed:
+        if _checkout_relpath_skipped(relpath):
+            continue
+        stamped = _stat_checkout_file(relpath)
+        if stamped is not None:
+            found[os.path.normpath(relpath)] = stamped
     return found
 
 

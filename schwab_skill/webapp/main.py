@@ -117,6 +117,7 @@ from .local_auth import (
 )
 from .models import AppState, BacktestRun, PendingTrade, ScanResult, User
 from .oauth_schwab import exchange_schwab_code_for_tokens, schwab_authorize_url
+from .perf_helpers import ServerTimingMiddleware
 from .preset_catalog import PRESET_PROFILES, build_preset_catalog_payload
 from .recovery_map import map_failure as _map_failure
 from .response_helpers import api_err, json_default
@@ -152,6 +153,7 @@ from .routes.learning import router as learning_router
 from .routes.liquid import router as liquid_router
 from .routes.operator_desk import router as operator_desk_router
 from .routes.platform_data import operator_router as platform_data_router
+from .routes.platform_data_health import router as platform_data_health_router
 from .routes.position_intel import router as position_intel_router
 from .routes.pricing import router as pricing_router
 from .routes.ready_bench import router as ready_bench_router
@@ -488,6 +490,7 @@ app.add_middleware(
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(LocalOperatorAuthMiddleware)
 app.add_middleware(GZipMiddleware, minimum_size=800)
+app.add_middleware(ServerTimingMiddleware)
 
 app.mount("/static", NoCacheStaticFiles(directory=STATIC_DIR), name="static")
 
@@ -526,6 +529,7 @@ app.include_router(trading_os_router)
 app.include_router(three_minds_paper_router)
 app.include_router(macro_canonical_router)
 app.include_router(platform_data_router)
+app.include_router(platform_data_health_router)
 app.include_router(reconciled_net_income_router)
 
 
@@ -678,7 +682,8 @@ async def metrics_middleware(request: Request, call_next):
 
     if request.url.path.startswith("/api/"):
         response.headers["X-Response-Time"] = f"{elapsed_ms:.1f}ms"
-        response.headers["Cache-Control"] = "no-store"
+        if "Cache-Control" not in response.headers:
+            response.headers["Cache-Control"] = "no-store"
         manifest = asset_manifest(STATIC_DIR)
         response.headers["X-Runtime-Tree"] = manifest.identity.backend_tree
         response.headers["X-Runtime-Build"] = manifest.build

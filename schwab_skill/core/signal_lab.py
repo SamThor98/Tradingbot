@@ -1246,12 +1246,22 @@ def load_adapter_extras(
                     raw = json.loads(path.read_text(encoding="utf-8"))
                 except Exception:
                     continue
-                rows = raw.get("events") if isinstance(raw, dict) else raw
+                rows = None
+                if isinstance(raw, dict):
+                    rows = raw.get("events") or raw.get("items")
+                elif isinstance(raw, list):
+                    rows = raw
                 if isinstance(rows, list):
-                    extras[key] = [row for row in rows if isinstance(row, dict)]
+                    extras[key] = _normalize_adapter_rows([row for row in rows if isinstance(row, dict)])
                     break
             if extras[key]:
                 break
+    if not extras["insider_cluster_buy"]:
+        extras["insider_cluster_buy"] = _cluster_buys_from_secdata(skill_dir)
+    if not extras["xbrl_revenue_accel"]:
+        extras["xbrl_revenue_accel"] = _xbrl_accel_from_secdata(skill_dir)
+    if not extras["short_interest_decline"]:
+        extras["short_interest_decline"] = _short_interest_declines_from_mktdata(skill_dir)
     try:
         from core.catalyst_scorecard import candidate_paths, load_scorecard
 
@@ -1283,3 +1293,163 @@ def load_adapter_extras(
     except Exception as exc:
         LOG.warning("Signal Lab catalyst adapter skipped: %s", exc)
     return extras
+
+
+def _adapter_event_row(symbol: Any, event_date: Any) -> dict[str, Any] | None:
+    ticker = str(symbol or "").strip().upper()
+    day = _as_date(event_date)
+    if not ticker or day is None:
+        return None
+    return {"symbol": ticker, "event_date": day.isoformat()}
+
+
+def _normalize_adapter_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for item in rows:
+        row = _adapter_event_row(
+            item.get("symbol") or item.get("ticker"),
+            item.get("event_date")
+            or item.get("date")
+            or item.get("accepted_at")
+            or item.get("as_of")
+            or item.get("window_end")
+            or item.get("settlement_date")
+            or item.get("period_end"),
+        )
+        if not row:
+            continue
+        merged = dict(item)
+        merged.update(row)
+        out.append(merged)
+    return out
+
+
+def _read_adapter_json(path: Path) -> Any:
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def _secdata_cache_root(skill_dir: Path | None = None) -> Path:
+    raw = ""
+    try:
+        from config import get_secdata_cache_dir
+
+        raw = get_secdata_cache_dir(skill_dir)
+    except Exception:
+        raw = str(os.environ.get("SECDATA_CACHE_DIR") or "")
+    if str(raw).strip():
+        return Path(str(raw)).expanduser()
+    return Path.home() / ".tradingbot" / "secdata"
+
+
+def _platform_cache_root(skill_dir: Path | None = None) -> Path:
+    try:
+        from config import get_platform_data_dir
+
+        return Path(get_platform_data_dir(skill_dir)).expanduser()
+    except Exception:
+        raw = str(os.environ.get("TRADINGBOT_PLATFORM_DATA_DIR") or "").strip()
+        if raw:
+            return Path(raw).expanduser()
+        return Path.home() / ".tradingbot" / "platform_data"
+
+
+def _cluster_buys_from_secdata(skill_dir: Path | None = None) -> list[dict[str, Any]]:
+    """Read cached Form 4 cluster buys. Never fetches EDGAR."""
+    try:
+        payload = _read_adapter_json(_secdata_cache_root(skill_dir) / "cluster_buys.json")
+    except Exception as exc:
+        LOG.warning("Signal Lab insider adapter skipped: %s", exc)
+        return []
+    items: list[Any]
+    if isinstance(payload, dict):
+        items = list(payload.get("items") or payload.get("events") or [])
+    elif isinstance(payload, list):
+        items = payload
+    else:
+        return []
+    rows: list[dict[str, Any]] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        row = _adapter_event_row(
+            item.get("symbol") or item.get("ticker"),
+            item.get("accepted_at") or item.get("as_of") or item.get("window_end") or item.get("event_date"),
+        )
+        if row:
+            rows.append(row)
+    return rows
+
+
+def _xbrl_accel_from_secdata(skill_dir: Path | None = None) -> list[dict[str, Any]]:
+    """Read cached XBRL envelopes whose latest quarter shows revenue acceleration."""
+    folder = _secdata_cache_root(skill_dir) / "fundamentals"
+    if not folder.is_dir():
+        return []
+    rows: list[dict[str, Any]] = []
+    try:
+        paths = sorted(folder.glob("*.json"))
+    except Exception as exc:
+        LOG.warning("Signal Lab XBRL adapter skipped: %s", exc)
+        return []
+    for path in paths:
+        payload = _read_adapter_json(path)
+        if not isinstance(payload, dict):
+            continue
+        if str(payload.get("status") or "ok") not in {"ok", ""}:
+            continue
+        inflection = payload.get("inflection") if isinstance(payload.get("inflection"), dict) else {}
+        if not inflection.get("revenue_growth_accelerating"):
+            continue
+        latest = payload.get("latest") if isinstance(payload.get("latest"), dict) else {}
+        row = _adapter_event_row(
+            payload.get("symbol") or path.stem,
+            payload.get("accepted_at") or payload.get("as_of") or latest.get("accepted_at") or latest.get("period_end"),
+        )
+        if row:
+            rows.append(row)
+    return rows
+
+
+def _short_interest_declines_from_mktdata(skill_dir: Path | None = None) -> list[dict[str, Any]]:
+    """Read cached FINRA short-interest declines. Never fetches FINRA."""
+    folder = _platform_cache_root(skill_dir) / "short_interest"
+    if not folder.is_dir():
+        return []
+    latest: dict[str, Any] | None = None
+    latest_day = ""
+    try:
+        paths = list(folder.glob("shrt*.json"))
+    except Exception as exc:
+        LOG.warning("Signal Lab short-interest adapter skipped: %s", exc)
+        return []
+    for path in paths:
+        payload = _read_adapter_json(path)
+        if not isinstance(payload, dict):
+            continue
+        settlement = str(payload.get("settlement_date") or "")[:10]
+        if settlement >= latest_day:
+            latest = payload
+            latest_day = settlement
+    if not latest:
+        return []
+    settlement = str(latest.get("settlement_date") or latest_day)[:10]
+    rows: list[dict[str, Any]] = []
+    for item in latest.get("rows") or []:
+        if not isinstance(item, dict):
+            continue
+        change = item.get("change_shares")
+        try:
+            declined = change is not None and float(change) < 0
+        except (TypeError, ValueError):
+            declined = False
+        if not declined:
+            continue
+        row = _adapter_event_row(item.get("symbol") or item.get("ticker"), item.get("settlement_date") or settlement)
+        if row:
+            rows.append(row)
+    return rows

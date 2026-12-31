@@ -58,20 +58,27 @@ def _study_payload(name: str) -> dict[str, Any]:
         compact_dir = Path(tmp) / "compact"
         write_price_cache(compact_dir, (*SECTOR_ETF_TICKERS, *_STOCKS))
         scope = {"compact_dir": str(compact_dir)}
-        if name == "industry":
-            controls = {
-                "dataset": "local_sector_etf_proxy",
-                "signal": "momentum",
-                "lookback": 12,
-                "skip": 1,
-                "trading_cost_bps": 10.0,
-                "annual_borrow_bps": 50.0,
-                "start": None,
-                "end": None,
-            }
-            payload = service._run_industry_payload(controls, as_of=STUDY_AS_OF, data_scope=scope)
-        else:
-            payload = service._run_driver_study_payload(frequency=name, as_of=STUDY_AS_OF, data_scope=scope)
+        # The live 45s cold budget can expire under pytest-xdist load and emit
+        # unmeasured exposures. Fixture builds need a complete measured payload.
+        original_budget = service.COLD_COMPUTE_BUDGET_SEC
+        service.COLD_COMPUTE_BUDGET_SEC = max(float(original_budget), 180.0)
+        try:
+            if name == "industry":
+                controls = {
+                    "dataset": "local_sector_etf_proxy",
+                    "signal": "momentum",
+                    "lookback": 12,
+                    "skip": 1,
+                    "trading_cost_bps": 10.0,
+                    "annual_borrow_bps": 50.0,
+                    "start": None,
+                    "end": None,
+                }
+                payload = service._run_industry_payload(controls, as_of=STUDY_AS_OF, data_scope=scope)
+            else:
+                payload = service._run_driver_study_payload(frequency=name, as_of=STUDY_AS_OF, data_scope=scope)
+        finally:
+            service.COLD_COMPUTE_BUDGET_SEC = original_budget
     return json.loads(json.dumps(payload, default=str))
 
 

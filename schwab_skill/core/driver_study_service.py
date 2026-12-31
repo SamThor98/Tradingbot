@@ -784,6 +784,12 @@ def _unmeasured_exposure(ticker: str, reason: Any) -> dict[str, Any]:
         "n": None,
         "sample_start": None,
         "sample_end": None,
+        "period": {
+            "start": None,
+            "end": None,
+            "n": None,
+            "n_matched": None,
+        },
     }
 
 

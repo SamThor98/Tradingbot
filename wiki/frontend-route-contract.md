@@ -119,6 +119,7 @@ Default landing: `operations` (Today).
 | `diagnostics`, `health` | `healthRibbon` | diagnostics |
 | `government`, `government-news` | `governmentNewsSection` | diagnostics (Ready lane; keyword-tagged headlines, read-only) |
 | `heartbeat`, `job-heartbeat` | `jobHeartbeatSection` | diagnostics (Ready lane; last success and missed windows, read-only) |
+| `data-health`, `data-streams`, `datastreams` | `dataStreamsHealth` | diagnostics (Ready lane; local cache freshness, read-only) |
 | `intel`, `positionintel` | `positionIntelSection` | intel |
 | `connect`, `onboarding`, `setup` | `onboardingSection` | diagnostics (settings merged) |
 | `settings` | `settingsWorkspaceIntro` | diagnostics (settings merged) |

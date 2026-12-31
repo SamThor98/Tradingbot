@@ -44,6 +44,11 @@ def test_event_risk_overlay_fires_from_past_earnings(tmp_path: Path, monkeypatch
 
     for key in ("PEAD_DATA_PROVIDER", "FINNHUB_API_KEY", "PEAD_MIN_HISTORY_ROWS", "PEAD_CACHE_ENABLED"):
         monkeypatch.delenv(key, raising=False)
+    # Process env wins over the tmp .env. Pin the overlay so a prior test
+    # on this worker cannot leak EVENT_ACTION=downsize.
+    monkeypatch.setenv("EVENT_RISK_MODE", "live")
+    monkeypatch.setenv("EVENT_BLOCK_EARNINGS_DAYS", "2")
+    monkeypatch.setenv("EVENT_ACTION", "block")
     clear_env_cache()
     sd = _earnings_dir(
         tmp_path,

@@ -22,6 +22,7 @@ from core.signal_lab import (
     forward_window_return,
     honesty_block,
     list_signals,
+    load_adapter_extras,
     load_lab_bars,
     run_event_study,
 )
@@ -454,3 +455,46 @@ def test_windows_pool_workers_complete(tmp_path: Path) -> None:
     assert result["status"] == "ok"
     assert result["n_events"] >= 1
     assert result["honesty"]["verdict"] in {"inconclusive", "candidate"}
+
+
+def test_adapters_read_integrated_secdata_and_mktdata_caches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    secdata = tmp_path / "secdata"
+    platform = tmp_path / "platform_data"
+    (secdata / "fundamentals").mkdir(parents=True)
+    (platform / "short_interest").mkdir(parents=True)
+    (secdata / "cluster_buys.json").write_text(
+        '{"items":[{"symbol":"ACME","accepted_at":"2018-03-20T16:05:00Z","window_end":"2018-04-07"}]}',
+        encoding="utf-8",
+    )
+    (secdata / "fundamentals" / "ACME.json").write_text(
+        '{"status":"ok","symbol":"ACME","accepted_at":"2018-05-01T12:00:00Z",'
+        '"latest":{"period_end":"2018-03-31"},'
+        '"inflection":{"revenue_growth_accelerating":true}}',
+        encoding="utf-8",
+    )
+    (platform / "short_interest" / "shrt20181130.json").write_text(
+        '{"settlement_date":"2018-11-30","rows":['
+        '{"symbol":"ACME","settlement_date":"2018-11-30","change_shares":-1200},'
+        '{"symbol":"ZZZZ","settlement_date":"2018-11-30","change_shares":800}'
+        "]}",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("SECDATA_CACHE_DIR", str(secdata))
+    monkeypatch.setenv("TRADINGBOT_PLATFORM_DATA_DIR", str(platform))
+    extras = load_adapter_extras(tmp_path)
+    assert extras["insider_cluster_buy"] == [{"symbol": "ACME", "event_date": "2018-03-20"}]
+    assert extras["xbrl_revenue_accel"] == [{"symbol": "ACME", "event_date": "2018-05-01"}]
+    assert extras["short_interest_decline"] == [{"symbol": "ACME", "event_date": "2018-11-30"}]
+
+
+def test_adapters_fail_closed_when_integrated_caches_are_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SECDATA_CACHE_DIR", str(tmp_path / "missing-secdata"))
+    monkeypatch.setenv("TRADINGBOT_PLATFORM_DATA_DIR", str(tmp_path / "missing-platform"))
+    extras = load_adapter_extras(tmp_path)
+    assert extras["insider_cluster_buy"] == []
+    assert extras["xbrl_revenue_accel"] == []
+    assert extras["short_interest_decline"] == []

@@ -341,6 +341,8 @@ import { refreshThreeMindsPaper } from "./panels/threeMindsPaper.js";
 import { bindSignalLab, refreshSignalLabRegistry } from "./panels/signalLab.js";
 import { refreshGovernmentNews } from "./panels/governmentNews.js";
 import { refreshJobHeartbeat } from "./panels/jobHeartbeat.js";
+import { invalidateFetchCache } from "./modules/fetchCache.js";
+import { refreshDataStreamsHealth } from "./panels/dataStreamsHealth.js";
 
 if (typeof window !== "undefined") window.__todayBootOwned = true;
 
@@ -631,6 +633,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "healthRibbon",
     "governmentNewsSection",
     "jobHeartbeatSection",
+    "dataStreamsHealth",
     "systemDecisionPanel",
     "decisionDashboardCard",
     "decisionBookWidth",
@@ -1110,6 +1113,7 @@ function applyScreenMode(mode, { updateUrl = false, resetHash = false } = {}) {
     scrollToConnectSchwabIfNeeded();
     wireSystemLaneNav();
     applySystemLane(readExplicitSystemLane() || state.systemLane || "ready", { updateUrl: false });
+    void refreshDataStreamsHealth();
   }
   if (updateUrl) writeScreenModeToUrl(m, { resetHash });
 }
@@ -5699,6 +5703,7 @@ let refreshAllInFlight = null;
  */
 function refreshAll() {
   if (refreshAllInFlight) return refreshAllInFlight;
+  invalidateFetchCache("/api/");
   // Visible acknowledgment — a silent Refresh looks like a dead button.
   showToast("Refreshing visible panels…", "info", 1800);
   refreshAllInFlight = runScopedRefresh(currentScreenMode)

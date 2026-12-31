@@ -51,9 +51,10 @@ export function signalLabView(envelope) {
       data,
     };
   }
+  const signalLabel = safeText((data.signal_ids || []).join(" AND ") || "Signal");
   return {
     state: "success",
-    headline: `${safeText((data.signal_ids || []).join(" AND ") || "Signal")} · n=${num(data.n_events)}`,
+    headline: signalLabel + " · n=" + num(data.n_events),
     detail: safeText(data.return_basis_note || ""),
     retry: false,
     data,

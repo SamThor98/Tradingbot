@@ -59,6 +59,7 @@ function buildActions({ runLazyApi, applyDisplayMode, applyScreenMode, openTrade
     { id: "screener", label: "Go to Screener", icon: "search", action: lazyJump("screener", "researchScreenerSection", "research") },
     { id: "backtest", label: "Go to Backtests", icon: "clock", action: lazyJump("backtest", "backtestSummaryLanding", "backtest") },
     { id: "signal-lab", label: "Go to Signal Lab", icon: "chart", action: lazyJump("backtest", "signalLabSection", "backtest") },
+    { id: "data-health", label: "Go to Data streams health", icon: "pulse", action: lazyJump("diagnostics", "dataStreamsHealth", "diagnostics") },
     { id: "performance", label: "Go to Performance", icon: "trending", action: lazyJump("performance", "performanceSection", "research") },
     { id: "onboarding", label: "Go to Connections & Settings", icon: "settings", action: lazyJump("onboarding", "onboardingSection", "diagnostics") },
     { id: "calibration", label: "Go to Calibration", icon: "tune", action: lazyJump("calibration", "calibrationSection", "diagnostics") },

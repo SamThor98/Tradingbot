@@ -3,6 +3,7 @@
  */
 
 import { api } from "../modules/api.js";
+import { escapeHtml } from "../modules/format.js";
 import { DEFAULT_END, DEFAULT_START, registryHtml, signalLabHtml, signalLabView } from "../modules/signalLab.js";
 
 const SESSION_KEY = "tradingbot.signalLab.session";
@@ -29,7 +30,7 @@ export async function refreshSignalLabRegistry() {
   host.innerHTML = `<p class="muted">Loading signals…</p>`;
   const envelope = await api.get("/api/signal-lab/signals", { timeoutMs: 20000 });
   if (!envelope.ok) {
-    host.innerHTML = `<p class="muted">No data yet. ${envelope.error || ""}</p>`;
+    host.innerHTML = `<p class="muted">No data yet. ${escapeHtml(envelope.error || "")}</p>`;
     return;
   }
   host.innerHTML = registryHtml(envelope.data?.signals || []);
