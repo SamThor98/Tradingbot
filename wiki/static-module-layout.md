@@ -1,7 +1,7 @@
 ---
 source: schwab_skill/webapp/static/app.js
 created: 2026-04-17
-updated: 2026-12-26
+updated: 2026-12-29
 tags: [frontend, refactor, modules, dashboard]
 ---
 
@@ -55,6 +55,9 @@ webapp/static/
 │  ├─ featureFlags.js             frontend-only flags (defaults → localStorage → ?ff=)
 │  ├─ priorityFeed.js             unified ranked status feed (flag: priority_feed)
 │  ├─ authPresentation.js         shared auth UI: verify cooldown, OTP request, JWT block (flag: unified_auth_block)
+│  ├─ cioBriefing.js              Today CIO briefing renderer from measured clocks
+│  ├─ decisionInbox.js            Today decision-inbox HTML; records stay human-only
+│  ├─ researchDesk.js             Research Brief/Map/Company/Screener HTML and cache status
 │  └─ validationView.js           validation recent-steps renderer
 ├─ screens/                       per-screen controllers (init() wiring + prime() loading)
 │  ├─ operations.js               scan workflow, pending queue, approve dialog
