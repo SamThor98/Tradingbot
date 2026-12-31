@@ -301,6 +301,8 @@ def fixture_repo(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.fixture(scope="module")
 def captures(fixture_repo: Path, tmp_path_factory: pytest.TempPathFactory) -> dict[str, Capture]:
+    from webapp.db import engine as _live_engine
+    _live_engine.dispose()
     before = checkout_files()
     with acceptance_world(MODE_FIXTURE, tmp_path_factory.mktemp("cio-fixture"), repo=fixture_repo) as world:
         measured = _capture(world)
