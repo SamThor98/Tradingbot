@@ -106,6 +106,8 @@ export const SECTION_ALIASES = Object.freeze({
   "forward-paper": "stage2ForwardScorecardSection",
   "ready-bench": "readyBenchSection",
   bench: "readyBenchSection",
+  iwm: "iwmGateSection",
+  "iwm-gate": "iwmGateSection",
   retest: "retestStatusSection",
   "retest-status": "retestStatusSection",
   lessons: "settledLessonsSection",

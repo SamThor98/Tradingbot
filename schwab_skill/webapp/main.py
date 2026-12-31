@@ -145,6 +145,7 @@ from .routes.event_probability import router as event_probability_router
 from .routes.filing_intel import router as filing_intel_router
 from .routes.government_news import router as government_news_router
 from .routes.grok_agent import router as grok_agent_router
+from .routes.iwm_gate import router as iwm_gate_router
 from .routes.job_heartbeat import router as job_heartbeat_router
 from .routes.learning import router as learning_router
 from .routes.liquid import router as liquid_router
@@ -497,6 +498,7 @@ app.include_router(book_router)
 app.include_router(catalyst_scorecard_router)
 app.include_router(stage2_forward_scorecard_router)
 app.include_router(ready_bench_router)
+app.include_router(iwm_gate_router)
 app.include_router(filing_intel_router)
 app.include_router(position_intel_router)
 app.include_router(event_probability_router)

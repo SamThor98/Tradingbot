@@ -1,0 +1,97 @@
+#iwmGateSection.iwm-gate {
+  margin: 0 0 var(--desk-gap, 1rem);
+  padding: var(--desk-panel-padding, 1rem);
+}
+
+.iwm-gate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.45rem;
+}
+
+.iwm-gate-kicker {
+  margin: 0;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  color: var(--ol-muted, #5a5a5a);
+}
+
+.iwm-gate-headline {
+  margin: 0 0 0.75rem;
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.iwm-gate-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+}
+
+.iwm-gate-badge--on {
+  color: #f4f6f5;
+  background: var(--ol-ok, #2d5a4a);
+}
+
+.iwm-gate-badge--cash {
+  color: #1a1a1a;
+  background: #e8c27a;
+}
+
+.iwm-gate-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 0 0 0.75rem;
+}
+
+.iwm-gate-metrics dt {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--ol-muted, #5a5a5a);
+}
+
+.iwm-gate-metrics dd {
+  margin: 0.15rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.iwm-gate-spark-wrap {
+  margin: 0 0 0.65rem;
+}
+
+.iwm-gate-spark {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  height: auto;
+  background: transparent;
+}
+
+.iwm-gate-close {
+  stroke: var(--ol-accent, #1a3a2e);
+  stroke-width: 2;
+}
+
+.iwm-gate-sma {
+  stroke: var(--ol-gold, #c9a962);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.iwm-gate-rule {
+  margin: 0 0 0.35rem;
+}
+
+@media (max-width: 720px) {
+  .iwm-gate-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

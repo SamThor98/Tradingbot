@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="/static/styles.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/overhaul.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/readability.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/iwmGate.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/driverStudies.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/researchFoundations.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/researchSourceCoverage.css?v=__APP_VERSION__" />
@@ -347,6 +348,13 @@
           <h2 class="cio-briefing-headline">Checking what matters today.</h2>
           <p class="muted">Loading scan, portfolio, pending decisions, and health clocks.</p>
           <div class="cio-briefing-skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </div>
+      </section>
+      <section id="iwmGateSection" class="card iwm-gate operations-surface" aria-label="IWM gate" data-state="loading">
+        <div id="iwmGateBody" aria-live="polite">
+          <p class="iwm-gate-kicker">IWM gate</p>
+          <h2 class="iwm-gate-headline">Checking IWM versus the 200-day SMA.</h2>
+          <p class="muted">Display only. Long-only when IWM is at or above its 200-day SMA.</p>
         </div>
       </section>
       <section id="decisionInboxSection" class="card decision-inbox operations-surface" aria-label="Decision inbox" data-state="loading">

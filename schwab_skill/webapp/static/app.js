@@ -333,6 +333,7 @@ import { refreshOsLibrary } from "./panels/osLibrary.js";
 import { refreshCatalystScorecard } from "./panels/catalystScorecard.js";
 import { refreshStage2ForwardScorecard } from "./panels/stage2ForwardScorecard.js";
 import { refreshReadyBench } from "./panels/readyBench.js";
+import { refreshIwmGate } from "./panels/iwmGate.js";
 import { refreshFilingIntel, refreshScanDetailFilings } from "./panels/filingIntel.js";
 import { refreshRetestStatus } from "./panels/retestStatus.js";
 import { refreshThreeMindsPaper } from "./panels/threeMindsPaper.js";
@@ -557,6 +558,7 @@ const FEATURE_GUIDE_SEEN_KEY = "tradingbot.ui.feature_guide_seen";
 const SCREEN_SECTIONS = Object.freeze({
   operations: [
     "dashboardToday",
+    "iwmGateSection",
     "catalystScorecardSection",
     "stage2ForwardScorecardSection",
     "readyBenchSection",
@@ -6280,6 +6282,7 @@ function connectSSE() {
   paintTodayBoot();
   const startTodayOpeningPanels = () => {
     void refreshCatalystScorecard();
+    void refreshIwmGate();
     void refreshStage2ForwardScorecard();
     void refreshReadyBench();
     void refreshFilingIntel();

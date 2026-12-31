@@ -108,6 +108,8 @@ EXPECTED_ALIASES = {
     "forward-paper": "stage2ForwardScorecardSection",
     "ready-bench": "readyBenchSection",
     "bench": "readyBenchSection",
+    "iwm": "iwmGateSection",
+    "iwm-gate": "iwmGateSection",
     "retest": "retestStatusSection",
     "three-minds-paper": "threeMindsPaperSection",
     "paper": "threeMindsPaperSection",
