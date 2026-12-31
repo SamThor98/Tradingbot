@@ -151,6 +151,7 @@ test("four-pillar scorecard shows Pillar 1 sub-items, noise badge, and intraday 
   assert.match(html, /TODO: wire read-only intraday\/minute bar history when available/);
   assert.match(html, /Business about to inflect/);
   assert.match(html, /data-pillar="business_about_to_inflect"/);
+  assert.doesNotMatch(html, /Quality growth/i);
   assert.match(html, /Range 20d 1.80%/);
   assert.match(html, /gap-and-go 0.60/);
   assert.match(html, /tight/);
@@ -240,6 +241,40 @@ test("stop and sizing plan is labeled display and planning only", () => {
   assert.match(briefHtml, /Stop and sizing plan/);
   const md = researchBriefMarkdown(sampleBrief({ stop_and_sizing_plan: { hard_stop_pct: -25, size_scale_vs_normal: 0.48 } }));
   assert.match(md, /Display & planning only — no order execution/);
+  assert.match(md, /Business about to inflect/);
+  assert.doesNotMatch(md, /Quality growth/i);
+});
+
+test("legacy quality_growth_business pillar still renders as inflection", () => {
+  const brief = sampleBrief({
+    pillars: samplePillars().map((row) =>
+      row.id === "business_about_to_inflect" ? { ...row, id: "quality_growth_business" } : row,
+    ),
+  });
+  const html = fourPillarScorecardHtml(brief);
+  assert.match(html, /Business about to inflect/);
+  assert.match(html, /data-pillar="business_about_to_inflect"/);
+  assert.doesNotMatch(html, /Quality growth/i);
+  const md = researchBriefMarkdown(brief);
+  assert.match(md, /Business about to inflect/);
+  assert.match(md, /Score: 4/);
+});
+
+test("instant-pass banner shows the Tier 1 shrinking-revenue exemption", () => {
+  const html = instantPassBannerHtml(
+    sampleBrief({
+      instant_pass_rules: [
+        {
+          id: "shrinking_revenue",
+          triggered: false,
+          exempted: true,
+          detail: "Exempted: Tier 1 catalyst pending",
+        },
+      ],
+    }),
+  );
+  assert.match(html, /0 instant-pass flags/);
+  assert.match(html, /Exempted: Tier 1 catalyst pending/);
 });
 
 test("renderer escapes hostile filing and ticker text", () => {

@@ -109,8 +109,38 @@ test("success renderer shows gate, rails, KLIC tag, and filing link", () => {
   assert.match(html, /0.48x/);
   assert.match(html, /-25/);
   assert.match(html, /Display &amp; planning only/);
+  assert.match(html, /Stop -12%/);
+  assert.match(html, /1.00x starter/);
   assert.match(html, /aria-label="IWM gate RISK_ON"/);
   assert.match(html, /tabindex="0"/);
+});
+
+test("Tier 1 row shows the wider stop and smaller starter size", () => {
+  const view = readyBenchView({
+    ok: true,
+    data: sampleData({
+      rows: [
+        sampleRow({
+          ticker: "NTCT",
+          catalyst_tier: 1,
+          hard_stop_pct: -25,
+          size_scale_vs_normal: 0.48,
+          sizing_plan_r: {
+            risk_per_share: 3.54,
+            starter_risk_r: 0.24,
+            add_risk_r: 0.12,
+            hard_stop_pct: -25,
+            size_scale_vs_normal: 0.48,
+            adds: [],
+          },
+        }),
+      ],
+    }),
+  });
+  const html = readyBenchHtml(view);
+  assert.match(html, /Stop -25%/);
+  assert.match(html, /0.48x starter/);
+  assert.match(html, /Display &amp; planning only/);
 });
 
 test("cash gate surfaces the IWM banner", () => {

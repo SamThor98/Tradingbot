@@ -20,6 +20,7 @@ from core.research_brief_pillars import (
     PILLAR_ORDER,
     build_pillar_catalyst,
     build_pillar_inflection,
+    extract_quarterly_operating_history,
     measure_key_levels_eaten,
     register_capital_flow_provider,
     reset_capital_flow_providers,
@@ -28,6 +29,7 @@ from core.research_briefs import (
     CRITERIA_ORDER,
     build_research_brief,
     build_research_brief_list,
+    evaluate_instant_pass,
     parse_sam_confidence,
 )
 from webapp.models import Base, FiCompany, FiEvent, FiFiling, FiFundamentals, FiInsiderTrade
@@ -284,12 +286,18 @@ def _write_quarterly_facts(skill: Path) -> None:
     payload = {
         "facts": {
             "us-gaap": {
-                "Revenues": {"units": {"USD": [_usd_duration(rev, start, end) for start, end, rev, _gp, _op, _ni in quarters]}},
-                "GrossProfit": {"units": {"USD": [_usd_duration(gp, start, end) for start, end, _rev, gp, _op, _ni in quarters]}},
+                "Revenues": {
+                    "units": {"USD": [_usd_duration(rev, start, end) for start, end, rev, _gp, _op, _ni in quarters]}
+                },
+                "GrossProfit": {
+                    "units": {"USD": [_usd_duration(gp, start, end) for start, end, _rev, gp, _op, _ni in quarters]}
+                },
                 "OperatingIncomeLoss": {
                     "units": {"USD": [_usd_duration(op, start, end) for start, end, _rev, _gp, op, _ni in quarters]}
                 },
-                "NetIncomeLoss": {"units": {"USD": [_usd_duration(ni, start, end) for start, end, _rev, _gp, _op, ni in quarters]}},
+                "NetIncomeLoss": {
+                    "units": {"USD": [_usd_duration(ni, start, end) for start, end, _rev, _gp, _op, ni in quarters]}
+                },
             }
         }
     }
@@ -561,7 +569,9 @@ def test_four_pillars_and_pillar1_subitems_are_scored(tmp_path: Path, monkeypatc
                 assert "dip_buy_banned" in pillar
                 if not pillar["pillar3_eligible"]:
                     assert pillar["passed"] is False
-            assert pillar["passed"] is (pillar["score"] >= 4 and (pillar["id"] != "catalyst_significance" or pillar["pillar3_eligible"]))
+            assert pillar["passed"] is (
+                pillar["score"] >= 4 and (pillar["id"] != "catalyst_significance" or pillar["pillar3_eligible"])
+            )
 
 
 def test_form4_fail_soft_still_labels_usually_noise(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -907,3 +917,263 @@ def test_shrinking_revenue_exempted_when_tier1_catalyst_pending(
     assert plan["hard_stop_pct"] == -25.0
     assert plan["size_scale_vs_normal"] == 0.48
     assert plan["starter_fraction_adjusted"] == pytest.approx(0.24)
+
+
+def _usd_ytd(val: float, start: str, end: str, form: str = "10-Q") -> dict[str, Any]:
+    return {"val": val, "start": start, "end": end, "form": form, "filed": end, "fy": 2026, "fp": "Q3"}
+
+
+def test_extract_reconstructs_quarters_from_ytd_companyfacts() -> None:
+    facts = {
+        "facts": {
+            "us-gaap": {
+                "Revenues": {
+                    "units": {
+                        "USD": [
+                            _usd_ytd(80, "2026-01-01", "2026-03-31"),
+                            _usd_ytd(170, "2026-01-01", "2026-06-30"),
+                            _usd_ytd(282, "2026-01-01", "2026-09-30"),
+                            _usd_ytd(400, "2026-01-01", "2026-12-31", "10-K"),
+                        ]
+                    }
+                },
+                "GrossProfit": {
+                    "units": {
+                        "USD": [
+                            _usd_ytd(28, "2026-01-01", "2026-03-31"),
+                            _usd_ytd(62, "2026-01-01", "2026-06-30"),
+                            _usd_ytd(110, "2026-01-01", "2026-09-30"),
+                            _usd_ytd(160, "2026-01-01", "2026-12-31", "10-K"),
+                        ]
+                    }
+                },
+                "OperatingIncomeLoss": {
+                    "units": {
+                        "USD": [
+                            _usd_ytd(6, "2026-01-01", "2026-03-31"),
+                            _usd_ytd(16, "2026-01-01", "2026-06-30"),
+                            _usd_ytd(34, "2026-01-01", "2026-09-30"),
+                            _usd_ytd(54, "2026-01-01", "2026-12-31", "10-K"),
+                        ]
+                    }
+                },
+                "NetIncomeLoss": {
+                    "units": {
+                        "USD": [
+                            _usd_ytd(-5, "2026-01-01", "2026-03-31"),
+                            _usd_ytd(-7, "2026-01-01", "2026-06-30"),
+                            _usd_ytd(-5, "2026-01-01", "2026-09-30"),
+                            _usd_ytd(-1, "2026-01-01", "2026-12-31", "10-K"),
+                        ]
+                    }
+                },
+            }
+        }
+    }
+    history = extract_quarterly_operating_history(facts)
+    assert history["available"] is True
+    revenues = [row["revenue"] for row in history["quarters"]]
+    assert revenues == [80.0, 90.0, 112.0, 118.0]
+
+
+def test_extract_fail_soft_with_two_revenue_quarters() -> None:
+    facts = {
+        "facts": {
+            "us-gaap": {
+                "Revenues": {
+                    "units": {
+                        "USD": [
+                            _usd_duration(80, "2026-01-01", "2026-03-31"),
+                            _usd_duration(90, "2026-04-01", "2026-06-30"),
+                        ]
+                    }
+                }
+            }
+        }
+    }
+    history = extract_quarterly_operating_history(facts)
+    assert history["available"] is False
+    assert history["reason"] == "insufficient_quarterly_revenue_history"
+    pillar = build_pillar_inflection({"quarterly_history": history}, {"events": []})
+    assert pillar["score"] is None
+    assert pillar["status"] == "unmeasured"
+
+
+def test_pillar4_sorts_unsorted_quarters_before_qoq_math() -> None:
+    pillar = build_pillar_inflection(
+        {
+            "quarterly_history": {
+                "available": True,
+                "source": "injected",
+                "quarters": [
+                    {
+                        "period_end": "2026-09-30",
+                        "revenue": 112.0,
+                        "gross_margin_pct": 42.8,
+                        "operating_margin_pct": 16.1,
+                        "net_income": 2.0,
+                    },
+                    {
+                        "period_end": "2026-03-31",
+                        "revenue": 80.0,
+                        "gross_margin_pct": 35.0,
+                        "operating_margin_pct": 7.5,
+                        "net_income": -5.0,
+                    },
+                    {
+                        "period_end": "2026-06-30",
+                        "revenue": 90.0,
+                        "gross_margin_pct": 37.8,
+                        "operating_margin_pct": 11.1,
+                        "net_income": -2.0,
+                    },
+                ],
+            }
+        },
+        {"events": []},
+    )
+    assert pillar["status"] == "measured"
+    assert pillar["evidence"]["latest_period_end"] == "2026-09-30"
+    assert pillar["evidence"]["latest_qoq_pct"] == pytest.approx(24.4444, abs=0.01)
+    assert pillar["evidence"]["prior_qoq_pct"] == pytest.approx(12.5, abs=0.01)
+
+
+def test_pillar4_unmeasured_when_latest_revenue_missing() -> None:
+    pillar = build_pillar_inflection(
+        {
+            "quarterly_history": {
+                "available": True,
+                "quarters": [
+                    {"period_end": "2026-03-31", "revenue": 80.0, "gross_margin_pct": 35.0, "net_income": -5.0},
+                    {"period_end": "2026-06-30", "revenue": 90.0, "gross_margin_pct": 38.0, "net_income": -2.0},
+                    {"period_end": "2026-09-30", "revenue": None, "gross_margin_pct": 43.0, "net_income": 2.0},
+                ],
+            }
+        },
+        {"events": []},
+    )
+    assert pillar["score"] is None
+    assert pillar["status"] == "unmeasured"
+    assert pillar["evidence"]["reason"] == "insufficient_quarterly_revenue_history"
+
+
+@pytest.mark.parametrize("tier", [2, 3, 4, None, "2"])
+def test_shrinking_revenue_exemption_only_for_tier1(tier: int | str | None) -> None:
+    rules = evaluate_instant_pass(
+        fundamentals={"revenue_yoy_pct": -4.5, "shares_yoy_pct": 1.0},
+        sector={"status": "measured", "lagging_spy": False},
+        technical={"pct_above_sma50": 2.0, "close": 10.0, "sma50": 9.8},
+        filing={"events": []},
+        catalyst_tier=tier,
+    )
+    rule = next(row for row in rules if row["id"] == "shrinking_revenue")
+    assert rule["triggered"] is True
+    assert rule["exempted"] is False
+    assert rule["status"] == "instant_pass"
+
+
+def test_string_tier1_still_exempts_shrinking_revenue() -> None:
+    rules = evaluate_instant_pass(
+        fundamentals={"revenue_yoy_pct": -4.5, "shares_yoy_pct": 1.0},
+        sector={"status": "measured", "lagging_spy": False},
+        technical={"pct_above_sma50": 2.0, "close": 10.0, "sma50": 9.8},
+        filing={"events": []},
+        catalyst_tier="1",
+    )
+    rule = next(row for row in rules if row["id"] == "shrinking_revenue")
+    assert rule["exempted"] is True
+    assert rule["triggered"] is False
+
+
+def test_tier1_does_not_exempt_dilution_sector_or_extension() -> None:
+    rules = evaluate_instant_pass(
+        fundamentals={"revenue_yoy_pct": -4.5, "shares_yoy_pct": 8.0},
+        sector={"status": "measured", "lagging_spy": True},
+        technical={"pct_above_sma50": 16.0, "close": 11.6, "sma50": 10.0},
+        filing={"events": []},
+        catalyst_tier=1,
+    )
+    by_id = {row["id"]: row for row in rules}
+    assert by_id["shrinking_revenue"]["exempted"] is True
+    assert by_id["heavy_dilution"]["triggered"] is True
+    assert by_id["weak_sector"]["triggered"] is True
+    assert by_id["extended_above_50d"]["triggered"] is True
+
+
+def test_tier2_shrinking_revenue_still_instant_pass(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _seed_world(tmp_path, monkeypatch, revenue_yoy_pct=-4.5, catalyst=True)
+    brief = build_research_brief("NTCT")
+    rule = next(row for row in brief["instant_pass_rules"] if row["id"] == "shrinking_revenue")
+    assert brief["catalyst_tier"] == 2
+    assert rule["exempted"] is False
+    assert rule["triggered"] is True
+    assert brief["verdict"] == "INSTANT_PASS"
+    assert brief["stop_and_sizing_plan"]["hard_stop_pct"] == -12.0
+    assert brief["stop_and_sizing_plan"]["size_scale_vs_normal"] == 1.0
+
+
+def test_unclassified_shrinking_revenue_still_instant_pass(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _seed_world(tmp_path, monkeypatch, revenue_yoy_pct=-4.5)
+    engine = create_engine(os.environ["RESEARCH_BRIEFS_DATABASE_URL"], future=True)
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM fi_events"))
+    finally:
+        engine.dispose()
+    brief = build_research_brief("NTCT")
+    rule = next(row for row in brief["instant_pass_rules"] if row["id"] == "shrinking_revenue")
+    assert brief["catalyst_tier"] is None
+    assert rule["triggered"] is True
+    assert brief["verdict"] == "INSTANT_PASS"
+    assert brief["stop_and_sizing_plan"]["hard_stop_pct"] == -12.0
+
+
+def test_tier1_heavy_dilution_still_instant_pass(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _seed_world(
+        tmp_path,
+        monkeypatch,
+        revenue_yoy_pct=-4.5,
+        shares_yoy_pct=8.0,
+        tier1_catalyst=True,
+    )
+    brief = build_research_brief("NTCT")
+    shrink = next(row for row in brief["instant_pass_rules"] if row["id"] == "shrinking_revenue")
+    dilution = next(row for row in brief["instant_pass_rules"] if row["id"] == "heavy_dilution")
+    assert brief["catalyst_tier"] == 1
+    assert shrink["exempted"] is True
+    assert dilution["triggered"] is True
+    assert brief["verdict"] == "INSTANT_PASS"
+    assert "heavy_dilution" in brief["instant_pass_reasons"]
+
+
+def test_tier1_weak_sector_still_instant_pass(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    n = 260
+    _seed_world(
+        tmp_path,
+        monkeypatch,
+        revenue_yoy_pct=-4.5,
+        spy=_uptrend(n, 100.0, 0.20),
+        sector=_uptrend(n, 50.0, 0.01),
+        tier1_catalyst=True,
+    )
+    brief = build_research_brief("NTCT")
+    rule = next(row for row in brief["instant_pass_rules"] if row["id"] == "weak_sector")
+    assert brief["catalyst_tier"] == 1
+    assert rule["triggered"] is True
+    assert brief["verdict"] == "INSTANT_PASS"
+
+
+def test_tier1_extended_above_50d_still_instant_pass(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    prefix = _flat(210, 100.0)
+    _seed_world(
+        tmp_path,
+        monkeypatch,
+        revenue_yoy_pct=-4.5,
+        closes=prefix + _closes_for_extension(15.1),
+        tier1_catalyst=True,
+    )
+    brief = build_research_brief("NTCT")
+    rule = next(row for row in brief["instant_pass_rules"] if row["id"] == "extended_above_50d")
+    assert brief["catalyst_tier"] == 1
+    assert rule["triggered"] is True
+    assert brief["verdict"] == "INSTANT_PASS"

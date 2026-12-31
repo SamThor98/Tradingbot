@@ -469,6 +469,50 @@ def test_tier1_bench_row_uses_wider_stop_and_smaller_size(
     assert row["stop_used"] == pytest.approx(((34.40 + 35.90) / 2.0) * 0.75)
     assert row["sizing_plan_r"]["starter_fraction"] == pytest.approx(0.24)
     assert row["sizing_plan_r"]["size_scale_vs_normal"] == 0.48
+    assert "-25%" in str(row["stop_and_sizing_plan"]["explanation"])
+    assert "0.48x" in str(row["stop_and_sizing_plan"]["explanation"])
+
+
+def test_tier2_bench_row_keeps_default_stop_and_full_size(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, compact: Path
+) -> None:
+    payload = json.loads(DEFAULT_CONFIG.read_text(encoding="utf-8"))
+    payload["bench"][0]["catalyst_tier"] = 2
+    custom = tmp_path / "ready_bench_tier2.json"
+    custom.write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setenv("READY_BENCH_CONFIG_PATH", str(custom))
+    _seed_bench(compact, {"NTCT": 35.0})
+    row = next(item for item in build_ready_bench(as_of=AS_OF)["rows"] if item["ticker"] == "NTCT")
+    assert row["catalyst_tier"] == 2
+    assert row["hard_stop_pct"] == -12.0
+    assert row["size_scale_vs_normal"] == 1.0
+    assert row["stop_used"] == pytest.approx(((34.40 + 35.90) / 2.0) * 0.88)
+    assert row["sizing_plan_r"]["starter_fraction"] == pytest.approx(0.5)
+
+
+def test_ready_bench_rails_note_follows_edited_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, compact: Path
+) -> None:
+    payload = json.loads(DEFAULT_CONFIG.read_text(encoding="utf-8"))
+    payload["tier1_hard_stop_pct"] = -30.0
+    payload["tier1_size_scale"] = 0.40
+    payload["default_hard_stop_pct"] = -10.0
+    payload["hard_stop_pct"] = -10.0
+    payload["bench"][0]["catalyst_tier"] = 1
+    custom = tmp_path / "ready_bench_edited_rails.json"
+    custom.write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setenv("READY_BENCH_CONFIG_PATH", str(custom))
+    _seed_bench(compact, {"NTCT": 35.0})
+    desk = build_ready_bench(as_of=AS_OF)
+    note = str(desk["rails"]["rails_note"])
+    assert "-30%" in note
+    assert "0.40x" in note
+    assert "-10%" in note
+    row = next(item for item in desk["rows"] if item["ticker"] == "NTCT")
+    assert row["hard_stop_pct"] == -30.0
+    assert row["size_scale_vs_normal"] == 0.40
+    assert "-30%" in str(row["stop_and_sizing_plan"]["explanation"])
+    assert "0.40x" in str(row["stop_and_sizing_plan"]["explanation"])
 
 
 @pytest.mark.raw_auth

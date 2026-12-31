@@ -420,7 +420,9 @@ def test_all_four_high_split_excludes_theme_watch_and_matches_manual_metrics(
     assert payload["brier_count"] == 3
 
 
-def test_json_journal_with_pillar_columns_and_numeric_confidence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_json_journal_with_pillar_columns_and_numeric_confidence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _clear_journal_env(monkeypatch)
     path = tmp_path / "journal.json"
     path.write_text(
@@ -454,6 +456,8 @@ def test_json_journal_with_pillar_columns_and_numeric_confidence(tmp_path: Path,
     payload = load_scorecard()
     entry = payload["entries"][0]
     assert payload["source_kind"] == "json"
+    assert entry["pillar_quality_growth"] == 4
+    assert entry["pillar_business_inflection"] == 4
     assert entry["sam_confidence"] == 4
     assert entry["high_confidence"] is True
     assert entry["all_four_high"] is True
