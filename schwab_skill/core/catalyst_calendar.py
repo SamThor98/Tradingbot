@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
@@ -33,6 +34,9 @@ DEFAULT_DAYS_AHEAD = 90
 EIGHT_K_LOOKBACK_DAYS = 180
 MAX_EIGHT_K_DOCS = 8
 KEEP_TIERS = (1, 2)
+PILLAR4_LABEL_FALLBACK = "Business about to inflect"
+HEAVY_DILUTION_SHARES_YOY_PCT = 5.0
+PILLAR4_IDS = frozenset({"pillar_4", "p4", "4", "quality_growth_business", "business_about_to_inflect"})
 TICKER_RE = re.compile(r"^[A-Z][A-Z0-9.\-]{0,9}$")
 ISO_DATE_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
 MDY_SLASH_RE = re.compile(r"\b(\d{1,2})/(\d{1,2})/(20\d{2})\b")
@@ -187,6 +191,299 @@ def default_cache_path(skill_dir: Path | None = None) -> Path:
         "CATALYST_CALENDAR_CACHE_PATH",
         root / "state" / "catalyst_calendar_cache.json",
     )
+
+
+def _label_text(value: Any) -> str:
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, dict):
+        for key in ("label", "name", "title", "short_label"):
+            text = str(value.get(key) or "").strip()
+            if text:
+                return text
+    return ""
+
+
+def _is_pillar4_entry(entry: Any) -> bool:
+    if not isinstance(entry, dict):
+        return False
+    ident = str(entry.get("id") or entry.get("pillar_id") or entry.get("key") or "").strip().lower()
+    if ident in PILLAR4_IDS:
+        return True
+    number = entry.get("number", entry.get("pillar", entry.get("n")))
+    if number is None or isinstance(number, bool):
+        return False
+    try:
+        return int(number) == 4
+    except (TypeError, ValueError):
+        return False
+
+
+def _pillar4_label_from_payload(payload: Any) -> str:
+    if isinstance(payload, list):
+        for entry in payload:
+            if _is_pillar4_entry(entry):
+                label = _label_text(entry)
+                if label:
+                    return label
+        return ""
+    if not isinstance(payload, dict):
+        return ""
+    pillars = payload.get("pillars")
+    if isinstance(pillars, dict):
+        for key in ("pillar_4", "p4", 4, "4"):
+            label = _label_text(pillars.get(key))
+            if label:
+                return label
+        for entry in pillars.values():
+            if _is_pillar4_entry(entry):
+                label = _label_text(entry)
+                if label:
+                    return label
+    elif isinstance(pillars, list):
+        nested = _pillar4_label_from_payload(pillars)
+        if nested:
+            return nested
+    label = _label_text(payload.get("pillar_4"))
+    if label:
+        return label
+    labels = payload.get("pillar_labels")
+    if isinstance(labels, dict):
+        for key in ("pillar_4", "p4", 4, "4"):
+            label = _label_text(labels.get(key))
+            if label:
+                return label
+    for key in ("items", "entries"):
+        rows = payload.get(key)
+        if isinstance(rows, list):
+            nested = _pillar4_label_from_payload(rows)
+            if nested:
+                return nested
+    return ""
+
+
+def _pillar_labels_from_payload(payload: Any) -> dict[str, str]:
+    found: dict[str, str] = {}
+    if not isinstance(payload, dict):
+        if isinstance(payload, list):
+            for entry in payload:
+                if not isinstance(entry, dict):
+                    continue
+                ident = str(entry.get("id") or "").strip()
+                label = _label_text(entry)
+                if ident and label:
+                    found[ident] = label
+                elif _is_pillar4_entry(entry) and label:
+                    found["pillar_4"] = label
+        return found
+    raw_labels = payload.get("pillar_labels")
+    if isinstance(raw_labels, dict):
+        for key, value in raw_labels.items():
+            label = _label_text(value)
+            if label:
+                found[str(key)] = label
+    pillars = payload.get("pillars")
+    if isinstance(pillars, dict):
+        for key, value in pillars.items():
+            label = _label_text(value)
+            if label:
+                found[str(key)] = label
+    elif isinstance(pillars, list):
+        found.update(_pillar_labels_from_payload(pillars))
+    p4 = _pillar4_label_from_payload(payload)
+    if p4:
+        found["pillar_4"] = p4
+    return found
+
+
+def four_pillars_config_candidates(skill_dir: Path | None = None) -> list[Path]:
+    """Search order: FOUR_PILLARS_CONFIG_PATH, four_pillars.json, catalyst_tiers.json."""
+    root = Path(skill_dir) if skill_dir is not None else _skill_dir()
+    ordered: list[Path] = []
+    seen: set[str] = set()
+
+    def _add(raw: str | Path | None) -> None:
+        text = str(raw or "").strip()
+        if not text:
+            return
+        path = Path(text)
+        key = str(path)
+        if key in seen:
+            return
+        seen.add(key)
+        ordered.append(path)
+
+    configured = ""
+    try:
+        from config import get_four_pillars_config_path
+
+        configured = str(get_four_pillars_config_path(root) or "").strip()
+    except Exception:
+        import os
+
+        configured = os.environ.get("FOUR_PILLARS_CONFIG_PATH", "").strip()
+    if configured:
+        _add(configured)
+    else:
+        import os
+
+        _add(os.environ.get("FOUR_PILLARS_CONFIG_PATH", "").strip())
+    _add(root / "config" / "four_pillars.json")
+    tiers_path = ""
+    try:
+        from config import get_catalyst_tiers_config_path
+
+        tiers_path = str(get_catalyst_tiers_config_path(root) or "").strip()
+    except Exception:
+        import os
+
+        tiers_path = os.environ.get("CATALYST_TIERS_CONFIG_PATH", "").strip()
+    _add(tiers_path or (root / "config" / "catalyst_tiers.json"))
+    return ordered
+
+
+def load_pillar_labels(skill_dir: Path | None = None) -> dict[str, str]:
+    """Read pillar labels from shared config. Later files fill missing keys only."""
+    labels: dict[str, str] = {}
+    for path in four_pillars_config_candidates(skill_dir):
+        if not path.is_file():
+            continue
+        payload = _read_json(path)
+        extracted = _pillar_labels_from_payload(payload)
+        for key, value in extracted.items():
+            labels.setdefault(key, value)
+        p4 = _pillar4_label_from_payload(payload)
+        if p4:
+            labels.setdefault("pillar_4", p4)
+        if labels.get("pillar_4"):
+            break
+    if not labels.get("pillar_4"):
+        labels["pillar_4"] = PILLAR4_LABEL_FALLBACK
+    return labels
+
+
+def load_pillar4_label(skill_dir: Path | None = None) -> str:
+    """Config-driven Pillar 4 label. Falls back when no shared file defines it."""
+    return load_pillar_labels(skill_dir).get("pillar_4") or PILLAR4_LABEL_FALLBACK
+
+
+def _ensure_event_pillar4_stamps(event: dict[str, Any]) -> dict[str, Any]:
+    row = dict(event)
+    raw_tier = row.get("tier") if row.get("tier") is not None else row.get("catalyst_tier")
+    try:
+        tier = int(raw_tier) if raw_tier is not None and not isinstance(raw_tier, bool) else 0
+    except (TypeError, ValueError):
+        tier = 0
+    if tier in KEEP_TIERS:
+        row["pillar4_inflection_eligible"] = True
+        row["allows_shrinking_revenue_exception"] = tier == 1
+    return row
+
+
+def apply_pillar4_calendar_fields(snapshot: dict[str, Any], *, skill_dir: Path | None = None) -> dict[str, Any]:
+    payload = dict(snapshot)
+    labels = load_pillar_labels(skill_dir)
+    payload["pillar_labels"] = labels
+    payload["pillar_4_label"] = labels.get("pillar_4") or PILLAR4_LABEL_FALLBACK
+    payload["events"] = [
+        _ensure_event_pillar4_stamps(event) if isinstance(event, dict) else event
+        for event in list(payload.get("events") or [])
+    ]
+    return payload
+
+
+def _finite_number(value: Any) -> float | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _margin_expanding(latest: float | None, prior: float | None) -> bool:
+    return latest is not None and prior is not None and latest > prior
+
+
+def _loss_narrowing(latest: float | None, prior: float | None) -> bool:
+    if latest is None or prior is None:
+        return False
+    if prior >= 0:
+        return False
+    return latest > prior
+
+
+def score_pillar4_inflection(
+    fundamentals: dict[str, Any] | None = None,
+    pending_events: list[dict[str, Any]] | None = None,
+    *,
+    skill_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Score Pillar 4 inflection from optional financials and pending calendar events.
+
+    Heavy dilution still fails. Shrinking revenue fails unless a Tier 1 catalyst is pending.
+    """
+    data = fundamentals or {}
+    events = [_ensure_event_pillar4_stamps(row) for row in (pending_events or []) if isinstance(row, dict)]
+    tier12 = [
+        row for row in events if int(row.get("tier") or 0) in KEEP_TIERS or bool(row.get("pillar4_inflection_eligible"))
+    ]
+    tier1_pending = any(
+        int(row.get("tier") or 0) == 1 or bool(row.get("allows_shrinking_revenue_exception")) for row in events
+    )
+    rev_latest = _finite_number(
+        data.get("revenue_growth_latest", data.get("revenue_yoy_pct", data.get("revenue_growth")))
+    )
+    rev_prior = _finite_number(data.get("revenue_growth_prior", data.get("revenue_yoy_prior_pct")))
+    accelerating = rev_latest is not None and rev_prior is not None and rev_latest > rev_prior
+    shrinking = rev_latest is not None and rev_latest < 0
+    gross_up = _margin_expanding(
+        _finite_number(data.get("gross_margin_latest", data.get("gross_margin_pct"))),
+        _finite_number(data.get("gross_margin_prior", data.get("gross_margin_prior_pct"))),
+    )
+    operating_margin_up = _margin_expanding(
+        _finite_number(data.get("operating_margin_latest", data.get("operating_margin_pct"))),
+        _finite_number(data.get("operating_margin_prior", data.get("operating_margin_prior_pct"))),
+    )
+    margins_up = gross_up or operating_margin_up
+    losses_narrowing = _loss_narrowing(
+        _finite_number(data.get("operating_income_latest", data.get("operating_income"))),
+        _finite_number(data.get("operating_income_prior")),
+    ) or _loss_narrowing(
+        _finite_number(data.get("net_income_latest", data.get("net_income", data.get("ttm_eps_diluted")))),
+        _finite_number(data.get("net_income_prior", data.get("eps_prior"))),
+    )
+    shares = _finite_number(data.get("shares_yoy_pct"))
+    heavy_dilution = bool(data.get("heavy_dilution")) or (shares is not None and shares > HEAVY_DILUTION_SHARES_YOY_PCT)
+    inflection = accelerating or margins_up or losses_narrowing
+    fail_reasons: list[str] = []
+    if heavy_dilution:
+        fail_reasons.append("heavy_dilution")
+    if shrinking and not tier1_pending:
+        fail_reasons.append("shrinking_revenue")
+    if not tier12:
+        fail_reasons.append("no_tier_1_2_catalyst")
+    if not inflection:
+        fail_reasons.append("no_inflection_evidence")
+    passed = not fail_reasons
+    return {
+        "pillar_4_label": load_pillar4_label(skill_dir),
+        "passed": passed,
+        "failed": not passed,
+        "instant_pass": bool(heavy_dilution or (shrinking and not tier1_pending)),
+        "fail_reasons": fail_reasons,
+        "checks": {
+            "accelerating_revenue_growth": accelerating,
+            "margins_inflecting_up": margins_up,
+            "losses_narrowing": losses_narrowing,
+            "tier_1_2_catalyst_pending": bool(tier12),
+            "tier_1_catalyst_pending": tier1_pending,
+            "shrinking_revenue": shrinking,
+            "heavy_dilution": heavy_dilution,
+            "shrinking_revenue_allowed": bool(shrinking and tier1_pending),
+        },
+    }
 
 
 def discover_universe(skill_dir: Path | None = None) -> dict[str, list[str]]:
@@ -468,6 +765,8 @@ def _stamp_event(
         "catalyst_tier": tier,
         "catalyst_tier_label": str(classified.get("short_label") or classified.get("tier_label") or ""),
         "pillar3_eligible": True,
+        "pillar4_inflection_eligible": True,
+        "allows_shrinking_revenue_exception": tier == 1,
     }
 
 
@@ -786,7 +1085,7 @@ def parse_ir_candidates(
     return rows
 
 
-def _empty_snapshot(as_of_ts: str, note: str = "") -> dict[str, Any]:
+def _empty_snapshot(as_of_ts: str, note: str = "", skill_dir: Path | None = None) -> dict[str, Any]:
     payload = {
         "events": [],
         "counts": {"total": 0, "tier_1": 0, "tier_2": 0, "bench": 0, "flowscan": 0, "scanner": 0},
@@ -799,7 +1098,7 @@ def _empty_snapshot(as_of_ts: str, note: str = "") -> dict[str, Any]:
         "note": note,
         "blackout_note": "",
     }
-    return payload
+    return apply_pillar4_calendar_fields(payload, skill_dir=skill_dir)
 
 
 def _counts_for(events: list[dict[str, Any]]) -> dict[str, int]:
@@ -871,7 +1170,7 @@ def load_calendar_snapshot(path: str | Path | None = None) -> dict[str, Any]:
     payload["events"] = sort_calendar_events(list(payload.get("events") or []))
     payload["counts"] = payload.get("counts") or _counts_for(payload["events"])
     payload["cache_hit"] = True
-    return payload
+    return apply_pillar4_calendar_fields(payload)
 
 
 def filter_calendar_events(
@@ -916,7 +1215,7 @@ def filter_calendar_events(
     out = dict(snapshot)
     out["events"] = sort_calendar_events(filtered)
     out["counts"] = _counts_for(out["events"])
-    return out
+    return apply_pillar4_calendar_fields(out)
 
 
 def _call_sec(fetcher: SecFetcher, url: str) -> Any:
@@ -1085,6 +1384,7 @@ def refresh_calendar_snapshot(
         "read_only": True,
         "spend_usd": 0,
     }
+    snapshot = apply_pillar4_calendar_fields(snapshot, skill_dir=root)
     if persist:
         write_calendar_snapshot(snapshot, Path(cache_path) if cache_path is not None else default_cache_path(root))
     return snapshot
