@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from config import get_filing_intel_discord_enabled, get_filing_intel_enabled
+from core.catalyst_tiers import enrich_filing_intel_event
 from core.filing_intel.changes import available_as_of, canonicalize_clock, visible_events
 from core.filing_intel.floor_screen import regime_from_iwm
 from core.filing_intel.jobs import last_run_times, llm_budget_status, run_job, schedule_status, summary_recovery_status
@@ -37,6 +38,20 @@ def _ok(data: Any = None) -> ApiResponse:
 
 def _err(message: str) -> ApiResponse:
     return ApiResponse(ok=False, error=message)
+
+
+def _filings_by_accession(db: Session, accessions: list[str]) -> dict[str, FiFiling]:
+    unique = [item for item in dict.fromkeys(accessions) if item]
+    if not unique:
+        return {}
+    rows = db.scalars(select(FiFiling).where(FiFiling.accession.in_(unique))).all()
+    return {row.accession: row for row in rows}
+
+
+def _enrich_event_payload(payload: dict[str, Any], filing: FiFiling | None) -> dict[str, Any]:
+    form_type = filing.form if filing is not None else None
+    items = filing.items if filing is not None else None
+    return enrich_filing_intel_event(payload, form_type=form_type, items=items)
 
 
 def _db() -> Session:
@@ -187,8 +202,10 @@ def filing_intel_events(
                 continue
             if since and (row.event_date or "") < since:
                 continue
-            events.append(model_to_dict(row))
-        return _ok({"events": events})
+            events.append(row)
+        filings = _filings_by_accession(db, [row.accession for row in events])
+        enriched = [_enrich_event_payload(model_to_dict(row), filings.get(row.accession)) for row in events]
+        return _ok({"events": enriched})
     except Exception as exc:
         LOG.warning("filing_intel events failed: %s", exc)
         return _err("filing_intel: events failed")
@@ -223,9 +240,13 @@ def filing_intel_ticker(ticker: str, days: int = Query(default=365, ge=1, le=200
         ).all()
         filings = [filing for filing in filings if available_as_of(filing, today_clock)]
         events = visible_events(db, today, ticker=symbol)
+        filings_by_acc = {filing.accession: filing for filing in filings}
+        missing = [event.accession for event in events if event.accession not in filings_by_acc]
+        filings_by_acc.update(_filings_by_accession(db, missing))
         by_acc: dict[str, list[dict[str, Any]]] = {}
         for event in events:
-            by_acc.setdefault(event.accession, []).append(model_to_dict(event))
+            payload = _enrich_event_payload(model_to_dict(event), filings_by_acc.get(event.accession))
+            by_acc.setdefault(event.accession, []).append(payload)
         timeline = []
         for filing in filings:
             timeline.append(
@@ -238,7 +259,9 @@ def filing_intel_ticker(ticker: str, days: int = Query(default=365, ge=1, le=200
                     "events": by_acc.get(filing.accession, []),
                 }
             )
-        recent_events = [model_to_dict(event) for event in events[:3]]
+        recent_events = [
+            _enrich_event_payload(model_to_dict(event), filings_by_acc.get(event.accession)) for event in events[:3]
+        ]
         plan_line = "1/2 position in starter zone, +1/4 on breakout or retest of the add level."
         return _ok(
             {
