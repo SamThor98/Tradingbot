@@ -117,8 +117,8 @@ function filingHtml(row) {
   const count = Number(intel.event_count) || 0;
   const href = safeDeskHref(intel.ui_href || intel.ui_anchor || "#filingIntelSection");
   const apiHref = safeText(intel.api_href || "");
-  const latest = intel.latest_headline ? ` · ${safeText(intel.latest_headline)}` : "";
-  const date = intel.latest_event_date ? ` ${safeText(intel.latest_event_date)}` : "";
+  const latest = intel.latest_headline ? " · " + safeText(intel.latest_headline) : "";
+  const date = intel.latest_event_date ? " " + safeText(intel.latest_event_date) : "";
   return `<a class="ready-bench-filing" href="${escapeHtml(href)}" aria-label="Filing Intel for ${escapeHtml(safeText(row.ticker))}">
     ${escapeHtml(String(count))} events${escapeHtml(date)}${escapeHtml(latest)}
   </a>

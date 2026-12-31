@@ -202,7 +202,7 @@ export function scorecardHtml(view) {
   <div class="stage2-forward-kpis">
     ${kpiHtml("Break-even", be, closed ? `Cumulative ${formatR(data.cumulative_r)}` : "No closed trades")}
     ${kpiHtml("Cumulative R", closed ? formatR(data.cumulative_r) : "—", closed ? `Win rate ${formatPct(data.win_rate)}` : "Waiting for the first exit")}
-    ${kpiHtml("Open / pending", `${Number(data.open_positions_count) || 0} / ${Number(data.pending_entries_count) || 0}`, `Last run ${safeText(data.last_run_date || "—")}`)}
+    ${kpiHtml("Open / pending", `${Number(data.open_positions_count) || 0} / ${Number(data.pending_entries_count) || 0}`, "Last run " + safeText(data.last_run_date || "—"))}
     ${kpiHtml("Signals / warnings", `${Number(data.total_signals_count) || 0} / ${Number(data.warnings_count) || 0}`, data.reached_target ? "10-trade first read reached" : "First read waits for 10 closed trades")}
   </div>
   <div class="stage2-forward-gauges">
