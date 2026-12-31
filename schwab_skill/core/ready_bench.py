@@ -17,7 +17,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from core.catalyst_tiers import parse_explicit_tier, stop_and_size_for_tier
+from core.catalyst_tiers import DISPLAY_PLANNING_NOTE, parse_explicit_tier, stop_and_size_for_tier
 
 LOG = logging.getLogger(__name__)
 
@@ -322,7 +322,64 @@ def _tier_plan(entry: dict[str, Any], rails: dict[str, Any]) -> dict[str, Any]:
     risk_rule = _finite(rails.get("risk_per_trade_pct"))
     if risk_rule is not None:
         plan["risk_rule_pct"] = risk_rule
+    _refresh_plan_explanation(plan, rails)
     return plan
+
+
+def _refresh_plan_explanation(plan: dict[str, Any], rails: dict[str, Any]) -> None:
+    hard_stop = _finite(plan.get("hard_stop_pct"))
+    scale = _finite(plan.get("size_scale_vs_normal"))
+    risk_rule = _finite(plan.get("risk_rule_pct"))
+    default_stop = _finite(rails.get("default_hard_stop_pct"))
+    if default_stop is None:
+        default_stop = _finite(rails.get("hard_stop_pct"))
+    if hard_stop is None:
+        hard_stop = default_stop if default_stop is not None else -12.0
+    if scale is None:
+        scale = 1.0
+    if risk_rule is None:
+        risk_rule = 2.0
+    if default_stop is None:
+        default_stop = -12.0
+    tier = plan.get("tier")
+    if tier == 1:
+        plan["explanation"] = (
+            f"Tier 1 uses a {hard_stop:.0f}% hard stop and {scale:.2f}x size so dollar risk "
+            f"matches a {default_stop:.0f}% stop at normal size ({risk_rule:.0f}% risk rule). "
+            f"{DISPLAY_PLANNING_NOTE}."
+        )
+    elif tier in (2, 3, 4):
+        plan["explanation"] = (
+            f"Tier {tier} uses a {hard_stop:.0f}% hard stop and {scale:.2f}x normal starter size "
+            f"({risk_rule:.0f}% risk rule). {DISPLAY_PLANNING_NOTE}."
+        )
+    else:
+        plan["explanation"] = (
+            f"Unclassified names use the default {hard_stop:.0f}% hard stop and {scale:.2f}x size "
+            f"({risk_rule:.0f}% risk rule). {DISPLAY_PLANNING_NOTE}."
+        )
+
+
+def _rails_note(config: dict[str, Any]) -> str:
+    tier1_stop = _finite(config.get("tier1_hard_stop_pct"))
+    if tier1_stop is None:
+        tier1_stop = -25.0
+    tier1_scale = _finite(config.get("tier1_size_scale"))
+    if tier1_scale is None:
+        tier1_scale = 0.48
+    default_stop = _finite(config.get("default_hard_stop_pct"))
+    if default_stop is None:
+        default_stop = _finite(config.get("hard_stop_pct"))
+    if default_stop is None:
+        default_stop = -12.0
+    risk_rule = _finite(config.get("risk_per_trade_pct"))
+    if risk_rule is None:
+        risk_rule = 2.0
+    return (
+        f"Tier 1: {tier1_stop:.0f}% hard stop and {tier1_scale:.2f}x starter size so dollar risk "
+        f"matches a {default_stop:.0f}% stop at normal size ({risk_rule:.0f}% risk rule). "
+        f"Tiers 2-4: {default_stop:.0f}% and 1.0x. {DISPLAY_PLANNING_NOTE}."
+    )
 
 
 def _stop_level(entry: dict[str, Any], rails: dict[str, Any]) -> tuple[float | None, bool]:
@@ -676,11 +733,7 @@ def rails_summary(config: dict[str, Any]) -> dict[str, Any]:
         "pre_earnings_trim": bool(config.get("pre_earnings_trim")),
         "sizing_plan": config.get("sizing_plan"),
         "schema_version": config.get("schema_version"),
-        "rails_note": (
-            "Tier 1: -25% hard stop and 0.48x starter size so dollar risk matches a -12% stop "
-            "at normal size (2% risk rule). Tiers 2-4: -12% and 1.0x. "
-            "Display & planning only — no order execution."
-        ),
+        "rails_note": _rails_note(config),
     }
 
 
