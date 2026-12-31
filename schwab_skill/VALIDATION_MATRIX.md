@@ -78,6 +78,7 @@ Pass condition:
 - Script exits `0`.
 - Optional regression warning can be enabled by adding `--warn-on-regression`.
 - Promotion mode (`--promotion`) applies conservative costs and net-performance/risk gates.
+- `--fixtures` is an offline smoke of the replay path on synthetic bars (seconds, no `.env` or network). It does not satisfy this gate and is not evidence of edge.
 - PF robustness mode (`--pf-robust`) requires stable net PF and drawdown behavior across multiple windows.
 
 ### 5) Promotion pipeline safety checks
