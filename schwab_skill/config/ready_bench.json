@@ -8,13 +8,13 @@
   "min_slots": 4,
   "max_slots": 6,
   "max_slots_label": "4-6",
-  "hard_stop_pct": -12.0,
-  "risk_per_trade_pct": 2.0,
-  "default_hard_stop_pct": -12.0,
-  "tier1_hard_stop_pct": -25.0,
+  "hard_stop_pct": -12,
+  "risk_per_trade_pct": 2,
+  "default_hard_stop_pct": -12,
+  "tier1_hard_stop_pct": -25,
   "tier1_size_scale": 0.48,
-  "max_position_pct": 20.0,
-  "add_max_above_entry_pct": 20.0,
+  "max_position_pct": 20,
+  "add_max_above_entry_pct": 20,
   "pre_earnings_trim": true,
   "sizing_plan": "Hard floor first: 1/2 starter at the low, then +1/4 on a new breakout or retest",
   "urgency_calendar_days": 10,
@@ -23,71 +23,163 @@
   "bench": [
     {
       "ticker": "NTCT",
+      "catalyst_tier": 2,
       "floor": 34.38,
       "starter_low": 34.4,
       "starter_high": 35.9,
       "stop": null,
-      "adds": [40.88],
+      "adds": [
+        40.88
+      ],
       "earnings_approx": "2027-02-04",
-      "action_label": "earnings ~Feb 4",
+      "action_label": "earnings ~Feb 4 (est.)",
       "tags": []
     },
     {
       "ticker": "KLIC",
+      "catalyst_tier": 2,
       "floor_low": 52.99,
       "floor_high": 55.15,
       "starter_low": 52.99,
       "starter_high": 55.15,
       "stop_low": 49.15,
       "stop_high": 49.45,
-      "adds": [62.79, 66.19],
+      "adds": [
+        62.79,
+        66.19
+      ],
       "earnings_approx": "2027-02-03",
-      "action_label": "earnings ~Feb 3",
-      "tags": ["Cyclical exception"]
+      "action_label": "earnings ~Feb 3 (est.)",
+      "tags": [
+        "Cyclical exception"
+      ]
     },
     {
       "ticker": "PLAB",
+      "catalyst_tier": 2,
       "floor": 17.85,
       "starter_low": 18.48,
       "starter_high": 19.6,
       "stop": null,
-      "adds": [20.06, 25.38],
+      "adds": [
+        20.06,
+        25.38
+      ],
       "trim_before": "2027-02-24",
-      "action_label": "trim before ~Feb 24",
+      "action_label": "trim before ~Feb 24 (est.)",
       "tags": []
     },
     {
       "ticker": "STAA",
+      "catalyst_tier": 2,
       "floor": null,
       "starter_low": 23.26,
       "starter_high": 23.93,
       "stop": 22.1,
-      "adds": [26.48, 29.57],
+      "adds": [
+        26.48,
+        29.57
+      ],
       "earnings_approx": "2027-03-02",
-      "action_label": "earnings ~Mar 2",
+      "action_label": "earnings ~Mar 2 (est.)",
       "tags": []
     },
     {
       "ticker": "PEGA",
+      "catalyst_tier": 2,
       "floor": null,
       "starter_low": 26.55,
       "starter_high": 27.28,
       "stop": 24.95,
-      "adds": [31.17],
+      "adds": [
+        31.17
+      ],
       "trim_before": "2027-02-09",
-      "action_label": "trim before ~Feb 9",
+      "action_label": "trim before ~Feb 9 (est.)",
       "tags": []
     },
     {
       "ticker": "USLM",
+      "catalyst_tier": 2,
       "floor": null,
       "starter_low": 96.27,
       "starter_high": 100.34,
       "stop": 90.5,
-      "adds_zone": [113.5, 117.97],
+      "adds_zone": [
+        113.5,
+        117.97
+      ],
       "trim_before": "2027-02-03",
-      "action_label": "trim before ~Feb 3",
+      "action_label": "trim before ~Feb 3 (est.)",
       "tags": []
+    },
+    {
+      "ticker": "ETON",
+      "catalyst_tier": 1,
+      "floor": null,
+      "starter_low": 59.3,
+      "starter_high": 62.5,
+      "stop": 44.5,
+      "adds": [
+        67.5,
+        75.37
+      ],
+      "trim_before": "2027-03-19",
+      "action_label": "Libervant PDUFA Mar 23 & Mar 29, 2027 — trim by Mar 19",
+      "tags": [
+        "Tier 1 PDUFA",
+        "Watchlist (IWM < 200d)"
+      ]
+    },
+    {
+      "ticker": "DCTH",
+      "catalyst_tier": 2,
+      "floor": null,
+      "starter_low": 18.6,
+      "starter_high": 19.2,
+      "stop": 16.4,
+      "adds": [
+        21.44,
+        22.51
+      ],
+      "earnings_approx": "2027-02-25",
+      "action_label": "Q4 earnings ~late Feb (est.) — pre-earnings trim",
+      "tags": [
+        "Watchlist (IWM < 200d)"
+      ]
+    },
+    {
+      "ticker": "QNST",
+      "catalyst_tier": 2,
+      "floor": null,
+      "starter_low": 18.7,
+      "starter_high": 19.7,
+      "stop": 16.5,
+      "adds": [
+        22.64
+      ],
+      "earnings_approx": "2027-02-05",
+      "action_label": "fiscal Q2 earnings ~early Feb (est.) — pre-earnings trim",
+      "tags": [
+        "Watchlist (IWM < 200d)"
+      ]
+    },
+    {
+      "ticker": "VCEL",
+      "catalyst_tier": 2,
+      "floor": null,
+      "starter_low": 59.1,
+      "starter_high": 61,
+      "stop": 52,
+      "adds": [
+        64.5
+      ],
+      "earnings_approx": "2027-02-25",
+      "action_label": "Q4 earnings ~late Feb (est.) — pre-earnings trim",
+      "tags": [
+        "Extended (+11.7% vs 50-day)",
+        "Watchlist (IWM < 200d)"
+      ]
     }
   ]
 }
