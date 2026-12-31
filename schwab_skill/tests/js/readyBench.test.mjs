@@ -1,0 +1,124 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { readyBenchHtml, readyBenchView } from "../../webapp/static/modules/readyBench.js";
+
+function sampleRow(overrides = {}) {
+  return {
+    ticker: "KLIC",
+    tags: ["Cyclical exception"],
+    last_close: 54.1,
+    last_date: "2026-12-30",
+    stale: false,
+    floor_low: 52.99,
+    floor_high: 55.15,
+    starter_low: 52.99,
+    starter_high: 55.15,
+    stop_low: 49.15,
+    stop_high: 49.45,
+    adds: [62.79, 66.19],
+    action_label: "earnings ~Feb 3",
+    zone_status: { id: "in_starter_zone", label: "In starter zone", color: "green" },
+    distances: { floor_pct: -2.05, starter_pct: 0, stop_pct: -8.6, next_add_pct: 16.06 },
+    days_to_trim: { calendar_days: 35, trading_days: 25, urgent: false },
+    sizing_plan_r: {
+      risk_per_share: 3.54,
+      starter_risk_r: 0.5,
+      add_risk_r: 0.25,
+      adds: [
+        { level: 62.79, within_add_rail: true },
+        { level: 66.19, within_add_rail: false },
+      ],
+    },
+    filing_intel: {
+      event_count: 2,
+      latest_event_date: "2026-12-15",
+      latest_headline: "Capacity update",
+      api_href: "/api/filing-intel/ticker/KLIC",
+      ui_href: "/?screen=research&section=filings#KLIC",
+    },
+    ...overrides,
+  };
+}
+
+function sampleData(overrides = {}) {
+  return {
+    display_only: true,
+    execution_enabled: false,
+    cash_banner: null,
+    rails: {
+      system: "B0_IWM",
+      direction: "long_only",
+      min_slots: 4,
+      max_slots: 6,
+      max_slots_label: "4-6",
+      hard_stop_pct: -12,
+      max_position_pct: 20,
+      add_max_above_entry_pct: 20,
+      pre_earnings_trim: true,
+      sizing_plan: "Hard floor first: 1/2 starter at the low, then +1/4 on a new breakout or retest",
+    },
+    iwm_gate: {
+      gate_open: true,
+      state: "RISK_ON",
+      last_close: 250.1,
+      sma200: 240.0,
+      pct_gap: 4.2,
+      as_of: "2026-12-30",
+    },
+    rows: [sampleRow()],
+    ...overrides,
+  };
+}
+
+test("error envelope renders retry and no order controls", () => {
+  const view = readyBenchView({ ok: false, error: "desk missing" });
+  assert.equal(view.state, "error");
+  const html = readyBenchHtml(view);
+  assert.match(html, /Ready bench unavailable/);
+  assert.match(html, /data-ready-bench-retry/);
+  assert.doesNotMatch(html, /Place order|Approve/i);
+});
+
+test("success renderer shows gate, rails, KLIC tag, and filing link", () => {
+  const view = readyBenchView({ ok: true, data: sampleData() });
+  assert.equal(view.state, "success");
+  const html = readyBenchHtml(view);
+  assert.match(html, /RISK_ON/);
+  assert.match(html, /B0_IWM/);
+  assert.match(html, /KLIC/);
+  assert.match(html, /Cyclical exception/);
+  assert.match(html, /ready-bench-tag--cyclical/);
+  assert.match(html, /In starter zone/);
+  assert.match(html, /within \+20% rail/);
+  assert.match(html, /outside \+20% rail/);
+  assert.match(html, /\/api\/filing-intel\/ticker\/KLIC/);
+  assert.match(html, /Display only/);
+  assert.match(html, /aria-label="IWM gate RISK_ON"/);
+});
+
+test("cash gate surfaces the IWM banner", () => {
+  const view = readyBenchView({
+    ok: true,
+    data: sampleData({
+      cash_banner: "CASH — IWM below 200-day SMA",
+      iwm_gate: { gate_open: false, state: "CASH", last_close: 200, sma200: 220, pct_gap: -9.1, as_of: "2026-12-30" },
+    }),
+  });
+  const html = readyBenchHtml(view);
+  assert.match(html, /CASH — IWM below 200-day SMA/);
+  assert.match(html, /role="alert"/);
+  assert.match(html, /ready-bench-pill--bad/);
+});
+
+test("renderer escapes filing headlines", () => {
+  const view = readyBenchView({
+    ok: true,
+    data: sampleData({
+      rows: [sampleRow({ filing_intel: { event_count: 1, latest_headline: "<script>x</script>", api_href: "/api/filing-intel/ticker/KLIC", ui_href: "#filingIntelSection" } })],
+    }),
+  });
+  const html = readyBenchHtml(view);
+  assert.match(html, /&lt;script&gt;x&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>x<\/script>/);
+});
