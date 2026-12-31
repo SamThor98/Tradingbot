@@ -129,6 +129,8 @@ export const SECTION_ALIASES = Object.freeze({
   sectors: "sectorsSection",
   brief: "researchBriefSection",
   "research-brief": "researchBriefSection",
+  "research-briefs": "researchBriefsSection",
+  "one-page-briefs": "researchBriefsSection",
   "research-map": "researchMapSection",
   map: "researchMapSection",
   "research-sectors": "researchSectorsSection",
@@ -215,6 +217,7 @@ export const SECTION_ALIASES = Object.freeze({
 export const RESEARCH_CANONICAL_SECTION_IDS = Object.freeze([
   "researchTabNav",
   "researchBriefSection",
+  "researchBriefsSection",
   "researchMapSection",
   "researchSectorsSection",
   "researchEarningsSection",

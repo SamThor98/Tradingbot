@@ -135,6 +135,8 @@ EXPECTED_ALIASES = {
     "sectors": "sectorsSection",
     "brief": "researchBriefSection",
     "research-brief": "researchBriefSection",
+    "research-briefs": "researchBriefsSection",
+    "one-page-briefs": "researchBriefsSection",
     "research-map": "researchMapSection",
     "map": "researchMapSection",
     "research-sectors": "researchSectorsSection",

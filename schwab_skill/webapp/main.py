@@ -155,6 +155,7 @@ from .routes.pricing import router as pricing_router
 from .routes.ready_bench import router as ready_bench_router
 from .routes.research import router as research_router
 from .routes.research_amd_tagged_cash_scopes import operator_router as amd_tagged_cash_scopes_router
+from .routes.research_briefs import router as research_briefs_router
 from .routes.research_candidate_company_operating_history import operator_router as candidate_history_operator_router
 from .routes.research_company_evidence import operator_router as research_company_evidence_router
 from .routes.research_desk import router as research_desk_router
@@ -488,6 +489,7 @@ app.mount("/static", NoCacheStaticFiles(directory=STATIC_DIR), name="static")
 app.include_router(alpha_disposition_evidence_router)
 app.include_router(research_router)
 app.include_router(research_desk_router)
+app.include_router(research_briefs_router)
 app.include_router(amd_tagged_cash_scopes_router)
 app.include_router(candidate_history_operator_router)
 app.include_router(research_company_evidence_router)
