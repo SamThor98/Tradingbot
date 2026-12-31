@@ -25,6 +25,7 @@ const TAB_SECTIONS = Object.freeze({
   map: ["researchMapSection"],
   sectors: ["researchSectorsSection"],
   earnings: ["researchEarningsSection"],
+  catalysts: ["catalystCalendarSection"],
   financing: ["researchFinancingSection"],
   company: ["researchCompanySection", "stockPersonalitySection"],
   flow: ["capitalFlowScannerSection"],
