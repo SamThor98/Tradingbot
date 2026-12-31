@@ -38,6 +38,8 @@ def get_stock_personality(
         symbol = normalize_ticker(ticker)
         if not symbol:
             return ApiResponse(ok=False, error="invalid_ticker")
-        return _ok(compute_stock_personality(symbol))
+        from core.point_in_time import market_today
+
+        return _ok(compute_stock_personality(symbol, as_of=market_today()))
     except Exception as exc:
         return _err("stock_personality", exc)

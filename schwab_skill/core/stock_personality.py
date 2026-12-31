@@ -64,6 +64,39 @@ def normalize_ticker(value: Any) -> str:
     return symbol if TICKER_RE.fullmatch(symbol) else ""
 
 
+def _parse_as_of(value: str | date | datetime | None) -> date | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    text = str(value).strip()
+    if not ISO_DATE_RE.fullmatch(text):
+        return None
+    try:
+        parsed = date.fromisoformat(text)
+    except ValueError:
+        return None
+    return parsed if parsed.isoformat() == text else None
+
+
+def _default_as_of() -> date:
+    try:
+        from core.point_in_time import market_today
+
+        return date.fromisoformat(market_today())
+    except Exception:
+        return date.today()
+
+
+def _clip_bars_as_of(bars: list[dict[str, Any]], as_of: date | None) -> list[dict[str, Any]]:
+    if as_of is None:
+        return bars
+    cutoff = as_of.isoformat()
+    return [bar for bar in bars if str(bar.get("date") or "") <= cutoff]
+
+
 def compute_stock_personality(
     ticker: str,
     *,
@@ -72,6 +105,7 @@ def compute_stock_personality(
     price_cache_dir: Path | str | None = None,
     intraday_dir: Path | str | None = None,
     windows: Sequence[int] = WINDOWS,
+    as_of: str | date | datetime | None = None,
 ) -> dict[str, Any]:
     """Compute display-only personality stats for one ticker.
 
@@ -89,6 +123,7 @@ def compute_stock_personality(
 
     source = "injected_bars"
     loaded: list[dict[str, Any]] | None
+    cutoff = _parse_as_of(as_of)
     if bars is not None:
         loaded = _normalize_bar_rows(bars)
         if loaded is None:
@@ -96,11 +131,13 @@ def compute_stock_personality(
             payload["reason"] = "bars_unreadable"
             payload["personality_summary"] = f"Daily bars for {symbol} could not be read."
             return payload
+        loaded = _clip_bars_as_of(loaded, cutoff)
     else:
         loaded, source, reason = load_daily_ohlcv(
             symbol,
             compact_dir=compact_dir,
             price_cache_dir=price_cache_dir,
+            as_of=cutoff or _default_as_of(),
         )
         if loaded is None:
             payload["status"] = "unavailable"
@@ -167,11 +204,13 @@ def load_daily_ohlcv(
     *,
     compact_dir: Path | str | None = None,
     price_cache_dir: Path | str | None = None,
+    as_of: str | date | datetime | None = None,
 ) -> tuple[list[dict[str, Any]] | None, str, str | None]:
     """Load local daily OHLCV. Returns ``(bars, source, reason)``."""
     symbol = normalize_ticker(ticker)
     if not symbol:
         return None, "none", "invalid_ticker"
+    cutoff = _parse_as_of(as_of)
 
     compact_root = _resolve_compact_root(compact_dir)
     if compact_root is not None:
@@ -180,7 +219,7 @@ def load_daily_ohlcv(
             bars = _read_ohlcv_file(path)
             if bars is None:
                 return None, "compact", "price_file_unreadable"
-            return bars, f"compact:{path.parent.name}", None
+            return _clip_bars_as_of(bars, cutoff), f"compact:{path.parent.name}", None
         if reason and reason not in {"price_file_missing", "compact_eod_missing"}:
             return None, "compact", reason
 
@@ -191,7 +230,7 @@ def load_daily_ohlcv(
             bars = _read_ohlcv_file(path)
             if bars is None:
                 return None, "price_cache", "price_file_unreadable"
-            return bars, "price_cache", None
+            return _clip_bars_as_of(bars, cutoff), "price_cache", None
         if reason and reason != "price_file_missing":
             return None, "price_cache", reason
 
@@ -370,6 +409,8 @@ def _normalize_bar_rows(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any
         if stamp is None or open_px is None or high_px is None or low_px is None or close_px is None:
             return None
         if high_px < low_px:
+            return None
+        if not (low_px <= open_px <= high_px and low_px <= close_px <= high_px):
             return None
         key = stamp.isoformat()
         if key in seen:
