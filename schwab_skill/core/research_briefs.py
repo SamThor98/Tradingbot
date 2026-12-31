@@ -316,7 +316,9 @@ def _open_session():
 
         engine = create_engine(url, future=True)
         factory = sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True)
-        return factory()
+        session = factory()
+        session.info["owned_engine"] = engine
+        return session
     try:
         from webapp.db import SessionLocal
 
@@ -324,6 +326,24 @@ def _open_session():
     except Exception as exc:
         LOG.warning("Research brief DB session unavailable: %s", exc)
         return None
+
+
+def _close_session(session: Any) -> None:
+    if session is None:
+        return
+    engine = None
+    info = getattr(session, "info", None)
+    if isinstance(info, dict):
+        engine = info.get("owned_engine")
+    try:
+        session.close()
+    except Exception:
+        pass
+    if engine is not None:
+        try:
+            engine.dispose()
+        except Exception:
+            pass
 
 
 def load_filing_intel(ticker: str) -> dict[str, Any]:
@@ -465,10 +485,7 @@ def load_filing_intel(ticker: str) -> dict[str, Any]:
             "insider_trades": [],
         }
     finally:
-        try:
-            session.close()
-        except Exception:
-            pass
+        _close_session(session)
 
 
 def _snapshot_dir() -> Path:
@@ -1218,10 +1235,7 @@ def _scanner_tickers() -> list[str]:
     except Exception as exc:
         LOG.warning("Scanner ticker list unavailable: %s", exc)
     finally:
-        try:
-            session.close()
-        except Exception:
-            pass
+        _close_session(session)
     return found
 
 

@@ -46,6 +46,7 @@ PIVOT_RADIUS = 5
 EASE_PULLBACK_PCT = 4.0
 HOLD_PULLBACK_PCT = 6.0
 ACCUM_VOL_MULT = 1.2
+MIN_INTRADAY_BARS = 20
 SMA_50 = 50
 SMA_200 = 200
 PASS_SCORE = 4
@@ -172,11 +173,27 @@ def _avg_volume(bars: list[dict[str, Any]], window: int) -> float | None:
     return _mean(vals)
 
 
+def _avg_volume_through(bars: list[dict[str, Any]], end_idx: int, window: int) -> float | None:
+    """50-day average volume as of ``end_idx``. Incomplete windows stay unmeasured."""
+    if window <= 0 or end_idx < 0 or end_idx >= len(bars):
+        return None
+    start = end_idx - window + 1
+    if start < 0:
+        return None
+    vals: list[float] = []
+    for row in bars[start : end_idx + 1]:
+        volume = _finite(row.get("volume"))
+        if volume is None:
+            return None
+        vals.append(volume)
+    return _mean(vals)
+
+
 def _bar_ohlc(row: dict[str, Any]) -> tuple[float | None, float | None, float | None, float | None]:
     close = _finite(row.get("close"))
-    high = _finite(row.get("high")) or close
-    low = _finite(row.get("low")) or close
-    open_px = _finite(row.get("open")) or close
+    high = _finite(row.get("high"))
+    low = _finite(row.get("low"))
+    open_px = _finite(row.get("open"))
     return open_px, high, low, close
 
 
@@ -408,7 +425,6 @@ def measure_key_levels_eaten(bars: list[dict[str, Any]], *, hold_sessions: int =
             score=None,
             evidence={"reason": "insufficient_bars_for_level_absorption", "bars": len(bars), "absorbed_levels": []},
         )
-    avg50 = _avg_volume(bars, SMA_50)
     pivots = _pivot_highs(bars)
     absorbed: list[dict[str, Any]] = []
     failed: list[dict[str, Any]] = []
@@ -417,26 +433,39 @@ def measure_key_levels_eaten(bars: list[dict[str, Any]], *, hold_sessions: int =
         level = float(pivot["level"])
         start = int(pivot["index"]) + 1
         breakout_idx = None
+        breakout_avg50 = None
         for idx in range(start, len(bars) - hold_sessions):
             close = _finite(bars[idx].get("close"))
             volume = _finite(bars[idx].get("volume"))
+            avg50 = _avg_volume_through(bars, idx, SMA_50)
             if close is None or volume is None or avg50 is None:
                 continue
             if close > level and volume > avg50:
                 breakout_idx = idx
+                breakout_avg50 = avg50
                 break
         if breakout_idx is None:
             continue
         attempted += 1
         hold_slice = bars[breakout_idx : breakout_idx + hold_sessions + 1]
         closes = [_finite(row.get("close")) for row in hold_slice]
-        lows = [(_finite(row.get("low")) or _finite(row.get("close"))) for row in hold_slice]
+        lows = [_finite(row.get("low")) for row in hold_slice]
+        incomplete = (
+            len(hold_slice) < hold_sessions + 1
+            or any(item is None for item in closes)
+            or any(item is None for item in lows)
+        )
         close_vals = [item for item in closes if item is not None]
         low_vals = [item for item in lows if item is not None]
-        held = bool(close_vals) and all(item >= level for item in close_vals[1:]) and close_vals[0] > level
+        held = (
+            not incomplete
+            and bool(close_vals)
+            and close_vals[0] > level
+            and all(item >= level for item in close_vals[1:])
+        )
         breakout_close = _finite(bars[breakout_idx].get("close"))
         breakout_vol = _finite(bars[breakout_idx].get("volume"))
-        min_low = min(low_vals) if low_vals else None
+        min_low = min(low_vals) if low_vals and not incomplete else None
         dip_below_level = 0.0
         if min_low is not None and min_low < level and level:
             dip_below_level = (level - min_low) / level * 100.0
@@ -444,7 +473,9 @@ def measure_key_levels_eaten(bars: list[dict[str, Any]], *, hold_sessions: int =
         if min_low is not None and breakout_close:
             dip_from_breakout = max(0.0, (breakout_close - min_low) / breakout_close * 100.0)
         pullback = max(dip_below_level, dip_from_breakout)
-        if not held:
+        if incomplete:
+            ease = "failed"
+        elif not held:
             ease = "failed"
         elif pullback <= EASE_PULLBACK_PCT:
             ease = "eaten with ease"
@@ -456,12 +487,16 @@ def measure_key_levels_eaten(bars: list[dict[str, Any]], *, hold_sessions: int =
             "level": _round(level, 4),
             "pivot_date": pivot.get("date"),
             "breakout_date": bars[breakout_idx].get("date"),
-            "breakout_volume_ratio": _round(None if not avg50 or breakout_vol is None else breakout_vol / avg50),
-            "pullback_depth_pct": _round(pullback),
+            "breakout_volume_ratio": _round(
+                None if not breakout_avg50 or breakout_vol is None else breakout_vol / breakout_avg50
+            ),
+            "pullback_depth_pct": None if incomplete else _round(pullback),
             "held_sessions": hold_sessions if held else 0,
             "ease_label": ease,
             "hold_sessions_required": hold_sessions,
         }
+        if incomplete:
+            row["reason"] = "hold_window_incomplete"
         if held:
             absorbed.append(row)
         else:
@@ -488,7 +523,7 @@ def measure_key_levels_eaten(bars: list[dict[str, Any]], *, hold_sessions: int =
         "absorbed_count": held_count,
         "ease_count": ease_count,
         "hold_sessions": hold_sessions,
-        "volume_rule": "breakout volume > 50d average volume",
+        "volume_rule": "breakout volume > 50d average volume as of the breakout session",
         "pullback_rule": "shallow pullback <= 4% and no close back under the level within N sessions",
     }
     return _subitem(
@@ -713,6 +748,8 @@ def measure_stock_personality(
     skill_dir: Path | None = None,
 ) -> dict[str, Any]:
     intra_rows, intra_source = load_local_intraday_bars(ticker, compact_dir=compact_dir, skill_dir=skill_dir)
+    if intra_rows and len(intra_rows) < MIN_INTRADAY_BARS:
+        intra_rows, intra_source = [], None
     source_bars = intra_rows if intra_rows else bars
     if len(bars) < 21:
         return _subitem(
@@ -723,12 +760,12 @@ def measure_stock_personality(
             intraday_source=INTRADAY_SOURCE_DAILY,
             intraday_todo=INTRADAY_TODO,
         )
-    clv20 = _clv_stats(source_bars if intra_rows else bars, 20)
-    clv50 = _clv_stats(source_bars if intra_rows else bars, 50)
+    clv20 = _clv_stats(source_bars, 20)
+    clv50 = _clv_stats(source_bars, 50)
     gaps20 = _gap_stats(bars, 20)
     gaps50 = _gap_stats(bars, 50)
-    pull20 = _pullback_stats(bars, 20)
-    pull50 = _pullback_stats(bars, 50)
+    pull20 = _pullback_stats(source_bars, 20)
+    pull50 = _pullback_stats(source_bars, 50)
     mean_clv = _finite(clv20.get("mean_clv"))
     top_q = _finite(clv20.get("pct_closes_top_quartile"))
     pull = _finite(pull20.get("avg_pullback_from_swing_high_pct"))
@@ -1006,6 +1043,16 @@ def build_pillar_quality(
         blob = _event_blob(event)
         if any(token in blob for token in MOAT_TOKENS):
             moat_hits.append(event.get("summary") or event.get("change_type"))
+    for filing_row in filings:
+        blob = " ".join(
+            [
+                str(filing_row.get("form") or ""),
+                str(filing_row.get("items") or ""),
+                str(filing_row.get("summary") or ""),
+            ]
+        ).lower()
+        if any(token in blob for token in MOAT_TOKENS):
+            moat_hits.append(filing_row.get("form") or "filing")
     if revenue is None and gross is None and operating is None and eps is None:
         return _pillar(
             "quality_growth_business",
@@ -1018,7 +1065,7 @@ def build_pillar_quality(
         "margins_healthy": bool((gross is not None and gross >= 30.0) or (operating is not None and operating >= 10.0)),
         "profitable": bool(eps is not None and eps > 0),
         "dilution_contained": bool(shares is not None and shares <= 5.0),
-        "moat_evidence": bool(moat_hits or filings),
+        "moat_evidence": bool(moat_hits),
     }
     points = sum(1 for flag in checks.values() if flag)
     if revenue is not None and revenue < 0:
