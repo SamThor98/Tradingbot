@@ -1,0 +1,102 @@
+/* Read-only catalyst journal scorecard. Tokens come from the editorial theme. */
+
+.catalyst-scorecard-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 8px;
+}
+
+.catalyst-scorecard-kpi {
+  padding: 10px 12px;
+  border: 1px solid var(--ol-border, #d9d3c5);
+  background: var(--ol-surface, #fffefb);
+  color: var(--ol-text, #1a1a1a);
+}
+
+.catalyst-scorecard-kpi .health-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ol-muted, #5a5a5a);
+}
+
+.catalyst-scorecard-kpi .health-value {
+  margin-top: 4px;
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.catalyst-scorecard-progress {
+  margin: 0 0 8px;
+  color: var(--ol-muted, #5a5a5a);
+  font-size: 0.86rem;
+}
+
+.catalyst-theme-watch {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--ol-border, #d9d3c5);
+  background: var(--ol-surface, #fffefb);
+}
+
+.catalyst-theme-watch summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.catalyst-journal-table {
+  margin-top: 0;
+  min-width: 78rem;
+}
+
+.catalyst-journal-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  margin-top: 8px;
+}
+
+.catalyst-journal-scroll:focus {
+  outline: 2px solid var(--ol-gold, #c9a962);
+  outline-offset: 2px;
+}
+
+.catalyst-journal-table th,
+.catalyst-journal-table td {
+  white-space: nowrap;
+}
+
+.catalyst-all-four-split {
+  margin: 4px 0 8px;
+}
+
+.catalyst-all-four-split__title {
+  margin: 0 0 6px;
+  color: var(--ol-muted, #5a5a5a);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.catalyst-all-four-high-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--ol-gold, #c9a962);
+  color: var(--ol-accent, #1a3a2e);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+}
+
+.catalyst-form4-noise {
+  color: var(--ol-muted, #5a5a5a);
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+@media (max-width: 640px) {
+  .catalyst-scorecard-kpis {
+    grid-template-columns: 1fr;
+  }
+}

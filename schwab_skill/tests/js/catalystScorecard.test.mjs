@@ -69,3 +69,215 @@ test("a failed load is an error with retry and does not invent a return", () => 
   assert.match(scorecardHtml(view), /data-scorecard-retry/);
   assert.match(scorecardHtml(view), /catalyst_scorecard failed/);
 });
+
+test("journal KPIs, first-read progress, and theme watches stay separated", () => {
+  const view = scorecardView({
+    ok: true,
+    data: {
+      call_count: 2,
+      resolved_count: 2,
+      first_read_at: 24,
+      first_read_threshold: 24,
+      remaining_for_first_read: 22,
+      ready: false,
+      mean_excess_return_20d: null,
+      brier: 0.125,
+      brier_count: 2,
+      calls: [call(1, 0.04), call(2, -0.02)],
+      entries: [
+        {
+          ticker: "AAA",
+          date_logged: "2026-01-06",
+          catalyst_type: "earnings",
+          catalyst_detail: "Synthetic beat",
+          odds_bullish_pct: 70,
+          outcome: "up",
+          excess_20d_vs_spy_pct: 4,
+          resolved: true,
+        },
+        {
+          ticker: "BBB<script>",
+          date_logged: "2026-01-08",
+          catalyst_type: "fda",
+          catalyst_detail: "Synthetic approval",
+          odds_bullish_pct: 40,
+          outcome: "down",
+          excess_20d_vs_spy_pct: -2,
+          resolved: true,
+        },
+      ],
+      theme_watches: {
+        count: 1,
+        entries: [
+          {
+            ticker: "THM",
+            date_logged: "2026-01-09",
+            catalyst_type: "theme",
+            catalyst_detail: "Watch only",
+            expected_date_or_window: "2026-Q1",
+          },
+        ],
+      },
+    },
+  });
+  assert.equal(view.state, "partial");
+  assert.equal(view.mean, null);
+  assert.equal(view.brier, 0.125);
+  assert.equal(view.themeWatches.length, 1);
+  const html = scorecardHtml(view);
+  assert.match(html, /20-session excess vs SPY/);
+  assert.match(html, /Brier score/);
+  assert.match(html, /0\.125/);
+  assert.match(html, /0\.25 = coin flip/);
+  assert.match(html, /2 \/ 24 resolved — first read at 24/);
+  assert.match(html, /Theme Watch \(excluded from scoring\)/);
+  assert.match(html, /THM/);
+  assert.match(html, /AAA/);
+  assert.match(html, /\+4\.00%/);
+  assert.match(html, /BBB&lt;script&gt;/);
+  assert.doesNotMatch(html, /BBB<script>/);
+  assert.doesNotMatch(html, /Mean excess return over SPY/);
+});
+
+test("theme-watch-only journal is not treated as empty", () => {
+  const view = scorecardView({
+    ok: true,
+    data: {
+      call_count: 0,
+      resolved_count: 0,
+      ready: false,
+      calls: [],
+      entries: [],
+      theme_watches: { count: 1, entries: [{ ticker: "THM", catalyst_detail: "Watch only" }] },
+    },
+  });
+  assert.notEqual(view.state, "empty");
+  assert.match(scorecardHtml(view), /Theme Watch \(excluded from scoring\)/);
+});
+
+test("pillar columns, Form 4 noise label, and all-four-high split render", () => {
+  const view = scorecardView({
+    ok: true,
+    data: {
+      call_count: 2,
+      resolved_count: 2,
+      first_read_at: 24,
+      ready: false,
+      mean_excess_return_20d: null,
+      brier: 0.125,
+      brier_count: 2,
+      all_four_high_split: {
+        all_four_high: {
+          count: 1,
+          resolved_count: 1,
+          mean_excess_20d_vs_spy_pct: 4,
+          brier: 0.09,
+          brier_count: 1,
+        },
+        not_all_four_high: {
+          count: 1,
+          resolved_count: 1,
+          mean_excess_20d_vs_spy_pct: -2,
+          brier: 0.16,
+          brier_count: 1,
+        },
+      },
+      entries: [
+        {
+          ticker: "AAA",
+          date_logged: "2026-01-06",
+          catalyst_type: "earnings",
+          catalyst_detail: "Synthetic beat",
+          odds_bullish_pct: 70,
+          outcome: "up",
+          excess_20d_vs_spy_pct: 4,
+          resolved: true,
+          pillar_capital_flows: 5,
+          pillar_price_action: 4,
+          pillar_catalyst_significance: 5,
+          pillar_quality_growth: 4,
+          sam_confidence: "high",
+          all_four_high: true,
+          p1_heavy_up_volume: 4,
+          p1_key_levels_eaten: "yes",
+          p1_insider_form4: 2,
+          p1_stock_personality: 5,
+        },
+        {
+          ticker: "BBB",
+          date_logged: "2026-01-08",
+          catalyst_type: "fda",
+          catalyst_detail: "Synthetic approval",
+          odds_bullish_pct: 40,
+          outcome: "down",
+          excess_20d_vs_spy_pct: -2,
+          resolved: true,
+          pillar_capital_flows: 3,
+          pillar_price_action: 4,
+          pillar_catalyst_significance: 4,
+          pillar_quality_growth: 4,
+          sam_confidence: "medium",
+          all_four_high: false,
+          p1_heavy_up_volume: 3,
+          p1_key_levels_eaten: "no",
+          p1_insider_form4: 1,
+          p1_stock_personality: 3,
+        },
+      ],
+    },
+  });
+  const html = scorecardHtml(view);
+  assert.match(html, /All-Four-High vs Other/);
+  assert.match(html, /data-all-four-high-split/);
+  assert.match(html, /\+4\.00%/);
+  assert.match(html, /-2\.00%/);
+  assert.match(html, /P1 Flows/);
+  assert.match(html, /P2 Price/);
+  assert.match(html, /P3 Catalyst/);
+  assert.match(html, /P4 Quality/);
+  assert.match(html, /Sam Confidence/);
+  assert.match(html, /All-4-High/);
+  assert.match(html, /\(a\) Up-Day Vol/);
+  assert.match(html, /\(b\) Levels Eaten/);
+  assert.match(html, /\(c\) Form 4/);
+  assert.match(html, /usually noise/);
+  assert.match(html, /\(d\) Personality/);
+  assert.match(html, /catalyst-all-four-high-badge/);
+  assert.match(html, /role="region"/);
+  assert.match(html, /tabindex="0"/);
+  assert.match(html, />5</);
+  assert.match(html, />high</);
+  assert.match(html, />yes</);
+  assert.match(html, /scope="col"/);
+});
+
+test("theme-watch fields are escaped and the list stays keyboard reachable", () => {
+  const view = scorecardView({
+    ok: true,
+    data: {
+      call_count: 0,
+      resolved_count: 0,
+      ready: false,
+      calls: [],
+      entries: [],
+      theme_watches: {
+        count: 1,
+        entries: [
+          {
+            ticker: "THM<script>",
+            date_logged: "2026-01-09",
+            catalyst_type: "theme",
+            catalyst_detail: "Watch <b>only</b>",
+            expected_date_or_window: "2026-Q1",
+          },
+        ],
+      },
+    },
+  });
+  const html = scorecardHtml(view);
+  assert.match(html, /THM&lt;script&gt;/);
+  assert.match(html, /Watch &lt;b&gt;only&lt;\/b&gt;/);
+  assert.doesNotMatch(html, /THM<script>/);
+  assert.match(html, /aria-label="Theme watch rows excluded from scoring"/);
+  assert.match(html, /tabindex="0"/);
+});

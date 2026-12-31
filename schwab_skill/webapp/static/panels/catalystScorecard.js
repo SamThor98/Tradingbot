@@ -1,5 +1,6 @@
 /**
  * Loads the read-only catalyst scorecard into #catalystScorecardBody.
+ * The rendered table uses a focusable horizontal scroll region.
  */
 
 import { api } from "../modules/api.js";
@@ -11,7 +12,7 @@ export async function refreshCatalystScorecard() {
   if (!host) return;
   host.innerHTML = `<p class="muted">Checking for a catalyst journal.</p>`;
   if (section) section.setAttribute("data-state", "loading");
-  const envelope = await api.get("/api/catalyst-scorecard", { timeoutMs: 20000 });
+  const envelope = await api.get("/api/catalyst-journal", { timeoutMs: 20000 });
   const view = scorecardView(envelope);
   host.innerHTML = scorecardHtml(view);
   if (section) section.setAttribute("data-state", view.state);

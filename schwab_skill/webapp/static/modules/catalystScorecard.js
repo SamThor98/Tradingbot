@@ -2,11 +2,14 @@
  * Read-only view of the catalyst-call scorecard.
  * The main number is mean excess return over SPY for the 20 sessions
  * after each event, and it appears only once 24 calls have resolved.
+ * Brier score is secondary. Theme-watch rows stay off the score.
+ * Pillar scores, Sam confidence, and Pillar 1 sub-items are optional.
  */
 
 import { escapeHtml, safeText } from "./format.js";
 
 export const FIRST_READ_RESOLVED = 24;
+export const BRIER_COIN_FLIP = 0.25;
 
 function formatExcess(value) {
   const number = Number(value);
@@ -14,6 +17,61 @@ function formatExcess(value) {
   const pct = number * 100;
   const sign = pct > 0 ? "+" : "";
   return `${sign}${pct.toFixed(2)}%`;
+}
+
+function formatPctPoints(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "—";
+  const sign = number > 0 ? "+" : "";
+  return `${sign}${number.toFixed(2)}%`;
+}
+
+function formatBrier(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "—";
+  return number.toFixed(3);
+}
+
+function formatMark(value) {
+  if (value == null || value === "") return "—";
+  if (typeof value === "boolean") return value ? "yes" : "no";
+  return String(value);
+}
+
+function emptySplitBucket() {
+  return {
+    count: 0,
+    resolved_count: 0,
+    mean_excess_20d_vs_spy_pct: null,
+    brier: null,
+    brier_count: 0,
+  };
+}
+
+function splitFromData(data) {
+  const split = data?.all_four_high_split;
+  if (!split || typeof split !== "object") {
+    return { all_four_high: emptySplitBucket(), not_all_four_high: emptySplitBucket() };
+  }
+  return {
+    all_four_high: split.all_four_high && typeof split.all_four_high === "object"
+      ? split.all_four_high
+      : emptySplitBucket(),
+    not_all_four_high: split.not_all_four_high && typeof split.not_all_four_high === "object"
+      ? split.not_all_four_high
+      : emptySplitBucket(),
+  };
+}
+
+function themeWatchEntries(data) {
+  const block = data?.theme_watches;
+  if (Array.isArray(block)) return block;
+  if (block && Array.isArray(block.entries)) return block.entries;
+  return [];
+}
+
+function progressCopy(resolved, firstReadAt) {
+  return `${resolved} / ${firstReadAt} resolved — first read at ${firstReadAt}`;
 }
 
 export function scorecardView(envelope) {
@@ -25,6 +83,11 @@ export function scorecardView(envelope) {
       retry: true,
       mean: null,
       calls: [],
+      entries: [],
+      themeWatches: [],
+      brier: null,
+      brierCount: 0,
+      allFourHighSplit: splitFromData({}),
     };
   }
   const data = envelope.data && typeof envelope.data === "object" ? envelope.data : {};
@@ -36,10 +99,24 @@ export function scorecardView(envelope) {
       retry: true,
       mean: null,
       calls: [],
+      entries: [],
+      themeWatches: [],
+      brier: null,
+      brierCount: 0,
+      allFourHighSplit: splitFromData({}),
     };
   }
   const calls = Array.isArray(data.calls) ? data.calls : [];
-  if (!data.call_count) {
+  const entries = Array.isArray(data.entries) ? data.entries : [];
+  const themeWatches = themeWatchEntries(data);
+  const firstReadAt = Number(data.first_read_threshold || data.first_read_at) || FIRST_READ_RESOLVED;
+  const resolved = Number(data.resolved_count) || 0;
+  const brier = data.brier == null ? null : Number(data.brier);
+  const brierCount = Number(data.brier_count) || 0;
+  const remaining = Number.isFinite(Number(data.remaining_for_first_read))
+    ? Number(data.remaining_for_first_read)
+    : Math.max(0, firstReadAt - resolved);
+  if (!data.call_count && !themeWatches.length) {
     return {
       state: "empty",
       headline: "No catalyst journal on file.",
@@ -48,34 +125,47 @@ export function scorecardView(envelope) {
       retry: false,
       mean: null,
       calls: [],
+      entries: [],
+      themeWatches: [],
       resolved: 0,
-      firstReadAt: Number(data.first_read_at) || FIRST_READ_RESOLVED,
+      firstReadAt,
+      remaining,
+      brier: null,
+      brierCount: 0,
+      progress: progressCopy(0, firstReadAt),
+      allFourHighSplit: splitFromData({}),
     };
   }
-  const resolved = Number(data.resolved_count) || 0;
-  const firstReadAt = Number(data.first_read_at) || FIRST_READ_RESOLVED;
+  const shared = {
+    retry: false,
+    calls,
+    entries,
+    themeWatches,
+    resolved,
+    firstReadAt,
+    remaining,
+    brier: Number.isFinite(brier) ? brier : null,
+    brierCount,
+    progress: progressCopy(resolved, firstReadAt),
+    preFirstRead: !data.ready,
+    allFourHighSplit: splitFromData(data),
+  };
   if (!data.ready) {
     return {
+      ...shared,
       state: "partial",
       headline: `${resolved} of ${firstReadAt} resolved calls.`,
       detail:
-        "The first read of excess return over SPY waits for 24 resolved calls. A call resolves after the 20 sessions that follow the event.",
-      retry: false,
+        "The first read of excess return over SPY waits for 24 resolved calls. A call resolves after the 20 sessions that follow the event. Sample is pre-first-read.",
       mean: null,
-      calls,
-      resolved,
-      firstReadAt,
     };
   }
   return {
+    ...shared,
     state: "success",
     headline: formatExcess(data.mean_excess_return_20d),
     detail: `Mean excess return over SPY across the 20 sessions after each event. ${resolved} resolved calls.`,
-    retry: false,
     mean: Number(data.mean_excess_return_20d),
-    calls,
-    resolved,
-    firstReadAt,
   };
 }
 
@@ -92,11 +182,134 @@ function callRows(calls) {
       </tr>`;
     })
     .join("");
-  return `<table class="catalyst-scorecard-table">
+  return `<div class="catalyst-journal-scroll" role="region" tabindex="0" aria-label="Catalyst calls table">
+    <table class="catalyst-scorecard-table">
     <caption class="visually-hidden">Catalyst calls, read only</caption>
-    <thead><tr><th>Ticker</th><th>Event</th><th>What</th><th>Excess vs SPY, 20 sessions</th></tr></thead>
+    <thead><tr><th scope="col">Ticker</th><th scope="col">Event</th><th scope="col">What</th><th scope="col">Excess vs SPY, 20 sessions</th></tr></thead>
     <tbody>${rows}</tbody>
-  </table>`;
+  </table>
+  </div>`;
+}
+
+function entryRows(entries) {
+  if (!entries.length) return "";
+  const rows = entries
+    .map((row) => {
+      const excess = row?.resolved ? formatPctPoints(row.excess_20d_vs_spy_pct) : "Pending";
+      const odds = row?.odds_bullish_pct == null || row?.odds_bullish_pct === ""
+        ? "—"
+        : `${escapeHtml(safeText(row.odds_bullish_pct))}%`;
+      const badge = row?.all_four_high
+        ? `<span class="catalyst-all-four-high-badge">All-4-High</span>`
+        : "—";
+      return `<tr>
+        <td>${escapeHtml(safeText(row?.ticker || "—"))}</td>
+        <td>${escapeHtml(safeText(row?.date_logged || "—"))}</td>
+        <td>${escapeHtml(safeText(row?.catalyst_type || row?.entry_type || "—"))}</td>
+        <td>${escapeHtml(safeText(row?.catalyst_detail || "—"))}</td>
+        <td class="mono-nums">${odds}</td>
+        <td>${escapeHtml(safeText(row?.outcome || (row?.resolved ? "Resolved" : "Pending")))}</td>
+        <td class="mono-nums">${escapeHtml(excess)}</td>
+        <td class="mono-nums">${escapeHtml(formatMark(row?.pillar_capital_flows))}</td>
+        <td class="mono-nums">${escapeHtml(formatMark(row?.pillar_price_action))}</td>
+        <td class="mono-nums">${escapeHtml(formatMark(row?.pillar_catalyst_significance))}</td>
+        <td class="mono-nums">${escapeHtml(formatMark(row?.pillar_quality_growth))}</td>
+        <td>${escapeHtml(formatMark(row?.sam_confidence))}</td>
+        <td>${badge}</td>
+        <td class="mono-nums">${escapeHtml(formatMark(row?.p1_heavy_up_volume))}</td>
+        <td>${escapeHtml(formatMark(row?.p1_key_levels_eaten))}</td>
+        <td class="mono-nums">${escapeHtml(formatMark(row?.p1_insider_form4))}</td>
+        <td>${escapeHtml(formatMark(row?.p1_stock_personality))}</td>
+      </tr>`;
+    })
+    .join("");
+  return `<div class="catalyst-journal-scroll" role="region" tabindex="0" aria-label="Catalyst calls table">
+    <table class="catalyst-scorecard-table catalyst-journal-table">
+    <caption class="visually-hidden">Scored and pending catalyst calls, read only</caption>
+    <thead><tr>
+      <th scope="col">Ticker</th><th scope="col">Logged</th><th scope="col">Type</th><th scope="col">Detail</th><th scope="col">Odds</th><th scope="col">Outcome</th><th scope="col">Excess vs SPY, 20 sessions</th>
+      <th scope="col">P1 Flows</th><th scope="col">P2 Price</th><th scope="col">P3 Catalyst</th><th scope="col">P4 Quality</th>
+      <th scope="col">Sam Confidence</th><th scope="col">All-4-High</th>
+      <th scope="col">(a) Up-Day Vol</th><th scope="col">(b) Levels Eaten</th>
+      <th scope="col" title="Form 4 insider buying is usually noise">(c) Form 4 <span class="catalyst-form4-noise">usually noise</span></th>
+      <th scope="col">(d) Personality</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+  </div>`;
+}
+
+function themeWatchBlock(themeWatches) {
+  if (!themeWatches.length) return "";
+  const rows = themeWatches
+    .map((row) => {
+      return `<tr>
+        <td>${escapeHtml(safeText(row?.ticker || "—"))}</td>
+        <td>${escapeHtml(safeText(row?.date_logged || "—"))}</td>
+        <td>${escapeHtml(safeText(row?.catalyst_type || "theme_watch"))}</td>
+        <td>${escapeHtml(safeText(row?.catalyst_detail || "—"))}</td>
+        <td>${escapeHtml(safeText(row?.expected_date_or_window || "—"))}</td>
+      </tr>`;
+    })
+    .join("");
+  return `<details class="catalyst-theme-watch">
+    <summary>Theme Watch (excluded from scoring) · ${themeWatches.length}</summary>
+    <p class="muted">These rows are tracked separately and do not enter excess return, hit rate, resolved count, or Brier score.</p>
+    <div class="catalyst-journal-scroll" role="region" tabindex="0" aria-label="Theme watch rows excluded from scoring">
+    <table class="catalyst-scorecard-table">
+      <caption class="visually-hidden">Theme watch rows excluded from scoring</caption>
+      <thead><tr><th scope="col">Ticker</th><th scope="col">Logged</th><th scope="col">Type</th><th scope="col">Detail</th><th scope="col">Window</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    </div>
+  </details>`;
+}
+
+function kpiStrip(view) {
+  if (view.state === "error" || view.state === "empty") return "";
+  const excessLabel = view.mean == null ? "—" : formatExcess(view.mean);
+  const brierLabel = view.brier == null ? "—" : formatBrier(view.brier);
+  const firstReadNote = view.preFirstRead ? "Pre-first-read sample" : "First read ready";
+  return `<div class="catalyst-scorecard-kpis">
+    <div class="kpi-tile catalyst-scorecard-kpi">
+      <div class="health-label">20-session excess vs SPY</div>
+      <div class="health-value mono-nums">${escapeHtml(excessLabel)}</div>
+      <div class="muted">${escapeHtml(firstReadNote)}</div>
+    </div>
+    <div class="kpi-tile catalyst-scorecard-kpi">
+      <div class="health-label">Brier score</div>
+      <div class="health-value mono-nums">${escapeHtml(brierLabel)}</div>
+      <div class="muted">${escapeHtml(String(view.brierCount || 0))} resolved · ${BRIER_COIN_FLIP} = coin flip · lower is better</div>
+    </div>
+  </div>
+  <p class="catalyst-scorecard-progress" data-first-read-progress>${escapeHtml(view.progress || "")}</p>`;
+}
+
+function splitBucketHtml(label, bucket) {
+  const resolved = Number(bucket?.resolved_count) || 0;
+  const count = Number(bucket?.count) || 0;
+  const mean = bucket?.mean_excess_20d_vs_spy_pct == null
+    ? "—"
+    : formatPctPoints(bucket.mean_excess_20d_vs_spy_pct);
+  const brier = bucket?.brier == null ? "—" : formatBrier(bucket.brier);
+  const brierCount = Number(bucket?.brier_count) || 0;
+  return `<div class="kpi-tile catalyst-scorecard-kpi">
+      <div class="health-label">${escapeHtml(label)}</div>
+      <div class="health-value mono-nums">${escapeHtml(mean)}</div>
+      <div class="muted">${escapeHtml(String(resolved))} resolved of ${escapeHtml(String(count))} · Brier ${escapeHtml(brier)} (${escapeHtml(String(brierCount))})</div>
+    </div>`;
+}
+
+function splitStrip(view) {
+  if (view.state === "error" || view.state === "empty") return "";
+  const split = view.allFourHighSplit || splitFromData({});
+  return `<div class="catalyst-all-four-split" data-all-four-high-split>
+    <div class="catalyst-all-four-split__title">All-Four-High vs Other</div>
+    <div class="catalyst-scorecard-kpis catalyst-all-four-split__grid">
+      ${splitBucketHtml("All-Four-High", split.all_four_high)}
+      ${splitBucketHtml("Other", split.not_all_four_high)}
+    </div>
+  </div>`;
 }
 
 export function scorecardHtml(view) {
@@ -104,11 +317,14 @@ export function scorecardHtml(view) {
   const retry = view.retry
     ? `<button type="button" class="btn small secondary" data-scorecard-retry>Retry</button>`
     : "";
+  const table = (view.entries && view.entries.length)
+    ? entryRows(view.entries)
+    : callRows(view.calls || []);
   return `<div class="operator-alert operator-alert--${tone}" data-state="${escapeHtml(view.state)}" role="status">
     <div class="operator-alert__body">
       <strong class="operator-alert__headline">${escapeHtml(view.headline)}</strong>
       <p class="operator-alert__detail">${escapeHtml(view.detail)}</p>
     </div>
     ${retry}
-  </div>${callRows(view.calls || [])}`;
+  </div>${kpiStrip(view)}${splitStrip(view)}${table}${themeWatchBlock(view.themeWatches || [])}`;
 }
