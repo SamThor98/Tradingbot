@@ -32,6 +32,7 @@ Reused, not duplicated: `core/catalyst_tiers.py` (`classify_catalyst_tier`, `loa
 - `ef45c74` feat(catalyst): load Pillar 4 label from shared config and stamp inflection events
 - `1bccd33` feat(ui): show the config-driven Pillar 4 label on the catalyst calendar
 - `f448395` test(catalyst): cover Pillar 4 label lookup, inflection scoring, and renderer
+- `02443fb` docs: record Wave 5b catcal Pillar 4 label verification
 
 ## Tests run
 
