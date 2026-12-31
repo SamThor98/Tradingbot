@@ -43,15 +43,18 @@ def test_unknown_ticker() -> None:
 
 
 def test_run_defaults_dry_and_blackout(monkeypatch) -> None:
+    from core.filing_intel import jobs
     from webapp.main import app
     from webapp.routes import filing_intel as routes
 
     client = TestClient(app)
     monkeypatch.setattr(routes, "in_blackout", lambda now: True)
+    monkeypatch.setattr(jobs, "in_blackout", lambda now: True)
     blocked = client.post("/api/filing-intel/run", json={"job": "screen", "dry_run": True})
     assert blocked.json()["ok"] is False
     assert blocked.json()["error"] == "blocked_window"
     monkeypatch.setattr(routes, "in_blackout", lambda now: False)
+    monkeypatch.setattr(jobs, "in_blackout", lambda now: False)
     dry = client.post("/api/filing-intel/run", json={"job": "screen", "dry_run": True})
     assert dry.json()["ok"] is True
     assert dry.json()["data"]["dry_run"] is True

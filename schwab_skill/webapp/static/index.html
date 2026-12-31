@@ -48,6 +48,7 @@
     <link rel="stylesheet" href="/static/readyBench.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/catalystScorecard.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/catalystCalendar.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/catalystImpact.css?v=__APP_VERSION__" />
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
             integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"
             crossorigin="anonymous"
@@ -1135,6 +1136,10 @@
             <span class="research-tab-label">Catalysts</span>
             <span class="research-tab-hint" aria-hidden="true">Tier 1 and 2 upcoming dates</span>
           </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="impact" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Catalyst Impact</span>
+            <span class="research-tab-hint" aria-hidden="true">Filing-cited revenue impact vs TTM</span>
+          </button>
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="financing" aria-selected="false" tabindex="-1">
             <span class="research-tab-label">Financing</span>
             <span class="research-tab-hint" aria-hidden="true">Offerings, ATM, and dilution</span>
@@ -1249,7 +1254,35 @@
           <button type="button" class="btn small" id="catalystCalendarApplyBtn">Apply filters</button>
           <button type="button" class="btn small secondary" id="catalystCalendarRefreshBtn">Refresh</button>
         </div>
+        <p class="catalyst-impact-link"><a href="#catalystImpactSection" data-research-tab-link="impact">Open Catalyst Impact</a> for filing-cited revenue estimates.</p>
         <div id="catalystCalendarBody" aria-live="polite"><p class="muted">Open Catalysts to load upcoming Tier 1 and Tier 2 dates.</p></div>
+      </section>
+      <section id="catalystImpactSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Catalyst impact estimator">
+        <h2 class="visually-hidden">Catalyst Impact</h2>
+        <p class="catalyst-impact-kicker">Tier 1 &amp; 2 only · $0 local filings · Read-only</p>
+        <div class="catalyst-impact-controls">
+          <label>Ticker <input id="catalystImpactTicker" maxlength="10" autocomplete="off" spellcheck="false" placeholder="PLAB" /></label>
+          <label>Tier
+            <select id="catalystImpactTier">
+              <option value="">Tier 1 &amp; 2</option>
+              <option value="1">Tier 1 Binary</option>
+              <option value="2">Tier 2 Major</option>
+            </select>
+          </label>
+          <label>Materiality
+            <select id="catalystImpactMateriality">
+              <option value="">All</option>
+              <option value="transformative">Transformative</option>
+              <option value="material">Material</option>
+              <option value="moderate">Moderate</option>
+              <option value="minor">Minor</option>
+              <option value="unmeasured">Unmeasured</option>
+            </select>
+          </label>
+          <label><input id="catalystImpactMeasured" type="checkbox" /> Measured only</label>
+          <button type="button" class="btn small" id="catalystImpactApplyBtn">Apply filters</button>
+        </div>
+        <div id="catalystImpactBody" aria-live="polite"><p class="muted">Open Catalyst Impact to load filing-cited revenue estimates.</p></div>
       </section>
       <section id="researchFinancingSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Financing desk">
         <h2 class="visually-hidden">Financing desk</h2>

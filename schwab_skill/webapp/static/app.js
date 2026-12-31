@@ -336,6 +336,7 @@ import { refreshStage2ForwardScorecard } from "./panels/stage2ForwardScorecard.j
 import { refreshReadyBench } from "./panels/readyBench.js";
 import { refreshIwmGate } from "./panels/iwmGate.js";
 import { initCatalystCalendarPanel } from "./panels/catalystCalendar.js";
+import { initCatalystImpactPanel } from "./panels/catalystImpact.js";
 import { refreshFilingIntel, refreshScanDetailFilings } from "./panels/filingIntel.js";
 import { refreshRetestStatus } from "./panels/retestStatus.js";
 import { refreshThreeMindsPaper } from "./panels/threeMindsPaper.js";
@@ -589,6 +590,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "researchSectorsSection",
     "researchEarningsSection",
     "catalystCalendarSection",
+    "catalystImpactSection",
     "researchFinancingSection",
     "researchCompanySection",
     "stockPersonalitySection",
@@ -6417,6 +6419,7 @@ function connectSSE() {
   safeInit("initResearchTabs", initResearchTabs);
   safeInit("wireStockPersonality", wireStockPersonality);
   safeInit("initCatalystCalendarPanel", initCatalystCalendarPanel);
+  safeInit("initCatalystImpactPanel", initCatalystImpactPanel);
   safeInit("bindResearchDesk", () => {
     import("./panels/researchDesk.js").then((mod) => mod.bindResearchDesk());
   });

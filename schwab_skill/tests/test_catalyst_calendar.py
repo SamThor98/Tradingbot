@@ -442,6 +442,15 @@ def test_api_requires_auth(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     assert allowed.json()["ok"] is True
 
 
+def test_calendar_route_is_registered_on_local_app() -> None:
+    main_src = (Path(__file__).resolve().parents[1] / "webapp" / "main.py").read_text(encoding="utf-8")
+    assert "from .routes.catalyst_calendar import router as catalyst_calendar_router" in main_src
+    assert "app.include_router(catalyst_calendar_router)" in main_src
+    assert "app.include_router(catalyst_impact_router)" in main_src
+    assert "app.include_router(capital_flow_scanner_router)" in main_src
+    assert "<<<<<<<" not in main_src
+
+
 def test_refresh_does_not_need_live_network(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     def blocked(*_args: Any, **_kwargs: Any) -> Any:
         raise AssertionError("live network is forbidden in unit tests")

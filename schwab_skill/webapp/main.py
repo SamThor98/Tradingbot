@@ -143,6 +143,7 @@ from .routes.bench_health import router as bench_health_router
 from .routes.book import router as book_router
 from .routes.capital_flow_scanner import router as capital_flow_scanner_router
 from .routes.catalyst_calendar import router as catalyst_calendar_router
+from .routes.catalyst_impact import router as catalyst_impact_router
 from .routes.catalyst_journal_entry import router as catalyst_journal_entry_router
 from .routes.catalyst_scorecard import router as catalyst_scorecard_router
 from .routes.event_probability import router as event_probability_router
@@ -511,6 +512,7 @@ app.include_router(capital_flow_scanner_router)
 app.include_router(catalyst_journal_entry_router)
 app.include_router(four_pillar_screener_router)
 app.include_router(catalyst_calendar_router)
+app.include_router(catalyst_impact_router)
 app.include_router(bench_health_router)
 app.include_router(filing_intel_router)
 app.include_router(position_intel_router)

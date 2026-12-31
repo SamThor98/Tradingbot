@@ -4214,3 +4214,13 @@ def get_catalyst_calendar_cache_path(skill_dir: Path | None = None) -> str:
         return raw
     root = skill_dir or SKILL_DIR
     return str(root / "state" / "catalyst_calendar_cache.json")
+
+
+def get_catalyst_impact_cache_path(skill_dir: Path | None = None) -> str:
+    """Runtime cache for the read-only catalyst impact report."""
+    env = _load_env(skill_dir)
+    raw = _env_value("CATALYST_IMPACT_CACHE_PATH", env).strip()
+    if raw:
+        return raw
+    root = skill_dir or SKILL_DIR
+    return str(root / "state" / "catalyst_impact_cache.json")

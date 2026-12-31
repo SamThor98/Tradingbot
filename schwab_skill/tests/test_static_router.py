@@ -146,6 +146,8 @@ EXPECTED_ALIASES = {
     "earnings": "researchEarningsSection",
     "catalysts": "catalystCalendarSection",
     "catalyst-calendar": "catalystCalendarSection",
+    "impact": "catalystImpactSection",
+    "catalyst-impact": "catalystImpactSection",
     "financing": "researchFinancingSection",
     "company": "researchCompanySection",
     "personality": "stockPersonalitySection",
