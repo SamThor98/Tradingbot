@@ -1825,7 +1825,16 @@ def compact_operator_prospective_readiness_audit(raw: dict[str, Any]) -> dict[st
         cleaned = {}
     cleaned["n_legacy_snapshots"] = cleaned.get("n_consensus_snapshots")
     cleaned["n_verified_snapshots"] = cleaned.get("n_receipt_verified_snapshots")
-    cleaned["legacy_unverified"] = True
+    n_snap = cleaned.get("n_consensus_snapshots")
+    n_verified = cleaned.get("n_receipt_verified_snapshots")
+    cleaned["legacy_unverified"] = not (
+        isinstance(n_snap, int)
+        and not isinstance(n_snap, bool)
+        and isinstance(n_verified, int)
+        and not isinstance(n_verified, bool)
+        and n_snap > 0
+        and n_verified == n_snap
+    )
     return _cio_readiness_envelope(
         cleaned,
         audience="operator",
@@ -1942,7 +1951,19 @@ def research_prospective_readiness_audit() -> ApiResponse:
             )
             return _ok(_json_payload(closed))
         raw = audit_prospective_readiness(skill_dir=SKILL_DIR, compact_dir=compact_path)
-        payload = compact_operator_prospective_readiness_audit(raw if isinstance(raw, dict) else {})
+        if not isinstance(raw, dict):
+            raw = {
+                "schema_id": "edge_prospective_readiness_audit_v1",
+                "status": "unavailable",
+                "reason": "prospective_audit_payload_invalid",
+                "n_consensus_snapshots": None,
+                "n_events": None,
+            }
+        elif raw.get("ledger_read_error") == "missing" and not raw.get("reason"):
+            raw = {**raw, "reason": "prospective_ledger_missing"}
+        elif raw.get("ledger_read_error") == "malformed" and not raw.get("reason"):
+            raw = {**raw, "reason": "prospective_ledger_malformed"}
+        payload = compact_operator_prospective_readiness_audit(raw)
         if _contains_abs_path(payload):
             return _ok(
                 _json_payload(

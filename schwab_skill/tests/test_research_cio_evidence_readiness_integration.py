@@ -454,6 +454,7 @@ def _fixture_prospective_skill(root: Path) -> Path:
         snapshots.append({"ticker": f"FIX{len(snapshots)}", "fixture": True})
     payload["consensus_snapshots"] = snapshots
     payload["events"] = []
+    payload.setdefault("real_events_stored", 0)
     (prospective / "evidence_ledger.json").write_text(json.dumps(payload), encoding="utf-8")
     return skill
 
@@ -462,9 +463,8 @@ def test_operator_prospective_readiness_audit_matches_direct_compact_counts(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     if not (importlib.util.find_spec("research.edge_prospective_readiness_audit") is not None):
-        pytest.skip('untracked local edge_prospective_readiness_audit module not present in CI')
+        pytest.skip("published edge_prospective_readiness_audit module is missing")
     from research.edge_prospective_readiness_audit import audit_prospective_readiness
-
     from webapp.routes import research_desk as operator
 
     fixture_skill = _fixture_prospective_skill(tmp_path)
@@ -488,6 +488,7 @@ def test_operator_prospective_readiness_audit_matches_direct_compact_counts(
     assert payload["n_legacy_snapshots"] == FIXTURE_SNAPSHOT_COUNT
     assert payload["n_receipt_verified_snapshots"] == direct["n_receipt_verified_snapshots"]
     assert payload["n_verified_snapshots"] == 0
+    assert payload["legacy_unverified"] is True
     assert payload["n_events"] == 0
     assert payload["real_events_stored"] == 0
     assert payload["n_event_observations"] is None
@@ -509,7 +510,7 @@ def test_operator_prospective_readiness_audit_missing_compact_fail_closed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     if not (importlib.util.find_spec("research.edge_prospective_readiness_audit") is not None):
-        pytest.skip('untracked local edge_prospective_readiness_audit module not present in CI')
+        pytest.skip("published edge_prospective_readiness_audit module is missing")
     from webapp.routes import research_desk as operator
 
     monkeypatch.setattr(operator, "operator_market_terrain_scope", lambda: {})
@@ -527,7 +528,7 @@ def test_tenant_prospective_readiness_fail_closed_without_audit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     if not (importlib.util.find_spec("research.edge_prospective_readiness_audit") is not None):
-        pytest.skip('untracked local edge_prospective_readiness_audit module not present in CI')
+        pytest.skip("published edge_prospective_readiness_audit module is missing")
     from webapp.routes import tenant_research_desk as tenant
 
     def _boom(*_args: Any, **_kwargs: Any) -> dict[str, Any]:

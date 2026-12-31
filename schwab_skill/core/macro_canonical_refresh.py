@@ -3,18 +3,22 @@
 Only ``scripts/refresh_macro_canonical.py`` imports this module. Nothing here
 runs at import time or app startup. Every endpoint is public, free, and used
 without a key. A release that cannot be parsed never replaces a stored one.
+HTTP bodies are cached on disk so a later failed fetch can reuse the last
+good download, and a re-run inside the cache TTL does not rewrite stamps.
 """
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
 import re
+import time
 import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
@@ -38,6 +42,10 @@ USER_AGENT = "TradingBot-research/1.0 (personal research; public statistics snap
 TIMEOUT_SECONDS = 30
 MAX_RESPONSE_BYTES = 5_000_000
 NEW_YORK = ZoneInfo("America/New_York")
+CACHE_DIRNAME = "http_cache"
+CACHE_TTL_ENV = "TRADINGBOT_CIO_MACRO_CANONICAL_CACHE_TTL_HOURS"
+DEFAULT_CACHE_TTL_HOURS = 12.0
+WRITE_RETRIES = 8
 
 BEA_GDP_LANDING_URL = "https://www.bea.gov/data/gdp/gross-domestic-product"
 BEA_PCE_LANDING_URL = "https://www.bea.gov/data/income-saving/personal-income"
@@ -84,11 +92,13 @@ class Fetched:
     retrieved_at: str
 
     def receipt(self) -> dict[str, Any]:
+        digest = hashlib.sha256(self.body).hexdigest()
         return {
             "url": self.url,
             "bytes": len(self.body),
-            "sha256": hashlib.sha256(self.body).hexdigest(),
+            "sha256": digest,
             "retrieved_at": self.retrieved_at,
+            "fetched_at_utc": self.retrieved_at,
         }
 
 
@@ -224,6 +234,13 @@ def _release(
     }
 
 
+def _content_sha256(receipts: list[dict[str, Any]]) -> str:
+    if len(receipts) == 1:
+        return str(receipts[0]["sha256"])
+    joined = "".join(str(item["sha256"]) for item in receipts)
+    return hashlib.sha256(joined.encode("ascii")).hexdigest()
+
+
 def _document(
     source_id: str,
     release: dict[str, Any],
@@ -231,9 +248,14 @@ def _document(
     facts: dict[str, Any],
     receipts: list[dict[str, Any]],
 ) -> dict[str, Any]:
+    fetched = receipts[-1].get("fetched_at_utc") or receipts[-1]["retrieved_at"]
     return {
         "schema_id": SOURCE_SCHEMA_ID,
         "source_id": source_id,
+        "source_url": receipts[0]["url"],
+        "fetched_at_utc": fetched,
+        "as_of": release["publication_date"],
+        "content_sha256": _content_sha256(receipts),
         "release": release,
         "table": table,
         "facts": facts,
@@ -586,11 +608,20 @@ def fetch_public(url: str, body: dict[str, Any] | None = None) -> Fetched:
     with urllib.request.urlopen(  # noqa: S310 - scheme and host are checked above
         urllib.request.Request(url, data=data, headers=headers), timeout=TIMEOUT_SECONDS
     ) as response:
-        check(response.geturl())
+        final_url = response.geturl()
+        check(final_url)
+        declared = response.headers.get("Content-Length") if getattr(response, "headers", None) else None
         raw = response.read(MAX_RESPONSE_BYTES + 1)
     if len(raw) > MAX_RESPONSE_BYTES:
         raise ValueError(f"Response too large: {url}")
-    return Fetched(url, raw, datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    if declared not in (None, ""):
+        try:
+            expected = int(declared)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Invalid Content-Length: {url}") from exc
+        if expected != len(raw):
+            raise ValueError(f"Incomplete response: {url}")
+    return Fetched(final_url, raw, datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
 
 
 def _fetch_bea_gdp(fetch: Fetcher, today: date) -> dict[str, Any]:
@@ -624,45 +655,274 @@ REFRESHERS: dict[str, Callable[[Fetcher, date], dict[str, Any]]] = {
 }
 
 
+def cache_ttl_hours(override: float | None = None) -> float:
+    if override is not None:
+        return max(0.0, float(override))
+    raw = (os.environ.get(CACHE_TTL_ENV) or "").strip()
+    if not raw:
+        return DEFAULT_CACHE_TTL_HOURS
+    try:
+        return max(0.0, float(raw))
+    except ValueError:
+        return DEFAULT_CACHE_TTL_HOURS
+
+
+def _parse_utc(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(timezone.utc)
+
+
+def _utc_stamp(moment: datetime | None = None) -> str:
+    current = moment or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    return current.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _cache_key(url: str, body: dict[str, Any] | None) -> str:
+    material = url if body is None else f"{url}\n{json.dumps(body, sort_keys=True, separators=(',', ':'))}"
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
+def _cache_path(evidence_dir: Path, url: str, body: dict[str, Any] | None) -> Path:
+    return evidence_dir / CACHE_DIRNAME / f"{_cache_key(url, body)}.json"
+
+
+def _read_http_cache(path: Path) -> Fetched | None:
+    if not path.is_file():
+        return None
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        body = base64.b64decode(payload["body_b64"], validate=True)
+        fetched_at = str(payload["fetched_at_utc"])
+        url = str(payload["url"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if hashlib.sha256(body).hexdigest() != payload.get("sha256"):
+        return None
+    declared_bytes = payload.get("bytes")
+    if declared_bytes is not None and declared_bytes != len(body):
+        return None
+    if _parse_utc(fetched_at) is None:
+        return None
+    return Fetched(url, body, fetched_at)
+
+
+def _write_http_cache(path: Path, fetched: Fetched, request_body: dict[str, Any] | None) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "url": fetched.url,
+        "request_body": request_body,
+        "bytes": len(fetched.body),
+        "sha256": hashlib.sha256(fetched.body).hexdigest(),
+        "fetched_at_utc": fetched.retrieved_at,
+        "body_b64": base64.b64encode(fetched.body).decode("ascii"),
+    }
+    _write_json(path, payload)
+
+
+def _fresh(fetched_at: str, *, now: datetime, ttl_hours: float) -> bool:
+    stamped = _parse_utc(fetched_at)
+    if stamped is None or ttl_hours <= 0:
+        return False
+    return now - stamped <= timedelta(hours=ttl_hours)
+
+
+class CachingFetcher:
+    """Disk-cache wrapper. Cache writes wait until the source parse succeeds.
+
+    A failed download never replaces a valid cached body. An unparseable
+    download is discarded so the last good cache stays available offline.
+    """
+
+    def __init__(
+        self,
+        evidence_dir: Path,
+        fetch: Fetcher,
+        *,
+        ttl_hours: float,
+        force: bool,
+        now: datetime,
+    ) -> None:
+        self.evidence_dir = evidence_dir
+        self.fetch = fetch
+        self.ttl_hours = ttl_hours
+        self.force = force
+        self.now = now
+        self.network_calls = 0
+        self._deferred: list[tuple[Path, Fetched, dict[str, Any] | None]] = []
+
+    def begin_source(self) -> None:
+        self._deferred = []
+
+    def commit_source(self) -> None:
+        for path, fetched, request_body in self._deferred:
+            _write_http_cache(path, fetched, request_body)
+        self._deferred = []
+
+    def discard_source(self) -> None:
+        self._deferred = []
+
+    def __call__(self, url: str, body: dict[str, Any] | None = None) -> Fetched:
+        path = _cache_path(self.evidence_dir, url, body)
+        cached = _read_http_cache(path)
+        if (
+            cached is not None
+            and not self.force
+            and _fresh(cached.retrieved_at, now=self.now, ttl_hours=self.ttl_hours)
+        ):
+            return cached
+        try:
+            fetched = self.fetch(url, body)
+            self.network_calls += 1
+        except Exception:
+            if cached is not None:
+                return cached
+            raise
+        self._deferred.append((path, fetched, body))
+        return fetched
+
+
+def _windows_replace_blocked(exc: OSError) -> bool:
+    if isinstance(exc, PermissionError):
+        return True
+    return getattr(exc, "winerror", None) in {5, 32}
+
+
 def _write_json(path: Path, payload: Mapping[str, Any]) -> None:
-    temporary = path.with_name(f"{path.name}.tmp")
-    temporary.write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    os.replace(temporary, path)
+    text = json.dumps(payload, indent=1, ensure_ascii=False) + "\n"
+    temporary = path.with_name(f"{path.name}.{os.getpid()}.{time.time_ns()}.tmp")
+    temporary.write_text(text, encoding="utf-8", newline="\n")
+    last_error: Exception | None = None
+    for attempt in range(WRITE_RETRIES):
+        try:
+            os.replace(temporary, path)
+            return
+        except OSError as exc:
+            if not _windows_replace_blocked(exc):
+                try:
+                    temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                raise
+            last_error = exc
+            time.sleep(0.05 * (attempt + 1))
+    try:
+        temporary.unlink(missing_ok=True)
+    except OSError:
+        pass
+    if last_error is not None:
+        raise last_error
+    raise OSError(f"Could not replace {path}")
+
+
+def _write_json_if_changed(path: Path, payload: Mapping[str, Any]) -> bool:
+    text = json.dumps(payload, indent=1, ensure_ascii=False) + "\n"
+    if path.is_file():
+        try:
+            if path.read_text(encoding="utf-8") == text:
+                return False
+        except OSError:
+            pass
+    _write_json(path, payload)
+    return True
+
+
+def _release_identity(doc: Mapping[str, Any]) -> dict[str, Any]:
+    """Compare the published numbers. Wrapper HTML and API clocks can change without a new release."""
+    return {
+        "schema_id": doc.get("schema_id"),
+        "source_id": doc.get("source_id"),
+        "as_of": doc.get("as_of") or (doc.get("release") or {}).get("publication_date"),
+        "release": doc.get("release"),
+        "table": doc.get("table"),
+        "facts": doc.get("facts"),
+    }
+
+
+def _stored_fetched_at(doc: Mapping[str, Any]) -> str | None:
+    value = doc.get("fetched_at_utc")
+    if isinstance(value, str) and value:
+        return value
+    receipts = doc.get("receipts") or []
+    if receipts and isinstance(receipts[-1], dict):
+        retrieved = receipts[-1].get("fetched_at_utc") or receipts[-1].get("retrieved_at")
+        return retrieved if isinstance(retrieved, str) else None
+    return None
 
 
 def refresh_macro_canonical(
     evidence_dir: Path,
     *,
     source_ids: list[str] | None = None,
-    fetch: Fetcher = fetch_public,
+    fetch: Fetcher | None = None,
     today: date | None = None,
+    force: bool = False,
+    ttl_hours: float | None = None,
+    now: datetime | None = None,
 ) -> dict[str, str]:
     """Refresh each source on its own. Returns a result line per source.
 
     A source that fails keeps its stored release, and its line starts with "failed".
+    Inside the cache TTL a re-run reuses the stored snapshot unless ``force`` is set.
     """
     evidence_dir.mkdir(parents=True, exist_ok=True)
     manifest, _ = load_manifest(evidence_dir)
     manifest = manifest or {"schema_id": MANIFEST_SCHEMA_ID, "sources": {}}
+    clock = now or datetime.now(timezone.utc)
+    ttl = cache_ttl_hours(ttl_hours)
+    inner = fetch or fetch_public
+    cached_fetch = (
+        inner
+        if isinstance(inner, CachingFetcher)
+        else CachingFetcher(evidence_dir, inner, ttl_hours=ttl, force=force, now=clock)
+    )
     results: dict[str, str] = {}
     for source_id in source_ids or list(REFRESHERS):
+        stored, _ = load_source_document(evidence_dir, manifest, source_id)
+        stored_at = _stored_fetched_at(stored) if stored else None
+        stamped = bool(
+            stored
+            and stored.get("source_url")
+            and stored.get("fetched_at_utc")
+            and stored.get("as_of")
+            and stored.get("content_sha256")
+        )
+        if stored and stamped and not force and stored_at and _fresh(stored_at, now=clock, ttl_hours=ttl):
+            published = stored["release"]["publication_date"]
+            results[source_id] = f"ok: cached {stored['release']['title']} (published {published})"
+            continue
+        if isinstance(cached_fetch, CachingFetcher):
+            cached_fetch.begin_source()
         try:
-            doc = REFRESHERS[source_id](fetch, today or date.today())
+            doc = REFRESHERS[source_id](cached_fetch, today or date.today())
             reason = validate_source_document(doc, source_id)
             if reason:
                 raise MacroParseError(reason)
+            published = doc["release"]["publication_date"]
+            if stored and stored["release"]["publication_date"] > published:
+                raise MacroParseError(f"fetched release {published} is older than the stored one")
+            if isinstance(cached_fetch, CachingFetcher):
+                cached_fetch.commit_source()
+            if stored and _release_identity(stored) == _release_identity(doc):
+                results[source_id] = f"ok: unchanged {doc['release']['title']} (published {published})"
+                continue
+            _write_json(evidence_dir / f"{source_id}.json", doc)
+            manifest["sources"][source_id] = {"payload_sha256": canonical_sha256(doc)}
+            _write_json_if_changed(evidence_dir / MANIFEST_NAME, manifest)
+            results[source_id] = f"ok: {doc['release']['title']} (published {published})"
         except Exception as exc:  # one failed source must not block the others
+            if isinstance(cached_fetch, CachingFetcher):
+                cached_fetch.discard_source()
             results[source_id] = f"failed: {type(exc).__name__}: {exc}"
             continue
-        published = doc["release"]["publication_date"]
-        stored, _ = load_source_document(evidence_dir, manifest, source_id)
-        if stored and stored["release"]["publication_date"] > published:
-            results[source_id] = f"failed: fetched release {published} is older than the stored one"
-            continue
-        _write_json(evidence_dir / f"{source_id}.json", doc)
-        manifest["sources"][source_id] = {"payload_sha256": canonical_sha256(doc)}
-        _write_json(evidence_dir / MANIFEST_NAME, manifest)
-        results[source_id] = f"ok: {doc['release']['title']} (published {published})"
     return results
 
 

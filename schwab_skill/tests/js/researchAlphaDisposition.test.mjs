@@ -90,6 +90,25 @@ test("anything other than a research-only payload fails closed", () => {
   assert.match(researchAlphaDispositionHtml(closed), /Unavailable\. The reviewed evidence file is not installed/);
 });
 
+test("companion pin failures name the pin, not a code-side hash", () => {
+  const cases = {
+    evidence_pin_missing: /pin file is not installed/,
+    evidence_pin_unreadable: /pin file could not be read/,
+    evidence_pin_invalid: /pin file is malformed/,
+    evidence_pin_mismatch: /pin does not match the envelope sources/,
+  };
+  for (const [reason, pattern] of Object.entries(cases)) {
+    const html = researchAlphaDispositionHtml({
+      schema_id: "alpha_disposition_evidence_v1",
+      ok: false,
+      reason,
+    });
+    assert.match(html, /data-rad-status="unavailable"/, reason);
+    assert.match(html, pattern, reason);
+    assert.doesNotMatch(html, /data-rad-id=/, reason);
+  }
+});
+
 test("as_of is optional and encoded", () => {
   assert.equal(alphaDispositionPath(), "/api/research-desk/alpha-disposition-evidence");
   assert.equal(alphaDispositionPath("a&b"), "/api/research-desk/alpha-disposition-evidence?as_of=a%26b");
