@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import csv
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -249,6 +251,143 @@ def test_unsafe_env_path_is_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyP
     payload = load_scorecard()
     assert payload["status"] == "unavailable"
     assert "not allowed" in payload["reason"]
+
+
+def _dir_link(target: Path, link: Path) -> None:
+    if os.name == "nt":
+        subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(link), str(target)],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return
+    link.symlink_to(target, target_is_directory=True)
+
+
+def test_dotenv_and_traversal_paths_are_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    dotenv_root = tmp_path / ".env"
+    dotenv_root.mkdir()
+    (dotenv_root / "ledger").mkdir()
+    _write_csv(dotenv_root / "ledger" / "runs.csv", "runs", [_run_row()])
+    blocked = load_scorecard(dotenv_root)
+    assert blocked["status"] == "unavailable"
+    assert "not allowed" in blocked["reason"]
+
+    sneaky = tmp_path / "safe" / ".." / ".env"
+    traversed = load_scorecard(sneaky)
+    assert traversed["status"] == "unavailable"
+    assert "not allowed" in traversed["reason"]
+
+    monkeypatch.setenv("STAGE2_FORWARD_ROOT", str(tmp_path / "safe" / ".." / ".env"))
+    env_blocked = load_scorecard()
+    assert env_blocked["status"] == "unavailable"
+    assert "not allowed" in env_blocked["reason"]
+
+
+def test_junction_into_secrets_is_rejected(tmp_path: Path) -> None:
+    secret = tmp_path / "secrets"
+    secret.mkdir()
+    _write_csv(secret / "events.csv", "events", [_exit_row(0, -20.0)])
+    paper = tmp_path / "paper"
+    paper.mkdir()
+    _dir_link(secret, paper / "ledger")
+    payload = load_scorecard(paper)
+    assert payload["status"] == "unavailable"
+    assert "not allowed" in payload["reason"]
+    assert payload["closed_trades_count"] == 0
+    assert payload["recent_closed_trades"] == []
+
+
+def test_config_lock_alone_is_unavailable(tmp_path: Path) -> None:
+    ledger = _ledger(tmp_path)
+    (ledger / "config_lock.json").write_text("{}", encoding="utf-8")
+    payload = load_scorecard(tmp_path)
+    assert payload["status"] == "unavailable"
+    assert payload["closed_trades_count"] == 0
+    assert payload["paper_only"] is True
+
+
+def test_mismatched_csv_headers_are_unavailable(tmp_path: Path) -> None:
+    ledger = _ledger(tmp_path)
+    (ledger / "events.csv").write_text("foo,bar\n1,2\n", encoding="utf-8")
+    payload = load_scorecard(tmp_path)
+    assert payload["status"] == "unavailable"
+    assert "could not be read" in payload["reason"]
+    assert payload["closed_trades_count"] == 0
+
+
+def test_exit_without_r_multiple_is_unavailable(tmp_path: Path) -> None:
+    ledger = _ledger(tmp_path)
+    row = _exit_row(0, -1.0)
+    row["r"] = ""
+    _write_csv(ledger / "events.csv", "events", [row])
+    payload = load_scorecard(tmp_path)
+    assert payload["status"] == "unavailable"
+    assert "R multiple" in payload["reason"]
+    assert payload["overall_kill_triggered"] is False
+    summarized = summarize_ledger(
+        signals=[],
+        events=[{column: str(row.get(column, "")) for column in LEDGER_COLUMNS["events"]}],
+        positions=[],
+        runs=[],
+        warnings=[],
+    )
+    assert summarized["status"] == "unavailable"
+
+
+def test_drawdown_kill_uses_peak_to_trough_after_recovery() -> None:
+    recovered_kill = summarize_ledger(
+        signals=[],
+        events=[
+            {column: str(_exit_row(0, 2.0).get(column, "")) for column in LEDGER_COLUMNS["events"]},
+            {column: str(_exit_row(1, -18.8).get(column, "")) for column in LEDGER_COLUMNS["events"]},
+            {column: str(_exit_row(2, 10.0).get(column, "")) for column in LEDGER_COLUMNS["events"]},
+        ],
+        positions=[],
+        runs=[],
+        warnings=[],
+    )
+    assert recovered_kill["drawdown_from_peak_r"] == pytest.approx(18.8)
+    assert recovered_kill["current_drawdown_from_peak_r"] == pytest.approx(8.8)
+    assert recovered_kill["drawdown_killed"] is True
+    assert recovered_kill["overall_kill_triggered"] is True
+
+    recovered_safe = summarize_ledger(
+        signals=[],
+        events=[
+            {column: str(_exit_row(0, 2.0).get(column, "")) for column in LEDGER_COLUMNS["events"]},
+            {column: str(_exit_row(1, -18.7).get(column, "")) for column in LEDGER_COLUMNS["events"]},
+            {column: str(_exit_row(2, 10.0).get(column, "")) for column in LEDGER_COLUMNS["events"]},
+        ],
+        positions=[],
+        runs=[],
+        warnings=[],
+    )
+    assert recovered_safe["drawdown_from_peak_r"] == pytest.approx(18.7)
+    assert recovered_safe["current_drawdown_from_peak_r"] == pytest.approx(8.7)
+    assert recovered_safe["drawdown_killed"] is False
+    assert recovered_safe["overall_kill_triggered"] is False
+
+
+def test_loss_streak_resets_after_a_non_loss_and_kills_only_above_11() -> None:
+    events = [
+        {column: str(_exit_row(i, -0.2).get(column, "")) for column in LEDGER_COLUMNS["events"]} for i in range(11)
+    ]
+    events.append({column: str(_exit_row(11, 0.4).get(column, "")) for column in LEDGER_COLUMNS["events"]})
+    events.extend(
+        {column: str(_exit_row(12 + i, -0.2).get(column, "")) for column in LEDGER_COLUMNS["events"]} for i in range(11)
+    )
+    safe = summarize_ledger(signals=[], events=events, positions=[], runs=[], warnings=[])
+    assert safe["max_consecutive_losses"] == 11
+    assert safe["current_consecutive_losses"] == 11
+    assert safe["loss_streak_killed"] is False
+
+    events.append({column: str(_exit_row(23, -0.2).get(column, "")) for column in LEDGER_COLUMNS["events"]})
+    killed = summarize_ledger(signals=[], events=events, positions=[], runs=[], warnings=[])
+    assert killed["max_consecutive_losses"] == 12
+    assert killed["loss_streak_killed"] is True
+    assert killed["overall_kill_triggered"] is True
 
 
 def test_route_returns_summary_and_enforces_auth(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
