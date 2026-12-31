@@ -6,7 +6,7 @@ Reviews merged `tb/w6-mktdata` + `tb/w6-data-health-ui` on `tb/w6-r-mkt-health`.
 
 - **Branch:** `tb/w6-r-mkt-health` (not pushed, not merged)
 - **Base:** `f2f84843cc674cc44b88d47ea61aab3ce0c678ba`
-- **HEAD before this report:** `acb594f6e405903638fad80dbf58ea8ee3edcbc7`
+- **Final commit SHA:** `5a2cd77a9a62ca5d176b03d72b455ad9ba773d87`
 - **Priority:** P1 research data streams and dashboard freshness. Research and display only.
 
 ## Verdict
@@ -17,6 +17,7 @@ The two slices now share cache paths and fail closed on dashboard reads. Proven 
 
 1. `4f44519` `fix(mktdata): keep dashboard reads cache-only and resolve cached earnings CIKs`
 2. `acb594f` `fix(data-health): read mktdata cache stamps for FINRA, earnings, FRED, and SIC`
+3. `5a2cd77` `docs: record WAVE 6 r_mkt_health review findings and fixes`
 
 ### Proven issues that were fixed
 
