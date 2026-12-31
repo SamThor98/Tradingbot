@@ -7,6 +7,7 @@ PASS
 - Reviewed merges: `tb/w6-signallab` (`77bcd0b`) + `tb/w6-perf` (`d7f3744`)
 - Signal Lab fix SHA: `9d6484a`
 - Perf fix SHA: `3ed72a0b654539fd8cf87d9d0c5fd19cfa079199`
+- Report commit SHA: `daac8bc3d70f2e7ed02eec12a13ebb51e6d3e55a`
 - Final commit SHA: `git rev-parse HEAD` on this branch after the report stamp.
 - `webapp/main.py` and `index.html` were not edited.
 
