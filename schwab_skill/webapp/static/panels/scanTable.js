@@ -18,6 +18,7 @@
 
 import { state } from "../modules/state.js";
 import { safeText, htmlText, escapeHtml, formatMoney, formatDecimal, pct, formatStrategyLabel, strategyCatalogEntry } from "../modules/format.js";
+import { tickerHubAnchor } from "../modules/tickerHub.js";
 import { logEvent, updateActionCenter } from "../modules/logger.js";
 import {
   optionalNum,
@@ -639,7 +640,8 @@ function renderTickerCell(row = {}, rawSig = {}) {
   // Ticker is the width:auto column, so these three short facts share one
   // wrapping line rather than stacking the row three extra lines deep.
   const sublineHtml = `<span class="scan-ticker-subline">${metaHtml}${provHtml}${whyHtml}</span>`;
-  return `<span class="scan-ticker-stack"><span class="scan-ticker-wrap"><strong class="scan-ticker">${escapeHtml(ticker)}</strong>${renderStagePill(row)}${renderGradeChip({ ...rawSig, ...row })}</span>${companyHtml}${sublineHtml}</span>`;
+  const hubHtml = tickerHubAnchor(ticker, "Hub");
+  return `<span class="scan-ticker-stack"><span class="scan-ticker-wrap"><strong class="scan-ticker">${escapeHtml(ticker)}</strong>${hubHtml}${renderStagePill(row)}${renderGradeChip({ ...rawSig, ...row })}</span>${companyHtml}${sublineHtml}</span>`;
 }
 
 function renderStrategyCell(row = {}) {
@@ -1521,7 +1523,7 @@ export function renderScanRows(signalsInput = []) {
       if (sig) void deps.renderScanDetail?.(sig);
     };
     rowEl.addEventListener("click", (e) => {
-      if (e.target instanceof Element && e.target.closest("button")) return;
+      if (e.target instanceof Element && e.target.closest("button, a.ticker-hub-link")) return;
       openChart();
     });
     bindScanRowKeys(rowEl, body, openChart);
@@ -1533,7 +1535,7 @@ export function renderScanRows(signalsInput = []) {
       if (raw) void deps.renderScanDetail?.(normalizeScanSignal(raw));
     };
     rowEl.addEventListener("click", (e) => {
-      if (e.target instanceof Element && e.target.closest("button")) return;
+      if (e.target instanceof Element && e.target.closest("button, a.ticker-hub-link")) return;
       openNearMiss();
     });
     rowEl.tabIndex = 0;

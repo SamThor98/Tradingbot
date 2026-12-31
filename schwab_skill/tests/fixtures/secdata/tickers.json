@@ -1,0 +1,8 @@
+{
+  "fetched_at": 4102444800,
+  "source": "fixture",
+  "tickers": {
+    "PLAB": {"cik": "0000810136", "title": "PHOTRONICS INC", "ticker": "PLAB"},
+    "ACME": {"cik": "0000000001", "title": "ACME CORP", "ticker": "ACME"}
+  }
+}

@@ -1,0 +1,40 @@
+#signalLabSection .signal-lab-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0.75rem 0 1rem;
+}
+#signalLabSection .signal-lab-registry {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.5rem 0 1rem;
+}
+#signalLabSection .signal-lab-signal {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+#signalLabSection .signal-lab-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0 1rem;
+}
+#signalLabSection .signal-lab-table th,
+#signalLabSection .signal-lab-table td {
+  text-align: left;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--ol-muted, #5a5a5a) 35%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+#signalLabSection .signal-lab-warnings {
+  margin: 0.5rem 0 1rem;
+  padding-left: 1.2rem;
+}
+#signalLabSection .signal-lab-verdict[data-verdict="candidate"] {
+  color: var(--ol-ok, #2d5a4a);
+  font-weight: 600;
+}
+#signalLabSection .signal-lab-verdict[data-verdict="inconclusive"] {
+  color: var(--ol-warn, #8a5c1f);
+  font-weight: 600;
+}

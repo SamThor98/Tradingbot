@@ -117,6 +117,7 @@ from .local_auth import (
 )
 from .models import AppState, BacktestRun, PendingTrade, ScanResult, User
 from .oauth_schwab import exchange_schwab_code_for_tokens, schwab_authorize_url
+from .perf_helpers import ServerTimingMiddleware
 from .preset_catalog import PRESET_PROFILES, build_preset_catalog_payload
 from .recovery_map import map_failure as _map_failure
 from .response_helpers import api_err, json_default
@@ -146,6 +147,7 @@ from .routes.catalyst_calendar import router as catalyst_calendar_router
 from .routes.catalyst_impact import router as catalyst_impact_router
 from .routes.catalyst_journal_entry import router as catalyst_journal_entry_router
 from .routes.catalyst_scorecard import router as catalyst_scorecard_router
+from .routes.data_health import router as data_health_router
 from .routes.event_probability import router as event_probability_router
 from .routes.filing_intel import router as filing_intel_router
 from .routes.four_pillar_screener import router as four_pillar_screener_router
@@ -156,6 +158,9 @@ from .routes.job_heartbeat import router as job_heartbeat_router
 from .routes.learning import router as learning_router
 from .routes.liquid import router as liquid_router
 from .routes.operator_desk import router as operator_desk_router
+from .routes.platform_data import operator_router as platform_data_router
+from .routes.platform_data_health import router as platform_data_health_router
+from .routes.platform_refresh import router as platform_refresh_router
 from .routes.position_intel import router as position_intel_router
 from .routes.pricing import router as pricing_router
 from .routes.ready_bench import router as ready_bench_router
@@ -169,11 +174,15 @@ from .routes.research_macro_canonical import operator_router as macro_canonical_
 from .routes.research_reconciled_net_income import operator_router as reconciled_net_income_router
 from .routes.research_stage_digest import router as research_stage_digest_router
 from .routes.retest_status import router as retest_status_router
+from .routes.secdata import router as secdata_router
 from .routes.sharadar import router as sharadar_router
+from .routes.signal_lab import router as signal_lab_router
 from .routes.stage2_forward_scorecard import router as stage2_forward_scorecard_router
 from .routes.stock_personality import router as stock_personality_router
+from .routes.synapses import router as synapses_router
 from .routes.theme_stage2 import router as theme_stage2_router
 from .routes.three_minds_paper import router as three_minds_paper_router
+from .routes.ticker_hub import router as ticker_hub_router
 from .routes.trading_os import router as trading_os_router
 from .routes.weekly_holdings import router as weekly_holdings_router
 from .runtime_identity import (
@@ -490,6 +499,7 @@ app.add_middleware(
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(LocalOperatorAuthMiddleware)
 app.add_middleware(GZipMiddleware, minimum_size=800)
+app.add_middleware(ServerTimingMiddleware)
 
 app.mount("/static", NoCacheStaticFiles(directory=STATIC_DIR), name="static")
 
@@ -515,21 +525,29 @@ app.include_router(catalyst_calendar_router)
 app.include_router(catalyst_impact_router)
 app.include_router(bench_health_router)
 app.include_router(filing_intel_router)
+app.include_router(secdata_router)
 app.include_router(position_intel_router)
 app.include_router(event_probability_router)
 app.include_router(government_news_router)
 app.include_router(grok_agent_router)
 app.include_router(job_heartbeat_router)
+app.include_router(data_health_router)
 app.include_router(pricing_router)
 app.include_router(sharadar_router)
 app.include_router(liquid_router)
 app.include_router(theme_stage2_router)
 app.include_router(stock_personality_router)
+app.include_router(ticker_hub_router)
 app.include_router(weekly_holdings_router)
 app.include_router(retest_status_router)
+app.include_router(signal_lab_router)
 app.include_router(trading_os_router)
 app.include_router(three_minds_paper_router)
 app.include_router(macro_canonical_router)
+app.include_router(platform_data_router)
+app.include_router(platform_data_health_router)
+app.include_router(platform_refresh_router)
+app.include_router(synapses_router)
 app.include_router(reconciled_net_income_router)
 
 
@@ -682,7 +700,8 @@ async def metrics_middleware(request: Request, call_next):
 
     if request.url.path.startswith("/api/"):
         response.headers["X-Response-Time"] = f"{elapsed_ms:.1f}ms"
-        response.headers["Cache-Control"] = "no-store"
+        if "Cache-Control" not in response.headers:
+            response.headers["Cache-Control"] = "no-store"
         manifest = asset_manifest(STATIC_DIR)
         response.headers["X-Runtime-Tree"] = manifest.identity.backend_tree
         response.headers["X-Runtime-Build"] = manifest.build

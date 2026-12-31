@@ -119,6 +119,10 @@ import {
   closeCommandPalette,
 } from "./modules/commandPalette.js";
 import { setupKeyboardShortcuts } from "./modules/shortcuts.js";
+import { installPlatformNav, syncPlatformNav } from "./modules/platformNav.js";
+import { installPlatformHelp, openOnboardingGuide } from "./modules/platformHelp.js";
+window.openOnboardingGuide = openOnboardingGuide;
+import { installHelpContent } from "./modules/helpContent.js";
 import {
   logEvent,
   updateActionCenter,
@@ -329,6 +333,7 @@ import { createSettingsController } from "./screens/settings.js";
 import { createPositionIntelController } from "./screens/positionIntel.js";
 import { initPositionIntelPanel, primePositionIntelPanel } from "./panels/positionIntel.js";
 import { createBacktestController } from "./screens/backtest.js";
+import { createTickerHubController } from "./screens/tickerHub.js";
 import { refreshBacktestHub, getSelectedBacktestRun } from "./panels/backtestHub.js";
 import { refreshOsLibrary } from "./panels/osLibrary.js";
 import { refreshCatalystScorecard } from "./panels/catalystScorecard.js";
@@ -340,8 +345,12 @@ import { initCatalystImpactPanel } from "./panels/catalystImpact.js";
 import { refreshFilingIntel, refreshScanDetailFilings } from "./panels/filingIntel.js";
 import { refreshRetestStatus } from "./panels/retestStatus.js";
 import { refreshThreeMindsPaper } from "./panels/threeMindsPaper.js";
+import { bindSignalLab, refreshSignalLabRegistry } from "./panels/signalLab.js";
 import { refreshGovernmentNews } from "./panels/governmentNews.js";
 import { refreshJobHeartbeat } from "./panels/jobHeartbeat.js";
+import { invalidateFetchCache } from "./modules/fetchCache.js";
+import { refreshDataStreamsHealth } from "./panels/dataStreamsHealth.js";
+import { refreshPlatformRefreshStatus } from "./panels/platformRefresh.js";
 
 if (typeof window !== "undefined") window.__todayBootOwned = true;
 
@@ -449,17 +458,26 @@ const SCREEN_LAZY_KEYS = Object.freeze({
   backtest: ["backtest"],
   diagnostics: ["calibration", "shadowScoreboard", "reviewLoop"],
   settings: ["onboarding", "profiles"],
+  ticker: [],
 });
 let _ablationCyclePollTimer = null;
 let _lastAblationRunStatus = "idle";
 
-const SCREEN_MODES = Object.freeze(["operations", "research", "intel", "diagnostics", "backtest"]);
+const SCREEN_MODES = Object.freeze(["operations", "research", "intel", "diagnostics", "backtest", "ticker"]);
 const SCREEN_ALIASES = Object.freeze({
   cockpit: "research",
   today: "operations",
+  home: "operations",
+  ideas: "operations",
+  journal: "operations",
+  ticker: "ticker",
+  data: "research",
+  lab: "backtest",
   system: "diagnostics",
   // Settings merged into the System screen; old ?screen=settings deep links keep working.
   settings: "diagnostics",
+  hub: "ticker",
+  "ticker-hub": "ticker",
 });
 const SCREEN_CONTEXT = Object.freeze({
   operations: {
@@ -513,6 +531,17 @@ const SCREEN_CONTEXT = Object.freeze({
     altCta2Label: "",
     altCta2Href: "",
   },
+  ticker: {
+    title: "Ticker",
+    subtitle: "One name, every stream",
+    text: "Open one ticker and read price, flow, filings, fundamentals, journal, and bench data together. Missing streams stay empty.",
+    ctaLabel: "Search ticker",
+    ctaHref: "#tickerHubSearchInput",
+    altCtaLabel: "Hub sections",
+    altCtaHref: "#tickerHubSection",
+    altCta2Label: "",
+    altCta2Href: "",
+  },
   cockpit: {
     title: "One glance, full picture.",
     subtitle: "Portfolio, diligence, backtests",
@@ -562,9 +591,12 @@ const SCREEN_SECTIONS = Object.freeze({
   operations: [
     "dashboardToday",
     "iwmGateSection",
+    "cioBriefingSection",
+    "decisionInboxSection",
     "catalystScorecardSection",
     "stage2ForwardScorecardSection",
     "readyBenchSection",
+    "synapsesSection",
     "retestStatusSection",
     "todaySummaryLanding",
     "settledLessonsSection",
@@ -602,6 +634,10 @@ const SCREEN_SECTIONS = Object.freeze({
     "researchLibrarySection",
     "researchFollowingSection",
     "researchGuideSection",
+    "researchEdgeSection",
+    "researchDriverStudiesSection",
+    "researchFoundationsSection",
+    "researchSourceCoverageSection",
     "researchSummaryLanding",
     "researchCheckPanel",
     "researchPortfolioPrimary",
@@ -616,6 +652,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "moversSection",
     "reportSectionCard",
     "filingIntelSection",
+    "secDataSection",
     "secCompareSection",
     "sharadarCompareSection",
     "portfolioSection",
@@ -636,6 +673,8 @@ const SCREEN_SECTIONS = Object.freeze({
     "healthRibbon",
     "governmentNewsSection",
     "jobHeartbeatSection",
+    "dataStreamsHealth",
+    "platformRefreshSection",
     "systemDecisionPanel",
     "decisionDashboardCard",
     "decisionBookWidth",
@@ -658,6 +697,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "osDrift",
     "osLibrary",
     "backtestSummaryLanding",
+    "signalLabSection",
     "threeMindsPaperSection",
     "backtestLeaderboard",
     "backtestLiveMonitor",
@@ -668,6 +708,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "researchBacktestWrap",
     "backtestSection",
   ],
+  ticker: ["tickerHubSection"],
 });
 const SECTION_TO_SCREEN = Object.freeze(
   Object.entries(SCREEN_SECTIONS).reduce((acc, [screen, ids]) => {
@@ -774,6 +815,7 @@ function writeScreenModeToUrl(mode, { resetHash = false } = {}) {
   try {
     const u = new URL(window.location.href);
     u.searchParams.set("screen", mode);
+    if (mode !== "ticker") u.searchParams.delete("symbol");
     if (resetHash && mode !== "diagnostics") u.searchParams.delete("lane");
     const hash = resetHash ? "" : u.hash || "";
     const q = u.searchParams.toString();
@@ -793,6 +835,11 @@ function setWorkspaceMenuOpen(open) {
 }
 
 function refreshScreenSwitchUi(mode) {
+  const grouped = document.querySelector(".screen-switch-btn[data-nav-group]");
+  if (grouped) {
+    syncPlatformNav(mode);
+    return;
+  }
   document.querySelectorAll(".screen-switch-btn[data-screen-mode]").forEach((btn) => {
     const active = btn.getAttribute("data-screen-mode") === mode;
     btn.setAttribute("aria-selected", active ? "true" : "false");
@@ -1026,7 +1073,7 @@ function renderScreenContext(mode) {
   const hintEl = document.getElementById("screenContextHint");
   if (titleEl) titleEl.textContent = cfg.title;
   if (textEl) textEl.textContent = cfg.text;
-  if (hintEl) hintEl.textContent = "Press Ctrl/Cmd + 1 Today, 2 Research, 3 Intel, 4 System, 5 Backtest.";
+  if (hintEl) hintEl.textContent = "Press Ctrl/Cmd + 1 Today, 2 Research, 3 Intel, 4 System, 5 Backtest, 6 Ticker.";
   refreshLandingFrameState(mode);
 }
 
@@ -1052,6 +1099,7 @@ function maybeShowScreenNudge(mode) {
     backtest: "Read the latest result first, then queue another run if you need more evidence.",
     intel: "Conviction, volatility, and options tables for your open positions — hit Refresh to recompute.",
     diagnostics: "Validate reliability, troubleshoot blockers, and manage connectivity + account settings here.",
+    ticker: "Search a ticker in the nav or on this page. Each stream loads on its own and fails closed.",
     cockpit: "Click any opportunity row for the decision card and order-intent preview.",
   };
   const hint = nudgeMap[mode] || "Use the context actions to jump into this screen.";
@@ -1081,6 +1129,7 @@ function applyScreenMode(mode, { updateUrl = false, resetHash = false } = {}) {
     "ui-screen-settings",
     "ui-screen-cockpit",
     "ui-screen-backtest",
+    "ui-screen-ticker",
   );
   document.body.classList.add(`ui-screen-${m}`);
   refreshScreenSwitchUi(m);
@@ -1104,6 +1153,7 @@ function applyScreenMode(mode, { updateUrl = false, resetHash = false } = {}) {
   if (m === "backtest") {
     void refreshBacktestHub();
     void refreshOsLibrary();
+    void refreshSignalLabRegistry();
   }
   if (m === "diagnostics") {
     updateSystemSummaryLanding();
@@ -1113,6 +1163,8 @@ function applyScreenMode(mode, { updateUrl = false, resetHash = false } = {}) {
     scrollToConnectSchwabIfNeeded();
     wireSystemLaneNav();
     applySystemLane(readExplicitSystemLane() || state.systemLane || "ready", { updateUrl: false });
+    void refreshDataStreamsHealth();
+    void refreshPlatformRefreshStatus();
   }
   if (updateUrl) writeScreenModeToUrl(m, { resetHash });
 }
@@ -5693,6 +5745,7 @@ const SCREEN_REFRESH_JOBS = Object.freeze({
     ["ablation_cycle", () => refreshAblationCycleStatus({ quiet: true })],
   ],
   settings: [["auth_debug", () => refreshAuthDebugPanel()]],
+  ticker: [["ticker_hub", () => Promise.resolve(screenControllers.ticker?.prime())]],
 });
 
 let refreshAllInFlight = null;
@@ -5711,6 +5764,7 @@ let refreshAllInFlight = null;
  */
 function refreshAll() {
   if (refreshAllInFlight) return refreshAllInFlight;
+  invalidateFetchCache("/api/");
   // Visible acknowledgment — a silent Refresh looks like a dead button.
   showToast("Refreshing visible panels…", "info", 1800);
   refreshAllInFlight = runScopedRefresh(currentScreenMode)
@@ -5988,6 +6042,7 @@ function buildScreenControllers() {
     diagnostics: createDiagnosticsController(ctx),
     cockpit: createCockpitController(ctx),
     intel: createPositionIntelController(ctx),
+    ticker: createTickerHubController(),
   };
 }
 
@@ -6104,6 +6159,7 @@ function wireEvents() {
   const screenSwitchButtons = [...document.querySelectorAll(".screen-switch-btn[data-screen-mode]")];
   document.querySelectorAll("[data-mobile-screen]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (btn.hasAttribute("data-mobile-nav-group")) return;
       const mode = btn.getAttribute("data-mobile-screen") || "operations";
       applyScreenMode(mode, { updateUrl: true, resetHash: true });
       setWorkspaceMenuOpen(false);
@@ -6119,6 +6175,7 @@ function wireEvents() {
   });
   screenSwitchButtons.forEach((btn, idx) => {
     btn.addEventListener("click", () => {
+      if (btn.hasAttribute("data-nav-group")) return;
       const mode = btn.getAttribute("data-screen-mode") || "operations";
       applyScreenMode(mode, { updateUrl: true, resetHash: true });
       setWorkspaceMenuOpen(false);
@@ -6447,6 +6504,7 @@ function connectSSE() {
     }),
   );
   safeInit("wireEvents", wireEvents);
+  safeInit("bindSignalLab", bindSignalLab);
   safeInit("setupScrollToTop", setupScrollToTop);
   safeInit("setupCommandPalette", () =>
     setupCommandPalette({ runLazyApi, applyDisplayMode, applyScreenMode, openTradeDrawer }),
@@ -6471,6 +6529,13 @@ function connectSSE() {
       applyScreenMode,
     }),
   );
+  safeInit("installPlatformNav", () => installPlatformNav({ applyScreenMode }));
+  safeInit("installPlatformHelp", () => installPlatformHelp(document, { showOnboarding: true }));
+  safeInit("installHelpContent", () => {
+    // Panel help buttons from help_content.json. The glossary and tour stay
+    // with platformHelp so the desk has one glossary and one guide.
+    void installHelpContent(document, { mountGlossary: false, startTour: false }).catch(() => {});
+  });
   safeInit("setupNotifications", setupNotifications);
   safeInit("installRouter", () => {
     installRouter();
@@ -6542,7 +6607,7 @@ function connectSSE() {
   try {
     if (!localStorage.getItem("tradingbot.keyboard_hint_shown")) {
       localStorage.setItem("tradingbot.keyboard_hint_shown", "1");
-      showToast("Tip: press ? for shortcuts · Ctrl+K command palette · Ctrl+1..4 switch tabs", "info", 6500);
+      showToast("Tip: press ? for shortcuts · Ctrl+K command palette · Ctrl+1..6 switch tabs", "info", 6500);
     }
   } catch {
     /* ignore storage failures */

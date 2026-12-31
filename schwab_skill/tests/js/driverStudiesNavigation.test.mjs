@@ -86,8 +86,8 @@ const LEGACY_ALIASES = Object.freeze({
   "research-edge": "researchEdgeSection",
   research: "researchWorkspaceIntro",
   portfolio: "portfolioSection",
-  sectors: "sectorsSection",
-  movers: "moversSection",
+  sectors: "researchSectorsSection",
+  movers: "researchScreenerSection",
 });
 
 const DRIVER_ALIASES = Object.freeze({

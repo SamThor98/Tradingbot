@@ -1,0 +1,6 @@
+{
+  "AAPL": {"sic": "3571", "sic_description": "Electronic Computers"},
+  "MSFT": {"sic": "7372", "sic_description": "Services-Prepackaged Software"},
+  "XOM": {"sic": "2911", "sic_description": "Petroleum Refining"},
+  "GME": {"sic": "5734", "sic_description": "Computer and Computer Software Stores"}
+}

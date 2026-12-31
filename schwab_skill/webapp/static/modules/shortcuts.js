@@ -22,7 +22,7 @@ export function setupKeyboardShortcuts({
   applyScreenMode,
 } = {}) {
   document.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+    if ((e.ctrlKey || e.metaKey) && String(e.key || "").toLowerCase() === "k") {
       e.preventDefault();
       const dialog = document.getElementById("cmdPaletteDialog");
       if (dialog?.classList.contains("open")) closeCommandPalette?.();
@@ -30,7 +30,7 @@ export function setupKeyboardShortcuts({
       return;
     }
 
-    if ((e.ctrlKey || e.metaKey) && ["1", "2", "3", "4", "5"].includes(e.key)) {
+    if ((e.ctrlKey || e.metaKey) && ["1", "2", "3", "4", "5", "6"].includes(e.key)) {
       e.preventDefault();
       const screenMap = {
         "1": "operations",
@@ -38,12 +38,21 @@ export function setupKeyboardShortcuts({
         "3": "intel",
         "4": "diagnostics",
         "5": "backtest",
+        "6": "ticker",
       };
       const mode = screenMap[e.key];
       if (mode) {
         applyScreenMode?.(mode, { updateUrl: true });
         const pretty =
-          mode === "operations" ? "Today" : mode === "diagnostics" ? "System" : mode.charAt(0).toUpperCase() + mode.slice(1);
+          mode === "operations"
+            ? "Home"
+            : mode === "research"
+              ? "Research Desk"
+              : mode === "diagnostics"
+                ? "System"
+                : mode === "backtest"
+                  ? "Lab"
+                  : mode.charAt(0).toUpperCase() + mode.slice(1);
         showToast?.(`Switched to ${pretty}`, "info", 1800);
       }
       return;
@@ -72,7 +81,7 @@ export function setupKeyboardShortcuts({
         break;
       case "?":
         e.preventDefault();
-        showToast?.("Shortcuts: Ctrl+K palette, Ctrl/Cmd+1..5 screens, R refresh, S scan, T ticker, 1-3 detail", "info", 5500);
+        showToast?.("Shortcuts: Ctrl+K palette, Ctrl/Cmd+1..6 screens, R refresh, S scan, T ticker, 1-3 detail", "info", 5500);
         break;
       case "1":
         e.preventDefault();

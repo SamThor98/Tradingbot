@@ -1276,6 +1276,18 @@ def run_scheduler() -> None:
 
     schedule.every().minute.do(_run_capital_flow_scan_if_scheduled)
 
+    def _run_dataops_if_scheduled() -> None:
+        """Chicago-clock wave-6 data-stream tick. Each stream stays off until its flag is on."""
+        try:
+            from core.dataops_jobs import tick_dataops
+            from core.ops_automation import chicago_now
+
+            tick_dataops(SKILL_DIR, chicago_now())
+        except Exception as e:
+            log.warning("Dataops tick failed: %s", e)
+
+    schedule.every().minute.do(_run_dataops_if_scheduled)
+
     # The operator desk and tradeable brief tick on their own thread. The brief
     # only fires in its exact minute, and a long job in the loop below can skip it.
     # The lock keeps this clock and the dashboard's from both running.

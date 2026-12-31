@@ -3,6 +3,10 @@
 .market-terrain {
   --mt-gap: clamp(0.75rem, 1.4vw, 1.35rem);
   --mt-radius: 0.65rem;
+  --ol-muted: #3d4550;
+  --ol-gold: #5a4318;
+  --mt-muted: #3d4550;
+  --mt-gold: #5a4318;
   --mt-xlb: #6b5a3e;
   --mt-xlc: #3d5a73;
   --mt-xle: #8a4b2f;
@@ -24,6 +28,14 @@
   overflow-x: clip;
 }
 
+html[data-color-theme="dark"] .market-terrain,
+body[data-color-theme="dark"] .market-terrain {
+  --ol-muted: #c5cdd6;
+  --ol-gold: #e0c98a;
+  --mt-muted: #c5cdd6;
+  --mt-gold: #e0c98a;
+}
+
 .mt-hero h2 {
   margin: 0.15rem 0 0.4rem;
   font-size: clamp(1.7rem, 3vw, 2.6rem);
@@ -33,7 +45,7 @@
 
 .mt-kicker {
   margin: 0;
-  color: var(--ol-gold, #8a7340);
+  color: var(--mt-gold, #5a4318);
   font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -44,7 +56,7 @@
 .mt-note,
 .mt-chart figcaption {
   margin: 0.35rem 0 0;
-  color: var(--ol-muted, #5e6772);
+  color: var(--mt-muted, #3d4550);
 }
 
 .mt-banner,
@@ -67,7 +79,7 @@
 }
 
 .mt-sandbox-banner {
-  border-color: var(--ol-gold, #8a7340);
+  border-color: var(--mt-gold, #5a4318);
   font-weight: 600;
 }
 
@@ -123,7 +135,7 @@
   display: grid;
   gap: 0.25rem;
   font-size: 0.84rem;
-  color: var(--ol-muted, #5e6772);
+  color: var(--mt-muted, #3d4550);
   min-width: 0;
   max-width: 100%;
 }
@@ -175,7 +187,7 @@
 }
 
 .mt-kpi dt {
-  color: var(--ol-muted, #5e6772);
+  color: var(--mt-muted, #3d4550);
   font-size: 0.78rem;
 }
 
@@ -186,7 +198,7 @@
 
 .mt-kpi p {
   margin: 0.2rem 0 0;
-  color: var(--ol-muted, #5e6772);
+  color: var(--mt-muted, #3d4550);
   font-size: 0.78rem;
 }
 
@@ -228,7 +240,7 @@
 
 .mt-label-note {
   margin: 0.45rem 0 0;
-  color: var(--ol-muted, #5e6772);
+  color: var(--mt-muted, #3d4550);
   font-size: 0.84rem;
 }
 
@@ -281,7 +293,7 @@
 
 .mt-prism-value,
 .mt-scale-label {
-  fill: var(--ol-muted, #5e6772);
+  fill: var(--mt-muted, #3d4550);
   font-size: 10px;
 }
 
@@ -362,7 +374,7 @@
 }
 
 .mt-detail-grid dt {
-  color: var(--ol-muted, #5e6772);
+  color: var(--mt-muted, #3d4550);
   font-size: 0.78rem;
 }
 
@@ -488,7 +500,7 @@
 
   .mt-mobile-note {
     margin: 0.45rem 0;
-    color: var(--ol-muted, #5e6772);
+    color: var(--mt-muted, #3d4550);
   }
 }
 

@@ -399,11 +399,41 @@ export const api = {
           status: res.status,
         };
       }
+      const contentType = String(res.headers.get("content-type") || "");
+      if (contentType.includes("application/json")) {
+        const text = await res.text();
+        let parsed = null;
+        try {
+          parsed = text ? JSON.parse(text) : null;
+        } catch {
+          parsed = null;
+        }
+        if (parsed && parsed.ok === false) {
+          const rawError = parsed.error || parsed.detail || parsed?.data?.reason || "Download unavailable.";
+          const mapped = classifyApiError(res.status, rawError);
+          return {
+            ok: false,
+            error: typeof rawError === "string" ? rawError : JSON.stringify(rawError),
+            user_message: mapped.userMessage,
+            hint: mapped.hint,
+            retryable: mapped.retryable,
+            status: res.status,
+            data: parsed.data || null,
+          };
+        }
+        const blobJson = new Blob([text], { type: contentType });
+        const dispositionJson = String(res.headers.get("content-disposition") || "");
+        const matchJson = dispositionJson.match(/filename="?([^";]+)"?/i);
+        return {
+          ok: true,
+          data: { blob: blobJson, filename: matchJson?.[1] || "download.json", contentType },
+        };
+      }
       const disposition = String(res.headers.get("content-disposition") || "");
       const match = disposition.match(/filename="?([^";]+)"?/i);
       const filename = match?.[1] || "download.bin";
       const blob = await res.blob();
-      return { ok: true, data: { blob, filename, contentType: res.headers.get("content-type") || "" } };
+      return { ok: true, data: { blob, filename, contentType } };
     } catch (err) {
       if (err?.name === "AbortError") {
         return { ok: false, error: "Download timed out. Please retry." };

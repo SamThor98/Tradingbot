@@ -231,6 +231,25 @@ test("renderer source does not fetch or mention substitute tickers as equivalent
   assert.match(SRC, /not UUP/);
 });
 
+test("supplemental FRED rows render beside the pinned series", () => {
+  const html = researchMacroSourcesHtml({
+    ...MEASURED,
+    supplemental: {
+      status: "ok",
+      as_of: "2026-12-29",
+      series: [
+        { id: "T10Y2Y", label: "10-year minus 2-year Treasury yield curve", level: 0.22, observation_date: "2026-12-29", status: "ok" },
+        { id: "ICSA", label: "Initial unemployment claims", level: null, observation_date: null, status: "no_data_yet" },
+      ],
+    },
+  });
+  assert.match(html, /Yield curve, credit, activity, claims, and the dollar/);
+  assert.match(html, /T10Y2Y/);
+  assert.match(html, /0.22/);
+  assert.match(html, /Unknown/);
+  assert.match(html, /DGS10/);
+});
+
 test("binder emits horizon without fetching", () => {
   const root = fakeRoot();
   const seen = [];

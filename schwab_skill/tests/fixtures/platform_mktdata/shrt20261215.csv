@@ -1,0 +1,8 @@
+"accountingYearMonthNumber"|"symbolCode"|"issueName"|"issuerServicesGroupExchangeCode"|"marketClassCode"|"currentShortPositionQuantity"|"previousShortPositionQuantity"|"stockSplitFlag"|"averageDailyVolumeQuantity"|"daysToCoverQuantity"|"revisionFlag"|"changePercent"|"changePreviousNumber"|"settlementDate"
+"20261215"|"A"|"Agilent Technologies Inc."|"A"|"NYSE"|"4585658"|"4605029"||"1511190"|"3.03"||"-0.42"|"-19371"|"2026-12-15"
+"20261215"|"AA"|"Alcoa Corporation"|"A"|"NYSE"|"16908631"|"16304279"||"4153335"|"4.07"||"3.71"|"604352"|"2026-12-15"
+"20261215"|"AAPL"|"Apple Inc. Common Stock"|"R"|"NNM"|"149531875"|"164838306"||"36441469"|"4.10"||"-9.29"|"-15306431"|"2026-12-15"
+"20261215"|"GME"|"GameStop Corp. Class A"|"A"|"NYSE"|"45308791"|"43516112"||"10165230"|"4.46"||"4.12"|"1792679"|"2026-12-15"
+"20261215"|"MSFT"|"Microsoft Corporation Common S"|"R"|"NNM"|"73359792"|"80190741"||"26269812"|"2.79"||"-8.52"|"-6830949"|"2026-12-15"
+"20261215"|"NVDA"|"NVIDIA Corporation Common Stoc"|"R"|"NNM"|"368321563"|"333748482"||"262574395"|"1.40"||"10.36"|"34573081"|"2026-12-15"
+"20261215"|"TSLA"|"Tesla, Inc. Common Stock"|"R"|"NNM"|"57382164"|"63279086"||"36696096"|"1.56"||"-9.32"|"-5896922"|"2026-12-15"

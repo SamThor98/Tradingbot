@@ -44,7 +44,13 @@ export const SYSTEM_LANE_ALIASES = Object.freeze({
 
 /** Panels belonging to each lane (command strip / alert stay always-on). */
 export const SYSTEM_LANE_PANELS = Object.freeze({
-  ready: ["healthRibbon", "systemStatusCompact", "governmentNewsSection", "jobHeartbeatSection"],
+  ready: [
+    "healthRibbon",
+    "systemStatusCompact",
+    "governmentNewsSection",
+    "jobHeartbeatSection",
+    "dataStreamsHealth",
+  ],
   decide: ["systemDecisionPanel", "decisionDashboardCard", "decisionBookWidth"],
   calibrate: ["systemQualityDiagnostics", "calibrationSection"],
   shadow: ["systemQualityDiagnostics", "shadowScoreboardSection"],
@@ -137,7 +143,7 @@ export function applySystemLane(lane, { updateUrl = false } = {}) {
       const key = normalizeSystemLane(btn.getAttribute("data-system-lane"));
       const active = key === next;
       btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.setAttribute("aria-selected", active ? "true" : "false");
     });
   }
 

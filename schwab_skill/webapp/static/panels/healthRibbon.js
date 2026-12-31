@@ -175,13 +175,15 @@ export function setHealthRibbonTiles(authState, quoteOk, errRate, validation, de
   }
   const apiTile = document.getElementById("healthTileApi");
   if (apiTile) {
+    // Keep the accessible name from visible tile text (WCAG 2.5.3). Title
+    // still explains the ring; an aria-label that omitted "Request errors"
+    // and the live rate failed label-content-name-mismatch.
+    apiTile.removeAttribute("aria-label");
     if (deepPending || errRate == null) {
       apiTile.title = "API error rate is unverified until the deep health probe finishes.";
-      apiTile.setAttribute("aria-label", "API error rate unverified");
     } else {
       const erShown = safeNum(errRate, 0);
       apiTile.title = `Request error rate ${erShown.toFixed(1)}% (lower is better). Ring fills as errors fall, not a health percent.`;
-      apiTile.setAttribute("aria-label", `Request error rate ${erShown.toFixed(1)} percent. Lower is better.`);
     }
   }
 

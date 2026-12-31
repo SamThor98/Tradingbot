@@ -1,0 +1,185 @@
+/* Panel help, glossary, and first-run tour. Tokens follow the editorial desk. */
+
+.help-content-btn,
+.help-content-popover,
+.help-content-glossary,
+.help-content-tour,
+.help-content-tour-card {
+  --hc-bg: var(--ol-surface, #fffefb);
+  --hc-bg-soft: var(--ol-bg, #f5f1e8);
+  --hc-text: var(--ol-text, #1a1a1a);
+  --hc-muted: var(--ol-muted, #5a5a5a);
+  --hc-border: var(--ol-border-strong, #8b939e);
+  --hc-accent: var(--ol-accent, #1a3a2e);
+  --hc-focus: #0b57d0;
+  --hc-shadow: 0 10px 28px rgba(17, 20, 24, 0.16);
+}
+
+.help-content-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--hc-border);
+  border-radius: 999px;
+  background: var(--hc-bg);
+  color: var(--hc-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.help-content-btn:focus-visible,
+.help-content-tour button:focus-visible,
+.help-content-glossary a:focus-visible {
+  outline: 2px solid var(--hc-focus);
+  outline-offset: 2px;
+}
+
+.help-content-popover {
+  position: absolute;
+  z-index: 45;
+  max-width: min(24rem, calc(100vw - 2rem));
+  margin-top: 0.4rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--hc-border);
+  border-radius: 0.5rem;
+  background: var(--hc-bg);
+  color: var(--hc-text);
+  box-shadow: var(--hc-shadow);
+}
+
+.help-content-popover h3,
+.help-content-glossary h2,
+.help-content-tour-card h2 {
+  margin: 0 0 0.4rem;
+  color: var(--hc-text);
+}
+
+.help-content-popover p,
+.help-content-glossary p,
+.help-content-tour-card p {
+  margin: 0.3rem 0 0;
+  line-height: 1.45;
+  color: var(--hc-text);
+}
+
+.help-content-popover .help-content-kicker,
+.help-content-tour-card .help-content-kicker {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--hc-accent);
+}
+
+.help-content-muted {
+  color: var(--hc-muted);
+}
+
+.help-content-glossary {
+  margin: 1rem 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--hc-border);
+  border-radius: 0.5rem;
+  background: var(--hc-bg);
+  color: var(--hc-text);
+}
+
+.help-content-glossary dl {
+  margin: 0.75rem 0 0;
+}
+
+.help-content-glossary dt {
+  margin-top: 0.75rem;
+  font-weight: 700;
+}
+
+.help-content-glossary dd {
+  margin: 0.2rem 0 0;
+}
+
+.help-content-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(17, 20, 24, 0.35);
+}
+
+.help-content-tour[hidden] {
+  display: none;
+}
+
+.help-content-tour-card {
+  width: min(32rem, 100%);
+  padding: 1rem 1.1rem 1.15rem;
+  border: 1px solid var(--hc-border);
+  border-radius: 0.6rem;
+  background: var(--hc-bg);
+  color: var(--hc-text);
+  box-shadow: var(--hc-shadow);
+}
+
+.help-content-tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.help-content-tour-actions button {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--hc-border);
+  border-radius: 0.4rem;
+  background: var(--hc-bg-soft);
+  color: var(--hc-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.help-content-tour-target {
+  outline: 3px solid var(--hc-accent);
+  outline-offset: 3px;
+}
+
+body[data-color-theme="dark"] .help-content-btn,
+body[data-color-theme="dark"] .help-content-popover,
+body[data-color-theme="dark"] .help-content-glossary,
+body[data-color-theme="dark"] .help-content-tour-card {
+  --hc-bg: #1b1f1c;
+  --hc-bg-soft: #141816;
+  --hc-text: #f4f1ea;
+  --hc-muted: #c8c2b6;
+  --hc-border: #8b939e;
+  --hc-accent: #c9a962;
+}
+
+@media (max-width: 640px) {
+  .help-content-tour {
+    align-items: stretch;
+    padding: 0.5rem;
+  }
+
+  .help-content-popover {
+    max-width: calc(100vw - 1rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .help-content-tour,
+  .help-content-popover,
+  .help-content-tour-target {
+    transition: none;
+    scroll-behavior: auto;
+  }
+}

@@ -878,7 +878,8 @@ function memberEditorHtml(state) {
   return `<section class="rw-panel" aria-labelledby="rwMemberHeading">
     <h3 id="rwMemberHeading">${escapeHtml(member.ticker)} in ${escapeHtml(group.name)}</h3>
     <p class="rw-muted">Identity, notes, and clocks are user-entered. This panel does not fetch filings, quotes, or holdings.
-      <a href="${escapeHtml(companyHref(member.ticker))}" target="_blank" rel="noopener noreferrer">Open company file</a></p>
+      <a href="${escapeHtml(companyHref(member.ticker))}" target="_blank" rel="noopener noreferrer">Open company file</a>
+      · <a class="ticker-hub-link" href="/?screen=ticker&amp;symbol=${encodeURIComponent(member.ticker)}" data-ticker="${escapeHtml(member.ticker)}">Open ticker hub</a></p>
     <form class="rw-form" data-rw-member-form data-rw-group="${escapeHtml(group.id)}" data-rw-ticker="${escapeHtml(member.ticker)}">
       ${field("rwIdentityName", "Company name", member.identity.name, `maxlength="${MAX_NAME_CHARS}" autocomplete="off"`)}
       ${field("rwIdentitySector", "Sector", member.identity.sector, `maxlength="${MAX_NAME_CHARS}" autocomplete="off"`)}

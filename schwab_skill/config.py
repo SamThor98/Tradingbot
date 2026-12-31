@@ -2679,6 +2679,20 @@ def get_fred_regime_mode(skill_dir: Path | None = None) -> str:
     return raw
 
 
+def get_platform_data_dir(skill_dir: Path | None = None) -> str:
+    """Cache directory for free public market-data streams. Default is outside the repo."""
+    env = _load_env(skill_dir)
+    raw = _env_value("TRADINGBOT_PLATFORM_DATA_DIR", env).strip()
+    if raw:
+        return raw
+    return str(Path.home() / ".tradingbot" / "platform_data")
+
+
+def get_platform_data_allow_fetch(skill_dir: Path | None = None) -> bool:
+    """When false, platform data APIs read cache only and fail closed."""
+    return _get_bool("PLATFORM_DATA_ALLOW_FETCH", True, skill_dir)
+
+
 def get_finnhub_timeout_sec(skill_dir: Path | None = None) -> float:
     """Per-request timeout in seconds for Finnhub HTTP calls."""
     value = _get_float("FINNHUB_TIMEOUT_SEC", 8.0, skill_dir)
@@ -4184,6 +4198,58 @@ def get_catalyst_tiers_config_path(skill_dir: Path | None = None) -> str:
     return str(root / "config" / "catalyst_tiers.json")
 
 
+def get_secdata_cache_dir(skill_dir: Path | None = None) -> str:
+    """SEC research-stream cache. Empty means the default outside the repo."""
+    env = _load_env(skill_dir)
+    return _env_value("SECDATA_CACHE_DIR", env).strip()
+
+
+def get_secdata_edgar_rps(skill_dir: Path | None = None) -> float:
+    """SEC data request rate. Capped at 10 requests/second."""
+    val = _get_float("SECDATA_EDGAR_RPS", 6.0, skill_dir)
+    return max(0.5, min(10.0, val))
+
+
+def get_secdata_cache_hours(skill_dir: Path | None = None) -> float:
+    """TTL for per-ticker SEC data envelopes."""
+    val = _get_float("SECDATA_CACHE_HOURS", 12.0, skill_dir)
+    return max(0.25, min(168.0, val))
+
+
+def get_secdata_offline(skill_dir: Path | None = None) -> bool:
+    """When true, SEC data APIs serve cache only and never hit EDGAR."""
+    return _get_bool("SECDATA_OFFLINE", False, skill_dir)
+
+
+def get_signal_lab_timeout_sec(skill_dir: Path | None = None) -> float:
+    """Wall-clock cap for one Signal Lab universe run."""
+    return max(5.0, min(180.0, _get_float("SIGNAL_LAB_TIMEOUT_SEC", 45.0, skill_dir)))
+
+
+def get_signal_lab_workers(skill_dir: Path | None = None) -> int:
+    """Process-pool size for Signal Lab universe scans. 1 disables multiprocessing."""
+    return max(1, min(8, _get_int("SIGNAL_LAB_WORKERS", 2, skill_dir)))
+
+
+def get_signal_lab_insider_cluster_enabled(skill_dir: Path | None = None) -> bool:
+    return _get_bool("SIGNAL_LAB_INSIDER_CLUSTER_ENABLED", False, skill_dir)
+
+
+def get_signal_lab_short_interest_enabled(skill_dir: Path | None = None) -> bool:
+    return _get_bool("SIGNAL_LAB_SHORT_INTEREST_ENABLED", False, skill_dir)
+
+
+def get_signal_lab_catalyst_tier12_enabled(skill_dir: Path | None = None) -> bool:
+    return _get_bool("SIGNAL_LAB_CATALYST_TIER12_ENABLED", False, skill_dir)
+
+
+def get_signal_lab_xbrl_revenue_enabled(skill_dir: Path | None = None) -> bool:
+    return _get_bool("SIGNAL_LAB_XBRL_REVENUE_ENABLED", False, skill_dir)
+
+
+def get_signal_lab_filing_intel_enabled(skill_dir: Path | None = None) -> bool:
+    return _get_bool("SIGNAL_LAB_FILING_INTEL_ENABLED", False, skill_dir)
+
 def get_ready_bench_config_path(skill_dir: Path | None = None) -> str:
     """Ready Bench JSON path. ``READY_BENCH_CONFIG_PATH`` overrides the repo file."""
     env = _load_env(skill_dir)
@@ -4214,6 +4280,116 @@ def get_catalyst_calendar_cache_path(skill_dir: Path | None = None) -> str:
         return raw
     root = skill_dir or SKILL_DIR
     return str(root / "state" / "catalyst_calendar_cache.json")
+
+def get_feature_store_dir(skill_dir: Path | None = None) -> str:
+    """Partitioned universe feature parquet. Default is outside the repo."""
+    env = _load_env(skill_dir)
+    raw = _env_value("FEATURE_STORE_DIR", env).strip()
+    return raw or r"D:\TradingBot_w6_precompute_out"
+
+
+def get_feature_precompute_bar_dir(skill_dir: Path | None = None) -> str:
+    """Optional override for the local daily-bar cache used by universe precompute."""
+    env = _load_env(skill_dir)
+    return _env_value("FEATURE_PRECOMPUTE_BAR_DIR", env).strip()
+
+def _hhmm_or_default(raw: str, default: str) -> str:
+    text = (raw or "").strip() or default
+    return text if len(text) == 5 and text[2] == ":" else default
+
+
+def get_dataops_cache_dir(skill_dir: Path | None = None) -> Path:
+    """Platform data-stream cache. Defaults outside the repo."""
+    env = _load_env(skill_dir)
+    raw = _env_value("TRADINGBOT_PLATFORM_CACHE_DIR", env).strip()
+    if not raw:
+        raw = _env_value("DATAOPS_CACHE_DIR", env).strip()
+    if raw:
+        return Path(raw)
+    data_dir = _env_value("TRADINGBOT_PLATFORM_DATA_DIR", env).strip()
+    if data_dir:
+        return Path(data_dir)
+    return Path.home() / ".tradingbot" / "platform_data"
+
+
+def get_dataops_form4_enabled(skill_dir: Path | None = None) -> bool:
+    """SEC Form 4 daily refresh. Default off."""
+    return _get_bool("DATAOPS_FORM4_ENABLED", False, skill_dir)
+
+
+def get_dataops_13f_enabled(skill_dir: Path | None = None) -> bool:
+    """SEC 13F quarterly refresh. Default off."""
+    return _get_bool("DATAOPS_13F_ENABLED", False, skill_dir)
+
+
+def get_dataops_xbrl_enabled(skill_dir: Path | None = None) -> bool:
+    """XBRL fundamentals weekly refresh. Default off."""
+    return _get_bool("DATAOPS_XBRL_ENABLED", False, skill_dir)
+
+
+def get_dataops_finra_si_enabled(skill_dir: Path | None = None) -> bool:
+    """FINRA short-interest twice-monthly refresh. Default off."""
+    return _get_bool("DATAOPS_FINRA_SI_ENABLED", False, skill_dir)
+
+
+def get_dataops_earnings_enabled(skill_dir: Path | None = None) -> bool:
+    """Earnings-date daily refresh. Default off."""
+    return _get_bool("DATAOPS_EARNINGS_ENABLED", False, skill_dir)
+
+
+def get_dataops_fred_enabled(skill_dir: Path | None = None) -> bool:
+    """FRED macro daily refresh. Default off."""
+    return _get_bool("DATAOPS_FRED_ENABLED", False, skill_dir)
+
+
+def get_dataops_sector_strength_enabled(skill_dir: Path | None = None) -> bool:
+    """Sector-strength nightly refresh. Default off."""
+    return _get_bool("DATAOPS_SECTOR_STRENGTH_ENABLED", False, skill_dir)
+
+
+def get_dataops_precompute_enabled(skill_dir: Path | None = None) -> bool:
+    """Universe feature precompute after 6 PM CT. Default off."""
+    return _get_bool("DATAOPS_PRECOMPUTE_ENABLED", False, skill_dir)
+
+
+def get_dataops_form4_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    return _hhmm_or_default(_env_value("DATAOPS_FORM4_TIME_CT", env), "18:20")
+
+
+def get_dataops_13f_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    return _hhmm_or_default(_env_value("DATAOPS_13F_TIME_CT", env), "18:30")
+
+
+def get_dataops_xbrl_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    return _hhmm_or_default(_env_value("DATAOPS_XBRL_TIME_CT", env), "18:30")
+
+
+def get_dataops_finra_si_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    return _hhmm_or_default(_env_value("DATAOPS_FINRA_SI_TIME_CT", env), "18:25")
+
+
+def get_dataops_earnings_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    return _hhmm_or_default(_env_value("DATAOPS_EARNINGS_TIME_CT", env), "18:10")
+
+
+def get_dataops_fred_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    return _hhmm_or_default(_env_value("DATAOPS_FRED_TIME_CT", env), "18:05")
+
+
+def get_dataops_sector_strength_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    return _hhmm_or_default(_env_value("DATAOPS_SECTOR_STRENGTH_TIME_CT", env), "18:35")
+
+
+def get_dataops_precompute_time_ct(skill_dir: Path | None = None) -> str:
+    env = _load_env(skill_dir)
+    return _hhmm_or_default(_env_value("DATAOPS_PRECOMPUTE_TIME_CT", env), "18:40")
 
 
 def get_catalyst_impact_cache_path(skill_dir: Path | None = None) -> str:
