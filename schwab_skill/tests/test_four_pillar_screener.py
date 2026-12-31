@@ -20,6 +20,7 @@ from core.four_pillar_screener import (
     discord_hook_enabled,
     filter_four_pillar_snapshot,
     load_latest_four_pillar_snapshot,
+    load_ready_bench_tickers,
     maybe_send_discord_candidates,
     persist_four_pillar_snapshot,
     rank_candidates,
@@ -28,6 +29,7 @@ from core.four_pillar_screener import (
 )
 from core.four_pillars_config import clear_four_pillars_config_cache, pillar_4_label
 from webapp.routes.four_pillar_screener import router
+from webapp.routes.ready_bench import router as ready_bench_router
 
 CHICAGO = ZoneInfo("America/Chicago")
 
@@ -97,6 +99,7 @@ def _filing_for(summary: str, change_type: str) -> dict[str, Any]:
 def _silence_discord_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.delenv("FOUR_PILLAR_DISCORD_ENABLED", raising=False)
     monkeypatch.delenv("FOUR_PILLARS_CONFIG_PATH", raising=False)
+    monkeypatch.delenv("CATALYST_TIERS_CONFIG_PATH", raising=False)
     monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://example.invalid/hooks/never-send")
     clear_four_pillars_config_cache()
     yield
@@ -505,9 +508,12 @@ def test_routes_require_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_config_driven_pillar4_label_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    custom = tmp_path / "four_pillars.json"
-    custom.write_text(json.dumps({"pillar_labels": {"pillar_4": "Custom inflection"}}), encoding="utf-8")
-    monkeypatch.setenv("FOUR_PILLARS_CONFIG_PATH", str(custom))
+    source = Path(__file__).resolve().parents[1] / "config" / "catalyst_tiers.json"
+    custom = tmp_path / "catalyst_tiers.json"
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    payload["pillar4_inflection"]["name"] = "Custom inflection"
+    custom.write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setenv("CATALYST_TIERS_CONFIG_PATH", str(custom))
     clear_four_pillars_config_cache()
     assert pillar_4_label() == "Custom inflection"
     snapshot = run_four_pillar_screen(
@@ -523,6 +529,44 @@ def test_config_driven_pillar4_label_override(tmp_path: Path, monkeypatch: pytes
     assert snapshot["pillar_labels"]["pillar_4"] == "Custom inflection"
     loaded = load_latest_four_pillar_snapshot(tmp_path / "labeled.json")
     assert loaded["pillar_4_label"] == "Custom inflection"
+    monkeypatch.setenv("FOUR_PILLAR_SCREENER_OUTPUT", str(tmp_path / "labeled.json"))
+    client = _client()
+    api = client.get("/api/four-pillar-screener")
+    assert api.status_code == 200
+    assert api.json()["data"]["pillar_4_label"] == "Custom inflection"
+
+
+def test_ready_bench_feed_reads_wave5_config_without_rewriting_it(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    bench_path = Path(__file__).resolve().parents[1] / "config" / "ready_bench.json"
+    before = bench_path.read_text(encoding="utf-8")
+    tickers = load_ready_bench_tickers()
+    assert "NTCT" in tickers
+    assert "ETON" in tickers
+    snapshot = run_four_pillar_screen(
+        persist=True,
+        output_path=tmp_path / "screen.json",
+        flow_snapshot={"rows": [_flow_row("NTCT", 70.0)]},
+        brief_builder=lambda ticker: _brief(ticker),
+        filing_loader=lambda ticker: _filing_for("Phase 3 readout", "phase_3"),
+        extra_tickers=[],
+    )
+    assert "NTCT" in snapshot["bench"]
+    assert bench_path.read_text(encoding="utf-8") == before
+    monkeypatch.setenv("FOUR_PILLAR_SCREENER_OUTPUT", str(tmp_path / "screen.json"))
+    monkeypatch.setenv("READY_BENCH_COMPACT_DIR", str(tmp_path / "compact"))
+    monkeypatch.setenv("READY_BENCH_PRICE_CACHE_DIR", str(tmp_path / "price_cache"))
+    monkeypatch.setenv("READY_BENCH_FILING_DB", str(tmp_path / "missing-filing.db"))
+    (tmp_path / "compact").mkdir()
+    (tmp_path / "price_cache").mkdir()
+    app = FastAPI()
+    app.include_router(ready_bench_router)
+    client = TestClient(app)
+    desk = client.get("/api/ready-bench")
+    assert desk.status_code == 200
+    data = desk.json()["data"]
+    assert data["places_order"] is False
+    assert any(row.get("ticker") == "NTCT" for row in data.get("four_pillar_candidates") or [])
+    assert bench_path.read_text(encoding="utf-8") == before
 
 
 def test_screener_allows_shrinking_revenue_only_with_tier1() -> None:

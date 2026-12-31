@@ -14,6 +14,8 @@ from core.catalyst_tiers import (
     clear_catalyst_tiers_cache,
     enforce_pillar3_tier_gate,
     load_catalyst_tiers_config,
+    pillar4_inflection_config,
+    stop_and_size_for_tier,
 )
 from core.filing_intel.store import make_session
 from webapp.models import FiCompany, FiEvent, FiFiling
@@ -37,6 +39,64 @@ def test_default_config_loads_four_sam_tiers() -> None:
     assert tiers[3]["counts_as_catalyst"] is True
     assert tiers[4]["counts_as_catalyst"] is False
     assert tiers[4]["dip_buy_banned"] is True
+    assert tiers[1]["hard_stop_pct"] == -25.0
+    assert tiers[1]["size_scale_vs_normal"] == 0.48
+    assert tiers[2]["hard_stop_pct"] == -12.0
+    assert tiers[2]["size_scale_vs_normal"] == 1.0
+    pillar4 = pillar4_inflection_config(config)
+    assert pillar4["name"] == "Business about to inflect"
+    assert pillar4["key"] == "business_about_to_inflect"
+    assert [row["id"] for row in pillar4["criteria"]] == [
+        "revenue_growth_accelerating_qoq",
+        "margin_inflecting_up",
+        "losses_narrowing_to_profitability",
+        "hard_catalyst_trajectory_change",
+    ]
+
+
+def test_stop_and_size_for_tier_preserves_two_percent_risk_rule() -> None:
+    tier1 = stop_and_size_for_tier(1)
+    assert tier1["hard_stop_pct"] == -25.0
+    assert tier1["size_scale_vs_normal"] == 0.48
+    assert tier1["risk_rule_pct"] == 2.0
+    assert tier1["starter_fraction_adjusted"] == 0.24
+    assert tier1["add_fraction_adjusted"] == 0.12
+    assert tier1["execution_enabled"] is False
+    tier2 = stop_and_size_for_tier(2)
+    assert tier2["hard_stop_pct"] == -12.0
+    assert tier2["size_scale_vs_normal"] == 1.0
+    default = stop_and_size_for_tier(None)
+    assert default["hard_stop_pct"] == -12.0
+    assert default["size_scale_vs_normal"] == 1.0
+    for tier in (3, 4):
+        plan = stop_and_size_for_tier(tier)
+        assert plan["hard_stop_pct"] == -12.0
+        assert plan["size_scale_vs_normal"] == 1.0
+        assert plan["places_order"] is False
+
+
+def test_stop_and_size_reads_edited_catalyst_tiers_json(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    config = load_catalyst_tiers_config()
+    edited = json.loads(json.dumps(config))
+    for row in edited["tiers"]:
+        if int(row["tier"]) == 1:
+            row["hard_stop_pct"] = -30.0
+            row["size_scale_vs_normal"] = 0.40
+        elif int(row["tier"]) in (2, 3, 4):
+            row["hard_stop_pct"] = -10.0
+            row["size_scale_vs_normal"] = 1.0
+    edited["default_hard_stop_pct"] = -10.0
+    path = tmp_path / "edited_catalyst_tiers.json"
+    path.write_text(json.dumps(edited), encoding="utf-8")
+    monkeypatch.setenv("CATALYST_TIERS_CONFIG_PATH", str(path))
+    clear_catalyst_tiers_cache()
+    tier1 = stop_and_size_for_tier(1)
+    assert tier1["hard_stop_pct"] == -30.0
+    assert tier1["size_scale_vs_normal"] == 0.40
+    assert tier1["starter_fraction_adjusted"] == pytest.approx(0.20)
+    tier2 = stop_and_size_for_tier(2)
+    assert tier2["hard_stop_pct"] == -10.0
+    assert tier2["size_scale_vs_normal"] == 1.0
 
 
 @pytest.mark.parametrize(

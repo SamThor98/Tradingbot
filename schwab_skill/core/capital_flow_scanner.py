@@ -12,6 +12,8 @@ import logging
 import math
 import os
 import re
+import threading
+import time as time_mod
 from concurrent.futures import ProcessPoolExecutor
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -21,6 +23,7 @@ from zoneinfo import ZoneInfo
 LOG = logging.getLogger(__name__)
 
 SCHEMA_ID = "capital_flow_scan_v1"
+SCANNER_VERSION = "capital_flow_scan_v1"
 SKILL_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = SKILL_DIR.parent
 CHICAGO = ZoneInfo("America/Chicago")
@@ -31,6 +34,8 @@ PIVOT_WING = 3
 SHALLOW_PULLBACK = 0.03
 HEAVY_UP_MULT = 1.5
 TINY_UNIVERSE = 8
+SCAN_CHUNK_SIZE = 32
+SNAPSHOT_MEMO_TTL_SEC = 15.0
 TICKER_RE = re.compile(r"^[A-Z][A-Z0-9.-]{0,9}$")
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -41,6 +46,18 @@ NIGHTLY_AFTER = time(18, 0)
 DEFAULT_COMPACT_RELATIVE = Path("data") / "eodhd" / "compact"
 DEFAULT_OUTPUT_NAME = "capital_flow_scan_latest.json"
 STATE_NAME = "capital_flow_scan_state.json"
+CACHE_NAME = ".capital_flow_scan_cache.json"
+
+_SNAPSHOT_LOCK = threading.Lock()
+_SNAPSHOT_MEMO: dict[str, Any] = {
+    "path": None,
+    "mtime_ns": None,
+    "size": None,
+    "stored_at": 0.0,
+    "payload": None,
+    "hits": 0,
+    "misses": 0,
+}
 
 CAVEATS: tuple[str, ...] = (
     "Read-only local daily bars. Not a trade recommendation.",
@@ -116,6 +133,33 @@ def output_path_from_env(override: str | Path | None = None) -> Path:
 
 def state_path_for(output_path: Path) -> Path:
     return output_path.with_name(STATE_NAME)
+
+
+def cache_path_from_env(
+    override: str | Path | None = None,
+    output_path: str | Path | None = None,
+) -> Path:
+    raw = override if override not in (None, "") else os.environ.get("CAPITAL_FLOW_SCAN_CACHE_PATH")
+    if raw not in (None, ""):
+        return Path(str(raw))
+    target = Path(output_path) if output_path not in (None, "") else output_path_from_env()
+    return target.with_name(CACHE_NAME)
+
+
+def clear_snapshot_memo() -> None:
+    with _SNAPSHOT_LOCK:
+        _SNAPSHOT_MEMO["path"] = None
+        _SNAPSHOT_MEMO["mtime_ns"] = None
+        _SNAPSHOT_MEMO["size"] = None
+        _SNAPSHOT_MEMO["stored_at"] = 0.0
+        _SNAPSHOT_MEMO["payload"] = None
+        _SNAPSHOT_MEMO["hits"] = 0
+        _SNAPSHOT_MEMO["misses"] = 0
+
+
+def snapshot_memo_stats() -> dict[str, int]:
+    with _SNAPSHOT_LOCK:
+        return {"hits": int(_SNAPSHOT_MEMO["hits"]), "misses": int(_SNAPSHOT_MEMO["misses"])}
 
 
 def _finite(value: Any) -> float | None:
@@ -460,6 +504,11 @@ def score_ticker_job(job: dict[str, Any]) -> dict[str, Any] | None:
     return score_bars(ticker, bars)
 
 
+def score_ticker_batch(jobs: list[dict[str, Any]]) -> list[dict[str, Any] | None]:
+    """Score a chunk of tickers in one process to cut Windows spawn IPC."""
+    return [score_ticker_job(job) for job in jobs]
+
+
 def _iter_parquet_files(folder: Path) -> list[Path]:
     if not folder.is_dir():
         return []
@@ -516,19 +565,179 @@ def _resolve_workers(requested: int | None, universe_size: int) -> int:
     return max(1, min(workers, cpu, universe_size))
 
 
-def _score_jobs(jobs: list[dict[str, Any]], workers: int) -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = []
+def _chunk_jobs(jobs: list[dict[str, Any]], size: int = SCAN_CHUNK_SIZE) -> list[list[dict[str, Any]]]:
+    chunk = max(25, min(int(size), 50))
+    return [jobs[idx : idx + chunk] for idx in range(0, len(jobs), chunk)]
+
+
+def _file_fingerprint(path: Path) -> tuple[int, int] | None:
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return int(stat.st_mtime_ns), int(stat.st_size)
+
+
+def _cache_entry_key(ticker: str, as_of: str | None) -> str:
+    return f"{ticker}|{as_of or ''}"
+
+
+def _empty_scan_cache() -> dict[str, Any]:
+    return {"scanner_version": SCANNER_VERSION, "entries": {}}
+
+
+def _read_scan_cache(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        return _empty_scan_cache()
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        LOG.warning("Capital-flow scan cache unreadable: %s", exc)
+        return _empty_scan_cache()
+    if not isinstance(payload, dict):
+        return _empty_scan_cache()
+    if str(payload.get("scanner_version") or "") != SCANNER_VERSION:
+        return _empty_scan_cache()
+    entries = payload.get("entries")
+    if not isinstance(entries, dict):
+        return _empty_scan_cache()
+    return {"scanner_version": SCANNER_VERSION, "entries": entries}
+
+
+def _write_scan_cache(path: Path, cache: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(cache, indent=2, sort_keys=True), encoding="utf-8")
+    tmp.replace(path)
+
+
+def _cache_lookup(
+    cache: dict[str, Any],
+    *,
+    ticker: str,
+    as_of: str | None,
+    fingerprint: tuple[int, int] | None,
+) -> tuple[bool, dict[str, Any] | None]:
+    if fingerprint is None:
+        return False, None
+    entries = cache.get("entries")
+    if not isinstance(entries, dict):
+        return False, None
+    entry = entries.get(_cache_entry_key(ticker, as_of))
+    if not isinstance(entry, dict):
+        return False, None
+    mtime_ns, size = fingerprint
+    if int(entry.get("mtime_ns") or -1) != mtime_ns or int(entry.get("size") or -1) != size:
+        return False, None
+    if str(entry.get("scanner_version") or "") != SCANNER_VERSION:
+        return False, None
+    row = entry.get("row")
+    if row is None:
+        return True, None
+    if not isinstance(row, dict):
+        return False, None
+    copied = dict(row)
+    copied.pop("rank", None)
+    return True, copied
+
+
+def _cache_store(
+    cache: dict[str, Any],
+    *,
+    ticker: str,
+    as_of: str | None,
+    fingerprint: tuple[int, int] | None,
+    row: dict[str, Any] | None,
+) -> None:
+    if fingerprint is None:
+        return
+    entries = cache.setdefault("entries", {})
+    if not isinstance(entries, dict):
+        cache["entries"] = {}
+        entries = cache["entries"]
+    stored = None if row is None else {key: value for key, value in row.items() if key != "rank"}
+    mtime_ns, size = fingerprint
+    entries[_cache_entry_key(ticker, as_of)] = {
+        "ticker": ticker,
+        "as_of": as_of,
+        "mtime_ns": mtime_ns,
+        "size": size,
+        "scanner_version": SCANNER_VERSION,
+        "row": stored,
+    }
+
+
+def _score_jobs(jobs: list[dict[str, Any]], workers: int) -> list[dict[str, Any] | None]:
+    if not jobs:
+        return []
     if workers <= 1:
-        for job in jobs:
-            scored = score_ticker_job(job)
-            if scored is not None:
-                rows.append(scored)
-        return rows
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        for scored in pool.map(score_ticker_job, jobs, chunksize=8):
-            if scored is not None:
-                rows.append(scored)
-    return rows
+        return [score_ticker_job(job) for job in jobs]
+    cpu = os.cpu_count() or 1
+    # Default full-universe scans use every core; explicit --workers stays honored.
+    pool_workers = cpu if int(workers) >= cpu else max(1, min(int(workers), cpu))
+    chunks = _chunk_jobs(jobs)
+    scored: list[dict[str, Any] | None] = []
+    with ProcessPoolExecutor(max_workers=pool_workers) as pool:
+        for batch in pool.map(score_ticker_batch, chunks):
+            scored.extend(batch)
+    return scored
+
+
+def _score_jobs_cached(
+    jobs: list[dict[str, Any]],
+    workers: int,
+    *,
+    cache_path: Path | None,
+    use_disk_cache: bool,
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    stats = {"cache_hits": 0, "cache_misses": 0}
+    cache = _read_scan_cache(cache_path) if use_disk_cache and cache_path is not None else _empty_scan_cache()
+    hits: list[dict[str, Any]] = []
+    miss_jobs: list[dict[str, Any]] = []
+    fingerprints: dict[str, tuple[int, int] | None] = {}
+    as_of_by_ticker: dict[str, str | None] = {}
+    for job in jobs:
+        ticker = _normalize_ticker(job.get("ticker"))
+        as_of = job.get("as_of")
+        as_of_text = str(as_of) if as_of not in (None, "") else None
+        path = Path(str(job.get("path") or ""))
+        fingerprint = _file_fingerprint(path)
+        fingerprints[ticker] = fingerprint
+        as_of_by_ticker[ticker] = as_of_text
+        if use_disk_cache:
+            hit, row = _cache_lookup(cache, ticker=ticker, as_of=as_of_text, fingerprint=fingerprint)
+            if hit:
+                stats["cache_hits"] += 1
+                if row is not None:
+                    hits.append(row)
+                continue
+        stats["cache_misses"] += 1
+        miss_jobs.append(job)
+    miss_workers = 1 if not miss_jobs else _resolve_workers(workers, len(miss_jobs))
+    miss_rows = _score_jobs(miss_jobs, miss_workers)
+    scored_by_ticker: dict[str, dict[str, Any] | None] = {}
+    for job, row in zip(miss_jobs, miss_rows, strict=True):
+        ticker = _normalize_ticker(job.get("ticker"))
+        scored_by_ticker[ticker] = row
+        if use_disk_cache:
+            _cache_store(
+                cache,
+                ticker=ticker,
+                as_of=as_of_by_ticker.get(ticker),
+                fingerprint=fingerprints.get(ticker),
+                row=row,
+            )
+    if use_disk_cache and cache_path is not None and miss_jobs:
+        try:
+            cache["scanner_version"] = SCANNER_VERSION
+            _write_scan_cache(cache_path, cache)
+        except OSError as exc:
+            LOG.warning("Capital-flow scan cache write failed: %s", exc)
+    rows = list(hits)
+    for row in scored_by_ticker.values():
+        if row is not None:
+            rows.append(row)
+    return rows, stats
 
 
 def rank_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -586,8 +795,17 @@ def filter_snapshot(
     return out
 
 
-def load_latest_snapshot(path: Path | None = None) -> dict[str, Any]:
-    target = path or output_path_from_env()
+def _copy_snapshot(payload: dict[str, Any]) -> dict[str, Any]:
+    copied = dict(payload)
+    rows = payload.get("rows")
+    copied["rows"] = [dict(row) if isinstance(row, dict) else row for row in rows] if isinstance(rows, list) else []
+    caveats = payload.get("caveats")
+    if isinstance(caveats, list):
+        copied["caveats"] = list(caveats)
+    return copied
+
+
+def _read_snapshot_file(target: Path) -> dict[str, Any]:
     if not target.is_file():
         return empty_snapshot(reason="unrun")
     try:
@@ -606,12 +824,43 @@ def load_latest_snapshot(path: Path | None = None) -> dict[str, Any]:
     return payload
 
 
+def load_latest_snapshot(path: Path | None = None) -> dict[str, Any]:
+    target = path or output_path_from_env()
+    fingerprint = _file_fingerprint(target)
+    mtime_ns = fingerprint[0] if fingerprint is not None else None
+    size = fingerprint[1] if fingerprint is not None else None
+    now = time_mod.monotonic()
+    key = str(target)
+    with _SNAPSHOT_LOCK:
+        memo_payload = _SNAPSHOT_MEMO.get("payload")
+        age = now - float(_SNAPSHOT_MEMO.get("stored_at") or 0.0)
+        if (
+            isinstance(memo_payload, dict)
+            and _SNAPSHOT_MEMO.get("path") == key
+            and _SNAPSHOT_MEMO.get("mtime_ns") == mtime_ns
+            and _SNAPSHOT_MEMO.get("size") == size
+            and age <= SNAPSHOT_MEMO_TTL_SEC
+        ):
+            _SNAPSHOT_MEMO["hits"] = int(_SNAPSHOT_MEMO.get("hits") or 0) + 1
+            return _copy_snapshot(memo_payload)
+        _SNAPSHOT_MEMO["misses"] = int(_SNAPSHOT_MEMO.get("misses") or 0) + 1
+    payload = _read_snapshot_file(target)
+    with _SNAPSHOT_LOCK:
+        _SNAPSHOT_MEMO["path"] = key
+        _SNAPSHOT_MEMO["mtime_ns"] = mtime_ns
+        _SNAPSHOT_MEMO["size"] = size
+        _SNAPSHOT_MEMO["stored_at"] = time_mod.monotonic()
+        _SNAPSHOT_MEMO["payload"] = _copy_snapshot(payload)
+    return _copy_snapshot(payload)
+
+
 def persist_snapshot(snapshot: dict[str, Any], path: Path | None = None) -> Path:
     target = path or output_path_from_env()
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(target.suffix + ".tmp")
     tmp.write_text(json.dumps(snapshot, indent=2, sort_keys=True), encoding="utf-8")
     tmp.replace(target)
+    clear_snapshot_memo()
     return target
 
 
@@ -624,6 +873,8 @@ def run_scan(
     price_cache_dir: str | Path | None = None,
     output_path: str | Path | None = None,
     persist: bool = True,
+    cache_path: str | Path | None = None,
+    use_disk_cache: bool = True,
 ) -> dict[str, Any]:
     if as_of not in (None, ""):
         cutoff = parse_iso_as_of(as_of)
@@ -639,7 +890,15 @@ def run_scan(
         for item in universe
     ]
     worker_count = _resolve_workers(workers, len(jobs))
-    scored = rank_rows(_score_jobs(jobs, worker_count))
+    resolved_output = Path(output_path) if output_path not in (None, "") else None
+    resolved_cache = cache_path_from_env(cache_path, resolved_output) if use_disk_cache else None
+    scored_rows, cache_stats = _score_jobs_cached(
+        jobs,
+        workers if workers is not None else worker_count,
+        cache_path=resolved_cache,
+        use_disk_cache=use_disk_cache,
+    )
+    scored = rank_rows(scored_rows)
     as_of_stamp = cutoff.isoformat() if cutoff else None
     if as_of_stamp is None and scored:
         as_of_stamp = max(str(row.get("as_of") or "") for row in scored) or None
@@ -649,6 +908,7 @@ def run_scan(
             row["rank"] = idx
     snapshot = {
         "schema_id": SCHEMA_ID,
+        "scanner_version": SCANNER_VERSION,
         "status": "ok" if scored else "empty",
         "reason": None if scored else "no_scored_tickers",
         "as_of": as_of_stamp,
@@ -656,6 +916,9 @@ def run_scan(
         "universe_count": len(universe),
         "scored_count": len(scored),
         "workers": worker_count,
+        "chunk_size": SCAN_CHUNK_SIZE,
+        "cache_hits": cache_stats["cache_hits"],
+        "cache_misses": cache_stats["cache_misses"],
         "rows": scored,
         "price_only": True,
         "promotion": False,
@@ -665,7 +928,7 @@ def run_scan(
         "caveats": list(CAVEATS),
     }
     if persist:
-        persist_snapshot(snapshot, Path(output_path) if output_path else None)
+        persist_snapshot(snapshot, resolved_output)
     return snapshot
 
 

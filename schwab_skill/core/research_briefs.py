@@ -16,12 +16,13 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from core.catalyst_tiers import classify_catalyst_tier, parse_explicit_tier, stop_and_size_for_tier
 from core.four_pillars_config import pillar_label_payload
 from core.research_brief_pillars import (
     PILLAR_ORDER,
     all_four_pillars_pass,
-    best_catalyst_tier,
     build_four_pillars,
+    extract_quarterly_operating_history,
     get_capital_flow_provider,
 )
 
@@ -378,13 +379,9 @@ def load_filing_intel(ticker: str) -> dict[str, Any]:
                 select(FiEvent).where(FiEvent.ticker == ticker).order_by(FiEvent.event_date.desc()).limit(12)
             ).all()
         )
-        fund_rows = list(
-            session.scalars(
-                select(FiFundamentals).where(FiFundamentals.ticker == ticker).order_by(FiFundamentals.as_of.desc()).limit(2)
-            ).all()
-        )
-        fundamentals = fund_rows[0] if fund_rows else None
-        prior_fundamentals = fund_rows[1] if len(fund_rows) > 1 else None
+        fundamentals = session.scalars(
+            select(FiFundamentals).where(FiFundamentals.ticker == ticker).order_by(FiFundamentals.as_of.desc()).limit(1)
+        ).first()
         insider_rows = list(
             session.scalars(
                 select(FiInsiderTrade)
@@ -429,21 +426,11 @@ def load_filing_intel(ticker: str) -> dict[str, Any]:
                 "gross_margin_pct": _finite(fundamentals.gross_margin_pct),
                 "operating_margin_pct": _finite(fundamentals.operating_margin_pct),
                 "ttm_eps_diluted": _finite(fundamentals.ttm_eps_diluted),
-                "ttm_net_income": _finite(fundamentals.ttm_net_income),
-                "ttm_operating_income": _finite(fundamentals.ttm_operating_income),
                 "net_cash": _finite(fundamentals.net_cash),
                 "debt_total": _finite(fundamentals.debt_total),
                 "fcf_yield_pct": _finite(fundamentals.fcf_yield_pct),
                 "cash_sti": _finite(fundamentals.cash_sti),
             }
-            if prior_fundamentals is not None:
-                fund["revenue_yoy_pct_prior"] = _finite(prior_fundamentals.revenue_yoy_pct)
-                fund["gross_margin_pct_prior"] = _finite(prior_fundamentals.gross_margin_pct)
-                fund["operating_margin_pct_prior"] = _finite(prior_fundamentals.operating_margin_pct)
-                fund["ttm_eps_diluted_prior"] = _finite(prior_fundamentals.ttm_eps_diluted)
-                fund["ttm_net_income_prior"] = _finite(prior_fundamentals.ttm_net_income)
-                fund["ttm_operating_income_prior"] = _finite(prior_fundamentals.ttm_operating_income)
-                fund["prior_as_of"] = prior_fundamentals.as_of
         insider_trades = [
             {
                 "accession": row.accession,
@@ -535,17 +522,6 @@ def load_snapshot_fundamentals(ticker: str) -> dict[str, Any] | None:
     float_shares = _finite(info.get("floatShares"))
     gross = _finite(info.get("grossMargins"))
     operating = _finite(info.get("operatingMargins"))
-    prior_growth = _finite(info.get("revenueGrowthPrior"))
-    if prior_growth is None:
-        prior_growth = _finite(payload.get("revenue_yoy_pct_prior"))
-        prior_growth_pct = prior_growth
-    else:
-        prior_growth_pct = prior_growth * 100.0
-    prior_gross = _finite(info.get("grossMarginsPrior"))
-    prior_operating = _finite(info.get("operatingMarginsPrior"))
-    net_income = info.get("netIncomeToCommon")
-    if net_income is None:
-        net_income = info.get("netIncome")
     return {
         "as_of": payload.get("calendar_date_utc") or files[-1].stem,
         "source": "fundamentals_snapshot",
@@ -559,10 +535,6 @@ def load_snapshot_fundamentals(ticker: str) -> dict[str, Any] | None:
         "ttm_revenue": _finite(info.get("totalRevenue")),
         "debt_total": _finite(info.get("totalDebt")),
         "net_cash": None,
-        "ttm_net_income": _finite(net_income),
-        "revenue_yoy_pct_prior": prior_growth_pct,
-        "gross_margin_pct_prior": None if prior_gross is None else prior_gross * 100.0,
-        "operating_margin_pct_prior": None if prior_operating is None else prior_operating * 100.0,
     }
 
 
@@ -593,74 +565,6 @@ def _revenue_yoy_from_facts(facts: dict[str, Any] | None) -> float | None:
     return (current_val / prior_val - 1.0) * 100.0
 
 
-def _year_ago_cutoff(end_text: str) -> str | None:
-    current_end = str(end_text or "")[:10]
-    if len(current_end) != 10:
-        return None
-    try:
-        end = date.fromisoformat(current_end)
-        return date(end.year - 1, end.month, min(end.day, 28)).isoformat()
-    except ValueError:
-        return None
-
-
-def _ttm_pair(ns: dict[str, Any], tags: tuple[str, ...], cutoff: str | None) -> tuple[float | None, str | None]:
-    try:
-        from core.filing_intel.fundamentals import ttm_flow
-    except Exception:
-        return None, None
-    row = ttm_flow(ns, tags, cutoff)
-    if not row:
-        return None, None
-    return _finite(row.get("val")), str(row.get("end") or "")[:10] or None
-
-
-def prior_period_metrics_from_facts(facts: dict[str, Any] | None) -> dict[str, Any]:
-    """Compute prior YoY growth and prior margins from cached companyfacts only."""
-    empty: dict[str, Any] = {
-        "revenue_yoy_pct_prior": None,
-        "gross_margin_pct_prior": None,
-        "operating_margin_pct_prior": None,
-        "ttm_net_income": None,
-        "ttm_operating_income": None,
-        "ttm_net_income_prior": None,
-        "ttm_operating_income_prior": None,
-    }
-    if not facts:
-        return empty
-    try:
-        from core.filing_intel.fundamentals import REVENUE_TAGS
-    except Exception:
-        return empty
-    ns = ((facts.get("facts") or {}).get("us-gaap") or {}) if isinstance(facts, dict) else {}
-    current_rev, current_end = _ttm_pair(ns, REVENUE_TAGS, None)
-    ni, _ni_end = _ttm_pair(ns, ("NetIncomeLoss",), None)
-    opinc, _op_end = _ttm_pair(ns, ("OperatingIncomeLoss",), None)
-    empty["ttm_net_income"] = ni
-    empty["ttm_operating_income"] = opinc
-    if not current_end:
-        return empty
-    prior_cutoff = _year_ago_cutoff(current_end)
-    if not prior_cutoff:
-        return empty
-    prior_rev, prior_end = _ttm_pair(ns, REVENUE_TAGS, prior_cutoff)
-    prior_gp, _ = _ttm_pair(ns, ("GrossProfit",), prior_cutoff)
-    prior_op, _ = _ttm_pair(ns, ("OperatingIncomeLoss",), prior_cutoff)
-    prior_ni, _ = _ttm_pair(ns, ("NetIncomeLoss",), prior_cutoff)
-    empty["ttm_net_income_prior"] = prior_ni
-    empty["ttm_operating_income_prior"] = prior_op
-    if prior_rev not in (None, 0) and prior_gp is not None:
-        empty["gross_margin_pct_prior"] = (prior_gp / prior_rev) * 100.0
-    if prior_rev not in (None, 0) and prior_op is not None:
-        empty["operating_margin_pct_prior"] = (prior_op / prior_rev) * 100.0
-    if prior_end:
-        earlier_cutoff = _year_ago_cutoff(prior_end)
-        earlier_rev, _ = _ttm_pair(ns, REVENUE_TAGS, earlier_cutoff) if earlier_cutoff else (None, None)
-        if prior_rev is not None and earlier_rev not in (None, 0):
-            empty["revenue_yoy_pct_prior"] = (prior_rev / earlier_rev - 1.0) * 100.0
-    return empty
-
-
 def load_cached_companyfacts(ticker: str, cik: str | None) -> dict[str, Any] | None:
     if not cik:
         return None
@@ -686,21 +590,18 @@ def resolve_fundamentals(ticker: str, filing: dict[str, Any]) -> dict[str, Any]:
         "market_cap": None,
         "ttm_revenue": None,
         "ttm_eps_diluted": None,
-        "ttm_net_income": None,
-        "ttm_operating_income": None,
-        "ttm_eps_diluted_prior": None,
-        "ttm_net_income_prior": None,
-        "ttm_operating_income_prior": None,
-        "revenue_yoy_pct_prior": None,
-        "gross_margin_pct_prior": None,
-        "operating_margin_pct_prior": None,
         "net_cash": None,
         "debt_total": None,
         "fcf_yield_pct": None,
         "price": None,
         "trailing_pe": None,
         "shares_diluted": None,
-        "prior_as_of": None,
+        "quarterly_history": {
+            "available": False,
+            "reason": "quarterly_history_unavailable",
+            "quarters": [],
+            "source": None,
+        },
     }
     fi_fund = filing.get("fundamentals") if isinstance(filing.get("fundamentals"), dict) else None
     if fi_fund:
@@ -715,15 +616,7 @@ def resolve_fundamentals(ticker: str, filing: dict[str, Any]) -> dict[str, Any]:
         if merged["source"] is None:
             merged["source"] = "fundamentals_snapshot"
             merged["as_of"] = snapshot.get("as_of")
-    needs_facts = (
-        merged.get("revenue_yoy_pct") is None
-        or merged.get("shares_yoy_pct") is None
-        or merged.get("revenue_yoy_pct_prior") is None
-        or merged.get("gross_margin_pct_prior") is None
-        or merged.get("operating_margin_pct_prior") is None
-        or merged.get("ttm_net_income") is None
-    )
-    if needs_facts:
+    if merged.get("revenue_yoy_pct") is None or merged.get("shares_yoy_pct") is None:
         facts = load_cached_companyfacts(ticker, filing.get("cik") if isinstance(filing.get("cik"), str) else None)
         if facts:
             if merged.get("revenue_yoy_pct") is None:
@@ -735,12 +628,23 @@ def resolve_fundamentals(ticker: str, filing: dict[str, Any]) -> dict[str, Any]:
                     merged["shares_yoy_pct"] = shares_yoy(facts, None)
                 except Exception:
                     pass
-            prior_metrics = prior_period_metrics_from_facts(facts)
-            for key, value in prior_metrics.items():
-                if key in merged and merged.get(key) is None and value is not None:
-                    merged[key] = value
             if merged["source"] is None:
                 merged["source"] = "cached_companyfacts"
+            merged["quarterly_history"] = extract_quarterly_operating_history(facts)
+    elif not (isinstance(merged.get("quarterly_history"), dict) and merged["quarterly_history"].get("available")):
+        facts = load_cached_companyfacts(ticker, filing.get("cik") if isinstance(filing.get("cik"), str) else None)
+        if facts:
+            merged["quarterly_history"] = extract_quarterly_operating_history(facts)
+    injected = fi_fund.get("quarterly_history") if isinstance(fi_fund, dict) else None
+    if isinstance(injected, dict) and injected.get("available"):
+        merged["quarterly_history"] = injected
+    if not isinstance(merged.get("quarterly_history"), dict):
+        merged["quarterly_history"] = {
+            "available": False,
+            "reason": "quarterly_history_unavailable",
+            "quarters": [],
+            "source": None,
+        }
     return merged
 
 
@@ -1045,6 +949,7 @@ def _rule(
         "measured_value": measured_value,
         "threshold": threshold,
         "detail": detail,
+        "exempted": False,
     }
 
 
@@ -1054,38 +959,36 @@ def evaluate_instant_pass(
     sector: dict[str, Any],
     technical: dict[str, Any],
     filing: dict[str, Any],
+    catalyst_tier: int | str | None = None,
 ) -> list[dict[str, Any]]:
     rules: list[dict[str, Any]] = []
+    parsed_tier = parse_explicit_tier(catalyst_tier)
     revenue = _finite(fundamentals.get("revenue_yoy_pct"))
-    catalyst_tier = best_catalyst_tier(filing)
     if revenue is None:
         rules.append(
             _rule(
                 "shrinking_revenue",
                 status=RULE_UNMEASURED,
                 measured_value=None,
-                threshold={"yoy_pct_lt": 0.0, "tier1_exception": True},
+                threshold={"yoy_pct_lt": 0.0},
                 detail="YoY revenue growth is unmeasured.",
             )
         )
     else:
-        shrinking = revenue < 0.0
-        triggered = bool(shrinking and catalyst_tier != 1)
-        if shrinking and catalyst_tier == 1:
-            detail = f"YoY revenue growth {revenue:.4f}% allowed with a pending Tier 1 catalyst"
-        elif shrinking:
-            detail = f"YoY revenue growth {revenue:.4f}% without a Tier 1 catalyst"
-        else:
-            detail = f"YoY revenue growth {revenue:.4f}%"
-        rules.append(
-            _rule(
-                "shrinking_revenue",
-                status=RULE_FAIL if triggered else RULE_PASS,
-                measured_value=_round(revenue),
-                threshold={"yoy_pct_lt": 0.0, "tier1_exception": True, "catalyst_tier": catalyst_tier},
-                detail=detail,
-            )
+        triggered = revenue < 0.0
+        exempted = bool(triggered and parsed_tier == 1)
+        rule = _rule(
+            "shrinking_revenue",
+            status=RULE_PASS if exempted else (RULE_FAIL if triggered else RULE_PASS),
+            measured_value=_round(revenue),
+            threshold={"yoy_pct_lt": 0.0, "tier1_exempts": True},
+            detail="Exempted: Tier 1 catalyst pending" if exempted else f"YoY revenue growth {revenue:.4f}%",
         )
+        if exempted:
+            rule["triggered"] = False
+            rule["exempted"] = True
+            rule["status"] = "exempted"
+        rules.append(rule)
 
     shares = _finite(fundamentals.get("shares_yoy_pct"))
     dilution_flag = _dilution_flag(list(filing.get("events") or []))
@@ -1270,12 +1173,6 @@ def build_research_brief(
     technical = build_technical_alignment(bars)
     price = build_price_action(bars)
     criteria = [sector, moat, funds, technical, price]
-    rules = evaluate_instant_pass(
-        fundamentals=fundamentals,
-        sector=sector,
-        technical=technical,
-        filing=filing,
-    )
     compact_override = (os.getenv(COMPACT_DIR_ENV) or "").strip()
     skill_override = (os.getenv(SKILL_DIR_ENV) or "").strip()
     provider = get_capital_flow_provider(capital_flow_provider_id)
@@ -1290,6 +1187,19 @@ def build_research_brief(
         compact_dir=Path(compact_override) if compact_override else None,
         skill_dir=Path(skill_override) if skill_override else skill_root(),
     )
+    catalyst_pillar = next((row for row in pillars if row.get("id") == "catalyst_significance"), {})
+    catalyst_tier = catalyst_pillar.get("catalyst_tier")
+    if catalyst_tier not in (1, 2, 3, 4):
+        classified = classify_catalyst_tier()
+        catalyst_tier = classified.get("tier")
+    rules = evaluate_instant_pass(
+        fundamentals=fundamentals,
+        sector=sector,
+        technical=technical,
+        filing=filing,
+        catalyst_tier=catalyst_tier if isinstance(catalyst_tier, int) else None,
+    )
+    stop_plan = stop_and_size_for_tier(catalyst_tier if isinstance(catalyst_tier, int) else None)
     four_pass = all_four_pillars_pass(pillars)
     high_conf = high_confidence_for(confidence_raw, confidence_num)
     verdict, reasons, verdict_reason = verdict_for(
@@ -1318,6 +1228,8 @@ def build_research_brief(
         "sam_confidence": confidence_raw,
         "sam_confidence_numeric": confidence_num,
         "capital_flow_provider_id": provider.provider_id,
+        "catalyst_tier": catalyst_tier if isinstance(catalyst_tier, int) else None,
+        "stop_and_sizing_plan": stop_plan,
         "bar_source": bar_source,
         "bar_count": len(bars),
         "llm_spend_usd": 0.0,

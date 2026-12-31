@@ -144,16 +144,14 @@ def _tickers_from_ready_bench_payload(payload: Any) -> list[str]:
 
 
 def load_ready_bench_tickers(path: str | Path | None = None) -> list[str]:
+    """Read Ready Bench tickers from the Wave 5 desk config. Never writes it."""
+    from core.ready_bench import load_config
+
     target = bench_config_path_from_env(path)
-    if target.is_file():
-        try:
-            payload = json.loads(target.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            LOG.warning("Ready Bench config unreadable: %s", exc)
-            payload = None
-        tickers = _tickers_from_ready_bench_payload(payload)
-        if tickers:
-            return tickers
+    payload = load_config(target)
+    tickers = _tickers_from_ready_bench_payload(payload)
+    if tickers:
+        return tickers
     return list(BENCH_TICKERS)
 
 
