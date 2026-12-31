@@ -4,7 +4,7 @@ ISSUES
 
 Branch: `tb/w6-stream-scheduler`  
 Worktree: `D:\TradingBot_w6_stream_scheduler`  
-Final commit SHA: `80484acb75332f1867a7b2e61cb33ba7e761b746`  
+Final commit SHA: `6b7412b0b58ce963cdac7b607ce2d26a1a8bdd43`  
 Implementation SHA: `18def9a16ee361ae56f49434350d0b73cd20d22f`  
 Base: `f2f84843cc674cc44b88d47ea61aab3ce0c678ba`  
 Date: 2026-12-31
