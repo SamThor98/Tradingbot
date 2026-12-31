@@ -505,6 +505,7 @@ def _level_behavior(bars: Sequence[Mapping[str, Any]], window: int) -> dict[str,
     start = max(0, len(bars) - window)
     breakouts = 0
     holds = 0
+    measurable_breakouts = 0
     attempts = 0
     rejections = 0
     post_returns: list[float] = []
@@ -520,8 +521,12 @@ def _level_behavior(bars: Sequence[Mapping[str, Any]], window: int) -> dict[str,
         if prior_high is not None and close > prior_high:
             breakouts += 1
             future = bars[idx + 1 : idx + 1 + HOLD_SESSIONS]
-            if len(future) == HOLD_SESSIONS and all(float(bar["close"]) > prior_high for bar in future):
-                holds += 1
+            # A hold needs five later closes. Breakouts still inside that
+            # window are counted, but they are not scored as failed holds.
+            if len(future) == HOLD_SESSIONS:
+                measurable_breakouts += 1
+                if all(float(bar["close"]) > prior_high for bar in future):
+                    holds += 1
         touched = _touched_level(bars, idx, pivots_high, pivots_low)
         if touched and idx + HOLD_SESSIONS < len(bars):
             later = float(bars[idx + HOLD_SESSIONS]["close"])
@@ -531,7 +536,7 @@ def _level_behavior(bars: Sequence[Mapping[str, Any]], window: int) -> dict[str,
     last_idx = len(bars) - 1
     window_highs = [pivot for pivot in pivots_high if pivot >= start]
     window_lows = [pivot for pivot in pivots_low if pivot >= start]
-    follow = (holds / breakouts) if breakouts else None
+    follow = (holds / measurable_breakouts) if measurable_breakouts else None
     reject = (rejections / attempts) if attempts else None
     status = "ok" if len(sample) >= min(window, 5) else "insufficient"
     return {
