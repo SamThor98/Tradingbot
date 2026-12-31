@@ -1,0 +1,222 @@
+{
+  "version": 2,
+  "updated": "2026-12-31",
+  "notes": "Sam-editable Pillar 3 catalyst tiers and Pillar 4 inflection screen. Pillar 3 can only pass on Tier 1-2. Tier 4 never counts as a catalyst and dip buy stays banned. Tier 1 uses a -25% hard stop and 0.48x size so dollar risk matches a -12% stop at normal size (2% risk rule). Display and planning only.",
+  "hard_rules": {
+    "pillar3_eligible_tiers": [1, 2],
+    "tier4_counts_as_catalyst": false,
+    "tier4_dip_buy_banned": true,
+    "soft_news_dip_buy_banned": true
+  },
+  "risk_rule_pct": 2.0,
+  "default_hard_stop_pct": -12.0,
+  "pillar4_inflection": {
+    "name": "Business about to inflect",
+    "key": "business_about_to_inflect",
+    "short_label": "P4 Inflection",
+    "legacy_ids": ["quality_growth_business"],
+    "legacy_csv_keys": ["pillar_quality_growth"],
+    "csv_key": "pillar_business_inflection",
+    "criteria": [
+      {
+        "id": "revenue_growth_accelerating_qoq",
+        "label": "Revenue growth accelerating quarter over quarter",
+        "weight": 0.30
+      },
+      {
+        "id": "margin_inflecting_up",
+        "label": "Gross or operating margin inflecting upward",
+        "weight": 0.25
+      },
+      {
+        "id": "losses_narrowing_to_profitability",
+        "label": "Losses narrowing toward profitability",
+        "weight": 0.25
+      },
+      {
+        "id": "hard_catalyst_trajectory_change",
+        "label": "Hard catalyst (Tier 1-2) that could change the revenue trajectory",
+        "weight": 0.20
+      }
+    ]
+  },
+  "tiers": [
+    {
+      "tier": 1,
+      "name": "Binary / Transformational",
+      "short_label": "T1 Binary",
+      "pillar3_eligible": true,
+      "counts_as_catalyst": true,
+      "dip_buy_banned": false,
+      "hard_stop_pct": -25.0,
+      "size_scale_vs_normal": 0.48,
+      "catalyst_types": [
+        "phase_3",
+        "phase3",
+        "phase_iii",
+        "fda",
+        "pdufa",
+        "fda_decision",
+        "pdufa_decision",
+        "acquisition",
+        "buyout",
+        "merger",
+        "merger_or_termination",
+        "tender_offer",
+        "large_contract"
+      ],
+      "form_types": [],
+      "keywords": [
+        "phase 3",
+        "phase iii",
+        "phase-3",
+        "pivotal trial",
+        "fda",
+        "fda decision",
+        "fda approval",
+        "fda reject",
+        "pdufa",
+        "acquisition",
+        "acquisition of the company",
+        "acquired by",
+        "to be acquired",
+        "buyout",
+        "tender offer",
+        "merger agreement",
+        "definitive agreement to acquire",
+        "large share of revenue",
+        "material share of revenue"
+      ],
+      "examples": [
+        "Phase 3 readouts",
+        "FDA / PDUFA decisions",
+        "acquisition / buyout of the company",
+        "contract worth a large share of revenue"
+      ]
+    },
+    {
+      "tier": 2,
+      "name": "Major Scheduled",
+      "short_label": "T2 Major",
+      "pillar3_eligible": true,
+      "counts_as_catalyst": true,
+      "dip_buy_banned": false,
+      "hard_stop_pct": -12.0,
+      "size_scale_vs_normal": 1.0,
+      "catalyst_types": [
+        "earnings",
+        "earnings_release",
+        "guidance",
+        "guidance_raise",
+        "guidance_cut",
+        "phase_2",
+        "phase2",
+        "phase_ii",
+        "major_contract",
+        "customer_win",
+        "material_agreement"
+      ],
+      "form_types": [
+        "10-Q",
+        "10-K",
+        "10-Q/A",
+        "10-K/A",
+        "8-K Item 2.02",
+        "8-K 2.02"
+      ],
+      "keywords": [
+        "earnings",
+        "item 2.02",
+        "results of operations",
+        "guidance raise",
+        "guidance cut",
+        "raises guidance",
+        "cuts guidance",
+        "raised guidance",
+        "cut guidance",
+        "guidance",
+        "phase 2",
+        "phase ii",
+        "phase-2",
+        "major contract",
+        "customer win",
+        "contract win"
+      ],
+      "examples": [
+        "earnings (10-Q/10-K/8-K Item 2.02)",
+        "guidance raises or cuts",
+        "major contract or customer wins",
+        "Phase 2 data"
+      ]
+    },
+    {
+      "tier": 3,
+      "name": "Minor Scheduled",
+      "short_label": "T3 Minor",
+      "pillar3_eligible": false,
+      "counts_as_catalyst": true,
+      "dip_buy_banned": false,
+      "hard_stop_pct": -12.0,
+      "size_scale_vs_normal": 1.0,
+      "catalyst_types": [
+        "investor_day",
+        "conference",
+        "product_launch"
+      ],
+      "form_types": [],
+      "keywords": [
+        "investor day",
+        "investor-day",
+        "analyst day",
+        "conference",
+        "product launch",
+        "product-launch",
+        "launches product"
+      ],
+      "examples": [
+        "investor days",
+        "conferences",
+        "product launches without numbers"
+      ]
+    },
+    {
+      "tier": 4,
+      "name": "Noise",
+      "short_label": "T4 Noise — dip buy banned",
+      "pillar3_eligible": false,
+      "counts_as_catalyst": false,
+      "dip_buy_banned": true,
+      "hard_stop_pct": -12.0,
+      "size_scale_vs_normal": 1.0,
+      "catalyst_types": [
+        "price_target",
+        "price_target_change",
+        "rating_change",
+        "upgrade",
+        "downgrade",
+        "soft_news",
+        "press_fluff"
+      ],
+      "form_types": [],
+      "keywords": [
+        "price target",
+        "price-target",
+        "pt change",
+        "raises pt",
+        "cuts pt",
+        "rating change",
+        "analyst rating",
+        "upgrade",
+        "downgrade",
+        "initiates coverage",
+        "soft news",
+        "press fluff"
+      ],
+      "examples": [
+        "analyst price-target changes",
+        "analyst rating changes (upgrade/downgrade)",
+        "soft news / press fluff"
+      ]
+    }
+  ]
+}
