@@ -16,7 +16,7 @@ from core.filing_intel.edgar_client import EdgarError
 from .cache import load_stream, read_json, store_stream, write_json
 from .client import FORM13F_LIST_URL, BytesFetcher, JsonFetcher, TextFetcher, download_bytes, get_text
 from .clocks import available_as_of, latest_stamp, parse_as_of, stamp_block
-from .identity import lookup_identity
+from .identity import lookup_identity, ticker_index_ready
 from .settings import cache_dir, offline, safe_cache_path
 
 LOG = logging.getLogger(__name__)
@@ -32,6 +32,7 @@ LIMITS = [
     "13F data sets are quarterly and omit managers below the $100 million reporting threshold.",
     "Holdings are as-filed; amendments replace the prior information table for that manager and period.",
     "Option rows (PUT/CALL) are excluded; share counts use SSHPRNAMT when SSHPRNAMTTYPE is SH or blank.",
+    "The quarterly 13F data sets publish filing date, not acceptance datetime; PIT uses filing date.",
 ]
 
 
@@ -44,18 +45,24 @@ def build_institutions(
     text_fetcher: TextFetcher | None = None,
     bytes_fetcher: BytesFetcher | None = None,
     allow_fetch: bool = True,
+    force: bool = False,
 ) -> dict[str, Any]:
     ticker = str(symbol or "").strip().upper()
-    identity = lookup_identity(ticker, skill_dir, fetcher=fetcher, allow_fetch=allow_fetch)
+    identity = lookup_identity(ticker, skill_dir, fetcher=fetcher, allow_fetch=allow_fetch, force=force)
     root = cache_dir(skill_dir)
     if identity is None:
         cached = load_stream(root, "institutions", ticker)
-        return cached or _empty(ticker, "CIK not found for this symbol.")
+        if cached:
+            return cached
+        if not ticker_index_ready(skill_dir, fetcher=fetcher, allow_fetch=allow_fetch, force=force):
+            return _empty(ticker, "No data yet")
+        return _empty(ticker, "CIK not found for this symbol.")
     ensure_13f_index(
         skill_dir,
         text_fetcher=text_fetcher,
         bytes_fetcher=bytes_fetcher,
         allow_fetch=allow_fetch,
+        force=force,
     )
     periods = available_periods(skill_dir)
     if len(periods) < 1:
@@ -79,7 +86,8 @@ def build_institutions(
         payload["cusip"] = mapping.get("cusip")
         payload["mapping"] = mapping
         payload["limits"] = LIMITS
-        store_stream(root, "institutions", ticker, payload)
+        if not as_of:
+            store_stream(root, "institutions", ticker, payload)
         return payload
     changes = holder_changes(latest_holders, prior_holders)
     accepted = latest_stamp(
@@ -109,7 +117,8 @@ def build_institutions(
         **stamp_block(source="sec_edgar_13f_data_sets", as_of=accepted, accepted_at=accepted),
         "query_as_of": as_of,
     }
-    store_stream(root, "institutions", ticker, payload)
+    if not as_of:
+        store_stream(root, "institutions", ticker, payload)
     return payload
 
 
@@ -119,6 +128,7 @@ def ensure_13f_index(
     text_fetcher: TextFetcher | None = None,
     bytes_fetcher: BytesFetcher | None = None,
     allow_fetch: bool = True,
+    force: bool = False,
     max_sets: int = 2,
 ) -> list[dict[str, Any]]:
     root = cache_dir(skill_dir)
@@ -128,6 +138,8 @@ def ensure_13f_index(
     if datasets and (not allow_fetch or offline(skill_dir)):
         return datasets
     if not allow_fetch or offline(skill_dir):
+        return datasets
+    if datasets and not force:
         return datasets
     try:
         html = get_text(FORM13F_LIST_URL, fetcher=text_fetcher)
@@ -139,7 +151,7 @@ def ensure_13f_index(
     for item in found[:max_sets]:
         dest_dir = safe_cache_path(root, "13f", item["id"])
         marker = dest_dir / "INFOTABLE.tsv"
-        if not marker.is_file():
+        if force or not marker.is_file():
             zip_path = dest_dir / "source.zip"
             try:
                 download_bytes(item["url"], zip_path, fetcher=bytes_fetcher, skill_dir=skill_dir)

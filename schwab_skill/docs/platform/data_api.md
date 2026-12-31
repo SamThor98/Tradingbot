@@ -13,7 +13,7 @@ All routes return `ApiResponse` `{ ok, data, error }`. Successful `data` always 
 | `message` | `No data yet` when the cache cannot support a measurement |
 | `query_as_of` | Optional caller cutoff |
 
-Missing cache, unknown CIK, or offline mode fail closed with `status: "no_data_yet"`. Invalid tickers return `ok: false`.
+Missing cache, unknown CIK, or offline mode fail closed with `status: "no_data_yet"`. Invalid tickers return `ok: false`. Dashboard routes read the cache only and do not call EDGAR. Invalid `as_of` values return `ok: false`.
 
 Cache directory: `SECDATA_CACHE_DIR` (default `%USERPROFILE%/.tradingbot/secdata`, outside the repo). User-Agent: `Sam Thoresen samthoresen1@gmail.com`. Rate limit: `SECDATA_EDGAR_RPS` (default 6, max 10).
 
@@ -103,6 +103,7 @@ CUSIP mapping limits:
 - CUSIP is taken from cached issuer filings when a cover-page CUSIP is present.
 - Otherwise issuer-name matching is used and can collide across share classes and ADRs.
 - Option rows are excluded.
+- Quarterly 13F data sets publish filing date, not acceptance datetime; PIT uses filing date.
 
 ```json
 {
@@ -163,4 +164,4 @@ Inflection flags:
 }
 ```
 
-Optional query on every symbol route: `?as_of=YYYY-MM-DD` or an aware datetime. Facts and filings accepted after that clock are excluded.
+Optional query on every symbol route: `?as_of=YYYY-MM-DD` or an aware datetime. Facts and filings accepted after that clock are excluded. Unreadable `as_of` values are rejected. SIC profile is the current submissions snapshot; `as_of` is recorded on that payload.

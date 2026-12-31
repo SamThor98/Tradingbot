@@ -12,7 +12,7 @@ from core.filing_intel.form4 import parse_form4
 from .cache import load_stream, store_stream
 from .client import ARCHIVE_URL, INDEX_URL, JsonFetcher, TextFetcher, get_json, get_text
 from .clocks import available_as_of, latest_stamp, parse_as_of, stamp_block
-from .identity import lookup_identity
+from .identity import lookup_identity, ticker_index_ready
 from .settings import cache_dir, safe_cache_path
 from .submissions import filing_rows, load_submissions
 
@@ -114,15 +114,20 @@ def build_insiders(
     fetcher: JsonFetcher | None = None,
     text_fetcher: TextFetcher | None = None,
     allow_fetch: bool = True,
+    force: bool = False,
     limit: int = 80,
 ) -> dict[str, Any]:
     ticker = str(symbol or "").strip().upper()
     root = cache_dir(skill_dir)
-    identity = lookup_identity(ticker, skill_dir, fetcher=fetcher, allow_fetch=allow_fetch)
+    identity = lookup_identity(ticker, skill_dir, fetcher=fetcher, allow_fetch=allow_fetch, force=force)
     if identity is None:
         cached = load_stream(root, "insiders", ticker)
-        return cached or _empty(ticker, "CIK not found for this symbol.")
-    submissions = load_submissions(identity["cik"], skill_dir, fetcher=fetcher, allow_fetch=allow_fetch)
+        if cached:
+            return cached
+        if not ticker_index_ready(skill_dir, fetcher=fetcher, allow_fetch=allow_fetch, force=force):
+            return _empty(ticker, "No data yet")
+        return _empty(ticker, "CIK not found for this symbol.")
+    submissions = load_submissions(identity["cik"], skill_dir, fetcher=fetcher, allow_fetch=allow_fetch, force=force)
     if not submissions:
         cached = load_stream(root, "insiders", ticker)
         return cached or _empty(ticker, "No data yet")
@@ -141,6 +146,7 @@ def build_insiders(
             fetcher=fetcher,
             text_fetcher=text_fetcher,
             allow_fetch=allow_fetch,
+            force=force,
         )
         trades.extend(parsed)
         if len(trades) >= max(1, min(limit, 200)):
@@ -158,8 +164,9 @@ def build_insiders(
         **stamp_block(source="sec_edgar_form4", as_of=accepted, accepted_at=accepted),
         "query_as_of": as_of,
     }
-    store_stream(root, "insiders", ticker, payload)
-    _index_cluster(root, ticker, payload)
+    if not as_of:
+        store_stream(root, "insiders", ticker, payload)
+        _index_cluster(root, ticker, payload)
     return payload
 
 
@@ -200,10 +207,11 @@ def _load_form4(
     fetcher: JsonFetcher | None,
     text_fetcher: TextFetcher | None,
     allow_fetch: bool,
+    force: bool = False,
 ) -> list[dict[str, Any]]:
     accession = str(row.get("accession") or "")
     xml_path = safe_cache_path(cache_dir(skill_dir), "form4", f"{accession}.xml")
-    xml_text = xml_path.read_text(encoding="utf-8") if xml_path.is_file() else ""
+    xml_text = "" if force else (xml_path.read_text(encoding="utf-8") if xml_path.is_file() else "")
     if not xml_text and allow_fetch:
         xml_text = _fetch_form4_xml(cik, row, fetcher=fetcher, text_fetcher=text_fetcher)
         if xml_text:
@@ -248,8 +256,8 @@ def _fetch_form4_xml(
         primary = _xml_name(index, primary)
     except EdgarError:
         pass
-    name = primary.split("/")[-1]
-    if not name:
+    name = Path(primary.split("/")[-1]).name
+    if not name or name in {".", ".."}:
         return ""
     try:
         return get_text(ARCHIVE_URL.format(cik=cik_n, accn=accn, name=name), fetcher=text_fetcher)

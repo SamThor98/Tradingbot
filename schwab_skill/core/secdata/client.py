@@ -73,6 +73,13 @@ def download_bytes(
     return dest
 
 
+def _allowed_https(url: str) -> str:
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS:
+        raise EdgarError("host_not_allowed", parsed.hostname or "")
+    return url
+
+
 def _download_large(
     url: str,
     *,
@@ -80,35 +87,49 @@ def _download_large(
     max_bytes: int,
     client: EdgarClient | None = None,
 ) -> bytes:
-    parsed = urlparse(url)
-    if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS:
-        raise EdgarError("host_not_allowed", parsed.hostname or "")
+    current = _allowed_https(url)
     edgar = client or shared_client(skill_dir)
-    edgar.limiter.wait()
     headers = {
         "User-Agent": user_agent(skill_dir),
         "Accept-Encoding": "gzip, deflate",
     }
-    try:
-        response = requests.get(url, headers=headers, timeout=120, allow_redirects=False, stream=True)
-    except requests.RequestException as exc:
-        raise EdgarError("fetch_failed", str(exc)) from exc
-    if response.status_code == 403:
-        raise EdgarError("forbidden", "HTTP 403")
-    if response.status_code == 404:
-        raise EdgarError("not_found", "HTTP 404")
-    if response.status_code >= 400:
-        raise EdgarError("http_error", f"HTTP {response.status_code}")
-    chunks: list[bytes] = []
-    total = 0
-    for chunk in response.iter_content(chunk_size=1024 * 256):
-        if not chunk:
-            continue
-        total += len(chunk)
-        if total > max_bytes:
-            raise EdgarError("response_too_large")
-        chunks.append(chunk)
-    return b"".join(chunks)
+    for _hop in range(5):
+        edgar.limiter.wait()
+        try:
+            response = requests.get(current, headers=headers, timeout=120, allow_redirects=False, stream=True)
+        except requests.RequestException as exc:
+            raise EdgarError("fetch_failed", str(exc)) from exc
+        try:
+            if (
+                response.is_redirect
+                or response.is_permanent_redirect
+                or response.status_code in {301, 302, 303, 307, 308}
+            ):
+                location = str(response.headers.get("Location") or "").strip()
+                if not location:
+                    raise EdgarError("http_error", f"HTTP {response.status_code}")
+                next_url = location if location.startswith("https://") else f"https://www.sec.gov{location}"
+                current = _allowed_https(next_url)
+                continue
+            if response.status_code == 403:
+                raise EdgarError("forbidden", "HTTP 403")
+            if response.status_code == 404:
+                raise EdgarError("not_found", "HTTP 404")
+            if response.status_code >= 400:
+                raise EdgarError("http_error", f"HTTP {response.status_code}")
+            chunks: list[bytes] = []
+            total = 0
+            for chunk in response.iter_content(chunk_size=1024 * 256):
+                if not chunk:
+                    continue
+                total += len(chunk)
+                if total > max_bytes:
+                    raise EdgarError("response_too_large")
+                chunks.append(chunk)
+            return b"".join(chunks)
+        finally:
+            response.close()
+    raise EdgarError("fetch_failed", "too many redirects")
 
 
 def submissions_cache_path(cik: str, skill_dir: Path | None = None) -> Path:

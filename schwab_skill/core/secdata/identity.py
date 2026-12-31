@@ -20,12 +20,13 @@ def load_ticker_index(
     *,
     fetcher: JsonFetcher | None = None,
     allow_fetch: bool = True,
+    force: bool = False,
 ) -> dict[str, dict[str, str]]:
     path = tickers_path(skill_dir)
     cached = read_json(path)
     rows = (cached or {}).get("tickers")
     fetched_at = float((cached or {}).get("fetched_at") or 0)
-    if isinstance(rows, dict) and rows and (time.time() - fetched_at) <= 24 * 3600:
+    if not force and isinstance(rows, dict) and rows and (time.time() - fetched_at) <= 24 * 3600:
         return _normalize_index(rows)
     if isinstance(rows, dict) and rows and (not allow_fetch or offline(skill_dir)):
         return _normalize_index(rows)
@@ -66,7 +67,18 @@ def lookup_identity(
     *,
     fetcher: JsonFetcher | None = None,
     allow_fetch: bool = True,
+    force: bool = False,
 ) -> dict[str, str] | None:
     ticker = str(symbol or "").strip().upper()
-    index = load_ticker_index(skill_dir, fetcher=fetcher, allow_fetch=allow_fetch)
+    index = load_ticker_index(skill_dir, fetcher=fetcher, allow_fetch=allow_fetch, force=force)
     return index.get(ticker)
+
+
+def ticker_index_ready(
+    skill_dir: Path | None = None,
+    *,
+    fetcher: JsonFetcher | None = None,
+    allow_fetch: bool = True,
+    force: bool = False,
+) -> bool:
+    return bool(load_ticker_index(skill_dir, fetcher=fetcher, allow_fetch=allow_fetch, force=force))

@@ -8,7 +8,7 @@ from typing import Any
 from .cache import load_stream, store_stream
 from .client import JsonFetcher
 from .clocks import latest_stamp, stamp_block
-from .identity import lookup_identity
+from .identity import lookup_identity, ticker_index_ready
 from .settings import cache_dir
 from .submissions import filing_rows, load_submissions
 
@@ -44,12 +44,15 @@ def build_profile(
     as_of: str | None = None,
     fetcher: JsonFetcher | None = None,
     allow_fetch: bool = True,
+    force: bool = False,
 ) -> dict[str, Any]:
     ticker = str(symbol or "").strip().upper()
-    identity = lookup_identity(ticker, skill_dir, fetcher=fetcher, allow_fetch=allow_fetch)
+    identity = lookup_identity(ticker, skill_dir, fetcher=fetcher, allow_fetch=allow_fetch, force=force)
     if identity is None:
+        if not ticker_index_ready(skill_dir, fetcher=fetcher, allow_fetch=allow_fetch, force=force):
+            return _empty(ticker, "No data yet")
         return _empty(ticker, "CIK not found for this symbol.")
-    submissions = load_submissions(identity["cik"], skill_dir, fetcher=fetcher, allow_fetch=allow_fetch)
+    submissions = load_submissions(identity["cik"], skill_dir, fetcher=fetcher, allow_fetch=allow_fetch, force=force)
     if not submissions:
         cached = load_stream(cache_dir(skill_dir), "profile", ticker)
         if cached:
@@ -74,7 +77,8 @@ def build_profile(
         **stamp_block(source="sec_edgar_submissions", as_of=accepted, accepted_at=accepted),
         "query_as_of": as_of,
     }
-    store_stream(cache_dir(skill_dir), "profile", ticker, payload)
+    if not as_of:
+        store_stream(cache_dir(skill_dir), "profile", ticker, payload)
     return payload
 
 

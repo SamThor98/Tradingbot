@@ -30,12 +30,18 @@ def _err(message: str) -> ApiResponse:
     return ApiResponse(ok=False, error=message)
 
 
+def _value_error(exc: ValueError) -> ApiResponse:
+    if "as_of" in str(exc):
+        return _err("secdata: invalid as_of")
+    return _err("secdata: invalid ticker")
+
+
 @router.get("/api/data/profile/{symbol}", response_model=ApiResponse)
 def get_profile(symbol: str, as_of: str | None = Query(default=None)) -> ApiResponse:
     try:
-        return _ok(profile_payload(symbol, as_of=as_of))
-    except ValueError:
-        return _err("secdata: invalid ticker")
+        return _ok(profile_payload(symbol, as_of=as_of, allow_fetch=False))
+    except ValueError as exc:
+        return _value_error(exc)
     except Exception as exc:
         LOG.warning("secdata profile failed: %s", exc)
         return _err("secdata: profile failed")
@@ -45,6 +51,8 @@ def get_profile(symbol: str, as_of: str | None = Query(default=None)) -> ApiResp
 def get_cluster_buys(as_of: str | None = Query(default=None)) -> ApiResponse:
     try:
         return _ok(cluster_buys_payload(as_of=as_of))
+    except ValueError as exc:
+        return _value_error(exc)
     except Exception as exc:
         LOG.warning("secdata cluster-buys failed: %s", exc)
         return _err("secdata: cluster-buys failed")
@@ -53,9 +61,9 @@ def get_cluster_buys(as_of: str | None = Query(default=None)) -> ApiResponse:
 @router.get("/api/data/insiders/{symbol}", response_model=ApiResponse)
 def get_insiders(symbol: str, as_of: str | None = Query(default=None)) -> ApiResponse:
     try:
-        return _ok(insiders_payload(symbol, as_of=as_of))
-    except ValueError:
-        return _err("secdata: invalid ticker")
+        return _ok(insiders_payload(symbol, as_of=as_of, allow_fetch=False))
+    except ValueError as exc:
+        return _value_error(exc)
     except Exception as exc:
         LOG.warning("secdata insiders failed: %s", exc)
         return _err("secdata: insiders failed")
@@ -64,9 +72,9 @@ def get_insiders(symbol: str, as_of: str | None = Query(default=None)) -> ApiRes
 @router.get("/api/data/institutions/{symbol}", response_model=ApiResponse)
 def get_institutions(symbol: str, as_of: str | None = Query(default=None)) -> ApiResponse:
     try:
-        return _ok(institutions_payload(symbol, as_of=as_of))
-    except ValueError:
-        return _err("secdata: invalid ticker")
+        return _ok(institutions_payload(symbol, as_of=as_of, allow_fetch=False))
+    except ValueError as exc:
+        return _value_error(exc)
     except Exception as exc:
         LOG.warning("secdata institutions failed: %s", exc)
         return _err("secdata: institutions failed")
@@ -75,9 +83,9 @@ def get_institutions(symbol: str, as_of: str | None = Query(default=None)) -> Ap
 @router.get("/api/data/fundamentals/{symbol}", response_model=ApiResponse)
 def get_fundamentals(symbol: str, as_of: str | None = Query(default=None)) -> ApiResponse:
     try:
-        return _ok(fundamentals_payload(symbol, as_of=as_of))
-    except ValueError:
-        return _err("secdata: invalid ticker")
+        return _ok(fundamentals_payload(symbol, as_of=as_of, allow_fetch=False))
+    except ValueError as exc:
+        return _value_error(exc)
     except Exception as exc:
         LOG.warning("secdata fundamentals failed: %s", exc)
         return _err("secdata: fundamentals failed")

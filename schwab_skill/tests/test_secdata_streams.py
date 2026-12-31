@@ -201,6 +201,170 @@ def test_refresh_state_resume_file_roundtrip(skill_dir: Path) -> None:
 
     path = safe_cache_path(cache_dir(skill_dir), "refresh_state.json")
     write_json(path, {"done": ["profile:ACME"], "last": "profile:ACME"})
-    assert read_json(path)["done"] == ["profile:ACME"]
+    cached_state = read_json(path)
+    assert cached_state is not None
+    assert cached_state["done"] == ["profile:ACME"]
     raw = json.loads((FIXTURES / "tickers.json").read_text(encoding="utf-8"))
     assert "ACME" in raw["tickers"]
+
+
+def test_form4_parser_keeps_award_and_exercise_codes() -> None:
+    from core.filing_intel.form4 import parse_form4
+
+    xml = """<?xml version="1.0"?>
+<ownershipDocument>
+  <reportingOwner>
+    <reportingOwnerId><rptOwnerCik>1</rptOwnerCik><rptOwnerName>Pat Insider</rptOwnerName></reportingOwnerId>
+    <reportingOwnerRelationship><isDirector>1</isDirector><isOfficer>0</isOfficer></reportingOwnerRelationship>
+  </reportingOwner>
+  <nonDerivativeTable>
+    <nonDerivativeTransaction>
+      <transactionDate><value>2026-01-01</value></transactionDate>
+      <transactionCoding><transactionCode>A</transactionCode></transactionCoding>
+      <transactionAmounts>
+        <transactionShares><value>10</value></transactionShares>
+        <transactionPricePerShare><value>0</value></transactionPricePerShare>
+        <transactionAcquiredDisposedCode><value>A</value></transactionAcquiredDisposedCode>
+      </transactionAmounts>
+    </nonDerivativeTransaction>
+    <nonDerivativeTransaction>
+      <transactionDate><value>2026-01-02</value></transactionDate>
+      <transactionCoding><transactionCode>M</transactionCode></transactionCoding>
+      <transactionAmounts>
+        <transactionShares><value>5</value></transactionShares>
+        <transactionPricePerShare><value>1</value></transactionPricePerShare>
+        <transactionAcquiredDisposedCode><value>A</value></transactionAcquiredDisposedCode>
+      </transactionAmounts>
+    </nonDerivativeTransaction>
+  </nonDerivativeTable>
+</ownershipDocument>
+"""
+    parsed = parse_form4(xml, ticker="ACME", cik="1", accession="x", filing_date="2026-01-03")
+    assert [row["code"] for row in parsed["trades"]] == ["A", "M"]
+
+
+def test_invalid_as_of_is_rejected(skill_dir: Path) -> None:
+    from core.secdata.service import insiders_payload
+
+    with pytest.raises(ValueError, match="as_of"):
+        insiders_payload("ACME", as_of="yesterday", skill_dir=skill_dir)
+
+
+def test_as_of_query_does_not_clobber_cluster_index(skill_dir: Path) -> None:
+    full = build_insiders("ACME", skill_dir=skill_dir, allow_fetch=False)
+    assert full["cluster_buy"]["detected"] is True
+    pit = build_insiders("ACME", skill_dir=skill_dir, as_of="2026-03-15", allow_fetch=False)
+    assert pit["cluster_buy"]["detected"] is False
+    listed = build_cluster_buy_list(skill_dir=skill_dir)
+    assert listed["status"] == "ok"
+    assert listed["items"][0]["symbol"] == "ACME"
+
+
+def test_refresh_force_updates_cached_submissions(skill_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from core.secdata.submissions import load_submissions
+
+    monkeypatch.delenv("SECDATA_OFFLINE", raising=False)
+
+    def fetcher(url: str) -> dict:
+        payload = json.loads((FIXTURES / "submissions_ACME.json").read_text(encoding="utf-8"))
+        payload["sic"] = "9999"
+        return payload
+
+    stale = load_submissions("0000000001", skill_dir, allow_fetch=True, fetcher=fetcher)
+    assert stale is not None
+    assert stale["sic"] == "3674"
+    fresh = load_submissions("0000000001", skill_dir, allow_fetch=True, fetcher=fetcher, force=True)
+    assert fresh is not None
+    assert fresh["sic"] == "9999"
+
+
+def test_download_follows_sec_redirect(monkeypatch: pytest.MonkeyPatch) -> None:
+    from core.filing_intel.edgar_client import RateLimiter
+    from core.secdata import client as sec_client
+
+    class FakeResp:
+        def __init__(self, status_code: int, *, location: str = "", body: bytes = b"") -> None:
+            self.status_code = status_code
+            self.headers = {"Location": location} if location else {}
+            self.is_redirect = status_code in {301, 302, 303, 307, 308}
+            self.is_permanent_redirect = status_code in {301, 308}
+            self._body = body
+
+        def iter_content(self, chunk_size: int = 1):
+            yield self._body
+
+        def close(self) -> None:
+            return None
+
+    hops = [
+        FakeResp(302, location="https://www.sec.gov/files/form13f.zip"),
+        FakeResp(200, body=b"PK\x03\x04zip"),
+    ]
+
+    def fake_get(url: str, headers=None, timeout=None, allow_redirects=False, stream=False):
+        return hops.pop(0)
+
+    monkeypatch.setattr(sec_client.requests, "get", fake_get)
+    monkeypatch.setattr(
+        sec_client,
+        "shared_client",
+        lambda skill_dir=None: type("C", (), {"limiter": RateLimiter(rps=10, sleeper=lambda _s: None)})(),
+    )
+    data = sec_client._download_large("https://www.sec.gov/files/old.zip", skill_dir=None, max_bytes=1000)
+    assert data.startswith(b"PK")
+
+
+def test_routes_are_cache_only_and_fail_closed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    cache = tmp_path / "empty-cache"
+    cache.mkdir()
+    monkeypatch.setenv("SECDATA_CACHE_DIR", str(cache))
+    monkeypatch.delenv("SECDATA_OFFLINE", raising=False)
+    reset_client()
+
+    def boom(url: str, *args, **kwargs):
+        raise AssertionError(f"dashboard route hit live HTTP: {url}")
+
+    monkeypatch.setattr("core.secdata.identity.get_json", boom)
+    monkeypatch.setattr("core.secdata.client.get_json", boom)
+    monkeypatch.setattr("core.secdata.client.get_text", boom)
+    app = FastAPI()
+    app.include_router(router)
+    client = TestClient(app)
+    for path in (
+        "/api/data/profile/ACME",
+        "/api/data/insiders/ACME",
+        "/api/data/fundamentals/ACME",
+        "/api/data/institutions/ACME",
+    ):
+        body = client.get(path).json()
+        assert body["ok"] is True
+        assert body["data"]["status"] == "no_data_yet"
+        assert body["data"]["message"] == "No data yet"
+
+
+def test_routes_reject_bad_tickers_as_of_and_missing_auth(skill_dir: Path) -> None:
+    app = FastAPI()
+    app.include_router(router)
+    client = TestClient(app)
+    for path in ("/api/data/profile/..", "/api/data/profile/%2e%2e", "/api/data/profile/ACME%2F..%2FMSFT"):
+        resp = client.get(path)
+        body = resp.json()
+        assert resp.status_code in {404, 422} or body.get("ok") is False
+    bad_ticker = client.get("/api/data/profile/not a ticker")
+    assert bad_ticker.json()["ok"] is False
+    bad_as_of = client.get("/api/data/insiders/ACME", params={"as_of": "yesterday"})
+    assert bad_as_of.json()["ok"] is False
+    assert "as_of" in str(bad_as_of.json()["error"])
+
+
+@pytest.mark.raw_auth
+def test_secdata_routes_require_operator_auth(skill_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WEB_API_KEY", "pytest-operator-key")
+    app = FastAPI()
+    app.include_router(router)
+    client = TestClient(app)
+    denied = client.get("/api/data/profile/ACME")
+    assert denied.status_code == 401
+    allowed = client.get("/api/data/profile/ACME", headers={"X-API-Key": "pytest-operator-key"})
+    assert allowed.status_code == 200
+    assert allowed.json()["ok"] is True

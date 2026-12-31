@@ -22,6 +22,7 @@ from core.secdata.identity import load_ticker_index  # noqa: E402
 from core.secdata.insiders import build_insiders  # noqa: E402
 from core.secdata.institutions import build_institutions, ensure_13f_index  # noqa: E402
 from core.secdata.profile import build_profile  # noqa: E402
+from core.secdata.service import normalize_symbol  # noqa: E402
 from core.secdata.settings import cache_dir, safe_cache_path  # noqa: E402
 
 LOG = logging.getLogger("refresh_secdata")
@@ -44,6 +45,7 @@ def main(argv: list[str] | None = None) -> int:
     if not streams:
         LOG.error("No valid streams requested")
         return 2
+    load_ticker_index(SKILL_DIR, allow_fetch=True, force=True)
     tickers = _resolve_tickers(args)
     if args.limit and args.limit > 0:
         tickers = tickers[: args.limit]
@@ -52,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     state = read_json(state_path) if args.resume else None
     done = set((state or {}).get("done") or [])
     if "institutions" in streams:
-        ensure_13f_index(SKILL_DIR, allow_fetch=True)
+        ensure_13f_index(SKILL_DIR, allow_fetch=True, force=True)
     completed = 0
     for ticker in tickers:
         for stream in streams:
@@ -60,7 +62,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.resume and not args.force and key in done:
                 continue
             try:
-                _refresh_one(stream, ticker)
+                _refresh_one(stream, ticker, force=True)
                 done.add(key)
                 completed += 1
             except Exception as exc:
@@ -71,24 +73,34 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _resolve_tickers(args: argparse.Namespace) -> list[str]:
+    raw: list[str]
     if args.tickers:
-        return [item.strip().upper() for item in str(args.tickers).split(",") if item.strip()]
-    if args.universe == "file" and args.universe_file:
+        raw = [item.strip().upper() for item in str(args.tickers).split(",") if item.strip()]
+    elif args.universe == "file" and args.universe_file:
         path = Path(args.universe_file)
-        return [line.strip().upper() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    index = load_ticker_index(SKILL_DIR, allow_fetch=True)
-    return sorted(index)
+        raw = [line.strip().upper() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    else:
+        index = load_ticker_index(SKILL_DIR, allow_fetch=True, force=False)
+        raw = sorted(index)
+    tickers: list[str] = []
+    for item in raw:
+        symbol = normalize_symbol(item)
+        if symbol is None:
+            LOG.warning("Skipping invalid ticker: %s", item)
+            continue
+        tickers.append(symbol)
+    return tickers
 
 
-def _refresh_one(stream: str, ticker: str) -> None:
+def _refresh_one(stream: str, ticker: str, *, force: bool = True) -> None:
     if stream == "profile":
-        build_profile(ticker, skill_dir=SKILL_DIR, allow_fetch=True)
+        build_profile(ticker, skill_dir=SKILL_DIR, allow_fetch=True, force=force)
     elif stream == "insiders":
-        build_insiders(ticker, skill_dir=SKILL_DIR, allow_fetch=True)
+        build_insiders(ticker, skill_dir=SKILL_DIR, allow_fetch=True, force=force)
     elif stream == "institutions":
-        build_institutions(ticker, skill_dir=SKILL_DIR, allow_fetch=True)
+        build_institutions(ticker, skill_dir=SKILL_DIR, allow_fetch=True, force=force)
     elif stream == "fundamentals":
-        build_fundamentals(ticker, skill_dir=SKILL_DIR, allow_fetch=True)
+        build_fundamentals(ticker, skill_dir=SKILL_DIR, allow_fetch=True, force=force)
 
 
 if __name__ == "__main__":

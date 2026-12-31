@@ -44,6 +44,16 @@ def parse_as_of(raw: str | None) -> datetime | None:
     return parse_accepted_at(text)
 
 
+def require_as_of(raw: str | None) -> str | None:
+    """Return a cleaned as-of stamp, or raise if the caller sent an unreadable clock."""
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    if parse_as_of(text) is None:
+        raise ValueError("invalid as_of")
+    return text
+
+
 def available_as_of(accepted_at: str | None, as_of: datetime | None, *, filing_date: str | None = None) -> bool:
     if as_of is None:
         return True

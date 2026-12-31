@@ -13,7 +13,7 @@ from core.filing_intel.fundamentals import REVENUE_TAGS, _facts_ns, _units
 from .cache import load_stream, store_stream
 from .client import COMPANYFACTS_URL, JsonFetcher, download_bytes, facts_cache_path, get_json
 from .clocks import available_as_of, latest_stamp, parse_as_of, stamp_block
-from .identity import lookup_identity
+from .identity import lookup_identity, ticker_index_ready
 from .settings import cache_dir, offline
 from .submissions import acceptance_by_accession, load_submissions
 
@@ -32,17 +32,22 @@ def build_fundamentals(
     as_of: str | None = None,
     fetcher: JsonFetcher | None = None,
     allow_fetch: bool = True,
+    force: bool = False,
 ) -> dict[str, Any]:
     ticker = str(symbol or "").strip().upper()
-    identity = lookup_identity(ticker, skill_dir, fetcher=fetcher, allow_fetch=allow_fetch)
+    identity = lookup_identity(ticker, skill_dir, fetcher=fetcher, allow_fetch=allow_fetch, force=force)
     if identity is None:
         cached = load_stream(cache_dir(skill_dir), "fundamentals", ticker)
-        return cached or _empty(ticker, "CIK not found for this symbol.")
-    facts = load_companyfacts(identity["cik"], skill_dir, fetcher=fetcher, allow_fetch=allow_fetch)
+        if cached:
+            return cached
+        if not ticker_index_ready(skill_dir, fetcher=fetcher, allow_fetch=allow_fetch, force=force):
+            return _empty(ticker, "No data yet")
+        return _empty(ticker, "CIK not found for this symbol.")
+    facts = load_companyfacts(identity["cik"], skill_dir, fetcher=fetcher, allow_fetch=allow_fetch, force=force)
     if not facts:
         cached = load_stream(cache_dir(skill_dir), "fundamentals", ticker)
         return cached or _empty(ticker, "No data yet")
-    submissions = load_submissions(identity["cik"], skill_dir, fetcher=fetcher, allow_fetch=allow_fetch)
+    submissions = load_submissions(identity["cik"], skill_dir, fetcher=fetcher, allow_fetch=allow_fetch, force=force)
     accepted_map = acceptance_by_accession(submissions)
     cutoff = parse_as_of(as_of)
     gaap = _facts_ns(facts, "us-gaap")
@@ -56,7 +61,8 @@ def build_fundamentals(
     if not quarters:
         payload = _empty(ticker, "No data yet")
         payload["cik"] = identity["cik"]
-        store_stream(cache_dir(skill_dir), "fundamentals", ticker, payload)
+        if not as_of:
+            store_stream(cache_dir(skill_dir), "fundamentals", ticker, payload)
         return payload
     _attach_trends(quarters)
     inflection = inflection_score(quarters)
@@ -77,7 +83,8 @@ def build_fundamentals(
             "Point-in-time uses the filing acceptance datetime when submissions can be joined, else the filed date.",
         ],
     }
-    store_stream(cache_dir(skill_dir), "fundamentals", ticker, payload)
+    if not as_of:
+        store_stream(cache_dir(skill_dir), "fundamentals", ticker, payload)
     return payload
 
 

@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from .clocks import require_as_of
 from .fundamentals import build_fundamentals
 from .insiders import build_cluster_buy_list, build_insiders
 from .institutions import build_institutions
@@ -28,7 +29,8 @@ def profile_payload(
     ticker = normalize_symbol(symbol)
     if ticker is None:
         raise ValueError("invalid ticker")
-    return build_profile(ticker, skill_dir=skill_dir or skill_root(), as_of=as_of, **kwargs)
+    kwargs.setdefault("allow_fetch", False)
+    return build_profile(ticker, skill_dir=skill_dir or skill_root(), as_of=require_as_of(as_of), **kwargs)
 
 
 def insiders_payload(
@@ -37,11 +39,12 @@ def insiders_payload(
     ticker = normalize_symbol(symbol)
     if ticker is None:
         raise ValueError("invalid ticker")
-    return build_insiders(ticker, skill_dir=skill_dir or skill_root(), as_of=as_of, **kwargs)
+    kwargs.setdefault("allow_fetch", False)
+    return build_insiders(ticker, skill_dir=skill_dir or skill_root(), as_of=require_as_of(as_of), **kwargs)
 
 
 def cluster_buys_payload(*, as_of: str | None = None, skill_dir: Path | None = None) -> dict[str, Any]:
-    return build_cluster_buy_list(skill_dir=skill_dir or skill_root(), as_of=as_of)
+    return build_cluster_buy_list(skill_dir=skill_dir or skill_root(), as_of=require_as_of(as_of))
 
 
 def institutions_payload(
@@ -50,7 +53,8 @@ def institutions_payload(
     ticker = normalize_symbol(symbol)
     if ticker is None:
         raise ValueError("invalid ticker")
-    return build_institutions(ticker, skill_dir=skill_dir or skill_root(), as_of=as_of, **kwargs)
+    kwargs.setdefault("allow_fetch", False)
+    return build_institutions(ticker, skill_dir=skill_dir or skill_root(), as_of=require_as_of(as_of), **kwargs)
 
 
 def fundamentals_payload(
@@ -59,4 +63,5 @@ def fundamentals_payload(
     ticker = normalize_symbol(symbol)
     if ticker is None:
         raise ValueError("invalid ticker")
-    return build_fundamentals(ticker, skill_dir=skill_dir or skill_root(), as_of=as_of, **kwargs)
+    kwargs.setdefault("allow_fetch", False)
+    return build_fundamentals(ticker, skill_dir=skill_dir or skill_root(), as_of=require_as_of(as_of), **kwargs)
