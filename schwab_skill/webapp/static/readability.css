@@ -14047,3 +14047,42 @@ html body[data-theme="editorial"] .research-ticker-context-host button {
   border: 1px solid var(--ol-border-strong);
   border-radius: 0.4rem;
 }
+
+/* Filing Intel catalyst tier badges (Pillar 3 Degrees 1-4). Display only. */
+.catalyst-tier-badge {
+  display: inline-block;
+  margin-right: 0.2rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+html body[data-theme="editorial"] .catalyst-tier-badge {
+  font-size: 0.75rem !important;
+  font-weight: 700 !important;
+}
+html body[data-theme="editorial"] .catalyst-tier-1 {
+  background: var(--ol-accent-soft);
+  color: var(--ol-accent);
+  border-color: var(--ol-accent-border);
+}
+html body[data-theme="editorial"] .catalyst-tier-2 {
+  background: color-mix(in srgb, var(--ol-ok) 12%, var(--ol-surface));
+  color: var(--ol-ok);
+  border-color: color-mix(in srgb, var(--ol-ok) 40%, var(--ol-border));
+}
+html body[data-theme="editorial"] .catalyst-tier-3 {
+  background: color-mix(in srgb, var(--ol-warn) 12%, var(--ol-surface));
+  color: var(--ol-warn);
+  border-color: color-mix(in srgb, var(--ol-warn) 40%, var(--ol-border));
+}
+html body[data-theme="editorial"] .catalyst-tier-4 {
+  background: color-mix(in srgb, var(--ol-bad) 12%, var(--ol-surface));
+  color: var(--ol-bad-text);
+  border-color: color-mix(in srgb, var(--ol-bad) 40%, var(--ol-border));
+}
