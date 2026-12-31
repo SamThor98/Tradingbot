@@ -35,7 +35,7 @@ def weekly_bars(daily: pd.DataFrame) -> pd.DataFrame:
 
 def evaluate_chart_floor(daily: pd.DataFrame, *, skill_dir=None) -> dict[str, Any]:
     weekly = weekly_bars(daily)
-    empty = {
+    empty: dict[str, Any] = {
         "chart_floor_low": None,
         "chart_floor_high": None,
         "chart_floor_weeks": 0,
@@ -71,7 +71,9 @@ def evaluate_chart_floor(daily: pd.DataFrame, *, skill_dir=None) -> dict[str, An
     fresh_low = bool(prior_51) and latest_low < min(prior_51)
     daily_252_low = float(daily["low"].iloc[-252:].min()) if len(daily) else None
     recent_week_lows = lows[-2:]
-    fresh_recent = bool(daily_252_low) and any(abs(low - daily_252_low) <= 0.02 for low in recent_week_lows)
+    fresh_recent = bool(daily_252_low) and any(
+        abs(low - daily_252_low) <= 0.02 for low in recent_week_lows if daily_252_low is not None
+    )
     prior_5 = lows[-6:-1]
     broken_shelf = bool(prior_5) and latest_low < min(prior_5) * 0.98
     # A shelf break can miss the 2% test by a few cents; still flag a strictly
@@ -85,8 +87,10 @@ def evaluate_chart_floor(daily: pd.DataFrame, *, skill_dir=None) -> dict[str, An
         slide = all(last4[i] > last4[i + 1] for i in range(3))
         daily_low_60 = float(daily["low"].iloc[-60:].min()) if len(daily) >= 1 else None
         last_close = float(daily["close"].iloc[-1])
-        lower_lows = slide and bool(daily_low_60) and last_close <= daily_low_60 * 1.10
-    extended = bool(high) and closes[-1] > high * 1.15
+        lower_lows = (
+            slide and bool(daily_low_60) and daily_low_60 is not None and last_close <= daily_low_60 * 1.10
+        )
+    extended = bool(high) and high is not None and closes[-1] > high * 1.15
     proved = weeks >= min_weeks and not broken and not lower_lows and not extended
     reason = "proved"
     if slide:

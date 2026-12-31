@@ -4,10 +4,52 @@ from __future__ import annotations
 
 import gzip
 import json
+import sqlite3
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Any
 
+import pytest
+from sqlalchemy import event
+
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "filing_intel"
+SKILL = Path(__file__).resolve().parents[1]
+
+
+@contextmanager
+def seeded_template(workdir: Path, tickers: list[str] | None = None) -> Iterator[Path]:
+    """Seed the recorded filings once, with the filing cache under ``workdir``.
+
+    A full seed stores 7,587 filings, each with one pending file and two commits.
+    Doing that per test inside the repo's own ``.filing_intel`` took long enough to
+    look like a hang, and it wrote into the operator's cache.
+    """
+    from core.filing_intel import changes, ingest, pipeline, settings
+    from core.filing_intel.store import make_session
+
+    cache = workdir / ".filing_intel"
+    template = workdir / "template.db"
+    with pytest.MonkeyPatch.context() as patch:
+        for module in (settings, ingest, pipeline, changes):
+            patch.setattr(module, "cache_root", lambda skill_dir=None: cache)
+        session = make_session(f"sqlite:///{template}")
+        engine = session.get_bind()
+        # The template is disposable, so its commits don't need to reach the disk.
+        event.listen(engine, "connect", lambda connection, _record: connection.execute("PRAGMA synchronous=OFF"))
+        engine.dispose()
+        pipeline.seed_from_fixtures(session, FIXTURES, skill_dir=SKILL, as_of="2026-12-28", tickers=tickers)
+        session.close()
+        yield template
+
+
+def open_seeded_copy(template: Path, target: Path) -> Any:
+    """Give one test its own copy of the seeded database."""
+    from core.filing_intel.store import make_session
+
+    with closing(sqlite3.connect(template)) as source, closing(sqlite3.connect(target)) as copy:
+        source.backup(copy)
+    return make_session(f"sqlite:///{target}")
 
 
 def load_json(path: Path) -> Any:

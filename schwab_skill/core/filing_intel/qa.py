@@ -11,8 +11,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from config import get_filing_intel_qa_daily_usd, get_filing_intel_qa_max_tokens
+from core.json_shapes import list_or_empty
+from core.point_in_time import market_today
 from webapp.models import FiCompany, FiFiling, FiQaLog
 
+from .changes import available_as_of, canonicalize_clock
 from .llm import (
     QA_PROMPT_VERSION,
     _call_llm,
@@ -215,10 +218,13 @@ def retrieve_passages(
     tickers: list[str] | None = None,
     skill_dir=None,
     max_tokens: int | None = None,
+    as_of: str | None = None,
 ) -> list[dict[str, Any]]:
     companies = {row.ticker: row for row in session.scalars(select(FiCompany)).all()}
     chosen = tickers or detect_tickers(question, set(companies))
     filings = session.scalars(select(FiFiling).where(FiFiling.ticker.in_(chosen or [""]))).all() if chosen else []
+    as_of_clock = canonicalize_clock(as_of or market_today())
+    filings = [filing for filing in filings if available_as_of(filing, as_of_clock)]
     if "10-k" in question.lower():
         filings = [f for f in filings if str(f.form).startswith("10-K")] or filings
     if "10-q" in question.lower():
@@ -263,17 +269,17 @@ def retrieve_passages(
         boosted.append((idx, score * boost))
     boosted.sort(key=lambda row: row[1], reverse=True)
     cap = max_tokens or get_filing_intel_qa_max_tokens(skill_dir)
-    kept = []
+    kept: list[dict[str, Any]] = []
     used = 0
     for idx, score in boosted:
         if score <= 0 and kept:
             break
-        item = dict(passages[idx])
-        tokens = max(1, len(tokenize(item["text"], drop_stopwords=False)))
+        picked: dict[str, Any] = dict(passages[idx])
+        tokens = max(1, len(tokenize(picked["text"], drop_stopwords=False)))
         if used + tokens > cap and kept:
             break
-        item["score"] = score
-        kept.append(item)
+        picked["score"] = score
+        kept.append(picked)
         used += tokens
         if len(kept) >= 12:
             break
@@ -358,7 +364,7 @@ def ask(
 ) -> dict[str, Any]:
     passages = retrieve_passages(session, question, tickers=tickers, skill_dir=skill_dir)
     if not passages:
-        payload = {
+        payload: dict[str, Any] = {
             "answer": None,
             "citations": [],
             "not_found": True,
@@ -409,7 +415,7 @@ def ask(
         payload["reason"] = "invalid_json"
         _log_qa(session, question, tickers, payload)
         return payload
-    citations = parsed.get("citations") if isinstance(parsed.get("citations"), list) else []
+    citations = list_or_empty(parsed.get("citations"))
     verified, ok = verify_citations(
         [c for c in citations if isinstance(c, dict)],
         passages,

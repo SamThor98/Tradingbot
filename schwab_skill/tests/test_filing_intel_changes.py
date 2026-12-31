@@ -3,23 +3,21 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 
-from filing_intel_support import FIXTURES
+import pytest
+from filing_intel_support import SKILL, open_seeded_copy, seeded_template
 
 from core.filing_intel.changes import PROCESSING_VERSION, process_changes
-from core.filing_intel.pipeline import seed_from_fixtures
-from core.filing_intel.settings import cache_root
-from core.filing_intel.store import make_session, upsert_filing
+from core.filing_intel.store import upsert_filing
 from webapp.models import FiEvent, FiFiling, FiLlmCache, FiSectionDiff
 
-SKILL = Path(__file__).resolve().parents[1]
 
-
-def _seed(tmp_path: Path, tickers: list[str] | None = None):
-    session = make_session(f"sqlite:///{tmp_path / 'fi.db'}")
-    seed_from_fixtures(session, FIXTURES, skill_dir=SKILL, as_of="2026-12-28", tickers=tickers or ["PLAB"])
-    return session
+@pytest.fixture(scope="module")
+def seeded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    with seeded_template(tmp_path_factory.mktemp("filing_intel"), ["PLAB"]) as template:
+        yield template
 
 
 def _plant_prior_10k(session, tmp_path: Path) -> None:
@@ -29,8 +27,7 @@ def _plant_prior_10k(session, tmp_path: Path) -> None:
     prior_text = text.replace(
         "Liquidity and Capital Resources", "Liquidity and Capital Resources\nCash declined versus last year."
     )
-    dest = cache_root(SKILL) / "filings" / current.cik / "0001140361-25-045801.txt"
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest = Path(current.text_path).with_name("0001140361-25-045801.txt")
     dest.write_text(prior_text, encoding="utf-8")
     upsert_filing(
         session,
@@ -47,8 +44,8 @@ def _plant_prior_10k(session, tmp_path: Path) -> None:
     session.commit()
 
 
-def test_section_diffs_become_events_without_llm(tmp_path: Path) -> None:
-    session = _seed(tmp_path)
+def test_section_diffs_become_events_without_llm(seeded: Path, tmp_path: Path) -> None:
+    session = open_seeded_copy(seeded, tmp_path / "fi.db")
     _plant_prior_10k(session, tmp_path)
     result = process_changes(session, skill_dir=SKILL, tickers=["PLAB"], as_of="2026-12-28", use_llm=True)
     diffs = session.query(FiSectionDiff).all()
@@ -61,8 +58,8 @@ def test_section_diffs_become_events_without_llm(tmp_path: Path) -> None:
     session.close()
 
 
-def test_llm_caller_summarizes_and_caches_section_diffs(tmp_path: Path) -> None:
-    session = _seed(tmp_path)
+def test_llm_caller_summarizes_and_caches_section_diffs(seeded: Path, tmp_path: Path) -> None:
+    session = open_seeded_copy(seeded, tmp_path / "fi.db")
     _plant_prior_10k(session, tmp_path)
     calls = {"n": 0}
 
@@ -110,8 +107,8 @@ def test_llm_caller_summarizes_and_caches_section_diffs(tmp_path: Path) -> None:
     session.close()
 
 
-def test_incremental_nightly_skips_processed_and_old_filings(tmp_path: Path) -> None:
-    session = _seed(tmp_path)
+def test_incremental_nightly_skips_processed_and_old_filings(seeded: Path, tmp_path: Path) -> None:
+    session = open_seeded_copy(seeded, tmp_path / "fi.db")
     first = process_changes(session, skill_dir=SKILL, tickers=["PLAB"], as_of="2026-12-28", use_llm=False)
     assert first["processed"] >= 1
     assert session.query(FiEvent).filter(FiEvent.source == "8k", FiEvent.event_date < "2023-12-28").count() == 0

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -12,9 +13,23 @@ SKILL = Path(__file__).resolve().parents[1]
 if str(SKILL) not in sys.path:
     sys.path.insert(0, str(SKILL))
 
-from core.filing_intel.jobs import run_brief, run_job, run_nightly, set_baseline  # noqa: E402
-from core.filing_intel.pipeline import seed_from_fixtures  # noqa: E402
-from core.filing_intel.store import make_session  # noqa: E402
+
+def _llm_config_source(promoted: list[str]) -> str:
+    """Report the winning credential's source, never any credential value."""
+    from core.llm_endpoint import resolve_llm_endpoint
+
+    endpoint = resolve_llm_endpoint()
+    if not endpoint.api_key:
+        return "unavailable"
+    keys = (
+        ("XAI_API_KEY", "MIROFISH_API_KEY")
+        if endpoint.provider == "xai"
+        else ("MIROFISH_API_KEY", "OPENAI_API_KEY", "OPENAI_KEY", "XAI_API_KEY")
+    )
+    for key in keys:
+        if (os.environ.get(key) or "").strip():
+            return "app_dotenv" if key in promoted else "process_env"
+    return "unavailable"
 
 
 def main() -> int:
@@ -47,9 +62,37 @@ def main() -> int:
     brief.add_argument("--db", default=None)
     seed = sub.add_parser("seed-demo")
     seed.add_argument("--db", default=str(SKILL / "webapp" / "filing_intel_demo.db"))
+    retry = sub.add_parser("retry-summaries", help="Recover stored fallback filing summaries")
+    retry.add_argument("--dry-run", action="store_true", help="Preview without writing or calling a model")
+    retry.add_argument("--db", default=None)
+    doctor = sub.add_parser("doctor", help="Read-only configuration, database and summary health")
+    doctor.add_argument("--db", default=None)
     args = parser.parse_args()
+
+    # Match dashboard/scheduler bootstrap: app directory, not cwd; preserve
+    # nonempty process overrides. Do not read the operator file on CLI import.
+    from config import bootstrap_dotenv_into_environ
+
+    promoted = bootstrap_dotenv_into_environ(SKILL)
+    from core.filing_intel.jobs import run_brief, run_job, run_nightly, set_baseline
+    from core.filing_intel.pipeline import seed_from_fixtures
+    from core.filing_intel.store import make_session
+
     fixtures = SKILL / "tests" / "fixtures" / "filing_intel"
     db_url = f"sqlite:///{args.db}" if getattr(args, "db", None) else None
+    if args.cmd == "doctor":
+        from core.filing_intel.jobs import doctor_status
+
+        result = doctor_status(skill_dir=SKILL, db_url=db_url)
+        source = _llm_config_source(promoted)
+        result["llm_config_source"] = source
+        result["llm_secret_present"] = "no" if source == "unavailable" else "yes"
+        print(json.dumps(result, indent=2, default=str))
+        return 0 if result.get("status") in {"ok", "skipped"} else 1
+    if args.cmd == "retry-summaries":
+        result = run_job("retry-summaries", skill_dir=SKILL, dry_run=bool(args.dry_run), db_url=db_url)
+        print(json.dumps(result, indent=2, default=str))
+        return 0 if result.get("status") in {"ok", "skipped"} else 1
     if args.cmd == "seed-demo":
         session = make_session(f"sqlite:///{args.db}")
         result = seed_from_fixtures(session, fixtures, skill_dir=SKILL, as_of="2026-12-28")

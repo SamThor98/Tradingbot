@@ -8,6 +8,8 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
+from core.point_in_time import knowable_day
+
 NY = ZoneInfo("America/New_York")
 
 
@@ -35,23 +37,32 @@ def reaction_offset(accepted: datetime) -> int:
     return 1
 
 
-def earnings_filings(filings: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def earnings_filings(filings: list[dict[str, Any]], as_of: str | None = None) -> list[dict[str, Any]]:
     rows = []
+    cutoff = date.fromisoformat(as_of).isoformat() if as_of else None
     for row in filings:
         form = str(row.get("form") or "")
         items = str(row.get("items") or "")
+        filed = str(row.get("filing_date") or "")
+        if cutoff and (not filed or filed > cutoff):
+            continue
         if form.startswith("8-K") and "2.02" in items:
             rows.append(row)
     rows.sort(key=lambda r: str(r.get("filing_date") or ""))
     return rows
 
 
-def gap_stats(filings: list[dict[str, Any]], bars: pd.DataFrame, last_n: int = 8) -> dict[str, Any]:
+def gap_stats(
+    filings: list[dict[str, Any]],
+    bars: pd.DataFrame,
+    last_n: int = 8,
+    as_of: str | None = None,
+) -> dict[str, Any]:
     if bars is None or bars.empty:
         return {"avg_abs_gap": None, "worst_gap": None, "n": 0, "moves": []}
     closes = bars["close"]
     moves = []
-    for row in earnings_filings(filings)[-last_n:]:
+    for row in earnings_filings(filings, as_of=as_of)[-last_n:]:
         accepted = _parse_accepted(str(row.get("accepted_at") or row.get("filing_date") or ""))
         if accepted is None:
             continue
@@ -83,12 +94,17 @@ def gap_stats(filings: list[dict[str, Any]], bars: pd.DataFrame, last_n: int = 8
     }
 
 
+def _release_day(row: dict[str, Any]) -> str | None:
+    """New York day the 8-K Item 2.02 was accepted, else the filing date."""
+    return knowable_day(row.get("accepted_at")) or knowable_day(str(row.get("filing_date") or "")[:10] or None)
+
+
 def estimate_next_earnings(filings: list[dict[str, Any]], as_of: str) -> dict[str, Any]:
-    rows = earnings_filings(filings)
+    rows = [row for row in earnings_filings(filings, as_of=as_of) if (day := _release_day(row)) is not None and day <= as_of]
     if not rows:
         return {"next_earnings_date": None, "next_earnings_estimated": True}
     last = rows[-1]
-    last_day = date.fromisoformat(str(last.get("filing_date"))[:10])
+    last_day = date.fromisoformat(_release_day(last) or str(last.get("filing_date"))[:10])
     nxt = last_day + timedelta(days=364)
     while nxt.weekday() >= 5:
         nxt += timedelta(days=1)

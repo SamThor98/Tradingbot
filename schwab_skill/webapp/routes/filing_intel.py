@@ -8,16 +8,18 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from config import get_filing_intel_discord_enabled, get_filing_intel_enabled
+from core.filing_intel.changes import available_as_of, canonicalize_clock, visible_events
 from core.filing_intel.floor_screen import regime_from_iwm
-from core.filing_intel.jobs import last_run_times, run_job, schedule_status
+from core.filing_intel.jobs import last_run_times, llm_budget_status, run_job, schedule_status, summary_recovery_status
 from core.filing_intel.prices import load_daily_bars
 from core.filing_intel.qa import ask
 from core.filing_intel.settings import Clock, in_blackout, skill_root
 from core.filing_intel.store import model_to_dict, seed_watchlist
+from core.point_in_time import market_today
 from webapp.models import FiCompany, FiEvent, FiFiling, FiFloorScreen, FiFundamentals, FiRun, FiWatchlist
 
 from ..route_helpers import require_api_key_if_set as _require_api_key_if_set
@@ -65,9 +67,8 @@ class WatchBody(BaseModel):
 def filing_intel_status() -> ApiResponse:
     db = _db()
     try:
-        seed_watchlist(db)
         runs = db.scalars(select(FiRun).order_by(FiRun.id.desc()).limit(8)).all()
-        iwm = load_daily_bars("IWM", skill_dir=skill_root())
+        iwm = load_daily_bars("IWM", skill_dir=skill_root(), as_of=market_today())
         regime = regime_from_iwm(iwm)
         from core.llm_endpoint import resolve_llm_endpoint
 
@@ -75,6 +76,7 @@ def filing_intel_status() -> ApiResponse:
         root = skill_root()
         times = last_run_times(db)
         schedule = schedule_status(root, Clock().chicago())
+        recovery = summary_recovery_status(db)
         return _ok(
             {
                 "enabled": get_filing_intel_enabled(root),
@@ -88,11 +90,15 @@ def filing_intel_status() -> ApiResponse:
                 "brief_time_ct": schedule["brief_time_ct"],
                 "regime": regime,
                 "llm_available": bool(endpoint.api_key),
+                "llm_budget": llm_budget_status(db, root),
+                "summary_recovery": recovery,
                 "counts": {
                     "companies": db.query(FiCompany).count(),
                     "universe": db.query(FiCompany).filter(FiCompany.in_universe.is_(True)).count(),
                     "filings": db.query(FiFiling).count(),
                     "events": db.query(FiEvent).count(),
+                    "fallback_events": recovery["fallback_count"],
+                    "ai_summary_events": recovery["ai_event_count"],
                 },
             }
         )
@@ -115,12 +121,16 @@ def filing_intel_floor_screen(
         return _err("filing_intel: invalid date")
     if tier and tier not in {"ready", "base_watch", "fail", "insufficient_data"}:
         return _err("filing_intel: invalid tier")
+    today = market_today()
     db = _db()
     try:
-        query = select(FiFloorScreen)
-        if date:
-            query = query.where(FiFloorScreen.screen_date == date)
-        rows = db.scalars(query.limit(limit)).all()
+        screen_date = date or db.scalar(
+            select(func.max(FiFloorScreen.screen_date)).where(FiFloorScreen.screen_date <= today)
+        )
+        query = select(FiFloorScreen).where(FiFloorScreen.screen_date <= today)
+        if screen_date:
+            query = query.where(FiFloorScreen.screen_date == screen_date)
+        rows = db.scalars(query.order_by(FiFloorScreen.ticker).limit(limit)).all()
         roles = {row.ticker: row.role for row in db.scalars(select(FiWatchlist)).all()}
         out = []
         for row in rows:
@@ -141,8 +151,7 @@ def filing_intel_floor_screen(
             fcf_rule = next((item for item in (row.rules_json or []) if item.get("rule") == "fcf_positive"), None)
             payload["fcf_rule_reason"] = (fcf_rule or {}).get("reason")
             out.append(payload)
-        screen_date = date or (out[0]["screen_date"] if out else None)
-        iwm = load_daily_bars("IWM", skill_dir=skill_root())
+        iwm = load_daily_bars("IWM", skill_dir=skill_root(), as_of=min(date, today) if date else today)
         return _ok({"screen_date": screen_date, "regime": regime_from_iwm(iwm), "rows": out})
     except Exception as exc:
         LOG.warning("filing_intel floor screen failed: %s", exc)
@@ -164,7 +173,7 @@ def filing_intel_events(
         return _err("filing_intel: invalid ticker")
     db = _db()
     try:
-        rows = db.scalars(select(FiEvent).order_by(FiEvent.event_date.desc()).limit(limit)).all()
+        rows = visible_events(db, market_today(), limit=limit)
         roles = {row.ticker: row.role for row in db.scalars(select(FiWatchlist)).all()}
         events = []
         for row in rows:
@@ -192,21 +201,28 @@ def filing_intel_ticker(ticker: str, days: int = Query(default=365, ge=1, le=200
     symbol = ticker.upper()
     if not TICKER_RE.match(symbol):
         return _err("filing_intel: invalid ticker")
+    today = market_today()
+    today_clock = canonicalize_clock(today)
     db = _db()
     try:
         company = db.scalar(select(FiCompany).where(FiCompany.ticker == symbol))
         if company is None:
             return _err("filing_intel: unknown ticker")
         fundamentals = db.scalar(
-            select(FiFundamentals).where(FiFundamentals.ticker == symbol).order_by(FiFundamentals.as_of.desc())
+            select(FiFundamentals)
+            .where(FiFundamentals.ticker == symbol, FiFundamentals.as_of <= today)
+            .order_by(FiFundamentals.as_of.desc())
         )
         screen = db.scalar(
-            select(FiFloorScreen).where(FiFloorScreen.ticker == symbol).order_by(FiFloorScreen.screen_date.desc())
+            select(FiFloorScreen)
+            .where(FiFloorScreen.ticker == symbol, FiFloorScreen.screen_date <= today)
+            .order_by(FiFloorScreen.screen_date.desc())
         )
         filings = db.scalars(
             select(FiFiling).where(FiFiling.ticker == symbol).order_by(FiFiling.filing_date.desc())
         ).all()
-        events = db.scalars(select(FiEvent).where(FiEvent.ticker == symbol).order_by(FiEvent.event_date.desc())).all()
+        filings = [filing for filing in filings if available_as_of(filing, today_clock)]
+        events = visible_events(db, today, ticker=symbol)
         by_acc: dict[str, list[dict[str, Any]]] = {}
         for event in events:
             by_acc.setdefault(event.accession, []).append(model_to_dict(event))

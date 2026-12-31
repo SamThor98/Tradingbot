@@ -127,8 +127,9 @@ def test_empty_brief_posts_nothing_and_discord_is_mocked(tmp_path, monkeypatch) 
     assert sent["n"] == 0
 
     session = make_session(db_url)
-    set_brief_baseline(session, now=datetime.now(timezone.utc) - timedelta(minutes=5))
-    session.add(_event(created_at=datetime.now(timezone.utc), event_date=datetime.now(timezone.utc).date().isoformat()))
+    event_clock = datetime(2026, 12, 29, 18, 0, tzinfo=timezone.utc)
+    set_brief_baseline(session, now=event_clock - timedelta(minutes=5))
+    session.add(_event(created_at=event_clock, event_date=event_clock.date().isoformat()))
     session.commit()
     session.close()
     posted = run_brief(skill_dir=tmp_path, dry_run=False, send=True, db_url=db_url, as_of="2026-12-29", sender=sender)

@@ -4,17 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from filing_intel_support import FIXTURES, load_facts
+from filing_intel_support import FIXTURES, SKILL, load_facts, open_seeded_copy, seeded_template
 
 from core.filing_intel.chart_floor import evaluate_chart_floor
 from core.filing_intel.floor_screen import fcf_rule, screen_ticker
 from core.filing_intel.fundamentals import compute_fundamentals, load_overrides, through_cycle_fcf
-from core.filing_intel.pipeline import seed_from_fixtures
 from core.filing_intel.prices import adv50_usd, last_completed_close, load_daily_bars
-from core.filing_intel.store import make_session
 from webapp.models import FiFloorScreen, FiFundamentals
-
-SKILL = Path(__file__).resolve().parents[1]
 
 
 def _annual_facts(values: list[tuple[str, float, float]]) -> dict:
@@ -120,8 +116,8 @@ def test_klic_override_is_cyclical_and_short_base_is_base_watch(tmp_path: Path) 
 
 
 def test_seeded_klic_row_shows_both_fcf_measures(tmp_path: Path) -> None:
-    session = make_session(f"sqlite:///{tmp_path / 'eval.db'}")
-    seed_from_fixtures(session, FIXTURES, skill_dir=SKILL, as_of="2026-12-28")
+    with seeded_template(tmp_path, ["KLIC"]) as template:
+        session = open_seeded_copy(template, tmp_path / "eval.db")
     fund = session.get(FiFundamentals, {"ticker": "KLIC", "as_of": "2026-12-28"})
     screen = session.get(FiFloorScreen, {"screen_date": "2026-12-28", "ticker": "KLIC"})
     assert fund is not None and screen is not None

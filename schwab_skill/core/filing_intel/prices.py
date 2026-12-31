@@ -17,6 +17,7 @@ returns nothing.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
@@ -164,7 +165,7 @@ def load_daily_bars_with_source(
             allow_fetch = get_filing_intel_allow_price_fetch(root)
         except Exception:
             allow_fetch = False
-    loaders: list[tuple[str, object]] = [
+    loaders: list[tuple[str, Callable[[], pd.DataFrame | None]]] = [
         ("fixture", lambda: load_fixture_bars(symbol, fixture_dir)),
         ("backtest_price_cache", lambda: _from_backtest_cache(root, symbol)),
         ("dashboard_bar_cache", lambda: _from_dashboard_cache(root, symbol)),

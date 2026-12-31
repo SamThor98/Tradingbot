@@ -11,6 +11,11 @@ SHELF_FORMS = {"S-3", "S-3ASR", "S-3/A", "F-3", "F-3ASR", "POSASR"}
 OFFERING_FORMS = {"424B1", "424B2", "424B3", "424B4", "424B5", "424B7", "S-1", "S-1/A"}
 
 
+def _filed_on_or_before(row: dict[str, Any], as_of: str) -> bool:
+    filed = str(row.get("filing_date") or "")
+    return bool(filed) and filed <= as_of
+
+
 def detect_dilution(
     filings: list[dict[str, Any]],
     *,
@@ -19,15 +24,20 @@ def detect_dilution(
     as_of: str,
     lookback_days: int = 1095,
 ) -> list[dict[str, Any]]:
+    as_of = date.fromisoformat(as_of).isoformat()
     cutoff_shelf = (date.fromisoformat(as_of) - timedelta(days=lookback_days)).isoformat()
     cutoff_offer = (date.fromisoformat(as_of) - timedelta(days=365)).isoformat()
     events: list[dict[str, Any]] = []
     for row in filings:
+        if not _filed_on_or_before(row, as_of):
+            continue
         form = str(row.get("form") or "")
         filed = str(row.get("filing_date") or "")
         accession = str(row.get("accession") or "")
         items = str(row.get("items") or "")
         text = str(row.get("text") or "")
+        if not filed or filed > as_of:
+            continue
         if form in SHELF_FORMS and filed >= cutoff_shelf:
             events.append(_event(ticker, cik, accession, filed, "shelf filing", 3, form))
         offering = form in OFFERING_FORMS and filed >= cutoff_offer
@@ -61,9 +71,12 @@ def _event(ticker: str, cik: str, accession: str, filed: str, summary: str, seve
 
 
 def shelf_hits(filings: list[dict[str, Any]], as_of: str, days: int) -> list[dict[str, Any]]:
+    as_of = date.fromisoformat(as_of).isoformat()
     cutoff = (date.fromisoformat(as_of) - timedelta(days=days)).isoformat()
     return [
         {"form": row.get("form"), "filing_date": row.get("filing_date"), "accession": row.get("accession")}
         for row in filings
-        if str(row.get("form") or "") in SHELF_FORMS and str(row.get("filing_date") or "") >= cutoff
+        if str(row.get("form") or "") in SHELF_FORMS
+        and _filed_on_or_before(row, as_of)
+        and str(row.get("filing_date") or "") >= cutoff
     ]
