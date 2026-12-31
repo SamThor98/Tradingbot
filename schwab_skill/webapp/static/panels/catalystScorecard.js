@@ -1,5 +1,6 @@
 /**
  * Loads the read-only catalyst scorecard into #catalystScorecardBody.
+ * The rendered table uses a focusable horizontal scroll region.
  */
 
 import { api } from "../modules/api.js";

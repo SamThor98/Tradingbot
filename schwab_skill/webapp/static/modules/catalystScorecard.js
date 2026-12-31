@@ -3,6 +3,7 @@
  * The main number is mean excess return over SPY for the 20 sessions
  * after each event, and it appears only once 24 calls have resolved.
  * Brier score is secondary. Theme-watch rows stay off the score.
+ * Pillar scores, Sam confidence, and Pillar 1 sub-items are optional.
  */
 
 import { escapeHtml, safeText } from "./format.js";
@@ -31,6 +32,37 @@ function formatBrier(value) {
   return number.toFixed(3);
 }
 
+function formatMark(value) {
+  if (value == null || value === "") return "—";
+  if (typeof value === "boolean") return value ? "yes" : "no";
+  return String(value);
+}
+
+function emptySplitBucket() {
+  return {
+    count: 0,
+    resolved_count: 0,
+    mean_excess_20d_vs_spy_pct: null,
+    brier: null,
+    brier_count: 0,
+  };
+}
+
+function splitFromData(data) {
+  const split = data?.all_four_high_split;
+  if (!split || typeof split !== "object") {
+    return { all_four_high: emptySplitBucket(), not_all_four_high: emptySplitBucket() };
+  }
+  return {
+    all_four_high: split.all_four_high && typeof split.all_four_high === "object"
+      ? split.all_four_high
+      : emptySplitBucket(),
+    not_all_four_high: split.not_all_four_high && typeof split.not_all_four_high === "object"
+      ? split.not_all_four_high
+      : emptySplitBucket(),
+  };
+}
+
 function themeWatchEntries(data) {
   const block = data?.theme_watches;
   if (Array.isArray(block)) return block;
@@ -55,6 +87,7 @@ export function scorecardView(envelope) {
       themeWatches: [],
       brier: null,
       brierCount: 0,
+      allFourHighSplit: splitFromData({}),
     };
   }
   const data = envelope.data && typeof envelope.data === "object" ? envelope.data : {};
@@ -70,6 +103,7 @@ export function scorecardView(envelope) {
       themeWatches: [],
       brier: null,
       brierCount: 0,
+      allFourHighSplit: splitFromData({}),
     };
   }
   const calls = Array.isArray(data.calls) ? data.calls : [];
@@ -99,6 +133,7 @@ export function scorecardView(envelope) {
       brier: null,
       brierCount: 0,
       progress: progressCopy(0, firstReadAt),
+      allFourHighSplit: splitFromData({}),
     };
   }
   const shared = {
@@ -113,6 +148,7 @@ export function scorecardView(envelope) {
     brierCount,
     progress: progressCopy(resolved, firstReadAt),
     preFirstRead: !data.ready,
+    allFourHighSplit: splitFromData(data),
   };
   if (!data.ready) {
     return {
@@ -146,11 +182,13 @@ function callRows(calls) {
       </tr>`;
     })
     .join("");
-  return `<table class="catalyst-scorecard-table">
+  return `<div class="catalyst-journal-scroll" role="region" tabindex="0" aria-label="Catalyst calls table">
+    <table class="catalyst-scorecard-table">
     <caption class="visually-hidden">Catalyst calls, read only</caption>
     <thead><tr><th>Ticker</th><th>Event</th><th>What</th><th>Excess vs SPY, 20 sessions</th></tr></thead>
     <tbody>${rows}</tbody>
-  </table>`;
+  </table>
+  </div>`;
 }
 
 function entryRows(entries) {
@@ -161,6 +199,9 @@ function entryRows(entries) {
       const odds = row?.odds_bullish_pct == null || row?.odds_bullish_pct === ""
         ? "—"
         : `${escapeHtml(safeText(row.odds_bullish_pct))}%`;
+      const badge = row?.all_four_high
+        ? `<span class="catalyst-all-four-high-badge">All-4-High</span>`
+        : "—";
       return `<tr>
         <td>${escapeHtml(safeText(row?.ticker || "—"))}</td>
         <td>${escapeHtml(safeText(row?.date_logged || "—"))}</td>
@@ -169,14 +210,33 @@ function entryRows(entries) {
         <td class="mono-nums">${odds}</td>
         <td>${escapeHtml(safeText(row?.outcome || (row?.resolved ? "Resolved" : "Pending")))}</td>
         <td class="mono-nums">${escapeHtml(excess)}</td>
+        <td class="mono-nums">${escapeHtml(formatMark(row?.pillar_capital_flows))}</td>
+        <td class="mono-nums">${escapeHtml(formatMark(row?.pillar_price_action))}</td>
+        <td class="mono-nums">${escapeHtml(formatMark(row?.pillar_catalyst_significance))}</td>
+        <td class="mono-nums">${escapeHtml(formatMark(row?.pillar_quality_growth))}</td>
+        <td>${escapeHtml(formatMark(row?.sam_confidence))}</td>
+        <td>${badge}</td>
+        <td class="mono-nums">${escapeHtml(formatMark(row?.p1_heavy_up_volume))}</td>
+        <td>${escapeHtml(formatMark(row?.p1_key_levels_eaten))}</td>
+        <td class="mono-nums">${escapeHtml(formatMark(row?.p1_insider_form4))}</td>
+        <td>${escapeHtml(formatMark(row?.p1_stock_personality))}</td>
       </tr>`;
     })
     .join("");
-  return `<table class="catalyst-scorecard-table catalyst-journal-table">
+  return `<div class="catalyst-journal-scroll" role="region" tabindex="0" aria-label="Catalyst calls table">
+    <table class="catalyst-scorecard-table catalyst-journal-table">
     <caption class="visually-hidden">Scored and pending catalyst calls, read only</caption>
-    <thead><tr><th>Ticker</th><th>Logged</th><th>Type</th><th>Detail</th><th>Odds</th><th>Outcome</th><th>Excess vs SPY, 20 sessions</th></tr></thead>
+    <thead><tr>
+      <th>Ticker</th><th>Logged</th><th>Type</th><th>Detail</th><th>Odds</th><th>Outcome</th><th>Excess vs SPY, 20 sessions</th>
+      <th>P1 Flows</th><th>P2 Price</th><th>P3 Catalyst</th><th>P4 Quality</th>
+      <th>Sam Confidence</th><th>All-4-High</th>
+      <th>(a) Up-Day Vol</th><th>(b) Levels Eaten</th>
+      <th title="Form 4 insider buying is usually noise">(c) Form 4 <span class="catalyst-form4-noise">usually noise</span></th>
+      <th>(d) Personality</th>
+    </tr></thead>
     <tbody>${rows}</tbody>
-  </table>`;
+  </table>
+  </div>`;
 }
 
 function themeWatchBlock(themeWatches) {
@@ -223,6 +283,33 @@ function kpiStrip(view) {
   <p class="catalyst-scorecard-progress" data-first-read-progress>${escapeHtml(view.progress || "")}</p>`;
 }
 
+function splitBucketHtml(label, bucket) {
+  const resolved = Number(bucket?.resolved_count) || 0;
+  const count = Number(bucket?.count) || 0;
+  const mean = bucket?.mean_excess_20d_vs_spy_pct == null
+    ? "—"
+    : formatPctPoints(bucket.mean_excess_20d_vs_spy_pct);
+  const brier = bucket?.brier == null ? "—" : formatBrier(bucket.brier);
+  const brierCount = Number(bucket?.brier_count) || 0;
+  return `<div class="kpi-tile catalyst-scorecard-kpi">
+      <div class="health-label">${escapeHtml(label)}</div>
+      <div class="health-value mono-nums">${escapeHtml(mean)}</div>
+      <div class="muted">${escapeHtml(String(resolved))} resolved of ${escapeHtml(String(count))} · Brier ${escapeHtml(brier)} (${escapeHtml(String(brierCount))})</div>
+    </div>`;
+}
+
+function splitStrip(view) {
+  if (view.state === "error" || view.state === "empty") return "";
+  const split = view.allFourHighSplit || splitFromData({});
+  return `<div class="catalyst-all-four-split" data-all-four-high-split>
+    <div class="catalyst-all-four-split__title">All-Four-High vs Other</div>
+    <div class="catalyst-scorecard-kpis catalyst-all-four-split__grid">
+      ${splitBucketHtml("All-Four-High", split.all_four_high)}
+      ${splitBucketHtml("Other", split.not_all_four_high)}
+    </div>
+  </div>`;
+}
+
 export function scorecardHtml(view) {
   const tone = view.state === "error" ? "bad" : "neutral";
   const retry = view.retry
@@ -237,5 +324,5 @@ export function scorecardHtml(view) {
       <p class="operator-alert__detail">${escapeHtml(view.detail)}</p>
     </div>
     ${retry}
-  </div>${kpiStrip(view)}${table}${themeWatchBlock(view.themeWatches || [])}`;
+  </div>${kpiStrip(view)}${splitStrip(view)}${table}${themeWatchBlock(view.themeWatches || [])}`;
 }

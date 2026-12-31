@@ -154,3 +154,98 @@ test("theme-watch-only journal is not treated as empty", () => {
   assert.notEqual(view.state, "empty");
   assert.match(scorecardHtml(view), /Theme Watch \(excluded from scoring\)/);
 });
+
+test("pillar columns, Form 4 noise label, and all-four-high split render", () => {
+  const view = scorecardView({
+    ok: true,
+    data: {
+      call_count: 2,
+      resolved_count: 2,
+      first_read_at: 24,
+      ready: false,
+      mean_excess_return_20d: null,
+      brier: 0.125,
+      brier_count: 2,
+      all_four_high_split: {
+        all_four_high: {
+          count: 1,
+          resolved_count: 1,
+          mean_excess_20d_vs_spy_pct: 4,
+          brier: 0.09,
+          brier_count: 1,
+        },
+        not_all_four_high: {
+          count: 1,
+          resolved_count: 1,
+          mean_excess_20d_vs_spy_pct: -2,
+          brier: 0.16,
+          brier_count: 1,
+        },
+      },
+      entries: [
+        {
+          ticker: "AAA",
+          date_logged: "2026-01-06",
+          catalyst_type: "earnings",
+          catalyst_detail: "Synthetic beat",
+          odds_bullish_pct: 70,
+          outcome: "up",
+          excess_20d_vs_spy_pct: 4,
+          resolved: true,
+          pillar_capital_flows: 5,
+          pillar_price_action: 4,
+          pillar_catalyst_significance: 5,
+          pillar_quality_growth: 4,
+          sam_confidence: "high",
+          all_four_high: true,
+          p1_heavy_up_volume: 4,
+          p1_key_levels_eaten: "yes",
+          p1_insider_form4: 2,
+          p1_stock_personality: 5,
+        },
+        {
+          ticker: "BBB",
+          date_logged: "2026-01-08",
+          catalyst_type: "fda",
+          catalyst_detail: "Synthetic approval",
+          odds_bullish_pct: 40,
+          outcome: "down",
+          excess_20d_vs_spy_pct: -2,
+          resolved: true,
+          pillar_capital_flows: 3,
+          pillar_price_action: 4,
+          pillar_catalyst_significance: 4,
+          pillar_quality_growth: 4,
+          sam_confidence: "medium",
+          all_four_high: false,
+          p1_heavy_up_volume: 3,
+          p1_key_levels_eaten: "no",
+          p1_insider_form4: 1,
+          p1_stock_personality: 3,
+        },
+      ],
+    },
+  });
+  const html = scorecardHtml(view);
+  assert.match(html, /All-Four-High vs Other/);
+  assert.match(html, /data-all-four-high-split/);
+  assert.match(html, /\+4\.00%/);
+  assert.match(html, /-2\.00%/);
+  assert.match(html, /P1 Flows/);
+  assert.match(html, /P2 Price/);
+  assert.match(html, /P3 Catalyst/);
+  assert.match(html, /P4 Quality/);
+  assert.match(html, /Sam Confidence/);
+  assert.match(html, /All-4-High/);
+  assert.match(html, /\(a\) Up-Day Vol/);
+  assert.match(html, /\(b\) Levels Eaten/);
+  assert.match(html, /\(c\) Form 4/);
+  assert.match(html, /usually noise/);
+  assert.match(html, /\(d\) Personality/);
+  assert.match(html, /catalyst-all-four-high-badge/);
+  assert.match(html, /role="region"/);
+  assert.match(html, /tabindex="0"/);
+  assert.match(html, />5</);
+  assert.match(html, />high</);
+  assert.match(html, />yes</);
+});
