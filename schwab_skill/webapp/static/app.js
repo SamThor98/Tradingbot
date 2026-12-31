@@ -152,6 +152,7 @@ import {
 } from "./panels/tradeDrawer.js";
 import { refreshSectors } from "./panels/sectors.js";
 import { refreshThemeStage2 } from "./panels/themeStage2.js";
+import { refreshStockPersonality, wireStockPersonality } from "./panels/stockPersonality.js";
 import { refreshMovers } from "./panels/movers.js";
 import {
   renderQuickCheckCard,
@@ -587,6 +588,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "researchEarningsSection",
     "researchFinancingSection",
     "researchCompanySection",
+    "stockPersonalitySection",
     "researchScreenerSection",
     "capitalFlowScannerSection",
     "researchNotesSection",
@@ -1183,6 +1185,7 @@ async function runLazyApi(key) {
     if (key === "portfolio") await refreshPortfolio();
     else if (key === "sectors") await refreshSectors();
     else if (key === "themeStage2") await refreshThemeStage2();
+    else if (key === "stockPersonality") await refreshStockPersonality();
     else if (key === "movers") await refreshMovers();
     else if (key === "performance") await refreshPerformance();
     else if (key === "backtest") await refreshBacktestRuns();
@@ -6384,6 +6387,7 @@ function connectSSE() {
     });
   });
   safeInit("initResearchTabs", initResearchTabs);
+  safeInit("wireStockPersonality", wireStockPersonality);
   safeInit("bindResearchDesk", () => {
     import("./panels/researchDesk.js").then((mod) => mod.bindResearchDesk());
   });
