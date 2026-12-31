@@ -420,6 +420,74 @@ def test_post_run_and_get_filters(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert bogus.json()["data"]["rows"] == []
 
 
+def test_load_ohlcv_rejects_inverted_bars_and_keeps_last_duplicate(tmp_path: Path) -> None:
+    rows = _plain_bars(70)
+    rows[5]["high"] = 1.0
+    rows[5]["low"] = 9.0
+    dup = dict(rows[10])
+    dup["close"] = float(dup["close"]) + 1.25
+    dup["high"] = max(float(dup["high"]), float(dup["close"]))
+    unsorted = rows[::-1]
+    unsorted.append(dup)
+    path = _write_parquet(tmp_path, "AAA", unsorted)
+    bars = load_ohlcv_bars(path)
+    assert all(bar["high"] >= bar["low"] for bar in bars)
+    assert all(bar["low"] <= bar["close"] <= bar["high"] for bar in bars)
+    matched = [bar for bar in bars if bar["date"].isoformat() == rows[10]["date"]]
+    assert len(matched) == 1
+    assert matched[0]["close"] == pytest.approx(dup["close"])
+    cutoff = bars[20]["date"]
+    clipped = load_ohlcv_bars(path, as_of=cutoff)
+    assert clipped[-1]["date"] == cutoff
+    assert all(bar["date"] <= cutoff for bar in clipped)
+
+
+def test_top_does_not_truncate_persisted_snapshot(tmp_path: Path) -> None:
+    compact = tmp_path / "compact"
+    eod = compact / "eod"
+    for ticker in ("T00", "T01", "T02"):
+        _write_parquet(eod, ticker, _plain_bars(70, start_px=20.0))
+    cache = tmp_path / "empty_cache"
+    cache.mkdir()
+    out = tmp_path / "top.json"
+    snapshot = run_scan(
+        workers=1,
+        top=1,
+        compact_dir=compact,
+        price_cache_dir=cache,
+        output_path=out,
+    )
+    assert len(snapshot["rows"]) == 1
+    assert snapshot["scored_count"] == 3
+    loaded = load_latest_snapshot(out)
+    assert loaded["scored_count"] == 3
+    assert len(loaded["rows"]) == 3
+
+
+def test_nightly_state_write_is_atomic_and_corrupt_state_fail_soft(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    compact = _compact_tree(tmp_path)
+    cache = tmp_path / "empty_cache"
+    cache.mkdir()
+    out = tmp_path / "latest.json"
+    monkeypatch.setenv("CAPITAL_FLOW_SCAN_COMPACT_DIR", str(compact))
+    monkeypatch.setenv("CAPITAL_FLOW_SCAN_PRICE_CACHE_DIR", str(cache))
+    monkeypatch.setenv("CAPITAL_FLOW_SCAN_OUTPUT_PATH", str(out))
+    evening = datetime(2026, 12, 31, 18, 5, tzinfo=CHICAGO)
+    first = tick_nightly_scan(now_ct=evening)
+    assert first["skipped"] is False
+    state_path = out.with_name("capital_flow_scan_state.json")
+    assert state_path.is_file()
+    assert not list(tmp_path.glob("*.tmp"))
+    state_path.write_text("{not json", encoding="utf-8")
+    rerun = tick_nightly_scan(now_ct=evening, force=True)
+    assert rerun["skipped"] is False
+    again = tick_nightly_scan(now_ct=evening)
+    assert again["skipped"] is True
+    assert again["reason"] == "already_ran"
+
+
 def test_as_of_cutoff_and_invalid_as_of(tmp_path: Path) -> None:
     compact = tmp_path / "compact"
     rows = _plain_bars(70, start_px=40.0)

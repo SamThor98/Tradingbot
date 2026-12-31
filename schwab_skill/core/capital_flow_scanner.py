@@ -12,6 +12,8 @@ import logging
 import math
 import os
 import re
+import stat
+import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -33,6 +35,7 @@ HEAVY_UP_MULT = 1.5
 TINY_UNIVERSE = 8
 TICKER_RE = re.compile(r"^[A-Z][A-Z0-9.-]{0,9}$")
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+FILE_ATTRIBUTE_REPARSE_POINT = 0x400
 
 BLACKOUT_START = time(15, 0)
 BLACKOUT_END_EXCLUSIVE = time(16, 46)
@@ -152,7 +155,47 @@ def _parse_bar_date(value: Any) -> date | None:
 
 def _normalize_ticker(value: Any) -> str:
     symbol = str(value or "").strip().upper()
+    if "\x00" in symbol or "/" in symbol or "\\" in symbol or ".." in symbol:
+        return ""
     return symbol if TICKER_RE.fullmatch(symbol) else ""
+
+
+def _is_reparse_or_symlink(path: Path) -> bool:
+    try:
+        if path.is_symlink():
+            return True
+        info = path.lstat()
+    except OSError:
+        return False
+    attributes = int(getattr(info, "st_file_attributes", 0) or 0)
+    return bool(attributes & FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def _is_regular_file(path: Path) -> bool:
+    try:
+        if _is_reparse_or_symlink(path):
+            return False
+        mode = path.lstat().st_mode
+    except OSError:
+        return False
+    return stat.S_ISREG(mode)
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f"{path.name}.", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        Path(tmp_name).replace(path)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
 
 
 def load_ohlcv_bars(path: Path, as_of: date | None = None) -> list[dict[str, Any]]:
@@ -180,16 +223,12 @@ def load_ohlcv_bars(path: Path, as_of: date | None = None) -> list[dict[str, Any
     needed = ("open", "high", "low", "close", "volume")
     if any(name not in lower for name in needed):
         return []
-    bars: list[dict[str, Any]] = []
-    seen: set[str] = set()
+    by_date: dict[str, dict[str, Any]] = {}
     for idx in range(len(frame)):
         stamp = _parse_bar_date(frame.iloc[idx][date_col])
         if stamp is None:
             continue
         if as_of is not None and stamp > as_of:
-            continue
-        key = stamp.isoformat()
-        if key in seen:
             continue
         open_px = _positive(frame.iloc[idx][lower["open"]])
         high_px = _positive(frame.iloc[idx][lower["high"]])
@@ -198,18 +237,20 @@ def load_ohlcv_bars(path: Path, as_of: date | None = None) -> list[dict[str, Any
         volume = _finite(frame.iloc[idx][lower["volume"]])
         if open_px is None or high_px is None or low_px is None or close_px is None or volume is None or volume < 0:
             continue
-        seen.add(key)
-        bars.append(
-            {
-                "date": stamp,
-                "open": open_px,
-                "high": high_px,
-                "low": low_px,
-                "close": close_px,
-                "volume": volume,
-            }
-        )
-    bars.sort(key=lambda item: item["date"])
+        if high_px < low_px:
+            continue
+        if not (low_px <= open_px <= high_px and low_px <= close_px <= high_px):
+            continue
+        key = stamp.isoformat()
+        by_date[key] = {
+            "date": stamp,
+            "open": open_px,
+            "high": high_px,
+            "low": low_px,
+            "close": close_px,
+            "volume": volume,
+        }
+    bars = [by_date[key] for key in sorted(by_date)]
     return bars
 
 
@@ -454,7 +495,7 @@ def score_ticker_job(job: dict[str, Any]) -> dict[str, Any] | None:
     ticker = _normalize_ticker(job.get("ticker"))
     path = Path(str(job.get("path") or ""))
     as_of = parse_iso_as_of(job.get("as_of"))
-    if not ticker or not path.is_file():
+    if not ticker or not _is_regular_file(path):
         return None
     bars = load_ohlcv_bars(path, as_of=as_of)
     return score_bars(ticker, bars)
@@ -472,7 +513,7 @@ def _iter_parquet_files(folder: Path) -> list[Path]:
         if not name.lower().endswith(".parquet"):
             continue
         path = folder / name
-        if path.is_file():
+        if _is_regular_file(path):
             files.append(path)
     return files
 
@@ -608,10 +649,7 @@ def load_latest_snapshot(path: Path | None = None) -> dict[str, Any]:
 
 def persist_snapshot(snapshot: dict[str, Any], path: Path | None = None) -> Path:
     target = path or output_path_from_env()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_suffix(target.suffix + ".tmp")
-    tmp.write_text(json.dumps(snapshot, indent=2, sort_keys=True), encoding="utf-8")
-    tmp.replace(target)
+    _atomic_write_text(target, json.dumps(snapshot, indent=2, sort_keys=True))
     return target
 
 
@@ -643,10 +681,6 @@ def run_scan(
     as_of_stamp = cutoff.isoformat() if cutoff else None
     if as_of_stamp is None and scored:
         as_of_stamp = max(str(row.get("as_of") or "") for row in scored) or None
-    if top is not None:
-        scored = scored[: max(1, int(top))]
-        for idx, row in enumerate(scored, start=1):
-            row["rank"] = idx
     snapshot = {
         "schema_id": SCHEMA_ID,
         "status": "ok" if scored else "empty",
@@ -666,6 +700,12 @@ def run_scan(
     }
     if persist:
         persist_snapshot(snapshot, Path(output_path) if output_path else None)
+    if top is not None:
+        clipped = [dict(row) for row in scored[: max(1, int(top))]]
+        for idx, row in enumerate(clipped, start=1):
+            row["rank"] = idx
+        snapshot = dict(snapshot)
+        snapshot["rows"] = clipped
     return snapshot
 
 
@@ -696,16 +736,19 @@ def tick_nightly_scan(
         return {"skipped": True, "reason": "weekend"}
     output = output_path_from_env()
     state_file = state_path_for(output)
-    state = _read_state(state_file)
-    day = current.date().isoformat()
-    if not force and state.get("last_run_date") == day:
-        return {"skipped": True, "reason": "already_ran", "last_run_date": day}
-    snapshot = run_scan(persist=True)
-    state_file.parent.mkdir(parents=True, exist_ok=True)
-    state_file.write_text(
-        json.dumps({"last_run_date": day, "generated_at": snapshot.get("generated_at")}, indent=2),
-        encoding="utf-8",
-    )
+    try:
+        state = _read_state(state_file)
+        day = current.date().isoformat()
+        if not force and state.get("last_run_date") == day:
+            return {"skipped": True, "reason": "already_ran", "last_run_date": day}
+        snapshot = run_scan(persist=True)
+        _atomic_write_text(
+            state_file,
+            json.dumps({"last_run_date": day, "generated_at": snapshot.get("generated_at")}, indent=2),
+        )
+    except Exception as exc:
+        LOG.warning("Capital-flow nightly scan failed: %s", exc)
+        return {"skipped": True, "reason": "scan_failed"}
     return {
         "skipped": False,
         "reason": None,
