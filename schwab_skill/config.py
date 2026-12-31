@@ -4390,3 +4390,13 @@ def get_dataops_sector_strength_time_ct(skill_dir: Path | None = None) -> str:
 def get_dataops_precompute_time_ct(skill_dir: Path | None = None) -> str:
     env = _load_env(skill_dir)
     return _hhmm_or_default(_env_value("DATAOPS_PRECOMPUTE_TIME_CT", env), "18:40")
+
+
+def get_catalyst_impact_cache_path(skill_dir: Path | None = None) -> str:
+    """Runtime cache for the read-only catalyst impact report."""
+    env = _load_env(skill_dir)
+    raw = _env_value("CATALYST_IMPACT_CACHE_PATH", env).strip()
+    if raw:
+        return raw
+    root = skill_dir or SKILL_DIR
+    return str(root / "state" / "catalyst_impact_cache.json")

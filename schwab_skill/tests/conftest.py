@@ -284,3 +284,54 @@ def _restore_socket_functions() -> Iterator[None]:
         socket.create_connection = _REAL_SOCKET_CREATE_CONNECTION
         setattr(socket.socket, "connect", _REAL_SOCKET_CONNECT)
         setattr(socket.socket, "connect_ex", _REAL_SOCKET_CONNECT_EX)
+
+
+@pytest.fixture(autouse=True)
+def _filing_intel_default_test_time(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Make filing tests independent of the wall-clock blackout.
+
+    Jobs given an explicit clock still use the real blackout check.
+    Tests can override these defaults to verify blocked-window behavior.
+    """
+    import inspect
+
+    from core.filing_intel import jobs
+    from webapp.routes import filing_intel as routes
+
+    original_job = jobs.run_job
+    original_blackout = jobs.in_blackout
+    signature = inspect.signature(original_job)
+
+    def outside_blackout(now_ct: Any = None) -> bool:
+        return False
+
+    @functools.wraps(original_job)
+    def run_job(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        if signature.bind_partial(*args, **kwargs).arguments.get("clock") is not None:
+            return original_job(*args, **kwargs)
+        if jobs.in_blackout is not original_blackout:
+            return original_job(*args, **kwargs)
+        jobs.in_blackout = outside_blackout
+        try:
+            return original_job(*args, **kwargs)
+        finally:
+            jobs.in_blackout = original_blackout
+
+    patched: list[tuple[Any, str]] = []
+    try:
+        for module in list(sys.modules.values()):
+            if module is None:
+                continue
+            name = getattr(module, "__name__", "")
+            if not (name.startswith(("core.filing_intel", "webapp.routes.filing_intel", "test_", "tests.")) or module is sys.modules.get("conftest")):
+                continue
+            values = getattr(module, "__dict__", {})
+            for key in ("run_job",):
+                if values.get(key) is original_job:
+                    setattr(module, key, run_job)
+                    patched.append((module, key))
+        monkeypatch.setattr(routes, "in_blackout", outside_blackout)
+        yield
+    finally:
+        for module, key in patched:
+            setattr(module, key, original_job)

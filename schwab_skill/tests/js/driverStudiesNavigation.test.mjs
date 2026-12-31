@@ -31,6 +31,7 @@ const EXISTING_RESEARCH_TABS = [
   "screener",
   "earnings",
   "catalysts",
+  "impact",
   "financing",
   "check",
   "notes",
@@ -63,6 +64,8 @@ const EXISTING_RESEARCH_SECTIONS = [
   "researchMarketTerrainSection",
   "researchValuationWorkbookSection",
   "catalystCalendarSection",
+  "catalystImpactSection",
+  "fourPillarScreenerSection",
 ];
 
 const LEGACY_ALIASES = Object.freeze({
@@ -140,8 +143,12 @@ test("Drivers tab sits after Edge and before Guide with tab semantics", () => {
   assert.deepEqual(keys, EXISTING_RESEARCH_TABS);
   assert.equal(keys.indexOf("screener") < keys.indexOf("edge"), true);
   assert.equal(keys.indexOf("following") + 1, keys.indexOf("flow"));
+  assert.equal(keys.indexOf("flow") + 1, keys.indexOf("pillars"));
+  assert.equal(keys.indexOf("pillars") + 1, keys.indexOf("bench"));
+  assert.equal(keys.indexOf("bench") + 1, keys.indexOf("screener"));
   assert.equal(keys.indexOf("earnings") + 1, keys.indexOf("catalysts"));
-  assert.equal(keys.indexOf("catalysts") + 1, keys.indexOf("financing"));
+  assert.equal(keys.indexOf("catalysts") + 1, keys.indexOf("impact"));
+  assert.equal(keys.indexOf("impact") + 1, keys.indexOf("financing"));
   assert.equal(keys.indexOf("edge") + 1, keys.indexOf("drivers"));
   assert.equal(keys.indexOf("drivers") + 1, keys.indexOf("foundations"));
   assert.equal(keys.indexOf("foundations") + 1, keys.indexOf("sources"));
