@@ -16,9 +16,16 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from core.research_brief_pillars import (
+    PILLAR_ORDER,
+    all_four_pillars_pass,
+    build_four_pillars,
+    get_capital_flow_provider,
+)
+
 LOG = logging.getLogger(__name__)
 
-SCHEMA_ID = "research_briefs_v1"
+SCHEMA_ID = "research_briefs_v2"
 TICKER_RE = re.compile(r"^[A-Z][A-Z0-9.-]{0,9}$")
 BENCH_TICKERS: tuple[str, ...] = ("NTCT", "KLIC", "PLAB", "STAA", "PEGA", "USLM")
 CRITERIA_ORDER: tuple[str, ...] = (
@@ -63,8 +70,14 @@ RULE_PASS = "pass"
 RULE_FAIL = "instant_pass"
 RULE_UNMEASURED = "unmeasured"
 VERDICT_INSTANT_PASS = "INSTANT_PASS"
-VERDICT_REVIEW = "REVIEW"
-VERDICT_INCOMPLETE = "INCOMPLETE_DATA"
+VERDICT_ALL_FOUR = "ALL_FOUR_PASS_HIGH_CONFIDENCE"
+VERDICT_NOT_ALL_FOUR = "NOT_ALL_FOUR_HIGH"
+VERDICT_LABELS: dict[str, str] = {
+    VERDICT_INSTANT_PASS: "INSTANT PASS",
+    VERDICT_ALL_FOUR: "All four pass with high confidence",
+    VERDICT_NOT_ALL_FOUR: "Not all four pass with high confidence",
+}
+CONFIDENCE_WORDS: dict[str, int] = {"low": 2, "medium": 3, "high": 5}
 
 CAVEATS: tuple[str, ...] = (
     "Research only. Display surface. Not a trade recommendation.",
@@ -316,11 +329,18 @@ def _open_session():
 def load_filing_intel(ticker: str) -> dict[str, Any]:
     session = _open_session()
     if session is None:
-        return {"available": False, "reason": "no filing intel yet", "filings": [], "events": [], "fundamentals": None}
+        return {
+            "available": False,
+            "reason": "no filing intel yet",
+            "filings": [],
+            "events": [],
+            "fundamentals": None,
+            "insider_trades": [],
+        }
     try:
         from sqlalchemy import select
 
-        from webapp.models import FiCompany, FiEvent, FiFiling, FiFundamentals
+        from webapp.models import FiCompany, FiEvent, FiFiling, FiFundamentals, FiInsiderTrade
 
         company = session.scalars(select(FiCompany).where(FiCompany.ticker == ticker)).first()
         filings = list(
@@ -339,6 +359,14 @@ def load_filing_intel(ticker: str) -> dict[str, Any]:
         fundamentals = session.scalars(
             select(FiFundamentals).where(FiFundamentals.ticker == ticker).order_by(FiFundamentals.as_of.desc()).limit(1)
         ).first()
+        insider_rows = list(
+            session.scalars(
+                select(FiInsiderTrade)
+                .where(FiInsiderTrade.ticker == ticker)
+                .order_by(FiInsiderTrade.transaction_date.desc())
+                .limit(40)
+            ).all()
+        )
         peers = list(session.scalars(select(FiFundamentals).order_by(FiFundamentals.as_of.desc()).limit(80)).all())
         filing_rows = [
             {
@@ -380,6 +408,22 @@ def load_filing_intel(ticker: str) -> dict[str, Any]:
                 "fcf_yield_pct": _finite(fundamentals.fcf_yield_pct),
                 "cash_sti": _finite(fundamentals.cash_sti),
             }
+        insider_trades = [
+            {
+                "accession": row.accession,
+                "owner_name": row.owner_name,
+                "owner_cik": row.owner_cik,
+                "transaction_date": row.transaction_date,
+                "code": row.code,
+                "shares": _finite(row.shares),
+                "price": _finite(row.price),
+                "value_usd": _finite(row.value_usd),
+                "is_director": bool(row.is_director),
+                "is_officer": bool(row.is_officer),
+                "officer_title": row.officer_title,
+            }
+            for row in insider_rows
+        ]
         peer_rows = []
         seen: set[str] = set()
         for row in peers:
@@ -408,10 +452,18 @@ def load_filing_intel(ticker: str) -> dict[str, Any]:
             "events": event_rows,
             "fundamentals": fund,
             "peers": peer_rows,
+            "insider_trades": insider_trades,
         }
     except Exception as exc:
         LOG.warning("Filing intel read failed for %s: %s", ticker, exc)
-        return {"available": False, "reason": "no filing intel yet", "filings": [], "events": [], "fundamentals": None}
+        return {
+            "available": False,
+            "reason": "no filing intel yet",
+            "filings": [],
+            "events": [],
+            "fundamentals": None,
+            "insider_trades": [],
+        }
     finally:
         try:
             session.close()
@@ -970,30 +1022,66 @@ def evaluate_instant_pass(
     return rules
 
 
-def _key_inputs_unmeasured(
-    fundamentals: dict[str, Any],
-    sector: dict[str, Any],
-    technical: dict[str, Any],
+def parse_sam_confidence(value: Any) -> tuple[Any, int | None]:
+    """Return (payload value, numeric 1-5). Unset stays None. Invalid raises."""
+    if value is None:
+        return None, None
+    if isinstance(value, bool):
+        raise ValueError("invalid_sam_confidence")
+    if isinstance(value, int):
+        if 1 <= value <= 5:
+            return value, value
+        raise ValueError("invalid_sam_confidence")
+    if isinstance(value, float) and value.is_integer():
+        return parse_sam_confidence(int(value))
+    text = str(value).strip().lower()
+    if not text or text in {"null", "none", "unset"}:
+        return None, None
+    if text in CONFIDENCE_WORDS:
+        return text, CONFIDENCE_WORDS[text]
+    if text.isdigit():
+        return parse_sam_confidence(int(text))
+    raise ValueError("invalid_sam_confidence")
+
+
+def high_confidence_for(raw: Any, numeric: int | None) -> bool:
+    if isinstance(raw, str) and raw.strip().lower() == "high":
+        return True
+    return bool(numeric is not None and numeric >= 4)
+
+
+def verdict_for(
     rules: list[dict[str, Any]],
-) -> bool:
-    if any(rule.get("status") == RULE_UNMEASURED for rule in rules):
-        return True
-    if sector.get("status") != STATUS_MEASURED:
-        return True
-    if technical.get("sma50") is None or technical.get("close") is None:
-        return True
-    if fundamentals.get("revenue_yoy_pct") is None:
-        return True
-    return False
-
-
-def verdict_for(rules: list[dict[str, Any]], incomplete: bool) -> tuple[str, list[str]]:
+    pillars: list[dict[str, Any]],
+    *,
+    sam_confidence_raw: Any = None,
+    sam_confidence_num: int | None = None,
+) -> tuple[str, list[str], str]:
     triggered = [str(rule["id"]) for rule in rules if rule.get("triggered")]
     if triggered:
-        return VERDICT_INSTANT_PASS, triggered
-    if incomplete:
-        return VERDICT_INCOMPLETE, []
-    return VERDICT_REVIEW, []
+        return VERDICT_INSTANT_PASS, triggered, "Instant-pass rule triggered: " + ", ".join(triggered)
+    four_pass = all_four_pillars_pass(pillars)
+    high_conf = high_confidence_for(sam_confidence_raw, sam_confidence_num)
+    if four_pass and high_conf:
+        return VERDICT_ALL_FOUR, [], "All four pillars scored >= 4 and Sam confidence is high."
+    reasons: list[str] = []
+    by_id = {str(row.get("id")): row for row in pillars}
+    for pillar_id in PILLAR_ORDER:
+        row = by_id.get(pillar_id) or {}
+        score = row.get("score")
+        label = str(row.get("label") or pillar_id)
+        if score is None:
+            reasons.append(f"{label} is unmeasured")
+        elif not isinstance(score, int) or score < 4:
+            reasons.append(f"{label} scored {score}")
+    if not high_conf:
+        if sam_confidence_raw is None:
+            reasons.append("Sam confidence is unset")
+        else:
+            reasons.append(f"Sam confidence is {sam_confidence_raw}")
+    if not reasons:
+        reasons.append("Not all four pass with high confidence")
+    return VERDICT_NOT_ALL_FOUR, [], "; ".join(reasons)
 
 
 def maybe_llm_narrative(brief: dict[str, Any], *, allow_llm: bool = False) -> dict[str, Any]:
@@ -1015,12 +1103,20 @@ def maybe_llm_narrative(brief: dict[str, Any], *, allow_llm: bool = False) -> di
     return brief
 
 
-def build_research_brief(ticker: str, *, allow_llm: bool = False) -> dict[str, Any]:
+def build_research_brief(
+    ticker: str,
+    *,
+    allow_llm: bool = False,
+    sam_confidence: Any = None,
+    capital_flow_provider_id: str | None = None,
+) -> dict[str, Any]:
     symbol = normalize_ticker(ticker)
     generated_at = utc_now_iso()
     if symbol is None:
         raise ValueError("invalid_ticker")
+    confidence_raw, confidence_num = parse_sam_confidence(sam_confidence)
     bars, bar_source = load_cached_bars(symbol)
+    spy_bars, _spy_source = load_cached_bars("SPY")
     filing = load_filing_intel(symbol)
     fundamentals = resolve_fundamentals(symbol, filing)
     sector = build_sector_tailwind(symbol, bars)
@@ -1035,18 +1131,47 @@ def build_research_brief(ticker: str, *, allow_llm: bool = False) -> dict[str, A
         technical=technical,
         filing=filing,
     )
-    incomplete = _key_inputs_unmeasured(fundamentals, sector, technical, rules)
-    verdict, reasons = verdict_for(rules, incomplete)
+    compact_override = (os.getenv(COMPACT_DIR_ENV) or "").strip()
+    skill_override = (os.getenv(SKILL_DIR_ENV) or "").strip()
+    provider = get_capital_flow_provider(capital_flow_provider_id)
+    pillars = build_four_pillars(
+        symbol,
+        bars=bars,
+        spy_bars=spy_bars,
+        filing=filing,
+        fundamentals=fundamentals,
+        technical=technical,
+        provider=provider,
+        compact_dir=Path(compact_override) if compact_override else None,
+        skill_dir=Path(skill_override) if skill_override else skill_root(),
+    )
+    four_pass = all_four_pillars_pass(pillars)
+    high_conf = high_confidence_for(confidence_raw, confidence_num)
+    verdict, reasons, verdict_reason = verdict_for(
+        rules,
+        pillars,
+        sam_confidence_raw=confidence_raw,
+        sam_confidence_num=confidence_num,
+    )
     brief = {
         "schema_id": SCHEMA_ID,
         "ticker": symbol,
         "generated_at_utc": generated_at,
         "as_of": bars[-1]["date"] if bars else fundamentals.get("as_of"),
         "verdict": verdict,
+        "verdict_label": VERDICT_LABELS.get(verdict, verdict),
+        "verdict_reason": verdict_reason,
         "instant_pass_reasons": reasons,
         "instant_pass_rules": rules,
         "criteria": criteria,
         "criteria_order": list(CRITERIA_ORDER),
+        "pillars": pillars,
+        "pillar_order": list(PILLAR_ORDER),
+        "all_four_pillars_pass": four_pass,
+        "high_confidence": high_conf,
+        "sam_confidence": confidence_raw,
+        "sam_confidence_numeric": confidence_num,
+        "capital_flow_provider_id": provider.provider_id,
         "bar_source": bar_source,
         "bar_count": len(bars),
         "llm_spend_usd": 0.0,
@@ -1138,7 +1263,7 @@ def build_research_brief_list() -> dict[str, Any]:
                 {
                     "ticker": ticker,
                     "source": item["source"],
-                    "verdict": VERDICT_INCOMPLETE,
+                    "verdict": VERDICT_NOT_ALL_FOUR,
                     "instant_pass_reasons": [],
                     "as_of": None,
                     "error": "brief_unavailable",
