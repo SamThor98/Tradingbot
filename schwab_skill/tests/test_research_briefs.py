@@ -15,12 +15,19 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from core.research_brief_pillars import (
+    DEFAULT_CAPITAL_FLOW_PROVIDER_ID,
+    PILLAR_ORDER,
+    register_capital_flow_provider,
+    reset_capital_flow_providers,
+)
 from core.research_briefs import (
     CRITERIA_ORDER,
     build_research_brief,
     build_research_brief_list,
+    parse_sam_confidence,
 )
-from webapp.models import Base, FiCompany, FiEvent, FiFiling, FiFundamentals
+from webapp.models import Base, FiCompany, FiEvent, FiFiling, FiFundamentals, FiInsiderTrade
 from webapp.routes.research_briefs import router
 
 AS_OF = date(2026, 12, 30)
@@ -32,6 +39,13 @@ def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
         raise AssertionError("network used in a hermetic test")
 
     monkeypatch.setattr(urllib.request, "urlopen", blocked)
+
+
+@pytest.fixture(autouse=True)
+def _reset_flow_providers() -> Any:
+    reset_capital_flow_providers()
+    yield
+    reset_capital_flow_providers()
 
 
 def _sessions(end: date, count: int) -> list[date]:
@@ -51,6 +65,15 @@ def _write_bars(path: Path, closes: list[float], *, volume: float = 1_000_000.0)
     lines = ["date,open,high,low,close,volume"]
     for stamp, close in zip(stamps, closes, strict=True):
         lines.append(f"{stamp.isoformat()},{close},{close * 1.01},{close * 0.99},{close},{volume}")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _write_ohlcv(path: Path, rows: list[dict[str, float]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    stamps = _sessions(AS_OF, len(rows))
+    lines = ["date,open,high,low,close,volume"]
+    for stamp, row in zip(stamps, rows, strict=True):
+        lines.append(f"{stamp.isoformat()},{row['open']},{row['high']},{row['low']},{row['close']},{row['volume']}")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -81,6 +104,9 @@ def _seed_world(
     sector_etf: str | None = "XLK",
     with_filing: bool = True,
     dilution_event: bool = False,
+    catalyst: bool = False,
+    form4_buy: bool = False,
+    ohlcv: list[dict[str, float]] | None = None,
 ) -> Path:
     skill = tmp_path / "skill"
     compact = tmp_path / "compact"
@@ -90,7 +116,11 @@ def _seed_world(
     name_closes = closes if closes is not None else _uptrend(n, 80.0, 0.15)
     spy_closes = spy if spy is not None else _uptrend(n, 100.0, 0.05)
     sector_closes = sector if sector is not None else _uptrend(n, 50.0, 0.08)
-    _write_bars(compact / "eod" / f"{ticker}.csv", name_closes)
+    if ohlcv is not None:
+        _write_ohlcv(compact / "eod" / f"{ticker}.csv", ohlcv)
+        name_closes = [float(row["close"]) for row in ohlcv]
+    else:
+        _write_bars(compact / "eod" / f"{ticker}.csv", name_closes)
     _write_bars(compact / "eod_extra" / "SPY.csv", spy_closes)
     if sector_etf:
         _write_bars(compact / "eod_extra" / f"{sector_etf}.csv", sector_closes)
@@ -139,6 +169,38 @@ def _seed_world(
                         change_type="dilution_or_offering",
                         summary="Follow-on offering.",
                         tags_json=["dilution"],
+                    )
+                )
+            if catalyst:
+                session.add(
+                    FiEvent(
+                        event_key=f"{ticker}-earnings",
+                        ticker=ticker,
+                        cik="0001408356",
+                        accession="0001408356-26-000003",
+                        event_date="2026-11-07",
+                        source="8-K",
+                        change_type="other",
+                        summary="Earnings and revenue guidance raised after quarterly results.",
+                        direction="bullish",
+                        severity=4,
+                        tags_json=["earnings", "revenue", "guidance"],
+                    )
+                )
+            if form4_buy:
+                session.add(
+                    FiInsiderTrade(
+                        accession="0001408356-26-000004",
+                        ticker=ticker,
+                        owner_name="Test Insider",
+                        owner_cik="0001111111",
+                        is_officer=True,
+                        officer_title="CEO",
+                        transaction_date="2026-11-08",
+                        code="P",
+                        shares=10000,
+                        price=40.0,
+                        value_usd=400_000,
                     )
                 )
             session.add(
@@ -266,7 +328,8 @@ def test_missing_data_fails_soft_without_invented_numbers(tmp_path: Path, monkey
     monkeypatch.setenv("RESEARCH_BRIEFS_SKILL_DIR", str(skill))
     monkeypatch.setenv("RESEARCH_BRIEFS_DATABASE_URL", url)
     brief = build_research_brief("NTCT")
-    assert brief["verdict"] == "INCOMPLETE_DATA"
+    assert brief["verdict"] == "NOT_ALL_FOUR_HIGH"
+    assert "unmeasured" in str(brief.get("verdict_reason") or "").lower()
     assert brief["llm_spend_usd"] == 0.0
     moat = next(row for row in brief["criteria"] if row["id"] == "tech_level_and_moat")
     assert moat["status"] == "unmeasured"
@@ -319,3 +382,226 @@ def test_routes_enforce_auth(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     keyed = client.get("/api/research-briefs/NTCT", headers={"X-API-Key": "briefs-operator-key"})
     assert keyed.status_code == 200
     assert keyed.json()["ok"] is True
+
+
+def _bar(
+    close: float, prev: float, volume: float, *, high_pad: float = 0.003, low_pad: float = 0.006
+) -> dict[str, float]:
+    high = max(close, prev) * (1.0 + high_pad)
+    low = min(close, prev) * (1.0 - low_pad)
+    open_px = prev
+    # Keep the close in the top quartile of the daily range.
+    low = min(low, close - (high - close) * 0.2)
+    return {"open": open_px, "high": high, "low": low, "close": close, "volume": volume}
+
+
+def _four_pillar_ohlcv() -> list[dict[str, float]]:
+    rows: list[dict[str, float]] = []
+    price = 40.0
+    for i in range(220):
+        prev = price
+        price = 40.0 + i * 0.16
+        volume = 1_000_000.0 + (i % 3) * 10_000.0
+        rows.append(_bar(price, prev, volume))
+    # Base with a confirmed pivot high, then a shallow-hold breakout.
+    pivot_path = [75.4, 75.8, 76.3, 76.9, 77.6, 78.4, 77.9, 77.4, 77.1, 77.3, 77.6]
+    for close in pivot_path:
+        prev = rows[-1]["close"]
+        rows.append(_bar(close, prev, 900_000.0, high_pad=0.002, low_pad=0.004))
+    # Force the pivot bar high to stand out.
+    pivot_idx = 220 + 5
+    rows[pivot_idx]["high"] = 79.2
+    rows[pivot_idx]["close"] = 78.4
+    breakout_prev = rows[-1]["close"]
+    rows.append(_bar(79.8, breakout_prev, 2_600_000.0, high_pad=0.002, low_pad=0.003))
+    for close in (79.7, 79.9, 80.0, 80.1, 80.2, 80.15, 80.3, 80.4):
+        prev = rows[-1]["close"]
+        rows.append(_bar(close, prev, 1_800_000.0, high_pad=0.002, low_pad=0.003))
+    # Heavy up-volume finish: mostly up days on expanding volume, few light down days.
+    for i in range(21):
+        prev = rows[-1]["close"]
+        if i % 6 == 5:
+            close = prev - 0.08
+            volume = 700_000.0
+        else:
+            close = prev + 0.18
+            volume = 2_200_000.0 + i * 15_000.0
+        rows.append(_bar(close, prev, volume, high_pad=0.002, low_pad=0.004))
+    return rows
+
+
+def _pillar(brief: dict[str, Any], pillar_id: str) -> dict[str, Any]:
+    return next(row for row in brief["pillars"] if row["id"] == pillar_id)
+
+
+def test_four_pillars_and_pillar1_subitems_are_scored(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _seed_world(
+        tmp_path,
+        monkeypatch,
+        ohlcv=_four_pillar_ohlcv(),
+        spy=_uptrend(260, 100.0, 0.04),
+        sector=_uptrend(260, 50.0, 0.09),
+        revenue_yoy_pct=12.0,
+        catalyst=True,
+        form4_buy=True,
+    )
+    brief = build_research_brief("NTCT")
+    assert [row["id"] for row in brief["pillars"]] == list(PILLAR_ORDER)
+    assert [row["id"] for row in brief["criteria"]] == list(CRITERIA_ORDER)
+    capital = _pillar(brief, "capital_flows")
+    assert capital["provider_id"] == DEFAULT_CAPITAL_FLOW_PROVIDER_ID
+    sub = capital["sub_items"]
+    heavy = sub["heavy_up_volume"]["evidence"]
+    assert heavy["up_down_vol_ratio_20d"] is not None
+    assert heavy["up_down_vol_ratio_50d"] is not None
+    assert heavy["up_vol_vs_50d_avg"] is not None
+    assert "accumulation_days_20d" in heavy
+    assert "distribution_days_50d" in heavy
+    levels = sub["key_levels_eaten"]["evidence"]
+    assert "absorbed_levels" in levels
+    form4 = sub["insider_form4"]
+    assert form4["weight"] == "low"
+    assert form4["caveat"] == "usually noise"
+    personality = sub["stock_personality"]
+    assert personality["intraday_source"] == "daily_fallback"
+    assert personality["intraday_todo"] == "TODO: wire read-only intraday/minute bar history when available"
+    assert personality["evidence"]["clv_mean_20d"] is not None
+    for pillar in brief["pillars"]:
+        assert "score" in pillar and "passed" in pillar and "label" in pillar and "evidence" in pillar
+        if pillar["score"] is not None:
+            assert pillar["score"] in {1, 2, 3, 4, 5}
+            assert pillar["passed"] is (pillar["score"] >= 4)
+
+
+def test_form4_fail_soft_still_labels_usually_noise(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _seed_world(tmp_path, monkeypatch)
+    brief = build_research_brief("NTCT")
+    form4 = _pillar(brief, "capital_flows")["sub_items"]["insider_form4"]
+    assert form4["weight"] == "low"
+    assert form4["caveat"] == "usually noise"
+    assert form4["score"] is None
+    assert form4["evidence"]["reason"] == "no_form4_in_local_store"
+
+
+def test_pluggable_capital_flow_provider_hook(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _seed_world(tmp_path, monkeypatch)
+
+    class StubProvider:
+        provider_id = "stub_flow_v1"
+
+        def measure_heavy_up_volume(self, bars: list[dict[str, Any]]) -> dict[str, Any]:
+            return {
+                "id": "heavy_up_volume",
+                "label": "Heavy up-day volume",
+                "score": 5,
+                "passed": True,
+                "evidence": {"up_down_vol_ratio_20d": 2.0, "stub": True, "bars": len(bars)},
+                "weight": "primary",
+            }
+
+        def measure_key_levels_eaten(self, bars: list[dict[str, Any]]) -> dict[str, Any]:
+            return {
+                "id": "key_levels_eaten",
+                "label": "Key levels eaten with ease",
+                "score": 5,
+                "passed": True,
+                "evidence": {"absorbed_levels": [{"level": 10.0, "ease_label": "eaten with ease"}], "bars": len(bars)},
+            }
+
+        def measure_insider_form4(self, ticker: str, filing: dict[str, Any]) -> dict[str, Any]:
+            return {
+                "id": "insider_form4",
+                "label": "Form 4 insider buying",
+                "score": 3,
+                "passed": False,
+                "evidence": {"ticker": ticker, "available": bool(filing)},
+            }
+
+        def measure_stock_personality(
+            self,
+            ticker: str,
+            bars: list[dict[str, Any]],
+            *,
+            compact_dir: Path | None = None,
+            skill_dir: Path | None = None,
+        ) -> dict[str, Any]:
+            return {
+                "id": "stock_personality",
+                "label": "Stock personality",
+                "score": 4,
+                "passed": True,
+                "evidence": {"ticker": ticker, "bars": len(bars), "compact": str(compact_dir), "skill": str(skill_dir)},
+                "intraday_source": "daily_fallback",
+                "intraday_todo": "TODO: wire read-only intraday/minute bar history when available",
+            }
+
+    register_capital_flow_provider(StubProvider())
+    brief = build_research_brief("NTCT", capital_flow_provider_id="stub_flow_v1")
+    capital = _pillar(brief, "capital_flows")
+    assert brief["capital_flow_provider_id"] == "stub_flow_v1"
+    assert capital["provider_id"] == "stub_flow_v1"
+    assert capital["sub_items"]["heavy_up_volume"]["evidence"]["stub"] is True
+    assert capital["sub_items"]["insider_form4"]["caveat"] == "usually noise"
+    assert capital["score"] is not None
+
+
+def test_sam_confidence_and_verdict_transitions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _seed_world(tmp_path, monkeypatch, revenue_yoy_pct=-2.0)
+    instant = build_research_brief("NTCT", sam_confidence=5)
+    assert instant["verdict"] == "INSTANT_PASS"
+    assert instant["sam_confidence"] == 5
+
+    strong = tmp_path / "strong"
+    strong.mkdir()
+    _seed_world(
+        strong,
+        monkeypatch,
+        ohlcv=_four_pillar_ohlcv(),
+        spy=_uptrend(260, 100.0, 0.04),
+        sector=_uptrend(260, 50.0, 0.09),
+        revenue_yoy_pct=12.0,
+        catalyst=True,
+        form4_buy=True,
+    )
+    unset = build_research_brief("NTCT")
+    assert unset["sam_confidence"] is None
+    assert unset["high_confidence"] is False
+    high = build_research_brief("NTCT", sam_confidence="high")
+    assert high["sam_confidence"] == "high"
+    assert high["high_confidence"] is True
+    if high["all_four_pillars_pass"]:
+        assert high["verdict"] == "ALL_FOUR_PASS_HIGH_CONFIDENCE"
+        assert unset["verdict"] == "NOT_ALL_FOUR_HIGH"
+        low = build_research_brief("NTCT", sam_confidence=2)
+        assert low["verdict"] == "NOT_ALL_FOUR_HIGH"
+        assert "Sam confidence" in low["verdict_reason"]
+    else:
+        assert high["verdict"] == "NOT_ALL_FOUR_HIGH"
+        assert high["verdict_reason"]
+        pytest.fail(
+            "four-pillar fixture did not clear all pillars: "
+            + ", ".join(f"{row['id']}={row['score']}" for row in high["pillars"])
+        )
+
+    client = _client()
+    routed = client.get("/api/research-briefs/NTCT", params={"sam_confidence": "4"})
+    assert routed.status_code == 200
+    assert routed.json()["data"]["sam_confidence"] == 4
+    bad = client.get("/api/research-briefs/NTCT", params={"sam_confidence": "nope"})
+    assert bad.status_code == 400
+    raw, numeric = parse_sam_confidence("medium")
+    assert raw == "medium" and numeric == 3
+
+
+def test_local_intraday_cache_is_used_when_present(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    compact = _seed_world(tmp_path, monkeypatch, ohlcv=_four_pillar_ohlcv())
+    intra = compact / "intraday"
+    intra.mkdir(parents=True)
+    (intra / "NTCT.csv").write_text(
+        "open,high,low,close,volume\n10,10.2,9.9,10.1,1000\n10.1,10.3,10.0,10.25,1100\n",
+        encoding="utf-8",
+    )
+    brief = build_research_brief("NTCT")
+    personality = _pillar(brief, "capital_flows")["sub_items"]["stock_personality"]
+    assert personality["intraday_source"] == "local_minute_cache"
+    assert "intraday_todo" not in personality
