@@ -740,6 +740,29 @@ def _score_jobs_cached(
     return rows, stats
 
 
+MAX_STALE_TRADING_DAYS = 5
+
+
+def fresh_scan_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Keep rows at most five NYSE sessions behind the newest scored bar."""
+    from core.providers.market_provider import is_session
+
+    if not rows:
+        return []
+    dates = [_parse_bar_date(row.get("as_of")) for row in rows]
+    valid = [day for day in dates if day is not None]
+    if not valid:
+        return []
+    newest = max(valid)
+    cutoff = newest
+    sessions = 0
+    while sessions < MAX_STALE_TRADING_DAYS:
+        cutoff -= timedelta(days=1)
+        if is_session(cutoff):
+            sessions += 1
+    return [row for row, day in zip(rows, dates, strict=True) if day is not None and day >= cutoff]
+
+
 def rank_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ranked = sorted(
         rows,
@@ -898,7 +921,8 @@ def run_scan(
         cache_path=resolved_cache,
         use_disk_cache=use_disk_cache,
     )
-    scored = rank_rows(scored_rows)
+    fresh_rows = fresh_scan_rows(scored_rows)
+    scored = rank_rows(fresh_rows)
     as_of_stamp = cutoff.isoformat() if cutoff else None
     if as_of_stamp is None and scored:
         as_of_stamp = max(str(row.get("as_of") or "") for row in scored) or None
@@ -915,6 +939,7 @@ def run_scan(
         "generated_at": datetime.now(CHICAGO).isoformat(timespec="seconds"),
         "universe_count": len(universe),
         "scored_count": len(scored),
+        "stale_excluded_count": len(scored_rows) - len(fresh_rows),
         "workers": worker_count,
         "chunk_size": SCAN_CHUNK_SIZE,
         "cache_hits": cache_stats["cache_hits"],

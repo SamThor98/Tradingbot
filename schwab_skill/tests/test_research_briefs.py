@@ -16,7 +16,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
 from core.catalyst_tiers import clear_catalyst_tiers_cache
-from core.four_pillars_config import pillar_4_label
+from core.four_pillars_config import clear_four_pillars_config_cache, pillar_4_label
 from core.research_brief_pillars import (
     DEFAULT_CAPITAL_FLOW_PROVIDER_ID,
     PILLAR_ORDER,
@@ -1186,24 +1186,31 @@ def test_tier1_extended_above_50d_still_instant_pass(tmp_path: Path, monkeypatch
 def test_pillar4_label_reads_canonical_catalyst_tiers_config(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _seed_world(tmp_path, monkeypatch, quarterly_history=True, catalyst=True)
-    src = Path(__file__).resolve().parents[1] / "config" / "catalyst_tiers.json"
-    payload = json.loads(src.read_text(encoding="utf-8"))
-    payload["pillar4_inflection"]["name"] = "Edited inflection label"
-    cfg = tmp_path / "edited_catalyst_tiers.json"
-    cfg.write_text(json.dumps(payload), encoding="utf-8")
-    monkeypatch.setenv("CATALYST_TIERS_CONFIG_PATH", str(cfg))
+    source = Path(__file__).resolve().parents[1] / "config" / "catalyst_tiers.json"
+    custom = tmp_path / "catalyst_tiers.json"
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    payload["pillar4_inflection"]["name"] = "Inflection watch"
+    custom.write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setenv("CATALYST_TIERS_CONFIG_PATH", str(custom))
     clear_catalyst_tiers_cache()
+    clear_four_pillars_config_cache()
+    assert pillar_4_label() == "Inflection watch"
+    world = tmp_path / "brief_world"
+    world.mkdir()
+    _seed_world(world, monkeypatch, quarterly_history=True, catalyst=True)
     brief = build_research_brief("NTCT")
-    assert brief["pillar_4_label"] == "Edited inflection label"
-    assert brief["pillar_labels"]["pillar_4"] == "Edited inflection label"
+    assert brief["pillar_4_label"] == "Inflection watch"
+    assert brief["pillar_labels"]["pillar_4"] == "Inflection watch"
     inflection = _pillar(brief, "business_about_to_inflect")
-    assert inflection["label"] == "Edited inflection label"
-    assert pillar_4_label() == "Edited inflection label"
+    assert inflection["label"] == "Inflection watch"
+    assert "Quality growth" not in inflection["label"]
     client = _client()
-    routed = client.get("/api/research-briefs/NTCT")
-    assert routed.status_code == 200
-    data = routed.json()["data"]
-    assert data["pillar_4_label"] == "Edited inflection label"
-    assert data["pillar_labels"]["business_about_to_inflect"] == "Edited inflection label"
+    api = client.get("/api/research-briefs/NTCT")
+    assert api.status_code == 200
+    data = api.json()["data"]
+    assert data["pillar_4_label"] == "Inflection watch"
+    assert data["pillar_labels"]["pillar_4"] == "Inflection watch"
+    assert data["pillar_labels"]["business_about_to_inflect"] == "Inflection watch"
     assert "Quality growth" not in json.dumps(data["pillar_labels"])
+    clear_catalyst_tiers_cache()
+    clear_four_pillars_config_cache()

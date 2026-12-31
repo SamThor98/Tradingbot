@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from core.catalyst_tiers import classify_catalyst_tier, parse_explicit_tier, stop_and_size_for_tier
-from core.four_pillars_config import pillar_4_label, pillar_labels
+from core.four_pillars_config import pillar_label_payload
 from core.research_brief_pillars import (
     PILLAR_ORDER,
     all_four_pillars_pass,
@@ -1187,7 +1187,7 @@ def build_research_brief(
         compact_dir=Path(compact_override) if compact_override else None,
         skill_dir=Path(skill_override) if skill_override else skill_root(),
     )
-    catalyst_pillar: dict[str, Any] = next((row for row in pillars if row.get("id") == "catalyst_significance"), {})
+    catalyst_pillar = next((row for row in pillars if row.get("id") == "catalyst_significance"), {})
     catalyst_tier = catalyst_pillar.get("catalyst_tier")
     if catalyst_tier not in (1, 2, 3, 4):
         classified = classify_catalyst_tier()
@@ -1222,8 +1222,7 @@ def build_research_brief(
         "criteria_order": list(CRITERIA_ORDER),
         "pillars": pillars,
         "pillar_order": list(PILLAR_ORDER),
-        "pillar_labels": pillar_labels(),
-        "pillar_4_label": pillar_4_label(),
+        **pillar_label_payload(),
         "all_four_pillars_pass": four_pass,
         "high_confidence": high_conf,
         "sam_confidence": confidence_raw,

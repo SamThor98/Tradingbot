@@ -18,6 +18,7 @@ from typing import Any, Protocol, runtime_checkable
 from core.catalyst_tiers import (
     PILLAR4_ID,
     PILLAR4_LABEL,
+    PILLAR4_LEGACY_IDS,
     classify_catalyst_tier,
     enforce_pillar3_tier_gate,
     pillar4_inflection_config,
@@ -38,6 +39,37 @@ PILLAR_LABELS: dict[str, str] = {
     PILLAR4_ID: PILLAR4_LABEL,
     "quality_growth_business": PILLAR4_LABEL,
 }
+PILLAR4_LEGACY_ID = PILLAR4_LEGACY_IDS[0]
+PILLAR4_IDS: tuple[str, ...] = (PILLAR4_ID, PILLAR4_LEGACY_ID, "pillar_4")
+
+
+def is_pillar4_id(pillar_id: Any) -> bool:
+    return str(pillar_id or "") in PILLAR4_IDS
+
+
+def current_pillar_4_label() -> str:
+    cfg = pillar4_inflection_config()
+    return str(cfg.get("name") or PILLAR4_LABEL)
+
+
+def current_pillar_labels() -> dict[str, str]:
+    p4 = current_pillar_4_label()
+    return {
+        "capital_flows": PILLAR_LABELS["capital_flows"],
+        "price_action_confirms": PILLAR_LABELS["price_action_confirms"],
+        "catalyst_significance": PILLAR_LABELS["catalyst_significance"],
+        PILLAR4_ID: p4,
+        PILLAR4_LEGACY_ID: p4,
+        "pillar_4": p4,
+    }
+
+
+def _live_pillar_label(pillar_id: str) -> str:
+    if is_pillar4_id(pillar_id):
+        return current_pillar_4_label()
+    return PILLAR_LABELS.get(pillar_id, pillar_id)
+
+
 PILLAR1_SUBITEM_ORDER: tuple[str, ...] = (
     "heavy_up_volume",
     "key_levels_eaten",
@@ -167,16 +199,79 @@ def _pillar(
     evidence: dict[str, Any],
     **extra: Any,
 ) -> dict[str, Any]:
+    resolved_id = PILLAR4_ID if is_pillar4_id(pillar_id) else pillar_id
     payload = {
-        "id": pillar_id,
-        "label": PILLAR_LABELS.get(pillar_id, pillar_id),
+        "id": resolved_id,
+        "label": _live_pillar_label(resolved_id),
         "score": score,
         "passed": bool(score is not None and score >= PASS_SCORE),
         "evidence": evidence,
         "status": "measured" if score is not None else "unmeasured",
     }
+    if is_pillar4_id(pillar_id) or resolved_id == PILLAR4_ID:
+        payload["legacy_id"] = PILLAR4_LEGACY_ID
+        payload["pillar_number"] = 4
     payload.update(extra)
     return payload
+
+
+def pillar_row_by_id(pillars: list[dict[str, Any]] | None, pillar_id: str) -> dict[str, Any]:
+    rows = [row for row in (pillars or []) if isinstance(row, dict)]
+    wanted = str(pillar_id)
+    for row in rows:
+        if str(row.get("id") or "") == wanted:
+            return row
+    if is_pillar4_id(wanted) or wanted == PILLAR4_ID:
+        for row in rows:
+            if is_pillar4_id(row.get("id")) or str(row.get("legacy_id") or "") == PILLAR4_LEGACY_ID:
+                return row
+    return {}
+
+
+def best_catalyst_tier(filing: dict[str, Any] | None) -> int | None:
+    """Best (lowest) classified catalyst tier from local Filing Intel rows."""
+    payload = filing if isinstance(filing, dict) else {}
+    best: int | None = None
+
+    def _consider(tier: Any) -> None:
+        nonlocal best
+        if isinstance(tier, int) and tier in (1, 2, 3, 4):
+            best = tier if best is None else min(best, tier)
+
+    for event in payload.get("events") or []:
+        if not isinstance(event, dict):
+            continue
+        tags = " ".join(str(tag) for tag in (event.get("tags") or []) if tag)
+        classified = classify_catalyst_tier(
+            catalyst_type=str(event.get("catalyst_type") or event.get("change_type") or "") or None,
+            text=" ".join(
+                part
+                for part in (
+                    str(event.get("summary") or ""),
+                    str(event.get("change_type") or ""),
+                    str(event.get("evidence") or ""),
+                    tags,
+                )
+                if part
+            )
+            or None,
+            explicit_tier=event.get("catalyst_tier") if event.get("catalyst_tier") in (1, 2, 3, 4) else None,
+            form_type=str(event.get("form") or event.get("form_type") or "") or None,
+        )
+        _consider(classified.get("tier"))
+    for filing_row in payload.get("filings") or []:
+        if not isinstance(filing_row, dict):
+            continue
+        form_type = str(filing_row.get("form") or "") or None
+        items = str(filing_row.get("items") or "")
+        if form_type and items and "2.02" in items and "2.02" not in form_type:
+            form_type = f"{form_type} Item 2.02"
+        classified = classify_catalyst_tier(
+            form_type=form_type,
+            text=str(filing_row.get("summary") or "") or None,
+        )
+        _consider(classified.get("tier"))
+    return best
 
 
 def _closes(bars: list[dict[str, Any]]) -> list[float]:
@@ -1580,11 +1675,8 @@ def build_four_pillars(
 
 
 def all_four_pillars_pass(pillars: list[dict[str, Any]]) -> bool:
-    by_id = {str(row.get("id")): row for row in pillars}
-    if "quality_growth_business" in by_id and PILLAR4_ID not in by_id:
-        by_id[PILLAR4_ID] = by_id["quality_growth_business"]
     for pillar_id in PILLAR_ORDER:
-        row = by_id.get(pillar_id) or {}
+        row = pillar_row_by_id(pillars, pillar_id)
         score = row.get("score")
         if not isinstance(score, int) or score < PASS_SCORE:
             return False
