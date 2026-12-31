@@ -45,6 +45,7 @@
     <link rel="stylesheet" href="/static/os.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/readyBench.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/catalystScorecard.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/catalystCalendar.css?v=__APP_VERSION__" />
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
             integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"
             crossorigin="anonymous"
@@ -1119,6 +1120,10 @@
             <span class="research-tab-label">Earnings</span>
             <span class="research-tab-hint" aria-hidden="true">Dates and first-session reaction</span>
           </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="catalysts" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Catalysts</span>
+            <span class="research-tab-hint" aria-hidden="true">Tier 1 and 2 upcoming dates</span>
+          </button>
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="financing" aria-selected="false" tabindex="-1">
             <span class="research-tab-label">Financing</span>
             <span class="research-tab-hint" aria-hidden="true">Offerings, ATM, and dilution</span>
@@ -1208,6 +1213,32 @@
           <h3 id="researchSecCalendarTitle">Earnings calendar</h3>
           <div id="researchSecCalendarBody" class="rce-body" aria-live="polite"><p class="muted">Loading release dates from SEC filings.</p></div>
         </section>
+      </section>
+      <section id="catalystCalendarSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Forward catalyst calendar">
+        <h2 class="visually-hidden">Catalysts</h2>
+        <p class="catalyst-calendar-kicker">Tier 1 &amp; 2 only · $0 public sources · Read-only</p>
+        <div class="catalyst-calendar-controls">
+          <label>Ticker <input id="catalystCalendarTicker" maxlength="10" autocomplete="off" spellcheck="false" placeholder="PLAB" /></label>
+          <label>Tier
+            <select id="catalystCalendarTier">
+              <option value="">Tier 1 &amp; 2</option>
+              <option value="1">Tier 1 Binary</option>
+              <option value="2">Tier 2 Major</option>
+            </select>
+          </label>
+          <label>Days ahead <input id="catalystCalendarDays" type="number" min="0" max="366" value="90" /></label>
+          <label>Universe
+            <select id="catalystCalendarUniverse">
+              <option value="">All</option>
+              <option value="bench">Ready Bench</option>
+              <option value="flowscan">Flowscan</option>
+              <option value="scanner">Scanner</option>
+            </select>
+          </label>
+          <button type="button" class="btn small" id="catalystCalendarApplyBtn">Apply filters</button>
+          <button type="button" class="btn small secondary" id="catalystCalendarRefreshBtn">Refresh</button>
+        </div>
+        <div id="catalystCalendarBody" aria-live="polite"><p class="muted">Open Catalysts to load upcoming Tier 1 and Tier 2 dates.</p></div>
       </section>
       <section id="researchFinancingSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Financing desk">
         <h2 class="visually-hidden">Financing desk</h2>

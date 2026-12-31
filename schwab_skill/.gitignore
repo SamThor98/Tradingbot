@@ -127,3 +127,6 @@ Thumbs.db
 
 # local .env backups
 .env.bak-*
+
+# Runtime catalyst calendar snapshot (never commit)
+state/
