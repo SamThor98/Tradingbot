@@ -51,8 +51,10 @@ def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture(autouse=True)
 def _reset_flow_providers() -> Any:
     reset_capital_flow_providers()
+    clear_catalyst_tiers_cache()
     yield
     reset_capital_flow_providers()
+    clear_catalyst_tiers_cache()
 
 
 def _sessions(end: date, count: int) -> list[date]:
@@ -1195,11 +1197,11 @@ def test_pillar4_label_reads_canonical_catalyst_tiers_config(
     assert pillar_4_label() == "Inflection watch"
     world = tmp_path / "brief_world"
     world.mkdir()
-    _seed_world(world, monkeypatch, quarterly_history=True)
+    _seed_world(world, monkeypatch, quarterly_history=True, catalyst=True)
     brief = build_research_brief("NTCT")
     assert brief["pillar_4_label"] == "Inflection watch"
     assert brief["pillar_labels"]["pillar_4"] == "Inflection watch"
-    inflection = next(row for row in brief["pillars"] if row["id"] == "business_about_to_inflect")
+    inflection = _pillar(brief, "business_about_to_inflect")
     assert inflection["label"] == "Inflection watch"
     assert "Quality growth" not in inflection["label"]
     client = _client()
@@ -1208,5 +1210,7 @@ def test_pillar4_label_reads_canonical_catalyst_tiers_config(
     data = api.json()["data"]
     assert data["pillar_4_label"] == "Inflection watch"
     assert data["pillar_labels"]["pillar_4"] == "Inflection watch"
+    assert data["pillar_labels"]["business_about_to_inflect"] == "Inflection watch"
+    assert "Quality growth" not in json.dumps(data["pillar_labels"])
     clear_catalyst_tiers_cache()
     clear_four_pillars_config_cache()

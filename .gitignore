@@ -164,5 +164,7 @@ schwab_skill/.tab_agent_rebuild/bars.pkl
 /schwab_skill/operator_desk_slot.txt
 /schwab_skill/tradeable_brief_slot.txt
 
+# Private catalyst journal (runtime CSV; never commit real call logs)
 # Runtime catalyst calendar snapshot (never commit)
 schwab_skill/state/
+schwab_skill/state/catalyst_journal.csv
