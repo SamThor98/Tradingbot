@@ -151,6 +151,7 @@ from .routes.job_heartbeat import router as job_heartbeat_router
 from .routes.learning import router as learning_router
 from .routes.liquid import router as liquid_router
 from .routes.operator_desk import router as operator_desk_router
+from .routes.platform_data import operator_router as platform_data_router
 from .routes.position_intel import router as position_intel_router
 from .routes.pricing import router as pricing_router
 from .routes.ready_bench import router as ready_bench_router
@@ -522,6 +523,7 @@ app.include_router(retest_status_router)
 app.include_router(trading_os_router)
 app.include_router(three_minds_paper_router)
 app.include_router(macro_canonical_router)
+app.include_router(platform_data_router)
 app.include_router(reconciled_net_income_router)
 
 

@@ -349,7 +349,45 @@ export function researchMacroSourcesHtml(payload, uiState = {}) {
       <div class="rms-cards">${series.map((row) => seriesCardHtml(row, horizon)).join("") || `<p class="rms-unknown">No series rows.</p>`}</div>
     </section>
     ${docsHtml(data)}
+    ${supplementalHtml(data.supplemental)}
   </div>`;
+}
+
+function supplementalHtml(supplemental) {
+  if (!isPlainObject(supplemental)) return "";
+  const rows = listRows(supplemental.series);
+  const status = displayText(supplemental.status, "no_data_yet").toLowerCase();
+  if (!rows.length) {
+    return `<section class="rms-section" aria-labelledby="rms-supplement">
+      <h3 id="rms-supplement">Yield curve, credit, activity, claims, and the dollar</h3>
+      <p class="rms-unknown">no data yet</p>
+    </section>`;
+  }
+  const body = rows
+    .map((row) => {
+      const level = row.level == null ? UNKNOWN : formatMeasured(row.level);
+      const day = measuredDate(row.observation_date) || UNKNOWN;
+      return `<tr>
+        <td>${html(row.label || row.id)}</td>
+        <td class="mono-nums">${html(row.id)}</td>
+        <td class="mono-nums">${html(level)}</td>
+        <td>${html(day)}</td>
+        <td>${html(row.status, UNKNOWN)}</td>
+      </tr>`;
+    })
+    .join("");
+  return `<section class="rms-section" aria-labelledby="rms-supplement">
+    <h3 id="rms-supplement">Yield curve, credit, activity, claims, and the dollar</h3>
+    <p class="rms-lead">Public FRED prints that sit beside the pinned rates, oil, and dollar receipts. Latest vintage, not a forecast.</p>
+    <p class="rms-asof">Supplement as of ${clockHtml(supplemental.as_of, "date")} · status ${html(status)}</p>
+    <div class="rms-table-wrap" tabindex="0" role="region" aria-label="Supplemental FRED macro series">
+      <table>
+        <caption>Extra FRED series. Missing prints stay Unknown. Canonical BEA, BLS, and Fed releases stay on the macro brief.</caption>
+        <thead><tr><th>Series</th><th>Id</th><th>Level</th><th>Observation</th><th>Status</th></tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>
+  </section>`;
 }
 
 function closestAttr(target, attr) {
