@@ -2166,6 +2166,7 @@ const RESEARCH_TICKER_RE = /^[A-Z][A-Z0-9.-]{0,9}$/;
 export const RESEARCH_PREVIEW_HREF = "http://127.0.0.1:8183/";
 export const WATCHLIST_MARKET_DATA_PATH = "/api/research-desk/watchlist-market-data";
 export const MACRO_SOURCES_PATH = "/api/research-desk/macro-sources";
+export const MACRO_SUPPLEMENT_PATH = "/api/data/macro";
 const RESEARCH_UPGRADE_TEXT = "Dashboard backend awaits approved safe upgrade.";
 
 export function exactResearchAsOf(value) {
@@ -3097,6 +3098,15 @@ async function loadMacroSources({ force = false } = {}) {
   _macroError = "";
   _macroUpgrade = false;
   _macroLoadedAsOf = asOf;
+  try {
+    const extra = await api.get(`${MACRO_SUPPLEMENT_PATH}?as_of=${asOf}`, { timeoutMs: 60000 });
+    if (gen !== _macroGen) return null;
+    if (extra?.ok && extra.data && typeof extra.data === "object") {
+      _macroPayload = { ..._macroPayload, supplemental: extra.data };
+    }
+  } catch {
+    // Keep the pinned FRED receipts on screen when the supplement is unavailable.
+  }
   mountMacroSourcesHost();
   return _macroPayload;
 }
