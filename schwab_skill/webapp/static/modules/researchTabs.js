@@ -29,6 +29,7 @@ const TAB_SECTIONS = Object.freeze({
   company: ["researchCompanySection"],
   flow: ["capitalFlowScannerSection"],
   pillars: ["fourPillarScreenerSection"],
+  bench: ["benchHealthSection"],
   screener: ["researchScreenerSection"],
   notes: ["researchNotesSection"],
   library: ["researchLibrarySection"],
@@ -89,6 +90,8 @@ const TAB_ALIASES = Object.freeze({
   "research-terrain": "terrain",
   "valuation-workbooks": "valuation",
   "research-valuation": "valuation",
+  "bench-health": "bench",
+  "ready-bench": "bench",
 });
 
 const SECTION_TO_TAB = Object.freeze({

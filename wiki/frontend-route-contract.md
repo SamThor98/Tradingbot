@@ -81,6 +81,7 @@ Default landing: `operations` (Today).
 | `screener` | `researchScreenerSection` | research |
 | `flow`, `flow-scan`, `capital-flow`, `capital-flow-scanner` | `capitalFlowScannerSection` | research (read-only Pillar 1 capital-flow universe rank) |
 | `pillars`, `four-pillar`, `four-pillar-screen`, `four-pillar-screener`, `4-pillar` | `fourPillarScreenerSection` | research (read-only four-pillar candidate rank; Discord hook disabled by default) |
+| `bench-health`, `ready-bench`, `bench-health-panel` | `benchHealthSection` | research (read-only Ready Bench zones, days-to-trim, and pillar flips) |
 | `research-notes` | `researchNotesSection` | research |
 | `research-library` | `researchLibrarySection` | research (local vault; `library` stays `#osLibrary`) |
 | `following` | `researchFollowingSection` | research |
