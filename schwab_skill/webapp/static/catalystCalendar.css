@@ -7,6 +7,17 @@
   letter-spacing: 0.02em;
 }
 
+#catalystCalendarSection .catalyst-pillar4-badge {
+  display: inline-block;
+  margin: 0 0 0.55rem;
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--ol-border, #ddd4c4);
+  color: var(--ol-text, #1a1a1a);
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+}
+
 #catalystCalendarSection .catalyst-calendar-controls {
   display: flex;
   flex-wrap: wrap;
