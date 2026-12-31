@@ -240,7 +240,7 @@ test("pillar columns, Form 4 noise label, and all-four-high split render", () =>
   assert.match(html, /P1 Flows/);
   assert.match(html, /P2 Price/);
   assert.match(html, /P3 Catalyst/);
-  assert.match(html, /P4 Quality/);
+  assert.match(html, /P4 Inflection/);
   assert.match(html, /Sam Confidence/);
   assert.match(html, /All-4-High/);
   assert.match(html, /\(a\) Up-Day Vol/);

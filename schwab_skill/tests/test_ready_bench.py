@@ -114,6 +114,10 @@ def test_config_is_versioned_and_lists_six_bench_names() -> None:
     assert payload["max_slots"] == 6
     assert payload["max_slots_label"] == "4-6"
     assert payload["hard_stop_pct"] == -12.0
+    assert payload["risk_per_trade_pct"] == 2.0
+    assert payload["default_hard_stop_pct"] == -12.0
+    assert payload["tier1_hard_stop_pct"] == -25.0
+    assert payload["tier1_size_scale"] == 0.48
     assert payload["max_position_pct"] == 20.0
     assert payload["add_max_above_entry_pct"] == 20.0
     assert payload["pre_earnings_trim"] is True
@@ -236,6 +240,11 @@ def test_ready_bench_rows_cover_zone_states_and_klic_tag(compact: Path) -> None:
     assert by_ticker["KLIC"]["zone_status"]["id"] == ZONE_IN_STARTER
     assert by_ticker["NTCT"]["stop_derived"] is True
     assert by_ticker["NTCT"]["stop_used"] == pytest.approx(((34.40 + 35.90) / 2.0) * 0.88)
+    assert by_ticker["NTCT"]["hard_stop_pct"] == -12.0
+    assert by_ticker["NTCT"]["size_scale_vs_normal"] == 1.0
+    assert payload["rails"]["tier1_hard_stop_pct"] == -25.0
+    assert payload["rails"]["tier1_size_scale"] == 0.48
+    assert "0.48x" in str(payload["rails"]["rails_note"])
     assert by_ticker["NTCT"]["distances"]["floor_pct"] is not None
     assert by_ticker["NTCT"]["zone_status"]["color"] == "red"
     assert by_ticker["PLAB"]["zone_status"]["color"] == "amber"
@@ -441,6 +450,25 @@ def test_parse_as_of_rejects_invalid_text() -> None:
     assert parse_as_of("2026-12-30") == AS_OF
     with pytest.raises(ValueError, match="YYYY-MM-DD"):
         parse_as_of("not-a-date")
+
+
+def test_tier1_bench_row_uses_wider_stop_and_smaller_size(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, compact: Path
+) -> None:
+    payload = json.loads(DEFAULT_CONFIG.read_text(encoding="utf-8"))
+    payload["bench"][0]["catalyst_tier"] = 1
+    custom = tmp_path / "ready_bench_tier1.json"
+    custom.write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setenv("READY_BENCH_CONFIG_PATH", str(custom))
+    _seed_bench(compact, {"NTCT": 35.0})
+    row = next(item for item in build_ready_bench(as_of=AS_OF)["rows"] if item["ticker"] == "NTCT")
+    assert row["catalyst_tier"] == 1
+    assert row["hard_stop_pct"] == -25.0
+    assert row["size_scale_vs_normal"] == 0.48
+    assert row["stop_derived"] is True
+    assert row["stop_used"] == pytest.approx(((34.40 + 35.90) / 2.0) * 0.75)
+    assert row["sizing_plan_r"]["starter_fraction"] == pytest.approx(0.24)
+    assert row["sizing_plan_r"]["size_scale_vs_normal"] == 0.48
 
 
 @pytest.mark.raw_auth

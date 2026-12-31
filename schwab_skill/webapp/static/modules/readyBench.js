@@ -102,6 +102,12 @@ function sizingHtml(plan) {
     <div>Risk/share <strong class="mono-nums">${escapeHtml(money(plan.risk_per_share))}</strong></div>
     <div>1/2 starter <strong class="mono-nums">${escapeHtml(String(plan.starter_risk_r ?? "—"))}R</strong></div>
     <div>+1/4 add <strong class="mono-nums">${escapeHtml(String(plan.add_risk_r ?? "—"))}R</strong></div>
+    <div>Stop <strong class="mono-nums">${escapeHtml(
+      typeof plan.hard_stop_pct === "number" ? `${plan.hard_stop_pct.toFixed(0)}%` : "—",
+    )}</strong></div>
+    <div>Size <strong class="mono-nums">${escapeHtml(
+      typeof plan.size_scale_vs_normal === "number" ? `${plan.size_scale_vs_normal.toFixed(2)}x` : "—",
+    )} normal starter</strong></div>
     <div class="ready-bench-rail">${escapeHtml(railBits || "No add rail")}</div>
   </div>`;
 }
@@ -164,11 +170,22 @@ function railsStrip(rails) {
     <div><dt>System</dt><dd>${escapeHtml(safeText(rails.system))}</dd></div>
     <div><dt>Direction</dt><dd>${escapeHtml(safeText(rails.direction))}</dd></div>
     <div><dt>Slots</dt><dd>${escapeHtml(safeText(rails.max_slots_label || `${rails.min_slots}-${rails.max_slots}`))}</dd></div>
-    <div><dt>Hard stop</dt><dd>${escapeHtml(pct(rails.hard_stop_pct))}</dd></div>
+    <div><dt>Hard stop</dt><dd>${escapeHtml(pct(rails.default_hard_stop_pct ?? rails.hard_stop_pct))}</dd></div>
+    <div><dt>Tier 1 stop</dt><dd>${escapeHtml(pct(rails.tier1_hard_stop_pct ?? -25))}</dd></div>
+    <div><dt>Tier 1 size</dt><dd>${escapeHtml(
+      typeof rails.tier1_size_scale === "number" ? `${rails.tier1_size_scale.toFixed(2)}x` : "0.48x",
+    )}</dd></div>
+    <div><dt>Risk / trade</dt><dd>${escapeHtml(pct(rails.risk_per_trade_pct ?? 2))}</dd></div>
     <div><dt>Max position</dt><dd>${escapeHtml(pct(rails.max_position_pct))}</dd></div>
     <div><dt>Add rail</dt><dd>+${escapeHtml(safeText(rails.add_max_above_entry_pct))}%</dd></div>
     <div><dt>Pre-earnings trim</dt><dd>${rails.pre_earnings_trim ? "Yes" : "No"}</dd></div>
     <div class="ready-bench-rails-plan"><dt>Sizing</dt><dd>${escapeHtml(safeText(rails.sizing_plan))}</dd></div>
+    <div class="ready-bench-rails-plan"><dt>Tier stops</dt><dd>${escapeHtml(
+      safeText(
+        rails.rails_note ||
+          "Tier 1: -25% hard stop and 0.48x starter size so dollar risk matches a -12% stop at normal size (2% risk rule). Tiers 2-4: -12% and 1.0x. Display & planning only — no order execution.",
+      ),
+    )}</dd></div>
   </dl>`;
 }
 
@@ -194,7 +211,11 @@ function tableHtml(rows) {
       return `<tr data-ticker="${escapeHtml(safeText(row.ticker))}" tabindex="0">
         <th scope="row">${escapeHtml(safeText(row.ticker))} ${tagHtml(row)}</th>
         <td class="mono-nums">${escapeHtml(money(row.last_close))}<div class="muted">${escapeHtml(safeText(row.last_date))}${row.stale ? " · stale" : ""}</div></td>
-        <td>${levelsHtml(row)}</td>
+        <td>${levelsHtml(row)}<div class="muted">Stop ${escapeHtml(
+          typeof row.hard_stop_pct === "number" ? `${row.hard_stop_pct.toFixed(0)}%` : "—",
+        )} · ${escapeHtml(
+          typeof row.size_scale_vs_normal === "number" ? `${row.size_scale_vs_normal.toFixed(2)}x` : "1.00x",
+        )} starter</div></td>
         <td>${zoneBadge(row.zone_status)}</td>
         <td class="mono-nums">${escapeHtml(pct(dist.floor_pct))} / ${escapeHtml(pct(dist.starter_pct))} / ${escapeHtml(pct(dist.stop_pct))} / ${escapeHtml(pct(dist.next_add_pct))}</td>
         <td>${escapeHtml(safeText(row.action_label))}<div class="muted">${escapeHtml(daysLabel(row.days_to_trim))}</div></td>

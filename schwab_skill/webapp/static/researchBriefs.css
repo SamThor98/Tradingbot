@@ -187,6 +187,14 @@
   border-color: #c9a962;
 }
 
+.rb-stop-plan {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--ol-border, #d7d0c3);
+  background: var(--ol-surface, #fffefb);
+}
+
 @media print {
   body * {
     visibility: hidden;

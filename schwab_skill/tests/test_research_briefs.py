@@ -19,6 +19,7 @@ from core.research_brief_pillars import (
     DEFAULT_CAPITAL_FLOW_PROVIDER_ID,
     PILLAR_ORDER,
     build_pillar_catalyst,
+    build_pillar_inflection,
     measure_key_levels_eaten,
     register_capital_flow_provider,
     reset_capital_flow_providers,
@@ -109,6 +110,8 @@ def _seed_world(
     catalyst: bool = False,
     form4_buy: bool = False,
     ohlcv: list[dict[str, float]] | None = None,
+    tier1_catalyst: bool = False,
+    quarterly_history: bool = False,
 ) -> Path:
     skill = tmp_path / "skill"
     compact = tmp_path / "compact"
@@ -189,6 +192,22 @@ def _seed_world(
                         tags_json=["earnings", "revenue", "guidance"],
                     )
                 )
+            if tier1_catalyst:
+                session.add(
+                    FiEvent(
+                        event_key=f"{ticker}-fda",
+                        ticker=ticker,
+                        cik="0001408356",
+                        accession="0001408356-26-000005",
+                        event_date="2026-11-09",
+                        source="8-K",
+                        change_type="fda",
+                        summary="Phase 3 readout and FDA decision pending.",
+                        direction="bullish",
+                        severity=5,
+                        tags_json=["phase_3", "fda"],
+                    )
+                )
             if form4_buy:
                 session.add(
                     FiInsiderTrade(
@@ -245,7 +264,36 @@ def _seed_world(
     monkeypatch.setenv("RESEARCH_BRIEFS_FUNDAMENTALS_DIR", str(tmp_path / "fundamentals"))
     monkeypatch.delenv("LLM_MODEL_NAME", raising=False)
     monkeypatch.delenv("LLM_BASE_URL", raising=False)
+    if quarterly_history:
+        _write_quarterly_facts(skill)
     return compact
+
+
+def _usd_duration(val: float, start: str, end: str) -> dict[str, Any]:
+    return {"val": val, "start": start, "end": end, "form": "10-Q", "filed": end, "fy": 2026, "fp": "Q3"}
+
+
+def _write_quarterly_facts(skill: Path) -> None:
+    facts_dir = skill / ".companyfacts" / "facts"
+    facts_dir.mkdir(parents=True, exist_ok=True)
+    quarters = [
+        ("2026-01-01", "2026-03-31", 80.0, 28.0, 6.0, -5.0),
+        ("2026-04-01", "2026-06-30", 90.0, 34.0, 10.0, -2.0),
+        ("2026-07-01", "2026-09-30", 112.0, 48.0, 18.0, 2.0),
+    ]
+    payload = {
+        "facts": {
+            "us-gaap": {
+                "Revenues": {"units": {"USD": [_usd_duration(rev, start, end) for start, end, rev, _gp, _op, _ni in quarters]}},
+                "GrossProfit": {"units": {"USD": [_usd_duration(gp, start, end) for start, end, _rev, gp, _op, _ni in quarters]}},
+                "OperatingIncomeLoss": {
+                    "units": {"USD": [_usd_duration(op, start, end) for start, end, _rev, _gp, op, _ni in quarters]}
+                },
+                "NetIncomeLoss": {"units": {"USD": [_usd_duration(ni, start, end) for start, end, _rev, _gp, _op, ni in quarters]}},
+            }
+        }
+    }
+    (facts_dir / "CIK0001408356.json").write_text(json.dumps(payload), encoding="utf-8")
 
 
 def _client() -> TestClient:
@@ -477,6 +525,7 @@ def test_four_pillars_and_pillar1_subitems_are_scored(tmp_path: Path, monkeypatc
         revenue_yoy_pct=12.0,
         catalyst=True,
         form4_buy=True,
+        quarterly_history=True,
     )
     brief = build_research_brief("NTCT")
     assert [row["id"] for row in brief["pillars"]] == list(PILLAR_ORDER)
@@ -604,6 +653,7 @@ def test_sam_confidence_and_verdict_transitions(tmp_path: Path, monkeypatch: pyt
         revenue_yoy_pct=12.0,
         catalyst=True,
         form4_buy=True,
+        quarterly_history=True,
     )
     unset = build_research_brief("NTCT")
     assert unset["sam_confidence"] is None
@@ -709,7 +759,7 @@ def test_key_level_breakout_uses_asof_volume_not_later_spike() -> None:
     assert later[0]["ease_label"] == "eaten with ease"
 
 
-def test_quality_moat_is_not_inferred_from_filing_existence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_pillar4_unmeasured_without_quarterly_history(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _seed_world(tmp_path, monkeypatch)
     engine = create_engine(os.environ["RESEARCH_BRIEFS_DATABASE_URL"], future=True)
     try:
@@ -718,10 +768,10 @@ def test_quality_moat_is_not_inferred_from_filing_existence(tmp_path: Path, monk
     finally:
         engine.dispose()
     brief = build_research_brief("NTCT")
-    quality = _pillar(brief, "quality_growth_business")
-    assert quality["evidence"]["filing_count"] >= 1
-    assert quality["evidence"]["moat_hits"] == []
-    assert quality["evidence"]["checks"]["moat_evidence"] is False
+    inflection = _pillar(brief, "business_about_to_inflect")
+    assert inflection["label"] == "Business about to inflect"
+    assert inflection["score"] is None
+    assert inflection["status"] == "unmeasured"
     catalyst = _pillar(brief, "catalyst_significance")
     assert catalyst["score"] is None
     assert catalyst["status"] == "unmeasured"
@@ -811,3 +861,49 @@ def test_pillar3_tier3_cannot_pass_and_tier4_never_counts() -> None:
     assert tier4["score"] == 0
     assert tier4["passed"] is False
     assert "dip buy" in str(tier4["catalyst_tier_label"]).lower() or tier4["dip_buy_banned"] is True
+
+
+def test_pillar4_scores_inflection_from_quarterly_history(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _seed_world(tmp_path, monkeypatch, quarterly_history=True, catalyst=True)
+    brief = build_research_brief("NTCT")
+    inflection = _pillar(brief, "business_about_to_inflect")
+    assert inflection["label"] == "Business about to inflect"
+    assert inflection["status"] == "measured"
+    assert isinstance(inflection["score"], int)
+    assert inflection["score"] >= 4
+    assert inflection["evidence"]["quarter_count"] >= 3
+    signals = inflection["sub_items"]
+    assert signals["revenue_growth_accelerating_qoq"]["score"] >= 4
+    assert signals["margin_inflecting_up"]["score"] >= 4
+    assert signals["losses_narrowing_to_profitability"]["score"] >= 4
+    plan = brief["stop_and_sizing_plan"]
+    assert plan["hard_stop_pct"] == -12.0
+    assert plan["size_scale_vs_normal"] == 1.0
+    assert "Display & planning only" in plan["label"]
+    assert brief["execution_enabled"] is False
+    assert brief["places_order"] is False
+
+
+def test_direct_inflection_builder_fail_soft_without_history() -> None:
+    pillar = build_pillar_inflection({"source": None}, {"events": []})
+    assert pillar["id"] == "business_about_to_inflect"
+    assert pillar["score"] is None
+    assert pillar["status"] == "unmeasured"
+
+
+def test_shrinking_revenue_exempted_when_tier1_catalyst_pending(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _seed_world(tmp_path, monkeypatch, revenue_yoy_pct=-4.5, tier1_catalyst=True)
+    brief = build_research_brief("NTCT")
+    rule = next(row for row in brief["instant_pass_rules"] if row["id"] == "shrinking_revenue")
+    assert rule["exempted"] is True
+    assert rule["triggered"] is False
+    assert rule["detail"] == "Exempted: Tier 1 catalyst pending"
+    assert "shrinking_revenue" not in brief["instant_pass_reasons"]
+    assert brief["verdict"] != "INSTANT_PASS"
+    assert brief["catalyst_tier"] == 1
+    plan = brief["stop_and_sizing_plan"]
+    assert plan["hard_stop_pct"] == -25.0
+    assert plan["size_scale_vs_normal"] == 0.48
+    assert plan["starter_fraction_adjusted"] == pytest.approx(0.24)

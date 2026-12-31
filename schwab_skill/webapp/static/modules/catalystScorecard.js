@@ -234,7 +234,7 @@ function entryRows(entries) {
         <td class="mono-nums">${escapeHtml(formatMark(row?.pillar_capital_flows))}</td>
         <td class="mono-nums">${escapeHtml(formatMark(row?.pillar_price_action))}</td>
         <td class="mono-nums">${escapeHtml(formatMark(row?.pillar_catalyst_significance))}</td>
-        <td class="mono-nums">${escapeHtml(formatMark(row?.pillar_quality_growth))}</td>
+        <td class="mono-nums">${escapeHtml(formatMark(row?.pillar_business_inflection ?? row?.pillar_quality_growth))}</td>
         <td>${escapeHtml(formatMark(row?.sam_confidence))}</td>
         <td>${badge}</td>
         <td class="mono-nums">${escapeHtml(formatMark(row?.p1_heavy_up_volume))}</td>
@@ -249,7 +249,7 @@ function entryRows(entries) {
     <caption class="visually-hidden">Scored and pending catalyst calls, read only</caption>
     <thead><tr>
       <th scope="col">Ticker</th><th scope="col">Logged</th><th scope="col">Type</th><th scope="col">Catalyst Tier</th><th scope="col">Detail</th><th scope="col">Odds</th><th scope="col">Outcome</th><th scope="col">Excess vs SPY, 20 sessions</th>
-      <th scope="col">P1 Flows</th><th scope="col">P2 Price</th><th scope="col">P3 Catalyst</th><th scope="col">P4 Quality</th>
+      <th scope="col">P1 Flows</th><th scope="col">P2 Price</th><th scope="col">P3 Catalyst</th><th scope="col">P4 Inflection</th>
       <th scope="col">Sam Confidence</th><th scope="col">All-4-High</th>
       <th scope="col">(a) Up-Day Vol</th><th scope="col">(b) Levels Eaten</th>
       <th scope="col" title="Form 4 insider buying is usually noise">(c) Form 4 <span class="catalyst-form4-noise">usually noise</span></th>

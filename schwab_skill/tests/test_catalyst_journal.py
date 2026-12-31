@@ -58,6 +58,7 @@ PILLAR_COLUMNS = [
 ]
 PUBLIC_PILLAR_KEYS = (
     *PILLAR_COLUMNS,
+    "pillar_business_inflection",
     "high_confidence",
     "all_four_high",
     "catalyst_tier",
@@ -365,6 +366,7 @@ def test_csv_with_pillar_columns_parses_and_exposes_them(monkeypatch: pytest.Mon
     assert aaa["pillar_capital_flows"] == 5
     assert aaa["pillar_price_action"] == 4
     assert aaa["pillar_catalyst_significance"] == 5
+    assert aaa["pillar_business_inflection"] == 4
     assert aaa["pillar_quality_growth"] == 4
     assert aaa["sam_confidence"] == "high"
     assert aaa["high_confidence"] is True

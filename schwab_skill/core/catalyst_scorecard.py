@@ -16,7 +16,11 @@ import os
 from pathlib import Path
 from typing import Any
 
-from core.catalyst_tiers import classify_catalyst_tier
+from core.catalyst_tiers import (
+    PILLAR4_CSV_KEY,
+    PILLAR4_LEGACY_CSV_KEYS,
+    classify_catalyst_tier,
+)
 
 FIRST_READ_RESOLVED = 24
 WINDOW_SESSIONS = 20
@@ -34,7 +38,7 @@ _PILLAR_KEYS = (
     "pillar_capital_flows",
     "pillar_price_action",
     "pillar_catalyst_significance",
-    "pillar_quality_growth",
+    PILLAR4_CSV_KEY,
 )
 
 
@@ -262,13 +266,26 @@ def _all_four_high(fields: dict[str, Any], *, theme_watch: bool) -> bool:
     return bool(fields.get("high_confidence"))
 
 
+def _p4_score(row: dict[str, Any]) -> int | float | None:
+    primary = _pillar_score(row.get(PILLAR4_CSV_KEY))
+    if primary is not None:
+        return primary
+    for key in PILLAR4_LEGACY_CSV_KEYS:
+        legacy = _pillar_score(row.get(key))
+        if legacy is not None:
+            return legacy
+    return None
+
+
 def _pillar_fields(row: dict[str, Any], *, theme_watch: bool) -> dict[str, Any]:
     confidence, high_confidence = _sam_confidence(row.get("sam_confidence"))
+    p4 = _p4_score(row)
     fields: dict[str, Any] = {
         "pillar_capital_flows": _pillar_score(row.get("pillar_capital_flows")),
         "pillar_price_action": _pillar_score(row.get("pillar_price_action")),
         "pillar_catalyst_significance": _pillar_score(row.get("pillar_catalyst_significance")),
-        "pillar_quality_growth": _pillar_score(row.get("pillar_quality_growth")),
+        PILLAR4_CSV_KEY: p4,
+        "pillar_quality_growth": p4,
         "sam_confidence": confidence,
         "high_confidence": high_confidence,
         "p1_heavy_up_volume": _p1_mark(row.get("p1_heavy_up_volume")),
@@ -286,6 +303,7 @@ def _empty_pillar_fields() -> dict[str, Any]:
         "pillar_capital_flows": None,
         "pillar_price_action": None,
         "pillar_catalyst_significance": None,
+        PILLAR4_CSV_KEY: None,
         "pillar_quality_growth": None,
         "sam_confidence": None,
         "high_confidence": False,

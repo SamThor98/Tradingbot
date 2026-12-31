@@ -14,6 +14,7 @@ import {
   researchBriefListHtml,
   researchBriefMarkdown,
   researchBriefsShellHtml,
+  stopAndSizingPlanHtml,
   verdictBannerHtml,
 } from "../../webapp/static/modules/researchBriefs.js";
 
@@ -148,6 +149,8 @@ test("four-pillar scorecard shows Pillar 1 sub-items, noise badge, and intraday 
   assert.match(html, /low weight/);
   assert.match(html, /daily_fallback/);
   assert.match(html, /TODO: wire read-only intraday\/minute bar history when available/);
+  assert.match(html, /Business about to inflect/);
+  assert.match(html, /data-pillar="business_about_to_inflect"/);
   assert.match(html, /Range 20d 1.80%/);
   assert.match(html, /gap-and-go 0.60/);
   assert.match(html, /tight/);
@@ -208,6 +211,35 @@ test("Pillar 3 card shows the catalyst tier badge and rule note", () => {
   assert.match(html, /Never counts as a catalyst/);
   assert.match(html, /data-catalyst-tier="4"/);
   assert.match(catalystTierBadgeHtml({ catalyst_tier: 2, catalyst_tier_label: "T2 Major" }), /T2 Major/);
+});
+
+test("stop and sizing plan is labeled display and planning only", () => {
+  const html = stopAndSizingPlanHtml({
+    hard_stop_pct: -25,
+    size_scale_vs_normal: 0.48,
+    starter_fraction_adjusted: 0.24,
+    risk_rule_pct: 2,
+    label: "Display & planning only — no order execution",
+    explanation: "Tier 1 uses a -25% hard stop and 0.48x size.",
+  });
+  assert.match(html, /Stop and sizing plan/);
+  assert.match(html, /-25%/);
+  assert.match(html, /0.48x/);
+  assert.match(html, /Display &amp; planning only/);
+  const briefHtml = researchBriefHtml(
+    sampleBrief({
+      stop_and_sizing_plan: {
+        hard_stop_pct: -12,
+        size_scale_vs_normal: 1,
+        starter_fraction_adjusted: 0.5,
+        risk_rule_pct: 2,
+        label: "Display & planning only — no order execution",
+      },
+    }),
+  );
+  assert.match(briefHtml, /Stop and sizing plan/);
+  const md = researchBriefMarkdown(sampleBrief({ stop_and_sizing_plan: { hard_stop_pct: -25, size_scale_vs_normal: 0.48 } }));
+  assert.match(md, /Display & planning only — no order execution/);
 });
 
 test("renderer escapes hostile filing and ticker text", () => {

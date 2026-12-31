@@ -17,6 +17,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from core.catalyst_tiers import parse_explicit_tier, stop_and_size_for_tier
+
 LOG = logging.getLogger(__name__)
 
 SCHEMA_ID = "ready_bench_v1"
@@ -288,6 +290,41 @@ def _floor_level(entry: dict[str, Any]) -> float | None:
     return _positive(entry.get("floor_low"))
 
 
+def _entry_tier(entry: dict[str, Any]) -> int | None:
+    return parse_explicit_tier(entry.get("catalyst_tier"))
+
+
+def _tier_plan(entry: dict[str, Any], rails: dict[str, Any]) -> dict[str, Any]:
+    plan = stop_and_size_for_tier(_entry_tier(entry))
+    tier = plan.get("tier")
+    if tier == 1:
+        rail_stop = _finite(rails.get("tier1_hard_stop_pct"))
+        rail_scale = _finite(rails.get("tier1_size_scale"))
+        if rail_stop is not None:
+            plan["hard_stop_pct"] = rail_stop
+        if rail_scale is not None:
+            plan["size_scale_vs_normal"] = rail_scale
+            starter = _finite(rails.get("starter_fraction")) or 0.5
+            add = _finite(rails.get("add_fraction")) or 0.25
+            plan["starter_fraction_adjusted"] = round(starter * rail_scale, 4)
+            plan["add_fraction_adjusted"] = round(add * rail_scale, 4)
+    else:
+        rail_stop = _finite(rails.get("default_hard_stop_pct"))
+        if rail_stop is None:
+            rail_stop = _finite(rails.get("hard_stop_pct"))
+        if rail_stop is not None:
+            plan["hard_stop_pct"] = rail_stop
+        plan["size_scale_vs_normal"] = 1.0
+        starter = _finite(rails.get("starter_fraction")) or 0.5
+        add = _finite(rails.get("add_fraction")) or 0.25
+        plan["starter_fraction_adjusted"] = starter
+        plan["add_fraction_adjusted"] = add
+    risk_rule = _finite(rails.get("risk_per_trade_pct"))
+    if risk_rule is not None:
+        plan["risk_rule_pct"] = risk_rule
+    return plan
+
+
 def _stop_level(entry: dict[str, Any], rails: dict[str, Any]) -> tuple[float | None, bool]:
     stop = _positive(entry.get("stop"))
     if stop is not None:
@@ -300,7 +337,9 @@ def _stop_level(entry: dict[str, Any], rails: dict[str, Any]) -> tuple[float | N
         return stop_low, False
     starter_low = _positive(entry.get("starter_low"))
     starter_high = _positive(entry.get("starter_high"))
-    hard_stop_pct = _finite(rails.get("hard_stop_pct"))
+    hard_stop_pct = _finite(_tier_plan(entry, rails).get("hard_stop_pct"))
+    if hard_stop_pct is None:
+        hard_stop_pct = _finite(rails.get("hard_stop_pct"))
     if starter_low is None or starter_high is None or hard_stop_pct is None:
         return None, False
     mid = (starter_low + starter_high) / 2.0
@@ -389,8 +428,10 @@ def days_to_event(as_of: date, target: date | None, urgency_days: int) -> dict[s
 def sizing_plan_r(entry: dict[str, Any], rails: dict[str, Any], stop: float | None) -> dict[str, Any]:
     starter_low = _positive(entry.get("starter_low"))
     starter_high = _positive(entry.get("starter_high"))
-    starter_fraction = _finite(rails.get("starter_fraction")) or 0.5
-    add_fraction = _finite(rails.get("add_fraction")) or 0.25
+    plan = _tier_plan(entry, rails)
+    scale = _finite(plan.get("size_scale_vs_normal")) or 1.0
+    starter_fraction = (_finite(rails.get("starter_fraction")) or 0.5) * scale
+    add_fraction = (_finite(rails.get("add_fraction")) or 0.25) * scale
     rail_pct = _finite(rails.get("add_max_above_entry_pct"))
     if rail_pct is None:
         rail_pct = 20.0
@@ -422,6 +463,10 @@ def sizing_plan_r(entry: dict[str, Any], rails: dict[str, Any], stop: float | No
         "risk_per_share": risk_per_share,
         "starter_fraction": starter_fraction,
         "add_fraction": add_fraction,
+        "size_scale_vs_normal": scale,
+        "hard_stop_pct": plan.get("hard_stop_pct"),
+        "risk_rule_pct": plan.get("risk_rule_pct"),
+        "catalyst_tier": plan.get("tier"),
         "starter_risk_r": starter_fraction,
         "add_risk_r": add_fraction,
         "starter_risk_per_share": (starter_fraction * risk_per_share) if risk_per_share is not None else None,
@@ -565,8 +610,13 @@ def build_row(entry: dict[str, Any], rails: dict[str, Any], as_of: date) -> dict
     tags = [str(tag) for tag in raw_tags] if isinstance(raw_tags, list) else []
     last_date = series.get("last_date")
     last_date_text = last_date if isinstance(last_date, str) else None
+    tier_plan = _tier_plan(entry, rails)
     return {
         "ticker": ticker,
+        "catalyst_tier": tier_plan.get("tier"),
+        "hard_stop_pct": tier_plan.get("hard_stop_pct"),
+        "size_scale_vs_normal": tier_plan.get("size_scale_vs_normal"),
+        "stop_and_sizing_plan": tier_plan,
         "tags": tags,
         "cyclical_exception": "Cyclical exception" in tags,
         "action_label": entry.get("action_label"),
@@ -617,11 +667,20 @@ def rails_summary(config: dict[str, Any]) -> dict[str, Any]:
         "max_slots": config.get("max_slots"),
         "max_slots_label": config.get("max_slots_label") or "4-6",
         "hard_stop_pct": config.get("hard_stop_pct"),
+        "risk_per_trade_pct": config.get("risk_per_trade_pct", 2.0),
+        "default_hard_stop_pct": config.get("default_hard_stop_pct", config.get("hard_stop_pct")),
+        "tier1_hard_stop_pct": config.get("tier1_hard_stop_pct", -25.0),
+        "tier1_size_scale": config.get("tier1_size_scale", 0.48),
         "max_position_pct": config.get("max_position_pct"),
         "add_max_above_entry_pct": config.get("add_max_above_entry_pct"),
         "pre_earnings_trim": bool(config.get("pre_earnings_trim")),
         "sizing_plan": config.get("sizing_plan"),
         "schema_version": config.get("schema_version"),
+        "rails_note": (
+            "Tier 1: -25% hard stop and 0.48x starter size so dollar risk matches a -12% stop "
+            "at normal size (2% risk rule). Tiers 2-4: -12% and 1.0x. "
+            "Display & planning only — no order execution."
+        ),
     }
 
 

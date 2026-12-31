@@ -21,10 +21,14 @@ function sampleRow(overrides = {}) {
     zone_status: { id: "in_starter_zone", label: "In starter zone", color: "green" },
     distances: { floor_pct: -2.05, starter_pct: 0, stop_pct: -8.6, next_add_pct: 16.06 },
     days_to_trim: { calendar_days: 35, trading_days: 25, urgent: false },
+    hard_stop_pct: -12,
+    size_scale_vs_normal: 1,
     sizing_plan_r: {
       risk_per_share: 3.54,
       starter_risk_r: 0.5,
       add_risk_r: 0.25,
+      hard_stop_pct: -12,
+      size_scale_vs_normal: 1,
       adds: [
         { level: 62.79, within_add_rail: true },
         { level: 66.19, within_add_rail: false },
@@ -53,6 +57,12 @@ function sampleData(overrides = {}) {
       max_slots: 6,
       max_slots_label: "4-6",
       hard_stop_pct: -12,
+      default_hard_stop_pct: -12,
+      tier1_hard_stop_pct: -25,
+      tier1_size_scale: 0.48,
+      risk_per_trade_pct: 2,
+      rails_note:
+        "Tier 1: -25% hard stop and 0.48x starter size so dollar risk matches a -12% stop at normal size (2% risk rule). Tiers 2-4: -12% and 1.0x. Display & planning only — no order execution.",
       max_position_pct: 20,
       add_max_above_entry_pct: 20,
       pre_earnings_trim: true,
@@ -96,6 +106,9 @@ test("success renderer shows gate, rails, KLIC tag, and filing link", () => {
   assert.match(html, /\/api\/filing-intel\/ticker\/KLIC/);
   assert.match(html, /section=filings&amp;ticker=KLIC/);
   assert.match(html, /Display only/);
+  assert.match(html, /0.48x/);
+  assert.match(html, /-25/);
+  assert.match(html, /Display &amp; planning only/);
   assert.match(html, /aria-label="IWM gate RISK_ON"/);
   assert.match(html, /tabindex="0"/);
 });
