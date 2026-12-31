@@ -593,6 +593,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "stockPersonalitySection",
     "researchScreenerSection",
     "capitalFlowScannerSection",
+    "fourPillarScreenerSection",
     "researchNotesSection",
     "researchLibrarySection",
     "researchFollowingSection",
@@ -5669,6 +5670,10 @@ const SCREEN_REFRESH_JOBS = Object.freeze({
       mod.bindCapitalFlowScanner?.();
       return mod.refreshCapitalFlowScanner?.();
     })],
+    ["four_pillar_screener", () => import("./panels/fourPillarScreener.js").then((mod) => {
+      mod.bindFourPillarScreener?.();
+      return mod.refreshFourPillarScreener?.();
+    })],
   ],
   backtest: [
     ["backtest_hub", () => refreshBacktestHub()],
@@ -6371,6 +6376,13 @@ function connectSSE() {
       void import("./panels/capitalFlowScanner.js").then((mod) => {
         mod.bindCapitalFlowScanner?.();
         return mod.refreshCapitalFlowScanner?.();
+      });
+    });
+    window.addEventListener("research_tab_change", (event) => {
+      if (event?.detail?.tab !== "pillars") return;
+      void import("./panels/fourPillarScreener.js").then((mod) => {
+        mod.bindFourPillarScreener?.();
+        return mod.refreshFourPillarScreener?.();
       });
     });
     document.getElementById("tickerInput")?.addEventListener("input", refresh);

@@ -26,6 +26,7 @@ const EXISTING_RESEARCH_TABS = [
   "portfolio",
   "following",
   "flow",
+  "pillars",
   "screener",
   "earnings",
   "catalysts",

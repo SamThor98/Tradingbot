@@ -88,6 +88,10 @@ data/.capital_flow_scan_cache.json.tmp
 .capital_flow_scan_cache.json
 .capital_flow_scan_cache.json.tmp
 
+# Local four-pillar candidate snapshots (read-only research cache; never commit).
+state/four_pillar_candidates.json
+state/four_pillar_candidates.json.tmp
+
 # Per-tenant runtime skill dirs (created on demand for SaaS user sandboxes).
 tenants/
 .tenant_runtime_cache/

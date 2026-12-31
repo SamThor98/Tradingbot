@@ -171,3 +171,12 @@ body[data-color-theme="dark"] .ready-bench-table tbody tr:focus {
 .ready-bench-api {
   font-size: 0.75rem;
 }
+
+.ready-bench-candidates {
+  margin: 16px 0 0;
+}
+
+.ready-bench-candidates h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
