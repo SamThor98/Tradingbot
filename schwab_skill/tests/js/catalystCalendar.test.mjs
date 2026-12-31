@@ -1,13 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import {
   CALENDAR_HEADER,
   catalystCalendarHtml,
   catalystCalendarView,
   catalystTierBadgeHtml,
   escapeHtml,
+  pillar4BadgeHtml,
+  pillar4LabelFromEnvelope,
 } from "../../webapp/static/modules/catalystCalendar.js";
+
+const MODULE_SOURCE = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "../../webapp/static/modules/catalystCalendar.js"),
+  "utf8",
+);
 
 test("ready calendar renders tier badges, dates, and provenance", () => {
   const view = catalystCalendarView({
@@ -16,6 +27,8 @@ test("ready calendar renders tier badges, dates, and provenance", () => {
       as_of: "2026-12-31T16:00:00Z",
       cache_hit: true,
       dropped_low_tier_count: 2,
+      pillar_4_label: "Desk Pillar Four",
+      pillar_labels: { pillar_4: "Desk Pillar Four" },
       sources: [{ source: "sec_edgar", status: "ok", event_count: 1, as_of: "2026-12-31T16:00:00Z" }],
       events: [
         {
@@ -49,6 +62,9 @@ test("ready calendar renders tier badges, dates, and provenance", () => {
   const html = catalystCalendarHtml(view);
   assert.match(html, /Tier 1 &amp; 2 only · \$0 public sources · Read-only/);
   assert.equal(CALENDAR_HEADER, "Tier 1 & 2 only · $0 public sources · Read-only");
+  assert.match(html, /catalyst-pillar4-badge/);
+  assert.match(html, /Desk Pillar Four/);
+  assert.equal(view.pillar4Label, "Desk Pillar Four");
   assert.match(html, /catalyst-tier-badge catalyst-tier-1/);
   assert.match(html, /T1 Binary/);
   assert.match(html, /catalyst-tier-badge catalyst-tier-2/);
@@ -103,4 +119,24 @@ test("renderer escapes untrusted event fields", () => {
   assert.doesNotMatch(html, /<img src=x/);
   assert.doesNotMatch(html, /javascript:alert/);
   assert.equal(escapeHtml(`<x y="z">`), "&lt;x y=&quot;z&quot;&gt;");
+});
+
+test("pillar 4 badge uses the config-driven API label and stays XSS-safe", () => {
+  const envelope = {
+    ok: true,
+    data: {
+      events: [],
+      pillar_4_label: `Inflect <script>alert(1)</script>`,
+      pillar_labels: { pillar_4: `Inflect <script>alert(1)</script>` },
+    },
+  };
+  assert.equal(pillar4LabelFromEnvelope(envelope), `Inflect <script>alert(1)</script>`);
+  const view = catalystCalendarView(envelope);
+  const html = catalystCalendarHtml(view);
+  assert.match(html, /catalyst-pillar4-badge/);
+  assert.match(html, /Inflect &lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
+  assert.equal(pillar4BadgeHtml(""), "");
+  assert.doesNotMatch(MODULE_SOURCE, /Quality growth/);
+  assert.doesNotMatch(MODULE_SOURCE, /Business about to inflect/);
 });

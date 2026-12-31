@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Query
 
 from core.catalyst_calendar import (
     DEFAULT_DAYS_AHEAD,
+    apply_pillar4_calendar_fields,
     close_blackout_active,
     filter_calendar_events,
     load_calendar_snapshot,
@@ -60,7 +61,7 @@ def get_catalyst_calendar(
     refresh: bool = Query(default=False),
 ) -> ApiResponse:
     try:
-        snapshot = _snapshot_for_request(refresh=refresh)
+        snapshot = apply_pillar4_calendar_fields(_snapshot_for_request(refresh=refresh))
         filtered = filter_calendar_events(
             snapshot,
             ticker=ticker,
@@ -78,6 +79,8 @@ def get_catalyst_calendar(
             "note": snapshot.get("note") or "",
             "blackout_note": snapshot.get("blackout_note") or "",
             "read_only": True,
+            "pillar_4_label": filtered.get("pillar_4_label") or snapshot.get("pillar_4_label") or "",
+            "pillar_labels": filtered.get("pillar_labels") or snapshot.get("pillar_labels") or {},
         }
         return _ok(payload)
     except Exception as exc:

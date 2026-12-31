@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
@@ -17,7 +18,13 @@ from typing import Any, Callable
 from urllib.parse import urlparse
 from xml.etree import ElementTree
 
-from core.catalyst_tiers import TIER_NAMES, classify_catalyst_tier, load_catalyst_tiers_config
+from core.catalyst_tiers import (
+    PILLAR4_LABEL,
+    TIER_NAMES,
+    classify_catalyst_tier,
+    load_catalyst_tiers_config,
+    pillar4_inflection_config,
+)
 from core.filing_intel.edgar_client import ALLOWED_HOSTS, DEFAULT_TIMEOUT, EdgarClient, EdgarError, RateLimiter
 from core.filing_intel.settings import in_blackout
 
@@ -33,6 +40,8 @@ DEFAULT_DAYS_AHEAD = 90
 EIGHT_K_LOOKBACK_DAYS = 180
 MAX_EIGHT_K_DOCS = 8
 KEEP_TIERS = (1, 2)
+PILLAR4_LABEL_FALLBACK = PILLAR4_LABEL
+HEAVY_DILUTION_SHARES_YOY_PCT = 5.0
 TICKER_RE = re.compile(r"^[A-Z][A-Z0-9.\-]{0,9}$")
 ISO_DATE_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
 MDY_SLASH_RE = re.compile(r"\b(\d{1,2})/(\d{1,2})/(20\d{2})\b")
@@ -187,6 +196,157 @@ def default_cache_path(skill_dir: Path | None = None) -> Path:
         "CATALYST_CALENDAR_CACHE_PATH",
         root / "state" / "catalyst_calendar_cache.json",
     )
+
+
+def _canonical_pillar4_config(skill_dir: Path | None = None) -> dict[str, Any]:
+    """Load Pillar 4 from catalyst_tiers.json -> pillar4_inflection."""
+    import os
+
+    override = os.environ.get("CATALYST_TIERS_CONFIG_PATH", "").strip()
+    if override:
+        return pillar4_inflection_config(load_catalyst_tiers_config(override))
+    if skill_dir is not None:
+        path = Path(skill_dir) / "config" / "catalyst_tiers.json"
+        if not path.is_file():
+            return {}
+        payload = _read_json(path)
+        if isinstance(payload, dict):
+            return pillar4_inflection_config(payload)
+        return {}
+    return pillar4_inflection_config()
+
+
+def load_pillar_labels(skill_dir: Path | None = None) -> dict[str, str]:
+    """Read the Pillar 4 label from the canonical catalyst_tiers inflection block."""
+    cfg = _canonical_pillar4_config(skill_dir)
+    label = str(cfg.get("name") or "").strip() or PILLAR4_LABEL_FALLBACK
+    key = str(cfg.get("key") or "business_about_to_inflect").strip() or "business_about_to_inflect"
+    return {"pillar_4": label, key: label}
+
+
+def load_pillar4_label(skill_dir: Path | None = None) -> str:
+    """Config-driven Pillar 4 label from catalyst_tiers.json pillar4_inflection.name."""
+    return load_pillar_labels(skill_dir).get("pillar_4") or PILLAR4_LABEL_FALLBACK
+
+
+def _ensure_event_pillar4_stamps(event: dict[str, Any]) -> dict[str, Any]:
+    row = dict(event)
+    raw_tier = row.get("tier") if row.get("tier") is not None else row.get("catalyst_tier")
+    try:
+        tier = int(raw_tier) if raw_tier is not None and not isinstance(raw_tier, bool) else 0
+    except (TypeError, ValueError):
+        tier = 0
+    if tier in KEEP_TIERS:
+        row["pillar4_inflection_eligible"] = True
+        row["allows_shrinking_revenue_exception"] = tier == 1
+    return row
+
+
+def apply_pillar4_calendar_fields(snapshot: dict[str, Any], *, skill_dir: Path | None = None) -> dict[str, Any]:
+    payload = dict(snapshot)
+    labels = load_pillar_labels(skill_dir)
+    payload["pillar_labels"] = labels
+    payload["pillar_4_label"] = labels.get("pillar_4") or PILLAR4_LABEL_FALLBACK
+    payload["events"] = [
+        _ensure_event_pillar4_stamps(event) if isinstance(event, dict) else event
+        for event in list(payload.get("events") or [])
+    ]
+    return payload
+
+
+def _finite_number(value: Any) -> float | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _filing_from_pending_events(pending_events: list[dict[str, Any]] | None) -> dict[str, Any]:
+    events: list[dict[str, Any]] = []
+    for row in pending_events or []:
+        if not isinstance(row, dict):
+            continue
+        stamped = _ensure_event_pillar4_stamps(row)
+        events.append(
+            {
+                "catalyst_tier": stamped.get("tier") if stamped.get("tier") is not None else stamped.get("catalyst_tier"),
+                "catalyst_type": stamped.get("event_type") or stamped.get("catalyst_type") or "",
+                "summary": stamped.get("title") or stamped.get("summary") or "",
+                "change_type": stamped.get("event_type") or stamped.get("change_type") or "",
+            }
+        )
+    return {"events": events}
+
+
+def _subitem_passed(pillar: dict[str, Any], item_id: str) -> bool:
+    raw_items = pillar.get("sub_items")
+    sub_items = raw_items if isinstance(raw_items, dict) else {}
+    item = sub_items.get(item_id)
+    score = item.get("score") if isinstance(item, dict) else None
+    return isinstance(score, int) and score >= 4
+
+
+def score_pillar4_inflection(
+    fundamentals: dict[str, Any] | None = None,
+    pending_events: list[dict[str, Any]] | None = None,
+    *,
+    skill_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Score Pillar 4 with main's inflection scorer, then apply calendar exclusions.
+
+    Heavy dilution still fails. Shrinking revenue fails unless a Tier 1 catalyst is pending.
+    """
+    from core.research_brief_pillars import PASS_SCORE, build_pillar_inflection
+
+    data = fundamentals or {}
+    events = [_ensure_event_pillar4_stamps(row) for row in (pending_events or []) if isinstance(row, dict)]
+    pillar = build_pillar_inflection(data, _filing_from_pending_events(events))
+    tier12 = [
+        row for row in events if int(row.get("tier") or 0) in KEEP_TIERS or bool(row.get("pillar4_inflection_eligible"))
+    ]
+    tier1_pending = any(
+        int(row.get("tier") or 0) == 1 or bool(row.get("allows_shrinking_revenue_exception")) for row in events
+    )
+    rev_latest = _finite_number(
+        data.get("revenue_growth_latest", data.get("revenue_yoy_pct", data.get("revenue_growth")))
+    )
+    shrinking = rev_latest is not None and rev_latest < 0
+    shares = _finite_number(data.get("shares_yoy_pct"))
+    heavy_dilution = bool(data.get("heavy_dilution")) or (shares is not None and shares > HEAVY_DILUTION_SHARES_YOY_PCT)
+    score = pillar.get("score")
+    fail_reasons: list[str] = []
+    if heavy_dilution:
+        fail_reasons.append("heavy_dilution")
+    if shrinking and not tier1_pending:
+        fail_reasons.append("shrinking_revenue")
+    if not tier12:
+        fail_reasons.append("no_tier_1_2_catalyst")
+    if not isinstance(score, int) or score < PASS_SCORE:
+        fail_reasons.append("no_inflection_evidence")
+    passed = not fail_reasons
+    label = str(pillar.get("label") or load_pillar4_label(skill_dir))
+    return {
+        "pillar_4_label": load_pillar4_label(skill_dir) or label,
+        "passed": passed,
+        "failed": not passed,
+        "instant_pass": bool(heavy_dilution or (shrinking and not tier1_pending)),
+        "fail_reasons": fail_reasons,
+        "score": score,
+        "pillar": pillar,
+        "checks": {
+            "accelerating_revenue_growth": _subitem_passed(pillar, "revenue_growth_accelerating_qoq"),
+            "margins_inflecting_up": _subitem_passed(pillar, "margin_inflecting_up"),
+            "losses_narrowing": _subitem_passed(pillar, "losses_narrowing_to_profitability"),
+            "tier_1_2_catalyst_pending": bool(tier12),
+            "tier_1_catalyst_pending": tier1_pending,
+            "shrinking_revenue": shrinking,
+            "heavy_dilution": heavy_dilution,
+            "shrinking_revenue_allowed": bool(shrinking and tier1_pending),
+        },
+    }
 
 
 def discover_universe(skill_dir: Path | None = None) -> dict[str, list[str]]:
@@ -468,6 +628,8 @@ def _stamp_event(
         "catalyst_tier": tier,
         "catalyst_tier_label": str(classified.get("short_label") or classified.get("tier_label") or ""),
         "pillar3_eligible": True,
+        "pillar4_inflection_eligible": True,
+        "allows_shrinking_revenue_exception": tier == 1,
     }
 
 
@@ -786,7 +948,7 @@ def parse_ir_candidates(
     return rows
 
 
-def _empty_snapshot(as_of_ts: str, note: str = "") -> dict[str, Any]:
+def _empty_snapshot(as_of_ts: str, note: str = "", skill_dir: Path | None = None) -> dict[str, Any]:
     payload = {
         "events": [],
         "counts": {"total": 0, "tier_1": 0, "tier_2": 0, "bench": 0, "flowscan": 0, "scanner": 0},
@@ -799,7 +961,7 @@ def _empty_snapshot(as_of_ts: str, note: str = "") -> dict[str, Any]:
         "note": note,
         "blackout_note": "",
     }
-    return payload
+    return apply_pillar4_calendar_fields(payload, skill_dir=skill_dir)
 
 
 def _counts_for(events: list[dict[str, Any]]) -> dict[str, int]:
@@ -871,7 +1033,7 @@ def load_calendar_snapshot(path: str | Path | None = None) -> dict[str, Any]:
     payload["events"] = sort_calendar_events(list(payload.get("events") or []))
     payload["counts"] = payload.get("counts") or _counts_for(payload["events"])
     payload["cache_hit"] = True
-    return payload
+    return apply_pillar4_calendar_fields(payload)
 
 
 def filter_calendar_events(
@@ -916,7 +1078,7 @@ def filter_calendar_events(
     out = dict(snapshot)
     out["events"] = sort_calendar_events(filtered)
     out["counts"] = _counts_for(out["events"])
-    return out
+    return apply_pillar4_calendar_fields(out)
 
 
 def _call_sec(fetcher: SecFetcher, url: str) -> Any:
@@ -1085,6 +1247,7 @@ def refresh_calendar_snapshot(
         "read_only": True,
         "spend_usd": 0,
     }
+    snapshot = apply_pillar4_calendar_fields(snapshot, skill_dir=root)
     if persist:
         write_calendar_snapshot(snapshot, Path(cache_path) if cache_path is not None else default_cache_path(root))
     return snapshot

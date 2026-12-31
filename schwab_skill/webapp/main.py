@@ -146,6 +146,7 @@ from .routes.catalyst_impact import router as catalyst_impact_router
 from .routes.catalyst_scorecard import router as catalyst_scorecard_router
 from .routes.event_probability import router as event_probability_router
 from .routes.filing_intel import router as filing_intel_router
+from .routes.four_pillar_screener import router as four_pillar_screener_router
 from .routes.government_news import router as government_news_router
 from .routes.grok_agent import router as grok_agent_router
 from .routes.iwm_gate import router as iwm_gate_router
@@ -506,6 +507,7 @@ app.include_router(stage2_forward_scorecard_router)
 app.include_router(ready_bench_router)
 app.include_router(iwm_gate_router)
 app.include_router(capital_flow_scanner_router)
+app.include_router(four_pillar_screener_router)
 app.include_router(catalyst_calendar_router)
 app.include_router(catalyst_impact_router)
 app.include_router(filing_intel_router)
