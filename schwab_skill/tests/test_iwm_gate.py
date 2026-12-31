@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -95,7 +96,9 @@ def test_dec_30_like_numbers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     assert payload["close"] == 262.43
     assert payload["sma200"] == 280.65
     assert payload["sma200"] == round(sma, 2)
+    assert payload["gap_pct"] == -6.49
     assert payload["gap_pct"] == round(((last_close / sma) - 1.0) * 100.0, 2)
+    assert payload["gap_dollars"] == -18.22
     assert payload["gap_dollars"] == round(last_close - sma, 2)
     assert payload["gate_open"] is False
     assert payload["state"] == "CASH"
@@ -122,6 +125,64 @@ def test_missing_cache_fail_soft(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert payload["reason"] == "cache_missing"
     assert payload["close"] is None
     assert payload["display_only"] is True
+
+
+def test_unreadable_cache_fail_soft(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "IWM.csv"
+    path.write_text("date,close\n2026-12-30,nan\n", encoding="utf-8")
+    monkeypatch.setenv("IWM_GATE_COMPACT_DIR", str(tmp_path))
+    payload = build_iwm_gate()
+    assert payload["status"] == "unavailable"
+    assert payload["reason"] == "cache_unreadable"
+    assert payload["sma200"] is None
+    assert payload["gate_open"] is None
+    assert payload["display_only"] is True
+
+
+def test_sma200_matches_fsum_of_last_200_closes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # A 0.01 ramp lands on x.xx5 means. A drifting running sum rounded SMA200 to the wrong cent.
+    closes = [float(f"{100.0 + (i * 0.01):.6f}") for i in range(260)]
+    _write_csv(tmp_path / "IWM.csv", closes)
+    monkeypatch.setenv("IWM_GATE_COMPACT_DIR", str(tmp_path))
+    payload = build_iwm_gate(history_days=60)
+    expected = round(math.fsum(closes[-200:]) / 200.0, 2)
+    assert payload["status"] == "ok"
+    assert payload["sma200"] == expected
+    assert payload["close"] == round(closes[-1], 2)
+    last_window_start = len(closes) - 60
+    for offset, point in enumerate(payload["history"]):
+        idx = last_window_start + offset
+        window = closes[idx - 199 : idx + 1]
+        assert point["sma200"] == round(math.fsum(window) / 200.0, 2)
+        assert point["close"] == round(closes[idx], 2)
+
+
+def test_exactly_200_sessions_opens_or_closes_without_full_sparkline_history(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_csv(tmp_path / "IWM.csv", [100.0] * 200)
+    monkeypatch.setenv("IWM_GATE_COMPACT_DIR", str(tmp_path))
+    payload = build_iwm_gate(history_days=60)
+    assert payload["status"] == "ok"
+    assert payload["bars"] == 200
+    assert payload["sma200"] == 100.0
+    assert payload["gate_open"] is True
+    assert payload["state"] == "RISK_ON"
+    assert len(payload["history"]) == 1
+    assert payload["days_in_current_state"] == 1
+
+
+def test_gate_compares_unrounded_close_to_sma200(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _write_csv(tmp_path / "IWM.csv", [100.0] * 199 + [99.999])
+    monkeypatch.setenv("IWM_GATE_COMPACT_DIR", str(tmp_path))
+    payload = build_iwm_gate()
+    assert payload["close"] == 100.0
+    assert payload["sma200"] == 100.0
+    assert payload["gap_pct"] == 0.0
+    assert payload["gap_dollars"] == 0.0
+    assert payload["gate_open"] is False
+    assert payload["state"] == "CASH"
+    assert math.copysign(1.0, payload["gap_pct"]) == 1.0
 
 
 def test_history_days_and_sparkline_points(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
