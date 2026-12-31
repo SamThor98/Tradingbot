@@ -8,6 +8,7 @@ and a smaller size so dollar risk stays on the 2% rule.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -44,7 +45,7 @@ TIER_NAMES = {
     4: "Noise",
 }
 _MATCH_RANK = {"explicit_tier": 0, "catalyst_type": 1, "form_type": 2, "text": 3}
-_CACHE: dict[str, tuple[int, dict[str, Any]]] = {}
+_CACHE: dict[str, tuple[str, dict[str, Any]]] = {}
 
 # Built-in fallback if the repo JSON is missing or unreadable. Keep in sync with
 # schwab_skill/config/catalyst_tiers.json.
@@ -119,6 +120,11 @@ _DEFAULT_CONFIG: dict[str, Any] = {
                 "phase 3",
                 "phase iii",
                 "phase-3",
+                "phase 3a",
+                "phase 3b",
+                "phase 2/3",
+                "phase 2-3",
+                "phase ii/iii",
                 "pivotal trial",
                 "fda",
                 "fda decision",
@@ -174,6 +180,10 @@ _DEFAULT_CONFIG: dict[str, Any] = {
                 "phase 2",
                 "phase ii",
                 "phase-2",
+                "phase 2a",
+                "phase 2b",
+                "phase iia",
+                "phase iib",
                 "major contract",
                 "customer win",
                 "contract win",
@@ -268,36 +278,42 @@ def clear_catalyst_tiers_cache() -> None:
     _CACHE.clear()
 
 
-def _read_json(path: Path) -> dict[str, Any] | None:
+def _read_json(path: Path) -> tuple[dict[str, Any] | None, str]:
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        raw = path.read_bytes()
+    except OSError as exc:
         LOG.warning("catalyst tiers config unreadable at %s: %s", path, exc)
-        return None
+        return None, ""
+    digest = hashlib.sha256(raw).hexdigest()
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        LOG.warning("catalyst tiers config unreadable at %s: %s", path, exc)
+        return None, digest
     if not isinstance(payload, dict) or not isinstance(payload.get("tiers"), list):
         LOG.warning("catalyst tiers config missing tiers list: %s", path)
-        return None
-    return payload
+        return None, digest
+    return payload, digest
 
 
 def load_catalyst_tiers_config(path: str | Path | None = None) -> dict[str, Any]:
     """Load Sam-editable catalyst tiers from ``path``, env, or the repo JSON."""
     resolved = resolve_catalyst_tiers_path(path)
     cache_key = str(resolved)
-    mtime = 0
-    try:
-        mtime = int(resolved.stat().st_mtime_ns)
-    except OSError:
-        mtime = 0
-    cached = _CACHE.get(cache_key)
-    if cached and cached[0] == mtime and mtime:
-        return cached[1]
-    payload = _read_json(resolved) if resolved.is_file() else None
+    payload: dict[str, Any] | None = None
+    digest = ""
+    if resolved.is_file():
+        payload, digest = _read_json(resolved)
+        cached = _CACHE.get(cache_key)
+        if payload is not None and cached and cached[0] == digest:
+            return cached[1]
     if payload is None and resolved != default_catalyst_tiers_path():
-        payload = _read_json(default_catalyst_tiers_path())
+        payload, fallback_digest = _read_json(default_catalyst_tiers_path())
+        digest = digest or fallback_digest
     if payload is None:
         payload = json.loads(json.dumps(_DEFAULT_CONFIG))
-    _CACHE[cache_key] = (mtime, payload)
+        digest = digest or "default"
+    _CACHE[cache_key] = (digest, payload)
     return payload
 
 
@@ -359,9 +375,27 @@ def _keyword_in_text(keyword: str, blob: str) -> bool:
     needle = str(keyword or "").strip().lower()
     if not needle or not blob:
         return False
-    if " " in needle or "-" in needle:
-        return needle in blob
-    return re.search(rf"(?<![a-z0-9]){re.escape(needle)}(?![a-z0-9])", blob) is not None
+    # Multi-word phrases used to match as raw substrings, so "phase 3" hit
+    # "phase 30" and "phase ii" hit "phase iii". Keep token boundaries for every
+    # keyword, including phrases.
+    pattern = rf"(?<![a-z0-9]){re.escape(needle)}(?![a-z0-9])"
+    for match in re.finditer(pattern, blob):
+        end = match.end()
+        rest = blob[end : end + 8]
+        if needle in {"phase 2", "phase-2", "phase ii"} and (
+            rest.startswith("/") or rest.startswith("-3") or rest.startswith("/3")
+        ):
+            continue
+        if needle == "conference" and rest.startswith(" call"):
+            continue
+        if needle == "upgrade" and rest.startswith(" cycle"):
+            continue
+        return True
+    return False
+
+
+def _item_tokens(value: str | None) -> set[str]:
+    return {token for token in re.split(r"[^0-9.]+", str(value or "")) if token}
 
 
 def _form_matches(form_type: str | None, patterns: list[Any]) -> bool:
@@ -369,6 +403,7 @@ def _form_matches(form_type: str | None, patterns: list[Any]) -> bool:
     if not form:
         return False
     compact = form.replace(" ", "")
+    items = _item_tokens(form)
     for raw in patterns:
         pattern = _normalize_form(str(raw))
         if not pattern:
@@ -377,7 +412,7 @@ def _form_matches(form_type: str | None, patterns: list[Any]) -> bool:
             return True
         if pattern in {"10-Q", "10-K"} and (form.startswith(pattern) or form.startswith(pattern.replace("-", ""))):
             return True
-        if "2.02" in pattern and "2.02" in form:
+        if "2.02" in _item_tokens(pattern) and "2.02" in items:
             return True
     return False
 
@@ -512,11 +547,12 @@ def enrich_filing_intel_event(
     form = form_type or payload.get("form") or payload.get("form_type")
     item_blob = str(items or payload.get("items") or "")
     resolved_form = str(form or "").strip() or None
-    if resolved_form and "2.02" in item_blob and "2.02" not in resolved_form:
+    item_tokens = _item_tokens(item_blob)
+    if resolved_form and "2.02" in item_tokens and "2.02" not in _item_tokens(resolved_form):
         resolved_form = f"{resolved_form} Item 2.02"
     source = str(payload.get("source") or "").strip().lower()
     if not resolved_form and source in {"8k", "8-k"}:
-        resolved_form = "8-K Item 2.02" if "2.02" in item_blob else "8-K"
+        resolved_form = "8-K Item 2.02" if "2.02" in item_tokens else "8-K"
     classified = classify_catalyst_tier(
         catalyst_type=str(payload.get("catalyst_type") or payload.get("change_type") or "") or None,
         text=_event_text(payload),
