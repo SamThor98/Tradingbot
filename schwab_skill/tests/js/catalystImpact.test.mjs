@@ -62,6 +62,16 @@ test("ready impact renders materiality badges, TTM math, and config-driven pilla
   assert.match(materialityBadgeHtml({ materiality_band: "transformative" }), /transformative/);
 });
 
+test("canonical pillar label from the API is what the panel renders", () => {
+  const view = catalystImpactView({
+    ok: true,
+    data: { items: [], pillar_4_label: "Canonical inflection label" },
+  });
+  const html = catalystImpactHtml(view);
+  assert.match(html, /Canonical inflection label/);
+  assert.match(html, /catalyst-impact-pillar-label/);
+});
+
 test("unmeasured and empty states do not invent figures", () => {
   const empty = catalystImpactView({ ok: true, data: { items: [], pillar_4_label: "Inflection watch" } });
   assert.equal(empty.state, "empty");

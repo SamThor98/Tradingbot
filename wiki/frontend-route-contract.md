@@ -76,9 +76,12 @@ Default landing: `operations` (Today).
 | `research-map`, `map` | `researchMapSection` | research (measured sector vs-SPY map) |
 | `research-sectors` | `researchSectorsSection` | research |
 | `earnings` | `researchEarningsSection` | research |
+| `catalysts`, `catalyst-calendar` | `catalystCalendarSection` | research (read-only forward Tier 1/2 catalyst calendar) |
+| `impact`, `catalyst-impact` | `catalystImpactSection` | research (read-only filing-cited catalyst revenue impact) |
 | `financing` | `researchFinancingSection` | research |
 | `company` | `researchCompanySection` | research (`?ticker=` fills the company search and loads that file) |
 | `screener` | `researchScreenerSection` | research |
+| `flow`, `flow-scan`, `capital-flow`, `capital-flow-scanner` | `capitalFlowScannerSection` | research (read-only Pillar 1 capital-flow universe rank) |
 | `research-notes` | `researchNotesSection` | research |
 | `research-library` | `researchLibrarySection` | research (local vault; `library` stays `#osLibrary`) |
 | `following` | `researchFollowingSection` | research |

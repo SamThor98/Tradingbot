@@ -20,7 +20,11 @@ from core.catalyst_impact import (
     materiality_band,
     ttm_from_companyfacts,
 )
+from core.catalyst_tiers import clear_catalyst_tiers_cache
 from webapp.routes.catalyst_impact import router
+
+SKILL_DIR = Path(__file__).resolve().parents[1]
+TIERS_CONFIG = SKILL_DIR / "config" / "catalyst_tiers.json"
 
 
 def _facts(*, revenue: float, end: str = "2026-09-30", form: str = "10-Q", accn: str = "0000000001-26-000001") -> dict[str, Any]:
@@ -192,17 +196,29 @@ def test_phase3_tam_vs_ttm_is_transformative_for_tier1() -> None:
     assert impact["allows_shrinking_revenue_exception"] is True
 
 
+def _write_tiers_config(path: Path, *, name: str) -> Path:
+    payload = json.loads(TIERS_CONFIG.read_text(encoding="utf-8"))
+    payload["pillar4_inflection"]["name"] = name
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    return path
+
+
 def test_pillar4_label_override_and_tier1_shrinking_exception(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    custom = tmp_path / "pillars.json"
-    custom.write_text(json.dumps({"pillar_4": {"label": "Inflection watch"}}), encoding="utf-8")
-    monkeypatch.setenv("FOUR_PILLARS_CONFIG_PATH", str(custom))
+    custom = _write_tiers_config(tmp_path / "catalyst_tiers.json", name="Inflection watch")
+    monkeypatch.setenv("CATALYST_TIERS_CONFIG_PATH", str(custom))
+    from config import clear_env_cache
+
+    clear_env_cache()
+    clear_catalyst_tiers_cache()
     assert load_pillar4_label(config_path=custom) == "Inflection watch"
     t1 = estimate_event_impact(_event(tier=1, event_type="phase_3", title="PDUFA date"), ttm=_ttm(), pillar4_label="Inflection watch")
     t2 = estimate_event_impact(_event(tier=2), ttm=_ttm(), pillar4_label="Inflection watch")
     assert t1["pillar_4_label"] == "Inflection watch"
     assert t1["allows_shrinking_revenue_exception"] is True
     assert t2["allows_shrinking_revenue_exception"] is False
-    monkeypatch.delenv("FOUR_PILLARS_CONFIG_PATH", raising=False)
+    monkeypatch.delenv("CATALYST_TIERS_CONFIG_PATH", raising=False)
+    clear_env_cache()
+    clear_catalyst_tiers_cache()
     assert load_pillar4_label(skill_dir=tmp_path) == PILLAR4_LABEL_FALLBACK
 
 
@@ -331,6 +347,60 @@ def test_api_filters(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert data["spend_usd"] == 0
     assert all(item["ticker"] == "PLAB" and item["tier"] == 2 for item in data["items"])
     assert "caveats" in data and "as_of" in data and "summary" in data
+
+
+def test_canonical_config_label_flows_to_api_and_ui_contract(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    custom = _write_tiers_config(tmp_path / "catalyst_tiers.json", name="Canonical inflection label")
+    cache = tmp_path / "calendar.json"
+    cache.write_text(
+        json.dumps({"as_of": "2026-12-31T16:00:00Z", "events": [_event()]}),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("CATALYST_TIERS_CONFIG_PATH", str(custom))
+    monkeypatch.setenv("CATALYST_CALENDAR_CACHE_PATH", str(cache))
+    monkeypatch.setenv("CATALYST_IMPACT_CACHE_PATH", str(tmp_path / "impact.json"))
+    from config import clear_env_cache
+
+    clear_env_cache()
+    clear_catalyst_tiers_cache()
+
+    def fake_report(snapshot: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
+        def revenue(_ticker: str) -> dict[str, Any]:
+            return _ttm(100_000_000)
+
+        def filing(event: dict[str, Any]) -> dict[str, Any]:
+            return {"text": event.get("text") or event.get("title") or ""}
+
+        return build_catalyst_impact_report(
+            snapshot,
+            revenue_loader=revenue,
+            filing_loader=filing,
+            persist=False,
+            ticker=kwargs.get("ticker"),
+            tier=kwargs.get("tier"),
+            materiality=kwargs.get("materiality"),
+            only_measured=bool(kwargs.get("only_measured")),
+        )
+
+    monkeypatch.setattr("webapp.routes.catalyst_impact.build_catalyst_impact_report", fake_report)
+    client = _client()
+    got = client.get("/api/catalyst-impact")
+    assert got.status_code == 200
+    data = got.json()["data"]
+    assert data["pillar_4_label"] == "Canonical inflection label"
+    assert data["items"]
+    assert data["items"][0]["pillar_4_label"] == "Canonical inflection label"
+    ui_src = (SKILL_DIR / "webapp" / "static" / "modules" / "catalystImpact.js").read_text(encoding="utf-8")
+    assert "data.pillar_4_label" in ui_src
+    main_src = (SKILL_DIR / "webapp" / "main.py").read_text(encoding="utf-8")
+    assert "from .routes.catalyst_impact import router as catalyst_impact_router" in main_src
+    assert "app.include_router(catalyst_impact_router)" in main_src
+    assert "app.include_router(catalyst_calendar_router)" in main_src
+    assert "app.include_router(capital_flow_scanner_router)" in main_src
+    assert "app.include_router(ready_bench_router)" in main_src
+    assert "<<<<<<<" not in main_src
 
 
 @pytest.mark.raw_auth

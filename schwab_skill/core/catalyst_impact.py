@@ -19,13 +19,17 @@ from pathlib import Path
 from typing import Any, Callable
 
 from core.catalyst_calendar import KEEP_TIERS, load_calendar_snapshot
-from core.catalyst_tiers import classify_catalyst_tier
+from core.catalyst_tiers import (
+    PILLAR4_LABEL,
+    classify_catalyst_tier,
+    load_catalyst_tiers_config,
+    pillar4_inflection_config,
+)
 from core.filing_intel.fundamentals import REVENUE_TAGS, _facts_ns, ttm_flow
 
 LOG = logging.getLogger(__name__)
 
-PILLAR4_LABEL_FALLBACK = "Business about to inflect"
-FOUR_PILLARS_CONFIG_ENV = "FOUR_PILLARS_CONFIG_PATH"
+PILLAR4_LABEL_FALLBACK = PILLAR4_LABEL
 MATERIALITY_BANDS = ("transformative", "material", "moderate", "minor", "unmeasured")
 IMPACT_BASES = (
     "contract_vs_ttm",
@@ -181,121 +185,45 @@ def _read_json(path: Path) -> Any:
         return None
 
 
-def _as_label(value: Any) -> str | None:
-    if isinstance(value, str) and value.strip():
-        return value.strip()
-    if isinstance(value, dict):
-        return _as_label(value.get("label") or value.get("name") or value.get("title"))
-    return None
-
-
-def _entry_is_pillar4(entry: Any) -> bool:
-    if not isinstance(entry, dict):
-        return False
-    entry_id = str(entry.get("id") or "").strip()
-    if entry_id in {"pillar_4", "business_about_to_inflect", "quality_growth_business", "4"}:
-        return True
-    number = entry.get("number", entry.get("pillar", entry.get("n")))
-    return number in (4, "4")
-
-
-def pillar4_label_from_payload(payload: Any) -> str | None:
-    """Extract a Pillar 4 label from a shared-config payload."""
-    if isinstance(payload, list):
-        for entry in payload:
-            if _entry_is_pillar4(entry):
-                label = _as_label(entry)
-                if label:
-                    return label
-        return None
-    if not isinstance(payload, dict):
-        return None
-    pillars = payload.get("pillars")
-    if isinstance(pillars, dict):
-        label = _as_label(
-            pillars.get("pillar_4")
-            or pillars.get("business_about_to_inflect")
-            or pillars.get("quality_growth_business")
-        )
-        if label:
-            return label
-        nested = pillars.get("labels")
-        if isinstance(nested, dict):
-            label = _as_label(nested.get("pillar_4") or nested.get("business_about_to_inflect"))
-            if label:
-                return label
-    if isinstance(pillars, list):
-        label = pillar4_label_from_payload(pillars)
-        if label:
-            return label
-    label = _as_label(payload.get("pillar_4"))
-    if label:
-        return label
-    labels = payload.get("pillar_labels")
-    if isinstance(labels, dict):
-        label = _as_label(
-            labels.get("pillar_4")
-            or labels.get("business_about_to_inflect")
-            or labels.get("quality_growth_business")
-        )
-        if label:
-            return label
-    if isinstance(labels, list):
-        return pillar4_label_from_payload(labels)
-    return None
-
-
-def four_pillars_config_paths(
-    *,
-    skill_dir: Path | None = None,
-    config_path: str | Path | None = None,
-) -> list[Path]:
-    root = Path(skill_dir) if skill_dir is not None else _skill_dir()
-    ordered: list[Path] = []
-    seen: set[str] = set()
-
-    def _add(raw: str | Path | None) -> None:
-        if raw in (None, ""):
-            return
-        path = Path(str(raw))
-        key = str(path)
-        if key not in seen:
-            seen.add(key)
-            ordered.append(path)
-
-    if config_path not in (None, ""):
-        _add(config_path)
-    env_raw = os.environ.get(FOUR_PILLARS_CONFIG_ENV, "").strip()
-    if env_raw:
-        _add(env_raw)
-    try:
-        from config import get_four_pillars_config_path
-
-        _add(get_four_pillars_config_path(root))
-    except Exception:
-        pass
-    _add(root / "config" / "four_pillars.json")
-    try:
-        from config import get_catalyst_tiers_config_path
-
-        _add(get_catalyst_tiers_config_path(root))
-    except Exception:
-        _add(root / "config" / "catalyst_tiers.json")
-    return ordered
-
-
 def load_pillar4_label(
     *,
     skill_dir: Path | None = None,
     config_path: str | Path | None = None,
 ) -> str:
-    """Return the config-driven Pillar 4 label, or the inflection fallback."""
-    for path in four_pillars_config_paths(skill_dir=skill_dir, config_path=config_path):
-        if not path.is_file():
-            continue
-        label = pillar4_label_from_payload(_read_json(path))
-        if label:
-            return label
+    """Return the canonical Pillar 4 label from catalyst_tiers.json."""
+    resolved: Path | None = None
+    if config_path not in (None, ""):
+        resolved = Path(str(config_path))
+    else:
+        configured: Path | None = None
+        try:
+            from config import get_catalyst_tiers_config_path
+
+            raw = str(
+                get_catalyst_tiers_config_path(Path(skill_dir) if skill_dir is not None else None) or ""
+            ).strip()
+            if raw:
+                configured = Path(raw)
+        except Exception:
+            env_raw = os.environ.get("CATALYST_TIERS_CONFIG_PATH", "").strip()
+            if env_raw:
+                configured = Path(env_raw)
+        if configured is not None and configured.is_file():
+            resolved = configured
+        elif skill_dir is not None:
+            candidate = Path(skill_dir) / "config" / "catalyst_tiers.json"
+            if candidate.is_file():
+                resolved = candidate
+            else:
+                return PILLAR4_LABEL_FALLBACK
+    try:
+        cfg = load_catalyst_tiers_config(resolved)
+        block = pillar4_inflection_config(cfg)
+        name = str(block.get("name") or "").strip()
+        if name:
+            return name
+    except Exception as exc:
+        LOG.warning("catalyst impact could not read Pillar 4 label: %s", exc)
     return PILLAR4_LABEL_FALLBACK
 
 
