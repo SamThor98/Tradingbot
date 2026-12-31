@@ -16,7 +16,15 @@ from core.filing_intel.changes import (
     compact_change_passages,
     retry_summaries,
 )
-from core.filing_intel.llm import complete_json, parse_json_object, reset_budget, reset_run_stats
+from core.filing_intel.llm import (
+    _MAX_NIGHTLY_CALLS,
+    _MAX_NIGHTLY_USD,
+    complete_json,
+    evidence_verified,
+    parse_json_object,
+    reset_budget,
+    reset_run_stats,
+)
 from core.filing_intel.settings import sha256_text
 from core.filing_intel.store import make_session, seed_watchlist
 from webapp.models import FiEvent, FiFiling, FiLlmCache, FiSectionDiff
@@ -126,7 +134,15 @@ def test_parse_json_recovers_fences_prose_commas_arrays_and_truncation() -> None
     )
     parsed = parse_json_object(truncated)
     assert parsed is not None and parsed["changes"][0]["summary"] == "New program"
+    prose_braces = 'Use {ticker} then {"changes": [{"summary": "Buyback", "evidence": "x"}]}'
+    parsed = parse_json_object(prose_braces)
+    assert parsed is not None and parsed["changes"][0]["summary"] == "Buyback"
+    comma_in_string = '{"changes": [{"summary": "Cash rose,}", "evidence": "x",}],}'
+    parsed = parse_json_object(comma_in_string)
+    assert parsed is not None and parsed["changes"][0]["summary"] == "Cash rose,}"
     assert parse_json_object("not json") is None
+    assert _MAX_NIGHTLY_USD == 1.0
+    assert _MAX_NIGHTLY_CALLS == 400
 
 
 def test_compact_prompt_bounds_dec31_sized_mda_diffs() -> None:
@@ -140,6 +156,8 @@ def test_compact_prompt_bounds_dec31_sized_mda_diffs() -> None:
     assert len(prompt) < 7000
     assert "Omitted later passages:" in prompt
     assert added[0][:40] in prompt or clipped_added[0][:40] in prompt
+    quote = clipped_added[0][:80]
+    assert evidence_verified(quote, "\n".join(added + removed))
 
 
 def test_truncated_or_prose_json_upgrades_without_a_second_call(recovery_db, tmp_path: Path) -> None:
@@ -329,3 +347,56 @@ def test_complete_json_invalid_then_valid_uses_two_calls_inside_cap(tmp_path, mo
     assert result["llm_used"] is True
     assert result["attempts"] == 2
     session.close()
+
+
+def test_merge_retry_pass_sums_attempts_without_recounting_exhausted() -> None:
+    from core.filing_intel.jobs import _merge_retry_pass
+
+    base = {
+        "retry_attempted": 100,
+        "retry_upgraded": 90,
+        "retry_failed": 10,
+        "retry_exhausted": 5,
+        "retry_deferred": 0,
+        "retry_busy": 0,
+        "retry_unmatched": 2,
+        "llm_calls": 12,
+        "llm_cache_hits": 1,
+        "llm_cost_usd": 0.2,
+        "retry_fail_reasons": {"invalid_json": 8, "empty_passages": 2},
+        "retry_fail_class": {"transient": 8, "permanent": 2},
+        "fallback_count": 20,
+        "ai_event_count": 90,
+        "retry_candidates": 20,
+        "retry_stopped": None,
+    }
+    follow = {
+        "retry_attempted": 20,
+        "retry_upgraded": 18,
+        "retry_failed": 2,
+        "retry_exhausted": 5,
+        "retry_deferred": 0,
+        "retry_busy": 0,
+        "retry_unmatched": 2,
+        "llm_calls": 3,
+        "llm_cache_hits": 0,
+        "llm_cost_usd": 0.05,
+        "retry_fail_reasons": {"invalid_json": 2},
+        "retry_fail_class": {"transient": 2, "permanent": 0},
+        "fallback_count": 2,
+        "ai_event_count": 108,
+        "retry_candidates": 2,
+        "retry_stopped": None,
+    }
+    _merge_retry_pass(base, follow)
+    assert base["retry_attempted"] == 120
+    assert base["retry_upgraded"] == 108
+    assert base["retry_failed"] == 12
+    assert base["retry_exhausted"] == 5
+    assert base["retry_unmatched"] == 2
+    assert base["llm_calls"] == 15
+    assert base["llm_cost_usd"] == pytest.approx(0.25)
+    assert base["retry_fail_reasons"] == {"invalid_json": 10, "empty_passages": 2}
+    assert base["retry_fail_class"] == {"transient": 10, "permanent": 2}
+    assert base["fallback_count"] == 2
+    assert base["retry_candidates"] == 2

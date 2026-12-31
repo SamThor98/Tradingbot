@@ -129,6 +129,7 @@ def _repair_truncated_json(blob: str) -> str:
     stack: list[str] = []
     in_str = False
     escape = False
+    pairs = {"}": "{", "]": "["}
     for char in blob:
         if in_str:
             if escape:
@@ -142,7 +143,7 @@ def _repair_truncated_json(blob: str) -> str:
             in_str = True
         elif char in "{[":
             stack.append(char)
-        elif char in "}]" and stack:
+        elif char in "}]" and stack and stack[-1] == pairs[char]:
             stack.pop()
     repaired = blob
     if in_str:
@@ -152,6 +153,42 @@ def _repair_truncated_json(blob: str) -> str:
         opener = stack.pop()
         repaired += "}" if opener == "{" else "]"
     return repaired
+
+
+def _strip_trailing_commas(blob: str) -> str:
+    """Drop commas before } or ] without rewriting commas that sit inside strings."""
+    out: list[str] = []
+    in_str = False
+    escape = False
+    idx = 0
+    length = len(blob)
+    while idx < length:
+        char = blob[idx]
+        if in_str:
+            out.append(char)
+            if escape:
+                escape = False
+            elif char == "\\":
+                escape = True
+            elif char == '"':
+                in_str = False
+            idx += 1
+            continue
+        if char == '"':
+            in_str = True
+            out.append(char)
+            idx += 1
+            continue
+        if char == ",":
+            look = idx + 1
+            while look < length and blob[look].isspace():
+                look += 1
+            if look < length and blob[look] in "}]":
+                idx += 1
+                continue
+        out.append(char)
+        idx += 1
+    return "".join(out)
 
 
 def _coerce_json_object(data: Any) -> dict[str, Any] | None:
@@ -167,7 +204,7 @@ def _load_json_value(blob: str) -> Any:
     try:
         return json.loads(blob)
     except json.JSONDecodeError:
-        stripped = re.sub(r",\s*([}\]])", r"\1", blob)
+        stripped = _strip_trailing_commas(blob)
         if stripped != blob:
             try:
                 return json.loads(stripped)
@@ -181,14 +218,20 @@ def _load_json_value(blob: str) -> Any:
 
 def parse_json_object(text: str) -> dict[str, Any] | None:
     cleaned = _strip_fences(text)
-    loaded = _load_json_value(cleaned)
-    coerced = _coerce_json_object(loaded)
+    coerced = _coerce_json_object(_load_json_value(cleaned))
     if coerced is not None:
         return coerced
-    blob = _slice_json_blob(cleaned)
-    if not blob or blob == cleaned:
-        return None
-    return _coerce_json_object(_load_json_value(blob))
+    # Prose can contain `{ticker}` before the real object. Try every opener.
+    for idx, char in enumerate(cleaned):
+        if char not in "{[":
+            continue
+        blob = _slice_json_blob(cleaned[idx:])
+        if not blob:
+            continue
+        coerced = _coerce_json_object(_load_json_value(blob))
+        if coerced is not None:
+            return coerced
+    return None
 
 
 def _parsed_has_changes(parsed: dict[str, Any] | None) -> bool:

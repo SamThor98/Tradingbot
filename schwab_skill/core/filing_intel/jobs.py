@@ -27,7 +27,15 @@ from config import (
 from webapp.models import FiBriefLog, FiRun
 
 from .brief import preview_brief, record_brief, send_brief_embed, set_brief_baseline
-from .changes import RETRY_LIMIT, canonicalize_clock, process_changes, retry_summaries, summary_event_counts
+from .changes import (
+    _PERMANENT_RETRY_REASONS,
+    _TRANSIENT_RETRY_REASONS,
+    RETRY_LIMIT,
+    canonicalize_clock,
+    process_changes,
+    retry_summaries,
+    summary_event_counts,
+)
 from .floor_screen import regime_from_iwm
 from .llm import persistent_budget_state
 from .pipeline import run_live_ingest, run_screen, seed_from_fixtures, watchlist_tickers
@@ -217,6 +225,43 @@ def _log_run(
 def _as_of_status(result: dict[str, Any]) -> str:
     """A job that did nothing because its cutoff was malformed did not succeed."""
     return "failed" if result.get("as_of_valid") is False else "ok"
+
+
+_RETRY_SUM_KEYS = (
+    "retry_attempted",
+    "retry_upgraded",
+    "retry_failed",
+    "retry_deferred",
+    "retry_busy",
+    "llm_calls",
+    "llm_cache_hits",
+)
+_RETRY_SNAPSHOT_KEYS = (
+    "retry_candidates",
+    "retry_exhausted",
+    "retry_unmatched",
+    "retry_stopped",
+    "fallback_count",
+    "ai_event_count",
+)
+
+
+def _merge_retry_pass(base: dict[str, Any], follow: dict[str, Any]) -> None:
+    """Add attempt counters from a later drain pass without recounting leftover snapshots."""
+    for key in _RETRY_SUM_KEYS:
+        base[key] = int(base.get(key) or 0) + int(follow.get(key) or 0)
+    base["llm_cost_usd"] = float(base.get("llm_cost_usd") or 0.0) + float(follow.get("llm_cost_usd") or 0.0)
+    for key in _RETRY_SNAPSHOT_KEYS:
+        if key in follow:
+            base[key] = follow.get(key)
+    reasons = dict(base.get("retry_fail_reasons") or {})
+    for reason, count in (follow.get("retry_fail_reasons") or {}).items():
+        reasons[reason] = int(reasons.get(reason) or 0) + int(count or 0)
+    base["retry_fail_reasons"] = reasons
+    base["retry_fail_class"] = {
+        "transient": sum(count for reason, count in reasons.items() if reason in _TRANSIENT_RETRY_REASONS),
+        "permanent": sum(count for reason, count in reasons.items() if reason in _PERMANENT_RETRY_REASONS),
+    }
 
 
 def next_weekday_slot(now_ct: datetime, hhmm: str) -> datetime:
@@ -517,29 +562,7 @@ def run_job(
                 follow = retry_summaries(session, skill_dir=skill_dir, use_llm=use_llm, as_of=as_of, before=started)
                 drain_passes += 1
                 last_attempted = int(follow.get("retry_attempted") or 0)
-                for key in (
-                    "retry_attempted",
-                    "retry_upgraded",
-                    "retry_failed",
-                    "retry_exhausted",
-                    "retry_deferred",
-                    "retry_busy",
-                    "llm_calls",
-                    "llm_cache_hits",
-                ):
-                    retry[key] = int(retry.get(key) or 0) + int(follow.get(key) or 0)
-                retry["llm_cost_usd"] = float(retry.get("llm_cost_usd") or 0.0) + float(
-                    follow.get("llm_cost_usd") or 0.0
-                )
-                retry["retry_candidates"] = follow.get("retry_candidates")
-                retry["retry_stopped"] = follow.get("retry_stopped")
-                retry["fallback_count"] = follow.get("fallback_count")
-                retry["ai_event_count"] = follow.get("ai_event_count")
-                reasons = dict(retry.get("retry_fail_reasons") or {})
-                for reason, count in (follow.get("retry_fail_reasons") or {}).items():
-                    reasons[reason] = int(reasons.get(reason) or 0) + int(count or 0)
-                retry["retry_fail_reasons"] = reasons
-                retry["retry_fail_class"] = follow.get("retry_fail_class") or retry.get("retry_fail_class")
+                _merge_retry_pass(retry, follow)
                 if last_attempted == 0:
                     break
             retry["drain_passes"] = drain_passes
