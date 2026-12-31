@@ -17,6 +17,7 @@ from core.capital_flow_scanner import (
     filter_snapshot,
     in_close_blackout,
     load_latest_snapshot,
+    load_ohlcv_bars,
     nightly_window_open,
     run_scan,
     score_bars,
@@ -95,6 +96,41 @@ def _absorbing_bars() -> list[dict]:
     return rows
 
 
+def _to_bars(rows: list[dict]) -> list[dict]:
+    return [
+        {
+            "date": date.fromisoformat(row["date"]) if isinstance(row["date"], str) else row["date"],
+            "open": row["open"],
+            "high": row["high"],
+            "low": row["low"],
+            "close": row["close"],
+            "volume": row["volume"],
+        }
+        for row in rows
+    ]
+
+
+def _mixed_bars(count: int = 70) -> list[dict]:
+    rows = []
+    price = 50.0
+    for idx, stamp in enumerate(_weekdays(date(2026, 1, 2), count)):
+        delta = 0.35 if idx % 3 else -0.25
+        close = round(price + delta, 4)
+        volume = 1_000_000 + (idx % 5) * 80_000
+        rows.append(
+            {
+                "date": stamp.isoformat(),
+                "open": price,
+                "high": max(price, close) + 0.2,
+                "low": min(price, close) - 0.2,
+                "close": close,
+                "volume": float(volume),
+            }
+        )
+        price = close
+    return rows
+
+
 def _write_parquet(folder: Path, ticker: str, rows: list[dict]) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{ticker}.parquet"
@@ -128,19 +164,34 @@ def test_score_requires_sixty_bars() -> None:
     assert score_bars("SHORT", bars) is None
 
 
+def _independent_up_down(bars: list[dict], length: int) -> float | None:
+    window = bars[-(length + 1) :]
+    up = 0.0
+    down = 0.0
+    for idx in range(1, len(window)):
+        if window[idx]["close"] > window[idx - 1]["close"]:
+            up += window[idx]["volume"]
+        elif window[idx]["close"] < window[idx - 1]["close"]:
+            down += window[idx]["volume"]
+    if down <= 0:
+        return None if up <= 0 else 99.0
+    return up / down
+
+
+def _independent_accum(bars: list[dict], length: int) -> tuple[int, int]:
+    window = bars[-(length + 1) :]
+    accum = 0
+    dist = 0
+    for idx in range(1, len(window)):
+        if window[idx]["close"] > window[idx - 1]["close"] and window[idx]["volume"] > window[idx - 1]["volume"]:
+            accum += 1
+        elif window[idx]["close"] < window[idx - 1]["close"] and window[idx]["volume"] > window[idx - 1]["volume"]:
+            dist += 1
+    return accum, dist
+
+
 def test_up_down_volume_and_accum_metrics() -> None:
-    rows = _absorbing_bars()
-    bars = [
-        {
-            "date": date.fromisoformat(row["date"]),
-            "open": row["open"],
-            "high": row["high"],
-            "low": row["low"],
-            "close": row["close"],
-            "volume": row["volume"],
-        }
-        for row in rows
-    ]
+    bars = _to_bars(_absorbing_bars())
     scored = score_bars("LEAD", bars)
     assert scored is not None
     assert scored["up_down_vol_ratio_20d"] is not None
@@ -153,19 +204,32 @@ def test_up_down_volume_and_accum_metrics() -> None:
     assert scored["places_order"] is False
 
 
-def test_level_absorption_detects_held_breakout() -> None:
-    rows = _absorbing_bars()
-    bars = [
-        {
-            "date": date.fromisoformat(row["date"]),
-            "open": row["open"],
-            "high": row["high"],
-            "low": row["low"],
-            "close": row["close"],
-            "volume": row["volume"],
-        }
-        for row in rows
+def test_pillar1_metrics_match_independent_windows() -> None:
+    bars = _to_bars(_mixed_bars())
+    scored = score_bars("MIX", bars)
+    assert scored is not None
+    avg_50 = sum(bar["volume"] for bar in bars[-50:]) / 50
+    last_20 = bars[-21:]
+    up_vols = [
+        last_20[idx]["volume"] for idx in range(1, len(last_20)) if last_20[idx]["close"] > last_20[idx - 1]["close"]
     ]
+    heavy = sum(1 for volume in up_vols if volume >= 1.5 * avg_50)
+    accum_20, dist_20 = _independent_accum(bars, 20)
+    accum_50, dist_50 = _independent_accum(bars, 50)
+    assert scored["up_down_vol_ratio_20d"] == pytest.approx(round(_independent_up_down(bars, 20) or 0.0, 4))
+    assert scored["up_down_vol_ratio_50d"] == pytest.approx(round(_independent_up_down(bars, 50) or 0.0, 4))
+    assert scored["up_vol_vs_50d_avg"] == pytest.approx(round((sum(up_vols) / len(up_vols)) / avg_50, 4))
+    assert scored["heavy_up_days_20d"] == heavy
+    assert scored["accum_days_20d"] == accum_20
+    assert scored["dist_days_20d"] == dist_20
+    assert scored["accum_days_50d"] == accum_50
+    assert scored["dist_days_50d"] == dist_50
+    assert scored["accum_days_20d"] > 0
+    assert scored["dist_days_20d"] > 0
+
+
+def test_level_absorption_detects_held_breakout() -> None:
+    bars = _to_bars(_absorbing_bars())
     absorbed = detect_level_absorption(bars)
     assert absorbed["absorbed_levels_count"] >= 1
     assert absorbed["top_absorbed_level"] == pytest.approx(100.0)
@@ -176,6 +240,35 @@ def test_level_absorption_detects_held_breakout() -> None:
     failed[62]["low"] = 98.5
     missed = detect_level_absorption(failed)
     assert missed["absorbed_levels_count"] == 0
+
+
+def test_level_absorption_uses_breakout_day_volume_average() -> None:
+    held = _absorbing_bars()
+    for idx in range(66, 80):
+        held[idx]["open"] = 95.0
+        held[idx]["high"] = 96.0
+        held[idx]["low"] = 94.0
+        held[idx]["close"] = 95.0
+        held[idx]["volume"] = 1_000_000
+    control = detect_level_absorption(_to_bars(held))
+    assert control["absorbed_levels_count"] >= 1
+    assert control["top_absorbed_level"] == pytest.approx(100.0)
+
+    exploded = [dict(row) for row in held]
+    for idx in range(66, 80):
+        exploded[idx]["volume"] = 12_000_000
+    still_held = detect_level_absorption(_to_bars(exploded))
+    assert still_held["absorbed_levels_count"] >= 1
+    assert still_held["top_absorbed_level"] == pytest.approx(100.0)
+
+    weak = _absorbing_bars()
+    for idx in range(0, 60):
+        weak[idx]["volume"] = 4_000_000
+    weak[60]["volume"] = 2_500_000
+    for idx in range(61, 80):
+        weak[idx]["volume"] = 200_000
+    rejected = detect_level_absorption(_to_bars(weak))
+    assert rejected["absorbed_levels_count"] == 0
 
 
 def test_scan_workers_one_and_two_match(tmp_path: Path) -> None:
@@ -249,6 +342,8 @@ def test_filter_snapshot_limit_min_score_ticker() -> None:
     }
     assert [row["ticker"] for row in filter_snapshot(snapshot, min_score=50)["rows"]] == ["AAA"]
     assert [row["ticker"] for row in filter_snapshot(snapshot, ticker="bbb")["rows"]] == ["BBB"]
+    assert filter_snapshot(snapshot, ticker="123")["rows"] == []
+    assert filter_snapshot(snapshot, ticker="!!!")["rows"] == []
     assert len(filter_snapshot(snapshot, limit=2)["rows"]) == 2
 
 
@@ -256,13 +351,29 @@ def test_blackout_and_nightly_window() -> None:
     midday = datetime(2026, 12, 31, 15, 30, tzinfo=CHICAGO)
     evening = datetime(2026, 12, 31, 18, 5, tzinfo=CHICAGO)
     morning = datetime(2026, 12, 31, 10, 0, tzinfo=CHICAGO)
+    start = datetime(2026, 12, 31, 15, 0, tzinfo=CHICAGO)
+    last_blackout = datetime(2026, 12, 31, 16, 45, 59, tzinfo=CHICAGO)
+    after_blackout = datetime(2026, 12, 31, 16, 46, tzinfo=CHICAGO)
+    before_nightly = datetime(2026, 12, 31, 17, 59, 59, tzinfo=CHICAGO)
+    nightly_open = datetime(2026, 12, 31, 18, 0, tzinfo=CHICAGO)
     assert in_close_blackout(midday) is True
+    assert in_close_blackout(start) is True
+    assert in_close_blackout(last_blackout) is True
+    assert in_close_blackout(after_blackout) is False
     assert nightly_window_open(midday) is False
     assert nightly_window_open(evening) is True
     assert nightly_window_open(morning) is False
+    assert nightly_window_open(before_nightly) is False
+    assert nightly_window_open(nightly_open) is True
     skipped = tick_nightly_scan(now_ct=midday)
     assert skipped["skipped"] is True
     assert skipped["reason"] == "close_blackout"
+    late_blackout = tick_nightly_scan(now_ct=last_blackout)
+    assert late_blackout["skipped"] is True
+    assert late_blackout["reason"] == "close_blackout"
+    weekend = tick_nightly_scan(now_ct=datetime(2026, 12, 26, 18, 5, tzinfo=CHICAGO))
+    assert weekend["skipped"] is True
+    assert weekend["reason"] == "weekend"
 
 
 def _client() -> TestClient:
@@ -291,6 +402,7 @@ def test_post_run_and_get_filters(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     monkeypatch.setenv("CAPITAL_FLOW_SCAN_COMPACT_DIR", str(compact))
     monkeypatch.setenv("CAPITAL_FLOW_SCAN_PRICE_CACHE_DIR", str(cache))
     monkeypatch.setenv("CAPITAL_FLOW_SCAN_OUTPUT_PATH", str(out))
+    monkeypatch.setattr("webapp.routes.capital_flow_scanner.in_close_blackout", lambda: False)
     client = _client()
     ran = client.post("/api/capital-flow-scanner/run", json={"workers": 1, "limit": 10})
     assert ran.status_code == 200
@@ -303,6 +415,92 @@ def test_post_run_and_get_filters(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     rows = lead.json()["data"]["rows"]
     assert len(rows) == 1
     assert rows[0]["ticker"] == "LEAD"
+    bogus = client.get("/api/capital-flow-scanner", params={"ticker": "123"})
+    assert bogus.json()["ok"] is True
+    assert bogus.json()["data"]["rows"] == []
+
+
+def test_as_of_cutoff_and_invalid_as_of(tmp_path: Path) -> None:
+    compact = tmp_path / "compact"
+    rows = _plain_bars(70, start_px=40.0)
+    path = _write_parquet(compact / "eod", "AAA", rows)
+    cache = tmp_path / "empty_cache"
+    cache.mkdir()
+    bars = load_ohlcv_bars(path)
+    cutoff = bars[-5]["date"]
+    future_cut = load_ohlcv_bars(path, as_of=cutoff)
+    assert future_cut[-1]["date"] == cutoff
+    assert all(bar["date"] <= cutoff for bar in future_cut)
+    snapshot = run_scan(
+        as_of=cutoff.isoformat(),
+        workers=1,
+        compact_dir=compact,
+        price_cache_dir=cache,
+        output_path=tmp_path / "asof.json",
+    )
+    assert snapshot["as_of"] == cutoff.isoformat()
+    assert snapshot["rows"][0]["as_of"] == cutoff.isoformat()
+    with pytest.raises(ValueError, match="invalid_as_of"):
+        run_scan(
+            as_of="yesterday",
+            workers=1,
+            compact_dir=compact,
+            price_cache_dir=cache,
+            output_path=tmp_path / "bad.json",
+        )
+
+
+def test_scan_does_not_rewrite_parquet_cache(tmp_path: Path) -> None:
+    compact = _compact_tree(tmp_path)
+    cache = tmp_path / "empty_cache"
+    cache.mkdir()
+    parquet = compact / "eod" / "LEAD.parquet"
+    before = parquet.read_bytes()
+    mtime = parquet.stat().st_mtime_ns
+    run_scan(
+        workers=1,
+        compact_dir=compact,
+        price_cache_dir=cache,
+        output_path=tmp_path / "snap.json",
+    )
+    assert parquet.read_bytes() == before
+    assert parquet.stat().st_mtime_ns == mtime
+    assert (tmp_path / "snap.json").is_file()
+
+
+def test_post_refuses_close_blackout(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("webapp.routes.capital_flow_scanner.in_close_blackout", lambda: True)
+    client = _client()
+    ran = client.post("/api/capital-flow-scanner/run", json={"workers": 1})
+    assert ran.status_code == 200
+    body = ran.json()
+    assert body["ok"] is False
+    assert body["error"] == "close_blackout"
+
+
+def test_cli_refuses_blackout_and_invalid_as_of(monkeypatch: pytest.MonkeyPatch) -> None:
+    import importlib.util
+    import sys
+
+    script = Path(__file__).resolve().parents[1] / "scripts" / "run_capital_flow_scan.py"
+    spec = importlib.util.spec_from_file_location("run_capital_flow_scan", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    monkeypatch.setattr(
+        "core.capital_flow_scanner.chicago_now",
+        lambda now=None: datetime(2026, 12, 31, 16, 45, 30, tzinfo=CHICAGO),
+    )
+    monkeypatch.setattr(sys, "argv", ["run_capital_flow_scan.py", "--allow-anytime"])
+    assert module.main() == 2
+
+    monkeypatch.setattr(
+        "core.capital_flow_scanner.chicago_now",
+        lambda now=None: datetime(2026, 12, 31, 10, 0, tzinfo=CHICAGO),
+    )
+    monkeypatch.setattr(sys, "argv", ["run_capital_flow_scan.py", "--allow-anytime", "--as-of", "yesterday"])
+    assert module.main() == 2
 
 
 @pytest.mark.raw_auth

@@ -60,3 +60,21 @@ test("a failed load is an error with retry", () => {
   assert.equal(view.retry, true);
   assert.match(capitalFlowScannerHtml(view), /data-capital-flow-retry/);
 });
+
+test("hostile ticker and error text are escaped", () => {
+  const view = capitalFlowScannerView({
+    ok: true,
+    data: {
+      status: "ok",
+      as_of: "2026-12-30",
+      rows: [{ ...ROW, ticker: `<img src=x onerror=alert(1)>` }],
+    },
+  });
+  const html = capitalFlowScannerHtml(view);
+  assert.doesNotMatch(html, /<img src=x/);
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  const failed = capitalFlowScannerView({ ok: false, error: `<script>alert(1)</script>` });
+  const failedHtml = capitalFlowScannerHtml(failed);
+  assert.doesNotMatch(failedHtml, /<script>alert/);
+  assert.match(failedHtml, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+});
