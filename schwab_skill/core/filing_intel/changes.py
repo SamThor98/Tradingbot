@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from core.point_in_time import market_today
-from webapp.models import FiEvent, FiFiling, FiInsiderTrade, FiLlmCache, FiSectionDiff
+from webapp.models import FiEvent, FiFiling, FiInsiderTrade, FiLlmCache, FiSectionDiff, FiWatchlist
 
 from .diff import diff_sections
 from .dilution import detect_dilution
@@ -30,7 +30,7 @@ from .llm import (
 )
 from .sections import extract_sections
 from .settings import NEW_YORK, cache_root, event_key, sha256_text
-from .store import BENCH, model_to_dict, upsert_diff, upsert_event, upsert_section, utcnow
+from .store import BENCH, WATCH, model_to_dict, upsert_diff, upsert_event, upsert_section, utcnow
 
 LOG = logging.getLogger(__name__)
 
@@ -45,10 +45,22 @@ _RETRY_KIND = "summary_retry"
 _RETRY_LEASE = timedelta(minutes=30)
 
 CHANGE_SYSTEM = (
-    "Classify material filing changes. Return JSON with keys changes (list) and "
+    "Classify material filing changes. Return compact JSON only with keys changes (list) and "
     "section_summary (string). Each change needs change_type, direction, severity, "
-    "summary, and evidence copied from the passages."
+    "summary, and evidence copied verbatim from the supplied passages. "
+    "Use at most 4 changes and keep each evidence quote under 240 characters."
 )
+# Dec 31 retries failed invalid_json on MDA/legal/liquidity diffs whose first
+# 12+12 passages were 5k-25k characters. Keep the live prompt inside a budget
+# that a 700-token completion can finish as valid JSON.
+_MAX_PROMPT_PASSAGE_CHARS = 420
+_MAX_PROMPT_SIDE_PASSAGES = 8
+_MAX_PROMPT_PASSAGE_BUDGET = 5200
+_RETRY_PRIORITY_BENCH = 0
+_RETRY_PRIORITY_WATCH = 1
+_RETRY_PRIORITY_OTHER = 2
+_TRANSIENT_RETRY_REASONS = frozenset({"llm_unreachable", "invalid_json", "retry_error"})
+_PERMANENT_RETRY_REASONS = frozenset({"missing_diff", "empty_passages", "conflicting_fallback"})
 
 
 def _read_text(path: str | None) -> str:
@@ -289,6 +301,49 @@ def _store_insider_trade(session: Session, trade: dict[str, Any]) -> None:
     session.add(FiInsiderTrade(**{k: trade.get(k) for k in trade}))
 
 
+def _clip_passage(text: str, limit: int = _MAX_PROMPT_PASSAGE_CHARS) -> str:
+    cleaned = " ".join(str(text or "").split())
+    if len(cleaned) <= limit:
+        return cleaned
+    clipped = cleaned[:limit].rsplit(" ", 1)[0].strip()
+    return clipped or cleaned[:limit]
+
+
+def compact_change_passages(added: list[str], removed: list[str]) -> tuple[list[str], list[str], int]:
+    """Keep enough excerpted passages for a JSON summary without overflowing completion."""
+    clipped_added = [_clip_passage(item) for item in added if str(item or "").strip()][:_MAX_PROMPT_SIDE_PASSAGES]
+    clipped_removed = [_clip_passage(item) for item in removed if str(item or "").strip()][:_MAX_PROMPT_SIDE_PASSAGES]
+    omitted = max(0, len([item for item in added if str(item or "").strip()]) - len(clipped_added))
+    omitted += max(0, len([item for item in removed if str(item or "").strip()]) - len(clipped_removed))
+
+    def _total(left: list[str], right: list[str]) -> int:
+        return sum(len(item) for item in left) + sum(len(item) for item in right)
+
+    while (clipped_added or clipped_removed) and _total(clipped_added, clipped_removed) > _MAX_PROMPT_PASSAGE_BUDGET:
+        if len(clipped_removed) > len(clipped_added) and clipped_removed:
+            clipped_removed.pop()
+        elif clipped_added:
+            clipped_added.pop()
+        elif clipped_removed:
+            clipped_removed.pop()
+        omitted += 1
+    return clipped_added, clipped_removed, omitted
+
+
+def change_user_prompt(ticker: str, section_key: str, added: list[str], removed: list[str]) -> str:
+    clipped_added, clipped_removed, omitted = compact_change_passages(added, removed)
+    omitted_line = f"\nOmitted later passages: {omitted}" if omitted else ""
+    return (
+        f"Ticker {ticker} section {section_key}\n"
+        "Passages may be excerpted. Quote evidence only from the supplied text."
+        f"{omitted_line}\nAdded:\n" + "\n".join(clipped_added) + "\nRemoved:\n" + "\n".join(clipped_removed)
+    )
+
+
+def _nonempty_passages(added: list[str], removed: list[str]) -> bool:
+    return any(str(item or "").strip() for item in list(added or []) + list(removed or []))
+
+
 def _section_summary(
     *,
     session: Session,
@@ -303,8 +358,10 @@ def _section_summary(
     llm_caller: Callable[..., tuple[str, int, int]] | None = None,
 ) -> dict[str, Any]:
     passages = "\n".join(added + removed)
-    if not (added or removed):
-        return deterministic_change_summary(added, removed, change_ratio=change_ratio)
+    if not _nonempty_passages(added, removed):
+        summary = deterministic_change_summary(added, removed, change_ratio=change_ratio)
+        summary["reason"] = "empty_passages"
+        return summary
     if use_llm:
         summary = complete_json(
             session=session,
@@ -314,10 +371,7 @@ def _section_summary(
             section_key=section_key,
             diff_sha256=diff_sha256,
             system=CHANGE_SYSTEM,
-            user=f"Ticker {filing.ticker} section {section_key}\nAdded:\n"
-            + "\n".join(added[:12])
-            + "\nRemoved:\n"
-            + "\n".join(removed[:12]),
+            user=change_user_prompt(filing.ticker, section_key, added, removed),
             passages=passages,
             skill_dir=skill_dir,
             caller=llm_caller,
@@ -572,7 +626,6 @@ def retry_summaries(
     query = select(FiEvent).where(FiEvent.source == "diff", FiEvent.llm_used.is_(False))
     if before is not None:
         query = query.where(or_(FiEvent.created_at.is_(None), FiEvent.created_at < before))
-    query = query.order_by(case((FiEvent.ticker.in_(BENCH), 0), else_=1), FiEvent.event_date.desc(), FiEvent.id.asc())
     result: dict[str, Any] = {
         "retry_candidates": 0,
         "retry_attempted": 0,
@@ -583,6 +636,7 @@ def retry_summaries(
         "retry_deferred": 0,
         "retry_busy": 0,
         "retry_stopped": None,
+        "retry_fail_reasons": {},
         "dry_run": dry_run,
     }
     if as_of_clock is not None and not as_of_clock["ok"]:
@@ -596,8 +650,17 @@ def retry_summaries(
             "as_of_valid": False,
             "reason": "malformed_as_of",
         }
+    watch_rows = list(session.scalars(select(FiWatchlist)))
+    bench = {row.ticker for row in watch_rows if row.role == "bench"} or set(BENCH)
+    watch = {row.ticker for row in watch_rows if row.role != "bench"} or set(WATCH)
+    query = query.order_by(
+        case((FiEvent.ticker.in_(tuple(sorted(bench))), 0), (FiEvent.ticker.in_(tuple(sorted(watch))), 1), else_=2),
+        FiEvent.event_date.desc(),
+        FiEvent.id.asc(),
+    )
     fallbacks = list(session.scalars(query))
-    candidates: list[tuple[int, str, int, str]] = []
+    candidates: list[tuple[int, str, int, str, int, str]] = []
+    fail_reasons: dict[str, int] = {}
     for fallback in fallbacks:
         filing = session.get(FiFiling, fallback.accession)
         if filing is None:
@@ -619,16 +682,31 @@ def retry_summaries(
             result["retry_unmatched"] += 1
             continue
         diff = matches[0]
+        added, removed = diff.added_json or [], diff.removed_json or []
+        if not _nonempty_passages(added, removed):
+            result["retry_unmatched"] += 1
+            fail_reasons["empty_passages"] = fail_reasons.get("empty_passages", 0) + 1
+            continue
         key = _retry_key(fallback, diff)
         marker = session.get(FiLlmCache, key)
         if marker is not None and int(marker.prompt_tokens or 0) >= MAX_SUMMARY_RETRY_ATTEMPTS:
             result["retry_exhausted"] += 1
             continue
-        candidates.append((fallback.id, filing.accession, diff.id, key))
+        priority = (
+            _RETRY_PRIORITY_BENCH
+            if fallback.ticker in bench
+            else _RETRY_PRIORITY_WATCH
+            if fallback.ticker in watch
+            else _RETRY_PRIORITY_OTHER
+        )
+        candidates.append((priority, fallback.event_date or "", fallback.id, filing.accession, diff.id, key))
+    candidates.sort(key=lambda item: item[2])
+    candidates.sort(key=lambda item: item[1], reverse=True)
+    candidates.sort(key=lambda item: item[0])
     result["retry_candidates"] = len(candidates)
     if not dry_run and use_llm:
         unreachable = 0
-        for fallback_id, accession, diff_id, key in candidates[: max(0, limit)]:
+        for _priority, _event_date, fallback_id, accession, diff_id, key in candidates[: max(0, limit)]:
             if unreachable >= MAX_CONSECUTIVE_UNREACHABLE:
                 # The provider is down. Each further try would spend one of the
                 # row's lifetime attempts and hold a budget reservation.
@@ -650,6 +728,7 @@ def retry_summaries(
                 if filing is None or diff is None or not diff.diff_sha256:
                     reason = "missing_diff"
                     result["retry_failed"] += 1
+                    fail_reasons[reason] = fail_reasons.get(reason, 0) + 1
                     continue
                 result["retry_attempted"] += 1
                 added, removed = diff.added_json or [], diff.removed_json or []
@@ -674,7 +753,10 @@ def retry_summaries(
                         "llm_cap_reached",
                     } and not summary.get("attempts")
                     result["retry_deferred" if deferred else "retry_failed"] += 1
+                    if not deferred:
+                        fail_reasons[reason] = fail_reasons.get(reason, 0) + 1
                     if reason == "llm_cap_reached":
+                        result["retry_stopped"] = "llm_cap_reached"
                         break
                     continue
                 events = _events_from_summary(filing, diff.section_key, added, removed, summary)
@@ -686,6 +768,7 @@ def retry_summaries(
                 if not _upgrade_events(session, fallback, events):
                     reason = "conflicting_fallback"
                     result["retry_failed"] += 1
+                    fail_reasons[reason] = fail_reasons.get(reason, 0) + 1
                     continue
                 session.commit()
                 reason = "upgraded"
@@ -695,8 +778,16 @@ def retry_summaries(
                 # Don't log model exceptions, prompt contents, or environment values.
                 result["retry_failed"] += 1
                 reason = "retry_error"
+                fail_reasons[reason] = fail_reasons.get(reason, 0) + 1
             finally:
                 _finish_retry(session, key, lease, reason, deferred=deferred)
+                if reason in _PERMANENT_RETRY_REASONS:
+                    session.execute(
+                        update(FiLlmCache)
+                        .where(FiLlmCache.cache_key == key, FiLlmCache.kind == _RETRY_KIND)
+                        .values(prompt_tokens=MAX_SUMMARY_RETRY_ATTEMPTS)
+                    )
+                    session.commit()
                 marker = session.get(FiLlmCache, key)
                 if (
                     reason != "upgraded"
@@ -705,6 +796,11 @@ def retry_summaries(
                 ):
                     result["retry_exhausted"] += 1
     stats = run_stats()
+    result["retry_fail_reasons"] = fail_reasons
+    result["retry_fail_class"] = {
+        "transient": sum(count for reason, count in fail_reasons.items() if reason in _TRANSIENT_RETRY_REASONS),
+        "permanent": sum(count for reason, count in fail_reasons.items() if reason in _PERMANENT_RETRY_REASONS),
+    }
     result.update(summary_event_counts(session))
     result.update(
         llm_calls=int(stats.get("calls") or 0),

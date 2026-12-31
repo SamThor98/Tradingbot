@@ -108,7 +108,8 @@ function controlsHtml(ui) {
       <option value="saved"${useGroup ? "" : " selected"}>Saved watchlist</option>
       ${group ? `<option value="group"${useGroup ? " selected" : ""}>Group: ${htmlText(group.name)}</option>` : ""}
     </select></label>
-    <label>As of <input type="date" data-weekly-stage-as-of value="${escapeHtml(ui.asOf || "")}"></label>
+    <label class="rsd-field" for="weeklyStageAsOf">As of
+    <input id="weeklyStageAsOf" type="text" data-weekly-stage-as-of maxlength="10" autocomplete="off" placeholder="YYYY-MM-DD" value="${escapeHtml(ui.asOf || "")}"></label>
     <button type="submit" class="btn small secondary">Load</button>
     <span class="rsd-muted">Leave the date blank for the latest cached session.</span>
   </form>`;

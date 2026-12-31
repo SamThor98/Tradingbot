@@ -585,7 +585,12 @@ class FixtureHost:
                 self.rfile.read(int(self.headers.get("Content-Length") or 0))
                 host._serve(self)
 
+        reserved = {8000, 8182, 8183, 8765}
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        port = int(self._server.server_address[1])
+        if port in reserved:
+            self._server.server_close()
+            raise RuntimeError(f"a11y harness bound a reserved port: {port}")
         self._server.daemon_threads = True
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
 

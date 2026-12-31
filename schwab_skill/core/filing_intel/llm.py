@@ -84,17 +84,163 @@ def cache_key(prompt_version: str, model: str, accession: str, section_key: str,
 
 def _strip_fences(text: str) -> str:
     cleaned = (text or "").strip()
-    cleaned = re.sub(r"^```(?:json)?", "", cleaned).strip()
-    cleaned = re.sub(r"```$", "", cleaned).strip()
+    cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE).strip()
+    cleaned = re.sub(r"\s*```$", "", cleaned).strip()
     return cleaned
 
 
-def parse_json_object(text: str) -> dict[str, Any] | None:
-    try:
-        data = json.loads(_strip_fences(text))
-    except json.JSONDecodeError:
+def _slice_json_blob(text: str) -> str | None:
+    """Return the first JSON object or array, including a truncated prefix."""
+    start = None
+    for idx, char in enumerate(text):
+        if char in "{[":
+            start = idx
+            break
+    if start is None:
         return None
-    return data if isinstance(data, dict) else None
+    stack: list[str] = []
+    in_str = False
+    escape = False
+    pairs = {"}": "{", "]": "["}
+    for idx, char in enumerate(text[start:], start):
+        if in_str:
+            if escape:
+                escape = False
+            elif char == "\\":
+                escape = True
+            elif char == '"':
+                in_str = False
+            continue
+        if char == '"':
+            in_str = True
+        elif char in "{[":
+            stack.append(char)
+        elif char in "}]":
+            if not stack or stack[-1] != pairs[char]:
+                return text[start:]
+            stack.pop()
+            if not stack:
+                return text[start : idx + 1]
+    return text[start:]
+
+
+def _repair_truncated_json(blob: str) -> str:
+    """Close a truncated object/array so a cut-off completion can still parse."""
+    stack: list[str] = []
+    in_str = False
+    escape = False
+    pairs = {"}": "{", "]": "["}
+    for char in blob:
+        if in_str:
+            if escape:
+                escape = False
+            elif char == "\\":
+                escape = True
+            elif char == '"':
+                in_str = False
+            continue
+        if char == '"':
+            in_str = True
+        elif char in "{[":
+            stack.append(char)
+        elif char in "}]" and stack and stack[-1] == pairs[char]:
+            stack.pop()
+    repaired = blob
+    if in_str:
+        repaired += '"'
+    repaired = re.sub(r",\s*$", "", repaired)
+    while stack:
+        opener = stack.pop()
+        repaired += "}" if opener == "{" else "]"
+    return repaired
+
+
+def _strip_trailing_commas(blob: str) -> str:
+    """Drop commas before } or ] without rewriting commas that sit inside strings."""
+    out: list[str] = []
+    in_str = False
+    escape = False
+    idx = 0
+    length = len(blob)
+    while idx < length:
+        char = blob[idx]
+        if in_str:
+            out.append(char)
+            if escape:
+                escape = False
+            elif char == "\\":
+                escape = True
+            elif char == '"':
+                in_str = False
+            idx += 1
+            continue
+        if char == '"':
+            in_str = True
+            out.append(char)
+            idx += 1
+            continue
+        if char == ",":
+            look = idx + 1
+            while look < length and blob[look].isspace():
+                look += 1
+            if look < length and blob[look] in "}]":
+                idx += 1
+                continue
+        out.append(char)
+        idx += 1
+    return "".join(out)
+
+
+def _coerce_json_object(data: Any) -> dict[str, Any] | None:
+    if isinstance(data, dict):
+        return data
+    if isinstance(data, list) and data and all(isinstance(item, dict) for item in data):
+        if any("summary" in item or "change_type" in item for item in data):
+            return {"changes": data, "section_summary": ""}
+    return None
+
+
+def _load_json_value(blob: str) -> Any:
+    try:
+        return json.loads(blob)
+    except json.JSONDecodeError:
+        stripped = _strip_trailing_commas(blob)
+        if stripped != blob:
+            try:
+                return json.loads(stripped)
+            except json.JSONDecodeError:
+                blob = stripped
+        try:
+            return json.loads(_repair_truncated_json(blob))
+        except json.JSONDecodeError:
+            return None
+
+
+def parse_json_object(text: str) -> dict[str, Any] | None:
+    cleaned = _strip_fences(text)
+    coerced = _coerce_json_object(_load_json_value(cleaned))
+    if coerced is not None:
+        return coerced
+    # Prose can contain `{ticker}` before the real object. Try every opener.
+    for idx, char in enumerate(cleaned):
+        if char not in "{[":
+            continue
+        blob = _slice_json_blob(cleaned[idx:])
+        if not blob:
+            continue
+        coerced = _coerce_json_object(_load_json_value(blob))
+        if coerced is not None:
+            return coerced
+    return None
+
+
+def _parsed_has_changes(parsed: dict[str, Any] | None) -> bool:
+    if not parsed:
+        return False
+    rows = parsed.get("changes")
+    if not isinstance(rows, list):
+        return False
+    return any(isinstance(item, dict) and str(item.get("summary") or "").strip() for item in rows)
 
 
 def evidence_verified(evidence: str, passages: str) -> bool:
@@ -461,6 +607,24 @@ def _fallback_summary(
     return fallback
 
 
+def _response_format_rejected(exc: Exception) -> bool:
+    text = f"{exc.__class__.__name__} {exc}".lower()
+    return "response_format" in text or "response format" in text or "json_object" in text
+
+
+def _message_text(message: Any) -> str:
+    content = getattr(message, "content", None)
+    if isinstance(content, list):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, dict):
+                parts.append(str(item.get("text") or ""))
+            else:
+                parts.append(str(getattr(item, "text", "") or ""))
+        return "".join(parts).strip()
+    return str(content or "").strip()
+
+
 def _call_llm(system: str, user: str, max_tokens: int = 700) -> tuple[str, int, int]:
     from core.llm_endpoint import resolve_llm_endpoint
 
@@ -475,15 +639,22 @@ def _call_llm(system: str, user: str, max_tokens: int = 700) -> tuple[str, int, 
         max_retries=0,
         timeout=_LLM_TIMEOUT_SEC,
     )
-    resp = client.chat.completions.create(
-        model=endpoint.model,
-        messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-        max_tokens=max_tokens,
-    )
+    request = {
+        "model": endpoint.model,
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        "max_tokens": max_tokens,
+    }
+    try:
+        resp = client.chat.completions.create(**request, response_format={"type": "json_object"})
+    except Exception as exc:
+        if not _response_format_rejected(exc):
+            raise
+        LOG.info("Filing Intelligence JSON mode rejected; retrying without response_format")
+        resp = client.chat.completions.create(**request)
     usage = getattr(resp, "usage", None)
     prompt_tokens = int(getattr(usage, "prompt_tokens", 0) or 0)
     completion_tokens = int(getattr(usage, "completion_tokens", 0) or 0)
-    text = (resp.choices[0].message.content or "").strip()
+    text = _message_text(resp.choices[0].message)
     return text, prompt_tokens, completion_tokens
 
 
@@ -511,7 +682,9 @@ def _usable_cached_summary(payload: dict[str, Any], *, passages: str, added: lis
 
 def _reserved_cost(system: str, user: str, skill_dir=None) -> float:
     # UTF-8 byte length bounds common model tokenizers conservatively, including
-    # extra chat framing. The configured model's prices and completion limit apply.
+    # extra chat framing. Compacted prompts stay well below the old 4k floor on
+    # short sections, but the floor remains so a reservation cannot undershoot
+    # a provider that reports more tokens than the character estimate.
     tokens = max(4000, len(system.encode("utf-8")) + len(user.encode("utf-8")) + 128)
     return estimate_cost(tokens, _MAX_COMPLETION_TOKENS, skill_dir)
 
@@ -572,7 +745,9 @@ def complete_json(
         result["attempts"] = attempts
         return result
 
-    for prompt in (user, user + "\nReturn valid JSON only."):
+    prompt = user
+    last_good: dict[str, Any] | None = None
+    for attempt_idx in range(2):
         reserved = _reserved_cost(system, prompt, skill_dir)
         reservation_key = None
         persistent = session is not None and scope == "nightly"
@@ -604,7 +779,26 @@ def complete_json(
         _note_llm_call(cost_usd=actual)
         parsed = parse_json_object(text)
         if parsed is not None:
-            break
+            last_good = parsed
+            if _parsed_has_changes(parsed) or not (added or removed):
+                break
+        if attempt_idx == 0:
+            if parsed is None:
+                LOG.info(
+                    "Filing Intelligence JSON parse failed kind=%s accession=%s chars=%s",
+                    kind,
+                    accession,
+                    len(text or ""),
+                )
+                prompt = user + "\nReturn valid JSON only."
+            else:
+                prompt = (
+                    user + "\nThe passages contain differences. Return JSON with at least one change object. "
+                    "Do not return an empty changes list."
+                )
+            continue
+        break
+    parsed = last_good
     LOG.info("Filing Intelligence LLM call kind=%s accession=%s cost_usd=%.6f", kind, accession, cost)
     if parsed is None:
         return fallback("invalid_json")

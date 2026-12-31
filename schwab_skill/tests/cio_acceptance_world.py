@@ -377,18 +377,70 @@ class World:
 
 
 _IMPORT_DB_DIR: tempfile.TemporaryDirectory[str] | None = None
+_CHECKOUT_DB = (_REPO_SKILL_DIR / "webapp" / "webapp.db").resolve()
+
+
+def _engine_sqlite_path(url: Any) -> Path | None:
+    database = getattr(url, "database", None)
+    if not database:
+        return None
+    text = str(database)
+    if text.startswith("file:"):
+        text = text[5:]
+    try:
+        return Path(text).resolve()
+    except OSError:
+        return None
+
+
+def _points_at_checkout_db(url: Any) -> bool:
+    path = _engine_sqlite_path(url)
+    return path is not None and path == _CHECKOUT_DB
+
+
+def _rebind_import_db(webapp_db: Any) -> None:
+    """Redirect an already-imported checkout engine to a temporary SQLite database."""
+    global _IMPORT_DB_DIR
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    _IMPORT_DB_DIR = tempfile.TemporaryDirectory(prefix="cio-acceptance-db-", ignore_cleanup_errors=True)
+    db_url = f"sqlite:///{Path(_IMPORT_DB_DIR.name, 'import.db').as_posix()}"
+    try:
+        webapp_db.engine.dispose()
+    except Exception:
+        pass
+    engine = create_engine(db_url, connect_args={"check_same_thread": False})
+    webapp_db.Base.metadata.create_all(bind=engine)
+    webapp_db.DATABASE_URL = db_url
+    webapp_db.engine = engine
+    webapp_db.SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
 def load_dashboard_app() -> Any:
-    """Import ``webapp.main`` without letting the import touch the operator database."""
+    """Import webapp.main without letting the import touch the operator database."""
     global _IMPORT_DB_DIR
-    if "webapp.main" not in sys.modules:
-        with pytest.MonkeyPatch.context() as env:
-            if "webapp.db" not in sys.modules:
-                _IMPORT_DB_DIR = tempfile.TemporaryDirectory(prefix="cio-acceptance-db-", ignore_cleanup_errors=True)
-                env.setenv("DATABASE_URL", f"sqlite:///{Path(_IMPORT_DB_DIR.name, 'import.db').as_posix()}")
-            env.setenv("WEBAPP_SKIP_ALEMBIC", "1")
-            import webapp.main  # noqa: F401
+    if "webapp.main" in sys.modules:
+        import webapp.db as webapp_db
+
+        if _points_at_checkout_db(webapp_db.engine.url):
+            _rebind_import_db(webapp_db)
+        return sys.modules["webapp.main"]
+    with pytest.MonkeyPatch.context() as env:
+        if "webapp.db" in sys.modules:
+            import webapp.db as webapp_db
+
+            if _points_at_checkout_db(webapp_db.engine.url):
+                _rebind_import_db(webapp_db)
+        else:
+            _IMPORT_DB_DIR = tempfile.TemporaryDirectory(prefix="cio-acceptance-db-", ignore_cleanup_errors=True)
+            env.setenv("DATABASE_URL", f"sqlite:///{Path(_IMPORT_DB_DIR.name, 'import.db').as_posix()}")
+        env.setenv("WEBAPP_SKIP_ALEMBIC", "1")
+        import webapp.db as webapp_db
+        import webapp.main  # noqa: F401
+
+        if _points_at_checkout_db(webapp_db.engine.url):
+            _rebind_import_db(webapp_db)
     return sys.modules["webapp.main"]
 
 

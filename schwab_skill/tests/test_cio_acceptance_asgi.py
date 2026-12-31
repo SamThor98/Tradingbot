@@ -301,15 +301,10 @@ def fixture_repo(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.fixture(scope="module")
 def captures(fixture_repo: Path, tmp_path_factory: pytest.TempPathFactory) -> dict[str, Capture]:
-    import sqlite3
+    load_dashboard_app()
+    from webapp.db import engine as harness_engine
 
-    from webapp.db import engine as _live_engine
-
-    _live_engine.dispose()
-    _db_path = Path(__file__).resolve().parents[1] / "webapp" / "webapp.db"
-    if _db_path.is_file():
-        with sqlite3.connect(_db_path) as _conn:
-            _conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    harness_engine.dispose()
     before = checkout_files()
     with acceptance_world(MODE_FIXTURE, tmp_path_factory.mktemp("cio-fixture"), repo=fixture_repo) as world:
         measured = _capture(world)
@@ -348,6 +343,16 @@ both_modes = pytest.mark.parametrize("mode", [MODE_FIXTURE, MODE_MISSING])
 
 def _each(routes: tuple[Route, ...]) -> Any:
     return pytest.mark.parametrize("route", routes, ids=lambda route: route.name)
+
+
+def test_harness_engine_is_not_the_checkout_sqlite() -> None:
+    load_dashboard_app()
+    from webapp.db import engine
+
+    checkout = Path(__file__).resolve().parents[1] / "webapp" / "webapp.db"
+    database = engine.url.database
+    assert database
+    assert Path(str(database)).resolve() != checkout.resolve()
 
 
 def test_every_desk_and_inbox_route_is_covered(captures: dict[str, Capture]) -> None:
