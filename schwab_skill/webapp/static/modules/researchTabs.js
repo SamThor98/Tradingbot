@@ -101,6 +101,7 @@ const SECTION_TO_TAB = Object.freeze({
   researchAdvancedTools: "check",
   sectorsSection: "sectors",
   moversSection: "check",
+  catalystJournalEntrySection: "brief",
   // Portfolio sub-tab panels live inside portfolioSection.
   portfolioPanelRisk: "portfolio",
   portfolioPanelPositions: "portfolio",

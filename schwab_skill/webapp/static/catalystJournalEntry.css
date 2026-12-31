@@ -1,0 +1,110 @@
+/* Catalyst journal entry form. Tokens come from readability.css (--ol-*). */
+
+#catalystJournalEntrySection {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.cje-shell {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.cje-kicker {
+  margin: 0;
+  color: var(--ol-gold, #8a7340);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cje-form {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.cje-form label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.cje-form input,
+.cje-form select,
+.cje-form textarea {
+  min-width: 0;
+  padding: 0.4rem 0.55rem;
+}
+
+.cje-row,
+.cje-levels,
+.cje-confidence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.cje-pillars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.6rem;
+}
+
+.cje-pillar {
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface, #fffefb);
+  border-radius: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.cje-pass {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.cje-evidence {
+  margin: 0;
+  color: var(--ol-muted, #5a5a5a);
+  font-size: 0.8rem;
+}
+
+.cje-tier-warning {
+  margin: 0;
+  border-radius: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  background: #f3ead3;
+  color: #8a5c1f;
+  border: 1px solid #c9a962;
+}
+
+.cje-feedback {
+  min-height: 1.2rem;
+  margin: 0;
+}
+
+.cje-feedback--ok {
+  color: var(--ol-ok, #2d5a4a);
+}
+
+.cje-feedback--error {
+  color: var(--ol-bad, #c94949);
+}
+
+.cje-recent {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.cje-recent th,
+.cje-recent td {
+  text-align: left;
+  padding: 0.35rem 0.45rem;
+  border-bottom: 1px solid var(--ol-border, #d5d8de);
+  vertical-align: top;
+}

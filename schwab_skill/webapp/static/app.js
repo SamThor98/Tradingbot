@@ -576,6 +576,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "researchTabNav",
     "researchBriefSection",
     "researchBriefsSection",
+    "catalystJournalEntrySection",
     "researchMapSection",
     "researchSectorsSection",
     "researchEarningsSection",
@@ -5653,6 +5654,7 @@ const SCREEN_REFRESH_JOBS = Object.freeze({
   research: [
     ["research_desk", () => import("./panels/researchDesk.js").then((mod) => mod.refreshResearchDeskTab?.())],
     ["research_briefs", () => import("./panels/researchBriefs.js").then((mod) => mod.refreshResearchBriefs?.())],
+    ["catalyst_journal_entry", () => import("./panels/catalystJournalEntry.js").then((mod) => mod.refreshCatalystJournalEntry?.())],
   ],
   backtest: [
     ["backtest_hub", () => refreshBacktestHub()],

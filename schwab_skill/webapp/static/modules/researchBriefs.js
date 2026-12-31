@@ -428,6 +428,7 @@ export function researchBriefsShellHtml() {
     <p class="rb-kicker">Research briefs</p>
     <h2>One-page briefs for bench and scanner names</h2>
     <p class="muted">Deterministic synthesis from cached Filing Intel, fundamentals, and bars. Missing inputs stay unmeasured. $0 default spend. Display only.</p>
+    <p><a href="#catalystJournalEntrySection">Log Call</a></p>
     <form id="researchBriefsForm" class="rb-form">
       <label for="researchBriefsTicker">Ticker</label>
       <input id="researchBriefsTicker" maxlength="10" autocomplete="off" spellcheck="false" placeholder="NTCT" />
