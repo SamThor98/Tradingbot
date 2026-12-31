@@ -35,7 +35,7 @@ TICKER_RE = re.compile(r"^[A-Z][A-Z0-9.-]{0,9}$")
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 BLACKOUT_START = time(15, 0)
-BLACKOUT_END = time(16, 45)
+BLACKOUT_END_EXCLUSIVE = time(16, 46)
 NIGHTLY_AFTER = time(18, 0)
 
 DEFAULT_COMPACT_RELATIVE = Path("data") / "eodhd" / "compact"
@@ -57,10 +57,10 @@ def chicago_now(now: datetime | None = None) -> datetime:
 
 
 def in_close_blackout(now: datetime | None = None) -> bool:
-    """True during 3:00-4:45 PM America/Chicago, inclusive."""
+    """True during 3:00-4:45 PM America/Chicago, inclusive of the 4:45 PM minute."""
     current = chicago_now(now)
     clock = current.timetz().replace(tzinfo=None)
-    return BLACKOUT_START <= clock <= BLACKOUT_END
+    return BLACKOUT_START <= clock < BLACKOUT_END_EXCLUSIVE
 
 
 def nightly_window_open(now: datetime | None = None) -> bool:
@@ -293,6 +293,12 @@ def _pivot_highs(bars: list[dict[str, Any]], wing: int = PIVOT_WING) -> list[tup
     return pivots
 
 
+def _avg_volume_through(bars: list[dict[str, Any]], idx: int, length: int = 50) -> float:
+    """50-day average volume as of ``idx``, using only bars available that session."""
+    start = max(0, idx - length + 1)
+    return _avg([bars[j]["volume"] for j in range(start, idx + 1)]) or 0.0
+
+
 def detect_level_absorption(bars: list[dict[str, Any]]) -> dict[str, Any]:
     """Flag pivot/base highs broken on above-average volume that hold for N sessions."""
     empty: dict[str, Any] = {
@@ -303,7 +309,6 @@ def detect_level_absorption(bars: list[dict[str, Any]]) -> dict[str, Any]:
     }
     if len(bars) < MIN_BARS:
         return empty
-    avg_50 = _avg([bar["volume"] for bar in _window(bars, 50)]) or 0.0
     absorbed: list[dict[str, Any]] = []
     seen_levels: set[float] = set()
     for pivot_idx, level in _pivot_highs(bars):
@@ -311,11 +316,14 @@ def detect_level_absorption(bars: list[dict[str, Any]]) -> dict[str, Any]:
         if rounded in seen_levels:
             continue
         breakout_idx = None
+        breakout_avg = 0.0
         search_end = len(bars) - HOLD_SESSIONS
         for idx in range(pivot_idx + 1, search_end):
             bar = bars[idx]
-            if bar["close"] > level and (avg_50 <= 0 or bar["volume"] > avg_50):
+            avg_then = _avg_volume_through(bars, idx)
+            if bar["close"] > level and (avg_then <= 0 or bar["volume"] > avg_then):
                 breakout_idx = idx
+                breakout_avg = avg_then
                 break
         if breakout_idx is None:
             continue
@@ -330,7 +338,7 @@ def detect_level_absorption(bars: list[dict[str, Any]]) -> dict[str, Any]:
         seen_levels.add(rounded)
         thrust = (hold[0]["close"] / level) - 1.0
         pullback = 0.0 if level <= 0 else max(0.0, (level - min_low) / level)
-        vol_ratio = 0.0 if avg_50 <= 0 else hold[0]["volume"] / avg_50
+        vol_ratio = 0.0 if breakout_avg <= 0 else hold[0]["volume"] / breakout_avg
         absorbed.append(
             {
                 "level": level,
@@ -564,9 +572,9 @@ def filter_snapshot(
     ticker: str | None = None,
 ) -> dict[str, Any]:
     rows = list(snapshot.get("rows") or [])
-    symbol = _normalize_ticker(ticker) if ticker else ""
-    if symbol:
-        rows = [row for row in rows if str(row.get("ticker") or "") == symbol]
+    if ticker:
+        symbol = _normalize_ticker(ticker)
+        rows = [row for row in rows if symbol and str(row.get("ticker") or "") == symbol]
     if min_score is not None:
         rows = [row for row in rows if float(row.get("flow_score") or 0.0) >= float(min_score)]
     if limit is not None:
@@ -617,7 +625,12 @@ def run_scan(
     output_path: str | Path | None = None,
     persist: bool = True,
 ) -> dict[str, Any]:
-    cutoff = parse_iso_as_of(as_of) if as_of not in (None, "") else None
+    if as_of not in (None, ""):
+        cutoff = parse_iso_as_of(as_of)
+        if cutoff is None:
+            raise ValueError("invalid_as_of")
+    else:
+        cutoff = None
     compact = compact_dir_from_env(compact_dir)
     cache = price_cache_dir_from_env(price_cache_dir)
     universe = discover_universe(compact, cache)

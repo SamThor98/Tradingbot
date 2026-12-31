@@ -44,6 +44,7 @@ def main() -> int:
         chicago_now,
         in_close_blackout,
         nightly_window_open,
+        parse_iso_as_of,
         run_scan,
     )
 
@@ -53,6 +54,9 @@ def main() -> int:
         return 2
     if not args.allow_anytime and not nightly_window_open(now):
         print("refused: nightly capital-flow scan waits until after 6:00 PM CT", file=sys.stderr)
+        return 2
+    if args.as_of not in (None, "") and parse_iso_as_of(args.as_of) is None:
+        print("refused: invalid --as-of (need YYYY-MM-DD)", file=sys.stderr)
         return 2
 
     snapshot = run_scan(

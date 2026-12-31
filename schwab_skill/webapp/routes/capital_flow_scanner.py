@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from core.capital_flow_scanner import (
     filter_snapshot,
+    in_close_blackout,
     load_latest_snapshot,
     next_nightly_ct,
     parse_iso_as_of,
@@ -63,6 +64,8 @@ def run_capital_flow_scanner(body: RunBody | None = None) -> ApiResponse:
     payload = body or RunBody()
     if payload.as_of not in (None, "") and parse_iso_as_of(payload.as_of) is None:
         return ApiResponse(ok=False, error="invalid_as_of")
+    if in_close_blackout():
+        return ApiResponse(ok=False, error="close_blackout")
     if not _RUN_LOCK.acquire(blocking=False):
         snapshot = load_latest_snapshot()
         snapshot["status"] = "running"
