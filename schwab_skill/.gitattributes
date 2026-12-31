@@ -1,2 +1,9 @@
-# Vendored assets are pinned by SRI hash and must keep their exact bytes.
+﻿# Vendored assets are pinned by SRI hash and must keep their exact bytes.
 webapp/static/vendor/** -text
+
+# Candidate-history review pins hash the working-tree bytes and sizes.
+# Those pins were taken from CRLF checkouts, so Linux must check the same form.
+core/research_candidate_company_operating_history.py text eol=crlf
+core/research_shard_company_operating_history.py text eol=crlf
+core/research_company_operating_history.py text eol=crlf
+webapp/routes/tenant_research_desk.py text eol=crlf
