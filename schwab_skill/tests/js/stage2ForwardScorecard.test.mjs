@@ -1,0 +1,104 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  PAPER_BADGE,
+  scorecardHtml,
+  scorecardView,
+} from "../../webapp/static/modules/stage2ForwardScorecard.js";
+
+function payload(overrides = {}) {
+  return {
+    status: "ok",
+    paper_only: true,
+    live_approval_switch: false,
+    closed_trades_count: 0,
+    target_closed_trades: 10,
+    progress_pct: 0,
+    reached_target: false,
+    cumulative_r: null,
+    break_even_status: "no_closed_trades",
+    win_rate: null,
+    drawdown_from_peak_r: 0,
+    current_drawdown_from_peak_r: 0,
+    drawdown_kill_threshold_r: 18.8,
+    drawdown_killed: false,
+    max_consecutive_losses: 0,
+    current_consecutive_losses: 0,
+    loss_streak_kill_threshold: 11,
+    loss_streak_killed: false,
+    overall_kill_triggered: false,
+    open_positions_count: 0,
+    pending_entries_count: 0,
+    total_signals_count: 0,
+    last_run_date: null,
+    warnings_count: 0,
+    recent_closed_trades: [],
+    open_positions: [],
+    ...overrides,
+  };
+}
+
+test("missing ledger is an honest empty state with the paper badge", () => {
+  const view = scorecardView({
+    ok: true,
+    data: { status: "unavailable", reason: "Forward paper ledger is not on this machine yet." },
+  });
+  assert.equal(view.state, "empty");
+  const html = scorecardHtml(view);
+  assert.match(html, /Paper &amp; display only — not a live-approval switch/);
+  assert.match(html, /Forward paper ledger is not on this machine yet/);
+  assert.doesNotMatch(html, /<input|<textarea|Approve|Place order/i);
+  assert.equal(PAPER_BADGE.includes("live-approval"), true);
+});
+
+test("zero closed trades still shows progress and OK kill gauges", () => {
+  const view = scorecardView({ ok: true, data: payload() });
+  assert.equal(view.state, "empty");
+  const html = scorecardHtml(view);
+  assert.match(html, /0 \/ 10 closed trades/);
+  assert.match(html, /Peak drawdown/);
+  assert.match(html, /Loss streak/);
+  assert.match(html, />OK</);
+  assert.match(html, /No closed paper trades yet/);
+  assert.doesNotMatch(html, /KILLED/);
+});
+
+test("kill checks render KILLED and recent closed trades stay escaped", () => {
+  const view = scorecardView({
+    ok: true,
+    data: payload({
+      closed_trades_count: 12,
+      progress_pct: 100,
+      reached_target: true,
+      cumulative_r: -19.2,
+      break_even_status: "below_breakeven",
+      win_rate: 0,
+      drawdown_from_peak_r: 18.8,
+      current_drawdown_from_peak_r: 18.8,
+      drawdown_killed: true,
+      max_consecutive_losses: 12,
+      current_consecutive_losses: 12,
+      loss_streak_killed: true,
+      overall_kill_triggered: true,
+      recent_closed_trades: [{ symbol: "<XYZ>", event_date: "2026-12-30", kind: "stop", r: -1.1, hold_days: 3 }],
+    }),
+  });
+  assert.equal(view.state, "killed");
+  const html = scorecardHtml(view);
+  assert.match(html, /KILLED/);
+  assert.match(html, /12 \/ 10 closed trades/);
+  assert.match(html, /below breakeven/);
+  assert.match(html, /&lt;XYZ&gt;/);
+  assert.doesNotMatch(html, /<XYZ>/);
+});
+
+test("a failed load is an error with retry and does not invent R", () => {
+  const view = scorecardView({ ok: false, error: "stage2_forward_scorecard failed." });
+  assert.equal(view.state, "error");
+  assert.equal(view.retry, true);
+  const html = scorecardHtml(view);
+  assert.match(html, /data-stage2-forward-retry/);
+  assert.match(html, /stage2_forward_scorecard failed/);
+  assert.doesNotMatch(html, /Cumulative R/);
+});
