@@ -28,8 +28,8 @@ LOG = logging.getLogger(__name__)
 SCHEMA_ID = "alpha_disposition_evidence_v1"
 ENVELOPE_SCHEMA_ID = "alpha_disposition_v1"
 ENVELOPE_FILENAME = "alpha_disposition.json"
-# Reviewed envelope (report 123). A new review needs a new pin in this file.
-ENVELOPE_SHA256 = "d98cafb9a9334585509e9af5d090fc5362aaa1dc90efbccb98fad05041cfb733"
+PIN_FILENAME = "alpha_disposition.pin.json"
+PIN_SCHEMA_ID = "alpha_disposition_pin_v1"
 
 # Same resolution pattern as core.cio_evidence_paths: a non-empty environment
 # variable wins, otherwise data/cio_evidence/<name> under the repo root.
@@ -77,6 +77,10 @@ def _resolve_dir(env_name: str, default_name: str) -> Path:
 
 def envelope_path() -> Path:
     return _resolve_dir(ENVELOPE_DIR_ENV, "alpha_disposition") / ENVELOPE_FILENAME
+
+
+def pin_path() -> Path:
+    return envelope_path().with_name(PIN_FILENAME)
 
 
 def source_roots() -> tuple[Path, ...]:
@@ -211,15 +215,46 @@ def _evidence_clock(sources: list[dict[str, Any]]) -> tuple[date, str]:
     return max(clocks)
 
 
+def _source_candidates(source: dict[str, Any], roots: tuple[Path, ...]) -> list[Path]:
+    relpath = str(source["relpath"])
+    paths = [root / relpath for root in roots]
+    prefix = "validation_artifacts/"
+    if relpath.startswith(prefix):
+        from core.cio_evidence_paths import validation_artifacts_dir
+
+        paths.append(validation_artifacts_dir() / relpath[len(prefix) :])
+    return paths
+
+
 def _source_state(source: dict[str, Any], roots: tuple[Path, ...]) -> str:
-    for root in roots:
-        path = root / source["relpath"]
+    seen_unreadable = False
+    for path in _source_candidates(source, roots):
         raw = _read_bounded(path)
         if raw is not None:
             return SOURCE_UNCHANGED if hashlib.sha256(raw).hexdigest() == source["sha256"] else SOURCE_CHANGED
         if os.path.lexists(path):
-            return SOURCE_UNREADABLE
-    return SOURCE_NOT_PRESENT
+            seen_unreadable = True
+    return SOURCE_UNREADABLE if seen_unreadable else SOURCE_NOT_PRESENT
+
+
+def _pin_ok(pin: Any, envelope: dict[str, Any], digest: str, nbytes: int) -> bool:
+    if not isinstance(pin, dict) or pin.get("schema_id") != PIN_SCHEMA_ID:
+        return False
+    if pin.get("envelope_sha256") != digest:
+        return False
+    expected_bytes = pin.get("envelope_bytes")
+    if expected_bytes is not None and expected_bytes != nbytes:
+        return False
+    rows = pin.get("sources")
+    if not isinstance(rows, list):
+        return False
+    pinned: set[tuple[Any, Any, Any]] = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            return False
+        pinned.add((row.get("id"), row.get("relpath"), row.get("sha256")))
+    cited = {(source["id"], source["relpath"], source["sha256"]) for source in envelope["sources"]}
+    return pinned == cited
 
 
 def build_payload(
@@ -285,7 +320,22 @@ def load_alpha_disposition_evidence(requested_as_of: date | None = None) -> dict
     if raw is None:
         return closed_payload("evidence_file_unreadable", requested_as_of=requested)
     digest = hashlib.sha256(raw).hexdigest()
-    if digest != ENVELOPE_SHA256:
+    pin_file = pin_path()
+    if not pin_file.is_file():
+        return closed_payload("evidence_pin_missing", requested_as_of=requested)
+    pin_raw = _read_bounded(pin_file)
+    if pin_raw is None:
+        return closed_payload("evidence_pin_unreadable", requested_as_of=requested)
+    try:
+        pin = json.loads(pin_raw)
+    except ValueError:
+        return closed_payload("evidence_pin_invalid", requested_as_of=requested)
+    if not isinstance(pin, dict) or pin.get("schema_id") != PIN_SCHEMA_ID:
+        return closed_payload("evidence_pin_invalid", requested_as_of=requested)
+    if pin.get("envelope_sha256") != digest:
+        return closed_payload("evidence_hash_mismatch", requested_as_of=requested)
+    expected_bytes = pin.get("envelope_bytes")
+    if expected_bytes is not None and expected_bytes != len(raw):
         return closed_payload("evidence_hash_mismatch", requested_as_of=requested)
     try:
         envelope = json.loads(raw)
@@ -293,6 +343,8 @@ def load_alpha_disposition_evidence(requested_as_of: date | None = None) -> dict
         return closed_payload("evidence_malformed", requested_as_of=requested)
     if not _contract_ok(envelope):
         return closed_payload("evidence_contract_mismatch", requested_as_of=requested)
+    if not _pin_ok(pin, envelope, digest, len(raw)):
+        return closed_payload("evidence_pin_mismatch", requested_as_of=requested)
     roots = source_roots()
     return build_payload(
         envelope,

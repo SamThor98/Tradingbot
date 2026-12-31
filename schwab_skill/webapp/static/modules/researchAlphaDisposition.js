@@ -27,6 +27,10 @@ const SOURCE_STATES = Object.freeze({
 const REASONS = Object.freeze({
   evidence_file_missing: "The reviewed evidence file is not installed on this machine.",
   evidence_file_unreadable: "The reviewed evidence file could not be read.",
+  evidence_pin_missing: "The evidence pin file is not installed on this machine.",
+  evidence_pin_unreadable: "The evidence pin file could not be read.",
+  evidence_pin_invalid: "The evidence pin file is malformed.",
+  evidence_pin_mismatch: "The evidence pin does not match the envelope sources.",
   evidence_hash_mismatch: "The evidence file does not match the reviewed version.",
   evidence_malformed: "The evidence file is malformed.",
   evidence_contract_mismatch: "The evidence file does not follow the reviewed format.",

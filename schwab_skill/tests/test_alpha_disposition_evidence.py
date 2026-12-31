@@ -144,7 +144,27 @@ class Workspace:
 
     def install_bytes(self, raw: bytes) -> None:
         self.envelope_file.write_bytes(raw)
-        self._monkeypatch.setattr(evidence, "ENVELOPE_SHA256", hashlib.sha256(raw).hexdigest())
+        sources: list[dict[str, Any]] = []
+        try:
+            parsed = json.loads(raw)
+        except ValueError:
+            parsed = None
+        if isinstance(parsed, dict) and isinstance(parsed.get("sources"), list):
+            sources = [
+                {"id": row.get("id"), "relpath": row.get("relpath"), "sha256": row.get("sha256")}
+                for row in parsed["sources"]
+                if isinstance(row, dict)
+            ]
+        pin = {
+            "schema_id": evidence.PIN_SCHEMA_ID,
+            "envelope_filename": evidence.ENVELOPE_FILENAME,
+            "envelope_sha256": hashlib.sha256(raw).hexdigest(),
+            "envelope_bytes": len(raw),
+            "sources": sources,
+        }
+        self.envelope_file.with_name(evidence.PIN_FILENAME).write_text(
+            json.dumps(pin, sort_keys=True) + "\n", encoding="utf-8"
+        )
 
 
 @pytest.fixture
@@ -256,9 +276,28 @@ def test_missing_envelope_is_unavailable_and_leaks_no_path(client: TestClient, w
     assert str(workspace.envelope_file.parent).replace("\\", "/") not in json.dumps(data).replace("\\\\", "/")
 
 
+def test_missing_pin_is_unavailable(client: TestClient, workspace: Workspace) -> None:
+    workspace.envelope_file.with_name(evidence.PIN_FILENAME).unlink()
+    _assert_closed(_get(client), "evidence_pin_missing")
+
+
 def test_tampered_envelope_is_never_served(client: TestClient, workspace: Workspace) -> None:
     workspace.envelope_file.write_bytes(workspace.envelope_file.read_bytes() + b" ")
     _assert_closed(_get(client), "evidence_hash_mismatch")
+
+
+def test_truncated_envelope_is_never_served(client: TestClient, workspace: Workspace) -> None:
+    raw = workspace.envelope_file.read_bytes()
+    workspace.envelope_file.write_bytes(raw[: max(1, len(raw) // 2)])
+    _assert_closed(_get(client), "evidence_hash_mismatch")
+
+
+def test_tampered_pin_sources_fail_closed(client: TestClient, workspace: Workspace) -> None:
+    pin_file = workspace.envelope_file.with_name(evidence.PIN_FILENAME)
+    pin = json.loads(pin_file.read_text(encoding="utf-8"))
+    pin["sources"][0]["sha256"] = "0" * 64
+    pin_file.write_text(json.dumps(pin, sort_keys=True) + "\n", encoding="utf-8")
+    _assert_closed(_get(client), "evidence_pin_mismatch")
 
 
 def test_oversized_envelope_is_unreadable(
