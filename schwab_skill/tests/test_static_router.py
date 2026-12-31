@@ -178,6 +178,8 @@ EXPECTED_ALIASES = {
     "seccompare": "secCompareSection",
     "filings": "filingIntelSection",
     "filing-intel": "filingIntelSection",
+    "secdata": "secDataSection",
+    "sec-data": "secDataSection",
     "event-risk": "eventProbabilitySection",
     "eventrisk": "eventProbabilitySection",
     "event-probability": "eventProbabilitySection",

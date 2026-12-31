@@ -29,6 +29,7 @@ import {
 import { initSharadarComparePanel } from "../panels/sharadarCompare.js";
 import { applyQuickCheckTickerStale } from "../panels/quickCheck.js";
 import { refreshResearchDeskTab } from "../panels/researchDesk.js";
+import { initSecDataPanel, refreshSecData } from "../panels/secData.js";
 import { applyDossierTickerStale, loadResearchDossierPreflight, syncDossierExportEnabled } from "../panels/dossier.js";
 import { applyReportTickerStale } from "../panels/report.js";
 import { applySecCompareTickerStale } from "../panels/sec.js";
@@ -354,6 +355,7 @@ export function createResearchController(ctx) {
           void loadEventProbability(ticker);
           void loadPricingModel(ticker);
           void loadSharadarBundle(ticker);
+          void refreshSecData(ticker);
         }
       });
     }
@@ -362,6 +364,8 @@ export function createResearchController(ctx) {
     initPricingModelPanel();
     initSharadarBundlePanel();
     initSharadarComparePanel();
+    initSecDataPanel();
+    void refreshSecData();
     syncDossierExportEnabled();
     document.getElementById("evolveBtn")?.addEventListener("click", async () => {
       const btn = document.getElementById("evolveBtn");

@@ -164,6 +164,7 @@ from .routes.research_macro_canonical import operator_router as macro_canonical_
 from .routes.research_reconciled_net_income import operator_router as reconciled_net_income_router
 from .routes.research_stage_digest import router as research_stage_digest_router
 from .routes.retest_status import router as retest_status_router
+from .routes.secdata import router as secdata_router
 from .routes.sharadar import router as sharadar_router
 from .routes.stage2_forward_scorecard import router as stage2_forward_scorecard_router
 from .routes.stock_personality import router as stock_personality_router
@@ -505,6 +506,7 @@ app.include_router(ready_bench_router)
 app.include_router(iwm_gate_router)
 app.include_router(capital_flow_scanner_router)
 app.include_router(filing_intel_router)
+app.include_router(secdata_router)
 app.include_router(position_intel_router)
 app.include_router(event_probability_router)
 app.include_router(government_news_router)

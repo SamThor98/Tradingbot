@@ -3122,6 +3122,24 @@
           <div id="filingIntelBody"></div>
         </article>
 
+        <article id="secDataSection" class="card">
+          <div class="section-title">
+            <h3>SEC data</h3>
+            <small class="muted">Free EDGAR profile, quarterly XBRL, Form 4 insiders, and 13F holder changes. Research only.</small>
+          </div>
+          <div id="secDataStatus" class="research-status-strip" data-state="empty" aria-live="polite">
+            <span class="research-status-pill">Idle</span>
+            <strong>No SEC data loaded.</strong>
+            <span class="muted">Enter a ticker or run Quick check. Missing cache shows No data yet.</span>
+          </div>
+          <form id="secDataForm">
+            <label class="field-label" for="secDataTicker">Ticker</label>
+            <input id="secDataTicker" name="ticker" maxlength="10" placeholder="ACME" autocomplete="off">
+            <button type="submit">Load SEC data</button>
+          </form>
+          <div id="secDataBody"></div>
+        </article>
+
         <article id="secCompareSection" class="card section-advanced">
           <div class="section-title">
             <h3>SEC Filing Compare</h3>

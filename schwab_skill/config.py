@@ -4182,3 +4182,26 @@ def get_catalyst_tiers_config_path(skill_dir: Path | None = None) -> str:
         return raw
     root = skill_dir or SKILL_DIR
     return str(root / "config" / "catalyst_tiers.json")
+
+
+def get_secdata_cache_dir(skill_dir: Path | None = None) -> str:
+    """SEC research-stream cache. Empty means the default outside the repo."""
+    env = _load_env(skill_dir)
+    return _env_value("SECDATA_CACHE_DIR", env).strip()
+
+
+def get_secdata_edgar_rps(skill_dir: Path | None = None) -> float:
+    """SEC data request rate. Capped at 10 requests/second."""
+    val = _get_float("SECDATA_EDGAR_RPS", 6.0, skill_dir)
+    return max(0.5, min(10.0, val))
+
+
+def get_secdata_cache_hours(skill_dir: Path | None = None) -> float:
+    """TTL for per-ticker SEC data envelopes."""
+    val = _get_float("SECDATA_CACHE_HOURS", 12.0, skill_dir)
+    return max(0.25, min(168.0, val))
+
+
+def get_secdata_offline(skill_dir: Path | None = None) -> bool:
+    """When true, SEC data APIs serve cache only and never hit EDGAR."""
+    return _get_bool("SECDATA_OFFLINE", False, skill_dir)

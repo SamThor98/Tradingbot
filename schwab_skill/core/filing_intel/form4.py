@@ -13,9 +13,14 @@ def _local(tag: str) -> str:
 
 
 def _text(node: ET.Element | None) -> str:
-    if node is None or node.text is None:
+    if node is None:
         return ""
-    return node.text.strip()
+    if node.text and node.text.strip():
+        return node.text.strip()
+    value = _child(node, "value")
+    if value is not None and value.text:
+        return value.text.strip()
+    return ""
 
 
 def _child(node: ET.Element, name: str) -> ET.Element | None:
