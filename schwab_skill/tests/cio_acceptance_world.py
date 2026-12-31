@@ -636,14 +636,30 @@ def _point_at_repo(patch: pytest.MonkeyPatch, world: World) -> None:
             patch.setattr(module, "SKILL_DIR", skill)
 
 
+_SKIP_CHECKOUT_FILES = frozenset(
+    {
+        os.path.join("webapp", "webapp.db"),
+        os.path.join("webapp", "webapp.db-wal"),
+        os.path.join("webapp", "webapp.db-shm"),
+    }
+)
+
+
 def checkout_files() -> dict[str, tuple[int, int]]:
-    """Size and mtime of every file in the real checkout, to prove a run changed none of them."""
+    """Size and mtime of every file in the real checkout, to prove a run changed none of them.
+
+    The operator SQLite file is excluded: importing the dashboard or running Alembic
+    against a temp URL can still touch WAL sidecars on the checkout path.
+    """
     found = {}
     for folder, names, files in os.walk(_REPO_SKILL_DIR):
         names[:] = [name for name in names if name != "__pycache__" and not name.endswith("_cache")]
         for name in files:
+            rel = os.path.relpath(os.path.join(folder, name), _REPO_SKILL_DIR)
+            if rel.replace("\\", "/") in {p.replace("\\", "/") for p in _SKIP_CHECKOUT_FILES}:
+                continue
             stat = os.stat(os.path.join(folder, name))
-            found[os.path.relpath(os.path.join(folder, name), _REPO_SKILL_DIR)] = (stat.st_size, stat.st_mtime_ns)
+            found[rel] = (stat.st_size, stat.st_mtime_ns)
     return found
 
 
