@@ -92,6 +92,10 @@ data/.capital_flow_scan_cache.json.tmp
 state/four_pillar_candidates.json
 state/four_pillar_candidates.json.tmp
 
+# Local Ready Bench health pillar-history snapshots (read-only research cache; never commit).
+state/bench_health_history.json
+state/bench_health_history.json.tmp
+
 # Per-tenant runtime skill dirs (created on demand for SaaS user sandboxes).
 tenants/
 .tenant_runtime_cache/

@@ -13,6 +13,7 @@ from core.stock_personality import (
     INTRADAY_TODO,
     _gap_behavior,
     compute_stock_personality,
+    load_daily_ohlcv,
     normalize_ticker,
 )
 from webapp.routes.stock_personality import router
@@ -215,6 +216,42 @@ def test_zero_prev_close_does_not_divide_and_fail_softs() -> None:
     assert gaps["status"] == "ok"
     assert gaps["sample_bars"] == 1
     assert gaps["avg_abs_gap_pct"] == pytest.approx(0.0)
+
+
+def test_future_bars_after_as_of_do_not_change_personality(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    compact = tmp_path / "compact"
+    bars = _flat_clv_bars(22)
+    future = dict(bars[-1])
+    future["date"] = "2027-06-01"
+    future["close"] = 105.0
+    future["high"] = 110.0
+    future["low"] = 90.0
+    future["open"] = 100.0
+    _write_csv(compact / "eod" / "PLAB.csv", bars + [future])
+    monkeypatch.setenv("STOCK_PERSONALITY_COMPACT_DIR", str(compact))
+    monkeypatch.setenv("STOCK_PERSONALITY_PRICE_CACHE_DIR", str(tmp_path / "none"))
+    loaded, _source, reason = load_daily_ohlcv("PLAB", as_of="2026-12-30")
+    assert reason is None
+    assert loaded is not None
+    assert loaded[-1]["date"] <= "2026-12-30"
+    payload = compute_stock_personality("PLAB", as_of="2026-12-30")
+    assert payload["status"] == "ok"
+    assert payload["as_of"] <= "2026-12-30"
+    assert payload["bar_count"] == 22
+    leaked = compute_stock_personality("PLAB", bars=bars + [future], as_of="2026-12-30")
+    assert leaked["as_of"] <= "2026-12-30"
+    assert leaked["bar_count"] == 22
+    control = compute_stock_personality("PLAB", bars=bars)
+    assert payload["close_location"]["20d"]["mean_clv"] == pytest.approx(control["close_location"]["20d"]["mean_clv"])
+
+
+def test_close_outside_high_low_is_unreadable() -> None:
+    stamps = _weekdays(date(2026, 12, 30), 4)
+    bars = [_bar(stamp, 10.0, 11.0, 9.0, 10.0) for stamp in stamps]
+    bars[1]["close"] = 12.0
+    payload = compute_stock_personality("PLAB", bars=bars)
+    assert payload["status"] == "unavailable"
+    assert payload["reason"] == "bars_unreadable"
 
 
 def test_unfinished_breakout_is_not_scored_as_a_failed_hold() -> None:
