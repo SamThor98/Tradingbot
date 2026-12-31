@@ -4280,3 +4280,15 @@ def get_catalyst_calendar_cache_path(skill_dir: Path | None = None) -> str:
         return raw
     root = skill_dir or SKILL_DIR
     return str(root / "state" / "catalyst_calendar_cache.json")
+
+def get_feature_store_dir(skill_dir: Path | None = None) -> str:
+    """Partitioned universe feature parquet. Default is outside the repo."""
+    env = _load_env(skill_dir)
+    raw = _env_value("FEATURE_STORE_DIR", env).strip()
+    return raw or r"D:\TradingBot_w6_precompute_out"
+
+
+def get_feature_precompute_bar_dir(skill_dir: Path | None = None) -> str:
+    """Optional override for the local daily-bar cache used by universe precompute."""
+    env = _load_env(skill_dir)
+    return _env_value("FEATURE_PRECOMPUTE_BAR_DIR", env).strip()
