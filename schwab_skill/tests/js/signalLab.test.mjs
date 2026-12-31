@@ -36,6 +36,10 @@ test("honesty warnings and candidate wording render from the payload", () => {
       honesty: {
         verdict: "inconclusive",
         window_label: "dev",
+        session_tests: 2,
+        bonferroni_alpha: 0.025,
+        bh_note: "Benjamini-Hochberg controls false discovery rate and is less conservative than Bonferroni.",
+        holdout_window: { start: "2020-01-01", end: null },
         warnings: ["Sample size n=12 is below 30. Treat the interval as unstable.", "Research only. This screen does not place orders. Nothing is labeled edge."],
       },
       provenance: { source: "local_bar_cache", as_of: "2019-12-31" },
@@ -46,6 +50,9 @@ test("honesty warnings and candidate wording render from the payload", () => {
   assert.match(html, /Not labeled edge/);
   assert.match(html, /below 30/);
   assert.match(html, /Price-only/);
+  assert.match(html, /holdout starts 2020-01-01/);
+  assert.match(html, /Bonferroni alpha 0.025/);
+  assert.match(html, /Benjamini-Hochberg/);
   assert.doesNotMatch(html, />edge</i);
 });
 

@@ -14,7 +14,7 @@ import math
 import os
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeout
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
@@ -284,7 +284,7 @@ def _dates_from_mask(symbol: str, mask: pd.Series, start: date, end: date, *, on
 
 
 def emit_volume_breakout(ctx: SignalContext) -> list[tuple[str, str]]:
-    return _dates_from_mask(ctx.symbol, condition_volume_breakout(ctx.bars), ctx.start, ctx.end, onset=False)
+    return _dates_from_mask(ctx.symbol, condition_volume_breakout(ctx.bars), ctx.start, ctx.end, onset=True)
 
 
 def emit_accumulation(ctx: SignalContext) -> list[tuple[str, str]]:
@@ -292,11 +292,11 @@ def emit_accumulation(ctx: SignalContext) -> list[tuple[str, str]]:
 
 
 def emit_gap_up(ctx: SignalContext) -> list[tuple[str, str]]:
-    return _dates_from_mask(ctx.symbol, condition_gap_up(ctx.bars), ctx.start, ctx.end, onset=False)
+    return _dates_from_mask(ctx.symbol, condition_gap_up(ctx.bars), ctx.start, ctx.end, onset=True)
 
 
 def emit_high_52w(ctx: SignalContext) -> list[tuple[str, str]]:
-    return _dates_from_mask(ctx.symbol, condition_high_52w(ctx.bars), ctx.start, ctx.end, onset=False)
+    return _dates_from_mask(ctx.symbol, condition_high_52w(ctx.bars), ctx.start, ctx.end, onset=True)
 
 
 def emit_iwm_regime(ctx: SignalContext) -> list[tuple[str, str]]:
@@ -420,7 +420,7 @@ def list_signals(skill_dir: Path | None = None, extras: Mapping[str, Any] | None
         SignalSpec(
             "volume_breakout",
             "Breakout on 1.5x volume",
-            "Close above the prior 20-session high with volume at least 1.5x the prior 20-session average.",
+            "Onset of a close above the prior 20-session high with volume at least 1.5x the prior 20-session average.",
             "price_volume",
             True,
             "ready",
@@ -436,7 +436,7 @@ def list_signals(skill_dir: Path | None = None, extras: Mapping[str, Any] | None
         SignalSpec(
             "gap_up",
             "Gap up 5% on 2x volume",
-            "Open at least 5% above the prior close with volume at least 2x the prior 20-session average.",
+            "Onset of an open at least 5% above the prior close with volume at least 2x the prior 20-session average.",
             "price_volume",
             True,
             "ready",
@@ -444,7 +444,7 @@ def list_signals(skill_dir: Path | None = None, extras: Mapping[str, Any] | None
         SignalSpec(
             "high_52w",
             "52-week high",
-            "Close at a new 252-session closing high.",
+            "Onset of a close at a new 252-session closing high.",
             "price_volume",
             True,
             "ready",
@@ -552,7 +552,7 @@ def events_for_symbol(signal_ids: Sequence[str], ctx: SignalContext) -> list[tup
     mask = pd.Series(True, index=ctx.bars.index)
     for signal_id in ids:
         mask = mask & _condition_for_symbol(signal_id, ctx)
-    return _dates_from_mask(ctx.symbol, mask, ctx.start, ctx.end, onset=False)
+    return _dates_from_mask(ctx.symbol, mask, ctx.start, ctx.end, onset=True)
 
 
 def forward_window_return(
@@ -615,7 +615,7 @@ def bootstrap_mean_ci(
     if arr.size < 10:
         return {"lo": None, "hi": None, "n_boot": int(n_boot)}
     rng = np.random.default_rng(seed)
-    means = np.empty(n_boot, dtype=np.float64)
+    means: np.ndarray = np.empty(n_boot, dtype=np.float64)
     for i in range(n_boot):
         sample = rng.choice(arr, size=arr.size, replace=True)
         means[i] = float(sample.mean())
@@ -651,15 +651,13 @@ def summarize_returns(
     }
 
 
-def _ci_excludes_zero(summary: Mapping[str, Any] | None) -> bool:
+def _ci_positive_excess(summary: Mapping[str, Any] | None) -> bool:
+    """Candidate status requires a strictly positive excess interval."""
     if not summary:
         return False
     ci = summary.get("ci95") or {}
     lo = _finite(ci.get("lo"))
-    hi = _finite(ci.get("hi"))
-    if lo is None or hi is None:
-        return False
-    return hi < 0 or lo > 0
+    return lo is not None and lo > 0
 
 
 def honesty_block(
@@ -689,8 +687,8 @@ def honesty_block(
         window_label != "mixed"
         and (dev_summary or {}).get("n", 0) >= MIN_SAMPLE
         and (holdout_summary or {}).get("n", 0) >= MIN_SAMPLE
-        and _ci_excludes_zero(dev_summary)
-        and _ci_excludes_zero(holdout_summary)
+        and _ci_positive_excess(dev_summary)
+        and _ci_positive_excess(holdout_summary)
     ):
         candidate = True
     verdict = "candidate" if candidate else "inconclusive"
@@ -720,6 +718,7 @@ def honesty_block(
         warnings.append(
             "Mixed window: 2012-2019 is dev and 2020+ is holdout. Split the sample before reading a candidate."
         )
+    warnings.append("Events are onset-only so a persistent condition does not inflate n with overlapping windows.")
     warnings.append("Research only. This screen does not place orders. Nothing is labeled edge.")
     return {
         "window_label": window_label,
@@ -815,12 +814,13 @@ def _scan_one_symbol(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _horizon_block(rows: Sequence[Mapping[str, Any]], horizon: int, *, n_boot: int, seed: int) -> dict[str, Any]:
-    raw = [row.get(f"raw_{horizon}") for row in rows]
-    block: dict[str, Any] = {"raw": summarize_returns([v for v in raw if v is not None], n_boot=n_boot, seed=seed)}
+    raw = [float(v) for row in rows if (v := _finite(row.get(f"raw_{horizon}"))) is not None]
+    block: dict[str, Any] = {"raw": summarize_returns(raw, n_boot=n_boot, seed=seed)}
     for bench in BENCHMARKS:
         key = f"excess_{bench.lower()}_{horizon}"
+        excess = [float(v) for row in rows if (v := _finite(row.get(key))) is not None]
         block[f"excess_{bench.lower()}"] = summarize_returns(
-            [row.get(key) for row in rows if row.get(key) is not None],
+            excess,
             n_boot=n_boot,
             seed=seed,
         )
@@ -853,12 +853,18 @@ def cache_stamp_for(cache_dir: Path | None, tickers: Sequence[str]) -> str:
     if cache_dir is None:
         return "missing"
     parts = [str(cache_dir)]
-    for ticker in list(tickers)[:12]:
+    for ticker in tickers:
+        stamped = False
         for path in _candidate_paths(cache_dir, ticker):
             if path.is_file():
-                parts.append(f"{path.name}:{int(path.stat().st_mtime)}:{path.stat().st_size}")
+                stat = path.stat()
+                mtime_ns = int(getattr(stat, "st_mtime_ns", int(stat.st_mtime * 1e9)))
+                parts.append(f"{path.name}:{mtime_ns}:{stat.st_size}")
+                stamped = True
                 break
-    parts.append(str(len(tickers)))
+        if not stamped:
+            parts.append(f"{str(ticker).strip().upper()}:missing")
+    parts.append(str(len(list(tickers))))
     return hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()[:16]
 
 
@@ -962,6 +968,7 @@ def run_event_study(
             cache_dir=str(cache_dir),
         )
     missing_bench = [name for name in BENCHMARKS if load_lab_bars(Path(cache_dir), name) is None]
+    extras_digest = hashlib.sha256(json.dumps(extras, sort_keys=True, default=str).encode("utf-8")).hexdigest()[:16]
     request = {
         "signal_ids": ids,
         "universe": universe,
@@ -970,6 +977,7 @@ def run_event_study(
         "end": end.isoformat(),
         "n_boot": n_boot,
         "seed": seed,
+        "extras_digest": extras_digest,
     }
     stamp = cache_stamp_for(Path(cache_dir), [*names, *BENCHMARKS])
     key = cache_key_for(request, stamp)
@@ -979,10 +987,11 @@ def run_event_study(
             cached["cached"] = True
             honesty = cached.get("honesty") or {}
             honesty["session_tests"] = max(1, int(session_tests))
+            cached_n = int((((cached.get("horizons") or {}).get("20") or {}).get("raw") or {}).get("n") or 0)
             cached["honesty"] = honesty_block(
                 start=start,
                 end=end,
-                sample_n=int(cached.get("n_events") or 0),
+                sample_n=cached_n,
                 session_tests=session_tests,
                 universe_has_delisted=cache_has_delisted_names(Path(cache_dir)),
                 universe_name=universe,
@@ -1026,27 +1035,32 @@ def run_event_study(
                 break
             scanned.append(_scan_one_symbol(item))
     else:
+        # Windows spawn from the dashboard process re-imports the parent
+        # entrypoint and paid ~9s for two tiny scans. Threads stay bounded.
+        executor_cls = ThreadPoolExecutor if os.name == "nt" else ProcessPoolExecutor
+        pool = executor_cls(max_workers=worker_n)
         try:
-            with ProcessPoolExecutor(max_workers=worker_n) as pool:
-                futures = [pool.submit(_scan_one_symbol, item) for item in payloads]
-                for fut in futures:
-                    remaining = deadline - time.monotonic()
-                    if remaining <= 0:
-                        timed_out = True
-                        break
-                    try:
-                        scanned.append(fut.result(timeout=remaining))
-                    except FuturesTimeout:
-                        timed_out = True
-                        break
+            futures = [pool.submit(_scan_one_symbol, item) for item in payloads]
+            for fut in futures:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    timed_out = True
+                    break
+                try:
+                    scanned.append(fut.result(timeout=remaining))
+                except FuturesTimeout:
+                    timed_out = True
+                    break
         except Exception as exc:
-            LOG.warning("Signal Lab process pool failed, falling back to serial: %s", exc)
+            LOG.warning("Signal Lab worker pool failed, falling back to serial: %s", exc)
             scanned = []
             for item in payloads:
                 if time.monotonic() > deadline:
                     timed_out = True
                     break
                 scanned.append(_scan_one_symbol(item))
+        finally:
+            pool.shutdown(wait=not timed_out, cancel_futures=True)
     if timed_out:
         return {
             "status": "timeout",
@@ -1074,15 +1088,18 @@ def run_event_study(
         }
 
     rows: list[dict[str, Any]] = []
-    missing_symbols = []
-    last_bars = []
+    missing_symbols: list[str] = []
+    last_bars: list[str] = []
     for item in scanned:
         if item.get("missing"):
-            missing_symbols.append(item.get("symbol"))
+            missing_symbols.append(str(item.get("symbol") or ""))
             continue
-        rows.extend(item.get("rows") or [])
-        if item.get("last_bar"):
-            last_bars.append(item["last_bar"])
+        row_block = item.get("rows") or []
+        if isinstance(row_block, list):
+            rows.extend(row for row in row_block if isinstance(row, dict))
+        last_bar = item.get("last_bar")
+        if last_bar:
+            last_bars.append(str(last_bar))
     selected = _split_rows(rows, start, end)
     if not selected and not rows:
         return _empty_payload(
@@ -1113,7 +1130,7 @@ def run_event_study(
         "dev": {
             "n": len(dev_rows),
             "excess_spy_20": summarize_returns(
-                [row.get("excess_spy_20") for row in dev_rows if row.get("excess_spy_20") is not None],
+                [float(v) for row in dev_rows if (v := _finite(row.get("excess_spy_20"))) is not None],
                 n_boot=n_boot,
                 seed=seed,
             ),
@@ -1121,13 +1138,15 @@ def run_event_study(
         "holdout": {
             "n": len(holdout_rows),
             "excess_spy_20": summarize_returns(
-                [row.get("excess_spy_20") for row in holdout_rows if row.get("excess_spy_20") is not None],
+                [float(v) for row in holdout_rows if (v := _finite(row.get("excess_spy_20"))) is not None],
                 n_boot=n_boot,
                 seed=seed,
             ),
         },
     }
     sample_n = int((horizons.get("20") or {}).get("raw", {}).get("n") or 0)
+    dev_summary = splits["dev"]["excess_spy_20"]
+    holdout_summary = splits["holdout"]["excess_spy_20"]
     honesty = honesty_block(
         start=start,
         end=end,
@@ -1135,9 +1154,14 @@ def run_event_study(
         session_tests=session_tests,
         universe_has_delisted=cache_has_delisted_names(Path(cache_dir)),
         universe_name=universe,
-        dev_summary=splits["dev"]["excess_spy_20"],
-        holdout_summary=splits["holdout"]["excess_spy_20"],
+        dev_summary=dev_summary if isinstance(dev_summary, Mapping) else None,
+        holdout_summary=holdout_summary if isinstance(holdout_summary, Mapping) else None,
     )
+    if missing_bench:
+        honesty["warnings"] = [
+            f"Missing benchmark bars: {', '.join(missing_bench)}. Excess vs those indexes is omitted.",
+            *list(honesty.get("warnings") or []),
+        ]
     payload = {
         "status": "ok",
         "reason": None,
@@ -1156,6 +1180,11 @@ def run_event_study(
         "splits": splits,
         "honesty": honesty,
         "missing_benchmarks": missing_bench,
+        "missing_benchmark_warning": (
+            f"Missing benchmark bars: {', '.join(missing_bench)}. Excess vs those indexes is omitted."
+            if missing_bench
+            else None
+        ),
         "return_basis": return_basis,
         "return_basis_note": basis_note,
         "entry_rule": "next_open_after_event_close",
@@ -1234,6 +1263,8 @@ def load_adapter_extras(
                 if not isinstance(call, dict):
                     continue
                 tier = call.get("tier") or call.get("catalyst_tier")
+                if tier is None:
+                    continue
                 try:
                     tier_n = int(tier)
                 except (TypeError, ValueError):

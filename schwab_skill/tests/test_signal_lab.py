@@ -12,10 +12,12 @@ from fastapi.testclient import TestClient
 
 from core.signal_lab import (
     SignalContext,
+    cache_stamp_for,
     condition_accumulation,
     condition_gap_up,
     condition_high_52w,
     condition_volume_breakout,
+    emit_high_52w,
     events_for_symbol,
     forward_window_return,
     honesty_block,
@@ -138,7 +140,10 @@ def test_forward_return_uses_next_open_and_horizon_close(tmp_path: Path) -> None
     ret = forward_window_return(aaa, event, 5)
     entry = float(aaa["open"].iloc[301])
     exit_px = float(aaa["close"].iloc[305])
+    event_close = float(aaa["close"].iloc[300])
     assert ret == pytest.approx(exit_px / entry - 1.0)
+    assert ret != pytest.approx(exit_px / event_close - 1.0)
+    assert aaa.index[301] > aaa.index[300]
 
 
 def test_and_combination_requires_both_conditions(tmp_path: Path) -> None:
@@ -255,6 +260,18 @@ def test_candidate_requires_both_dev_and_holdout_ci(tmp_path: Path) -> None:
     assert passed["verdict"] == "candidate"
     assert passed["session_tests"] == 2
     assert passed["bonferroni_alpha"] == pytest.approx(0.025)
+    negative = honesty_block(
+        start=date(2012, 1, 1),
+        end=date(2019, 12, 31),
+        sample_n=40,
+        session_tests=1,
+        universe_has_delisted=True,
+        universe_name="cached",
+        dev_summary={"n": 40, "ci95": {"lo": -0.04, "hi": -0.01}},
+        holdout_summary={"n": 40, "ci95": {"lo": -0.03, "hi": -0.005}},
+    )
+    assert negative["verdict"] == "inconclusive"
+    assert negative["candidate"] is False
 
 
 def test_holdout_window_is_labeled() -> None:
@@ -315,3 +332,125 @@ def test_api_signals_and_run_with_synthetic_cache(tmp_path: Path, monkeypatch: p
     assert payload["ok"] is True
     assert payload["data"]["research_only"] is True
     assert payload["data"]["honesty"]["edge_label_forbidden"] is True
+    assert payload["data"]["entry_rule"] == "next_open_after_event_close"
+    assert payload["data"]["honesty"]["window_label"] == "dev"
+    client.cookies.clear()
+    client.headers.pop("X-API-Key", None)
+    unauth = client.get("/api/signal-lab/signals")
+    assert unauth.status_code == 401
+    bad_date = client.post(
+        "/api/signal-lab/run",
+        headers=headers,
+        json={"signal_ids": ["gap_up"], "start": "not-a-date", "end": "2019-12-31"},
+    )
+    assert bad_date.status_code == 200
+    assert bad_date.json()["ok"] is False
+    sneaky = client.post(
+        "/api/signal-lab/run",
+        headers=headers,
+        json={
+            "signal_ids": ["gap_up"],
+            "universe": "cached",
+            "start": "2018-01-02",
+            "end": "2019-12-31",
+            "cache_dir": r"C:\Windows",
+            "session_id": "test-session",
+        },
+    )
+    assert sneaky.json()["ok"] is True
+    assert sneaky.json()["data"]["status"] == "ok"
+
+
+def test_api_rejects_unknown_universe_and_ignores_client_cache_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("WEB_API_KEY", "pytest-operator-key")
+    monkeypatch.delenv("RENDER", raising=False)
+    monkeypatch.setattr(signal_lab_routes, "SKILL_DIR", tmp_path)
+    app = FastAPI()
+    app.include_router(router)
+
+    def _db():
+        yield None
+
+    from webapp.db import get_db
+
+    app.dependency_overrides[get_db] = _db
+    client = TestClient(app)
+    headers = {"X-API-Key": "pytest-operator-key"}
+    unknown = client.post(
+        "/api/signal-lab/run",
+        headers=headers,
+        json={"signal_ids": ["gap_up"], "universe": "not-a-universe"},
+    )
+    assert unknown.json()["ok"] is False
+    sneaky = client.post(
+        "/api/signal-lab/run",
+        headers=headers,
+        json={"signal_ids": ["gap_up"], "universe": "cached", "cache_dir": r"C:\Windows"},
+    )
+    body = sneaky.json()
+    assert body["ok"] is True
+    provenance = (body.get("data") or {}).get("provenance") or {}
+    assert "Windows" not in str(provenance.get("cache_dir") or "")
+    assert "Windows" not in str(body)
+
+
+def test_high_52w_emits_onset_only(tmp_path: Path) -> None:
+    cache = _synth_universe(tmp_path)
+    aaa = load_lab_bars(cache, "AAA")
+    assert aaa is not None
+    ctx = SignalContext(
+        symbol="AAA",
+        bars=aaa,
+        start=date(2018, 1, 2),
+        end=date(2019, 12, 31),
+        universe=("AAA",),
+        benchmarks={},
+        extras={},
+    )
+    events = emit_high_52w(ctx)
+    true_days = [
+        ts.date().isoformat()
+        for ts, flag in condition_high_52w(aaa).fillna(False).items()
+        if bool(flag) and date(2018, 1, 2) <= ts.date() <= date(2019, 12, 31)
+    ]
+    assert len(true_days) > 1
+    assert len(events) == 1
+    assert events[0][1] == true_days[0]
+
+
+def test_cache_stamp_includes_every_ticker(tmp_path: Path) -> None:
+    cache = tmp_path / "bars"
+    cache.mkdir()
+    tickers = [f"T{i:02d}" for i in range(13)]
+    for ticker in tickers:
+        (cache / f"{ticker}.csv").write_text(
+            "date,open,high,low,close,volume\n2018-01-02,1,1,1,1,1\n", encoding="utf-8"
+        )
+    before = cache_stamp_for(cache, tickers)
+    (cache / "T12.csv").write_text(
+        "date,open,high,low,close,volume\n2018-01-02,2,2,2,2,2\n2018-01-03,2,2,2,2,2\n",
+        encoding="utf-8",
+    )
+    after = cache_stamp_for(cache, tickers)
+    assert before != after
+
+
+def test_windows_pool_workers_complete(tmp_path: Path) -> None:
+    cache = _synth_universe(tmp_path)
+    result = run_event_study(
+        signal_ids=["gap_up"],
+        tickers=["AAA", "BBB", "CCC"],
+        cache_dir=cache,
+        start=date(2018, 1, 2),
+        end=date(2019, 12, 31),
+        skill_dir=tmp_path,
+        workers=2,
+        n_boot=20,
+        timeout_sec=20,
+        use_result_cache=False,
+    )
+    assert result["status"] == "ok"
+    assert result["n_events"] >= 1
+    assert result["honesty"]["verdict"] in {"inconclusive", "candidate"}

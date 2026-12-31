@@ -127,11 +127,19 @@ export function signalLabHtml(view) {
   const warnHtml = warnings.map((line) => `<li>${escapeHtml(line)}</li>`).join("");
   const verdict = honesty.verdict === "candidate" ? "candidate" : "inconclusive";
   const provenance = data.provenance || {};
+  const holdoutStart = honesty.holdout_window?.start || "2020-01-01";
+  const missingBench = Array.isArray(data.missing_benchmarks) ? data.missing_benchmarks.filter(Boolean) : [];
+  const benchNote = missingBench.length
+    ? `<p class="muted small">Missing benchmarks: ${escapeHtml(missingBench.join(", "))}. Excess vs those indexes is omitted.</p>`
+    : "";
   return `
     <p class="signal-lab-verdict" data-verdict="${escapeHtml(verdict)}">Verdict: ${escapeHtml(verdict)}. Not labeled edge.</p>
     <p class="muted small">${escapeHtml(view.headline)} · ${escapeHtml(data.return_basis || "price_only")} · window ${escapeHtml(honesty.window_label || "")}</p>
+    <p class="muted small">Dev 2012-2019 · holdout starts ${escapeHtml(holdoutStart)}. Session tests ${escapeHtml(String(honesty.session_tests || 1))}. Bonferroni alpha ${escapeHtml(String(honesty.bonferroni_alpha ?? ""))}.</p>
+    <p class="muted small">${escapeHtml(honesty.bh_note || "Benjamini-Hochberg is less conservative than Bonferroni; neither test is a promotion.")}</p>
     <p class="muted small">${escapeHtml(data.return_basis_note || view.detail || "")}</p>
-    <p class="muted small">Source ${escapeHtml(provenance.source || "local_bar_cache")} · as-of ${escapeHtml(provenance.as_of || "unknown")} · ${escapeHtml(data.entry_rule || "")}</p>
+    <p class="muted small">Source ${escapeHtml(provenance.source || "local_bar_cache")} · as-of ${escapeHtml(provenance.as_of || "unknown")} · ${escapeHtml(data.entry_rule || "next_open_after_event_close")}</p>
+    ${benchNote}
     <ul class="signal-lab-warnings">${warnHtml}</ul>
     ${horizonTable(data.horizons)}
     <h3>Year by year · 20-session excess vs SPY</h3>

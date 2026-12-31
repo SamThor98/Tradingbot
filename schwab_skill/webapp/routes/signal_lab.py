@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -32,6 +33,18 @@ router = APIRouter(tags=["signal-lab"], dependencies=[Depends(_require_api_key_i
 
 SKILL_DIR = Path(__file__).resolve().parent.parent.parent
 _SESSION_TESTS: dict[str, int] = {}
+_SESSION_LOCK = threading.Lock()
+_ALLOWED_UNIVERSES = {
+    "cached",
+    "all",
+    "cache",
+    "bench",
+    "benchmark_watch",
+    "watchlist",
+    "scanner",
+    "scan",
+    "last_scan",
+}
 
 
 class SignalLabRunRequest(BaseModel):
@@ -40,7 +53,7 @@ class SignalLabRunRequest(BaseModel):
     start: str | None = None
     end: str | None = None
     session_id: str | None = None
-    cache_dir: str | None = None
+    cache_dir: str | None = Field(default=None, exclude=True)
 
 
 def _ok(data: Any = None) -> ApiResponse:
@@ -60,7 +73,10 @@ def _parse_day(value: str | None, default: date) -> date:
     text = str(value or "").strip()
     if not text:
         return default
-    return date.fromisoformat(text[:10])
+    try:
+        return date.fromisoformat(text[:10])
+    except ValueError as exc:
+        raise ValueError("Signal Lab dates must be YYYY-MM-DD.") from exc
 
 
 def _bench_tickers(db: Session) -> list[str]:
@@ -113,6 +129,8 @@ def _filing_events(db: Session) -> list[dict[str, Any]]:
 
 def resolve_universe(universe: str, db: Session, cache_dir: Path | None) -> tuple[list[str], str | None]:
     key = str(universe or "cached").strip().lower()
+    if key not in _ALLOWED_UNIVERSES:
+        return [], f"unknown universe: {universe}"
     if key in {"bench", "benchmark_watch", "watchlist"}:
         names = _bench_tickers(db)
         if not names:
@@ -131,8 +149,9 @@ def resolve_universe(universe: str, db: Session, cache_dir: Path | None) -> tupl
 
 def _session_count(session_id: str | None) -> int:
     key = str(session_id or "default").strip() or "default"
-    _SESSION_TESTS[key] = int(_SESSION_TESTS.get(key) or 0) + 1
-    return _SESSION_TESTS[key]
+    with _SESSION_LOCK:
+        _SESSION_TESTS[key] = int(_SESSION_TESTS.get(key) or 0) + 1
+        return _SESSION_TESTS[key]
 
 
 @router.get("/api/signal-lab/signals", response_model=ApiResponse)
@@ -168,11 +187,21 @@ def post_signal_lab_run(body: SignalLabRunRequest, db: Session = Depends(get_db)
     try:
         from config import get_signal_lab_timeout_sec, get_signal_lab_workers
 
-        cache_dir = resolve_lab_cache_dir(SKILL_DIR, body.cache_dir)
+        # Ignore client cache_dir. A request must not point the lab at an arbitrary folder.
+        cache_dir = resolve_lab_cache_dir(SKILL_DIR)
+        try:
+            start = _parse_day(body.start, DEV_START)
+            end = _parse_day(body.end, DEV_END)
+        except ValueError as exc:
+            return ApiResponse(ok=False, error=str(exc))
+        if end < start:
+            return ApiResponse(ok=False, error="Signal Lab window end is before start.")
         tickers, universe_error = resolve_universe(body.universe, db, cache_dir)
         extras = load_adapter_extras(SKILL_DIR, filing_events=_filing_events(db))
         session_tests = _session_count(body.session_id)
         if universe_error:
+            if str(universe_error).startswith("unknown universe:"):
+                return ApiResponse(ok=False, error=universe_error)
             payload = run_event_study(
                 signal_ids=body.signal_ids or ["volume_breakout"],
                 tickers=[],
@@ -187,10 +216,6 @@ def post_signal_lab_run(body: SignalLabRunRequest, db: Session = Depends(get_db)
             payload["reason"] = universe_error
             payload["status"] = "no data yet"
             return _ok(payload)
-        start = _parse_day(body.start, DEV_START)
-        end = _parse_day(body.end, DEV_END)
-        if end < start:
-            return ApiResponse(ok=False, error="Signal Lab window end is before start.")
         payload = run_event_study(
             signal_ids=body.signal_ids,
             tickers=tickers,
