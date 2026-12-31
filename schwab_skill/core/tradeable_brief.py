@@ -13,6 +13,8 @@ from pathlib import Path
 from typing import Any, Callable
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from core.json_shapes import dict_or_empty
+
 LOG = logging.getLogger(__name__)
 
 SLOT_NAME = "tradeable_brief_slot.txt"
@@ -39,7 +41,7 @@ def is_tradeable_row(row: dict[str, Any] | None) -> bool:
     family = str(row.get("entry_family") or "").strip().lower()
     if family in _RESEARCH_FAMILIES:
         return False
-    attr = row.get("strategy_attribution") if isinstance(row.get("strategy_attribution"), dict) else {}
+    attr = dict_or_empty(row.get("strategy_attribution"))
     timeframe = str(attr.get("timeframe") or row.get("scan_timeframe") or row.get("timeframe") or "").strip().lower()
     if timeframe in _RESEARCH_TIMEFRAMES:
         return False
@@ -104,7 +106,7 @@ def _format_when(raw: Any, tz: ZoneInfo) -> str:
 
 
 def _sleeve(row: dict[str, Any]) -> str:
-    attr = row.get("strategy_attribution") if isinstance(row.get("strategy_attribution"), dict) else {}
+    attr = dict_or_empty(row.get("strategy_attribution"))
     names = attr.get("passed_names")
     if isinstance(names, list):
         for name in names:
@@ -116,9 +118,9 @@ def _sleeve(row: dict[str, Any]) -> str:
 
 def _name_line(row: dict[str, Any]) -> str:
     ticker = str(row.get("ticker") or row.get("symbol") or "?").strip().upper() or "?"
-    score = row.get("signal_score")
+    raw_score: Any = row.get("signal_score")
     try:
-        score_txt = f"{float(score):.0f}"
+        score_txt = f"{float(raw_score):.0f}"
     except (TypeError, ValueError):
         score_txt = "n/a"
     parts = [f"**{ticker}** {score_txt}"]

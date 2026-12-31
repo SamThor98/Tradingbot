@@ -1,0 +1,99 @@
+{
+  "sibling": "D:/TradingBot_cio_driver_coverage_expansion_20261230",
+  "parent_combined_final_release": "6317f51b517117de0ec614cafbc87c3b7f0c12f10cb1f0dc7bb0be596b2de281",
+  "parent_combined_final_bytes": 4752,
+  "parent_combined_final_manifest": "ed1027597c4de88b8d6a800e3c4c49a8a7c6f845f5f5237e98a9ad2adc284b38",
+  "runtime_delta": [
+    "preview_app.py",
+    "preview.css",
+    "driverStudies.js",
+    "driver_coverage_gaps.py"
+  ],
+  "ledger": "3865ace828089486656c147bdd78f29a16cda41f7534e2742843621aa2dcb3be",
+  "gate": "9790c9b4f2f7f4d6605dc61454b31ab7155fe6c8b1edbb138d7c12926716d31f",
+  "status": "STAGED_ONLY",
+  "coverage": {
+    "allowlist_present": 22,
+    "allowlist_requested": 28,
+    "missing_ids": ["USO", "GLD", "SLV", "TLT", "HYG", "UUP"],
+    "filled_from_new_source": 0
+  },
+  "files": {
+    "RELEASE_REPORT.md": {
+      "sha256": "044e6018d7d8f4765bc401e8ae144d51a40df8aa38cb3b6667a575c7076c1fa0",
+      "bytes": 4755
+    },
+    "MERGE_PATCH.diff": {
+      "sha256": "0bb0d85a532923a63a1bacaefb15c0d583e4e38636bae40370661e5a67d90f3c",
+      "bytes": 28549
+    },
+    "preview_app.py": {
+      "sha256": "edf1b9973f342276602f944c5c77c6289961c81a1b1b36195ea16bd24d04a95e",
+      "bytes": 32633
+    },
+    "preview.css": {
+      "sha256": "357fd7ac58a54688643c80ec032fb70046b8d07e7356ce2a0ba87ebcc7b11ec5",
+      "bytes": 26567
+    },
+    "driverStudies.js": {
+      "sha256": "8e95303b59d013d250e7984eb9156c3a825f3cfe263daff51dfb7c942b1c1e99",
+      "bytes": 59739
+    },
+    "driver_coverage_gaps.py": {
+      "sha256": "068a464ad313050f7bbd8cc5ab3e5a3c86a8f092ef7ba1d7088e4e7135e98c23",
+      "bytes": 9371
+    },
+    "test_driver_coverage_gaps.py": {
+      "sha256": "e94a6df887bca5df9c23f9384f0ac207b37c26bdb3a78e5e99aa52a16f3fe710",
+      "bytes": 3060
+    },
+    "test_driver_coverage_ui.mjs": {
+      "sha256": "bdb0d7e47c9c1f97db0562c9c9075aaf2c9b56096bc856cccb12643129cce3c8",
+      "bytes": 9259
+    },
+    "researchSourceCoverage.js": {
+      "sha256": "b533296c1730db1147dd0fbf3de440eab258d96a385141ff37eef548f5224aad",
+      "bytes": 22477
+    },
+    "operatorBrief.js": {
+      "sha256": "6eb46b1da7b3b2d23604191f579162e18d47ac033889216eb59668b78202cee5",
+      "bytes": 39782
+    },
+    "preview.js": {
+      "sha256": "e4e828233df73ba28b884ef6749c4d6662a702469da9c77f9b87e617127b1bfd",
+      "bytes": 139444
+    },
+    "index.html": {
+      "sha256": "35c085d1844403d5d275757aac8f2884e800224af6fce2144e8e83654c4dd51b",
+      "bytes": 19142
+    },
+    "out/driver_coverage/driver-studies.json": {
+      "sha256": "e1c5394ad95099eff8d37278c5adf295f25f2032ff19a85e7741578540ea2203",
+      "bytes": 517824
+    },
+    "out/driver_coverage/source-coverage.json": {
+      "sha256": "bae2b16d1b66954dddddcc333d4b9609249b7940f66b4a798014ea3ea91670c3",
+      "bytes": 36430
+    },
+    "out/driver_coverage_ui/ui_report.json": {
+      "sha256": "5859d3eacbb71a76e0b8f1c956e12d924251a77a4ca44d1143e09e38c66c52ec",
+      "bytes": 3320
+    },
+    "out/driver_coverage_ui/drivers_390_light.png": {
+      "sha256": "9c62b43547a1d675a6bb2afa3a77c4c681a947b9664cc072515662da19f49442",
+      "bytes": 45454
+    },
+    "out/driver_coverage_ui/drivers_390_dark.png": {
+      "sha256": "f742aab8da76307d131ceba9c2511e9a7de85ed9123ea1ee1804863cf23a6204",
+      "bytes": 44738
+    },
+    "out/driver_coverage_ui/drivers_1440_light.png": {
+      "sha256": "98f81d6078d7365839e5e5fb73175f52a057fc412c1e570f3dfd42a577a691ed",
+      "bytes": 159707
+    },
+    "out/driver_coverage_ui/drivers_1440_dark.png": {
+      "sha256": "1940dbcc8099694e69c8491665e696b116892e41d78a909d394b2db84d276e01",
+      "bytes": 152839
+    }
+  }
+}

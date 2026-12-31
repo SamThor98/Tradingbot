@@ -17,6 +17,8 @@ from urllib.parse import urlparse
 
 import requests
 
+from core.json_shapes import dict_or_empty, list_or_empty
+
 LOG = logging.getLogger(__name__)
 
 DISPLAY_MIN_SCORE = 50.0
@@ -392,11 +394,11 @@ def _strategy_ids_from_plugins(plugins: list[Any]) -> list[str]:
 
 def triggered_strategy_ids(row: dict[str, Any] | None) -> list[str]:
     """Sleeves that actually fired. The saved default tag is not a trigger."""
-    signal = row if isinstance(row, dict) else {}
+    signal = dict_or_empty(row)
     plugins = signal.get("strategy_plugins")
     if isinstance(plugins, list) and plugins:
         return _strategy_ids_from_plugins(plugins)
-    attr = signal.get("strategy_attribution") if isinstance(signal.get("strategy_attribution"), dict) else {}
+    attr = dict_or_empty(signal.get("strategy_attribution"))
     ids: list[str] = []
     for raw in attr.get("passed_ids") or []:
         sid = str(raw or "").strip().lower()
@@ -431,7 +433,7 @@ def deliberate_name(item: dict[str, Any]) -> dict[str, Any]:
     """One name, two tools: the scanner score and the shadow grade seats."""
     from core.debate_grade import grade_from_signal
 
-    row = item.get("row") if isinstance(item.get("row"), dict) else {}
+    row = dict_or_empty(item.get("row"))
     existing = row.get("debate_grade") if isinstance(row.get("debate_grade"), dict) else None
     grade = existing or grade_from_signal(row)
     seats = [seat for seat in (grade.get("seats") or []) if isinstance(seat, dict)]
@@ -529,10 +531,10 @@ def _label_drop(key: str, value: int) -> str:
 
 def empty_book_decision(scan: dict[str, Any]) -> str | None:
     """Say why a finished scan left no name to grade."""
-    data = scan.get("data") if isinstance(scan.get("data"), dict) else {}
+    data = dict_or_empty(scan.get("data"))
     if int(data.get("signals_found") or 0) != 0:
         return None
-    funnel = data.get("funnel") if isinstance(data.get("funnel"), dict) else {}
+    funnel = dict_or_empty(data.get("funnel"))
     if not funnel:
         return None
     watch = funnel.get("watchlist")
@@ -665,13 +667,13 @@ def run_scan_agent(
             "summary": str((last.get("data") or {}).get("error") or "scan failed"),
             "data": {"job_id": started_job, "status": "failed"},
         }
-    summary = body.get("diagnostics_summary") if isinstance(body.get("diagnostics_summary"), dict) else {}
-    diagnostics = body.get("diagnostics") if isinstance(body.get("diagnostics"), dict) else {}
-    signals = body.get("signals") if isinstance(body.get("signals"), list) else []
-    shortlist = body.get("shortlist_signals") if isinstance(body.get("shortlist_signals"), list) else []
-    dq = summary.get("data_quality")
-    blockers = _top_blockers(summary)
-    headline = summary.get("headline")
+    diag_summary = dict_or_empty(body.get("diagnostics_summary"))
+    diagnostics = dict_or_empty(body.get("diagnostics"))
+    signals = list_or_empty(body.get("signals"))
+    shortlist = list_or_empty(body.get("shortlist_signals"))
+    dq = diag_summary.get("data_quality")
+    blockers = _top_blockers(diag_summary)
+    headline = diag_summary.get("headline")
     found = body.get("signals_found")
     count = found if isinstance(found, int) else len(signals)
     watched = diagnostics.get("watchlist_size")
@@ -700,16 +702,16 @@ def run_scan_agent(
             "signals_found": count,
             "shortlist_count": len(shortlist),
             "data_quality": dq,
-            "data_quality_reasons": list(summary.get("data_quality_reasons") or []),
-            "scan_blocked": bool(summary.get("scan_blocked")),
+            "data_quality_reasons": list(diag_summary.get("data_quality_reasons") or []),
+            "scan_blocked": bool(diag_summary.get("scan_blocked")),
             "headline": headline,
             "top_blockers": blockers,
-            "funnel": summary.get("funnel") if isinstance(summary.get("funnel"), dict) else {},
+            "funnel": dict_or_empty(diag_summary.get("funnel")),
             "drop_counts": _drop_counts(diagnostics),
             **correlation_guard_snapshot(diagnostics),
             "signals": signals,
             "shortlist_signals": shortlist,
-            "diagnostics_summary": summary,
+            "diagnostics_summary": diag_summary,
         },
     }
 
@@ -768,7 +770,7 @@ def run_backtest_agent(
     listed = tools.get("/api/backtest-runs", params={"limit": 20}, timeout=30)
     if not listed.get("ok"):
         return {"agent": "backtest", "ok": False, "summary": listed.get("error") or "backtest list failed", "data": {}}
-    runs = listed.get("data") if isinstance(listed.get("data"), list) else []
+    runs = list_or_empty(listed.get("data"))
     busy = [row for row in runs if str(row.get("status") or "") in {"queued", "running"}]
     finished = [
         row
@@ -814,7 +816,8 @@ def run_backtest_agent(
         preset = str((latest.get("spec") or {}).get("universe_preset") or "")
         expected = {"sp1500": 1500, "sp500": 500}.get(preset)
         try:
-            loaded = int(metrics.get("membership_input_universe"))
+            raw_loaded: Any = metrics.get("membership_input_universe")
+            loaded = int(raw_loaded)
         except (TypeError, ValueError):
             loaded = 0
         if expected and loaded and loaded < expected // 2:
@@ -848,7 +851,7 @@ def run_equity_agent(tools: DashboardTools, ticker: str) -> dict[str, Any]:
     checked = tools.get(f"/api/check/{symbol}", timeout=90)
     if not checked.get("ok"):
         return {"agent": "equity", "ok": False, "summary": checked.get("error") or "equity check failed", "data": {}}
-    data = checked.get("data") if isinstance(checked.get("data"), dict) else {}
+    data = dict_or_empty(checked.get("data"))
     description = str(data.get("description") or "").replace("**", "")
     dq = data.get("data_quality")
     summary = description or f"Quick check returned no description for {symbol}."
@@ -898,7 +901,7 @@ def _flag_reasons(block: Any) -> list[str]:
 
 def setup_flags(row: dict[str, Any] | None) -> list[str]:
     """Red flags for the alert. Display only. Does not change the score."""
-    signal = row if isinstance(row, dict) else {}
+    signal = dict_or_empty(row)
     flags: list[str] = []
     family = str(signal.get("entry_family") or "").strip().lower()
     if signal.get("executable") is False or family in {"horizon", "pead_primary"}:
@@ -912,7 +915,7 @@ def setup_flags(row: dict[str, Any] | None) -> list[str]:
         flags.append("extended")
     if signal.get("pead_extension_drop_would_drop") is True and "extended" not in flags:
         flags.append("extended")
-    meta = signal.get("meta_policy") if isinstance(signal.get("meta_policy"), dict) else {}
+    meta = dict_or_empty(signal.get("meta_policy"))
     if str(meta.get("mode") or "").strip().lower() != "live":
         pre = _float(meta.get("score_pre_meta_policy"))
         post = _float(meta.get("score_post_meta_policy"))
@@ -1072,7 +1075,7 @@ def _parse_when(raw: Any) -> datetime | None:
 
 def _scan_moment(scan: dict[str, Any] | None) -> datetime | None:
     body = scan or {}
-    data = body.get("data") if isinstance(body.get("data"), dict) else {}
+    data = dict_or_empty(body.get("data"))
     return _parse_when(body.get("scanned_at") or data.get("scanned_at") or data.get("at") or body.get("at"))
 
 
@@ -1242,7 +1245,7 @@ def brief_embed(
     if gate_line:
         parts.append(gate_line)
     if backtest is not None:
-        data = backtest.get("data") if isinstance(backtest.get("data"), dict) else {}
+        data = dict_or_empty(backtest.get("data"))
         if data.get("queued_run_id"):
             parts.append(f"Replay queued {data['queued_run_id']}")
         elif data.get("queue_error"):
@@ -1256,7 +1259,7 @@ def brief_embed(
     elif scan is not None:
         fields.append({"name": "Setups", "value": f"None. {dropped_count} filtered.", "inline": False})
     if equity is not None:
-        equity_data = equity.get("data") if isinstance(equity.get("data"), dict) else {}
+        equity_data = dict_or_empty(equity.get("data"))
         ticker = equity_data.get("ticker") or "ticker"
         summary = _clip(str(equity.get("summary") or "No check."), 400)
         fields.append({"name": str(ticker), "value": summary or "—", "inline": False})
@@ -1297,7 +1300,7 @@ def live_stack_watch_row(brief: dict[str, Any], *, logged_at: datetime | None = 
     """One append-only row for the 30-day live-stack watch."""
     from zoneinfo import ZoneInfo
 
-    scan = brief.get("scan") if isinstance(brief.get("scan"), dict) else {}
+    scan = dict_or_empty(brief.get("scan"))
     moment = logged_at or datetime.now(ZoneInfo("UTC"))
     session_day = moment.astimezone(ZoneInfo("America/New_York")).date().isoformat()
     return {
@@ -1366,7 +1369,7 @@ def run_operator_desk(
     for card in names:
         card.pop("row", None)
     backtest = run_backtest_agent(tools, queue=queue_backtest, today=today)
-    equity = run_equity_agent(tools, ticker) if str(ticker or "").strip() else None
+    equity = run_equity_agent(tools, ticker) if ticker is not None and str(ticker).strip() else None
     text = compose_brief(
         gate=gate,
         scan=scan,
@@ -1433,7 +1436,7 @@ def run_operator_desk(
         },
         "names": public_names,
         "filtered_count": len(dropped),
-        "backtest": backtest.get("data") | {"summary": backtest.get("summary"), "ok": backtest.get("ok")},
+        "backtest": dict_or_empty(backtest.get("data")) | {"summary": backtest.get("summary"), "ok": backtest.get("ok")},
         "equity": None if equity is None else {"ok": equity.get("ok"), "summary": equity.get("summary"), "data": equity.get("data")},
         "discord_sent": discord_sent,
         "agents": agents,

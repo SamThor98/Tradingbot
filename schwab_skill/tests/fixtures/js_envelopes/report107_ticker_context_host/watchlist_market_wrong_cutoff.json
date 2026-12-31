@@ -1,0 +1,115 @@
+{
+  "data": {
+    "alpha_claim": false,
+    "as_of": "2026-12-28",
+    "audience": "operator",
+    "authorization": "operator",
+    "authorized": true,
+    "benchmark": {
+      "aligned_to": "cached_spy_session",
+      "close_date": "2026-12-28",
+      "missing": false,
+      "provenance": {
+        "abspath_omitted": true,
+        "corporate_action_equivalence_certified": false,
+        "field": "close",
+        "price_basis": "split_adjusted_close",
+        "relpath": "eod_extra/SPY.parquet",
+        "sha256": "f3cdcf26655d606bbe4dd1c5e1c9834e861f95d4cd2de9227e16e429d02efd94"
+      },
+      "reason": null,
+      "stale": false,
+      "status": "ok",
+      "ticker": "SPY"
+    },
+    "caveats": [
+      "Price-only cached closes. Not a trade recommendation.",
+      "Compact close is split-adjusted and is not certified total return.",
+      "1/5/20 figures use matched SPY sessions only. Missing sessions are not filled.",
+      "User-entered watchlist notes stay separate from these measured cache fields.",
+      "Promotion stays false. This adapter does not place orders."
+    ],
+    "count": 1,
+    "measured_count": 1,
+    "places_order": false,
+    "price_only": true,
+    "profitability_claim": false,
+    "promotion": false,
+    "qualification": false,
+    "read_only": true,
+    "reason": null,
+    "research_only": true,
+    "rows": [
+      {
+        "close": 343.76,
+        "close_date": "2026-12-28",
+        "cutoff": "2026-12-28",
+        "future_excluded": 1,
+        "horizons": {
+          "1": {
+            "horizon": 1,
+            "n_matched_dates": 2,
+            "price_only": true,
+            "reason": null,
+            "required_dates": 2,
+            "return_pct": -0.5525501200567051,
+            "spy_return_pct": -0.2229036920956995,
+            "status": "ok",
+            "vs_spy_pp": -0.32964642796100563,
+            "window_end": "2026-12-28",
+            "window_start": "2026-12-24"
+          },
+          "20": {
+            "horizon": 20,
+            "n_matched_dates": 21,
+            "price_only": true,
+            "reason": null,
+            "required_dates": 21,
+            "return_pct": -4.122273665420884,
+            "spy_return_pct": 1.4087214411247828,
+            "status": "ok",
+            "vs_spy_pp": -5.530995106545666,
+            "window_end": "2026-12-28",
+            "window_start": "2026-11-27"
+          },
+          "5": {
+            "horizon": 5,
+            "n_matched_dates": 6,
+            "price_only": true,
+            "reason": null,
+            "required_dates": 6,
+            "return_pct": 1.7246073174484788,
+            "spy_return_pct": 1.538376936718966,
+            "status": "ok",
+            "vs_spy_pp": 0.18623038072951292,
+            "window_end": "2026-12-28",
+            "window_start": "2026-12-18"
+          }
+        },
+        "missing": false,
+        "price_basis": "split_adjusted_close",
+        "price_field": "close",
+        "price_only": true,
+        "provenance": {
+          "abspath_omitted": true,
+          "corporate_action_equivalence_certified": false,
+          "field": "close",
+          "price_basis": "split_adjusted_close",
+          "relpath": "eod/AAPL.parquet",
+          "sha256": "314922553aa73c3bc084f4342b89ba8724b08ff634d6d092586c791b1c527f93"
+        },
+        "reason": null,
+        "stale": false,
+        "status": "ok",
+        "ticker": "AAPL"
+      }
+    ],
+    "schema_id": "research_watchlist_market_data_v1",
+    "status": "ok",
+    "tickers": [
+      "AAPL"
+    ]
+  },
+  "error": null,
+  "ok": true
+}

@@ -1,0 +1,8 @@
+/* Dark-only Screener provenance badges. Append to serving Brief mobile preview.css. */
+html[data-color-theme="dark"] body.cio-preview-body #researchCachedScreenerBody .research-cached-screener-badge,
+html body.cio-preview-body[data-color-theme="dark"] #researchCachedScreenerBody .research-cached-screener-badge {
+  background: var(--cio-op-surface-2);
+  color: var(--cio-op-ink);
+  -webkit-text-fill-color: var(--cio-op-ink);
+  border: 1px solid var(--cio-op-line);
+}

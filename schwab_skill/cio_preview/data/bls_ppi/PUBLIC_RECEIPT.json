@@ -1,0 +1,32 @@
+{
+  "kind": "bls_public_api_public_receipt",
+  "redaction": {
+    "source_original_receipt_sha256": "6cfbd627d802721b07525ed0c0efba3b9abef4e1137700567da27b7b9fd34815",
+    "source_original_receipt_length": 2293,
+    "provenance": "Add-only sanitized public receipt derived from the immutable local original receipt. Allowed fields only: request method/url/body/hash/length, marker hash/length, HTTP status, raw filename/hash/length, retrieval UTC, response date/content-type/content-length. Session cookies, Set-Cookie, transport identifiers, unneeded response headers, and local personal root path omitted. Original receipt retained locally and excluded from the transferable bundle.",
+    "omitted_categories": [
+      "session_cookies",
+      "set-cookie",
+      "transport_ids",
+      "unneeded_response_headers",
+      "local_root_personal_path"
+    ]
+  },
+  "marker_sha256": "bc91a6504a06c849cb8cc7c95dd70583e5b39e526886a0c3a47bf2aa280cc662",
+  "marker_length": 2133,
+  "request": {
+    "method": "POST",
+    "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+    "body_utf8": "{\"seriesid\":[\"WPSFD4\",\"WPSFD49116\"],\"startyear\":\"2024\",\"endyear\":\"2026\"}",
+    "body_sha256": "a3e44ea9c720c5bf278a4445fd116e23ac19637696881c37e4097a4390b10e90",
+    "body_length": 72
+  },
+  "http_status": 200,
+  "retrieval_utc": "2026-12-30T19:52:55.719Z",
+  "response_date": "Wed, 30 Dec 2026 19:52:55 GMT",
+  "content_type": "application/json",
+  "content_length": "7338",
+  "raw_filename": "bls_timeseries_raw.bin",
+  "raw_sha256": "6aa9b8091356283cdfab60666bd9ac6639e2273be8eebbf17949312a64c47879",
+  "raw_length": 7338
+}

@@ -1,0 +1,22 @@
+{
+  "schema": "independent_eci_validation_v1",
+  "source": "https://www.bls.gov/news.release/eci.nr0.htm",
+  "source_sha256": "280a59779855621b7dd154df5afee538f659ed99a87be567da2cc9b573b9dd4d",
+  "source_bytes": 66262,
+  "source_release_printed_local": "2026-10-30 08:30 ET",
+  "source_publication_utc_printed": null,
+  "source_publication_utc_derived": "2026-10-30T12:30:00Z",
+  "conversion_method": "Eastern Standard Time Windows timezone rules, date in daylight time",
+  "source_page_modified_printed": "2026-12-11",
+  "reference_period": "2026-Q3",
+  "source_coverage": "Table A 10 rows x 8 printed actual cells",
+  "exact_cells": 80,
+  "numeric_cells": 75,
+  "null_dash_cells": 5,
+  "independent_manifest_pins": 9,
+  "agent_tests_pass": 257,
+  "agent_tests_fail": 0,
+  "source_manifest_sha256": "291C1781A9CB540707E98AED767EFEAC7946DC0224DED74CE4D55BE67BD15AB2",
+  "raw_html_transferred": false,
+  "pit_certified": false
+}

@@ -300,7 +300,7 @@ class PathStats:
         excludes = low is not None and high is not None and (high < 0.0 or low > 0.0)
         if thin or not excludes or delta is None:
             reading = "thin" if thin else "unclear"
-        elif high < 0.0:
+        elif high is not None and high < 0.0:
             # Variant mean is below the baseline. For a removal, the gate was helping.
             # For a leave-one-in, the gate was added back and the book got worse.
             reading = "harmful" if self.compare_to == "bare" else "helps"
@@ -1108,8 +1108,8 @@ def simulate_conviction(
         groups: dict[str, list[tuple[float, str, int]]] = {key: [] for key in ARCHETYPE_ORDER}
         codes = _conviction_codes(study, day, off, min_bars)
         adv_col = study.adv_incl[:, day]
-        for sym in np.flatnonzero(codes):
-            sym_i = int(sym)
+        for raw_sym in np.flatnonzero(codes):
+            sym_i = int(raw_sym)
             archetype = _ARCH_NAME[int(codes[sym_i])]
             adv = float(adv_col[sym_i])
             if not math.isfinite(adv):
@@ -1377,7 +1377,7 @@ def _mark_swing(positions: dict[int, dict[str, Any]]) -> tuple[float, float]:
 
 def loo_variants(book: str) -> list[tuple[str, frozenset[str]]]:
     gates = GATES[book]
-    out = [("full", frozenset())]
+    out: list[tuple[str, frozenset[str]]] = [("full", frozenset())]
     for gate in gates:
         out.append((f"no_{gate.id}", frozenset({gate.id})))
     return out
@@ -1459,10 +1459,10 @@ def run_variants(
     order: list[str] = []
     for item in variants:
         if len(item) == 2:
-            name, disabled = item  # type: ignore[misc]
+            name, disabled = item[0], item[1]
             compare_to = "full"
         else:
-            name, disabled, compare_to = item  # type: ignore[misc]
+            name, disabled, compare_to = item[0], item[1], item[2]
         order.append(name)
         if name in stats:
             continue

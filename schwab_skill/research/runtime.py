@@ -8,6 +8,7 @@ from typing import Any
 
 import pandas as pd
 
+from core.json_shapes import dict_or_empty
 from research.feature_engine import compute_feature_row, window_asof
 from research.infer import attach_prob_rank_block
 from research.paths import models_dir
@@ -160,7 +161,7 @@ def apply_prob_rank_cohort(
     n = len(ordered)
     for i, signal in enumerate(ordered):
         rank = i + 1
-        block = signal.get("prob_rank") if isinstance(signal.get("prob_rank"), dict) else {}
+        block = dict_or_empty(signal.get("prob_rank"))
         block = dict(block)
         block["cross_section_rank"] = rank
         block["cross_section_n"] = n
@@ -174,7 +175,7 @@ def apply_prob_rank_cohort(
     diagnostics["prob_rank_would_keep"] = len(would_keep_ids)
     diagnostics["prob_rank_would_drop"] = max(0, n - top_n)
     for signal in signals:
-        block = signal.get("prob_rank") if isinstance(signal.get("prob_rank"), dict) else {}
+        block = dict_or_empty(signal.get("prob_rank"))
         if signal.get("expected_return_40d") is None:
             signal["prob_rank_selection"] = {"mode": mode, "would_keep": mode != "live", "reason": "unscored"}
             continue

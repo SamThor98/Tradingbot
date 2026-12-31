@@ -28,6 +28,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
+from core.json_shapes import list_or_empty
+
 LOG = logging.getLogger(__name__)
 
 SUBJECTS_NAME = "government_news_subjects.json"
@@ -444,7 +446,7 @@ def _default_history(symbol: str, skill_dir: Path) -> Any:
 
 
 def _sector_rows(
-    sectors: list[dict[str, Any]],
+    sectors: list[Any],
     theme_index: dict[str, list[str]],
     stage2_by_symbol: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
@@ -520,7 +522,7 @@ def tag_headlines(
             hits = keyword_hits(blob, keywords)
             if not hits:
                 continue
-            subject_sectors = subject.get("sectors") if isinstance(subject.get("sectors"), list) else []
+            subject_sectors = list_or_empty(subject.get("sectors"))
             subject_id = str(subject.get("id") or "")
             sector_rows = _sector_rows(subject_sectors, theme_index, stage2_by_symbol)
             matched_subjects.append(
@@ -560,7 +562,7 @@ def _symbols_for_stage2(
     for subject in subjects:
         if not isinstance(subject, dict):
             continue
-        sectors = subject.get("sectors") if isinstance(subject.get("sectors"), list) else []
+        sectors = list_or_empty(subject.get("sectors"))
         for sector in _sector_rows(sectors, theme_index, {}):
             symbol = str(sector.get("etf") or "")
             if symbol and symbol not in symbols:

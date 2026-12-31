@@ -1,0 +1,405 @@
+{
+  "summary": {
+    "title": "G.17 Table 11 Total Industry seasonally adjusted monthly extract",
+    "official_url": "https://www.federalreserve.gov/releases/g17/20261216/table11.htm",
+    "release_date": "2026-12-16",
+    "release_time": "unknown",
+    "annual_revision_date_from_official_release_context": "2026-11-24",
+    "index_base": "2022=100",
+    "seasonal_adjustment": "seasonally adjusted",
+    "coverage": "Total Industry",
+    "row_count": 35,
+    "first_period": "2024-01",
+    "last_period": "2026-11",
+    "december_2026": "absent_blank_in_source",
+    "years": {
+      "2024_months": 12,
+      "2025_months": 12,
+      "2026_months": 11
+    },
+    "latest": {
+      "period": "2026-11",
+      "ip_index_2022_100": 102.3,
+      "ip_pct_change_published": -0.1,
+      "utilization_pct": 76.7,
+      "capacity_pct_of_2022_output": 133.4,
+      "ip_mom_pct_from_rounded_levels": -0.097656,
+      "ip_yoy_pct_from_rounded_levels": 1.89243,
+      "utilization_mom_pp": -0.2
+    },
+    "cross_check": {
+      "october_2026_ip": 102.4,
+      "october_2026_utilization": 76.9,
+      "november_2025_ip": 100.4,
+      "november_2025_utilization": 76.4,
+      "independent_official_release_headline_match": true
+    },
+    "unknowns": {
+      "release_time": "unknown",
+      "later_revisions": "unknown",
+      "point_in_time": false,
+      "ip_2023_levels_in_table11": "absent",
+      "january_2024_ip_mom_from_rounded_levels": "unknown",
+      "calendar_2024_ip_yoy_from_rounded_levels": "unknown"
+    },
+    "notes": [
+      "Published IP percent changes are official table values and are kept separate from changes recalculated from rounded levels.",
+      "Capacity is percent of 2022 output; utilization is percent. These units are distinct.",
+      "No significance claim is made.",
+      "No interpolation was used."
+    ],
+    "source_sha256": "348680e3569c234b49e61341390c4b76186900726785328e61a56656dadcf416"
+  },
+  "rows": [
+    {
+      "period": "2024-01",
+      "ip_pct_change_published": -1.1,
+      "ip_index_2022_100": 99.1,
+      "capacity_pct_of_2022_output": 129.4,
+      "utilization_pct": 76.6,
+      "ip_mom_pct_from_rounded_levels": "unknown",
+      "ip_yoy_pct_from_rounded_levels": "unknown",
+      "utilization_mom_pp": -0.9
+    },
+    {
+      "period": "2024-02",
+      "ip_pct_change_published": 0.8,
+      "ip_index_2022_100": 100.0,
+      "capacity_pct_of_2022_output": 129.4,
+      "utilization_pct": 77.2,
+      "ip_mom_pct_from_rounded_levels": 0.908174,
+      "ip_yoy_pct_from_rounded_levels": "unknown",
+      "utilization_mom_pp": 0.6
+    },
+    {
+      "period": "2024-03",
+      "ip_pct_change_published": 0.3,
+      "ip_index_2022_100": 100.3,
+      "capacity_pct_of_2022_output": 129.5,
+      "utilization_pct": 77.5,
+      "ip_mom_pct_from_rounded_levels": 0.3,
+      "ip_yoy_pct_from_rounded_levels": "unknown",
+      "utilization_mom_pp": 0.3
+    },
+    {
+      "period": "2024-04",
+      "ip_pct_change_published": -0.2,
+      "ip_index_2022_100": 100.1,
+      "capacity_pct_of_2022_output": 129.5,
+      "utilization_pct": 77.3,
+      "ip_mom_pct_from_rounded_levels": -0.199402,
+      "ip_yoy_pct_from_rounded_levels": "unknown",
+      "utilization_mom_pp": -0.2
+    },
+    {
+      "period": "2024-05",
+      "ip_pct_change_published": 0.5,
+      "ip_index_2022_100": 100.6,
+      "capacity_pct_of_2022_output": 129.6,
+      "utilization_pct": 77.6,
+      "ip_mom_pct_from_rounded_levels": 0.4995,
+      "ip_yoy_pct_from_rounded_levels": "unknown",
+      "utilization_mom_pp": 0.3
+    },
+    {
+      "period": "2024-06",
+      "ip_pct_change_published": 0.1,
+      "ip_index_2022_100": 100.8,
+      "capacity_pct_of_2022_output": 129.7,
+      "utilization_pct": 77.7,
+      "ip_mom_pct_from_rounded_levels": 0.198807,
+      "ip_yoy_pct_from_rounded_levels": "unknown",
+      "utilization_mom_pp": 0.1
+    },
+    {
+      "period": "2024-07",
+      "ip_pct_change_published": -0.9,
+      "ip_index_2022_100": 99.8,
+      "capacity_pct_of_2022_output": 129.8,
+      "utilization_pct": 76.9,
+      "ip_mom_pct_from_rounded_levels": -0.992063,
+      "ip_yoy_pct_from_rounded_levels": "unknown",
+      "utilization_mom_pp": -0.8
+    },
+    {
+      "period": "2024-08",
+      "ip_pct_change_published": 0.4,
+      "ip_index_2022_100": 100.2,
+      "capacity_pct_of_2022_output": 129.9,
+      "utilization_pct": 77.2,
+      "ip_mom_pct_from_rounded_levels": 0.400802,
+      "ip_yoy_pct_from_rounded_levels": "unknown",
+      "utilization_mom_pp": 0.3
+    },
+    {
+      "period": "2024-09",
+      "ip_pct_change_published": -0.6,
+      "ip_index_2022_100": 99.6,
+      "capacity_pct_of_2022_output": 130.0,
+      "utilization_pct": 76.6,
+      "ip_mom_pct_from_rounded_levels": -0.598802,
+      "ip_yoy_pct_from_rounded_levels": "unknown",
+      "utilization_mom_pp": -0.6
+    },
+    {
+      "period": "2024-10",
+      "ip_pct_change_published": -0.3,
+      "ip_index_2022_100": 99.3,
+      "capacity_pct_of_2022_output": 130.1,
+      "utilization_pct": 76.4,
+      "ip_mom_pct_from_rounded_levels": -0.301205,
+      "ip_yoy_pct_from_rounded_levels": "unknown",
+      "utilization_mom_pp": -0.2
+    },
+    {
+      "period": "2024-11",
+      "ip_pct_change_published": 0.0,
+      "ip_index_2022_100": 99.3,
+      "capacity_pct_of_2022_output": 130.2,
+      "utilization_pct": 76.3,
+      "ip_mom_pct_from_rounded_levels": 0.0,
+      "ip_yoy_pct_from_rounded_levels": "unknown",
+      "utilization_mom_pp": -0.1
+    },
+    {
+      "period": "2024-12",
+      "ip_pct_change_published": 0.8,
+      "ip_index_2022_100": 100.2,
+      "capacity_pct_of_2022_output": 130.3,
+      "utilization_pct": 76.9,
+      "ip_mom_pct_from_rounded_levels": 0.906344,
+      "ip_yoy_pct_from_rounded_levels": "unknown",
+      "utilization_mom_pp": 0.6
+    },
+    {
+      "period": "2025-01",
+      "ip_pct_change_published": 0.1,
+      "ip_index_2022_100": 100.3,
+      "capacity_pct_of_2022_output": 130.5,
+      "utilization_pct": 76.9,
+      "ip_mom_pct_from_rounded_levels": 0.0998,
+      "ip_yoy_pct_from_rounded_levels": 1.210898,
+      "utilization_mom_pp": 0.0
+    },
+    {
+      "period": "2025-02",
+      "ip_pct_change_published": 0.6,
+      "ip_index_2022_100": 100.9,
+      "capacity_pct_of_2022_output": 130.6,
+      "utilization_pct": 77.3,
+      "ip_mom_pct_from_rounded_levels": 0.598205,
+      "ip_yoy_pct_from_rounded_levels": 0.9,
+      "utilization_mom_pp": 0.4
+    },
+    {
+      "period": "2025-03",
+      "ip_pct_change_published": 0.0,
+      "ip_index_2022_100": 100.9,
+      "capacity_pct_of_2022_output": 130.7,
+      "utilization_pct": 77.2,
+      "ip_mom_pct_from_rounded_levels": 0.0,
+      "ip_yoy_pct_from_rounded_levels": 0.598205,
+      "utilization_mom_pp": -0.1
+    },
+    {
+      "period": "2025-04",
+      "ip_pct_change_published": -0.1,
+      "ip_index_2022_100": 100.8,
+      "capacity_pct_of_2022_output": 130.8,
+      "utilization_pct": 77.1,
+      "ip_mom_pct_from_rounded_levels": -0.099108,
+      "ip_yoy_pct_from_rounded_levels": 0.699301,
+      "utilization_mom_pp": -0.1
+    },
+    {
+      "period": "2025-05",
+      "ip_pct_change_published": -0.2,
+      "ip_index_2022_100": 100.6,
+      "capacity_pct_of_2022_output": 130.9,
+      "utilization_pct": 76.8,
+      "ip_mom_pct_from_rounded_levels": -0.198413,
+      "ip_yoy_pct_from_rounded_levels": 0.0,
+      "utilization_mom_pp": -0.3
+    },
+    {
+      "period": "2025-06",
+      "ip_pct_change_published": 0.5,
+      "ip_index_2022_100": 101.0,
+      "capacity_pct_of_2022_output": 131.0,
+      "utilization_pct": 77.1,
+      "ip_mom_pct_from_rounded_levels": 0.397614,
+      "ip_yoy_pct_from_rounded_levels": 0.198413,
+      "utilization_mom_pp": 0.3
+    },
+    {
+      "period": "2025-07",
+      "ip_pct_change_published": 0.2,
+      "ip_index_2022_100": 101.3,
+      "capacity_pct_of_2022_output": 131.1,
+      "utilization_pct": 77.2,
+      "ip_mom_pct_from_rounded_levels": 0.29703,
+      "ip_yoy_pct_from_rounded_levels": 1.503006,
+      "utilization_mom_pp": 0.1
+    },
+    {
+      "period": "2025-08",
+      "ip_pct_change_published": -0.4,
+      "ip_index_2022_100": 100.9,
+      "capacity_pct_of_2022_output": 131.2,
+      "utilization_pct": 76.9,
+      "ip_mom_pct_from_rounded_levels": -0.394867,
+      "ip_yoy_pct_from_rounded_levels": 0.698603,
+      "utilization_mom_pp": -0.3
+    },
+    {
+      "period": "2025-09",
+      "ip_pct_change_published": 0.1,
+      "ip_index_2022_100": 101.0,
+      "capacity_pct_of_2022_output": 131.3,
+      "utilization_pct": 76.9,
+      "ip_mom_pct_from_rounded_levels": 0.099108,
+      "ip_yoy_pct_from_rounded_levels": 1.405622,
+      "utilization_mom_pp": 0.0
+    },
+    {
+      "period": "2025-10",
+      "ip_pct_change_published": -0.4,
+      "ip_index_2022_100": 100.6,
+      "capacity_pct_of_2022_output": 131.4,
+      "utilization_pct": 76.5,
+      "ip_mom_pct_from_rounded_levels": -0.39604,
+      "ip_yoy_pct_from_rounded_levels": 1.309164,
+      "utilization_mom_pp": -0.4
+    },
+    {
+      "period": "2025-11",
+      "ip_pct_change_published": -0.1,
+      "ip_index_2022_100": 100.4,
+      "capacity_pct_of_2022_output": 131.5,
+      "utilization_pct": 76.4,
+      "ip_mom_pct_from_rounded_levels": -0.198807,
+      "ip_yoy_pct_from_rounded_levels": 1.107754,
+      "utilization_mom_pp": -0.1
+    },
+    {
+      "period": "2025-12",
+      "ip_pct_change_published": 0.3,
+      "ip_index_2022_100": 100.7,
+      "capacity_pct_of_2022_output": 131.6,
+      "utilization_pct": 76.5,
+      "ip_mom_pct_from_rounded_levels": 0.298805,
+      "ip_yoy_pct_from_rounded_levels": 0.499002,
+      "utilization_mom_pp": 0.1
+    },
+    {
+      "period": "2026-01",
+      "ip_pct_change_published": -0.4,
+      "ip_index_2022_100": 100.3,
+      "capacity_pct_of_2022_output": 131.7,
+      "utilization_pct": 76.2,
+      "ip_mom_pct_from_rounded_levels": -0.397219,
+      "ip_yoy_pct_from_rounded_levels": 0.0,
+      "utilization_mom_pp": -0.3
+    },
+    {
+      "period": "2026-02",
+      "ip_pct_change_published": 0.7,
+      "ip_index_2022_100": 101.0,
+      "capacity_pct_of_2022_output": 131.9,
+      "utilization_pct": 76.6,
+      "ip_mom_pct_from_rounded_levels": 0.697906,
+      "ip_yoy_pct_from_rounded_levels": 0.099108,
+      "utilization_mom_pp": 0.4
+    },
+    {
+      "period": "2026-03",
+      "ip_pct_change_published": 0.1,
+      "ip_index_2022_100": 101.2,
+      "capacity_pct_of_2022_output": 132.0,
+      "utilization_pct": 76.6,
+      "ip_mom_pct_from_rounded_levels": 0.19802,
+      "ip_yoy_pct_from_rounded_levels": 0.297324,
+      "utilization_mom_pp": 0.0
+    },
+    {
+      "period": "2026-04",
+      "ip_pct_change_published": 0.5,
+      "ip_index_2022_100": 101.6,
+      "capacity_pct_of_2022_output": 132.2,
+      "utilization_pct": 76.9,
+      "ip_mom_pct_from_rounded_levels": 0.395257,
+      "ip_yoy_pct_from_rounded_levels": 0.793651,
+      "utilization_mom_pp": 0.3
+    },
+    {
+      "period": "2026-05",
+      "ip_pct_change_published": 0.1,
+      "ip_index_2022_100": 101.8,
+      "capacity_pct_of_2022_output": 132.3,
+      "utilization_pct": 76.9,
+      "ip_mom_pct_from_rounded_levels": 0.19685,
+      "ip_yoy_pct_from_rounded_levels": 1.192843,
+      "utilization_mom_pp": 0.0
+    },
+    {
+      "period": "2026-06",
+      "ip_pct_change_published": 0.2,
+      "ip_index_2022_100": 102.0,
+      "capacity_pct_of_2022_output": 132.5,
+      "utilization_pct": 77.0,
+      "ip_mom_pct_from_rounded_levels": 0.196464,
+      "ip_yoy_pct_from_rounded_levels": 0.990099,
+      "utilization_mom_pp": 0.1
+    },
+    {
+      "period": "2026-07",
+      "ip_pct_change_published": 0.3,
+      "ip_index_2022_100": 102.3,
+      "capacity_pct_of_2022_output": 132.6,
+      "utilization_pct": 77.1,
+      "ip_mom_pct_from_rounded_levels": 0.294118,
+      "ip_yoy_pct_from_rounded_levels": 0.987167,
+      "utilization_mom_pp": 0.1
+    },
+    {
+      "period": "2026-08",
+      "ip_pct_change_published": 0.0,
+      "ip_index_2022_100": 102.2,
+      "capacity_pct_of_2022_output": 132.8,
+      "utilization_pct": 77.0,
+      "ip_mom_pct_from_rounded_levels": -0.097752,
+      "ip_yoy_pct_from_rounded_levels": 1.288404,
+      "utilization_mom_pp": -0.1
+    },
+    {
+      "period": "2026-09",
+      "ip_pct_change_published": 0.6,
+      "ip_index_2022_100": 102.8,
+      "capacity_pct_of_2022_output": 133.0,
+      "utilization_pct": 77.3,
+      "ip_mom_pct_from_rounded_levels": 0.587084,
+      "ip_yoy_pct_from_rounded_levels": 1.782178,
+      "utilization_mom_pp": 0.3
+    },
+    {
+      "period": "2026-10",
+      "ip_pct_change_published": -0.4,
+      "ip_index_2022_100": 102.4,
+      "capacity_pct_of_2022_output": 133.2,
+      "utilization_pct": 76.9,
+      "ip_mom_pct_from_rounded_levels": -0.389105,
+      "ip_yoy_pct_from_rounded_levels": 1.789264,
+      "utilization_mom_pp": -0.4
+    },
+    {
+      "period": "2026-11",
+      "ip_pct_change_published": -0.1,
+      "ip_index_2022_100": 102.3,
+      "capacity_pct_of_2022_output": 133.4,
+      "utilization_pct": 76.7,
+      "ip_mom_pct_from_rounded_levels": -0.097656,
+      "ip_yoy_pct_from_rounded_levels": 1.89243,
+      "utilization_mom_pp": -0.2
+    }
+  ]
+}

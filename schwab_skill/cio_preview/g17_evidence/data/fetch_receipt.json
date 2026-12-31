@@ -1,0 +1,16 @@
+{
+  "content_type": "text/html",
+  "error_class": null,
+  "http_status": 200,
+  "method": "GET",
+  "redirects_followed": false,
+  "result": "success",
+  "retries": 0,
+  "source_bytes": 135676,
+  "source_sha256": "348680e3569c234b49e61341390c4b76186900726785328e61a56656dadcf416",
+  "task": "federal_reserve_g17_table11_20261216",
+  "timeout_seconds": 20,
+  "url": "https://www.federalreserve.gov/releases/g17/20261216/table11.htm",
+  "utc_end": "2026-12-30T21:21:21.287018Z",
+  "utc_start": "2026-12-30T21:21:21.035564Z"
+}

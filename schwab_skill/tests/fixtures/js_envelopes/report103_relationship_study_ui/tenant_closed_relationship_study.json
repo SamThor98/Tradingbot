@@ -1,0 +1,64 @@
+{
+  "abspath_omitted": true,
+  "alpha_claim": false,
+  "as_of": "2026-12-29",
+  "audience": "tenant",
+  "authorization": "not_authorized",
+  "authorized": false,
+  "causal_claim": false,
+  "count": null,
+  "matrix": {
+    "down_market": [],
+    "missing_is_null": true,
+    "raw": [],
+    "residual": [],
+    "tickers": []
+  },
+  "pairs": [],
+  "places_order": false,
+  "price_only": true,
+  "profitability_claim": false,
+  "promotion": false,
+  "qualification": false,
+  "read_only": true,
+  "reason": "tenant_local_reads_forbidden",
+  "research_only": true,
+  "schema_id": "research_relationship_study_v1",
+  "series": [],
+  "status": "unavailable",
+  "tickers": [
+    "AAPL",
+    "NVDA",
+    "CVX",
+    "CAT",
+    "WMT"
+  ],
+  "trade_rank": false,
+  "universe": {
+    "accepted_universe": [
+      "AAPL",
+      "NVDA",
+      "CVX",
+      "CAT",
+      "WMT",
+      "SPY"
+    ],
+    "allowlist": [
+      "AAPL",
+      "NVDA",
+      "CVX",
+      "CAT",
+      "WMT",
+      "SPY"
+    ],
+    "benchmark": "SPY",
+    "kind": "constrained_five_name_study",
+    "requested": [
+      "AAPL",
+      "NVDA",
+      "CVX",
+      "CAT",
+      "WMT"
+    ]
+  }
+}

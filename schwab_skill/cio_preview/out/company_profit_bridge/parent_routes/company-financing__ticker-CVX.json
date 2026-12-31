@@ -1,0 +1,339 @@
+{
+  "ok": true,
+  "data": {
+    "schema_id": "research_company_financing_v1",
+    "read_only": true,
+    "research_only": true,
+    "promotion": false,
+    "qualification": false,
+    "status": "partial",
+    "ticker": "CVX",
+    "as_of": "2026-12-29",
+    "rows": [
+      {
+        "period_end": "2026-09-30",
+        "fiscal_period": "2026Q3",
+        "cash_usd": null,
+        "debt_usd": null,
+        "net_debt_usd": null,
+        "equity_usd": 194327000000.0,
+        "debt_equity": null,
+        "operating_cash_flow_usd": null,
+        "capex_usd": null,
+        "free_cash_flow_usd": null,
+        "receipts": {
+          "cash_usd": [],
+          "debt_usd": [],
+          "equity_usd": [
+            {
+              "accession": "0000093410-26-000200",
+              "accepted_at": "2026-11-05T16:20:55.000Z",
+              "filed": "2026-11-05",
+              "concept": "StockholdersEquity",
+              "unit": "USD",
+              "value": 194327000000.0,
+              "source_sha256": "43eaec6a9fa044700a81b6c2283acf92d0e29e710c1c33150429ef5e68e70336"
+            }
+          ],
+          "operating_cash_flow_usd": [],
+          "capex_usd": []
+        },
+        "reason": "cash_unmeasured,debt_identity_incomplete,cash_flow_not_comparable_quarter",
+        "filed": "2026-11-05",
+        "accepted_at": "2026-11-05T16:20:55.000Z",
+        "accession": "0000093410-26-000200",
+        "form": "10-Q"
+      },
+      {
+        "period_end": "2026-06-30",
+        "fiscal_period": "2026Q2",
+        "cash_usd": null,
+        "debt_usd": null,
+        "net_debt_usd": null,
+        "equity_usd": 189883000000.0,
+        "debt_equity": null,
+        "operating_cash_flow_usd": null,
+        "capex_usd": null,
+        "free_cash_flow_usd": null,
+        "receipts": {
+          "cash_usd": [],
+          "debt_usd": [],
+          "equity_usd": [
+            {
+              "accession": "0000093410-26-000167",
+              "accepted_at": "2026-08-06T15:12:47.000Z",
+              "filed": "2026-08-06",
+              "concept": "StockholdersEquity",
+              "unit": "USD",
+              "value": 189883000000.0,
+              "source_sha256": "43eaec6a9fa044700a81b6c2283acf92d0e29e710c1c33150429ef5e68e70336"
+            }
+          ],
+          "operating_cash_flow_usd": [],
+          "capex_usd": []
+        },
+        "reason": "cash_unmeasured,debt_identity_incomplete,cash_flow_not_comparable_quarter",
+        "filed": "2026-08-06",
+        "accepted_at": "2026-08-06T15:12:47.000Z",
+        "accession": "0000093410-26-000167",
+        "form": "10-Q"
+      },
+      {
+        "period_end": "2026-03-31",
+        "fiscal_period": "2026Q1",
+        "cash_usd": null,
+        "debt_usd": null,
+        "net_debt_usd": null,
+        "equity_usd": 183715000000.0,
+        "debt_equity": null,
+        "operating_cash_flow_usd": 2514000000.0,
+        "capex_usd": 4063000000.0,
+        "free_cash_flow_usd": -1549000000.0,
+        "receipts": {
+          "cash_usd": [],
+          "debt_usd": [],
+          "equity_usd": [
+            {
+              "accession": "0000093410-26-000113",
+              "accepted_at": "2026-05-07T15:39:23.000Z",
+              "filed": "2026-05-07",
+              "concept": "StockholdersEquity",
+              "unit": "USD",
+              "value": 183715000000.0,
+              "source_sha256": "43eaec6a9fa044700a81b6c2283acf92d0e29e710c1c33150429ef5e68e70336"
+            }
+          ],
+          "operating_cash_flow_usd": [
+            {
+              "accession": "0000093410-26-000113",
+              "accepted_at": "2026-05-07T15:39:23.000Z",
+              "filed": "2026-05-07",
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "unit": "USD",
+              "value": 2514000000.0,
+              "source_sha256": "43eaec6a9fa044700a81b6c2283acf92d0e29e710c1c33150429ef5e68e70336"
+            }
+          ],
+          "capex_usd": [
+            {
+              "accession": "0000093410-26-000113",
+              "accepted_at": "2026-05-07T15:39:23.000Z",
+              "filed": "2026-05-07",
+              "concept": "PaymentsToAcquireProductiveAssets",
+              "unit": "USD",
+              "value": 4063000000.0,
+              "source_sha256": "43eaec6a9fa044700a81b6c2283acf92d0e29e710c1c33150429ef5e68e70336"
+            }
+          ]
+        },
+        "reason": "cash_unmeasured,debt_identity_incomplete",
+        "filed": "2026-05-07",
+        "accepted_at": "2026-05-07T15:39:23.000Z",
+        "accession": "0000093410-26-000113",
+        "form": "10-Q"
+      },
+      {
+        "period_end": "2025-12-31",
+        "fiscal_period": "2025FY",
+        "cash_usd": null,
+        "debt_usd": null,
+        "net_debt_usd": null,
+        "equity_usd": 186450000000.0,
+        "debt_equity": null,
+        "operating_cash_flow_usd": null,
+        "capex_usd": null,
+        "free_cash_flow_usd": null,
+        "receipts": {
+          "cash_usd": [],
+          "debt_usd": [],
+          "equity_usd": [
+            {
+              "accession": "0000093410-26-000078",
+              "accepted_at": "2026-02-24T20:03:12.000Z",
+              "filed": "2026-02-24",
+              "concept": "StockholdersEquity",
+              "unit": "USD",
+              "value": 186450000000.0,
+              "source_sha256": "43eaec6a9fa044700a81b6c2283acf92d0e29e710c1c33150429ef5e68e70336"
+            }
+          ],
+          "operating_cash_flow_usd": [],
+          "capex_usd": []
+        },
+        "reason": "cash_unmeasured,debt_identity_incomplete,cash_flow_not_comparable_quarter",
+        "filed": "2026-02-24",
+        "accepted_at": "2026-02-24T20:03:12.000Z",
+        "accession": "0000093410-26-000078",
+        "form": "10-K"
+      },
+      {
+        "period_end": "2025-09-30",
+        "fiscal_period": "2025Q3",
+        "cash_usd": null,
+        "debt_usd": null,
+        "net_debt_usd": null,
+        "equity_usd": 189843000000.0,
+        "debt_equity": null,
+        "operating_cash_flow_usd": null,
+        "capex_usd": null,
+        "free_cash_flow_usd": null,
+        "receipts": {
+          "cash_usd": [],
+          "debt_usd": [],
+          "equity_usd": [
+            {
+              "accession": "0000093410-25-000108",
+              "accepted_at": "2025-11-06T16:29:11.000Z",
+              "filed": "2025-11-06",
+              "concept": "StockholdersEquity",
+              "unit": "USD",
+              "value": 189843000000.0,
+              "source_sha256": "43eaec6a9fa044700a81b6c2283acf92d0e29e710c1c33150429ef5e68e70336"
+            }
+          ],
+          "operating_cash_flow_usd": [],
+          "capex_usd": []
+        },
+        "reason": "cash_unmeasured,debt_identity_incomplete,cash_flow_not_comparable_quarter",
+        "filed": "2025-11-06",
+        "accepted_at": "2025-11-06T16:29:11.000Z",
+        "accession": "0000093410-25-000108",
+        "form": "10-Q"
+      },
+      {
+        "period_end": "2025-06-30",
+        "fiscal_period": "2025Q2",
+        "cash_usd": null,
+        "debt_usd": null,
+        "net_debt_usd": null,
+        "equity_usd": 146417000000.0,
+        "debt_equity": null,
+        "operating_cash_flow_usd": null,
+        "capex_usd": null,
+        "free_cash_flow_usd": null,
+        "receipts": {
+          "cash_usd": [],
+          "debt_usd": [],
+          "equity_usd": [
+            {
+              "accession": "0000093410-25-000062",
+              "accepted_at": "2025-08-07T14:18:13.000Z",
+              "filed": "2025-08-07",
+              "concept": "StockholdersEquity",
+              "unit": "USD",
+              "value": 146417000000.0,
+              "source_sha256": "43eaec6a9fa044700a81b6c2283acf92d0e29e710c1c33150429ef5e68e70336"
+            }
+          ],
+          "operating_cash_flow_usd": [],
+          "capex_usd": []
+        },
+        "reason": "cash_unmeasured,debt_identity_incomplete,cash_flow_not_comparable_quarter",
+        "filed": "2025-08-07",
+        "accepted_at": "2025-08-07T14:18:13.000Z",
+        "accession": "0000093410-25-000062",
+        "form": "10-Q"
+      },
+      {
+        "period_end": "2025-03-31",
+        "fiscal_period": "2025Q1",
+        "cash_usd": null,
+        "debt_usd": null,
+        "net_debt_usd": null,
+        "equity_usd": 149244000000.0,
+        "debt_equity": null,
+        "operating_cash_flow_usd": 5189000000.0,
+        "capex_usd": 3927000000.0,
+        "free_cash_flow_usd": 1262000000.0,
+        "receipts": {
+          "cash_usd": [],
+          "debt_usd": [],
+          "equity_usd": [
+            {
+              "accession": "0000093410-25-000019",
+              "accepted_at": "2025-05-08T14:49:09.000Z",
+              "filed": "2025-05-08",
+              "concept": "StockholdersEquity",
+              "unit": "USD",
+              "value": 149244000000.0,
+              "source_sha256": "43eaec6a9fa044700a81b6c2283acf92d0e29e710c1c33150429ef5e68e70336"
+            }
+          ],
+          "operating_cash_flow_usd": [
+            {
+              "accession": "0000093410-25-000019",
+              "accepted_at": "2025-05-08T14:49:09.000Z",
+              "filed": "2025-05-08",
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "unit": "USD",
+              "value": 5189000000.0,
+              "source_sha256": "43eaec6a9fa044700a81b6c2283acf92d0e29e710c1c33150429ef5e68e70336"
+            }
+          ],
+          "capex_usd": [
+            {
+              "accession": "0000093410-25-000019",
+              "accepted_at": "2025-05-08T14:49:09.000Z",
+              "filed": "2025-05-08",
+              "concept": "PaymentsToAcquireProductiveAssets",
+              "unit": "USD",
+              "value": 3927000000.0,
+              "source_sha256": "43eaec6a9fa044700a81b6c2283acf92d0e29e710c1c33150429ef5e68e70336"
+            }
+          ]
+        },
+        "reason": "cash_unmeasured,debt_identity_incomplete",
+        "filed": "2025-05-08",
+        "accepted_at": "2025-05-08T14:49:09.000Z",
+        "accession": "0000093410-25-000019",
+        "form": "10-Q"
+      },
+      {
+        "period_end": "2024-12-31",
+        "fiscal_period": "2024FY",
+        "cash_usd": null,
+        "debt_usd": null,
+        "net_debt_usd": null,
+        "equity_usd": 152318000000.0,
+        "debt_equity": null,
+        "operating_cash_flow_usd": null,
+        "capex_usd": null,
+        "free_cash_flow_usd": null,
+        "receipts": {
+          "cash_usd": [],
+          "debt_usd": [],
+          "equity_usd": [
+            {
+              "accession": "0000093410-25-000009",
+              "accepted_at": "2025-02-21T16:20:51.000Z",
+              "filed": "2025-02-21",
+              "concept": "StockholdersEquity",
+              "unit": "USD",
+              "value": 152318000000.0,
+              "source_sha256": "43eaec6a9fa044700a81b6c2283acf92d0e29e710c1c33150429ef5e68e70336"
+            }
+          ],
+          "operating_cash_flow_usd": [],
+          "capex_usd": []
+        },
+        "reason": "cash_unmeasured,debt_identity_incomplete,cash_flow_not_comparable_quarter",
+        "filed": "2025-02-21",
+        "accepted_at": "2025-02-21T16:20:51.000Z",
+        "accession": "0000093410-25-000009",
+        "form": "10-K"
+      }
+    ],
+    "reason": "partial_measured_coverage",
+    "pit_eligible": false,
+    "abspath_omitted": true,
+    "source_pins": {
+      "cik": "0000093410",
+      "companyfacts_member": "CIK0000093410.json",
+      "companyfacts_sha256": "43eaec6a9fa044700a81b6c2283acf92d0e29e710c1c33150429ef5e68e70336",
+      "submissions_sha256": "de3241d46a1f7a8b61024bd5da4a9713866c15e4e6b00bb17de6ffaa78362f76",
+      "cik_map_sha256": "737c2f45912dade2bb043ba3315c320736f70e18575383c0f8f81393f339d953",
+      "abspath_omitted": true
+    }
+  },
+  "error": null
+}

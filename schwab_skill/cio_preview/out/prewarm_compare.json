@@ -1,0 +1,43 @@
+{
+  "url": "/api/research-desk/driver-studies?frequency=daily&view=summary",
+  "transport": "direct_asgi",
+  "live_ports_called": false,
+  "cold": {
+    "mode": "cold",
+    "status": 200,
+    "ok": true,
+    "import_ms": 3299.022,
+    "prewarm_ms": 0.0,
+    "first_request_ms": 5567.705,
+    "end_to_end_ms": 8866.729,
+    "bytes": 316019,
+    "signature": "e19cb5b59c719b34d335d3eda1db4335b1436c06c258c00a111e875ee0a0931b",
+    "as_of": "2026-12-30",
+    "payload_status": "ok",
+    "prewarm_status": null,
+    "gap_present": true,
+    "live_ports_called": false
+  },
+  "prewarm": {
+    "mode": "prewarm",
+    "status": 200,
+    "ok": true,
+    "import_ms": 1095.848,
+    "prewarm_ms": 5098.78,
+    "first_request_ms": 187.178,
+    "end_to_end_ms": 6381.811,
+    "bytes": 316018,
+    "signature": "e19cb5b59c719b34d335d3eda1db4335b1436c06c258c00a111e875ee0a0931b",
+    "as_of": "2026-12-30",
+    "payload_status": "ok",
+    "prewarm_status": "ok",
+    "gap_present": true,
+    "live_ports_called": false
+  },
+  "signatures_equal": true,
+  "as_of_equal": true,
+  "startup_added_ms": 5098.78,
+  "first_request_delta_ms": 5380.527,
+  "end_to_end_delta_ms": 2484.918,
+  "claim": "computation_moved_before_first_request"
+}

@@ -164,8 +164,8 @@ def three_minds_signals(
     with np.errstate(invalid="ignore"):
         base_high_all = pd.Series(high).rolling(spec.base_days, min_periods=spec.base_days).max().shift(1).to_numpy()
         cheap = close > base_high_all * min(spec.pivot_near_high, 1.0)
-    for t in np.flatnonzero(cheap):
-        t = int(t)
+    for raw_t in np.flatnonzero(cheap):
+        t = int(raw_t)
         if t < first or t >= n:
             continue
         day = _day(dates[t])

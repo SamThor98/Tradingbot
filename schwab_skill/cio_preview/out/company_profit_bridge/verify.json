@@ -1,0 +1,11 @@
+{
+  "prior_routes": 39,
+  "route_mismatches": [],
+  "alphabet_receipts": 78,
+  "rate_driver_n": 77,
+  "spread": "+19 bp",
+  "aapl_digest": "52c352021b71868b618819e1f4b805fff224cc92622fae02409e56ea948145b8",
+  "nvda_digest": "5872b57993336f478c7ad562b552cd826a62b965d69fd34a3a171df511d4e430",
+  "cvx_status": "unknown",
+  "live_ports_called": false
+}

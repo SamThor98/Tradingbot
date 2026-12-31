@@ -1,0 +1,196 @@
+{
+  "source_seals": {
+    "base": [
+      "2d4da6431dd7cd02c64b57bf617961b111afabf084656b9f507a89bf5c7ededa",
+      7820,
+      "f7a869afdb9f8f798d0b64e3ee218bc47a8b323ad17a1abc0dd05b952051a54d",
+      3842
+    ],
+    "weekly": [
+      "5a0db95b78fde9a9d1ce0352cc8ff7ebaa05528126442457a1f47372bb4b4c61",
+      8064,
+      "a6f8234dd36a201a9a281c9add9d1bbe76cf22f5d7e2978c24a8db6cdbe1ac99",
+      5599
+    ],
+    "housing": [
+      "af077e395441c55801dab0ae7bf226907900fb208d808a77870455789e0021e4",
+      4634,
+      "0bc075a08bc03ed6e8765653ab46e36d6be06d8897b4cd9445ef38100b19acf4",
+      44317
+    ],
+    "sector": [
+      "10f69898131180071f6d2d58800c27d3c96ddb4bd3ebdca29a6578efb6f9820e",
+      6014,
+      "0213c8af91834b0c0645c34fbc5f95dac94d0b40b256cbee6f72fed33959559b",
+      4057
+    ],
+    "fix": [
+      "a460e573c576555ad942c895ed44c4efb2314bf392e7986b220682eda35d66ef",
+      3285,
+      "fbd297b0475441f025b2f180bd94cde199779d31b5612a061e45ba8749ba5ff6",
+      3248
+    ],
+    "registry": [
+      "cb52f0602e9da652e171e0caabfe0f95f91cda80a226bef716db83b5ea11ae95",
+      4740,
+      "074f3ea2a25de3bfa360209def6482b513bdbd1bbcca490bc354a5a0a132379b",
+      1972
+    ]
+  },
+  "merge": "three-way difflib from common exact deployment parent; identical inserts deduped, no overlapping replacements",
+  "overlay_source_files": {
+    "housing_rendered_static.py": {
+      "lane": "housing",
+      "sha256": "a1adaf9620d37d3220665df198aa41db0d57981ef967b6ade5bdd171ef2fcc25",
+      "bytes": 2214
+    },
+    "housing_rendered_route.py": {
+      "lane": "housing",
+      "sha256": "9761d1f0e048d920625e4fcea6a36a1e1eaacfbf2b495f422d03a9fc8ccac783",
+      "bytes": 882
+    },
+    "housingRenderedCanonical.mjs": {
+      "lane": "housing",
+      "sha256": "3394a8ccea7ecb02b1f43d4caf78d3294bedf7cc14cc455240c6096a0d97cd9f",
+      "bytes": 4331
+    },
+    "researchHousingRendered.css": {
+      "lane": "housing",
+      "sha256": "e927f20fe6c3caacf1340b7c8c1239b7ecc08d42e3777cff8874b9af374be9a9",
+      "bytes": 499
+    },
+    "researchHousingRendered.mjs": {
+      "lane": "housing",
+      "sha256": "478085c637b11c89e43a4163322fb1b8a3c5410fbd3b98b736739c74ed0ae651",
+      "bytes": 3312
+    },
+    "data/housing_payload.json": {
+      "lane": "housing",
+      "sha256": "8d0d3f644b3cece73da39b67fd63cfdc10be4e0c573c0076bc68099d84ed8915",
+      "bytes": 4297
+    },
+    "data/PUBLIC_RENDERED_RECEIPT.json": {
+      "lane": "housing",
+      "sha256": "09dab918232cd0fe141cef50ca57a1f5c5f864fbe057f98482b7937a00be2e77",
+      "bytes": 4418
+    },
+    "INDEPENDENT_SOURCE_REVIEW.json": {
+      "lane": "housing",
+      "sha256": "aaf03fd8d48bf266629bec4075b1973f05a2b2cd3de82a738c3ef771ee550fd9",
+      "bytes": 1864
+    },
+    "test_housing_rendered.mjs": {
+      "lane": "housing",
+      "sha256": "46128cb4a0b4f1bec1978ef63333e7a54115bbff4b1ffe451fc15d6c34faeb8e",
+      "bytes": 1581
+    },
+    "test_housing_rendered.py": {
+      "lane": "housing",
+      "sha256": "63427ee2e67b39e6a6cbf1e7d60dceda233a7f21e624b083f5a091e1af38919c",
+      "bytes": 2425
+    },
+    "test_housing_host_ui.mjs": {
+      "lane": "housing",
+      "sha256": "9b20785cf6f2c32849b519b4804808253169794459ab6aa6e2d3fb5966c80d06",
+      "bytes": 14504
+    },
+    "sector_breadth_static.py": {
+      "lane": "sector",
+      "sha256": "34dad49e1b67df6113f602516d532425e9276383c8f81d1926320ee9a20d8452",
+      "bytes": 7301
+    },
+    "sector_breadth_route.py": {
+      "lane": "sector",
+      "sha256": "8f560458b8bfb71714a2ae5e046a6d01ab2a37abadb0232f98d238b64f80aab3",
+      "bytes": 941
+    },
+    "sectorBreadthHost.css": {
+      "lane": "sector",
+      "sha256": "acbab1aef5b4070ad8d0824b485c10bcb8d980da46b1ab3e86929e6f39ffa22a",
+      "bytes": 2506
+    },
+    "researchCachedScreener.js": {
+      "lane": "sector",
+      "sha256": "195ee8d8491f4bdd1486416a82bcfc7640dee54f9a8d9893ca9933712aa730d8",
+      "bytes": 62469
+    },
+    "researchCachedScreener.css": {
+      "lane": "sector",
+      "sha256": "c4b0828a654b92efa1b8e3d45619a60978a4897b2491fafe2aebeebfe0a12100",
+      "bytes": 5150
+    },
+    "format.js": {
+      "lane": "sector",
+      "sha256": "3432e97c2af26dab2a3f682a9827bb2e94dbe051e65b6295803901a1bed61bfd",
+      "bytes": 10589
+    },
+    "out/sector_breadth.json": {
+      "lane": "sector",
+      "sha256": "45a3e9b2fb290ddc233842aa59ed5eeaceeb495ac33b55d6f31e91789e38cea7",
+      "bytes": 26954
+    },
+    "test_sector_breadth_guarded.mjs": {
+      "lane": "sector",
+      "sha256": "72c8733a4a32fd2bf47e9c6e80e1634f533c8367dd1a7ee0021443a443b11c46",
+      "bytes": 4067
+    },
+    "test_sector_screener_combined_ui.mjs": {
+      "lane": "sector",
+      "sha256": "f8ab05e1f91fcd1f5d7bc27dde0a8600ebb47b5aff251a65b7594cbc2c78fb74",
+      "bytes": 18282
+    },
+    "sectorBreadth.js": {
+      "lane": "fix",
+      "sha256": "561ad5f40ce284af233dea4660af0a7a5d1dededb4f615f6788d694a155b64bc",
+      "bytes": 6668
+    },
+    "test_sector_cutoff_label.mjs": {
+      "lane": "fix",
+      "sha256": "dcfadcd7711e6451fc38f1050e6670f6ead57b65b39705c6f0ebb420ca7e41dd",
+      "bytes": 1704
+    },
+    "source_registry_static.py": {
+      "lane": "registry",
+      "sha256": "ae9a337ab5d03abdb7e2893b3a3113bfd65d7fd46a1084a09829676426eedbe1",
+      "bytes": 3356
+    },
+    "source_registry_route.py": {
+      "lane": "registry",
+      "sha256": "a93dd2d0bfebdf2354e5da7e7d7fb0049ad1630bc3c4fdc128e4186e29c5d3e1",
+      "bytes": 891
+    },
+    "researchSourceRegistry.js": {
+      "lane": "registry",
+      "sha256": "345883f161c2da143457e30656b9cd96e078b693d580671ba4c3956eaaf9a909",
+      "bytes": 12593
+    },
+    "sourceRegistryCanonical.js": {
+      "lane": "registry",
+      "sha256": "23e17bda47e3c67e886184ad3e0d220248f771746a33d1aab9528e6dc10ce9a8",
+      "bytes": 21355
+    },
+    "researchSourceRegistry.css": {
+      "lane": "registry",
+      "sha256": "1cf002510990c1d8a666d567226f1609005a7fdf32271fb4d7aeae67a059f323",
+      "bytes": 1539
+    },
+    "out/source_registry.json": {
+      "lane": "registry",
+      "sha256": "dfeccfae84151cc195227933977ab79f61c896a39d1e5044be4508aaa789807b",
+      "bytes": 21070
+    },
+    "test_registry_expansion.mjs": {
+      "lane": "registry",
+      "sha256": "99aaadb9d151fa6f965b44c45c1ba94d79835bc3d1e3ef17fcfb45cee7cbb771",
+      "bytes": 3687
+    },
+    "out/semantic_proof.json": {
+      "lane": "registry",
+      "sha256": "4052509c8351633a13bd733a097c8d8c852d9933bdf7595b5f6de7b7df8adff2",
+      "bytes": 3087
+    }
+  },
+  "confirmed_parent_pid_rollback": 21516,
+  "production_pid_reference": 7236,
+  "live_bind": false
+}

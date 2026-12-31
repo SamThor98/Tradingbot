@@ -1,0 +1,124 @@
+.atc-root {
+  --atc-bg: #f6f3eb;
+  --atc-surface: #fffdf8;
+  --atc-ink: #1b221e;
+  --atc-muted: #3f4842;
+  --atc-line: #c4bba8;
+  --atc-unknown: #6a4810;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0.9rem;
+  color: var(--atc-ink);
+  background: var(--atc-bg);
+  border: 1px solid var(--atc-line);
+  font: 14px/1.45 "Segoe UI", sans-serif;
+}
+
+.atc-root *,
+.atc-root *::before,
+.atc-root *::after {
+  box-sizing: border-box;
+}
+
+html[data-color-theme="dark"] .atc-root,
+body[data-color-theme="dark"] .atc-root {
+  --atc-bg: #121614;
+  --atc-surface: #1b211e;
+  --atc-ink: #f3eee4;
+  --atc-muted: #c9c2b4;
+  --atc-line: #4a554e;
+  --atc-unknown: #f0d7a0;
+}
+
+.atc-kicker,
+.atc-note,
+.atc-legend,
+.atc-id dt {
+  color: var(--atc-muted);
+}
+
+.atc-unknown {
+  color: var(--atc-unknown);
+}
+
+.atc-id {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+  gap: 0.35rem 0.75rem;
+  margin: 0.7rem 0;
+  padding: 0.7rem;
+  background: var(--atc-surface);
+  border: 1px solid var(--atc-line);
+}
+
+.atc-id dt,
+.atc-id dd,
+.atc-lead,
+.atc-note,
+.atc-tags li {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.atc-id dd {
+  margin: 0;
+}
+
+.atc-cards {
+  display: none;
+  gap: 0.55rem;
+  margin: 0.7rem 0;
+}
+
+.atc-card {
+  padding: 0.65rem;
+  background: var(--atc-surface);
+  border: 1px solid var(--atc-line);
+}
+
+.atc-card h3,
+.atc-card p {
+  margin: 0.2rem 0;
+  overflow-wrap: anywhere;
+}
+
+.atc-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0.7rem 0;
+  border: 1px solid var(--atc-line);
+  background: var(--atc-surface);
+}
+
+.atc-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 0;
+}
+
+.atc-table th,
+.atc-table td {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--atc-line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .atc-id {
+    grid-template-columns: 1fr;
+  }
+
+  .atc-cards {
+    display: grid;
+  }
+
+  .atc-table-wrap {
+    display: none;
+  }
+}

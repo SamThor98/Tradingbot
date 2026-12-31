@@ -1,0 +1,226 @@
+/* CIO Brain company financing. Version cio_company_financing_ui_v2. */
+
+.rcf-root {
+  --rcf-bg: #f6f3eb;
+  --rcf-surface: #fffdf8;
+  --rcf-ink: #1b221e;
+  --rcf-muted: #3f4842;
+  --rcf-line: #c4bba8;
+  --rcf-accent: #14352c;
+  --rcf-warn: #6a4810;
+  --rcf-neg: #7a2424;
+  --rcf-cash: #14352c;
+  --rcf-focus: #14352c;
+  box-sizing: border-box;
+  color: var(--rcf-ink);
+  background: var(--rcf-bg);
+  padding: 0.85rem;
+  max-width: 100%;
+}
+
+.rcf-root *,
+.rcf-root *::before,
+.rcf-root *::after {
+  box-sizing: border-box;
+}
+
+html[data-color-theme="dark"] .rcf-root,
+body[data-color-theme="dark"] .rcf-root {
+  --rcf-bg: #121614;
+  --rcf-surface: #1b211e;
+  --rcf-ink: #f3eee4;
+  --rcf-muted: #c9c2b4;
+  --rcf-line: #4a554e;
+  --rcf-accent: #b7d7c6;
+  --rcf-warn: #f0d7a0;
+  --rcf-neg: #f0b0b0;
+  --rcf-cash: #b7d7c6;
+  --rcf-focus: #f0d7a0;
+}
+
+.rcf-header,
+.rcf-kpis,
+.rcf-card,
+.rcf-receipts {
+  background: var(--rcf-surface);
+  border: 1px solid var(--rcf-line);
+}
+
+.rcf-header,
+.rcf-card,
+.rcf-receipts {
+  padding: 0.8rem 0.9rem;
+  margin: 0 0 0.7rem;
+}
+
+.rcf-kicker,
+.rcf-note,
+.rcf-limits,
+.rcf-raw {
+  color: var(--rcf-muted);
+}
+
+.rcf-kicker {
+  margin: 0 0 0.25rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+
+.rcf-header h2,
+.rcf-card h3 {
+  margin: 0 0 0.4rem;
+  color: var(--rcf-ink);
+}
+
+.rcf-lead,
+.rcf-banner,
+.rcf-limits {
+  margin: 0.35rem 0 0;
+}
+
+.rcf-banner {
+  color: var(--rcf-warn);
+  font-weight: 600;
+}
+
+.rcf-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0 0 0.7rem;
+  padding: 0.7rem;
+}
+
+.rcf-kpis dt,
+.rcf-card dt,
+.rcf-receipts dt {
+  color: var(--rcf-muted);
+  font-size: 0.78rem;
+}
+
+.rcf-kpis dd,
+.rcf-card dd,
+.rcf-receipts dd {
+  margin: 0.15rem 0 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.rcf-raw {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.rcf-tickers,
+.rcf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.7rem;
+}
+
+.rcf-root button {
+  min-height: 2.4rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--rcf-accent);
+  background: var(--rcf-surface);
+  color: var(--rcf-accent);
+}
+
+.rcf-root button[aria-pressed="true"] {
+  background: var(--rcf-accent);
+  color: var(--rcf-surface);
+}
+
+.rcf-root button:focus-visible,
+.rcf-table-wrap:focus-visible,
+.rcf-header h2:focus-visible,
+.rcf-receipts summary:focus-visible {
+  outline: 2px solid var(--rcf-focus);
+  outline-offset: 2px;
+}
+
+.rcf-table-wrap {
+  overflow: auto;
+  max-width: 100%;
+}
+
+.rcf-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rcf-table th,
+.rcf-table td {
+  border-bottom: 1px solid var(--rcf-line);
+  padding: 0.4rem 0.35rem;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.rcf-table caption {
+  caption-side: top;
+  text-align: left;
+  margin: 0 0 0.4rem;
+  color: var(--rcf-muted);
+}
+
+.rcf-cards {
+  display: none;
+}
+
+.rcf-card dl,
+.rcf-receipts dl {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.rcf-receipts ul {
+  margin: 0.2rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.rcf-receipts li {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0 0 0.4rem;
+}
+
+[data-rcf-kind="negative"],
+[data-rcf-net="debt"] {
+  color: var(--rcf-neg);
+}
+
+[data-rcf-kind="unknown"],
+[data-rcf-net="unknown"] {
+  color: var(--rcf-muted);
+}
+
+[data-rcf-net="cash"] {
+  color: var(--rcf-cash);
+}
+
+@media (max-width: 900px) {
+  .rcf-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .rcf-table-wrap,
+  .rcf-receipt-stack {
+    display: none;
+  }
+
+  .rcf-cards {
+    display: block;
+  }
+
+  .rcf-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

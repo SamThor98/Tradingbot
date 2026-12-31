@@ -1,0 +1,100 @@
+{
+  "sibling": "D:/TradingBot_cio_earnings_calendar_ui_final_20261230",
+  "parent_sibling": "D:/TradingBot_cio_earnings_calendar_ui_20261230",
+  "parent_release": "0202c34bb8e4bc8e2014e318f99b4e3d3b2e1a2268cde88c7b97b565de770ec7",
+  "parent_release_bytes": 4205,
+  "version": "cio_earnings_calendar_ui_v2",
+  "status": "STAGED_ONLY",
+  "twelfth_tab": false,
+  "ledger": "3865ace828089486656c147bdd78f29a16cda41f7534e2742843621aa2dcb3be",
+  "gate": "9790c9b4f2f7f4d6605dc61454b31ab7155fe6c8b1edbb138d7c12926716d31f",
+  "files": {
+    "researchEarningsCalendar.js": {
+      "parent": "38041bf5c86929bf1358e11930af9b0087ef5f9efc62c3ef138bd78cdaf3c345",
+      "sha256": "c744a9bd8a80334f5757142a804010635ad12e15b18be0deeaffc2cb209a3fa3",
+      "bytes": 24132
+    },
+    "researchEarningsCalendar.css": {
+      "sha256": "2075a806965e44273b6cd3baf15895c1ad5e8147a0558a53bd1ec8bb55ef9dac",
+      "bytes": 5026,
+      "identical": true
+    },
+    "earnings_calendar_harness.html": {
+      "sha256": "4f66e3ac97919f89ae46ab0abeb177581080bb8a8c1785459ba6443ea1c10454",
+      "bytes": 4316
+    },
+    "EARNINGS_CALENDAR_INTEGRATION.md": {
+      "sha256": "c4a393d3f1258472d664ba3197082d7b98708545b7f7bfec44571f967a2e91fe",
+      "bytes": 4764
+    },
+    "EARNINGS_CALENDAR_DELTA.md": {
+      "sha256": "d43a660ba91619e43cbadd1be954fb15fd906239aee313e70e39de08176a9c7a",
+      "bytes": 1689
+    },
+    "index.html": {
+      "parent": "78cae85e6616434743d0a77cbdebeee94ab6794f33a5df8f57318043dae0ff8c",
+      "sha256": "78cae85e6616434743d0a77cbdebeee94ab6794f33a5df8f57318043dae0ff8c",
+      "bytes": 19898,
+      "identical": true
+    },
+    "preview.js": {
+      "parent": "8a92026cb0315fa425f6993d2d328ce448095686cca84a38cec46da9778d9f89",
+      "sha256": "3566ef9e9c0e2ea2ee090e86ebafb2bd0c5587eb65bf26f1a9f18e086b8330f3",
+      "bytes": 145497
+    },
+    "preview_app.py": {
+      "parent": "8394ac0775ec08595f0c2cc302b4671e0f43ae85767ab3ff6c470d511a85a6d2",
+      "sha256": "8394ac0775ec08595f0c2cc302b4671e0f43ae85767ab3ff6c470d511a85a6d2",
+      "bytes": 32118,
+      "identical": true
+    },
+    "operatorBrief.js": {
+      "parent": "73cee4a52b3c2ae6ecb40a90b306ba8b069c69305b47ac861bc7a3251235a148",
+      "sha256": "e8bdc899a7767933e1408590bf0765a8e6de323fcb206813216619b71c08afa1",
+      "bytes": 39378
+    },
+    "researchOperatorNavigation.js": {
+      "parent": "f922bf2591090ce6dde66f1815b9608314a89c0935a5097a1f812295484b8051",
+      "sha256": "cc1ae602e201b68dbcc776431cea007608c6feb90bc2d078e8107f3241130b55",
+      "bytes": 19446
+    },
+    "preview.css": {
+      "sha256": "27d1fb3f22b90965351e2b032ace36e135d9a38fe1b534c73d52c8678d79008f",
+      "bytes": 26137,
+      "identical": true
+    },
+    "researchSourceCoverage.js": {
+      "sha256": "b533296c1730db1147dd0fbf3de440eab258d96a385141ff37eef548f5224aad",
+      "bytes": 22477,
+      "identical": true
+    },
+    "test_earnings_calendar_contract.mjs": {
+      "sha256": "375534abb44da35fca80a57b865729a27ab19a885a5f359594ae4c665581b6ee",
+      "bytes": 6377
+    },
+    "test_earnings_calendar_ui.mjs": {
+      "sha256": "bc9c057ef30d846477c3d7e6ec4941960f10b43db57d677d8d7ecf423baf55f0",
+      "bytes": 10490
+    },
+    "test_earnings_calendar_nav.mjs": {
+      "sha256": "1c888e0b79088508afe0175dccb6b6f894ccc9769f2734356e49fb6dbee3d851",
+      "bytes": 14432
+    },
+    "fixtures/earnings_calendar/representative.json": {
+      "sha256": "3875035b9aea96831a8fd903743f3cbe82e17d98458954976a4bb0c7c402bdb3",
+      "bytes": 1589
+    },
+    "out/earnings_calendar_ui/ui_report.json": {
+      "sha256": "f98ee1d1c04bce490a7a63b82d0e9f42452fd44c0b5ef61a6933733df3049bd9",
+      "bytes": 5711
+    },
+    "out/earnings_calendar_ui/contrast.json": {
+      "sha256": "568ae6496a9474ddabb9df011ff084f2cb9ec58fa4c5a1f5b4021e4de632a5be",
+      "bytes": 2173
+    },
+    "out/earnings_calendar_nav/nav_report.json": {
+      "sha256": "32affee9d3949c9ace56e4a03afac3369426564b48031fa44425ad0bc8a7a50f",
+      "bytes": 4128
+    }
+  }
+}

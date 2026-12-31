@@ -1,0 +1,76 @@
+{
+  "isolated_root": "C:\\Users\\stton\\TradingBot_laptop_macro_inflation_20261230",
+  "label": "transport_recovery",
+  "network_retry": false,
+  "original_pins": {
+    "attempt_start.json": {
+      "length": 683,
+      "sha256": "ac634eb3780bd6b11387ea1ce89492e65e8104b0a172afe7afebca682154c5e1"
+    },
+    "bls_timeseries_raw.bin": {
+      "length": 6503,
+      "sha256": "7374f5a7db1b6f3120fa54718b8f43a6cedd7f992c24ca6365264a9c3412a1fa"
+    },
+    "receipt.json": {
+      "length": 1276,
+      "sha256": "7a1f5067502c4ea4ce1a17ffd2fd3116f0c63d057dd2236e8f8223740f4dc151"
+    }
+  },
+  "reason": "CRLF transport mutation of originally LF receipt bytes",
+  "recovered_originals": {
+    "attempt_start.json": {
+      "length": 683,
+      "path": "receipt/recovered/attempt_start.json",
+      "sha256": "ac634eb3780bd6b11387ea1ce89492e65e8104b0a172afe7afebca682154c5e1"
+    },
+    "bls_timeseries_raw.bin": {
+      "length": 6503,
+      "path": "receipt/recovered/bls_timeseries_raw.bin",
+      "sha256": "7374f5a7db1b6f3120fa54718b8f43a6cedd7f992c24ca6365264a9c3412a1fa"
+    },
+    "receipt.json": {
+      "length": 1276,
+      "path": "receipt/recovered/receipt.json",
+      "sha256": "7a1f5067502c4ea4ce1a17ffd2fd3116f0c63d057dd2236e8f8223740f4dc151"
+    }
+  },
+  "recovered_utc": "2026-12-30T19:07:44.762402Z",
+  "recovery_method": "binary copy of transported variants; LF reconstruction by replacing CRLF with LF only during this recovery write; validator must not normalize on load",
+  "transported_pins": {
+    "attempt_start.json": {
+      "crlf_count": 20,
+      "length": 703,
+      "sha256": "07c30d7036118daa2aa840bb9c4a0af3d5cdcf86b51c4f4b6be1422e779d034c"
+    },
+    "bls_timeseries_raw.bin": {
+      "crlf_count": 4,
+      "length": 6507,
+      "sha256": "c18174666bc7657d5218fa52ff59f168e6e167c8cf44766ff3e7e7a9f6061682"
+    },
+    "receipt.json": {
+      "crlf_count": 36,
+      "length": 1312,
+      "sha256": "cb6a6430e1ffca378188ff41eb47b51036b16f13ba0fb1d402bac1e1b36f9023"
+    }
+  },
+  "transported_variants": {
+    "attempt_start.json": {
+      "crlf_count": 20,
+      "length": 703,
+      "path": "receipt/attempt_start.json",
+      "sha256": "07c30d7036118daa2aa840bb9c4a0af3d5cdcf86b51c4f4b6be1422e779d034c"
+    },
+    "bls_timeseries_raw.bin": {
+      "crlf_count": 4,
+      "length": 6507,
+      "path": "receipt/bls_timeseries_raw.bin",
+      "sha256": "c18174666bc7657d5218fa52ff59f168e6e167c8cf44766ff3e7e7a9f6061682"
+    },
+    "receipt.json": {
+      "crlf_count": 36,
+      "length": 1312,
+      "path": "receipt/receipt.json",
+      "sha256": "cb6a6430e1ffca378188ff41eb47b51036b16f13ba0fb1d402bac1e1b36f9023"
+    }
+  }
+}

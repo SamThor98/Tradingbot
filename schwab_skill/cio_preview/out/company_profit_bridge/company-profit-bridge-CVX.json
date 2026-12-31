@@ -1,0 +1,174 @@
+{
+  "ok": true,
+  "data": {
+    "schema_id": "research_company_profit_bridge_v1",
+    "status": "unknown",
+    "reason": "alias_same_period_conflict",
+    "ticker": "CVX",
+    "as_of": "2026-12-29",
+    "authorized": true,
+    "promotion": false,
+    "qualification": false,
+    "causal_claim": false,
+    "predictive_claim": false,
+    "alpha_claim": false,
+    "read_only": true,
+    "research_only": true,
+    "pit_certified": false,
+    "cik": "0000093410",
+    "identity": {
+      "ticker": "CVX",
+      "cik": "0000093410",
+      "entity_name": "Chevron Corp"
+    },
+    "source_pins": {
+      "asgi": {
+        "sha256": "38dfc550e9c6d221d0a58e88cb6271ab46a2cf64d07c13c439c07f9eb179e275",
+        "bytes": 113583,
+        "receipt_count": 45
+      },
+      "report93": {
+        "source_id": "sec_companyfacts_zip",
+        "filed_cutoff": "2026-12-29",
+        "companyfacts_sha256": "43eaec6a9fa044700a81b6c2283acf92d0e29e710c1c33150429ef5e68e70336",
+        "companyfacts_bytes": 4868252,
+        "submissions_sha256": "de3241d46a1f7a8b61024bd5da4a9713866c15e4e6b00bb17de6ffaa78362f76",
+        "submissions_bytes": 158359,
+        "cik_map_sha256": "737c2f45912dade2bb043ba3315c320736f70e18575383c0f8f81393f339d953",
+        "cik_map_bytes": 246697
+      }
+    },
+    "rounding": {
+      "delta_oi_usd_bn": "half_even_3dp",
+      "effect_usd_bn": "half_even_5dp",
+      "yoy_pct": "half_even_3dp",
+      "margin_bp": "half_even_2dp"
+    },
+    "identity_formula": "m=OI/R; delta_OI=(R1-R0)*m0+R1*(m1-m0)",
+    "net_income_substituted": false,
+    "abspath_omitted": true,
+    "label": "Company same-quarter YoY operating-income bridge",
+    "measured_quarters": 0,
+    "pair_count": 0,
+    "pairs": [],
+    "payload_digest": null,
+    "unknown_quarters": [
+      {
+        "fiscal_period": "FY2026Q3",
+        "start": "2026-07-01",
+        "end": "2026-09-30",
+        "revenue_status": "conflict",
+        "revenue_reason": "alias_same_period_conflict",
+        "operating_income_status": "unmeasured",
+        "operating_income_reason": "original_quarterly_fact_unavailable"
+      },
+      {
+        "fiscal_period": "FY2026Q2",
+        "start": "2026-04-01",
+        "end": "2026-06-30",
+        "revenue_status": "conflict",
+        "revenue_reason": "alias_same_period_conflict",
+        "operating_income_status": "unmeasured",
+        "operating_income_reason": "original_quarterly_fact_unavailable"
+      },
+      {
+        "fiscal_period": "FY2026Q1",
+        "start": "2026-01-01",
+        "end": "2026-03-31",
+        "revenue_status": "conflict",
+        "revenue_reason": "alias_same_period_conflict",
+        "operating_income_status": "unmeasured",
+        "operating_income_reason": "original_quarterly_fact_unavailable"
+      },
+      {
+        "fiscal_period": "FY2025Q4",
+        "start": "2025-10-01",
+        "end": "2025-12-31",
+        "revenue_status": "conflict",
+        "revenue_reason": "alias_same_period_conflict",
+        "operating_income_status": "unmeasured",
+        "operating_income_reason": "q4_derivation_unavailable"
+      },
+      {
+        "fiscal_period": "FY2025Q3",
+        "start": "2025-07-01",
+        "end": "2025-09-30",
+        "revenue_status": "conflict",
+        "revenue_reason": "alias_same_period_conflict",
+        "operating_income_status": "unmeasured",
+        "operating_income_reason": "original_quarterly_fact_unavailable"
+      },
+      {
+        "fiscal_period": "FY2025Q2",
+        "start": "2025-04-01",
+        "end": "2025-06-30",
+        "revenue_status": "conflict",
+        "revenue_reason": "alias_same_period_conflict",
+        "operating_income_status": "unmeasured",
+        "operating_income_reason": "original_quarterly_fact_unavailable"
+      },
+      {
+        "fiscal_period": "FY2025Q1",
+        "start": "2025-01-01",
+        "end": "2025-03-31",
+        "revenue_status": "conflict",
+        "revenue_reason": "alias_same_period_conflict",
+        "operating_income_status": "unmeasured",
+        "operating_income_reason": "original_quarterly_fact_unavailable"
+      },
+      {
+        "fiscal_period": "FY2024Q4",
+        "start": "2024-10-01",
+        "end": "2024-12-31",
+        "revenue_status": "conflict",
+        "revenue_reason": "alias_same_period_conflict",
+        "operating_income_status": "unmeasured",
+        "operating_income_reason": "q4_derivation_unavailable"
+      },
+      {
+        "fiscal_period": "FY2024Q3",
+        "start": "2024-07-01",
+        "end": "2024-09-30",
+        "revenue_status": "conflict",
+        "revenue_reason": "alias_same_period_conflict",
+        "operating_income_status": "unmeasured",
+        "operating_income_reason": "original_quarterly_fact_unavailable"
+      },
+      {
+        "fiscal_period": "FY2024Q2",
+        "start": "2024-04-01",
+        "end": "2024-06-30",
+        "revenue_status": "conflict",
+        "revenue_reason": "alias_same_period_conflict",
+        "operating_income_status": "unmeasured",
+        "operating_income_reason": "original_quarterly_fact_unavailable"
+      },
+      {
+        "fiscal_period": "FY2024Q1",
+        "start": "2024-01-01",
+        "end": "2024-03-31",
+        "revenue_status": "conflict",
+        "revenue_reason": "alias_same_period_conflict",
+        "operating_income_status": "unmeasured",
+        "operating_income_reason": "original_quarterly_fact_unavailable"
+      },
+      {
+        "fiscal_period": "FY2023Q4",
+        "start": "2023-10-01",
+        "end": "2023-12-31",
+        "revenue_status": "conflict",
+        "revenue_reason": "alias_same_period_conflict",
+        "operating_income_status": "unmeasured",
+        "operating_income_reason": "q4_derivation_unavailable"
+      }
+    ],
+    "caveats": [
+      "CVX revenue aliases conflict in the same period.",
+      "CVX operating income original quarterly facts are unavailable.",
+      "Q4 operating income derivation is unavailable.",
+      "Unknown stays Unknown. Net income is not substituted.",
+      "Arithmetic identity only. Not causal, predictive, valuation, or alpha."
+    ]
+  },
+  "error": null
+}

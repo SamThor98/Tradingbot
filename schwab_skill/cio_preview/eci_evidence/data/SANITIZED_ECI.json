@@ -1,0 +1,422 @@
+{
+  "schema": "SANITIZED_ECI_v1",
+  "status": "extracted",
+  "cutoff_date": "2026-12-29",
+  "cutoff_rule": "Use printed publication date only. If publication date is not established or is after the cutoff, values are unknown.",
+  "source_pin": {
+    "source_url": "https://www.bls.gov/news.release/eci.nr0.htm",
+    "http_status": 200,
+    "retrieval_start_utc": "2026-12-30T21:51:21.657Z",
+    "retrieval_end_utc": "2026-12-30T21:51:21.852Z",
+    "bytes": 66262,
+    "sha256": "280a59779855621b7dd154df5afee538f659ed99a87be567da2cc9b573b9dd4d",
+    "request_count": 1,
+    "redirect_followed": false,
+    "html_bytes_decoded_as": "windows-1252"
+  },
+  "page_identity": {
+    "html_title": "Employment Cost Index Summary - 2026 Q03 Results",
+    "release_heading": "EMPLOYMENT COST INDEX – SEPTEMBER 2026",
+    "summary_heading": "Employment Cost Index Summary",
+    "usdl": "USDL-26-1620"
+  },
+  "publication": {
+    "publication_date_established": true,
+    "publication_date": "2026-10-30",
+    "publication_before_cutoff": true,
+    "publication_time_printed": "8:30 a.m. (ET) Friday, October 30, 2026",
+    "publication_utc": null,
+    "publication_utc_note": "UTC is not printed on the page. Printed time is 8:30 a.m. (ET).",
+    "embargo_printed": "Transmission of material in this release is embargoed until USDL-26-1620 8:30 a.m. (ET) Friday, October 30, 2026",
+    "page_last_modified_printed": "December 11, 2026",
+    "page_last_modified_date": "2026-12-11",
+    "page_last_modified_before_cutoff": true
+  },
+  "reference_period": {
+    "quarter": "2026 Q3",
+    "month_ending_printed": "September 2026",
+    "three_month_period_ending_printed": "September 2026",
+    "twelve_month_period_ending_printed": "September 2026"
+  },
+  "units": {
+    "printed_unit": "percent change",
+    "table_a_unit_label": "[Percent change]",
+    "index_levels_printed": false
+  },
+  "seasonal_adjustment_policy": {
+    "three_month_changes": "seasonally adjusted",
+    "twelve_month_changes": "not seasonally adjusted",
+    "direct_sa_nsa_comparison": "not performed"
+  },
+  "headline_printed_release_text": {
+    "civilian_workers": {
+      "compensation_3_month_seasonally_adjusted_percent": 0.8,
+      "wages_and_salaries_3_month_seasonally_adjusted_percent": 0.7,
+      "benefits_3_month_seasonally_adjusted_percent": 0.9,
+      "compensation_12_month_not_seasonally_adjusted_percent": 3.4,
+      "wages_and_salaries_12_month_not_seasonally_adjusted_percent": 3.1,
+      "benefits_12_month_not_seasonally_adjusted_percent": 3.9,
+      "source": "release narrative"
+    },
+    "private_industry_workers": {
+      "compensation_3_month_seasonally_adjusted_percent": 0.8,
+      "wages_and_salaries_3_month_seasonally_adjusted_percent": 0.8,
+      "benefits_3_month_seasonally_adjusted_percent": 0.9,
+      "compensation_12_month_not_seasonally_adjusted_percent": 3.4,
+      "wages_and_salaries_12_month_not_seasonally_adjusted_percent": 3.1,
+      "benefits_12_month_not_seasonally_adjusted_percent": 3.9,
+      "inflation_adjusted_wages_and_salaries_12_month_percent": -0.6,
+      "source": "release narrative"
+    },
+    "state_and_local_government_workers": {
+      "compensation_3_month_seasonally_adjusted_percent": 0.6,
+      "wages_and_salaries_3_month_seasonally_adjusted_percent": 0.6,
+      "benefits_3_month_seasonally_adjusted_percent": 0.7,
+      "compensation_12_month_not_seasonally_adjusted_percent": 3.5,
+      "wages_and_salaries_12_month_not_seasonally_adjusted_percent": 3.2,
+      "benefits_12_month_not_seasonally_adjusted_percent": 3.8,
+      "inflation_adjusted_wages_and_salaries_12_month_percent": -0.5,
+      "source": "release narrative"
+    }
+  },
+  "requested_current_quarter": {
+    "period_column_3_month_seasonally_adjusted": "Sep. 2026",
+    "period_column_12_month_not_seasonally_adjusted_current_dollar": "Sep. 2026",
+    "civilian_workers": {
+      "source_table": "Table A. Major series of the Employment Cost Index",
+      "source_group_row": "Civilian workers ( 1 )",
+      "compensation": {
+        "source_row": "Compensation ( 2 )",
+        "three_month_seasonally_adjusted_percent_printed": "0.8",
+        "three_month_seasonally_adjusted_percent": 0.8,
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent_printed": "3.4",
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent": 3.4
+      },
+      "wages_and_salaries": {
+        "source_row": "Wages and salaries",
+        "three_month_seasonally_adjusted_percent_printed": "0.7",
+        "three_month_seasonally_adjusted_percent": 0.7,
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent_printed": "3.1",
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent": 3.1
+      },
+      "benefits": {
+        "source_row": "Benefits",
+        "three_month_seasonally_adjusted_percent_printed": "0.9",
+        "three_month_seasonally_adjusted_percent": 0.9,
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent_printed": "3.9",
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent": 3.9
+      }
+    },
+    "private_industry": {
+      "source_table": "Table A. Major series of the Employment Cost Index",
+      "source_group_row": "Private industry",
+      "compensation": {
+        "source_row": "Compensation ( 2 )",
+        "three_month_seasonally_adjusted_percent_printed": "0.8",
+        "three_month_seasonally_adjusted_percent": 0.8,
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent_printed": "3.4",
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent": 3.4
+      },
+      "wages_and_salaries": {
+        "source_row": "Wages and salaries",
+        "three_month_seasonally_adjusted_percent_printed": "0.8",
+        "three_month_seasonally_adjusted_percent": 0.8,
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent_printed": "3.1",
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent": 3.1
+      },
+      "benefits": {
+        "source_row": "Benefits",
+        "three_month_seasonally_adjusted_percent_printed": "0.9",
+        "three_month_seasonally_adjusted_percent": 0.9,
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent_printed": "3.9",
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent": 3.9
+      }
+    },
+    "state_and_local_government": {
+      "source_table": "Table A. Major series of the Employment Cost Index",
+      "source_group_row": "State and local government",
+      "compensation": {
+        "source_row": "Compensation ( 2 )",
+        "three_month_seasonally_adjusted_percent_printed": "0.6",
+        "three_month_seasonally_adjusted_percent": 0.6,
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent_printed": "3.5",
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent": 3.5
+      },
+      "wages_and_salaries": {
+        "source_row": "Wages and salaries",
+        "three_month_seasonally_adjusted_percent_printed": "0.6",
+        "three_month_seasonally_adjusted_percent": 0.6,
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent_printed": "3.2",
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent": 3.2
+      },
+      "benefits": {
+        "source_row": "Benefits",
+        "three_month_seasonally_adjusted_percent_printed": "0.7",
+        "three_month_seasonally_adjusted_percent": 0.7,
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent_printed": "3.8",
+        "twelve_month_not_seasonally_adjusted_current_dollar_percent": 3.8
+      }
+    }
+  },
+  "table_a_printed": {
+    "source_table_label": "Table A. Major series of the Employment Cost Index",
+    "source_table_id": "ect_t0",
+    "unit_label": "[Percent change]",
+    "column_groups": [
+      "3-month, seasonally adjusted",
+      "12-month, not seasonally adjusted, current dollar",
+      "12-month, not seasonally adjusted, constant dollar"
+    ],
+    "period_columns": {
+      "three_month_seasonally_adjusted": ["Jun. 2026", "Sep. 2026"],
+      "twelve_month_not_seasonally_adjusted_current_dollar": ["Sep. 2025", "Jun. 2026", "Sep. 2026"],
+      "twelve_month_not_seasonally_adjusted_constant_dollar": ["Sep. 2025", "Jun. 2026", "Sep. 2026"]
+    },
+    "rows": [
+      {
+        "group_row": "Civilian workers ( 1 )",
+        "row_name": "Compensation ( 2 )",
+        "three_month_seasonally_adjusted": {
+          "Jun. 2026": { "printed": "0.9", "value": 0.9 },
+          "Sep. 2026": { "printed": "0.8", "value": 0.8 }
+        },
+        "twelve_month_not_seasonally_adjusted_current_dollar": {
+          "Sep. 2025": { "printed": "3.5", "value": 3.5 },
+          "Jun. 2026": { "printed": "3.4", "value": 3.4 },
+          "Sep. 2026": { "printed": "3.4", "value": 3.4 }
+        },
+        "twelve_month_not_seasonally_adjusted_constant_dollar": {
+          "Sep. 2025": { "printed": "0.5", "value": 0.5 },
+          "Jun. 2026": { "printed": "-0.1", "value": -0.1 },
+          "Sep. 2026": { "printed": "-0.4", "value": -0.4 }
+        }
+      },
+      {
+        "group_row": "Civilian workers ( 1 )",
+        "row_name": "Wages and salaries",
+        "three_month_seasonally_adjusted": {
+          "Jun. 2026": { "printed": "0.9", "value": 0.9 },
+          "Sep. 2026": { "printed": "0.7", "value": 0.7 }
+        },
+        "twelve_month_not_seasonally_adjusted_current_dollar": {
+          "Sep. 2025": { "printed": "3.5", "value": 3.5 },
+          "Jun. 2026": { "printed": "3.2", "value": 3.2 },
+          "Sep. 2026": { "printed": "3.1", "value": 3.1 }
+        },
+        "twelve_month_not_seasonally_adjusted_constant_dollar": {
+          "Sep. 2025": { "printed": "0.6", "value": 0.6 },
+          "Jun. 2026": { "printed": "-0.3", "value": -0.3 },
+          "Sep. 2026": { "printed": "-0.6", "value": -0.6 }
+        }
+      },
+      {
+        "group_row": "Civilian workers ( 1 )",
+        "row_name": "Benefits",
+        "three_month_seasonally_adjusted": {
+          "Jun. 2026": { "printed": "1.0", "value": 1.0 },
+          "Sep. 2026": { "printed": "0.9", "value": 0.9 }
+        },
+        "twelve_month_not_seasonally_adjusted_current_dollar": {
+          "Sep. 2025": { "printed": "3.5", "value": 3.5 },
+          "Jun. 2026": { "printed": "3.8", "value": 3.8 },
+          "Sep. 2026": { "printed": "3.9", "value": 3.9 }
+        },
+        "twelve_month_not_seasonally_adjusted_constant_dollar": {
+          "Sep. 2025": { "printed": "0.5", "value": 0.5 },
+          "Jun. 2026": { "printed": "0.3", "value": 0.3 },
+          "Sep. 2026": { "printed": "0.1", "value": 0.1 }
+        }
+      },
+      {
+        "group_row": "Private industry",
+        "row_name": "Compensation ( 2 )",
+        "three_month_seasonally_adjusted": {
+          "Jun. 2026": { "printed": "0.9", "value": 0.9 },
+          "Sep. 2026": { "printed": "0.8", "value": 0.8 }
+        },
+        "twelve_month_not_seasonally_adjusted_current_dollar": {
+          "Sep. 2025": { "printed": "3.5", "value": 3.5 },
+          "Jun. 2026": { "printed": "3.3", "value": 3.3 },
+          "Sep. 2026": { "printed": "3.4", "value": 3.4 }
+        },
+        "twelve_month_not_seasonally_adjusted_constant_dollar": {
+          "Sep. 2025": { "printed": "0.5", "value": 0.5 },
+          "Jun. 2026": { "printed": "-0.2", "value": -0.2 },
+          "Sep. 2026": { "printed": "-0.4", "value": -0.4 }
+        }
+      },
+      {
+        "group_row": "Private industry",
+        "row_name": "Wages and salaries",
+        "three_month_seasonally_adjusted": {
+          "Jun. 2026": { "printed": "0.9", "value": 0.9 },
+          "Sep. 2026": { "printed": "0.8", "value": 0.8 }
+        },
+        "twelve_month_not_seasonally_adjusted_current_dollar": {
+          "Sep. 2025": { "printed": "3.6", "value": 3.6 },
+          "Jun. 2026": { "printed": "3.1", "value": 3.1 },
+          "Sep. 2026": { "printed": "3.1", "value": 3.1 }
+        },
+        "twelve_month_not_seasonally_adjusted_constant_dollar": {
+          "Sep. 2025": { "printed": "0.6", "value": 0.6 },
+          "Jun. 2026": { "printed": "-0.4", "value": -0.4 },
+          "Sep. 2026": { "printed": "-0.6", "value": -0.6 }
+        }
+      },
+      {
+        "group_row": "Private industry",
+        "row_name": "Benefits",
+        "three_month_seasonally_adjusted": {
+          "Jun. 2026": { "printed": "0.9", "value": 0.9 },
+          "Sep. 2026": { "printed": "0.9", "value": 0.9 }
+        },
+        "twelve_month_not_seasonally_adjusted_current_dollar": {
+          "Sep. 2025": { "printed": "3.5", "value": 3.5 },
+          "Jun. 2026": { "printed": "3.8", "value": 3.8 },
+          "Sep. 2026": { "printed": "3.9", "value": 3.9 }
+        },
+        "twelve_month_not_seasonally_adjusted_constant_dollar": {
+          "Sep. 2025": { "printed": "0.5", "value": 0.5 },
+          "Jun. 2026": { "printed": "0.2", "value": 0.2 },
+          "Sep. 2026": { "printed": "0.2", "value": 0.2 }
+        }
+      },
+      {
+        "group_row": "Private industry",
+        "row_name": "Health benefits",
+        "three_month_seasonally_adjusted": {
+          "Jun. 2026": { "printed": "-", "value": null },
+          "Sep. 2026": { "printed": "-", "value": null }
+        },
+        "twelve_month_not_seasonally_adjusted_current_dollar": {
+          "Sep. 2025": { "printed": "6.1", "value": 6.1 },
+          "Jun. 2026": { "printed": "6.0", "value": 6.0 },
+          "Sep. 2026": { "printed": "6.4", "value": 6.4 }
+        },
+        "twelve_month_not_seasonally_adjusted_constant_dollar": {
+          "Sep. 2025": { "printed": "-", "value": null },
+          "Jun. 2026": { "printed": "-", "value": null },
+          "Sep. 2026": { "printed": "-", "value": null }
+        }
+      },
+      {
+        "group_row": "State and local government",
+        "row_name": "Compensation ( 2 )",
+        "three_month_seasonally_adjusted": {
+          "Jun. 2026": { "printed": "1.0", "value": 1.0 },
+          "Sep. 2026": { "printed": "0.6", "value": 0.6 }
+        },
+        "twelve_month_not_seasonally_adjusted_current_dollar": {
+          "Sep. 2025": { "printed": "3.6", "value": 3.6 },
+          "Jun. 2026": { "printed": "3.6", "value": 3.6 },
+          "Sep. 2026": { "printed": "3.5", "value": 3.5 }
+        },
+        "twelve_month_not_seasonally_adjusted_constant_dollar": {
+          "Sep. 2025": { "printed": "0.6", "value": 0.6 },
+          "Jun. 2026": { "printed": "0.1", "value": 0.1 },
+          "Sep. 2026": { "printed": "-0.3", "value": -0.3 }
+        }
+      },
+      {
+        "group_row": "State and local government",
+        "row_name": "Wages and salaries",
+        "three_month_seasonally_adjusted": {
+          "Jun. 2026": { "printed": "0.9", "value": 0.9 },
+          "Sep. 2026": { "printed": "0.6", "value": 0.6 }
+        },
+        "twelve_month_not_seasonally_adjusted_current_dollar": {
+          "Sep. 2025": { "printed": "3.5", "value": 3.5 },
+          "Jun. 2026": { "printed": "3.4", "value": 3.4 },
+          "Sep. 2026": { "printed": "3.2", "value": 3.2 }
+        },
+        "twelve_month_not_seasonally_adjusted_constant_dollar": {
+          "Sep. 2025": { "printed": "0.5", "value": 0.5 },
+          "Jun. 2026": { "printed": "-0.1", "value": -0.1 },
+          "Sep. 2026": { "printed": "-0.5", "value": -0.5 }
+        }
+      },
+      {
+        "group_row": "State and local government",
+        "row_name": "Benefits",
+        "three_month_seasonally_adjusted": {
+          "Jun. 2026": { "printed": "1.1", "value": 1.1 },
+          "Sep. 2026": { "printed": "0.7", "value": 0.7 }
+        },
+        "twelve_month_not_seasonally_adjusted_current_dollar": {
+          "Sep. 2025": { "printed": "3.8", "value": 3.8 },
+          "Jun. 2026": { "printed": "4.0", "value": 4.0 },
+          "Sep. 2026": { "printed": "3.8", "value": 3.8 }
+        },
+        "twelve_month_not_seasonally_adjusted_constant_dollar": {
+          "Sep. 2025": { "printed": "0.8", "value": 0.8 },
+          "Jun. 2026": { "printed": "0.4", "value": 0.4 },
+          "Sep. 2026": { "printed": "0.1", "value": 0.1 }
+        }
+      }
+    ],
+    "footnotes_printed": [
+      "(1) Includes private industry and state and local government.",
+      "(2) Includes wages and salaries and benefits."
+    ],
+    "note_printed": "All estimates in the table can be found in the public database at www.bls.gov/eci/data.htm. Dashes indicate data not available."
+  },
+  "additional_narrative_printed": {
+    "private_industry_union_12_month_not_seasonally_adjusted": {
+      "compensation_percent": 4.3,
+      "wages_and_salaries_percent": 4.3,
+      "benefits_percent": 4.3,
+      "source": "release narrative; tables 6, 10, and 12 cited but not printed on this summary page"
+    },
+    "private_industry_nonunion_12_month_not_seasonally_adjusted": {
+      "compensation_percent": 3.3,
+      "wages_and_salaries_percent": 3.0,
+      "benefits_percent": 3.9,
+      "source": "release narrative; tables 6, 10, and 12 cited but not printed on this summary page"
+    }
+  },
+  "tables_listed_but_not_printed_on_summary_page": [
+    "Table 1. Seasonally adjusted: Employment Cost Index for total compensation, by ownership, occupational group, and industry",
+    "Table 2. Seasonally adjusted: Employment Cost Index for wages and salaries, by ownership, occupational group, and industry",
+    "Table 3. Seasonally adjusted: Employment Cost Index for benefits, by ownership, occupational group, and industry",
+    "Table 4. Compensation (not seasonally adjusted): Employment Cost Index for total compensation, for civilian workers, by occupational group and industry",
+    "Table 5. Compensation (not seasonally adjusted): Employment Cost Index for total compensation, for private industry workers, by occupational group and industry",
+    "Table 6. Compensation (not seasonally adjusted): Employment Cost Index for total compensation, for private industry workers, by bargaining status and Census region and division",
+    "Table 7. Compensation (not seasonally adjusted): Employment Cost Index for total compensation, for state and local government workers, by occupational group and industry",
+    "Table 8. Wages and salaries (not seasonally adjusted): Employment Cost Index for wages and salaries, for civilian workers, by occupational group and industry",
+    "Table 9. Wages and salaries (not seasonally adjusted): Employment Cost Index for wages and salaries, for private industry workers, by occupational group and industry",
+    "Table 10. Wages and salaries (not seasonally adjusted): Employment Cost Index for wages and salaries, for private industry workers, by bargaining status and Census region and division",
+    "Table 11. Wages and salaries (not seasonally adjusted): Employment Cost Index for wages and salaries, for state and local government workers, by occupational group and industry",
+    "Table 12. Benefits (not seasonally adjusted): Employment Cost Index for benefits, by ownership, occupational group, industry, and bargaining status",
+    "Table 13. Compensation and wages and salaries (not seasonally adjusted): Employment Cost Index for total compensation, and wages and salaries, for private industry workers, by area"
+  ],
+  "revisions": {
+    "revision_table_printed": false,
+    "revised_values": null,
+    "note": "No revision amounts are printed on the retrieved summary page."
+  },
+  "caveats_printed": [
+    "Civilian workers includes private industry and state and local government.",
+    "Compensation includes wages and salaries and benefits.",
+    "Dashes indicate data not available.",
+    "Beginning with the publication of Employment Cost Index (ECI) data for December 2026, the ECI will introduce updated employment weights and remove workers' compensation costs.",
+    "The Employment Cost Index news release for December 2026 is scheduled to be published on Friday, January 29, 2027, at 8:30 a.m. (ET).",
+    "Page Last Modified Date printed as December 11, 2026."
+  ],
+  "next_release_printed": {
+    "release": "Employment Cost Index news release for December 2026",
+    "scheduled_printed": "Friday, January 29, 2027, at 8:30 a.m. (ET)"
+  },
+  "unknowns": {
+    "publication_utc": null,
+    "revision_amounts": null,
+    "index_levels": null,
+    "tables_1_through_13_values": null,
+    "health_benefits_3_month_seasonally_adjusted": null,
+    "health_benefits_12_month_constant_dollar": null
+  },
+  "claims_limited_to_evidence": {
+    "latest_release_claim": false,
+    "point_in_time_vintage_claim": false,
+    "evidence_scope": "Values are those printed on the retrieved summary page identified by the source pin. Tables 1-13 are listed by title only and were not retrieved."
+  }
+}

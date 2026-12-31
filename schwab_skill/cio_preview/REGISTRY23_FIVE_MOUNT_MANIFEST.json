@@ -1,0 +1,310 @@
+{
+  "status": "CANDIDATE_HOLD_NAV_MERGE",
+  "deploy": false,
+  "activation": false,
+  "nav_focus_return_accepted": false,
+  "sibling": "D:/TradingBot_cio_registry23_five_mount_candidate_20261230",
+  "foundation_report": "8be952811543ec9cc2425f9e2a55d2077914ea34e8fd37cbf77c94fa1976d8ee",
+  "foundation_report_bytes": 6134,
+  "foundation_manifest": "c36dbe31e5dc76a6e66b85a2a12d98b8acde187e64684a28610c5f674ee6077a",
+  "foundation_manifest_bytes": 17582,
+  "registry23_report": "f3f16ada9a1606433b01126850959cd6fc1eff6d43f6040b3ad80a9f0cd1342c",
+  "registry23_report_bytes": 5135,
+  "registry23_manifest": "8d9ac1a2cfb08858683f00f789e10c25be04bdd4e0be12abff944e4c5e2739ae",
+  "registry23_manifest_bytes": 11011,
+  "registry_payload": "0404fe77cac9b67f5823eb3c3d57673d4c6698372825096c48a2b579fc13ca2d",
+  "registry_payload_bytes": 31630,
+  "registry_digest": "6fe795ac8ab0267bcb280e01e02c98a10da64f22576ac95d6c2792f5872ce491",
+  "registry_rows": 23,
+  "prior18_preserved": true,
+  "catalog16_preserved": true,
+  "prior_cases": 56,
+  "unchanged_prior_semantic_matches": 55,
+  "registry_intended_expansion": true,
+  "five_exact_routes": true,
+  "prior_negative_checks": 59,
+  "registry_negative_checks": 23,
+  "static_assets_exact": 16,
+  "browser_variants": 6,
+  "screenshots": 36,
+  "ui_port": 49712,
+  "browser_errors": 0,
+  "nav_repair_folder": "D:/TradingBot_cio_operator_navigation_fixed_20261230",
+  "nav_repair_approved": false,
+  "next_merge": "Apply independently approved nav patch onto this candidate, then joint focus/return acceptance.",
+  "live_ports_called": false,
+  "ledger": "79169a8356043047cf41ec8bf787ab783754bb5cacdee68d3fdcaba9c0ef0780",
+  "edge_ledger": "3865ace828089486656c147bdd78f29a16cda41f7534e2742843621aa2dcb3be",
+  "gate": "9790c9b4f2f7f4d6605dc61454b31ab7155fe6c8b1edbb138d7c12926716d31f",
+  "plugin_live": "regime_v2_only",
+  "runtime": {
+    "preview.js": {
+      "sha256": "2e1cfca97fdb90557f3fa8e8aa5d9c739eb113498c60c1be37628aaea4c1a633",
+      "bytes": 208537
+    },
+    "preview_app.py": {
+      "sha256": "0613c84b067218910a3b9c3228b664c673d5727ee6e51bfca5ba7cd7bcea7476",
+      "bytes": 55864
+    },
+    "index.html": {
+      "sha256": "1f0a3805ca77b953b66f60db7953b5edf506e829c48cacef8b50bf18c516b4b9",
+      "bytes": 27563
+    },
+    "preview.css": {
+      "sha256": "52a6e5821aa8d048ff2ff5ee9985f0342c4a14feaab39f0bd37a4f2c1d6a6d9f",
+      "bytes": 28280
+    },
+    "launch_preview.py": {
+      "sha256": "29df1e92ca361111d89e0d29b01236723d0db827c0b4365c9af0548dc031bbc4",
+      "bytes": 646
+    },
+    "out/source_registry.json": {
+      "sha256": "0404fe77cac9b67f5823eb3c3d57673d4c6698372825096c48a2b579fc13ca2d",
+      "bytes": 31630
+    },
+    "researchSourceRegistry.js": {
+      "sha256": "397074adbf4f3668ead7368aa763f750efc9f52fb9ee6340a5ebdbc343c7b42f",
+      "bytes": 13156
+    },
+    "sourceRegistryCanonical.js": {
+      "sha256": "890d103f52842f5e63c6b354df6248eb8b08f087888f00fe6468eaf0606e5114",
+      "bytes": 31952
+    },
+    "source_registry_route.py": {
+      "sha256": "aaa507343b421be395fe1fd5423dbe4647343aecf9b2fe9fe2c2e796ac54c902",
+      "bytes": 1087
+    },
+    "source_registry_static.py": {
+      "sha256": "a2757f399d96fb99c3c97fc66b9a0117192c39cea62c2c83d054847818dfed4c",
+      "bytes": 3568
+    },
+    "researchSourceRegistry.css": {
+      "sha256": "aba64175206f2aa3b7d9e9af07cb5ca831930ef22ebd12ba4cb1869faf01914e",
+      "bytes": 1799
+    },
+    "verify_registry23_five_mount.py": {
+      "sha256": "c7975ff452e1736e62787f6ea1a2be733314c555ee9e5533ca70902f7a4bb99c",
+      "bytes": 16465
+    },
+    "test_registry23_five_mount_ui.mjs": {
+      "sha256": "7d706fb50fd2a039f4f12118e1c5f36ae351fe62d06e2dc3dfa79e7359a8f055",
+      "bytes": 23699
+    },
+    "test_registry23.py": {
+      "sha256": "3d4cfdd8afc3b395a4044d0b6998742cd0e9d26f139073e02b957694d113dca8",
+      "bytes": 2883
+    },
+    "test_registry23.mjs": {
+      "sha256": "6913412fb1791c2b253f691c45b08d3114a2e96f6af7c5815bc1dc67187e7551",
+      "bytes": 2042
+    },
+    "REGISTRY23_FIVE_MOUNT_ASGI.json": {
+      "sha256": "412c32dbb65b3fd05e7e41bce4f403adf2d9254cd850d3ff6a3d368d4d64248c",
+      "bytes": 12840
+    },
+    "REGISTRY23_FIVE_MOUNT.patch": {
+      "sha256": "34425a3ccf78d4ec363a2c306eddaccdd49645ff4eca9a0ee5f95b9a4d9d0658",
+      "bytes": 31974
+    },
+    "out/registry23_five_mount_ui/ui_report.json": {
+      "sha256": "eda3bca7e3d9e36a9b55b3b73c0956171c1cd669d2940751fd3c83252f5c4bc8",
+      "bytes": 2915
+    },
+    "inputs/active18.json": {
+      "sha256": "dfeccfae84151cc195227933977ab79f61c896a39d1e5044be4508aaa789807b",
+      "bytes": 21070
+    },
+    "inputs/provisional_navigation.json": {
+      "sha256": "9b141508920462351a0668a1a1a7e3c89f15e5871be0521f1c09c6020829b859",
+      "bytes": 4586
+    },
+    "bea_evidence/data/bea_pce_payload.json": {
+      "sha256": "5f530874f58ab6bc19c88116a7eb29e98ef417d1bb7f6f16c722281d4fda7676",
+      "bytes": 2520
+    },
+    "g17_evidence/data/fed_g17_payload.json": {
+      "sha256": "946742de59d89b8c493cab8e6a38b5a3966afe628fb436b0331ce75f29ffa011",
+      "bytes": 13506
+    },
+    "out/msft_annual_cash.json": {
+      "sha256": "f1c1f336f3373336fb73ce2e5ec11bc343c2468777cb62d8f86a8f281420a05b",
+      "bytes": 14148
+    },
+    "treasury_curve.json": {
+      "sha256": "9e2fff24977e81f61a94916aa3aac5ef00e5244a85e0a72cdc3d8842097cd45f",
+      "bytes": 5304
+    },
+    "jolts/out/jolts.json": {
+      "sha256": "8f13840728ade394626c4706c5805d89f1d73fc7de93315201a62d601ee49215",
+      "bytes": 89421
+    },
+    "jolts/researchJolts.js": {
+      "sha256": "51b5abd0c6a2250775d5f979f3bbf342ec75cc19f82f986fa73f761452420f4a",
+      "bytes": 6315
+    },
+    "jolts/joltsCanonical.js": {
+      "sha256": "1bd918f6f95a0d550a90b0da2fef55942c8f9dd9f066149fea620d9be4c88928",
+      "bytes": 89661
+    },
+    "jolts/researchJolts.css": {
+      "sha256": "3356ab6657ccbef45fdac82eeac115e2c3b75c62a0faa526d421221ee659902f",
+      "bytes": 979
+    },
+    "jolts/jolts_static.py": {
+      "sha256": "053e15474b65d5fcaae6a3b2cb012b1a84577a8781ba301fee8df5b369992cef",
+      "bytes": 5220
+    },
+    "jolts/jolts_route.py": {
+      "sha256": "808707547fa1911fe6f047abb9a32675f5c6e0a8c9b2b0d4643ec8ed2222244a",
+      "bytes": 1777
+    },
+    "out/registry23_five_mount_ui/bea_1440_dark.png": {
+      "sha256": "88cc2a70111fec9c50fd4bc3563d4ee12d14328a3ef9354e3d98de0cde6f49aa",
+      "bytes": 130058
+    },
+    "out/registry23_five_mount_ui/bea_1440_light.png": {
+      "sha256": "30cb413da2eae2a138dff9711ef421e870095391027664e253529fe765017ac1",
+      "bytes": 128426
+    },
+    "out/registry23_five_mount_ui/bea_390_dark.png": {
+      "sha256": "a2654377cdd9dd8e25965eba8b0d225d90e507ba160aa11a2b30aa3e8bb6b5c8",
+      "bytes": 50811
+    },
+    "out/registry23_five_mount_ui/bea_390_light.png": {
+      "sha256": "bcb3c19e7361cd5e0116339c54f26b5f116d923133689a6f8d845d9c6b551830",
+      "bytes": 48529
+    },
+    "out/registry23_five_mount_ui/bea_768_dark.png": {
+      "sha256": "1810cf65b1f1b9109444567a3725b0e15630828eeaa5c209ec876de73b7d3077",
+      "bytes": 93987
+    },
+    "out/registry23_five_mount_ui/bea_768_light.png": {
+      "sha256": "cf2fa3965f2c536cf08bd04f56cb67a39108b1d720fb103eaa4e30accdc3c9c3",
+      "bytes": 91937
+    },
+    "out/registry23_five_mount_ui/g17_1440_dark.png": {
+      "sha256": "7fa7cc4fc68c39759b4f39d414c3fc1e1fcbd82877f5be527b2896510efb70ab",
+      "bytes": 121716
+    },
+    "out/registry23_five_mount_ui/g17_1440_light.png": {
+      "sha256": "af22a8638a730281e1831fec8adf8b964276102e420b643910ca20df5c591b49",
+      "bytes": 125228
+    },
+    "out/registry23_five_mount_ui/g17_390_dark.png": {
+      "sha256": "fc297a67b77ada7028c5da470dd40d97784aa20be86bdd087644272efe431b3a",
+      "bytes": 49597
+    },
+    "out/registry23_five_mount_ui/g17_390_light.png": {
+      "sha256": "3d447fddf92b6f1c105de4b9c8ee78e94f73c89194cf9fbf730fb955e19f1a4c",
+      "bytes": 47502
+    },
+    "out/registry23_five_mount_ui/g17_768_dark.png": {
+      "sha256": "b718045563957997cff403b24c4c729a9bb3ead4d2896220fe88ea1ecca70be5",
+      "bytes": 86178
+    },
+    "out/registry23_five_mount_ui/g17_768_light.png": {
+      "sha256": "1e45b6b01bffad8533fcdfb4e21b3e769a2249b235c041bec3f1be8a7cb48b58",
+      "bytes": 87440
+    },
+    "out/registry23_five_mount_ui/jolts_1440_dark.png": {
+      "sha256": "182c094fefa7555471f2a6af8c6e7db34e9820c274899f2e42f6d68e9e97607c",
+      "bytes": 121854
+    },
+    "out/registry23_five_mount_ui/jolts_1440_light.png": {
+      "sha256": "d280ac2a25a1c692560d651ece3330b88247d1590220aceed295817460e66cea",
+      "bytes": 119550
+    },
+    "out/registry23_five_mount_ui/jolts_390_dark.png": {
+      "sha256": "1714f712edbaaf08ec9fac7466eca997e36d8719be691d05f43a6ddcd3150746",
+      "bytes": 52395
+    },
+    "out/registry23_five_mount_ui/jolts_390_light.png": {
+      "sha256": "647fb53026adc2a60d23c3c580f5967db94202353040afcc89b5a4c562fc6363",
+      "bytes": 50523
+    },
+    "out/registry23_five_mount_ui/jolts_768_dark.png": {
+      "sha256": "de07c6a6245d5079411af904590f119976221ead5cdde75085f847849d639d7c",
+      "bytes": 79119
+    },
+    "out/registry23_five_mount_ui/jolts_768_light.png": {
+      "sha256": "3d332946da9f6b4885d18fa1928e3f8b17bb8fa9fcdea2d3e2049f10a61c1476",
+      "bytes": 77280
+    },
+    "out/registry23_five_mount_ui/msft_1440_dark.png": {
+      "sha256": "d1703fa05728978ca8bc7e8f184c1e10ef85ba064fae2998e29a44f8ea2847bf",
+      "bytes": 101832
+    },
+    "out/registry23_five_mount_ui/msft_1440_light.png": {
+      "sha256": "c70f2bafe930acee0b25dbc090d7b3d84924e830f4353fd6f1dc7d8417af0dec",
+      "bytes": 101048
+    },
+    "out/registry23_five_mount_ui/msft_390_dark.png": {
+      "sha256": "f4b470666259ac99780cb9841129459ef6192d8b98052b433cd36d68fa72680c",
+      "bytes": 45876
+    },
+    "out/registry23_five_mount_ui/msft_390_light.png": {
+      "sha256": "e559fca44c6e647809c3a55db8381f77c601869827cc964910c8c8087bcd4d1f",
+      "bytes": 44156
+    },
+    "out/registry23_five_mount_ui/msft_768_dark.png": {
+      "sha256": "a5056c257ba6d749c61c17b5db0de7e42c1c72c2074ff17f7444721983a1841c",
+      "bytes": 73825
+    },
+    "out/registry23_five_mount_ui/msft_768_light.png": {
+      "sha256": "69a9877deb425b4f49e7f2959e9a3e25aecf2893847b47ed38267599a6e2a8ae",
+      "bytes": 71416
+    },
+    "out/registry23_five_mount_ui/registry_1440_dark.png": {
+      "sha256": "7875d97e7dcc60c42447c60e5e6e3de43cd5b7153b92ddfc22490596ebbfd2e8",
+      "bytes": 140613
+    },
+    "out/registry23_five_mount_ui/registry_1440_light.png": {
+      "sha256": "e5cc3e2f2db4664c002f63f3781701b4b99ab32cdb11a323f9fb3bbf1acca4db",
+      "bytes": 141549
+    },
+    "out/registry23_five_mount_ui/registry_390_dark.png": {
+      "sha256": "29b4aee48258b56f48dddb09386f7225aa14939b09b2545502310ac5e1c83c4d",
+      "bytes": 41537
+    },
+    "out/registry23_five_mount_ui/registry_390_light.png": {
+      "sha256": "88ae1e4f66ac5039e34c73f8e6db5dffba5f393e1e9cb1174e4c5f469f61449d",
+      "bytes": 42052
+    },
+    "out/registry23_five_mount_ui/registry_768_dark.png": {
+      "sha256": "8db0c6c228e8a75932374b8519103743a9cdccbb19c4b2748d93c63f47eaaa35",
+      "bytes": 78807
+    },
+    "out/registry23_five_mount_ui/registry_768_light.png": {
+      "sha256": "50571df234901ccdeb1e28bf7130e266d188d9eb43398719dbb9969dbc2c8120",
+      "bytes": 79267
+    },
+    "out/registry23_five_mount_ui/treasury_1440_dark.png": {
+      "sha256": "d5d279e655752b7fe7aaa2ee48504684d0fc76ff1ce9c929c5788afae21fa580",
+      "bytes": 89987
+    },
+    "out/registry23_five_mount_ui/treasury_1440_light.png": {
+      "sha256": "409a44b1eabecf7e5561f60d033472d37e62cc02f7fb4c2b9d41e7257bd71612",
+      "bytes": 89853
+    },
+    "out/registry23_five_mount_ui/treasury_390_dark.png": {
+      "sha256": "413702b7ec064397a0e86ae15296ee69c2a110575b5ab39af376bb5f712a48fa",
+      "bytes": 42420
+    },
+    "out/registry23_five_mount_ui/treasury_390_light.png": {
+      "sha256": "64a94b7c1c060012e23b9d8149cf5487fcf0eb09c56ba580dfe07b635c3ec0d0",
+      "bytes": 36150
+    },
+    "out/registry23_five_mount_ui/treasury_768_dark.png": {
+      "sha256": "7d84ce65fe7ca24f04fb5d4710cdea573f7f2847a99ae8b7fecd1616316479b9",
+      "bytes": 57410
+    },
+    "out/registry23_five_mount_ui/treasury_768_light.png": {
+      "sha256": "7a54e717df12d300b4b660c2a42bb6851437a40cf6b95e10813be420a05a90a1",
+      "bytes": 58104
+    }
+  },
+  "report": {
+    "sha256": "a4253e53237ffa7ce885828c52d84183356885f3935109271c928d60c914d617",
+    "bytes": 6794
+  }
+}

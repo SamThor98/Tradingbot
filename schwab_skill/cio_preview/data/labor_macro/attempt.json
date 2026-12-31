@@ -1,0 +1,28 @@
+{
+  "kind": "actual_source_attempt",
+  "endpoint": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+  "method": "POST",
+  "series_ids": [
+    "LNS14000000",
+    "LNS11300000"
+  ],
+  "startyear": "2025",
+  "endyear": "2026",
+  "registration_key": null,
+  "timeout_ms": 20000,
+  "redirects_followed": false,
+  "retries": 0,
+  "attempt_count": 1,
+  "request_body_utf8": "{\"seriesid\":[\"LNS14000000\",\"LNS11300000\"],\"startyear\":\"2025\",\"endyear\":\"2026\"}",
+  "request_sha256": "ef09c70c8c2207603da8956cafc185e8407e98b1c498f397f1bb98f4c14c2e0d",
+  "request_bytes": 78,
+  "attempt_started_utc": "2026-12-30T18:52:35.912Z",
+  "status": "received",
+  "http_status": 200,
+  "retrieval_utc": "2026-12-30T18:52:36.396Z",
+  "attempt_finished_utc": "2026-12-30T18:52:36.396Z",
+  "error": null,
+  "raw_response_path": "data/raw_response.bin",
+  "raw_response_bytes": 4562,
+  "raw_response_sha256": "685ca8bdef48ec91a8bde839ce51ac4d6a45b1385bb3e6d3c136e5e3a51fa4e5"
+}

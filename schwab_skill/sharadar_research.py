@@ -13,6 +13,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from core.json_shapes import dict_or_empty
 from sharadar_data import is_sharadar_usable, map_fundamentals_row
 
 LOG = logging.getLogger(__name__)
@@ -158,7 +159,7 @@ def sloan_from_art(row: dict[str, Any] | None) -> dict[str, Any] | None:
 def altman_from_art(row: dict[str, Any] | None, daily: dict[str, Any] | None = None) -> dict[str, Any] | None:
     if not isinstance(row, dict):
         return None
-    daily = daily if isinstance(daily, dict) else {}
+    daily = dict_or_empty(daily)
     assets = _safe_float(row.get("assets"))
     if assets is None:
         return None
@@ -181,7 +182,7 @@ def altman_from_art(row: dict[str, Any] | None, daily: dict[str, Any] | None = N
     c_val = _safe_div(ebit, assets)
     d_val = _safe_div(market_cap, liabilities)
     e_val = _safe_div(revenue, assets)
-    if any(v is None for v in (a_val, b_val, c_val, d_val, e_val)):
+    if a_val is None or b_val is None or c_val is None or d_val is None or e_val is None:
         return None
     z_score = (
         (1.2 * float(a_val))
@@ -268,7 +269,16 @@ def beneish_from_art(current: dict[str, Any] | None, prior: dict[str, Any] | Non
     )
     lvgi = _safe_div(lev_c, lev_p)
     tata = _safe_div((ni_c - ocf_c) if ni_c is not None and ocf_c is not None else None, ta_c)
-    if any(v is None for v in (dsri, gmi, aqi, sgi, depi, sgai, lvgi, tata)):
+    if (
+        dsri is None
+        or gmi is None
+        or aqi is None
+        or sgi is None
+        or depi is None
+        or sgai is None
+        or lvgi is None
+        or tata is None
+    ):
         return None
     m_score = (
         -4.84
@@ -299,7 +309,7 @@ def beneish_from_art(current: dict[str, Any] | None, prior: dict[str, Any] | Non
 
 def forensic_from_sharadar(payload: dict[str, Any] | None) -> dict[str, Any]:
     """Sloan / Beneish / Altman from ART rows when coverage is enough. No zeros."""
-    empty = {
+    empty: dict[str, Any] = {
         "ok": False,
         "sloan": None,
         "beneish": None,

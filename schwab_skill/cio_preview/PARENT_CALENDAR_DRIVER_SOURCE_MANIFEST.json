@@ -1,0 +1,100 @@
+{
+  "sibling": "D:/TradingBot_cio_calendar_driver_final_20261230",
+  "status": "STAGED_ONLY",
+  "rollback_count_final_release": "6317f51b517117de0ec614cafbc87c3b7f0c12f10cb1f0dc7bb0be596b2de281",
+  "rollback_count_final_bytes": 4752,
+  "rollback_count_final_manifest": "ed1027597c4de88b8d6a800e3c4c49a8a7c6f845f5f5237e98a9ad2adc284b38",
+  "backend_parent_release": "7ad004dcab10a9f991fdfa4a676579cfa24aa91fe2c5cd23017e02875bda5973",
+  "backend_parent_bytes": 3644,
+  "backend_parent_manifest": "4039d8c9b9c3fdfe53aa6c233bd9d8b173d754b26bc9197be53d07406cc7b550",
+  "ui_parent_release": "c1abb60660b083925d360e412ec39cd9b2c35a4e0152b4a9a9238f470206e711",
+  "ui_parent_bytes": 6276,
+  "ui_parent_manifest": "404f38d73336a6d3adb9a3046642419a2b78c9605b6ec45fbb7a4ff13f37d7af",
+  "driver_parent_release": "044e6018d7d8f4765bc401e8ae144d51a40df8aa38cb3b6667a575c7076c1fa0",
+  "driver_parent_bytes": 4755,
+  "driver_parent_manifest": "9146c276cd536c88097e18514f29b6bb846690ab54366f6bdd2753bf84314b7c",
+  "ledger": "79169a8356043047cf41ec8bf787ab783754bb5cacdee68d3fdcaba9c0ef0780",
+  "edge_ledger": "3865ace828089486656c147bdd78f29a16cda41f7534e2742843621aa2dcb3be",
+  "gate": "9790c9b4f2f7f4d6605dc61454b31ab7155fe6c8b1edbb138d7c12926716d31f",
+  "runtime": {
+    "earnings_calendar.py": {
+      "sha256": "f20ef237f175542785a5180981247cde5a0a5a61fbb97935b3d172ad12310591",
+      "bytes": 21526
+    },
+    "test_earnings_calendar.py": {
+      "sha256": "22e6294f9e85653bb2ddcf425b243a1cc2b78fd1ad6dd1ed5297d6abfdea5604",
+      "bytes": 21855
+    },
+    "preview_app.py": {
+      "sha256": "d1915e5f992b1f74f0bc86a3fe1b7baafd7015ae4b4015ab83144c36b169b9dd",
+      "bytes": 33319
+    },
+    "preview.js": {
+      "sha256": "3566ef9e9c0e2ea2ee090e86ebafb2bd0c5587eb65bf26f1a9f18e086b8330f3",
+      "bytes": 145497
+    },
+    "preview.css": {
+      "sha256": "357fd7ac58a54688643c80ec032fb70046b8d07e7356ce2a0ba87ebcc7b11ec5",
+      "bytes": 26567
+    },
+    "operatorBrief.js": {
+      "sha256": "6b9f44d0a96f1aef33917738ad877370bf1b7a98345129f2253b98b97d140391",
+      "bytes": 40090
+    },
+    "researchOperatorNavigation.js": {
+      "sha256": "cc1ae602e201b68dbcc776431cea007608c6feb90bc2d078e8107f3241130b55",
+      "bytes": 19446
+    },
+    "researchEarningsCalendar.js": {
+      "sha256": "46cb48f1379212bd7bd86b281ff137164f91d06d6abb5df977428d899641cdc6",
+      "bytes": 23776
+    },
+    "driverStudies.js": {
+      "sha256": "61b7c7ec2ec5d34a4ef9ebb7a0cb19774e75d7dba90b7e49893653284d9ab68a",
+      "bytes": 60264
+    },
+    "driver_coverage_gaps.py": {
+      "sha256": "d79d67fae13238a0d94174d3a5c4ee3378af4a68a4597e02a04acc730a0751c7",
+      "bytes": 11298
+    },
+    "index.html": {
+      "sha256": "78cae85e6616434743d0a77cbdebeee94ab6794f33a5df8f57318043dae0ff8c",
+      "bytes": 19898
+    },
+    "researchEarningsCalendar.css": {
+      "sha256": "2075a806965e44273b6cd3baf15895c1ad5e8147a0558a53bd1ec8bb55ef9dac",
+      "bytes": 5026
+    },
+    "researchSourceCoverage.js": {
+      "sha256": "b533296c1730db1147dd0fbf3de440eab258d96a385141ff37eef548f5224aad",
+      "bytes": 22477
+    },
+    "prospective_count_integrity.py": {
+      "sha256": "dfffea0eeddca98aa2d0b156c42226238988bd9e9b35fb85cc0f455b4f45ff9f",
+      "bytes": 11559
+    },
+    "earnings_calendar_route.py": {
+      "sha256": "3e786b15c94c43fbb438510bde0be80cebb3f232464d678dc4b6d94166ec1d54",
+      "bytes": 1416
+    }
+  },
+  "conflict_map": "bd5b028033054b4837a65f6845b09277895ee68bef6927814cebde0c19380fb1",
+  "merge_patch": "edfe93b7ce7f951ebb02d57c60bc2b703d395b89ef7b9da9cfdade4ab862ef30",
+  "verify": "ad79339b431cc06ec37652cd47e7497fc232eecf113f8625e186b1b3d6052485",
+  "smoke": "6f200883974f1e4ac77d49bf234d90475b875043f60235741e46673c4e21ed13",
+  "historical_receipts": {
+    "PARENT_BACKEND_FINAL_RELEASE_REPORT.md": "7ad004dcab10a9f991fdfa4a676579cfa24aa91fe2c5cd23017e02875bda5973",
+    "PARENT_BACKEND_FINAL_SOURCE_MANIFEST.json": "4039d8c9b9c3fdfe53aa6c233bd9d8b173d754b26bc9197be53d07406cc7b550",
+    "PARENT_UI_FINAL_RELEASE_REPORT.md": "c1abb60660b083925d360e412ec39cd9b2c35a4e0152b4a9a9238f470206e711",
+    "PARENT_UI_FINAL_SOURCE_MANIFEST.json": "404f38d73336a6d3adb9a3046642419a2b78c9605b6ec45fbb7a4ff13f37d7af",
+    "PARENT_DRIVER_RELEASE_REPORT.md": "044e6018d7d8f4765bc401e8ae144d51a40df8aa38cb3b6667a575c7076c1fa0",
+    "PARENT_DRIVER_SOURCE_MANIFEST.json": "9146c276cd536c88097e18514f29b6bb846690ab54366f6bdd2753bf84314b7c",
+    "PARENT_COUNT_FINAL_RELEASE_REPORT.md": "6317f51b517117de0ec614cafbc87c3b7f0c12f10cb1f0dc7bb0be596b2de281",
+    "PARENT_COUNT_FINAL_SOURCE_MANIFEST.json": "ed1027597c4de88b8d6a800e3c4c49a8a7c6f845f5f5237e98a9ad2adc284b38",
+    "DCOILWTICO": "1b4db0c0625f92c0de1962c032c6eb731e10eaf769d8448a936f136dbb9c77ff",
+    "DGS10": "015e86dde480d11c47e969556da4707e626f0f81b47e75a96b80008bc17b6531",
+    "DTWEXBGS": "ad8ee2432a4d5b1c81def1b571d2d7707114e5469ac6ec082214f98d9067fff1"
+  },
+  "release_report": "b8ca2aec98094e6f3e236403760a18a056b01055da9c90b0f374adab1f1b647d",
+  "release_report_bytes": 5947
+}

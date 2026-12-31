@@ -1,0 +1,4 @@
+# Test jobs in .github/workflows/research-ci.yml
+-r requirements-dev.txt
+pytest-socket>=0.7
+pytest-timeout>=2.3

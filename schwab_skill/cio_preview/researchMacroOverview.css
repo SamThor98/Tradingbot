@@ -1,0 +1,142 @@
+#macroOverviewDetails {
+  margin: 0.85rem 0 0;
+  border: 1px solid var(--line, #1d3348);
+  border-radius: 0.4rem;
+  padding: 0.45rem 0.65rem;
+  max-width: 100%;
+}
+
+#macroOverviewSummary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+#macroOverviewSummary:focus-visible,
+#macroOverviewDetails :focus-visible {
+  outline: 3px solid #0b57d0;
+  outline-offset: 2px;
+}
+
+#macroOverviewMount {
+  margin-top: 0.55rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.macro-overview-banner,
+.macro-overview-card,
+.macro-overview-fail,
+.macro-overview-blocked {
+  border: 1px solid var(--line, #1d3348);
+  border-radius: 0.4rem;
+  padding: 0.65rem 0.75rem;
+  margin: 0.5rem 0;
+  max-width: 100%;
+}
+
+.macro-overview-fail {
+  background: #fde8e8;
+  color: #6b1010;
+}
+
+.macro-overview-blocked {
+  background: #f3e8ff;
+  color: #3b1764;
+}
+
+.macro-overview-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.35rem 0;
+}
+
+.macro-overview-chip {
+  display: inline-block;
+  border: 1px solid var(--line, #1d3348);
+  border-radius: 999px;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.82rem;
+}
+
+.macro-overview-chip.unknown {
+  background: #fff4d6;
+  color: #5a3b00;
+}
+
+.macro-overview-chip.unavailable {
+  background: #eceff3;
+  color: #1b2836;
+}
+
+.macro-overview-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.4rem 0;
+}
+
+.macro-overview-table th,
+.macro-overview-table td {
+  border: 1px solid var(--line, #1d3348);
+  padding: 0.3rem 0.4rem;
+  text-align: left;
+  vertical-align: top;
+  font-size: 0.88rem;
+}
+
+.macro-overview-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.macro-overview-changes {
+  margin-top: 0.25rem;
+}
+
+html[data-color-theme="dark"] .macro-overview-fail {
+  background: #4a1515;
+  color: #ffd4d4;
+}
+
+html[data-color-theme="dark"] .macro-overview-blocked {
+  background: #2c1844;
+  color: #ead7ff;
+}
+
+html[data-color-theme="dark"] .macro-overview-chip.unknown {
+  background: #3d2e08;
+  color: #ffe7a3;
+}
+
+html[data-color-theme="dark"] .macro-overview-chip.unavailable {
+  background: #243044;
+  color: #e6edf6;
+}
+
+@media (max-width: 768px) {
+  .macro-overview-table thead {
+    display: none;
+  }
+
+  .macro-overview-table,
+  .macro-overview-table tbody,
+  .macro-overview-table tr,
+  .macro-overview-table th,
+  .macro-overview-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .macro-overview-table tr {
+    margin: 0 0 0.55rem;
+    border: 1px solid var(--line, #1d3348);
+  }
+
+  .macro-overview-table td::before,
+  .macro-overview-table th[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.15rem;
+  }
+}

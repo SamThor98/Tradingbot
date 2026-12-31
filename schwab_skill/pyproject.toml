@@ -1,12 +1,17 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
-addopts = "--maxfail=1"
+addopts = "--maxfail=1 -m 'not browser_smoke'"
+markers = [
+  "a11y: browser accessibility checks for the CIO Brain UI (needs Chromium and axe-core, skips without them)",
+  "browser_smoke: CIO acceptance browser matrix. Needs Playwright chromium. Deselected unless run with -m browser_smoke.",
+]
 
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-exclude = ["artifacts", "validation_artifacts", "mirofish_sims", "__pycache__"]
+# cio_preview is sealed evidence code: its manifests hash these files, so it is not reformatted.
+exclude = ["artifacts", "validation_artifacts", "mirofish_sims", "__pycache__", "cio_preview"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]

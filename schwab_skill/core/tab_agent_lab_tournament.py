@@ -13,6 +13,7 @@ import json
 import re
 from typing import Any, Callable
 
+from core.json_shapes import dict_or_empty
 from core.tab_agent_contract import anchor_reminder, keeps_contract, missing_anchors
 from core.tab_agent_lab_score import (
     DECISION_KEYS,
@@ -59,7 +60,7 @@ def public_train_rows(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
             raise RuntimeError("Generator feedback contained a holdout field.")
         if cand.get("dropped"):
             continue
-        train = cand.get("train") if isinstance(cand.get("train"), dict) else {}
+        train = dict_or_empty(cand.get("train"))
         row = {
             "id": cand.get("id"),
             "operator": cand.get("operator"),
@@ -345,6 +346,7 @@ def score_texts(
         if stop is not None:
             stop()
         stored = remembered.get(case.case_id) if remembered is not None else None
+        side: str | None
         if stored in {"long", "cash"}:
             side = stored
         else:
@@ -653,8 +655,8 @@ def select_winner(
             failures[reason] = failures.get(reason, 0) + 1
             continue
         if cand.get("used_pre_cutoff"):
-            ex_pre = cand.get("ex_pre") if isinstance(cand.get("ex_pre"), dict) else {}
-            live_ex = live_train.get("ex_pre") if isinstance(live_train.get("ex_pre"), dict) else {}
+            ex_pre = dict_or_empty(cand.get("ex_pre"))
+            live_ex = dict_or_empty(live_train.get("ex_pre"))
             if not beats(ex_pre, live_ex, margin):
                 cand["gate"] = "pre_cutoff_only"
                 failures["pre_cutoff_only"] = failures.get("pre_cutoff_only", 0) + 1

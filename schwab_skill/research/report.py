@@ -207,7 +207,7 @@ def write_experiment_report(
             pos = np.where(yy == 1)[0]
             neg = np.where(yy == 0)[0]
             if len(pos) and len(neg):
-                correct = 0
+                correct = 0.0
                 total = 0
                 # sample pairs if huge
                 rng = np.random.default_rng(42)

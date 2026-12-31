@@ -1,0 +1,310 @@
+{
+  "status": "STAGED_NOT_SWAPPED",
+  "as_of": "2026-12-29",
+  "base_report_sha256": "e70e3378bc7c11055a5ad29556e00b5b2084a630e3a434c48fafafd0e0ca7f28",
+  "source_report_sha256": "10851a56dd5bdf1c61ec167ae167ef0581631b19762f151fc397dcf4b7127f8d",
+  "source_manifest_sha256": "ad963cf829acdb603cd8739f8cebd171cbaa7f3e2dad0440b33269eeb6797a28",
+  "files": {
+    "preview_app.py": {
+      "sha256": "47d142a76c816b86eb71a6f5c75b5063a29b96965d9691fff423cb364c62baa8",
+      "bytes": 30851
+    },
+    "preview.js": {
+      "sha256": "41ec4f8af39d7a26f6598e81502a63cc4b8e10d846f04b7081af7cb9fdde9295",
+      "bytes": 129115
+    },
+    "index.html": {
+      "sha256": "51b9308fec3de97126b91bc993916f4504c59a4d3e3f6094fa988ea1b511dc08",
+      "bytes": 16381
+    },
+    "preview.css": {
+      "sha256": "9d57971aadc99e8b93b4a9bd0cb9d2d918eb8db4348996ee7295c69125133624",
+      "bytes": 12632
+    },
+    "guards.py": {
+      "sha256": "4ede74bf30ed9d63948abd9e410814ba93d9ad84fcece472e5e512dd0a7f2003",
+      "bytes": 6821
+    },
+    "launch_preview.py": {
+      "sha256": "29df1e92ca361111d89e0d29b01236723d0db827c0b4365c9af0548dc031bbc4",
+      "bytes": 646
+    },
+    "researchAlphaDisposition.css": {
+      "sha256": "007a94737896cb800111a213f0da9ce214c8236f892ca6af1ab0d7c1916fa854",
+      "bytes": 2813
+    },
+    "researchCatAvgoNetIncomeHistory.css": {
+      "sha256": "10baa9ad68051fdf4977dc55808474f8487044c2ac89d7dc95d527f0cebfc9f3",
+      "bytes": 4283
+    },
+    "researchWmtReconciledHistory.css": {
+      "sha256": "9c4ede47594af4540c88b5f243d3a984074e703e3aabb4c49afb41c824436155",
+      "bytes": 4025
+    },
+    "researchReconciledHistoryContextHost.css": {
+      "sha256": "c472aebdb07001467c7c9c1ef9e0e95661bd1a41dd76ce1696bda8325894641a",
+      "bytes": 702
+    },
+    "alpha_disposition_loader.py": {
+      "sha256": "66da4574adb0ea86de339d4af195d8d8a4313ebe1c9d27f81076a9d4d2301af5",
+      "bytes": 9543
+    },
+    "alpha_disposition_evidence_route.py": {
+      "sha256": "b9c83317abe612c1cffaa2e8b97a4678104353ca42377e180460d36c70f0ad3b",
+      "bytes": 4497
+    },
+    "cat_avgo_net_income_dispatch.py": {
+      "sha256": "94b3fb472a37a5fa7b0f839de0e88b2c28ed73d4aa909246c6267c07afd390da",
+      "bytes": 14079
+    },
+    "reconciled_net_income_operating_history_route.py": {
+      "sha256": "1b30c17132365f1965b506fe20dbaddb0a98d1826f95dfd2c9ca06e5e2c8d930",
+      "bytes": 15780
+    },
+    "wmt_reconciled_dispatch.py": {
+      "sha256": "b680af69c520f07f5019a332e508c5ffebc5d9694bf8c5042962c4f0e6b28f81",
+      "bytes": 12943
+    },
+    "reconciled_wmt_operating_history_route.py": {
+      "sha256": "71aa07feafaa2eeb2c5a6e9c9fa6aab671aedbed05fb61aea94123ceebf956ad",
+      "bytes": 14628
+    },
+    "original_signed/researchReconciledHistoryContextHost.js": {
+      "sha256": "3e90beeb4e9e0bdd364674fbb19be8c52b67fd17506007d7ee7f991245603438",
+      "bytes": 14707
+    },
+    "original_signed/researchReconciledHistoryContextPolicy.js": {
+      "sha256": "25575a5c27efb86eb6bc6a0a7452c7dfe6e6a4046a5bbc92bb9d5bdf2df1bca1",
+      "bytes": 24036
+    },
+    "original_signed/researchWmtReconciledContextPolicy.js": {
+      "sha256": "b2ae0583d7fda7012815db762a54790196adb882ef3962e1905c5cdf6eb77d0a",
+      "bytes": 16218
+    },
+    "researchReconciledHistoryContextHost.js": {
+      "sha256": "0b0355f998f18c2c1ac841bd6a53feb544f329d500c429389c49dc7d8341e8be",
+      "bytes": 14596
+    },
+    "researchReconciledHistoryContextPolicy.js": {
+      "sha256": "5d831afc1d03b22a82c75fff983ccfe5ba67006afd043e8732005346e3034cf7",
+      "bytes": 23849
+    },
+    "researchWmtReconciledContextPolicy.js": {
+      "sha256": "f7ff32c3da123ad789f23ac76cefcf9c2afbd0d6d6956a16d8fd64336a37e960",
+      "bytes": 16095
+    },
+    "researchCatAvgoNetIncomeHistory.js": {
+      "sha256": "454c96225d98737e802b305e49ebaf5758d5ac4221e29b96ec102c8de2824b4f",
+      "bytes": 55917
+    },
+    "researchWmtReconciledHistory.js": {
+      "sha256": "a71ff930a843d74e5258366e4a425e9976d573874bfe20cbf863447648756a8d",
+      "bytes": 48620
+    },
+    "researchAlphaDisposition.js": {
+      "sha256": "9910c5df77344fd3dd69cc04548b3b8ba28450c4d289005bb5d14c5bb885ca85",
+      "bytes": 41241
+    },
+    "alpha_disposition.json": {
+      "sha256": "d98cafb9a9334585509e9af5d090fc5362aaa1dc90efbccb98fad05041cfb733",
+      "bytes": 70740
+    },
+    "alphaDispositionBridgeHost.js": {
+      "sha256": "a0a719267eac3a1090d7c1942289d6417181aa70b44bde7361d71f7ec15d48f5",
+      "bytes": 5662
+    },
+    "alphaDispositionAllowedGetPaths.js": {
+      "sha256": "f734277495407242de6e3f2e771aeee416da6d6d6f7d617df20420be564ff164",
+      "bytes": 359
+    },
+    "test_preview_driver_cache.py": {
+      "sha256": "b76510c9fd530920fd8f984d446591cabeee2949502732e7e9e13b02baca310c",
+      "bytes": 17689
+    },
+    "out/driver_summary_timing.json": {
+      "sha256": "0b8070d601c16c6c0f8744502f6dfa3518ade0e7015c4def54e0995eb2c5b86f",
+      "bytes": 157
+    },
+    "out/asgi_twenty_routes.json": {
+      "sha256": "6c735088363b830c68bce8186769b3f8620761f56e8fcb6102a1454abf18f36e",
+      "bytes": 3164
+    },
+    "BASE_RELEASE_REPORT.md": {
+      "sha256": "e70e3378bc7c11055a5ad29556e00b5b2084a630e3a434c48fafafd0e0ca7f28",
+      "bytes": 8329
+    },
+    "BASE_RELEASE_REPORT.md.sha256": {
+      "sha256": "82168289763639862d0eeedc349c89f67502bf34d755f4170d8388af8eaaf878",
+      "bytes": 85
+    },
+    "base_manifest.json": {
+      "sha256": "e4f091a8e91185a517c39fda487d04d978f39bd3768cb5cc94a984a26130210f",
+      "bytes": 3286
+    },
+    "semicap_history_route.py": {
+      "sha256": "d09bef595abb6f1bc94119dd3d07f8de567aaf16cb5570720aba636152050729",
+      "bytes": 2934
+    },
+    "researchTickerContextCandidatePolicy.js": {
+      "sha256": "fdce3069fa976229ec0f6720c2e1fa6dc04095f3f9506ec101c5ec87c9852e20",
+      "bytes": 51378
+    },
+    "researchSemicapHistory.js": {
+      "sha256": "53211086417577b06a23b4eb302f36ca40001c098058386ef3323bca9eb82b0d",
+      "bytes": 9413
+    },
+    "test_preview.py": {
+      "sha256": "f16f4677d7bcd32cc76a6df67f0087d670e1cddaf34cd4654e1bbacfaf2022a0",
+      "bytes": 8781
+    },
+    "test_semicap_asgi.py": {
+      "sha256": "3f1334f6e4c9abe3e2b911c9c48b73f42002c1c9a07b1e48997bbc1cf7099194",
+      "bytes": 2544
+    },
+    "test_semicap_visual_retry.mjs": {
+      "sha256": "579134bbf10fae9766d2c4a1ff120374121f991527c5aca986abd56fb18ab9a3",
+      "bytes": 12013
+    },
+    "semicap_integration.diff": {
+      "sha256": "e096b04347a5be463534d4590f1afb4db79e608e156da34e165ca969770ed153",
+      "bytes": 13269
+    },
+    "out/semicap_visual_report_retry.json": {
+      "sha256": "f729d2f0b243ca5c83444e80210a352e208d221fe3e910fa1d82d3c1c05a70ae",
+      "bytes": 8274
+    },
+    "out/semicap_asgi/driver-studies.json": {
+      "sha256": "0b302607328473294e68f4cd06d564ec4d6bd588ea444947a9ef93f6a11828a0",
+      "bytes": 306420
+    },
+    "out/semicap_asgi/industry-study.json": {
+      "sha256": "e27f6bac32cc90e8e34179cbaa242c04abd37d9ecd27908c8f44bcc268e10e5c",
+      "bytes": 33226
+    },
+    "out/semicap_asgi/foundations.json": {
+      "sha256": "8ce33533cb4bbf3ea5d5b6fe89725023659b32bdd9892c5a2864d06d1e0db09e",
+      "bytes": 96429
+    },
+    "out/semicap_asgi/source-coverage.json": {
+      "sha256": "40940356e02130c71bfc8a260b30bcdfc577ecbec97bc1ec45f760fea204e897",
+      "bytes": 20521
+    },
+    "out/semicap_asgi/market-terrain.json": {
+      "sha256": "6a5e991b5a164d44bc4b3e8e326cfe06abbcca3cb4ffd6238e0d7a0d4cff9c1f",
+      "bytes": 36205
+    },
+    "out/semicap_asgi/valuation-prefill.json": {
+      "sha256": "6701c842a7b8f6b20ad15b261822be7a0a1e0f74b482945bced6d0abb2384591",
+      "bytes": 13856
+    },
+    "out/semicap_asgi/industry-total-return-evidence.json": {
+      "sha256": "d94482909e57e5272bc9cbf64bbbce4f259ccf29ec378c79439966f8a7f74777",
+      "bytes": 7207
+    },
+    "out/semicap_asgi/data-repair-readiness.json": {
+      "sha256": "640e657a44c92882351ab0be8d81833a1013f292bb2f21a4283f5053df4d3bd8",
+      "bytes": 8268
+    },
+    "out/semicap_asgi/prospective-readiness-audit.json": {
+      "sha256": "704cbd1d607e4bd8cd40c40dbad71159fafe260f44c31c7e4abd8fd70bad991c",
+      "bytes": 10339
+    },
+    "out/semicap_asgi/watchlist-market-data.json": {
+      "sha256": "ebc617da91dcf2b8290f6f38b3a4f956910f5a7a04b023bed744caa1a368729a",
+      "bytes": 4005
+    },
+    "out/semicap_asgi/macro-sources.json": {
+      "sha256": "3baa01fd8a8a313bd8130e98d62c38841c27ab554e8d6af9e4d80a3b9c5dd7c7",
+      "bytes": 11386
+    },
+    "out/semicap_asgi/cached-screener.json": {
+      "sha256": "c2e981954b09fe1d8b0ca411e1f0a511d55ac05ac3f5fc6920ff37675bc236f6",
+      "bytes": 1346208
+    },
+    "out/semicap_asgi/relationship-study.json": {
+      "sha256": "e2f2c71a6328369ed0c496e77138cf3e0e67ce97ff1242979a6f19f0c97741a3",
+      "bytes": 41717
+    },
+    "out/semicap_asgi/company-operating-history.json": {
+      "sha256": "b8d03f81986108eb32c2db353235ce837cfa8e38754ebfa086e8a1cab95d5d82",
+      "bytes": 117260
+    },
+    "out/semicap_asgi/tail-risk-evidence.json": {
+      "sha256": "9dc856bb0e0730f98043d3dc11acf1ae9f7f2c9b24f39ff92dd067f4b8dd22ee",
+      "bytes": 81479
+    },
+    "out/semicap_asgi/benchmark-qualification-evidence.json": {
+      "sha256": "12f12bbb20daad4005dbc28a8076d1c0926a5baabc618835e07334d8833fa69d",
+      "bytes": 14578
+    },
+    "out/semicap_asgi/candidate-company-operating-history.json": {
+      "sha256": "981cf9dbfafde322be701029d4dad21f638e9f92769977c9560c403f2d94dd76",
+      "bytes": 110835
+    },
+    "out/semicap_asgi/alpha-disposition-evidence.json": {
+      "sha256": "6c3a61c942ceb1413143bfa731f72047cf5e41e5f910289c333d048efa1e4849",
+      "bytes": 59008
+    },
+    "out/semicap_asgi/reconciled-net-income-operating-history.json": {
+      "sha256": "a4f4ed5be91e89ba1cc692e389514733be949fba5c29c5579f1f318f2e12d65a",
+      "bytes": 122789
+    },
+    "out/semicap_asgi/reconciled-wmt-operating-history.json": {
+      "sha256": "918c9064eb4d37d200fc2621a201283321bbeb6c5f8fce82129b839167123ece",
+      "bytes": 117401
+    },
+    "out/semicap_asgi/AMAT.json": {
+      "sha256": "18817439325084407c5d64f578901bb621d8e4ee6c0415eece3c924a2fcf1e20",
+      "bytes": 185497
+    },
+    "out/semicap_asgi/LRCX.json": {
+      "sha256": "56caa6c52937e5d84cd1b8d03d222741dd15d0bd4c2c99dcb59b926874b1df93",
+      "bytes": 188073
+    },
+    "out/semicap_asgi/KLAC.json": {
+      "sha256": "acc5f458f4ab8cfa14f6fefc6ebf44e8da65843fe66b47c776ec376aa4718b27",
+      "bytes": 155836
+    },
+    "out/semicap_asgi/ACMR.json": {
+      "sha256": "44042ff9878ae67b92a9010f3c13986ed6b7f9b5bc02f5c98e9176769ba82fbf",
+      "bytes": 193657
+    },
+    "out/semicap_asgi/AEHR.json": {
+      "sha256": "682a4dbbb31cf310b9f08dda4fad94decf136a7fc464d9e30db822015ffe26bf",
+      "bytes": 167666
+    },
+    "out/semicap_asgi/results.json": {
+      "sha256": "ce4f07d1d35826c4ddb17eeeb18b6a4db34692a5146f3d51d0028449c162de85",
+      "bytes": 3437
+    },
+    "out/semicap_390_light.png": {
+      "sha256": "be073c63b9b881cf1c6467ef0fef496a8ee38c973833a42cfc0184f366c99da2",
+      "bytes": 52448
+    },
+    "out/semicap_390_dark.png": {
+      "sha256": "a891b6172182d72fcff39eda88f11cf8c7a8c1127a67078a135bd59005c86116",
+      "bytes": 51782
+    },
+    "out/semicap_1440_light.png": {
+      "sha256": "83e2b280f011e1d5e34f842bce52a47eb5725d01cd5cab2338122270917565ef",
+      "bytes": 97535
+    },
+    "out/semicap_1440_dark.png": {
+      "sha256": "cef56c137e01583803b3710e874131296e845e904bee08e7948d904cfcfffbe4",
+      "bytes": 97267
+    }
+  },
+  "changed_base_runtime": {
+    "preview_app.py": [
+      "3f0e31fe71cd0760b6552aef8539345b89bd01d1000ae4d3959dfe493840dda3",
+      "47d142a76c816b86eb71a6f5c75b5063a29b96965d9691fff423cb364c62baa8"
+    ],
+    "preview.js": [
+      "f8398aae367d8131aa8dc9327da988085816039ce99b5eb51613a2c0374a41f8",
+      "41ec4f8af39d7a26f6598e81502a63cc4b8e10d846f04b7081af7cb9fdde9295"
+    ]
+  },
+  "original_candidate_policy_sha256": "f6a9630f3baa8a2dd07576a380d8a797f68a3f091f2f284375aa46060af8f2dc",
+  "non_pit": true,
+  "promotion": false
+}

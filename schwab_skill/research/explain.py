@@ -46,11 +46,9 @@ def shap_summary(
             values = values[0]
         arr = np.asarray(values, dtype=np.float64)
         mean_abs = np.mean(np.abs(arr), axis=0)
-        ranked = sorted(
-            [{"feature": feature_cols[i], "mean_abs_shap": float(mean_abs[i])} for i in range(len(feature_cols))],
-            key=lambda d: d["mean_abs_shap"],
-            reverse=True,
-        )[:top_k]
+        shap_rows = [(feature_cols[i], float(mean_abs[i])) for i in range(len(feature_cols))]
+        shap_rows.sort(key=lambda item: item[1], reverse=True)
+        ranked = [{"feature": name, "mean_abs_shap": value} for name, value in shap_rows[:top_k]]
         return {"method": "shap_tree", "n_rows": int(len(sample)), "mean_abs_shap": ranked}
     except Exception as exc:
         LOG.warning("SHAP unavailable or failed (%s); using gain importance", exc)

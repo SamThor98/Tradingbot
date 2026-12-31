@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import logging
 import math
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -240,9 +240,9 @@ def garch_forecast(returns: np.ndarray) -> dict[str, Any]:
         try:
             from arch import arch_model
 
-            fit = arch_model(returns * 100.0, vol="GARCH", p=1, q=1, mean="Zero", rescale=False).fit(
-                disp="off", show_warning=False
-            )
+            fit = arch_model(
+                returns * 100.0, vol=cast(Any, "GARCH"), p=1, q=1, mean=cast(Any, "Zero"), rescale=False
+            ).fit(disp="off", show_warning=False)
             variance = float(fit.forecast(horizon=1, reindex=False).variance.iloc[-1, 0])
             if variance > 0:
                 out["vol"] = math.sqrt(variance) / 100.0 * math.sqrt(TRADING_DAYS)
@@ -553,9 +553,18 @@ def _assemble(slots: list[dict[str, Any]]) -> dict[str, Any]:
         "avg_composite": round(sum(scored) / len(scored), 2) if scored else None,
         "vol_signals": sum(1 for r in volatility if r.get("signal") == "SIGNAL"),
     }
-    conviction.sort(key=lambda r: r.get("composite") if r.get("composite") is not None else -99, reverse=True)
-    volatility.sort(key=lambda r: r.get("expansion_pct") if r.get("expansion_pct") is not None else -1e9, reverse=True)
-    options_setup.sort(key=lambda r: r.get("edge_pct") if r.get("edge_pct") is not None else -1e9, reverse=True)
+    conviction.sort(
+        key=lambda r: cast(Any, r.get("composite") if r.get("composite") is not None else -99),
+        reverse=True,
+    )
+    volatility.sort(
+        key=lambda r: cast(Any, r.get("expansion_pct") if r.get("expansion_pct") is not None else -1e9),
+        reverse=True,
+    )
+    options_setup.sort(
+        key=lambda r: cast(Any, r.get("edge_pct") if r.get("edge_pct") is not None else -1e9),
+        reverse=True,
+    )
     covered_calls.sort(key=lambda r: r.get("annualized_pct") or 0, reverse=True)
 
     return {

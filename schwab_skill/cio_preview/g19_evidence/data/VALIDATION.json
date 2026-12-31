@@ -1,0 +1,356 @@
+{
+  "summary": {
+    "tests_run": 69,
+    "tests_passed": 69,
+    "tests_failed": 0,
+    "cell_checks": 299,
+    "failed": []
+  },
+  "results": [
+    {
+      "name": "source_pin_bytes",
+      "ok": true,
+      "detail": "135048"
+    },
+    {
+      "name": "source_pin_sha256",
+      "ok": true,
+      "detail": "d764a97927c93ce47b4b1276cc88237acc8285a84a08aa869258735daf3cc8aa"
+    },
+    {
+      "name": "receipt_url",
+      "ok": true,
+      "detail": "https://www.federalreserve.gov/releases/g19/current/"
+    },
+    {
+      "name": "receipt_http_200",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "name": "receipt_bytes",
+      "ok": true,
+      "detail": "135048"
+    },
+    {
+      "name": "receipt_sha256",
+      "ok": true,
+      "detail": "d764a97927c93ce47b4b1276cc88237acc8285a84a08aa869258735daf3cc8aa"
+    },
+    {
+      "name": "receipt_no_redirect",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "name": "receipt_no_retry",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "name": "receipt_no_other_sources",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "name": "receipt_has_start_utc",
+      "ok": true,
+      "detail": "2026-12-30T21:57:34.943Z"
+    },
+    {
+      "name": "receipt_has_end_utc",
+      "ok": true,
+      "detail": "2026-12-30T21:57:35.205Z"
+    },
+    {
+      "name": "receipt_no_raw_headers",
+      "ok": true,
+      "detail": "sanitized"
+    },
+    {
+      "name": "release_date_printed",
+      "ok": true,
+      "detail": "December 7, 2026"
+    },
+    {
+      "name": "release_date_pre_cutoff",
+      "ok": true,
+      "detail": "2026-12-07"
+    },
+    {
+      "name": "release_time_absent",
+      "ok": true,
+      "detail": "no printed clock time"
+    },
+    {
+      "name": "as_of_period",
+      "ok": true,
+      "detail": "October 2026"
+    },
+    {
+      "name": "no_latest_pit_claim",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "name": "json_sha_matches_pin",
+      "ok": true,
+      "detail": "d764a97927c93ce47b4b1276cc88237acc8285a84a08aa869258735daf3cc8aa"
+    },
+    {
+      "name": "json_url_matches_pin",
+      "ok": true,
+      "detail": "https://www.federalreserve.gov/releases/g19/current/"
+    },
+    {
+      "name": "annual_periods",
+      "ok": true,
+      "detail": "2021,2022,2023,2024,2025"
+    },
+    {
+      "name": "quarterly_periods",
+      "ok": true,
+      "detail": "2025-Q3,2025-Q4,2026-Q1,2026-Q2,2026-Q3"
+    },
+    {
+      "name": "monthly_periods",
+      "ok": true,
+      "detail": "2026-08,2026-09,2026-10"
+    },
+    {
+      "name": "oct_preliminary",
+      "ok": true,
+      "detail": "[\"p\"]"
+    },
+    {
+      "name": "q2_revised",
+      "ok": true,
+      "detail": "[\"r\"]"
+    },
+    {
+      "name": "parsed_cell_count",
+      "ok": true,
+      "detail": "299"
+    },
+    {
+      "name": "json_cell_count",
+      "ok": true,
+      "detail": "299"
+    },
+    {
+      "name": "unparsed_zero",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "na_count",
+      "ok": true,
+      "detail": "16"
+    },
+    {
+      "name": "table_id_sa_summary_credit",
+      "ok": true,
+      "detail": "sa_summary_credit"
+    },
+    {
+      "name": "table_row_count_sa_summary_credit",
+      "ok": true,
+      "detail": "9"
+    },
+    {
+      "name": "table_id_sa_summary_terms",
+      "ok": true,
+      "detail": "sa_summary_terms"
+    },
+    {
+      "name": "table_row_count_sa_summary_terms",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "name": "table_id_nsa_levels",
+      "ok": true,
+      "detail": "nsa_levels"
+    },
+    {
+      "name": "table_row_count_nsa_levels",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "table_id_nsa_flows",
+      "ok": true,
+      "detail": "nsa_flows"
+    },
+    {
+      "name": "table_row_count_nsa_flows",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "all_parsed_cells_match_json_and_raw",
+      "ok": true,
+      "detail": "checked=299 fails=0"
+    },
+    {
+      "name": "cell_check_count",
+      "ok": true,
+      "detail": "299"
+    },
+    {
+      "name": "oct_sa_total_outstanding",
+      "ok": true,
+      "detail": "5,224.4"
+    },
+    {
+      "name": "oct_sa_revolving_outstanding",
+      "ok": true,
+      "detail": "1,361.3"
+    },
+    {
+      "name": "oct_sa_nonrevolving_outstanding",
+      "ok": true,
+      "detail": "3,863.1"
+    },
+    {
+      "name": "oct_sa_total_flow",
+      "ok": true,
+      "detail": "73.8"
+    },
+    {
+      "name": "oct_sa_total_growth",
+      "ok": true,
+      "detail": "1.4"
+    },
+    {
+      "name": "oct_nsa_total_outstanding",
+      "ok": true,
+      "detail": "5,190.4"
+    },
+    {
+      "name": "oct_nsa_total_flow",
+      "ok": true,
+      "detail": "53.4"
+    },
+    {
+      "name": "flow_growth_distinct",
+      "ok": true,
+      "detail": "73.8 vs 1.4"
+    },
+    {
+      "name": "na_not_zero",
+      "ok": true,
+      "detail": "{\"column_id\":\"N4\",\"period_type\":\"monthly\",\"period\":\"2026-10\",\"printed_column_label\":\"Oct\",\"column_qualifiers\":[\"p\"],\"revision_status\":\"preliminary\",\"printed_cell_text\":\" n.a. \",\"printed\":\"n.a.\",\"numeric\":null,\"status\":\"not_available\"}"
+    },
+    {
+      "name": "public_exists_SANITIZED_G19.json",
+      "ok": true,
+      "detail": "164035"
+    },
+    {
+      "name": "no_raw_html_transfer_SANITIZED_G19.json",
+      "ok": true,
+      "detail": "SANITIZED_G19.json"
+    },
+    {
+      "name": "no_personal_path_SANITIZED_G19.json",
+      "ok": true,
+      "detail": "SANITIZED_G19.json"
+    },
+    {
+      "name": "no_cookie_header_SANITIZED_G19.json",
+      "ok": true,
+      "detail": "SANITIZED_G19.json"
+    },
+    {
+      "name": "public_exists_REPORT.md",
+      "ok": true,
+      "detail": "10327"
+    },
+    {
+      "name": "no_raw_html_transfer_REPORT.md",
+      "ok": true,
+      "detail": "REPORT.md"
+    },
+    {
+      "name": "no_personal_path_REPORT.md",
+      "ok": true,
+      "detail": "REPORT.md"
+    },
+    {
+      "name": "no_cookie_header_REPORT.md",
+      "ok": true,
+      "detail": "REPORT.md"
+    },
+    {
+      "name": "public_exists_g19_sanitized.html",
+      "ok": true,
+      "detail": "16695"
+    },
+    {
+      "name": "no_personal_path_g19_sanitized.html",
+      "ok": true,
+      "detail": "g19_sanitized.html"
+    },
+    {
+      "name": "no_cookie_header_g19_sanitized.html",
+      "ok": true,
+      "detail": "g19_sanitized.html"
+    },
+    {
+      "name": "public_exists_RECEIPT.json",
+      "ok": true,
+      "detail": "399"
+    },
+    {
+      "name": "no_raw_html_transfer_RECEIPT.json",
+      "ok": true,
+      "detail": "RECEIPT.json"
+    },
+    {
+      "name": "no_personal_path_RECEIPT.json",
+      "ok": true,
+      "detail": "RECEIPT.json"
+    },
+    {
+      "name": "no_cookie_header_RECEIPT.json",
+      "ok": true,
+      "detail": "RECEIPT.json"
+    },
+    {
+      "name": "report_has_release_date",
+      "ok": true,
+      "detail": "REPORT.md"
+    },
+    {
+      "name": "report_has_asof",
+      "ok": true,
+      "detail": "REPORT.md"
+    },
+    {
+      "name": "report_no_invented_time",
+      "ok": true,
+      "detail": "REPORT.md"
+    },
+    {
+      "name": "html_accessible_lang",
+      "ok": true,
+      "detail": "g19_sanitized.html"
+    },
+    {
+      "name": "html_has_captions",
+      "ok": true,
+      "detail": "captions"
+    },
+    {
+      "name": "footnote_count_visible",
+      "ok": true,
+      "detail": "10"
+    },
+    {
+      "name": "commented_footnotes_excluded",
+      "ok": true,
+      "detail": "visible footnotes only"
+    }
+  ]
+}

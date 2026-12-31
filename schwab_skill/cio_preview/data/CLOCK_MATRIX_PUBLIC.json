@@ -1,0 +1,827 @@
+{
+  "schema": "offline_source_clock_matrix_v1",
+  "audit_mode": "offline_local_public_receipts_reports_parsed_rows_only",
+  "network_used": false,
+  "source_fetch_used": false,
+  "cross_source_numerical_substitution": false,
+  "inferred_release_times": false,
+  "raw_html_transferred": false,
+  "private_headers_read": false,
+  "ppi_original_private_receipt_read": false,
+  "ppi_original_receipt_hashed_unread": true,
+  "datasets": [
+    {
+      "dataset_id": "housing_final",
+      "official_url": "https://www.census.gov/construction/nrc/pdf/newresconst_202611.pdf",
+      "series": [
+        {
+          "id": "permits_total_saar",
+          "name": "United States privately-owned housing units authorized by building permits",
+          "unit": "thousands of units, seasonally adjusted annual rate"
+        },
+        {
+          "id": "starts_total_saar",
+          "name": "United States privately-owned housing starts",
+          "unit": "thousands of units, seasonally adjusted annual rate"
+        }
+      ],
+      "cutoff": "2026-12-29",
+      "latest_observation_period": "2026-11",
+      "clocks": {
+        "publication_release_utc": "2026-12-17T13:30:00Z",
+        "publication_release_local_stated": "December 17 2026 at 08:30 EST",
+        "retrieval_utc_start": null,
+        "retrieval_utc_end": null,
+        "rendered_verified_at_utc": "2026-12-30T21:04:55Z",
+        "entry_updated_utc": null,
+        "feed_updated_utc": null,
+        "revision_clock_utc": null
+      },
+      "coverage": {
+        "measured": 13,
+        "denominator": 13,
+        "denominator_definition": "paired national monthly totals November 2025 through November 2026 transcribed from rendered tables",
+        "first_period": "2025-11",
+        "last_period": "2026-11",
+        "gaps": [
+          "2026-12 absent"
+        ]
+      },
+      "gaps_revisions_prelim": {
+        "gaps": [
+          "2026-12 absent"
+        ],
+        "revisions": [
+          "2026-09 starts revised",
+          "2026-10 permits revised",
+          "2026-10 starts revised"
+        ],
+        "preliminary": [
+          "2026-11 permits preliminary",
+          "2026-11 starts preliminary"
+        ]
+      },
+      "vintage": {
+        "label": "December 17 release snapshot; later revisions unknown",
+        "latest_vintage": false,
+        "latest_vintage_verified": false,
+        "point_in_time": false
+      },
+      "raw_source": {
+        "sha256": null,
+        "bytes": null,
+        "verified_locally": false,
+        "note": "No raw PDF bytes were acquired; raw SHA and bytes remain null."
+      },
+      "raw_transport_class": "rendered-only no raw",
+      "receipt": {
+        "role": "PUBLIC_RENDERED_RECEIPT",
+        "sha256": "09dab918232cd0fe141cef50ca57a1f5c5f864fbe057f98482b7937a00be2e77",
+        "bytes": 4418,
+        "verified_locally": true
+      },
+      "release_id": "CB26-201"
+    },
+    {
+      "dataset_id": "bea_pce",
+      "official_url": "https://bea.gov/news/2026/personal-income-and-outlays-november-2026",
+      "series": [
+        {
+          "id": "pce_price_index",
+          "name": "PCE price index",
+          "unit": "percent change"
+        },
+        {
+          "id": "pce_price_index_excluding_food_and_energy",
+          "name": "PCE price index excluding food and energy",
+          "unit": "percent change"
+        },
+        {
+          "id": "personal_income_dpi_pce_saving",
+          "name": "Personal income, DPI, PCE, saving",
+          "unit": "percent change from preceding month; dollar changes in billion USD; saving level in trillion USD; saving rate percent of DPI"
+        }
+      ],
+      "cutoff": null,
+      "latest_observation_period": "2026-11",
+      "clocks": {
+        "publication_release_utc": "2026-12-23T13:30:00Z",
+        "publication_release_local_stated": "8:30 a.m. EST, Wednesday, December 23, 2026",
+        "retrieval_utc_start": "2026-12-30T21:15:37.878Z",
+        "retrieval_utc_end": "2026-12-30T21:15:38.447Z",
+        "entry_updated_utc": null,
+        "feed_updated_utc": null,
+        "revision_clock_utc": null
+      },
+      "coverage": {
+        "measured": 2,
+        "denominator": 2,
+        "denominator_definition": "monthly observations present in the published percent-change table: October and November",
+        "first_period": "2026-10",
+        "last_period": "2026-11",
+        "gaps": [
+          "older dates not measured in this source extract"
+        ]
+      },
+      "gaps_revisions_prelim": {
+        "gaps": [
+          "older dates not measured"
+        ],
+        "revisions": [
+          "July through October estimates updated in this release; pre-release vintages not retrieved"
+        ],
+        "preliminary": []
+      },
+      "vintage": {
+        "label": "release snapshot as retrieved; later revision unknown",
+        "latest_vintage": null,
+        "latest_vintage_verified": false,
+        "point_in_time": false
+      },
+      "raw_source": {
+        "sha256": "a5ce4feba770ce25ca354da1898b69a70229fb3727e1e2c01504cd41d5e29c0d",
+        "bytes": 54317,
+        "verified_locally": true
+      },
+      "raw_transport_class": "raw laptop-only HTML",
+      "receipt": {
+        "role": "public_fetch_receipt",
+        "sha256": "b0cad3f18e40c34ec27a9a820cf6f14091a49d4043e91fc5849afd5587dd0bb0",
+        "bytes": 367,
+        "verified_locally": true,
+        "local_receipt_sha256": "bae09d398861ba5ecfec9e0954597c46d8d64decd10b848539f5c7f7c25ba19f",
+        "local_receipt_bytes": 357,
+        "local_receipt_verified_locally": true,
+        "field_values_equal_across_public_and_local_receipts": true
+      },
+      "release_id": "BEA 26-57"
+    },
+    {
+      "dataset_id": "fed_g17",
+      "official_url": "https://www.federalreserve.gov/releases/g17/20261216/table11.htm",
+      "series": [
+        {
+          "id": "g17_table11_total_industry_ip",
+          "name": "G.17 Table 11 Total Industry industrial production",
+          "unit": "index 2022=100, seasonally adjusted; published percent change separate from rounded-level recomputation"
+        },
+        {
+          "id": "g17_table11_capacity",
+          "name": "G.17 Table 11 Total Industry capacity",
+          "unit": "percent of 2022 output"
+        },
+        {
+          "id": "g17_table11_utilization",
+          "name": "G.17 Table 11 Total Industry utilization",
+          "unit": "percent"
+        }
+      ],
+      "cutoff": null,
+      "latest_observation_period": "2026-11",
+      "clocks": {
+        "publication_release_utc": null,
+        "publication_release_date_stated": "2026-12-16",
+        "publication_release_time": null,
+        "retrieval_utc_start": "2026-12-30T21:21:21.035564Z",
+        "retrieval_utc_end": "2026-12-30T21:21:21.287018Z",
+        "entry_updated_utc": null,
+        "feed_updated_utc": null,
+        "revision_clock_utc": null,
+        "annual_revision_date_from_official_release_context": "2026-11-24"
+      },
+      "coverage": {
+        "measured": 35,
+        "denominator": 35,
+        "denominator_definition": "monthly Total Industry rows January 2024 through November 2026",
+        "first_period": "2024-01",
+        "last_period": "2026-11",
+        "gaps": [
+          "2026-12 absent_blank_in_source",
+          "IP 2023 levels absent from Table 11"
+        ]
+      },
+      "gaps_revisions_prelim": {
+        "gaps": [
+          "2026-12 absent_blank_in_source"
+        ],
+        "revisions": [
+          "later revisions unknown"
+        ],
+        "preliminary": []
+      },
+      "vintage": {
+        "label": "retrieved table snapshot; later revisions unknown",
+        "latest_vintage": null,
+        "latest_vintage_verified": false,
+        "point_in_time": false
+      },
+      "raw_source": {
+        "sha256": "348680e3569c234b49e61341390c4b76186900726785328e61a56656dadcf416",
+        "bytes": 135676,
+        "verified_locally": true
+      },
+      "raw_transport_class": "raw laptop-only HTML",
+      "receipt": {
+        "role": "public_fetch_receipt",
+        "sha256": "523759f0dc6937e5d8127ecb557c2e0dfeace60c001702e361e78117abceae43",
+        "bytes": 539,
+        "verified_locally": true
+      },
+      "raw_html_disposition_stated": "private_because_embedded_tracking_or_session_like_material"
+    },
+    {
+      "dataset_id": "jolts",
+      "official_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+      "official_release_page_url_stated_in_independent_validation": "https://www.bls.gov/news.release/jolts.htm",
+      "series": [
+        {
+          "id": "JTS000000000000000JOL",
+          "name": "Job openings level",
+          "unit": "thousands of jobs"
+        },
+        {
+          "id": "JTS000000000000000JOR",
+          "name": "Job openings rate",
+          "unit": "percent; denominator employment plus openings"
+        },
+        {
+          "id": "JTS000000000000000HIL",
+          "name": "Hires level",
+          "unit": "thousands of events"
+        },
+        {
+          "id": "JTS000000000000000HIR",
+          "name": "Hires rate",
+          "unit": "percent; denominator employment"
+        },
+        {
+          "id": "JTS000000000000000QUL",
+          "name": "Quits level",
+          "unit": "thousands of events"
+        },
+        {
+          "id": "JTS000000000000000QUR",
+          "name": "Quits rate",
+          "unit": "percent; denominator employment"
+        }
+      ],
+      "cutoff": null,
+      "latest_observation_period": "2026-10",
+      "clocks": {
+        "publication_release_utc": "2026-12-01T15:00:00Z",
+        "publication_release_utc_status": "stated_in_statistical_receipt_and_independent_validation",
+        "retrieval_utc_start": "2026-12-30T21:26:37.385134Z",
+        "retrieval_utc_end": "2026-12-30T21:26:37.560366Z",
+        "entry_updated_utc": null,
+        "feed_updated_utc": null,
+        "revision_clock_utc": null,
+        "api_revision_clock": null
+      },
+      "coverage": {
+        "measured": 34,
+        "denominator": 34,
+        "denominator_definition": "consecutive months per series, January 2024 through October 2026, six series",
+        "series_count": 6,
+        "first_period": "2024-01",
+        "last_period": "2026-10",
+        "gaps": []
+      },
+      "gaps_revisions_prelim": {
+        "gaps": [],
+        "revisions": [
+          "API revision clock unknown"
+        ],
+        "preliminary": [
+          "2026-10 preliminary on all six series"
+        ]
+      },
+      "vintage": {
+        "label": "later retrieval, not point-in-time",
+        "latest_vintage": true,
+        "latest_vintage_verified": null,
+        "point_in_time": false
+      },
+      "raw_source": {
+        "sha256": "532a9c4f788cce6425b1ef1eff43da81ce511079a23932f70e6e082fb962d2c3",
+        "bytes": 18271,
+        "verified_locally": true
+      },
+      "raw_transport_class": "public transferable",
+      "receipt": {
+        "role": "transport_receipt",
+        "sha256": "f411d2a714ba60d52a14f8409277c6f45f8e5ce5c180c554b4f3ab596c52c084",
+        "bytes": 477,
+        "verified_locally": true,
+        "statistical_receipt_sha256": "26cd86f669d71b0e638081c7ac491de409eb5fc7e593ce5731fb2add72ce58c2",
+        "statistical_receipt_bytes": 5895
+      },
+      "release_id_stated": "USDL-26-1744",
+      "independent_release_page_verification_in_original_statistical_receipt": "unknown"
+    },
+    {
+      "dataset_id": "treasury_curve",
+      "official_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=2026",
+      "series": [
+        {
+          "id": "daily_treasury_par_yield_curve_nominal_cmt",
+          "name": "Daily Treasury Par Yield Curve Rates, nominal CMT",
+          "unit": "percent; spreads in basis points"
+        }
+      ],
+      "cutoff": "2026-12-29",
+      "latest_observation_period": "2026-12-29",
+      "latest_xml_observation_period_including_newer_than_cutoff": "2026-12-30",
+      "clocks": {
+        "publication_release_utc": null,
+        "retrieval_utc_start": "2026-12-30T21:31:40.388995Z",
+        "retrieval_utc_end": "2026-12-30T21:31:40.672523Z",
+        "entry_updated_utc_cutoff_date": "2026-12-29T20:46:01Z",
+        "entry_updated_utc_prior_actual_date": "2026-12-28T20:49:09Z",
+        "entry_updated_utc_newer_than_cutoff": "2026-12-30T20:43:16Z",
+        "feed_updated_utc": "2026-12-30T20:43:16Z",
+        "revision_clock_utc": null,
+        "clock_semantics": "entry updated XML and feed updated are source update clocks, not verified original publication clocks or quote timestamps; retrieval clock separate"
+      },
+      "coverage": {
+        "measured": 248,
+        "denominator": 249,
+        "denominator_definition": "unique ISO dates in the 2026 XML; 248 on or before cutoff; 1 newer than cutoff excluded from cutoff curve",
+        "first_period": "2026-01-02",
+        "last_period_on_or_before_cutoff": "2026-12-29",
+        "gaps": [
+          "non-trading dates absent; no missing-tenor fill",
+          "2026-12-30 present and excluded as newer than cutoff"
+        ]
+      },
+      "gaps_revisions_prelim": {
+        "gaps": [
+          "2026-12-30 newer than cutoff excluded from cutoff curve"
+        ],
+        "revisions": [],
+        "preliminary": []
+      },
+      "vintage": {
+        "label": "latest retrieved XML vintage; not a historical point-in-time reconstruction",
+        "latest_vintage": true,
+        "latest_vintage_verified": true,
+        "point_in_time": false
+      },
+      "raw_source": {
+        "sha256": "b75a470bc2a316db6452fb5eb06958db02ef8863328759c04ab54e4af4f9c896",
+        "bytes": 385353,
+        "verified_locally": true
+      },
+      "raw_transport_class": "public transferable",
+      "receipt": {
+        "role": "retrieval_receipt",
+        "sha256": "b3ec97011263a4285d089387261c01c6c4cb0cba1ff8d3db43014b3bc0d1e973",
+        "bytes": 450,
+        "verified_locally": true
+      },
+      "fred_separation": {
+        "treasury_xml_distinct_from_fred": true,
+        "fred_observations_used": false,
+        "note": "Treasury XML par yield curve observations are distinct from FRED redistributed series. No FRED numerical substitution."
+      },
+      "quote_nature": "Modeled indicative bid-side quotations at or near 3:30 p.m. Eastern Time on each trading day; not transactions; not a publication clock."
+    },
+    {
+      "dataset_id": "bea_gdp",
+      "official_url": "https://bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-3rd",
+      "canonical_url_in_html_stated": "https://www.bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-3rd",
+      "series": [
+        {
+          "id": "real_gdp_saar",
+          "name": "Real GDP",
+          "unit": "percent change SAAR"
+        },
+        {
+          "id": "current_dollar_gdp_saar",
+          "name": "Current-dollar GDP",
+          "unit": "percent change SAAR"
+        },
+        {
+          "id": "real_gdi_saar",
+          "name": "Real GDI",
+          "unit": "percent change SAAR"
+        },
+        {
+          "id": "gross_domestic_purchases_price_index_saar",
+          "name": "Gross domestic purchases price index",
+          "unit": "percent change SAAR; distinct from GDP price index/deflator"
+        }
+      ],
+      "cutoff": null,
+      "latest_observation_period": "2026Q3",
+      "estimate_vintage": "third",
+      "estimate_columns_are_same_quarter_vintages": true,
+      "columns_are_not_three_quarters": true,
+      "clocks": {
+        "publication_release_utc": "2026-12-23T13:30:00Z",
+        "publication_release_local_stated": "8:30 a.m. EST, Wednesday, December 23, 2026",
+        "page_last_modified_stated": "12/23/26",
+        "retrieval_utc_start": "2026-12-30T21:38:18.580639Z",
+        "retrieval_utc_end": "2026-12-30T21:38:18.95251Z",
+        "entry_updated_utc": null,
+        "feed_updated_utc": null,
+        "revision_clock_utc": null
+      },
+      "coverage": {
+        "measured": 1,
+        "denominator": 1,
+        "denominator_definition": "same-quarter 2026Q3 advance/second/third estimate table; historical quarters retained: 2026Q2 real GDP only",
+        "historical_observation_count": 1,
+        "first_period": "2026Q3",
+        "last_period": "2026Q3",
+        "gaps": [
+          "GDP price index/deflator not expressly published",
+          "numeric expenditure contributions null",
+          "numeric industry contributions null",
+          "advance Real GDI ellipsis null",
+          "advance average of real GDP and real GDI ellipsis null",
+          "not a twelve-quarter history"
+        ]
+      },
+      "gaps_revisions_prelim": {
+        "gaps": [
+          "GDP price index/deflator null",
+          "numeric contributions null"
+        ],
+        "revisions": [
+          "2026Q3 advance/second/third are estimate vintages of the same quarter",
+          "real GDP third vs second unchanged at 4.3",
+          "later revision after retrieval unknown"
+        ],
+        "preliminary": [
+          "third estimate is the current published vintage of 2026Q3, not a distinct later quarter"
+        ]
+      },
+      "vintage": {
+        "label": "release snapshot of Q3 2026 third estimate; later revisions unknown",
+        "latest_vintage": null,
+        "latest_vintage_verified": false,
+        "point_in_time": false
+      },
+      "raw_source": {
+        "sha256": "1bdced82f0047a192d07df332c981074582bcad462ca4d5671d3f5dbf4e8262c",
+        "bytes": 67808,
+        "verified_locally": true
+      },
+      "raw_transport_class": "raw laptop-only HTML",
+      "receipt": {
+        "role": "receipt",
+        "sha256": "ee54f7ca21dad853b9671d9858c4d229b237b8b922bf07adbeb93710623da644",
+        "bytes": 381,
+        "verified_locally": true
+      },
+      "release_id": "BEA 26-56",
+      "gdp_price_index_deflator": null
+    },
+    {
+      "dataset_id": "inflation",
+      "official_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+      "series": [
+        {
+          "id": "CUSR0000SA0",
+          "name": "CPI-U all items, seasonally adjusted",
+          "unit": "index; base period not stated in pinned payload"
+        },
+        {
+          "id": "CUSR0000SA0L1E",
+          "name": "CPI-U all items less food and energy, seasonally adjusted",
+          "unit": "index; base period not stated in pinned payload"
+        }
+      ],
+      "cutoff": "2026-12-29",
+      "latest_observation_period": "2026-11",
+      "clocks": {
+        "publication_release_utc": null,
+        "retrieval_utc_start": "2026-12-30T19:05:28.833198Z",
+        "retrieval_utc_end": "2026-12-30T19:05:29.185434Z",
+        "entry_updated_utc": null,
+        "feed_updated_utc": null,
+        "revision_clock_utc": null
+      },
+      "coverage": {
+        "measured": 34,
+        "denominator": 35,
+        "denominator_definition": "matched periods January 2024 through November 2026; valid paired months with finite positive index",
+        "matched_periods": 35,
+        "valid_paired_months": 34,
+        "first_period": "2024-01",
+        "last_period": "2026-11",
+        "gaps": [
+          "2025-10 source-missing for both series"
+        ]
+      },
+      "gaps_revisions_prelim": {
+        "gaps": [
+          "2025-10 unavailable; no fill"
+        ],
+        "revisions": [
+          "published and revision clocks unknown; not present in payload"
+        ],
+        "preliminary": []
+      },
+      "vintage": {
+        "label": "latest retrieved after cutoff; not PIT/as-known-at-cutoff",
+        "latest_vintage": true,
+        "latest_vintage_verified": null,
+        "point_in_time": false
+      },
+      "raw_source": {
+        "sha256": "7374f5a7db1b6f3120fa54718b8f43a6cedd7f992c24ca6365264a9c3412a1fa",
+        "bytes": 6503,
+        "verified_locally": true,
+        "role": "recovered_original_lf_bytes"
+      },
+      "raw_transport_class": "public transferable",
+      "receipt": {
+        "role": "recovered_original_receipt",
+        "sha256": "7a1f5067502c4ea4ce1a17ffd2fd3116f0c63d057dd2236e8f8223740f4dc151",
+        "bytes": 1276,
+        "verified_locally": true
+      },
+      "cpi_crlf_transport": {
+        "crlf_transfer_found": true,
+        "current_ondisk_raw_is_transported_crlf_variant": true,
+        "transported_raw_sha256": "c18174666bc7657d5218fa52ff59f168e6e167c8cf44766ff3e7e7a9f6061682",
+        "transported_raw_bytes": 6507,
+        "transported_raw_crlf_count": 4,
+        "exact_raw_normalized_forensic_sha256": "7374f5a7db1b6f3120fa54718b8f43a6cedd7f992c24ca6365264a9c3412a1fa",
+        "exact_raw_normalized_forensic_bytes": 6503,
+        "transported_lf_normalized_equals_recovered_original": true,
+        "transported_receipt_sha256": "cb6a6430e1ffca378188ff41eb47b51036b16f13ba0fb1d402bac1e1b36f9023",
+        "transported_receipt_bytes": 1312,
+        "current_ondisk_receipt_sha256": "cb6a6430e1ffca378188ff41eb47b51036b16f13ba0fb1d402bac1e1b36f9023",
+        "current_ondisk_receipt_bytes": 1312,
+        "note": "On-disk receipt files were mutated to CRLF after the original LF write. Recovered original LF bytes are the forensic pins. Validator must not treat transported variants as originals. Response headers present in source receipts are omitted here."
+      }
+    },
+    {
+      "dataset_id": "labor",
+      "official_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+      "series": [
+        {
+          "id": "LNS14000000",
+          "name": "Unemployment rate",
+          "unit": "percent"
+        },
+        {
+          "id": "LNS11300000",
+          "name": "Labor force participation rate",
+          "unit": "percent"
+        }
+      ],
+      "cutoff": "2026-12-29",
+      "latest_observation_period": "2026-11",
+      "clocks": {
+        "publication_release_utc": null,
+        "retrieval_utc_start": "2026-12-30T18:52:35.912Z",
+        "retrieval_utc_end": "2026-12-30T18:52:36.396Z",
+        "entry_updated_utc": null,
+        "feed_updated_utc": null,
+        "revision_clock_utc": null
+      },
+      "coverage": {
+        "measured": 22,
+        "denominator": 23,
+        "denominator_definition": "observed eligible months in the retrieved 2025-2026 window; paired numeric months exclude the missing month",
+        "paired_numeric_months": 22,
+        "observed_eligible_months": 23,
+        "first_period": "2025-01",
+        "last_period": "2026-11",
+        "gaps": [
+          "2025-10 data unavailable due to the 2025 lapse in appropriations"
+        ]
+      },
+      "gaps_revisions_prelim": {
+        "gaps": [
+          "2025-10 missing for both series; not filled"
+        ],
+        "revisions": [
+          "January 2026 estimates revised to incorporate updated population controls"
+        ],
+        "preliminary": []
+      },
+      "vintage": {
+        "label": "latest-vintage; not as-known-at-cutoff",
+        "latest_vintage": true,
+        "latest_vintage_verified": null,
+        "point_in_time": false
+      },
+      "raw_source": {
+        "sha256": "685ca8bdef48ec91a8bde839ce51ac4d6a45b1385bb3e6d3c136e5e3a51fa4e5",
+        "bytes": 4562,
+        "verified_locally": true
+      },
+      "raw_transport_class": "public transferable",
+      "receipt": {
+        "role": "attempt_receipt",
+        "sha256": "7875f2bae06677a53eb8fc719ccd1a4a4aaf6e0650a9f313e8a0fa9844ba0c14",
+        "bytes": 967,
+        "verified_locally": true
+      }
+    },
+    {
+      "dataset_id": "ppi",
+      "official_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+      "series": [
+        {
+          "id": "WPSFD4",
+          "name": "Final demand, seasonally adjusted",
+          "unit": "index, November 2009=100"
+        },
+        {
+          "id": "WPSFD49116",
+          "name": "Final demand less foods, energy, and trade services, seasonally adjusted",
+          "unit": "index, August 2013=100"
+        }
+      ],
+      "cutoff": "2026-12-29",
+      "latest_observation_period": "2026-11",
+      "clocks": {
+        "publication_release_utc": "2026-12-15T13:30:00Z",
+        "publication_release_utc_status": "stated_in_public_report_and_pre_request_marker; absent_from_PUBLIC_RECEIPT",
+        "retrieval_utc_start": null,
+        "retrieval_utc_end": "2026-12-30T19:52:55.719Z",
+        "entry_updated_utc": null,
+        "feed_updated_utc": null,
+        "revision_clock_utc": null,
+        "api_revision_clock": null
+      },
+      "coverage": {
+        "measured": 35,
+        "denominator": 35,
+        "denominator_definition": "paired numeric months January 2024 through November 2026",
+        "first_period": "2024-01",
+        "last_period": "2026-11",
+        "gaps": [
+          "December 2026 absent from retrieved window"
+        ]
+      },
+      "gaps_revisions_prelim": {
+        "gaps": [
+          "December 2026 absent"
+        ],
+        "revisions": [
+          "API revision clock unknown",
+          "indexes subject to monthly revisions up to four months after original publication"
+        ],
+        "preliminary": [
+          "2026-08 preliminary",
+          "2026-09 preliminary",
+          "2026-10 preliminary",
+          "2026-11 preliminary"
+        ]
+      },
+      "vintage": {
+        "label": "latest vintage retrieved after cutoff; not PIT/as-known-at-cutoff",
+        "latest_vintage": true,
+        "latest_vintage_verified": null,
+        "point_in_time": false
+      },
+      "raw_source": {
+        "sha256": "6aa9b8091356283cdfab60666bd9ac6639e2273be8eebbf17949312a64c47879",
+        "bytes": 7338,
+        "verified_locally": true
+      },
+      "raw_transport_class": "public transferable",
+      "receipt": {
+        "role": "PUBLIC_RECEIPT",
+        "sha256": "ca1184e6b682374c340044f174f3517d0d3a74c0183593b0a776f8412a0513a6",
+        "bytes": 1634,
+        "verified_locally": true,
+        "original_receipt_hashed_unread": true
+      }
+    },
+    {
+      "dataset_id": "retail",
+      "official_url": "https://www.census.gov/retail/marts/www/adv44X72.txt",
+      "parent_listing_url_stated": "https://www.census.gov/retail/marts/www/timeseries.html",
+      "series": [
+        {
+          "id": "retail_food_services_sales_sa",
+          "name": "US total retail and food services sales",
+          "unit": "millions of US dollars; adjusted for seasonal, holiday, and trading-day variation; not inflation adjusted"
+        }
+      ],
+      "cutoff": "2026-12-29",
+      "latest_observation_period": "2026-11",
+      "clocks": {
+        "publication_release_utc": null,
+        "retrieval_utc_start": "2026-12-30T19:27:18.008Z",
+        "retrieval_utc_end": "2026-12-30T19:27:18.433Z",
+        "entry_updated_utc": null,
+        "feed_updated_utc": null,
+        "revision_clock_utc": null
+      },
+      "coverage": {
+        "measured": 35,
+        "denominator": 35,
+        "denominator_definition": "monthly sales observations January 2024 through November 2026 in the first sales section",
+        "first_period": "2024-01",
+        "last_period": "2026-11",
+        "gaps": [
+          "December 2026 absent in the sales section; not filled"
+        ]
+      },
+      "gaps_revisions_prelim": {
+        "gaps": [
+          "December 2026 absent"
+        ],
+        "revisions": [
+          "publication clock unknown",
+          "revision clock unknown"
+        ],
+        "preliminary": []
+      },
+      "vintage": {
+        "label": "latest vintage at retrieval; not as-known-at-cutoff or point-in-time",
+        "latest_vintage": true,
+        "latest_vintage_verified": null,
+        "point_in_time": false
+      },
+      "raw_source": {
+        "sha256": "99d36a31d52401e0da311bdf780155db0680f11228031b1552673ae90f596eec",
+        "bytes": 9345,
+        "verified_locally": true
+      },
+      "raw_transport_class": "public transferable",
+      "receipt": {
+        "role": "receipt",
+        "sha256": "d8219a541245875eb9dfda9be57e605266bf6206e0a4897d12443cdd5df41816",
+        "bytes": 635,
+        "verified_locally": true
+      }
+    }
+  ],
+  "contradictions": [
+    {
+      "id": "jolts_release_verification_status",
+      "severity": "flagged_not_repaired",
+      "summary": "Original JOLTS statistical receipt and REPORT mark independent official release-page verification unknown because the single request was the BLS API. Later PUBLIC_INDEPENDENT_VALIDATION records 30 official rendered release comparisons and status PASS, and states publication_utc 2026-12-01T15:00:00Z. Both records are retained; neither is rewritten."
+    },
+    {
+      "id": "pce_public_vs_local_receipt_digest",
+      "severity": "flagged_not_repaired",
+      "summary": "BEA PCE public fetch receipt and local fetch receipt have identical field values but different bytes and SHA-256 because of key order and CRLF versus LF. Public pin is 367 bytes; local file is 357 bytes."
+    },
+    {
+      "id": "cpi_current_ondisk_vs_recovered_original",
+      "severity": "flagged_not_repaired",
+      "summary": "CPI current on-disk raw and receipt hashes match the transported CRLF variants, not the recovered original LF forensic pins. Recovered original remains the exact raw normalized forensic digest."
+    },
+    {
+      "id": "gdp_url_www_variant",
+      "severity": "flagged_not_repaired",
+      "summary": "BEA GDP receipt and allowlisted URL omit www; parsed canonical_url_in_html includes www. Both strings are retained."
+    },
+    {
+      "id": "ppi_release_clock_absent_from_public_receipt",
+      "severity": "flagged_not_repaired",
+      "summary": "PPI PUBLIC_RECEIPT does not carry a release clock. REPORT and pre-request marker state 2026-12-15T13:30:00Z. The stated clock is recorded with that provenance; it is not treated as present in the public receipt."
+    },
+    {
+      "id": "treasury_fred_dashboard_labels_unresolved",
+      "severity": "flagged_not_repaired",
+      "summary": "Treasury independent validation states that 2026-12-28 same-date values corroborate prior DGS2/DGS10 values, while prior swapped dashboard labels remain unresolved. Treasury XML and FRED remain separate; no numerical substitution."
+    }
+  ],
+  "unknowns": [
+    "housing raw PDF SHA and bytes",
+    "housing HTTP retrieval clocks; only rendered verification clock is present",
+    "housing latest vintage after the December 17 snapshot",
+    "BEA PCE operator cutoff",
+    "BEA PCE latest-vintage verification after retrieval",
+    "G.17 release time",
+    "G.17 operator cutoff",
+    "G.17 later revisions",
+    "JOLTS operator cutoff",
+    "JOLTS API revision clock",
+    "JOLTS original-job independent release-page verification",
+    "Treasury original publication clock",
+    "BEA GDP operator cutoff",
+    "BEA GDP later revision after retrieval",
+    "BEA GDP price index/deflator",
+    "CPI publication/release clock",
+    "CPI revision clock",
+    "CPI index base period",
+    "labor publication/release clock",
+    "labor revision clock",
+    "PPI retrieval start clock",
+    "PPI API revision clock",
+    "retail publication/release clock",
+    "retail revision clock"
+  ],
+  "hash_verification": {
+    "method": "local SHA-256 of available receipt and raw files; raw content not printed; private headers unread; PPI original receipt hashed unread",
+    "all_checked_pins_matched": true,
+    "housing_raw_unavailable": true,
+    "cpi_recovered_raw_matched_forensic_pin": true,
+    "cpi_transported_raw_matched_crlf_pin": true,
+    "ppi_public_receipt_matched": true,
+    "ppi_original_receipt_opaque_hash_matched": true
+  },
+  "transfer_note": "Public derivative of sealed local matrix; original private PPI receipt digest and size omitted. No new source calls. Local original retained."
+}

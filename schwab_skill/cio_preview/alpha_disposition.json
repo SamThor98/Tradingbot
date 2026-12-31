@@ -1,0 +1,1542 @@
+{
+  "alpha_claim": false,
+  "counts": {
+    "data_blocked": 3,
+    "diagnostic_not_actionable": 4,
+    "future_unmeasured": 8,
+    "rejected": 18,
+    "unknown": 1
+  },
+  "cross_strategy_ranking": null,
+  "distinct_from_existing_cards": "Foundations already lists annotated sources, cycle-2/cycle-4/2x2 library rows, and E1/M1 UNMEASURED counts. Edge serves the cycle-2 dossier. Prospective readiness reports snapshot and receipt counts. This envelope adds practical disposition only: rejected vs data-blocked vs future unmeasured, why, and what would make each executed study actionable. It also covers FIP20, cash-accrual concentration/benchmark limitation, and Lazy Prices data blockage, which those cards do not disposition.",
+  "engine_id": "alpha_disposition_v1",
+  "gate": {
+    "pf_mean": 1.2,
+    "worst_era_pf": 1.0
+  },
+  "items": [
+    {
+      "actionable_when": "A newly locked book on the primary PIT / next-open clock would need to clear both floors on measured trades, then receive a signed promotion-ledger entry. Do not retune the failed 2x2 on this sample. Plugin LIVE stays blocked for new books.",
+      "disposition": "rejected",
+      "family": "omega2_operator_stack",
+      "holdout_status": "historical_replay_not_holdout",
+      "id": "omega2_2x2",
+      "measured": {
+        "any_cell_clears_floors": false,
+        "cells": [
+          {
+            "avg_cost_pct": 0.1921,
+            "cell_id": "op_fixed_same_close",
+            "clears_numeric_floors": false,
+            "clock": "same_close",
+            "methodology": "fixed_watchlist",
+            "pf_mean": 1.036,
+            "trades": 5825.0,
+            "worst_era_pf": 0.8903
+          },
+          {
+            "avg_cost_pct": 0.19,
+            "cell_id": "op_pit_same_close",
+            "clears_numeric_floors": false,
+            "clock": "same_close",
+            "methodology": "pit_membership",
+            "pf_mean": 0.9738,
+            "trades": 5726.0,
+            "worst_era_pf": 0.7734
+          },
+          {
+            "avg_cost_pct": 0.1923,
+            "cell_id": "op_fixed_next_open",
+            "clears_numeric_floors": false,
+            "clock": "next_open_pending",
+            "methodology": "fixed_watchlist",
+            "pf_mean": 1.0014,
+            "trades": 5740.0,
+            "worst_era_pf": 0.8577
+          },
+          {
+            "avg_cost_pct": 0.1901,
+            "cell_id": "op_pit_next_open",
+            "clears_numeric_floors": false,
+            "clock": "next_open_pending",
+            "methodology": "pit_membership",
+            "pf_mean": 0.9551,
+            "trades": 5643.0,
+            "worst_era_pf": 0.7838
+          }
+        ]
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "operator multi-era portfolio PF, not SPY excess",
+        "comparability": "not comparable to cycle2 event excess, FIP20 CAGR, or accrual CAGR",
+        "fees": "stored avg_cost_pct on each cell; not recomputed",
+        "primary_cell": "op_pit_next_open",
+        "profile": "operator_stack"
+      },
+      "source_ids": [
+        "analysis_2x2",
+        "signal_edge_ledger",
+        "phase1_gate"
+      ],
+      "source_result": "no_cell_clears_both_floors",
+      "unknown_reason": null,
+      "why": "None of the four operator 2x2 cells clears PF mean >= 1.20 and worst-era PF >= 1.00. Primary PIT + next-open cell is the stored qualification clock. Floors are necessary, not a promotion signature."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "A1_rs_market",
+      "id": "cycle2:A1_rs_market",
+      "measured": {
+        "development_mean_excess_spy": -0.008890726134177756,
+        "development_n": 43733.0,
+        "examined_mean_excess_spy": -0.008529388842795874,
+        "examined_n": 84400.0
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "rejected",
+      "unknown_reason": null,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "A2_rs_industry",
+      "id": "cycle2:A2_rs_industry",
+      "measured": {
+        "development_mean_excess_spy": -0.006686748538324246,
+        "development_n": 40967.0,
+        "examined_mean_excess_spy": -0.007121159171972334,
+        "examined_n": 83783.0
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "rejected",
+      "unknown_reason": null,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "A3_rs_accel",
+      "id": "cycle2:A3_rs_accel",
+      "measured": {
+        "development_mean_excess_spy": -0.010959108491430933,
+        "development_n": 43733.0,
+        "examined_mean_excess_spy": -0.013045253753285807,
+        "examined_n": 84400.0
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "rejected",
+      "unknown_reason": null,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "A4_mom_medium",
+      "id": "cycle2:A4_mom_medium",
+      "measured": {
+        "development_mean_excess_spy": -0.008571170759564546,
+        "development_n": 43733.0,
+        "examined_mean_excess_spy": -0.00778813245567166,
+        "examined_n": 84400.0
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "rejected",
+      "unknown_reason": null,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "A5_near_high",
+      "id": "cycle2:A5_near_high",
+      "measured": {
+        "development_mean_excess_spy": -0.006952904884894866,
+        "development_n": 132358.0,
+        "examined_mean_excess_spy": -0.01868221965552479,
+        "examined_n": 211832.0
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "rejected",
+      "unknown_reason": null,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "B1_eps_accel",
+      "id": "cycle2:B1_eps_accel",
+      "measured": {
+        "development_mean_excess_spy": -0.008113566413916726,
+        "development_n": 60995.0,
+        "examined_mean_excess_spy": -0.01313575791623682,
+        "examined_n": 111356.0
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "rejected",
+      "unknown_reason": null,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "B2_rev_accel",
+      "id": "cycle2:B2_rev_accel",
+      "measured": {
+        "development_mean_excess_spy": -0.007088234145556474,
+        "development_n": 70002.0,
+        "examined_mean_excess_spy": -0.011997704317976414,
+        "examined_n": 142756.0
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "rejected",
+      "unknown_reason": null,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "B3_margin",
+      "id": "cycle2:B3_margin",
+      "measured": {
+        "development_mean_excess_spy": -0.006580421107480253,
+        "development_n": 43145.0,
+        "examined_mean_excess_spy": -0.007567631189716482,
+        "examined_n": 86431.0
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "rejected",
+      "unknown_reason": null,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "C_base",
+      "id": "cycle2:C_base",
+      "measured": {
+        "development_mean_excess_spy": -0.004142931966046556,
+        "development_n": 17073.0,
+        "examined_mean_excess_spy": -0.02044043964293993,
+        "examined_n": 25275.0
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "rejected",
+      "unknown_reason": null,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "C_dur_8_12",
+      "id": "cycle2:C_dur_8_12",
+      "measured": {
+        "development_mean_excess_spy": 0.010016210217002238,
+        "development_n": 2117.0,
+        "examined_mean_excess_spy": -0.030123007246822906,
+        "examined_n": 2841.0
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "development_survivor_examined_fail",
+      "unknown_reason": null,
+      "why": "Development survivor on trade-weighted mean excess, then examined window mean excess reversed. Quarantined from promotion."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "C_dur_13p",
+      "id": "cycle2:C_dur_13p",
+      "measured": {
+        "development_mean_excess_spy": -0.007315755011588696,
+        "development_n": 12785.0,
+        "examined_mean_excess_spy": -0.018973851006096852,
+        "examined_n": 18774.0
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "rejected",
+      "unknown_reason": null,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "C_breakout",
+      "id": "cycle2:C_breakout",
+      "measured": {
+        "development_mean_excess_spy": -0.00036993720481292365,
+        "development_n": 2839.0,
+        "examined_mean_excess_spy": -0.034168339463367295,
+        "examined_n": 2841.0
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "rejected",
+      "unknown_reason": null,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "C_pullback",
+      "id": "cycle2:C_pullback",
+      "measured": {
+        "development_mean_excess_spy": -0.0004463721507996472,
+        "development_n": 1583.0,
+        "examined_mean_excess_spy": -0.027531017065423557,
+        "examined_n": 1533.0
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "rejected",
+      "unknown_reason": null,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "D1_B_and_A",
+      "id": "cycle2:D1_B_and_A",
+      "measured": {
+        "development_mean_excess_spy": -0.008203908782585438,
+        "development_n": 14039.0,
+        "examined_mean_excess_spy": -0.01265849972155272,
+        "examined_n": 24784.0
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "rejected",
+      "unknown_reason": null,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "D2_plus_C",
+      "id": "cycle2:D2_plus_C",
+      "measured": {
+        "development_mean_excess_spy": -0.006187596712182315,
+        "development_n": 2368.0,
+        "examined_mean_excess_spy": -0.019767014739019814,
+        "examined_n": 3107.0
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "rejected",
+      "unknown_reason": null,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Keep labeled separately from quarterly B1.",
+      "disposition": "diagnostic_not_actionable",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "B1_ttm_proxy",
+      "id": "cycle2:B1_ttm_proxy",
+      "measured": {
+        "development_mean_excess_spy": -0.011533409237150322,
+        "development_n": 57282.0,
+        "examined_mean_excess_spy": null,
+        "examined_n": null
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "measured",
+      "unknown_reason": null,
+      "why": "Amendment hypotheses are diagnostic. They cannot rescue original B1."
+    },
+    {
+      "actionable_when": "Keep labeled separately from quarterly B1.",
+      "disposition": "diagnostic_not_actionable",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "B1_q_growth",
+      "id": "cycle2:B1_q_growth",
+      "measured": {
+        "development_mean_excess_spy": -0.007047172250362431,
+        "development_n": 102123.0,
+        "examined_mean_excess_spy": null,
+        "examined_n": null
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "measured",
+      "unknown_reason": null,
+      "why": "Amendment hypotheses are diagnostic. They cannot rescue original B1."
+    },
+    {
+      "actionable_when": "Keep labeled separately from quarterly B1.",
+      "disposition": "diagnostic_not_actionable",
+      "family": "cycle2",
+      "holdout_status": "examined_not_holdout",
+      "hypothesis_id": "B1_q_accel",
+      "id": "cycle2:B1_q_accel",
+      "measured": {
+        "development_mean_excess_spy": -0.00840481007964556,
+        "development_n": 79605.0,
+        "examined_mean_excess_spy": null,
+        "examined_n": null
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY open-to-close excess after costs",
+        "comparability": "cycle2 event-study excess; not comparable to portfolio PF books",
+        "cost_bps_per_side": 15.0,
+        "fill": "next_session_open",
+        "primary_horizon_sessions": 65,
+        "universe": "partial_pit_spell_filtered"
+      },
+      "source_ids": [
+        "cycle2_ledger",
+        "edge_preregistration",
+        "cycle2_cio_verdict"
+      ],
+      "source_result": "measured",
+      "unknown_reason": null,
+      "why": "Amendment hypotheses are diagnostic. They cannot rescue original B1."
+    },
+    {
+      "actionable_when": "Requires B4 consensus revision vintages with a vintage proving the estimate was known before the report. Current calendar estimates are not a substitute.",
+      "disposition": "data_blocked",
+      "family": "cycle2",
+      "holdout_status": "not_scored",
+      "hypothesis_id": "B4_consensus_revisions",
+      "id": "cycle2:B4_consensus_revisions",
+      "measured": null,
+      "promotion": false,
+      "scope": {
+        "comparability": "no historical return was scored",
+        "historical_status": "UNMEASURED"
+      },
+      "source_ids": [
+        "edge_preregistration"
+      ],
+      "source_result": "BLOCKED",
+      "unknown_reason": null,
+      "why": "BLOCKED: no historical consensus vintages"
+    },
+    {
+      "actionable_when": "Requires B5 estimate vintages with a vintage proving the estimate was known before the report. Current calendar estimates are not a substitute.",
+      "disposition": "data_blocked",
+      "family": "cycle2",
+      "holdout_status": "not_scored",
+      "hypothesis_id": "B5_post_report_surprise",
+      "id": "cycle2:B5_post_report_surprise",
+      "measured": null,
+      "promotion": false,
+      "scope": {
+        "comparability": "no historical return was scored",
+        "historical_status": "UNMEASURED"
+      },
+      "source_ids": [
+        "edge_preregistration"
+      ],
+      "source_result": "BLOCKED",
+      "unknown_reason": null,
+      "why": "BLOCKED: estimate_eps exists on a current calendar without a vintage proving it was known before the report"
+    },
+    {
+      "actionable_when": null,
+      "disposition": "unknown",
+      "family": "cycle2",
+      "holdout_status": "not_scored",
+      "hypothesis_id": "D_regime",
+      "id": "cycle2:D_regime",
+      "measured": null,
+      "prereg_text": "SPY weekly close > 30-week SMA and that SMA rising; tested as a separate conditioning split, not a rescue parameter",
+      "promotion": false,
+      "source_ids": [
+        "edge_preregistration",
+        "cycle2_ledger"
+      ],
+      "source_result": null,
+      "unknown_reason": "not_in_18_row_ledger",
+      "why": "Preregistration lists D_regime as a conditioning split, not a rescue parameter. It is absent from the 18-row experiment ledger."
+    },
+    {
+      "actionable_when": "Do not treat isolated selection prints as survivors. A qualification path requires a new locked hypothesis with repaired PIT data or prospective E1/M1 receipts, then both promotion floors.",
+      "disposition": "diagnostic_not_actionable",
+      "family": "cycle4",
+      "holdout_status": "Prospective paper after 2026-12-29T19:12:00Z. 2015-2026 is contaminated development evidence.",
+      "id": "cycle4_diagnostic",
+      "measured": {
+        "development_selection_ci_includes_zero": 17.0,
+        "development_universe_vs_spy": -0.009208,
+        "durable_selection_edge": false,
+        "examined_universe_vs_spy": -0.010981,
+        "label": "diagnostic_not_qualification"
+      },
+      "promotion": false,
+      "scope": {
+        "comparability": "diagnostic identity split; not a new scored book",
+        "primary_horizon_sessions": 65,
+        "weighting": "date_weights diagnostic"
+      },
+      "source_clock": "2026-12-29T19:20:39Z",
+      "source_ids": [
+        "cycle4_ledger",
+        "cycle4_cio_verdict",
+        "cycle4_preregistration"
+      ],
+      "source_result": "no_credible_alpha",
+      "unknown_reason": null,
+      "why": "Cycle 4 is labeled diagnostic_not_qualification. It preserved the cycle-2 no_credible_alpha verdict and did not retune thresholds. Date-weighted decomposition is not a qualification print."
+    },
+    {
+      "actionable_when": "Do not retune ID bins or membership filters on this examined sample. A separate candidate needs a new economic mechanism, verified terminals and permanent IDs, then prospective evidence. Profitable history is not proof of future alpha.",
+      "disposition": "rejected",
+      "family": "price_momentum_continuity",
+      "holdout_status": "historical_examined_not_holdout",
+      "id": "fip20",
+      "measured": {
+        "gates": {
+          "block_ci_low_positive_vs_matched": false,
+          "min100_months": true,
+          "min200_trades": true,
+          "permissive_same_positive_direction": true,
+          "portfolio_pf_mean_floor": true,
+          "positive_all_eras_vs_matched_and_spy": false,
+          "worst_era_pf_floor": true,
+          "zero_unknown_terminal": false
+        },
+        "low_id_cagr_15bps": 0.04296597691241866,
+        "low_id_cagr_30bps": 0.0060995694393715105,
+        "low_id_cagr_gross": 0.08118314042701091,
+        "low_id_fills_15bps": 2859.0,
+        "low_id_marked_daily_drawdown_15bps": -0.4157725707760268,
+        "low_id_monthly_pf_15bps": 1.2823600731549676,
+        "low_id_unresolved_terminals": 4.0,
+        "low_minus_high_block95_ci": [
+          -0.0038120070016800633,
+          0.009454501861831924
+        ],
+        "low_minus_spy_monthly_excess_15bps": -0.005040926224926014,
+        "mom_all_cagr_15bps": 0.049731675779911555,
+        "signal_months": 143.0,
+        "spy_cagr_price": 0.11253976375651376
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "matched high-ID, top-momentum, eligible EW, SPY",
+        "classification": "partial_pit_spell_filtered; historical examined only; no promotion",
+        "comparability": "FIP20 CAGR/PF is not comparable to 2x2 PF or accrual CAGR",
+        "cost_bps_per_side": [
+          15,
+          30
+        ],
+        "fill": "next_session_open",
+        "preregistered_before_outcomes": true,
+        "price_basis": "split-adjusted, not dividend-adjusted",
+        "spy_fee": "SPY price return stored with no fee",
+        "study": "FIP20_v1"
+      },
+      "source_ids": [
+        "fip20_prereg",
+        "fip20_results",
+        "fip20_report",
+        "fip20_review"
+      ],
+      "source_result": "FAIL exploratory; reject frozen implementation",
+      "unknown_reason": null,
+      "why": "Frozen exploratory gates failed: unknown terminals remain, net excess versus matched high-ID and SPY is not positive in every era, and the block CI versus matched high-ID is not strictly positive. Monthly PF floors passing is not qualification."
+    },
+    {
+      "actionable_when": "Do not retune percentile, horizon, cutoff, cost, or sector definition. Standalone alpha remains rejected. A later use would need a new preregistration, representative PIT coverage, and a confidence bound above zero versus the same-sector control. Descriptive filing-quality use was not tested as a combination signal.",
+      "disposition": "rejected",
+      "family": "sec_cash_accrual_quality",
+      "holdout_status": "examined_retrospective_not_holdout",
+      "id": "cash_accrual_quality",
+      "measured": {
+        "annual_end_max_drawdown_strategy": -0.1073431815367708,
+        "annual_mean_excess_vs_sector": 0.013752399254179577,
+        "cagr_equal": 0.12341607818862,
+        "cagr_sector": 0.13602743377611382,
+        "cagr_spy": 0.11864897218124315,
+        "cagr_strategy": 0.14222926182970186,
+        "cohort_2025_sector_net": 0.449738251874991,
+        "cohort_2025_strategy_net": 0.624131552101499,
+        "cohort_count": 11.0,
+        "coverage_2015_measured": 190.0,
+        "coverage_2025_measured": 705.0,
+        "development_pass": false,
+        "era_pf_2015_2019": 1.7100885411031745,
+        "era_pf_2020_2025": 3.1401623708428104,
+        "ex_2025_mean_sector_excess_pp": -0.23116908430532782,
+        "ex_2025_mean_spy_excess_pp": 0.14299346024366305,
+        "gross_pf": 2.806959592068906,
+        "net_pf_15bps": 2.758275821174648,
+        "numeric_pf_floors_cleared": true,
+        "sector_excess_ci95_annual_bootstrap": [
+          -0.019630888137672046,
+          0.05429646393594518
+        ],
+        "selected_n": 951.0,
+        "support_rows": 4773.0,
+        "top5_2025_gross_contribution_pp": 24.949218380875244,
+        "unique_selected_tickers": 412.0
+      },
+      "promotion": false,
+      "scope": {
+        "benchmark": "SPY, common-support equal weight, same-sector equal weight; same fees",
+        "calendar": "June last SPY session 2015-2025; next-session open to next June close",
+        "comparability": "annual cohort CAGR/PF is not comparable to 2x2 or FIP20",
+        "cost_bps_per_side": [
+          15,
+          30
+        ],
+        "drawdown": "annual-end only; daily portfolio drawdown not measured",
+        "returns": "vendor total-return adjustment factor approximation",
+        "sector_map": "static SIC, not PIT GICS"
+      },
+      "source_ids": [
+        "accrual_prereg",
+        "accrual_result",
+        "accrual_report",
+        "accrual_audit"
+      ],
+      "source_result": "development_pass_false",
+      "unknown_reason": null,
+      "why": "Pooled net PF cleared the numeric 1.20 / 1.00 floors, but the preregistered sector-excess bootstrap lower bound was not above zero. Positive PF is not benchmark alpha. Coverage is nonrepresentative, and the 2025 cohort concentrates the historical print."
+    },
+    {
+      "actionable_when": "Acquire first-filed complete 10-K/Q text and official acceptance timestamps across a predetermined PIT universe, including exited names. Stored minimums: 200 issuers, 800 matched risk-section pairs, 8 nonoverlapping quarterly cohorts, 80% eligible pair coverage. Then freeze one rule before any price outcomes. Do not run a tiny watchlist as if it were the market.",
+      "disposition": "data_blocked",
+      "family": "filing_language_feasibility",
+      "holdout_status": "not_scored",
+      "id": "lazy_prices",
+      "measured": {
+        "cik_folders": 12,
+        "comparable_original_form_records": 49,
+        "complete_risk_section_pairs": 0,
+        "min_eligible_pair_coverage": 0.8,
+        "min_issuers": 200,
+        "min_quarterly_cohorts": 8,
+        "min_risk_section_pairs": 800,
+        "raw_txt_files": 978,
+        "year_ago_pairs": 1
+      },
+      "promotion": false,
+      "scope": {
+        "alpha_estimate": null,
+        "benchmark": "not measurable",
+        "comparability": "no return was scored",
+        "returns_read": false
+      },
+      "source_ids": [
+        "lazy_prices_feasibility"
+      ],
+      "source_result": "BLOCKED_BY_DATA_COVERAGE",
+      "unknown_reason": null,
+      "why": "No outcome analysis was attempted. Cached original filings cover 12 issuers, one same-form year-ago pair, and zero complete risk-section pairs. That is below the stored feasibility floors. This is not a loss and not a win."
+    },
+    {
+      "actionable_when": "Need a verified pre-release consensus receipt, issuer-comparable actual EPS, an independent exchange session clock, a same-clock control, and the locked horizon and costs. Then score only events after the parent lock. Do not substitute revised consensus or historical growth for surprise.",
+      "disposition": "future_unmeasured",
+      "family": "cycle4_prospective",
+      "holdout_status": "prospective_after_parent_lock_unmeasured",
+      "hypothesis_id": "E1_eps_consensus_surprise",
+      "id": "prospective:E1_eps_consensus_surprise",
+      "measured": {
+        "catalyst_journal_rows": 0.0,
+        "earliest_earnings_date": "2027-01-05",
+        "event_count": 0,
+        "historical_surprise_returns_computed": false,
+        "latest_earnings_date": "2027-01-18",
+        "prospective_capture": "awaiting_operator_data_authorization",
+        "prospective_returns_collected": false,
+        "real_events_stored": 0.0,
+        "receipt_verified_snapshots": null,
+        "receipt_verified_unknown_reason": "Pinned evidence ledger stores snapshots and events only; receipt verification is not a field on that file.",
+        "snapshot_count": 56
+      },
+      "promotion": false,
+      "scope": {
+        "amendment_locked_at": "2026-12-29T19:40:00Z",
+        "comparability": "no prospective return exists to compare",
+        "cost_bps_per_side": 15.0,
+        "eps_basis_note": "stored snapshots use eps_basis undocumented_finnhub; receipt verification is unknown on the pinned ledger",
+        "fill": "open of the first executable session; M1 confirmation uses session-6 clock",
+        "parent_locked_at": "2026-12-29T19:12:00Z",
+        "primary_horizon_sessions": 20
+      },
+      "source_ids": [
+        "e1_m1_amendment",
+        "cycle4_ledger",
+        "cycle4_preregistration",
+        "evidence_ledger"
+      ],
+      "source_result": "UNMEASURED",
+      "unknown_reason": null,
+      "why": "Historical surprise returns were not computed. Stored evidence has consensus snapshots and zero announced events. UNMEASURED is not a pass."
+    },
+    {
+      "actionable_when": "Need a verified pre-release consensus receipt, issuer-comparable actual EPS, an independent exchange session clock, a same-clock control, and the locked horizon and costs. Then score only events after the parent lock. Do not substitute revised consensus or historical growth for surprise.",
+      "disposition": "future_unmeasured",
+      "family": "cycle4_prospective",
+      "holdout_status": "prospective_after_parent_lock_unmeasured",
+      "hypothesis_id": "M1_surprise_plus_confirmation",
+      "id": "prospective:M1_surprise_plus_confirmation",
+      "measured": {
+        "catalyst_journal_rows": 0.0,
+        "earliest_earnings_date": "2027-01-05",
+        "event_count": 0,
+        "historical_surprise_returns_computed": false,
+        "latest_earnings_date": "2027-01-18",
+        "prospective_capture": "awaiting_operator_data_authorization",
+        "prospective_returns_collected": false,
+        "real_events_stored": 0.0,
+        "receipt_verified_snapshots": null,
+        "receipt_verified_unknown_reason": "Pinned evidence ledger stores snapshots and events only; receipt verification is not a field on that file.",
+        "snapshot_count": 56
+      },
+      "promotion": false,
+      "scope": {
+        "amendment_locked_at": "2026-12-29T19:40:00Z",
+        "comparability": "no prospective return exists to compare",
+        "cost_bps_per_side": 15.0,
+        "eps_basis_note": "stored snapshots use eps_basis undocumented_finnhub; receipt verification is unknown on the pinned ledger",
+        "fill": "open of the first executable session; M1 confirmation uses session-6 clock",
+        "parent_locked_at": "2026-12-29T19:12:00Z",
+        "primary_horizon_sessions": 20
+      },
+      "source_ids": [
+        "e1_m1_amendment",
+        "cycle4_ledger",
+        "cycle4_preregistration",
+        "evidence_ledger"
+      ],
+      "source_result": "UNMEASURED",
+      "unknown_reason": null,
+      "why": "Historical surprise returns were not computed. Stored evidence has consensus snapshots and zero announced events. UNMEASURED is not a pass."
+    },
+    {
+      "actionable_when": "Would need its own required vintages or announcement clocks and a separate locked measurement. It is not retuned and not enrolled by the E1/M1 amendment.",
+      "disposition": "future_unmeasured",
+      "family": "cycle4_other",
+      "holdout_status": "not_scored",
+      "hypothesis_id": "E2_guidance_surprise",
+      "id": "cycle4:E2_guidance_surprise",
+      "measured": null,
+      "promotion": false,
+      "source_ids": [
+        "e1_m1_amendment",
+        "cycle4_preregistration"
+      ],
+      "source_result": "UNMEASURED",
+      "unknown_reason": null,
+      "why": "Amendment keeps this mechanism locked and UNMEASURED. It is out of scope for the E1/M1 prospective book and was not historically scored."
+    },
+    {
+      "actionable_when": "Would need its own required vintages or announcement clocks and a separate locked measurement. It is not retuned and not enrolled by the E1/M1 amendment.",
+      "disposition": "future_unmeasured",
+      "family": "cycle4_other",
+      "holdout_status": "not_scored",
+      "hypothesis_id": "R1_revision_persistence",
+      "id": "cycle4:R1_revision_persistence",
+      "measured": null,
+      "promotion": false,
+      "source_ids": [
+        "e1_m1_amendment",
+        "cycle4_preregistration"
+      ],
+      "source_result": "UNMEASURED",
+      "unknown_reason": null,
+      "why": "Amendment keeps this mechanism locked and UNMEASURED. It is out of scope for the E1/M1 prospective book and was not historically scored."
+    },
+    {
+      "actionable_when": "Would need its own required vintages or announcement clocks and a separate locked measurement. It is not retuned and not enrolled by the E1/M1 amendment.",
+      "disposition": "future_unmeasured",
+      "family": "cycle4_other",
+      "holdout_status": "not_scored",
+      "hypothesis_id": "O1_margin_inflection",
+      "id": "cycle4:O1_margin_inflection",
+      "measured": null,
+      "promotion": false,
+      "source_ids": [
+        "e1_m1_amendment",
+        "cycle4_preregistration"
+      ],
+      "source_result": "UNMEASURED",
+      "unknown_reason": null,
+      "why": "Amendment keeps this mechanism locked and UNMEASURED. It is out of scope for the E1/M1 prospective book and was not historically scored."
+    },
+    {
+      "actionable_when": "Would need its own required vintages or announcement clocks and a separate locked measurement. It is not retuned and not enrolled by the E1/M1 amendment.",
+      "disposition": "future_unmeasured",
+      "family": "cycle4_other",
+      "holdout_status": "not_scored",
+      "hypothesis_id": "O2_cashflow_inflection",
+      "id": "cycle4:O2_cashflow_inflection",
+      "measured": null,
+      "promotion": false,
+      "source_ids": [
+        "e1_m1_amendment",
+        "cycle4_preregistration"
+      ],
+      "source_result": "UNMEASURED",
+      "unknown_reason": null,
+      "why": "Amendment keeps this mechanism locked and UNMEASURED. It is out of scope for the E1/M1 prospective book and was not historically scored."
+    },
+    {
+      "actionable_when": "Would need its own required vintages or announcement clocks and a separate locked measurement. It is not retuned and not enrolled by the E1/M1 amendment.",
+      "disposition": "future_unmeasured",
+      "family": "cycle4_other",
+      "holdout_status": "not_scored",
+      "hypothesis_id": "O3_backlog_demand_inflection",
+      "id": "cycle4:O3_backlog_demand_inflection",
+      "measured": null,
+      "promotion": false,
+      "source_ids": [
+        "e1_m1_amendment",
+        "cycle4_preregistration"
+      ],
+      "source_result": "UNMEASURED",
+      "unknown_reason": null,
+      "why": "Amendment keeps this mechanism locked and UNMEASURED. It is out of scope for the E1/M1 prospective book and was not historically scored."
+    },
+    {
+      "actionable_when": "Would need its own required vintages or announcement clocks and a separate locked measurement. It is not retuned and not enrolled by the E1/M1 amendment.",
+      "disposition": "future_unmeasured",
+      "family": "cycle4_other",
+      "holdout_status": "not_scored",
+      "hypothesis_id": "M2_reaction_persistence",
+      "id": "cycle4:M2_reaction_persistence",
+      "measured": null,
+      "promotion": false,
+      "source_ids": [
+        "e1_m1_amendment",
+        "cycle4_preregistration"
+      ],
+      "source_result": "UNMEASURED",
+      "unknown_reason": null,
+      "why": "Amendment keeps this mechanism locked and UNMEASURED. It is out of scope for the E1/M1 prospective book and was not historically scored."
+    }
+  ],
+  "ledger_quote": {
+    "note": "Quoted from disk. Empty books are not a profit factor. Floors 1.20 / 1.00 are necessary and not a promotion signature.",
+    "phase1_control_legacy": {
+      "pf_mean": 1.089,
+      "sample_status": "measured",
+      "worst_era_pf": 0.903
+    },
+    "plugin_live": "regime_v2_only",
+    "plugin_live_blocked_for_new_books": true,
+    "promotion_floors": {
+      "pf_mean": 1.2,
+      "worst_era_pf": 1.0
+    }
+  },
+  "mounted_route": false,
+  "no_cross_strategy_ranking": true,
+  "no_new_performance_computation": true,
+  "ok": true,
+  "plugin_live": "regime_v2_only",
+  "profitability_claim": false,
+  "promotion": false,
+  "read_only": true,
+  "research_only": true,
+  "schema_id": "alpha_disposition_v1",
+  "sources": [
+    {
+      "bytes": 84299,
+      "filesystem_mtime_utc": "2026-12-29T03:33:56Z",
+      "id": "analysis_2x2",
+      "relpath": "validation_artifacts/omega2/experiments_v2/analysis.json",
+      "sha256": "83024d278b20da55d1bbb73597d4d17f74ed098347d22e69a3d91f7aea0f257f",
+      "source_clock": "2026-12-29T03:33:56Z",
+      "source_clock_kind": "filesystem_mtime"
+    },
+    {
+      "bytes": 6688,
+      "filesystem_mtime_utc": "2026-12-29T18:18:38Z",
+      "id": "edge_preregistration",
+      "relpath": "research/edge_preregistration.json",
+      "sha256": "5430e9b5e09877586eefb37ea09d82ba9edd6312dba64658f311e0b0cb3e6575",
+      "source_clock": "2026-12-29T18:20:00Z",
+      "source_clock_kind": "locked_at"
+    },
+    {
+      "bytes": 28300,
+      "filesystem_mtime_utc": "2026-12-29T19:02:04Z",
+      "id": "cycle2_ledger",
+      "relpath": "research/out/edge_discovery_experiment_ledger.json",
+      "sha256": "b219e84d30670b3a58eda4e320a55607563d1f2be21ab25d13ea56375add9f61",
+      "source_clock": "2026-12-29T19:02:02Z",
+      "source_clock_kind": "generated_at"
+    },
+    {
+      "bytes": 774,
+      "filesystem_mtime_utc": "2026-12-29T19:02:04Z",
+      "id": "cycle2_cio_verdict",
+      "relpath": "research/out/edge_discovery_cio_verdict.md",
+      "sha256": "3cbc4fb058eeb526743bdbf93edc741cab58e11d132919a631f934466b8b95db",
+      "source_clock": "2026-12-29T19:02:04Z",
+      "source_clock_kind": "filesystem_mtime"
+    },
+    {
+      "bytes": 18058,
+      "filesystem_mtime_utc": "2026-12-29T19:12:20Z",
+      "id": "cycle4_preregistration",
+      "relpath": "research/edge_preregistration_cycle4.json",
+      "sha256": "3da71bf2bac07eb33771e0411613b29ac333fbe52e8daf5892fdd2da27ad7a27",
+      "source_clock": "2026-12-29T19:12:00Z",
+      "source_clock_kind": "locked_at"
+    },
+    {
+      "bytes": 2447,
+      "filesystem_mtime_utc": "2026-12-29T19:21:00Z",
+      "id": "cycle4_ledger",
+      "relpath": "research/out/cycle4/cycle4_experiment_ledger.json",
+      "sha256": "4f72051c20c56d2418d889b6bb4cadf0f3f88ad71308475990173ab796369233",
+      "source_clock": "2026-12-29T19:20:39Z",
+      "source_clock_kind": "generated_at"
+    },
+    {
+      "bytes": 8228,
+      "filesystem_mtime_utc": "2026-12-29T19:20:56Z",
+      "id": "cycle4_cio_verdict",
+      "relpath": "research/out/cycle4/cycle4_cio_verdict.md",
+      "sha256": "bd3131f087433e1d33d391367f4b9893ffcac5f984be1142b9cc220c3df99685",
+      "source_clock": "2026-12-29T19:20:56Z",
+      "source_clock_kind": "filesystem_mtime"
+    },
+    {
+      "bytes": 10412,
+      "filesystem_mtime_utc": "2026-12-29T19:32:16Z",
+      "id": "e1_m1_amendment",
+      "relpath": "research/edge_amendment_e1_m1_prospective.json",
+      "sha256": "489740360fbfc6123ec886c0ab6f96a59df7df960cc3a2d8336c123b1034e93a",
+      "source_clock": "2026-12-29T19:40:00Z",
+      "source_clock_kind": "locked_at"
+    },
+    {
+      "bytes": 37518,
+      "filesystem_mtime_utc": "2026-12-29T21:10:28Z",
+      "id": "evidence_ledger",
+      "relpath": "research/out/prospective/evidence_ledger.json",
+      "sha256": "fd43faf49de4821e10a3943e8d2908e9bd66e63217e7e52991c973c80ac3f24f",
+      "source_clock": "2026-12-29T21:10:27Z",
+      "source_clock_kind": "updated_at"
+    },
+    {
+      "bytes": 5558,
+      "filesystem_mtime_utc": "2026-11-03T17:36:50Z",
+      "id": "signal_edge_ledger",
+      "relpath": "signal_edge_ledger.json",
+      "sha256": "3865ace828089486656c147bdd78f29a16cda41f7534e2742843621aa2dcb3be",
+      "source_clock": "2026-10-08",
+      "source_clock_kind": "updated"
+    },
+    {
+      "bytes": 8045,
+      "filesystem_mtime_utc": "2026-10-06T20:13:58Z",
+      "id": "phase1_gate",
+      "relpath": "phase1_progress_signal_gate.json",
+      "sha256": "9790c9b4f2f7f4d6605dc61454b31ab7155fe6c8b1edbb138d7c12926716d31f",
+      "source_clock": "2026-06-17T00:17:12.792214+00:00",
+      "source_clock_kind": "finished_at"
+    },
+    {
+      "bytes": 3757,
+      "filesystem_mtime_utc": "2026-12-30T01:37:24Z",
+      "id": "fip20_prereg",
+      "relpath": "price_momentum_continuity/preregister.json",
+      "sha256": "4f0ae0f114b991a87a90da9fa256d01ee6e3c6f9660b6510e249de23f1331f8e",
+      "source_clock": "2026-12-30T01:37:24Z",
+      "source_clock_kind": "filesystem_mtime"
+    },
+    {
+      "bytes": 115574,
+      "filesystem_mtime_utc": "2026-12-30T01:39:06Z",
+      "id": "fip20_results",
+      "relpath": "price_momentum_continuity/results.json",
+      "sha256": "d0fc34c1248a758ed85407991c73b9d2ac8f71f555fed656fcdeaae412e53237",
+      "source_clock": "2026-12-30T01:39:06Z",
+      "source_clock_kind": "filesystem_mtime"
+    },
+    {
+      "bytes": 5318,
+      "filesystem_mtime_utc": "2026-12-30T01:39:52Z",
+      "id": "fip20_report",
+      "relpath": "price_momentum_continuity/REPORT.md",
+      "sha256": "88ead9b80eef44cbb3cbc6311ef16ad9168dfdaa7117f1fbbaeb30bf7a7bf7d8",
+      "source_clock": "2026-12-30T01:39:52Z",
+      "source_clock_kind": "filesystem_mtime"
+    },
+    {
+      "bytes": 1482,
+      "filesystem_mtime_utc": "2026-12-30T01:40:30Z",
+      "id": "fip20_review",
+      "relpath": "price_momentum_continuity/REVIEW.md",
+      "sha256": "65d27686159d2aefed28a2d008d605672dbedc232e1439c7ccb1a4ad37493ac7",
+      "source_clock": "2026-12-30T01:40:30Z",
+      "source_clock_kind": "filesystem_mtime"
+    },
+    {
+      "bytes": 4365,
+      "filesystem_mtime_utc": "2026-12-30T01:37:18Z",
+      "id": "accrual_prereg",
+      "relpath": "sec_cash_accrual_quality/prereg.json",
+      "sha256": "3b7818f7b59a0789a6f95ec49e2a171696238c61bd8f906490dc88ccfcf9e5a1",
+      "source_clock": "2026-12-30T01:37:18Z",
+      "source_clock_kind": "filesystem_mtime"
+    },
+    {
+      "bytes": 18719,
+      "filesystem_mtime_utc": "2026-12-30T01:39:36Z",
+      "id": "accrual_result",
+      "relpath": "sec_cash_accrual_quality/result.json",
+      "sha256": "a94b1ba8f6784ef2e981880deb680b7d818546ac1aa8e65d1e7b6b7b36e4f992",
+      "source_clock": "2026-12-30T01:39:36Z",
+      "source_clock_kind": "filesystem_mtime"
+    },
+    {
+      "bytes": 7722,
+      "filesystem_mtime_utc": "2026-12-30T01:41:44Z",
+      "id": "accrual_report",
+      "relpath": "sec_cash_accrual_quality/REPORT.md",
+      "sha256": "0400183907fd5156436d5073b61d7fc4303067ee9f678628d35f040565c9df60",
+      "source_clock": "2026-12-30T01:41:44Z",
+      "source_clock_kind": "filesystem_mtime"
+    },
+    {
+      "bytes": 3221,
+      "filesystem_mtime_utc": "2026-12-30T01:41:06Z",
+      "id": "accrual_audit",
+      "relpath": "sec_cash_accrual_quality/audit_diagnostics.json",
+      "sha256": "5df786bf5f208c24098dc2b44384a495698dabd48d777e61e5835efa8be3088b",
+      "source_clock": "2026-12-30T01:41:06Z",
+      "source_clock_kind": "filesystem_mtime"
+    },
+    {
+      "bytes": 5918,
+      "filesystem_mtime_utc": "2026-12-30T01:43:20Z",
+      "id": "lazy_prices_feasibility",
+      "relpath": "filing_language_feasibility/filing_language_feasibility.md",
+      "sha256": "4c0be5932ce2de8f233b5e30a7a050fdf2f3c38d4a11f459ae9f2e3bc7d883b0",
+      "source_clock": "2026-12-30T01:43:20Z",
+      "source_clock_kind": "filesystem_mtime"
+    }
+  ],
+  "status": "ok",
+  "user_facing": [
+    {
+      "actionable_when": "A newly locked book on the primary PIT / next-open clock would need to clear both floors on measured trades, then receive a signed promotion-ledger entry. Do not retune the failed 2x2 on this sample. Plugin LIVE stays blocked for new books.",
+      "disposition": "rejected",
+      "holdout_status": "historical_replay_not_holdout",
+      "id": "omega2_2x2",
+      "promotion": false,
+      "why": "None of the four operator 2x2 cells clears PF mean >= 1.20 and worst-era PF >= 1.00. Primary PIT + next-open cell is the stored qualification clock. Floors are necessary, not a promotion signature."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:A1_rs_market",
+      "promotion": false,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:A2_rs_industry",
+      "promotion": false,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:A3_rs_accel",
+      "promotion": false,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:A4_mom_medium",
+      "promotion": false,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:A5_near_high",
+      "promotion": false,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:B1_eps_accel",
+      "promotion": false,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:B2_rev_accel",
+      "promotion": false,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:B3_margin",
+      "promotion": false,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:C_base",
+      "promotion": false,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:C_dur_8_12",
+      "promotion": false,
+      "why": "Development survivor on trade-weighted mean excess, then examined window mean excess reversed. Quarantined from promotion."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:C_dur_13p",
+      "promotion": false,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:C_breakout",
+      "promotion": false,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:C_pullback",
+      "promotion": false,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:D1_B_and_A",
+      "promotion": false,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Do not promote. Next test is a data repair or a different preregistered hypothesis, not a threshold change.",
+      "disposition": "rejected",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:D2_plus_C",
+      "promotion": false,
+      "why": "Failed one or more frozen discovery bars: n, mean excess, CI, momentum control, sector excess, positive years, Holm, or sensitivity."
+    },
+    {
+      "actionable_when": "Keep labeled separately from quarterly B1.",
+      "disposition": "diagnostic_not_actionable",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:B1_ttm_proxy",
+      "promotion": false,
+      "why": "Amendment hypotheses are diagnostic. They cannot rescue original B1."
+    },
+    {
+      "actionable_when": "Keep labeled separately from quarterly B1.",
+      "disposition": "diagnostic_not_actionable",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:B1_q_growth",
+      "promotion": false,
+      "why": "Amendment hypotheses are diagnostic. They cannot rescue original B1."
+    },
+    {
+      "actionable_when": "Keep labeled separately from quarterly B1.",
+      "disposition": "diagnostic_not_actionable",
+      "holdout_status": "examined_not_holdout",
+      "id": "cycle2:B1_q_accel",
+      "promotion": false,
+      "why": "Amendment hypotheses are diagnostic. They cannot rescue original B1."
+    },
+    {
+      "actionable_when": "Requires B4 consensus revision vintages with a vintage proving the estimate was known before the report. Current calendar estimates are not a substitute.",
+      "disposition": "data_blocked",
+      "holdout_status": "not_scored",
+      "id": "cycle2:B4_consensus_revisions",
+      "promotion": false,
+      "why": "BLOCKED: no historical consensus vintages"
+    },
+    {
+      "actionable_when": "Requires B5 estimate vintages with a vintage proving the estimate was known before the report. Current calendar estimates are not a substitute.",
+      "disposition": "data_blocked",
+      "holdout_status": "not_scored",
+      "id": "cycle2:B5_post_report_surprise",
+      "promotion": false,
+      "why": "BLOCKED: estimate_eps exists on a current calendar without a vintage proving it was known before the report"
+    },
+    {
+      "actionable_when": null,
+      "disposition": "unknown",
+      "holdout_status": "not_scored",
+      "id": "cycle2:D_regime",
+      "promotion": false,
+      "why": "Preregistration lists D_regime as a conditioning split, not a rescue parameter. It is absent from the 18-row experiment ledger."
+    },
+    {
+      "actionable_when": "Do not treat isolated selection prints as survivors. A qualification path requires a new locked hypothesis with repaired PIT data or prospective E1/M1 receipts, then both promotion floors.",
+      "disposition": "diagnostic_not_actionable",
+      "holdout_status": "Prospective paper after 2026-12-29T19:12:00Z. 2015-2026 is contaminated development evidence.",
+      "id": "cycle4_diagnostic",
+      "promotion": false,
+      "why": "Cycle 4 is labeled diagnostic_not_qualification. It preserved the cycle-2 no_credible_alpha verdict and did not retune thresholds. Date-weighted decomposition is not a qualification print."
+    },
+    {
+      "actionable_when": "Do not retune ID bins or membership filters on this examined sample. A separate candidate needs a new economic mechanism, verified terminals and permanent IDs, then prospective evidence. Profitable history is not proof of future alpha.",
+      "disposition": "rejected",
+      "holdout_status": "historical_examined_not_holdout",
+      "id": "fip20",
+      "promotion": false,
+      "why": "Frozen exploratory gates failed: unknown terminals remain, net excess versus matched high-ID and SPY is not positive in every era, and the block CI versus matched high-ID is not strictly positive. Monthly PF floors passing is not qualification."
+    },
+    {
+      "actionable_when": "Do not retune percentile, horizon, cutoff, cost, or sector definition. Standalone alpha remains rejected. A later use would need a new preregistration, representative PIT coverage, and a confidence bound above zero versus the same-sector control. Descriptive filing-quality use was not tested as a combination signal.",
+      "disposition": "rejected",
+      "holdout_status": "examined_retrospective_not_holdout",
+      "id": "cash_accrual_quality",
+      "promotion": false,
+      "why": "Pooled net PF cleared the numeric 1.20 / 1.00 floors, but the preregistered sector-excess bootstrap lower bound was not above zero. Positive PF is not benchmark alpha. Coverage is nonrepresentative, and the 2025 cohort concentrates the historical print."
+    },
+    {
+      "actionable_when": "Acquire first-filed complete 10-K/Q text and official acceptance timestamps across a predetermined PIT universe, including exited names. Stored minimums: 200 issuers, 800 matched risk-section pairs, 8 nonoverlapping quarterly cohorts, 80% eligible pair coverage. Then freeze one rule before any price outcomes. Do not run a tiny watchlist as if it were the market.",
+      "disposition": "data_blocked",
+      "holdout_status": "not_scored",
+      "id": "lazy_prices",
+      "promotion": false,
+      "why": "No outcome analysis was attempted. Cached original filings cover 12 issuers, one same-form year-ago pair, and zero complete risk-section pairs. That is below the stored feasibility floors. This is not a loss and not a win."
+    },
+    {
+      "actionable_when": "Need a verified pre-release consensus receipt, issuer-comparable actual EPS, an independent exchange session clock, a same-clock control, and the locked horizon and costs. Then score only events after the parent lock. Do not substitute revised consensus or historical growth for surprise.",
+      "disposition": "future_unmeasured",
+      "holdout_status": "prospective_after_parent_lock_unmeasured",
+      "id": "prospective:E1_eps_consensus_surprise",
+      "promotion": false,
+      "why": "Historical surprise returns were not computed. Stored evidence has consensus snapshots and zero announced events. UNMEASURED is not a pass."
+    },
+    {
+      "actionable_when": "Need a verified pre-release consensus receipt, issuer-comparable actual EPS, an independent exchange session clock, a same-clock control, and the locked horizon and costs. Then score only events after the parent lock. Do not substitute revised consensus or historical growth for surprise.",
+      "disposition": "future_unmeasured",
+      "holdout_status": "prospective_after_parent_lock_unmeasured",
+      "id": "prospective:M1_surprise_plus_confirmation",
+      "promotion": false,
+      "why": "Historical surprise returns were not computed. Stored evidence has consensus snapshots and zero announced events. UNMEASURED is not a pass."
+    },
+    {
+      "actionable_when": "Would need its own required vintages or announcement clocks and a separate locked measurement. It is not retuned and not enrolled by the E1/M1 amendment.",
+      "disposition": "future_unmeasured",
+      "holdout_status": "not_scored",
+      "id": "cycle4:E2_guidance_surprise",
+      "promotion": false,
+      "why": "Amendment keeps this mechanism locked and UNMEASURED. It is out of scope for the E1/M1 prospective book and was not historically scored."
+    },
+    {
+      "actionable_when": "Would need its own required vintages or announcement clocks and a separate locked measurement. It is not retuned and not enrolled by the E1/M1 amendment.",
+      "disposition": "future_unmeasured",
+      "holdout_status": "not_scored",
+      "id": "cycle4:R1_revision_persistence",
+      "promotion": false,
+      "why": "Amendment keeps this mechanism locked and UNMEASURED. It is out of scope for the E1/M1 prospective book and was not historically scored."
+    },
+    {
+      "actionable_when": "Would need its own required vintages or announcement clocks and a separate locked measurement. It is not retuned and not enrolled by the E1/M1 amendment.",
+      "disposition": "future_unmeasured",
+      "holdout_status": "not_scored",
+      "id": "cycle4:O1_margin_inflection",
+      "promotion": false,
+      "why": "Amendment keeps this mechanism locked and UNMEASURED. It is out of scope for the E1/M1 prospective book and was not historically scored."
+    },
+    {
+      "actionable_when": "Would need its own required vintages or announcement clocks and a separate locked measurement. It is not retuned and not enrolled by the E1/M1 amendment.",
+      "disposition": "future_unmeasured",
+      "holdout_status": "not_scored",
+      "id": "cycle4:O2_cashflow_inflection",
+      "promotion": false,
+      "why": "Amendment keeps this mechanism locked and UNMEASURED. It is out of scope for the E1/M1 prospective book and was not historically scored."
+    },
+    {
+      "actionable_when": "Would need its own required vintages or announcement clocks and a separate locked measurement. It is not retuned and not enrolled by the E1/M1 amendment.",
+      "disposition": "future_unmeasured",
+      "holdout_status": "not_scored",
+      "id": "cycle4:O3_backlog_demand_inflection",
+      "promotion": false,
+      "why": "Amendment keeps this mechanism locked and UNMEASURED. It is out of scope for the E1/M1 prospective book and was not historically scored."
+    },
+    {
+      "actionable_when": "Would need its own required vintages or announcement clocks and a separate locked measurement. It is not retuned and not enrolled by the E1/M1 amendment.",
+      "disposition": "future_unmeasured",
+      "holdout_status": "not_scored",
+      "id": "cycle4:M2_reaction_persistence",
+      "promotion": false,
+      "why": "Amendment keeps this mechanism locked and UNMEASURED. It is out of scope for the E1/M1 prospective book and was not historically scored."
+    }
+  ]
+}

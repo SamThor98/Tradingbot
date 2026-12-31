@@ -1,0 +1,93 @@
+{
+  "all_13_pairs_match": true,
+  "headline_and_sampling_notes_verified_pages": [
+    1,
+    2
+  ],
+  "months": [
+    "2025-11",
+    "2025-12",
+    "2026-01",
+    "2026-02",
+    "2026-03",
+    "2026-04",
+    "2026-05",
+    "2026-06",
+    "2026-07",
+    "2026-08",
+    "2026-09",
+    "2026-10",
+    "2026-11"
+  ],
+  "network_note": "One official public PDF open and rendered two table pages; no raw PDF downloaded. No access denial.",
+  "official_url": "https://www.census.gov/construction/nrc/pdf/newresconst_202611.pdf",
+  "published_changes": {
+    "permits": {
+      "mom_ci90_pp": null,
+      "mom_pct": -8.2,
+      "sampling_note": "nonprobability sample not subject to sampling error; nonsampling error remains",
+      "yoy_ci90_pp": null,
+      "yoy_pct": -15.8
+    },
+    "starts": {
+      "mom_ci90_pp": 12.6,
+      "mom_pct": -7.1,
+      "mom_significant": false,
+      "yoy_ci90_pp": 11.9,
+      "yoy_pct": -9.7,
+      "yoy_significant": false
+    }
+  },
+  "raw_pdf_bytes": null,
+  "raw_pdf_sha256": null,
+  "reviewed_at_utc": "2026-12-30T21:09:40.429868+00:00",
+  "rounded_level_calculations_pct": {
+    "permits_mom": "-8.1727",
+    "permits_yoy": "-15.7709",
+    "starts_mom": "-7.0983",
+    "starts_yoy": "-9.7043"
+  },
+  "source_receipt_raw_only_sha256": "09dab918232cd0fe141cef50ca57a1f5c5f864fbe057f98482b7937a00be2e77",
+  "starts_ci90_bounds_pct": {
+    "mom": [
+      "-19.7",
+      "5.5"
+    ],
+    "yoy": [
+      "-21.6",
+      "2.2"
+    ]
+  },
+  "visual_tables": {
+    "page_3_permits": [
+      1414,
+      1482,
+      1393,
+      1540,
+      1363,
+      1423,
+      1410,
+      1374,
+      1433,
+      1403,
+      1398,
+      1297,
+      1191
+    ],
+    "page_5_starts": [
+      1319,
+      1378,
+      1385,
+      1346,
+      1522,
+      1414,
+      1182,
+      1439,
+      1369,
+      1280,
+      1197,
+      1282,
+      1191
+    ]
+  }
+}

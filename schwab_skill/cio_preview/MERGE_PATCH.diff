@@ -1,0 +1,279 @@
+--- a/preview.js
++++ b/preview.js
+@@ -215,6 +215,11 @@
+   createJoltsRequestGate,
+   joltsHtml,
+ } from "/jolts/researchJolts.js";
++import { bindMacroOverviewHost, notifyMacroOverviewTab } from "/researchMacroOverview.js";
++import {
++  createQualificationDigestGate,
++  qualificationDigestHtml,
++} from "/qualificationDigest.js";
+ 
+ const ALLOWED_GET_PATHS = new Set([
+   "/api/research-desk/driver-studies",
+@@ -266,6 +271,7 @@
+   "/api/research-desk/bea-gdp-release",
+   "/api/research-desk/bls-eci-table-a",
+   "/api/research-desk/fed-g19-release",
++  "/api/research-desk/alpha-qualification-digest",
+ ]);
+ const BENCHMARK_QUAL_AS_OF = "2026-12-29";
+ const TAIL_RISK_FIVE = "AAPL,NVDA,CVX,CAT,WMT";
+@@ -2152,6 +2158,60 @@
+   return _dataRepairPayload;
+ }
+ 
++const QUALIFICATION_DIGEST_PATH = "/api/research-desk/alpha-qualification-digest";
++const _qualificationDigestGate = createQualificationDigestGate();
++const QUALIFICATION_DIGEST_IDLE =
++  '<p class="muted">Open Foundations to load the sealed qualification digest. No alpha is qualified.</p>';
++
++function qualificationDigestHost() {
++  return document.getElementById("researchAlphaQualificationDigestHost");
++}
++
++function clearQualificationDigestHost() {
++  _qualificationDigestGate.invalidate();
++  const hostEl = qualificationDigestHost();
++  if (hostEl) hostEl.innerHTML = QUALIFICATION_DIGEST_IDLE;
++}
++
++function qualificationDigestOverlayOpen() {
++  return Boolean(_earningsCalendarOpen || _companyFinancingOpen || _alphabetIssuerOpen);
++}
++
++function qualificationDigestCommitAllowed(hostEl) {
++  if (_previewActiveTab !== "foundations") return false;
++  if (qualificationDigestOverlayOpen()) return false;
++  if (!hostEl || hostEl !== qualificationDigestHost() || hostEl.isConnected !== true) return false;
++  const panel = document.getElementById("researchFoundationsSection");
++  if (!panel || panel.hidden || panel.classList.contains("research-tab-hidden")) return false;
++  if (panel.getAttribute("aria-hidden") === "true") return false;
++  return panel.contains(hostEl);
++}
++
++async function loadQualificationDigest() {
++  const hostEl = qualificationDigestHost();
++  if (!hostEl) return null;
++  return _qualificationDigestGate.request(
++    async () => {
++      const url = new URL(QUALIFICATION_DIGEST_PATH, window.location.origin);
++      if (url.origin !== window.location.origin || !ALLOWED_GET_PATHS.has(url.pathname) || url.search) {
++        throw new Error("Preview blocked a non-allowlisted request.");
++      }
++      const response = await fetch(url.pathname, {
++        method: "GET",
++        credentials: "omit",
++        cache: "no-store",
++        headers: { Accept: "application/json" },
++      });
++      if (!response.ok) throw new Error("Qualification digest request failed.");
++      return new Uint8Array(await response.arrayBuffer());
++    },
++    (payload) => {
++      if (!qualificationDigestCommitAllowed(hostEl)) return;
++      hostEl.innerHTML = qualificationDigestHtml(payload);
++    },
++  );
++}
++
+ async function loadProspectiveReadinessAudit({ force = false } = {}) {
+   const body = host("researchFoundationsBody");
+   if (!force && _prospectiveAuditPayload && !_prospectiveAuditError) {
+@@ -4702,6 +4762,7 @@
+   const brief = ensureOperatorBriefMounted();
+   if (!brief) return undefined;
+   if (panel) panel.setAttribute("data-async-state", "loading");
++  bindMacroOverviewHost(host("macroOverviewMount"));
+   return brief.refresh().then(() => {
+     if (panel) {
+       const status = brief.getState()?.status || "idle";
+@@ -4715,6 +4776,7 @@
+ }
+ 
+ function refreshActiveTab(tab) {
++  notifyMacroOverviewTab(tab);
+   if (tab !== "terrain") { disposeFutureMacro(); disposeJoint26Hosts(); }
+   if (tab !== "brief") cancelOperatorBriefLoad();
+   if (tab !== "terrain") { cleanupSectorBreadth(); disposeTreasuryCurve(); }
+@@ -4722,6 +4784,7 @@
+   if (tab === "drivers") return refreshDriverStudiesDesk();
+   if (tab === "foundations") {
+     void openFoundationsAlphaDisposition();
++    void loadQualificationDigest();
+     return refreshFoundationsDesk();
+   }
+   if (tab === "sources") {
+@@ -4875,7 +4938,9 @@
+   const panel = document.getElementById("researchEarningsCalendarSection");
+   const body = document.getElementById("researchEarningsCalendarBody");
+   if (!panel || !body) return;
++  notifyMacroOverviewTab("overlay");
+   disposeHousingRendered();
++  clearQualificationDigestHost();
+   disposeTreasuryCurve();
+   if (_companyFinancingOpen) hideCompanyFinancingPanel();
+   disposeFutureMacro();
+@@ -5027,7 +5092,9 @@
+   const panel = document.getElementById("researchAlphabetIssuerSection");
+   const body = document.getElementById("researchAlphabetIssuerBody");
+   if (!panel || !body) return;
++  notifyMacroOverviewTab("overlay");
+   disposeHousingRendered();
++  clearQualificationDigestHost();
+   disposeTreasuryCurve();
+   if (_earningsCalendarOpen) hideEarningsCalendarPanel();
+   if (_companyFinancingOpen) hideCompanyFinancingPanel();
+@@ -5149,7 +5216,9 @@
+   const panel = document.getElementById("researchCompanyFinancingSection");
+   const body = document.getElementById("researchCompanyFinancingBody");
+   if (!panel || !body) return;
++  notifyMacroOverviewTab("overlay");
+   disposeHousingRendered();
++  clearQualificationDigestHost();
+   disposeTreasuryCurve();
+   if (_earningsCalendarOpen) hideEarningsCalendarPanel();
+   if (_alphabetIssuerOpen) hideAlphabetIssuerPanel();
+@@ -5219,6 +5288,7 @@
+   hideCompanyFinancingPanel();
+   hideAlphabetIssuerPanel();
+   const key = PREVIEW_TAB_PANELS[tab] ? tab : "brief";
++  if (key !== "foundations") clearQualificationDigestHost();
+   if (key !== "terrain") { disposeHousingRendered(); disposeTreasuryCurve(); disposeJoltsHost(); disposeJoint26Hosts(); _registryAnchorPending = ""; _registryAnchorGen += 1; }
+   _previewActiveTab = key;
+   previewTabButtons().forEach((btn) => {
+--- a/preview_app.py
++++ b/preview_app.py
+@@ -115,6 +115,12 @@
+ from housing_rendered_route import research_housing_rendered  # noqa: E402
+ from sector_breadth_route import current_sector_breadth_get  # noqa: E402
+ from treasury_curve_route import treasury_curve_get  # noqa: E402
++from macro_brief_public_static import (  # noqa: E402
++    PAYLOAD_BYTES as MACRO_BRIEF_BYTES,
++    peer_is_trusted_loopback,
++    read_verified_payload,
++)
++from alpha_qualification_digest_route import research_alpha_qualification_digest  # noqa: E402
+ 
+ _JOLTS_ROOT = PREVIEW_ROOT / "jolts"
+ if str(_JOLTS_ROOT) not in sys.path:
+@@ -186,6 +192,8 @@
+         "/api/research-desk/bea-gdp-release",
+         "/api/research-desk/bls-eci-table-a",
+         "/api/research-desk/fed-g19-release",
++        "/MACRO_BRIEF_PUBLIC.json",
++        "/api/research-desk/alpha-qualification-digest",
+     }
+ )
+ 
+@@ -378,6 +386,10 @@
+     "/researchG19.mjs": PREVIEW_ROOT / "researchG19.mjs",
+     "/g19Canonical.mjs": PREVIEW_ROOT / "g19Canonical.mjs",
+     "/researchG19.css": PREVIEW_ROOT / "researchG19.css",
++    "/researchMacroOverview.js": PREVIEW_ROOT / "researchMacroOverview.js",
++    "/researchMacroOverview.css": PREVIEW_ROOT / "researchMacroOverview.css",
++    "/qualificationDigest.js": PREVIEW_ROOT / "qualificationDigest.js",
++    "/qualificationDigest.css": PREVIEW_ROOT / "qualificationDigest.css",
+ }
+ 
+ MEDIA_TYPES = {
+@@ -565,6 +577,10 @@
+         "/researchG19.mjs": PREVIEW_ROOT,
+         "/g19Canonical.mjs": PREVIEW_ROOT,
+         "/researchG19.css": PREVIEW_ROOT,
++        "/researchMacroOverview.js": PREVIEW_ROOT,
++        "/researchMacroOverview.css": PREVIEW_ROOT,
++        "/qualificationDigest.js": PREVIEW_ROOT,
++        "/qualificationDigest.css": PREVIEW_ROOT,
+         "/static/modules/researchSourceCoverage.js": PREVIEW_ROOT,
+         "/static/modules/driverStudies.js": PREVIEW_ROOT,
+         "/static/modules/researchCachedScreener.js": PREVIEW_ROOT,
+@@ -759,6 +775,10 @@
+ @app.get("/researchG19.mjs")
+ @app.get("/g19Canonical.mjs")
+ @app.get("/researchG19.css")
++@app.get("/researchMacroOverview.js")
++@app.get("/researchMacroOverview.css")
++@app.get("/qualificationDigest.js")
++@app.get("/qualificationDigest.css")
+ def preview_static(request: Request) -> Response:
+     path = _static_file(request.url.path)
+     if path is None:
+@@ -768,6 +788,31 @@
+         )
+     media = MEDIA_TYPES.get(path.suffix.lower(), "application/octet-stream")
+     return FileResponse(path, media_type=media)
++
++
++@app.get("/MACRO_BRIEF_PUBLIC.json")
++def preview_macro_brief_public(request: Request) -> Response:
++    query = request.scope.get("query_string") or b""
++    raw_path = request.scope.get("raw_path") or b""
++    url_text = str(request.url)
++    if query or b"?" in raw_path or "?" in url_text or bool(request.url.query):
++        return JSONResponse(
++            {"ok": False, "error": "Query is not accepted on the pinned macro brief."},
++            status_code=400,
++        )
++    client_host = request.client.host if request.client is not None else None
++    if not peer_is_trusted_loopback(client_host):
++        return JSONResponse(
++            {"ok": False, "error": "Peer is not the trusted loopback preview."},
++            status_code=403,
++        )
++    data = read_verified_payload()
++    if data is None or len(data) != MACRO_BRIEF_BYTES:
++        return JSONResponse(
++            {"ok": False, "error": "Pinned macro brief is unavailable."},
++            status_code=404,
++        )
++    return Response(content=data, media_type="application/json; charset=utf-8")
+ 
+ 
+ def _preview_driver_summary_store_key(
+@@ -1353,6 +1398,12 @@
+     return ApiResponse(**research_jolts(request, authorized=operator, audience=audience))
+ 
+ 
++@app.get("/api/research-desk/alpha-qualification-digest")
++def preview_alpha_qualification_digest(request: Request) -> Response:
++    operator = request.client is not None and request.client.host == HOST
++    return research_alpha_qualification_digest(request, operator_authorized=operator)
++
++
+ def prewarm_preview_driver_summary() -> dict[str, Any]:
+     """Fill the existing daily summary memo with the Brief/Drivers key.
+ 
+--- a/index.html
++++ b/index.html
+@@ -61,6 +61,8 @@
+     <link rel="stylesheet" href="/researchSourceRegistry.css" />
+     <link rel="stylesheet" href="/sectorBreadthHost.css" />
+     <link rel="stylesheet" href="/jolts/researchJolts.css" />
++    <link rel="stylesheet" href="/researchMacroOverview.css" />
++    <link rel="stylesheet" href="/qualificationDigest.css" />
+   </head>
+   <body data-theme="editorial" data-density="compact" data-color-theme="light" class="ui-screen-research cio-preview-body cio-operator-visual">
+     <a class="cio-preview-skip" href="#mainContent">Skip to research content</a>
+@@ -179,6 +181,12 @@
+       <section id="operatorBriefPanel" class="card research-surface research-desk-panel" data-async-state="idle" role="tabpanel" aria-labelledby="cioPreviewTabBrief" aria-label="Operator Brief" tabindex="0">
+         <h2 class="visually-hidden">Operator Brief</h2>
+         <div id="operatorBriefMount"></div>
++        <details id="macroOverviewDetails">
++          <summary id="macroOverviewSummary">Macro overview (optional, collapsed). Offline snapshot, not a new signal.</summary>
++          <div id="macroOverviewMount" data-macro-overview-state="idle" aria-live="polite">
++            <p class="muted">Open this overview to load the pinned public macro brief. Missing or invalid content stays fail-closed.</p>
++          </div>
++        </details>
+       </section>
+       <section id="researchDriverStudiesSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" role="tabpanel" aria-labelledby="cioPreviewTabDrivers" aria-label="Driver studies" tabindex="0" hidden>
+         <h2 class="visually-hidden">Driver studies</h2>
+@@ -188,6 +196,7 @@
+       <section id="researchFoundationsSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" role="tabpanel" aria-labelledby="cioPreviewTabFoundations" aria-label="Research foundations" tabindex="0">
+         <h2 class="visually-hidden">Research foundations</h2>
+         <div id="researchFoundationsBody" aria-live="polite"><p class="muted">Open Foundations to load annotated study cards. Missing sources stay missing.</p></div>
++        <div id="researchAlphaQualificationDigestHost" aria-live="polite"><p class="muted">Open Foundations to load the sealed qualification digest. No alpha is qualified.</p></div>
+         <div id="researchAlphaDispositionHost" aria-live="polite"><p class="muted">Open Foundations to load the frozen alpha-disposition snapshot. Historical 56/0 is not the current audit.</p></div>
+         <button type="button" id="researchAlphaDispositionRefresh">Refresh frozen alpha disposition</button>
+         <button type="button" id="researchEarningsCalendarFoundationsOpen">Open Earnings Calendar</button>

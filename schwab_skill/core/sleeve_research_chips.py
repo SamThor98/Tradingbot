@@ -24,7 +24,8 @@ def r3_capacity_penalty(
     Illiquid names get penalized; does not hard-drop (retention soft-rank).
     """
     try:
-        adv = float(row.get(adv_field)) if row.get(adv_field) is not None else min_adv_usd
+        raw_adv: Any = row.get(adv_field)
+        adv = float(raw_adv) if raw_adv is not None else min_adv_usd
     except (TypeError, ValueError):
         adv = min_adv_usd
     if not math.isfinite(adv) or adv <= 0:

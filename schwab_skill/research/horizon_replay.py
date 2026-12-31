@@ -290,4 +290,4 @@ def liquidity_ok(frame: pd.DataFrame, day: date) -> bool:
         return False
     window = frame.iloc[i - 50 : i]
     adv = float((window["close"] * window["volume"]).mean())
-    return np.isfinite(adv) and adv >= MIN_DOLLAR_VOLUME
+    return bool(np.isfinite(adv) and adv >= MIN_DOLLAR_VOLUME)

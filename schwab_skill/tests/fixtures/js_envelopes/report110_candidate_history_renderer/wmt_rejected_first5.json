@@ -1,0 +1,43 @@
+{
+  "alpha": null,
+  "as_of": "2026-12-29",
+  "audience": "operator",
+  "authorization": "canonical_quarantine",
+  "authorized": true,
+  "backtest_eligible": false,
+  "caveats": [
+    "Latest-vintage SEC companyfacts archive is not a certified point-in-time dataset.",
+    "Ticker-to-CIK identity is the latest-known compact map, not a historical point-in-time identity.",
+    "This candidate adapter serves only the five independently reviewed report106 names.",
+    "Missing values, unit conflicts, and alias conflicts stay unknown. Missing is not zero.",
+    "CAT and AVGO net income remain unknown on all twelve reviewed quarters.",
+    "AMD operating cash flow remains unknown on the three alias-conflict quarters.",
+    "No vendor consensus, price recommendation, tradable valuation, or alpha claim.",
+    "This adapter is not mounted on the current 3-name production route."
+  ],
+  "consensus": null,
+  "elapsed_ms": 0.011,
+  "identity": null,
+  "ok": false,
+  "pit_certified": false,
+  "pit_eligible": false,
+  "production_integration": false,
+  "promotion": false,
+  "provenance": {
+    "abspath_omitted": true,
+    "local_reads": false
+  },
+  "quarter_count": 0,
+  "quarters": [],
+  "reason": "candidate_excluded_from_reviewed_set",
+  "receipts": [],
+  "recommendation": null,
+  "schema_id": "research_company_operating_history_v1",
+  "status": "rejected",
+  "ticker": "WMT",
+  "valuation": null,
+  "vintage": "latest_vintage_non_pit",
+  "warnings": [
+    "candidate_excluded_from_reviewed_set"
+  ]
+}

@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 from typing import Any, Callable
 
+from core.json_shapes import dict_or_empty
 from core.tab_agent import STATUS_PENDING, TabAgent
 from core.tab_agent_contract import KEEP_CONTRACT, anchor_reminder, contract_skip
 from core.tab_agent_objective import OBJECTIVE_ID, compare_books, load_objective
@@ -80,7 +81,7 @@ def parse_thresholds(text: str, skill_dir: Path | None = None) -> tuple[float, f
 
 
 def _confidence(packet: dict[str, Any]) -> float | None:
-    refs = packet.get("refs") if isinstance(packet.get("refs"), dict) else {}
+    refs = dict_or_empty(packet.get("refs"))
     for raw in (refs.get("stated_confidence"), packet.get("p_up_calibrated")):
         try:
             if raw is None or raw == "":
@@ -94,7 +95,7 @@ def _confidence(packet: dict[str, Any]) -> float | None:
 
 
 def _outcome_bit(packet: dict[str, Any]) -> float | None:
-    outcome = packet.get("outcome") if isinstance(packet.get("outcome"), dict) else {}
+    outcome = dict_or_empty(packet.get("outcome"))
     label = str(outcome.get("label") or "").lower()
     if label == "win":
         return 1.0
@@ -106,7 +107,7 @@ def _outcome_bit(packet: dict[str, Any]) -> float | None:
 
 
 def _source(packet: dict[str, Any]) -> str:
-    refs = packet.get("refs") if isinstance(packet.get("refs"), dict) else {}
+    refs = dict_or_empty(packet.get("refs"))
     return str(refs.get("source") or packet.get("setup_type") or "packet")
 
 
@@ -251,7 +252,9 @@ class SystemTabAgent(TabAgent):
             if any(row.get("status") in {STATUS_PENDING, "shadow"} for row in reg.versions(self.tab_id, key)):
                 skipped.append({"prompt_key": key, "reason": "candidate_exists"})
                 continue
-            stat = next((row for row in score.get("versions") or [] if row.get("version_id") == live.get("id")), {})
+            stat: dict[str, Any] = next(
+                (row for row in score.get("versions") or [] if row.get("version_id") == live.get("id")), {}
+            )
             user = (
                 f"Prompt key: {key}\nObjective: {score.get('winner_rule')}\n"
                 f"Calibration: {score.get('calibration')}\n"

@@ -26,7 +26,7 @@ from core.contracts.portfolio import (
     SingleNameStressRow,
     StressBlock,
 )
-from core.contracts.provenance import Provenance
+from core.contracts.provenance import ConfidenceLevel, Provenance
 from core.portfolio_analytics import (
     annualized_variance,
     annualized_volatility,
@@ -272,7 +272,7 @@ def build_portfolio_analytics(
         )
 
     closed = _load_closed_trade_metrics(skill_dir) if include_closed_trades else None
-    confidence = "low" if data_quality.get("missing_tickers") else "high"
+    confidence: ConfidenceLevel = "low" if data_quality.get("missing_tickers") else "high"
     return PortfolioAnalyticsPack(
         live=live,
         correlation=corr,
@@ -409,10 +409,12 @@ def build_portfolio_risk_dashboard(
     # equity snapshots. With too few snapshots it is None, never a copy.
     realized_vol = None
     if equity_curve and len(equity_curve) >= 21:
-        equity_series = pd.Series(
-            [float(p.get("equity")) for p in equity_curve if isinstance(p, dict) and p.get("equity")],
-            dtype=float,
-        )
+        equity_values: list[float] = []
+        for point in equity_curve:
+            if isinstance(point, dict) and point.get("equity"):
+                raw_equity: Any = point.get("equity")
+                equity_values.append(float(raw_equity))
+        equity_series = pd.Series(equity_values, dtype=float)
         realized_vol = annualized_volatility(equity_series.pct_change().dropna())
         data_quality["realized_vol_basis"] = "equity_snapshots"
     else:
@@ -518,7 +520,7 @@ def build_portfolio_risk_dashboard(
     )
 
     risk_flags = post_fill_risk.assess(state.model_dump(mode="json"), skill_dir=skill_dir)
-    confidence = "low" if data_quality.get("missing_tickers") else "high"
+    confidence: ConfidenceLevel = "low" if data_quality.get("missing_tickers") else "high"
     return PortfolioRiskDashboardPack(
         equity=equity,
         position_count=len(state.positions),

@@ -1,0 +1,39 @@
+{
+  "schema_id": "compact_price_pin_manifest_v1",
+  "version": 1,
+  "reviewed_as_of": "2026-12-29",
+  "reviewed_by": "dot reviewed compact cache before the 2026-12-30 refresh",
+  "policy": "Whole-file SHA-256 pins of reviewed compact price files. A routine refresh changes these hashes. Studies then fail closed with pin_state=data_refreshed_reverify_required until an operator re-verifies the refreshed files and publishes a new manifest version. Studies never adopt new pins automatically.",
+  "sources": {
+    "AAPL": {
+      "relpath": "eod/AAPL.parquet",
+      "sha256": "314922553aa73c3bc084f4342b89ba8724b08ff634d6d092586c791b1c527f93",
+      "bytes": 248554
+    },
+    "NVDA": {
+      "relpath": "eod/NVDA.parquet",
+      "sha256": "8b2f2c10db9651d4e7f20621cb6bd7ed7f2bf825d9e472180572d2cd2291d4d7",
+      "bytes": 231807
+    },
+    "CVX": {
+      "relpath": "eod/CVX.parquet",
+      "sha256": "e1a734e06668c323ec7d6ad64752633d630a955d846b8966743df37e77c40cb7",
+      "bytes": 174602
+    },
+    "CAT": {
+      "relpath": "eod/CAT.parquet",
+      "sha256": "c9ccbb878df2b90307e639df36fff903357505de39c18540d0e07c5a346ceaa8",
+      "bytes": 188439
+    },
+    "WMT": {
+      "relpath": "eod/WMT.parquet",
+      "sha256": "c853356e138cb868644aa8ec2a33c897f314da5ee0ce1a56506afa3e3159c01f",
+      "bytes": 231606
+    },
+    "SPY": {
+      "relpath": "eod_extra/SPY.parquet",
+      "sha256": "f3cdcf26655d606bbe4dd1c5e1c9834e861f95d4cd2de9227e16e429d02efd94",
+      "bytes": 184996
+    }
+  }
+}

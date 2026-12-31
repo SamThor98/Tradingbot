@@ -1,0 +1,179 @@
+{
+  "ok": true,
+  "data": {
+    "schema_id": "research_watchlist_market_data_v1",
+    "audience": "operator",
+    "as_of": "2026-12-29",
+    "price_only": true,
+    "promotion": false,
+    "places_order": false,
+    "status": "ok",
+    "reason": null,
+    "authorized": true,
+    "tickers": [
+      "AAPL",
+      "NVDA"
+    ],
+    "count": 2,
+    "measured_count": 2,
+    "benchmark": {
+      "ticker": "SPY",
+      "status": "ok",
+      "reason": null,
+      "close_date": "2026-12-29",
+      "stale": false,
+      "missing": false,
+      "aligned_to": "cached_spy_session",
+      "provenance": {
+        "relpath": "eod_extra/SPY.parquet",
+        "sha256": "f3cdcf26655d606bbe4dd1c5e1c9834e861f95d4cd2de9227e16e429d02efd94",
+        "field": "close",
+        "price_basis": "split_adjusted_close",
+        "corporate_action_equivalence_certified": false,
+        "abspath_omitted": true
+      }
+    },
+    "rows": [
+      {
+        "ticker": "AAPL",
+        "status": "ok",
+        "reason": null,
+        "close": 343.4,
+        "close_date": "2026-12-29",
+        "missing": false,
+        "stale": false,
+        "price_field": "close",
+        "price_basis": "split_adjusted_close",
+        "price_only": true,
+        "horizons": {
+          "1": {
+            "horizon": 1,
+            "status": "ok",
+            "reason": null,
+            "return_pct": -0.10472422620433353,
+            "spy_return_pct": -0.3127623277099367,
+            "vs_spy_pp": 0.2080381015056032,
+            "window_start": "2026-12-28",
+            "window_end": "2026-12-29",
+            "n_matched_dates": 2,
+            "required_dates": 2,
+            "price_only": true
+          },
+          "5": {
+            "horizon": 5,
+            "status": "ok",
+            "reason": null,
+            "return_pct": 0.4064208648869805,
+            "spy_return_pct": 0.6548367692896573,
+            "vs_spy_pp": -0.2484159044026768,
+            "window_start": "2026-12-21",
+            "window_end": "2026-12-29",
+            "n_matched_dates": 6,
+            "required_dates": 6,
+            "price_only": true
+          },
+          "20": {
+            "horizon": 20,
+            "status": "ok",
+            "reason": null,
+            "return_pct": -2.9943502824858803,
+            "spy_return_pct": 0.4570758063635827,
+            "vs_spy_pp": -3.451426088849463,
+            "window_start": "2026-11-30",
+            "window_end": "2026-12-29",
+            "n_matched_dates": 21,
+            "required_dates": 21,
+            "price_only": true
+          }
+        },
+        "provenance": {
+          "relpath": "eod/AAPL.parquet",
+          "sha256": "314922553aa73c3bc084f4342b89ba8724b08ff634d6d092586c791b1c527f93",
+          "field": "close",
+          "price_basis": "split_adjusted_close",
+          "corporate_action_equivalence_certified": false,
+          "abspath_omitted": true
+        },
+        "future_excluded": 0,
+        "cutoff": "2026-12-29"
+      },
+      {
+        "ticker": "NVDA",
+        "status": "ok",
+        "reason": null,
+        "close": 140.11,
+        "close_date": "2026-12-29",
+        "missing": false,
+        "stale": false,
+        "price_field": "close",
+        "price_basis": "split_adjusted_close",
+        "price_only": true,
+        "horizons": {
+          "1": {
+            "horizon": 1,
+            "status": "ok",
+            "reason": null,
+            "return_pct": -1.2266478674656245,
+            "spy_return_pct": -0.3127623277099367,
+            "vs_spy_pp": -0.9138855397556878,
+            "window_start": "2026-12-28",
+            "window_end": "2026-12-29",
+            "n_matched_dates": 2,
+            "required_dates": 2,
+            "price_only": true
+          },
+          "5": {
+            "horizon": 5,
+            "status": "ok",
+            "reason": null,
+            "return_pct": -0.960004410888371,
+            "spy_return_pct": 0.6548367692896573,
+            "vs_spy_pp": -1.6148411801780282,
+            "window_start": "2026-12-21",
+            "window_end": "2026-12-29",
+            "n_matched_dates": 6,
+            "required_dates": 6,
+            "price_only": true
+          },
+          "20": {
+            "horizon": 20,
+            "status": "ok",
+            "reason": null,
+            "return_pct": -8.154703375942308,
+            "spy_return_pct": 0.4570758063635827,
+            "vs_spy_pp": -8.611779182305892,
+            "window_start": "2026-11-30",
+            "window_end": "2026-12-29",
+            "n_matched_dates": 21,
+            "required_dates": 21,
+            "price_only": true
+          }
+        },
+        "provenance": {
+          "relpath": "eod/NVDA.parquet",
+          "sha256": "8b2f2c10db9651d4e7f20621cb6bd7ed7f2bf825d9e472180572d2cd2291d4d7",
+          "field": "close",
+          "price_basis": "split_adjusted_close",
+          "corporate_action_equivalence_certified": false,
+          "abspath_omitted": true
+        },
+        "future_excluded": 0,
+        "cutoff": "2026-12-29"
+      }
+    ],
+    "caveats": [
+      "Price-only cached closes. Not a trade recommendation.",
+      "Compact close is split-adjusted and is not certified total return.",
+      "1/5/20 figures use matched SPY sessions only. Missing sessions are not filled.",
+      "User-entered watchlist notes stay separate from these measured cache fields.",
+      "Promotion stays false. This adapter does not place orders."
+    ],
+    "authorization": "operator",
+    "research_only": true,
+    "read_only": true,
+    "alpha_claim": false,
+    "profitability_claim": false,
+    "qualification": false
+  },
+  "error": null
+}

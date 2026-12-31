@@ -1,0 +1,41 @@
+{
+  "data": {
+    "alpha": null,
+    "alpha_claim": false,
+    "as_of": "2026-12-28",
+    "audience": "operator",
+    "authorization": "operator",
+    "authorized": true,
+    "backtest_eligible": false,
+    "consensus": null,
+    "identity": null,
+    "ok": false,
+    "pit_certified": false,
+    "pit_eligible": false,
+    "profitability_claim": false,
+    "promotion": false,
+    "provenance": {
+      "abspath_omitted": true,
+      "local_reads": false
+    },
+    "qualification": false,
+    "quarter_count": null,
+    "quarters": [],
+    "read_only": true,
+    "reason": "as_of_must_be_fixed_cutoff",
+    "receipts": [],
+    "recommendation": null,
+    "research_only": true,
+    "schema_id": "research_company_operating_history_v1",
+    "source_profile": null,
+    "status": "invalid",
+    "ticker": "AAPL",
+    "valuation": null,
+    "vintage": "latest_vintage_non_pit",
+    "warnings": [
+      "as_of_must_be_fixed_cutoff"
+    ]
+  },
+  "error": null,
+  "ok": true
+}

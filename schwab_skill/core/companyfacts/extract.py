@@ -5,6 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from core.json_shapes import dict_or_empty
+from core.point_in_time import market_today
+
 # Duration concepts, tried in order. Values are USD.
 REVENUE_CONCEPTS: tuple[str, ...] = (
     "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -104,9 +107,9 @@ def extract_statements(payload: dict[str, Any], *, ticker: str = "") -> Extracte
     """Pure mapping: companyfacts JSON -> annual series. No I/O."""
     cik = str(payload.get("cik") or "").zfill(10) if payload.get("cik") is not None else ""
     entity = str(payload.get("entityName") or "")
-    facts = payload.get("facts") if isinstance(payload.get("facts"), dict) else {}
-    us_gaap = facts.get("us-gaap") if isinstance(facts.get("us-gaap"), dict) else {}
-    dei = facts.get("dei") if isinstance(facts.get("dei"), dict) else {}
+    facts = dict_or_empty(payload.get("facts"))
+    us_gaap = dict_or_empty(facts.get("us-gaap"))
+    dei = dict_or_empty(facts.get("dei"))
     namespaces = {"dei": dei, "us-gaap": us_gaap}
 
     out = ExtractedStatements(ticker=str(ticker or "").strip().upper(), cik=cik, entity_name=entity)
@@ -190,12 +193,16 @@ def _unit_rows(concept_payload: dict[str, Any], *, usd: bool) -> list[dict[str, 
 
 
 def _parse_point(row: dict[str, Any], concept: str) -> FactPoint | None:
+    raw_val: Any = row.get("val")
     try:
-        val = float(row.get("val"))
+        val = float(raw_val)
     except (TypeError, ValueError):
         return None
     end = str(row.get("end") or "").strip()
     if not end:
+        return None
+    filed = str(row.get("filed") or "").strip()[:10]
+    if not filed or filed > market_today():
         return None
     fy_raw = row.get("fy")
     fy: int | None

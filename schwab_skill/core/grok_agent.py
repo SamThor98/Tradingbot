@@ -33,6 +33,8 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator, Mapping
 from urllib.parse import urlparse
 
+from core.json_shapes import dict_or_empty
+
 LOG = logging.getLogger(__name__)
 
 CHAT_COMPLETIONS_PATH = "/chat/completions"
@@ -322,11 +324,11 @@ def redact(value: Any, depth: int = 0) -> Any:
 
 def usage_from_payload(payload: Mapping[str, Any], *, model: str, host: str) -> dict[str, Any]:
     """Token counts plus billed ticks, or the grok-4.7 list price when ticks are absent."""
-    usage = payload.get("usage") if isinstance(payload.get("usage"), dict) else {}
-    prompt_details = usage.get("input_tokens_details") if isinstance(usage.get("input_tokens_details"), dict) else {}
+    usage = dict_or_empty(payload.get("usage"))
+    prompt_details = dict_or_empty(usage.get("input_tokens_details"))
     if not prompt_details and isinstance(usage.get("prompt_tokens_details"), dict):
         prompt_details = usage["prompt_tokens_details"]
-    completion_details = usage.get("output_tokens_details") if isinstance(usage.get("output_tokens_details"), dict) else {}
+    completion_details = dict_or_empty(usage.get("output_tokens_details"))
     if not completion_details and isinstance(usage.get("completion_tokens_details"), dict):
         completion_details = usage["completion_tokens_details"]
     prompt = _as_int(usage.get("input_tokens") if usage.get("input_tokens") is not None else usage.get("prompt_tokens"))
@@ -418,7 +420,7 @@ def iter_chat_sse_text(lines: Iterable[str]) -> Iterator[str]:
         for choice in choices:
             if not isinstance(choice, dict):
                 continue
-            delta = choice.get("delta") if isinstance(choice.get("delta"), dict) else {}
+            delta = dict_or_empty(choice.get("delta"))
             content = delta.get("content")
             if isinstance(content, str) and content:
                 yield content
@@ -679,7 +681,7 @@ class GrokAgent:
 def _responses_tools(search: bool) -> list[dict[str, Any]]:
     tools: list[dict[str, Any]] = []
     for tool in HANDOFF_TOOLS:
-        function = tool.get("function") if isinstance(tool.get("function"), dict) else {}
+        function = dict_or_empty(tool.get("function"))
         tools.append(
             {
                 "type": "function",
@@ -760,7 +762,7 @@ def _parse_response_call(call: Mapping[str, Any]) -> tuple[str, dict[str, Any], 
             parsed = json.loads(raw_args or "{}")
         except json.JSONDecodeError:
             parsed = {}
-        args = parsed if isinstance(parsed, dict) else {}
+        args = dict_or_empty(parsed)
     return str(call.get("name") or ""), args, str(call.get("call_id") or call.get("id") or "")
 
 
@@ -769,7 +771,7 @@ def _system_message(role: str, skill_dir: Path | None = None) -> dict[str, str]:
     try:
         from core.today_tab_agent import live_grok_role_text
 
-        override = live_grok_role_text(skill_dir, role)
+        override = live_grok_role_text(skill_dir, role) if skill_dir is not None else None
         if override:
             text = override
     except Exception as exc:
@@ -834,7 +836,7 @@ def _assistant_wire(message: Mapping[str, Any]) -> dict[str, Any]:
     for call in message.get("tool_calls") or []:
         if not isinstance(call, dict):
             continue
-        function = call.get("function") if isinstance(call.get("function"), dict) else {}
+        function = dict_or_empty(call.get("function"))
         arguments = function.get("arguments")
         if not isinstance(arguments, str):
             arguments = json.dumps(arguments or {}, default=str)
@@ -849,7 +851,7 @@ def _assistant_wire(message: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _parse_tool_call(call: Mapping[str, Any]) -> tuple[str, dict[str, Any], str]:
-    function = call.get("function") if isinstance(call.get("function"), dict) else {}
+    function = dict_or_empty(call.get("function"))
     name = str(function.get("name") or "")
     raw_args = function.get("arguments")
     if isinstance(raw_args, dict):
@@ -859,7 +861,7 @@ def _parse_tool_call(call: Mapping[str, Any]) -> tuple[str, dict[str, Any], str]
             parsed = json.loads(raw_args or "{}")
         except json.JSONDecodeError:
             parsed = {}
-        args = parsed if isinstance(parsed, dict) else {}
+        args = dict_or_empty(parsed)
     return name, args, str(call.get("id") or "")
 
 

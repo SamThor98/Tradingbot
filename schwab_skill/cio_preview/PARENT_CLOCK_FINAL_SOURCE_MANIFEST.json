@@ -1,0 +1,133 @@
+{
+  "sibling": "D:/TradingBot_cio_source_session_clock_final_20261230",
+  "parent_candidate_release": "f4fc6574ca84a6297be35727c567eebc09d2accf6aa88bfb540d43a9b6bc630d",
+  "rollback_mobile_final_release": "f4790e3fa9101771edff55f98d59ca1cfaf85a5668514c4dcac7c8c7b4bfb636",
+  "rollback_mobile_final_bytes": 4568,
+  "chip_css_release": "6d608bc8a424476c0e8eb7cdb615d7093637fcc0ff35206287ad37db652f1260",
+  "calendar_sha256": "7c274411714d4e448908d3200e4d0ccf429eb27946003166accf4f96bbebe9de",
+  "ledger": "3865ace828089486656c147bdd78f29a16cda41f7534e2742843621aa2dcb3be",
+  "gate": "9790c9b4f2f7f4d6605dc61454b31ab7155fe6c8b1edbb138d7c12926716d31f",
+  "status": "STAGED_ONLY",
+  "files": {
+    "RELEASE_REPORT.md": {
+      "sha256": "5f627e36e95368df241123b5c87efab65de2d2b5bcff58a0853203f4906dd3c0",
+      "bytes": 3876
+    },
+    "preview.css": {
+      "sha256": "27d1fb3f22b90965351e2b032ace36e135d9a38fe1b534c73d52c8678d79008f",
+      "bytes": 26137
+    },
+    "preview.js": {
+      "sha256": "e4e828233df73ba28b884ef6749c4d6662a702469da9c77f9b87e617127b1bfd",
+      "bytes": 139444
+    },
+    "index.html": {
+      "sha256": "35c085d1844403d5d275757aac8f2884e800224af6fce2144e8e83654c4dd51b",
+      "bytes": 19142
+    },
+    "preview_app.py": {
+      "sha256": "1d02176a38ae47cb026b75c5d9159b3a65d1be5305d45449671c91635e6385d4",
+      "bytes": 31950
+    },
+    "operatorBrief.js": {
+      "sha256": "490068c9993830e8d3fe7396eccc705c3a80a91575e81ae81047673bfd46fe33",
+      "bytes": 39070
+    },
+    "researchSourceCoverage.js": {
+      "sha256": "1a6ae34e0e822949dd208f84115143f89a8ab30884f9c0f34e654e714847d57b",
+      "bytes": 22417
+    },
+    "nyse_session_clock.py": {
+      "sha256": "8b156144b29cfffd79fd8995d14869074fa6855e68bd23058a8945aff989bdc5",
+      "bytes": 11331
+    },
+    "research_source_coverage_session.py": {
+      "sha256": "6286cafd6c93934b2c8c2978d87070878b34e29138966879e88fe22596ea05e5",
+      "bytes": 14636
+    },
+    "official_nyse_calendar_2026_2027.json": {
+      "sha256": "7c274411714d4e448908d3200e4d0ccf429eb27946003166accf4f96bbebe9de",
+      "bytes": 1977
+    },
+    "test_nyse_session_clock.py": {
+      "sha256": "a1130102c7e3d358c444881f343a5a07e9820421ba757a1ee104b07e8da88428",
+      "bytes": 3031
+    },
+    "test_source_session_coverage.py": {
+      "sha256": "b4de9b8288a16c9741a63eca7a7b52d60e013490c9a3197ff553ec3e92a03d82",
+      "bytes": 10691
+    },
+    "test_session_clock_hold.py": {
+      "sha256": "4bcaff32f957a5050765e87411922f0a32d9d9e176aeceb9b222cec28328358c",
+      "bytes": 6317
+    },
+    "test_session_clock_ui.mjs": {
+      "sha256": "bae43b5b882ab7da445173ca1b5764582a71e7c39270ed87496722caa18199c6",
+      "bytes": 12710
+    },
+    "receipts/ice_nyse_holiday_calendar_2026_2028.html": {
+      "sha256": "6e21ae9d3f823a539c021cb835b78239a33db2a76a4703e64f94c7f4294deb00",
+      "bytes": 78160
+    },
+    "receipts/nyse_hours_calendars.html": {
+      "sha256": "c7f175cb6e98194f4cfda014d7f655dd376fac5ece1c568ceef9733e0faf07d2",
+      "bytes": 170399
+    },
+    "receipts/nyse_2026_yearly_trading_calendar.pdf": {
+      "sha256": "70f5577eb43e60a9dbbecaae3cec23d0f02028c05c7f175013bb3e97816d394f",
+      "bytes": 232670
+    },
+    "receipts/original_source_coverage.json": {
+      "sha256": "c2564d4527d8af7be882a440f34a9edf46f7b63f60515377403d4d8633bcdb29",
+      "bytes": 29982
+    },
+    "out/session_clock_ui/source-coverage.json": {
+      "sha256": "cdaa1f40707016e4d70c0b5ede310fabfd3ecbf70584321b8441e7fd46ed6b84",
+      "bytes": 36430
+    },
+    "out/session_clock_ui/ui_report.json": {
+      "sha256": "1c5516587f9f59e66e6935fb6233287e5e08de576a94d5bc0584f32ae7dbf612",
+      "bytes": 5644
+    },
+    "out/session_clock_ui/brief_390_light.png": {
+      "sha256": "d6590112d6d2658ec92f111c64f92eca4819e32a2728791b230890d99ad41bee",
+      "bytes": 35823
+    },
+    "out/session_clock_ui/brief_390_dark.png": {
+      "sha256": "046905dee74d247e6334267cb439b1bd16ebc5d4e560a144d80cc1f56f0b1d4d",
+      "bytes": 41872
+    },
+    "out/session_clock_ui/brief_1440_light.png": {
+      "sha256": "28b80c4d6000e3ff29a5cfba28c858e6714b2ad6b8ed92c1750569a10df6c7f6",
+      "bytes": 110422
+    },
+    "out/session_clock_ui/brief_1440_dark.png": {
+      "sha256": "c9d381c579b899e643936bfea553f4d86ff61278d09c7e6090069c522b40a572",
+      "bytes": 115397
+    },
+    "out/session_clock_ui/sources_390_light.png": {
+      "sha256": "5cc6c443ce6ee2e2d1070e916dd3d290ccfbadec57c30e814179b2bf22e0a9cd",
+      "bytes": 41587
+    },
+    "out/session_clock_ui/sources_390_dark.png": {
+      "sha256": "916fabc02cc0f5dfb882f34951be1ed9b254ab1981d1c4ad1c3f9e8e124ced85",
+      "bytes": 41260
+    },
+    "out/session_clock_ui/sources_1440_light.png": {
+      "sha256": "348a12c2d51fade47d7eec32ad0e9489fcb7a1e2f9b7e4d710679e86dad664ac",
+      "bytes": 101071
+    },
+    "out/session_clock_ui/sources_1440_dark.png": {
+      "sha256": "b1b210cd03d1e65d9dc1529a311fe99288e21be145656aa9544a8d9e102783e1",
+      "bytes": 101082
+    },
+    "out/session_clock_ui/screener_390_dark.png": {
+      "sha256": "44ccf41450e96313b044874d0f5f74f572b88ebbfee03e7de5a7692fd604d308",
+      "bytes": 53955
+    },
+    "out/session_clock_ui/screener_1440_dark.png": {
+      "sha256": "94562f39cbfa3505592b649208aa79ace14572eed875d648ea415503074143d1",
+      "bytes": 108494
+    }
+  }
+}

@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from core.json_shapes import dict_or_empty
 from core.tab_agent_objective import compare_books, load_objective
 
 LOG = logging.getLogger(__name__)
@@ -60,8 +61,8 @@ def write_change_report(skill_dir: Path | str, report: dict[str, Any]) -> dict[s
 
 
 def render_change_report(report: dict[str, Any]) -> str:
-    before = report.get("before") if isinstance(report.get("before"), dict) else {}
-    after = report.get("after") if isinstance(report.get("after"), dict) else {}
+    before = dict_or_empty(report.get("before"))
+    after = dict_or_empty(report.get("after"))
     return "\n".join(
         [
             f"{str(report.get('action') or '').upper()} {report.get('tab_id')} {report.get('prompt_key')} {report.get('version_id')}",
@@ -265,7 +266,7 @@ def _rollback_degraded(agent: Any, skill_dir: Path, reg: Any, config: Any) -> li
             continue
         window = agent.score(skill_dir, since_ts=str(version.get("promoted_at")))
         current = _stats_for(window, str(version.get("id")))
-        frozen = version.get("predecessor_stats") if isinstance(version.get("predecessor_stats"), dict) else {}
+        frozen = dict_or_empty(version.get("predecessor_stats"))
         if not frozen or int(current.get("n") or 0) < config.min_samples:
             continue
         label = compare_books(current, frozen, config=config)
@@ -306,8 +307,8 @@ def _rollback_debate_combination(agent: Any, skill_dir: Path, reg: Any, config: 
         return []
     start = max(str(row.get("promoted_at") or "") for row in lives)
     window = agent.score(skill_dir, since_ts=start)
-    current = next((row for row in window.get("versions") or [] if row.get("status") == "live"), {})
-    frozen = next(
+    current: dict[str, Any] = next((row for row in window.get("versions") or [] if row.get("status") == "live"), {})
+    frozen: dict[str, Any] = next(
         (row.get("predecessor_stats") for row in lives if isinstance(row.get("predecessor_stats"), dict)),
         {},
     )

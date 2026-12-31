@@ -10,6 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from core.json_shapes import list_or_empty
 from core.tab_agent import STATUS_PENDING, STATUS_RETIRED, STATUS_SHADOW, TabAgentError, get_tab_agent
 from core.tab_agent_review import read_verdict, write_verdict
 
@@ -53,12 +54,12 @@ def resolve_version(
 
 
 def _score_index(score: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    rows = score.get("versions") if isinstance(score.get("versions"), list) else []
+    rows = list_or_empty(score.get("versions"))
     return {str(row.get("version_id") or ""): row for row in rows if isinstance(row, dict)}
 
 
 def _comparisons(score: dict[str, Any]) -> dict[str, str]:
-    rows = score.get("comparisons") if isinstance(score.get("comparisons"), list) else []
+    rows = list_or_empty(score.get("comparisons"))
     out: dict[str, str] = {}
     for row in rows:
         if isinstance(row, dict) and row.get("version_id"):

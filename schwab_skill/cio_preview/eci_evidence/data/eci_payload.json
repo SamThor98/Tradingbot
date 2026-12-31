@@ -1,0 +1,212 @@
+{
+  "schema_id": "research_bls_eci_table_a_v1",
+  "status": "reviewed_sanitized_release_snapshot",
+  "audience": "operator",
+  "authorized": true,
+  "observation_cutoff": "2026-12-29",
+  "reference_period": "2026-Q3",
+  "release_id": "USDL-26-1620",
+  "research_only": true,
+  "read_only": true,
+  "promotion": false,
+  "alpha_claim": false,
+  "pit_qualified": false,
+  "latest_vintage_verified": false,
+  "source_url": "https://www.bls.gov/news.release/eci.nr0.htm",
+  "publication_printed_et": "2026-10-30 08:30 ET",
+  "publication_utc_printed": null,
+  "publication_utc_derived": "2026-10-30T12:30:00Z",
+  "page_last_modified_printed": "2026-12-11",
+  "laptop_capture_reported_start_utc": "2026-12-30T21:51:21.657Z",
+  "laptop_capture_reported_end_utc": "2026-12-30T21:51:21.852Z",
+  "laptop_raw_reported_bytes": 66262,
+  "laptop_raw_reported_sha256": "280a59779855621b7dd154df5afee538f659ed99a87be567da2cc9b573b9dd4d",
+  "source_raw_local_bytes": null,
+  "source_raw_local_sha256": null,
+  "revision_amounts": null,
+  "index_levels": null,
+  "tables_1_through_13_values": null,
+  "column_groups": [
+    {
+      "label": "3-month percent change, seasonally adjusted",
+      "periods": [
+        "Jun. 2026",
+        "Sep. 2026"
+      ]
+    },
+    {
+      "label": "12-month percent change, not seasonally adjusted, current dollar",
+      "periods": [
+        "Sep. 2025",
+        "Jun. 2026",
+        "Sep. 2026"
+      ]
+    },
+    {
+      "label": "12-month percent change, not seasonally adjusted, constant dollar",
+      "periods": [
+        "Sep. 2025",
+        "Jun. 2026",
+        "Sep. 2026"
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "group": "Civilian workers",
+      "measure": "Compensation",
+      "cells": [
+        0.9,
+        0.8,
+        3.5,
+        3.4,
+        3.4,
+        0.5,
+        -0.1,
+        -0.4
+      ]
+    },
+    {
+      "group": "Civilian workers",
+      "measure": "Wages and salaries",
+      "cells": [
+        0.9,
+        0.7,
+        3.5,
+        3.2,
+        3.1,
+        0.6,
+        -0.3,
+        -0.6
+      ]
+    },
+    {
+      "group": "Civilian workers",
+      "measure": "Benefits",
+      "cells": [
+        1.0,
+        0.9,
+        3.5,
+        3.8,
+        3.9,
+        0.5,
+        0.3,
+        0.1
+      ]
+    },
+    {
+      "group": "Private industry",
+      "measure": "Compensation",
+      "cells": [
+        0.9,
+        0.8,
+        3.5,
+        3.3,
+        3.4,
+        0.5,
+        -0.2,
+        -0.4
+      ]
+    },
+    {
+      "group": "Private industry",
+      "measure": "Wages and salaries",
+      "cells": [
+        0.9,
+        0.8,
+        3.6,
+        3.1,
+        3.1,
+        0.6,
+        -0.4,
+        -0.6
+      ]
+    },
+    {
+      "group": "Private industry",
+      "measure": "Benefits",
+      "cells": [
+        0.9,
+        0.9,
+        3.5,
+        3.8,
+        3.9,
+        0.5,
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "group": "Private industry",
+      "measure": "Health benefits",
+      "cells": [
+        null,
+        null,
+        6.1,
+        6.0,
+        6.4,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "group": "State and local government",
+      "measure": "Compensation",
+      "cells": [
+        1.0,
+        0.6,
+        3.6,
+        3.6,
+        3.5,
+        0.6,
+        0.1,
+        -0.3
+      ]
+    },
+    {
+      "group": "State and local government",
+      "measure": "Wages and salaries",
+      "cells": [
+        0.9,
+        0.6,
+        3.5,
+        3.4,
+        3.2,
+        0.5,
+        -0.1,
+        -0.5
+      ]
+    },
+    {
+      "group": "State and local government",
+      "measure": "Benefits",
+      "cells": [
+        1.1,
+        0.7,
+        3.8,
+        4.0,
+        3.8,
+        0.8,
+        0.4,
+        0.1
+      ]
+    }
+  ],
+  "coverage": {
+    "table_a_rows": 10,
+    "printed_cells": 80,
+    "numeric_cells": 75,
+    "dash_unknown_cells": 5,
+    "laptop_assertions_reported": 257
+  },
+  "caveats": [
+    "Civilian workers includes private industry and state and local government.",
+    "Compensation includes wages and salaries and benefits.",
+    "Dashes indicate data not available.",
+    "Beginning with the publication of Employment Cost Index (ECI) data for December 2026, the ECI will introduce updated employment weights and remove workers' compensation costs."
+  ],
+  "next_release_printed": "Friday, January 29, 2027, at 8:30 a.m. (ET)",
+  "source_basis": "Single retrieved release snapshot, not a reconstructed history; source page may change. Subsequent revisions unknown. No direct SA/NSA comparison; constant-dollar and current-dollar distinct.",
+  "payload_digest": "50667d0d49ecd4791a18dda6262823a5d5235b8974d88476bf8c9586e280a7d5"
+}

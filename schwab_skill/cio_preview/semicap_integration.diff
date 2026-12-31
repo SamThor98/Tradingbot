@@ -1,0 +1,213 @@
+--- base/preview_app.py
++++ candidate/preview_app.py
+@@ -75,6 +75,8 @@
+     driver_source_tickers,
+     operator_data_scope,
+ )
++
++from semicap_history_route import TICKERS as SEMICAP_TICKERS, semicap_history  # noqa: E402
+ 
+ from alpha_disposition_evidence_route import (  # noqa: E402
+     research_alpha_disposition_evidence,
+@@ -202,9 +204,8 @@
+     "/static/modules/researchTickerContext.js": STATIC_DIR
+     / "modules"
+     / "researchTickerContext.js",
+-    "/static/modules/researchTickerContextCandidatePolicy.js": STATIC_DIR
+-    / "modules"
+-    / "researchTickerContextCandidatePolicy.js",
++    "/static/modules/researchTickerContextCandidatePolicy.js": PREVIEW_ROOT / "researchTickerContextCandidatePolicy.js",
++    "/static/modules/researchSemicapHistory.js": PREVIEW_ROOT / "researchSemicapHistory.js",
+     "/static/modules/researchCandidateCompanyHistory.js": STATIC_DIR
+     / "modules"
+     / "researchCandidateCompanyHistory.js",
+@@ -330,6 +331,8 @@
+         "/static/modules/researchWmtReconciledHistory.js": PREVIEW_ROOT,
+         "/static/modules/researchWmtReconciledContextPolicy.js": PREVIEW_ROOT,
+         "/static/modules/researchReconciledHistoryContextPolicy.js": PREVIEW_ROOT,
++        "/static/modules/researchTickerContextCandidatePolicy.js": PREVIEW_ROOT,
++        "/static/modules/researchSemicapHistory.js": PREVIEW_ROOT,
+         "/static/modules/researchReconciledHistoryContextHost.js": PREVIEW_ROOT,
+         "/static/researchCatAvgoNetIncomeHistory.css": PREVIEW_ROOT,
+         "/static/researchWmtReconciledHistory.css": PREVIEW_ROOT,
+@@ -432,6 +435,7 @@
+ @app.get("/static/modules/researchBenchmarkQualificationEvidence.js")
+ @app.get("/static/modules/researchTickerContext.js")
+ @app.get("/static/modules/researchTickerContextCandidatePolicy.js")
++@app.get("/static/modules/researchSemicapHistory.js")
+ @app.get("/static/modules/researchCandidateCompanyHistory.js")
+ @app.get("/researchAlphaDisposition.js")
+ @app.get("/researchAlphaDisposition.css")
+@@ -711,6 +715,8 @@
+     ticker: str = Query(..., max_length=16),
+     as_of: str = Query(..., max_length=32),
+ ) -> ApiResponse:
++    if ticker.strip().upper() in SEMICAP_TICKERS:
++        return _ok(semicap_history(request, ticker, as_of))
+     return research_candidate_company_operating_history(
+         request, ticker=ticker, as_of=as_of
+     )
+--- base/preview.js
++++ candidate/preview.js
+@@ -89,6 +89,7 @@
+   isReviewedOperatingHistoryTicker,
+   researchCompanyOperatingHistoryHtml,
+ } from "/static/modules/researchCompanyOperatingHistory.js";
++import { isSemicapHistoryTicker, SEMICAP_TICKERS, semicapHistoryPath, classifySemicapHistoryPayload, researchSemicapHistoryHtml } from "/static/modules/researchSemicapHistory.js";
+ import {
+   classifyCandidateCompanyHistoryPayload,
+   researchCandidateCompanyHistoryHtml,
+@@ -2041,8 +2042,10 @@
+       return `<button type="button" data-company-history-ticker="${ticker}" aria-pressed="${pressed}">${ticker}</button>`;
+     })
+     .join("");
++  const semicapButtons = SEMICAP_TICKERS.map(ticker => `<button type="button" data-company-history-ticker="${ticker}" aria-pressed="${ticker===_companyHistoryTicker}">${ticker}</button>`).join("");
+   return `<div class="cio-preview-company-tickers" role="group" aria-label="Reviewed company history names">${buttons}</div>
+-    <p class="muted">Reviewed names only: AAPL, NVDA, and CVX. Cutoff stays 2026-12-29. Latest-vintage filings are not PIT or backtest eligible.</p>`;
++    <p class="muted">Original reviewed names: AAPL, NVDA, and CVX. Cutoff stays 2026-12-29. Latest-vintage filings are not PIT or backtest eligible.</p>
++    <p class="muted">Semiconductor candidate snapshots (descriptive SEC history)</p><div class="cio-preview-company-tickers" role="group" aria-label="Semiconductor candidate company histories">${semicapButtons}</div>`;
+ }
+ 
+ function bindCompanyHistoryControls(body) {
+@@ -2067,9 +2070,10 @@
+   } else if (_companyHistoryError && !_companyHistoryPayload) {
+     body.innerHTML = `${companyHistoryControlsHtml()}${companyOperatingHistoryUnavailableHtml(_companyHistoryError)}`;
+   } else if (!_companyHistoryPayload) {
+-    body.innerHTML = `${companyHistoryControlsHtml()}<p class="muted">Open Company History to load reviewed AAPL, NVDA, or CVX quarters. Other tickers stay unavailable. Missing filings stay missing.</p>`;
++    body.innerHTML = `${companyHistoryControlsHtml()}<p class="muted">Select a reviewed original or semiconductor candidate history. Missing filings stay missing.</p>`;
+   } else {
+-    body.innerHTML = `${companyHistoryControlsHtml()}${researchCompanyOperatingHistoryHtml(_companyHistoryPayload)}`;
++    const historyHtml = isSemicapHistoryTicker(_companyHistoryTicker) ? researchSemicapHistoryHtml(_companyHistoryPayload,{ticker:_companyHistoryTicker,asOf:COMPANY_OPERATING_HISTORY_FIXED_AS_OF}) : researchCompanyOperatingHistoryHtml(_companyHistoryPayload);
++    body.innerHTML = `${companyHistoryControlsHtml()}${historyHtml}`;
+   }
+   bindCompanyHistoryControls(body);
+   mountTickerContextHosts();
+@@ -2088,7 +2092,7 @@
+ function selectCompanyHistoryTicker(ticker) {
+   invalidateCarriedTickerContext();
+   const symbol = String(ticker || "").trim().toUpperCase();
+-  if (!isReviewedOperatingHistoryTicker(symbol)) {
++  if (!isReviewedOperatingHistoryTicker(symbol) && !isSemicapHistoryTicker(symbol)) {
+     const token = _companyHistoryGate.invalidate();
+     _companyHistoryTicker = symbol;
+     _companyHistoryPayload = null;
+@@ -2111,7 +2115,7 @@
+ 
+ async function loadCompanyHistory(token) {
+   if (!token || !_companyHistoryGate.isCurrent(token) || token.symbol !== _companyHistoryTicker) return null;
+-  const path = companyOperatingHistoryPath(token.symbol, COMPANY_OPERATING_HISTORY_FIXED_AS_OF);
++  const path = isSemicapHistoryTicker(token.symbol) ? semicapHistoryPath(token.symbol, COMPANY_OPERATING_HISTORY_FIXED_AS_OF) : companyOperatingHistoryPath(token.symbol, COMPANY_OPERATING_HISTORY_FIXED_AS_OF);
+   if (!path) {
+     _companyHistoryPayload = null;
+     _companyHistoryError = "Operating history needs a reviewed ticker and the exact 2026-12-29 cutoff.";
+@@ -2136,7 +2140,8 @@
+     mountCompanyHistoryHost();
+     return null;
+   }
+-  const classified = classifyCompanyOperatingHistoryPayload(out.data, {
++  const classify = isSemicapHistoryTicker(token.symbol) ? classifySemicapHistoryPayload : classifyCompanyOperatingHistoryPayload;
++  const classified = classify(out.data, {
+     ticker: token.symbol,
+     asOf: COMPANY_OPERATING_HISTORY_FIXED_AS_OF,
+   });
+@@ -2820,7 +2825,7 @@
+ function companyHistoryContextNoteHtml(ticker, asOf) {
+   const symbol = htmlText(ticker || "");
+   const cutoff = htmlText(asOf || "");
+-  return `<p class="cio-preview-carried-ticker" data-rtc-company-carried="${symbol}">Company History opened for exact ticker ${symbol} at ${cutoff}. Direct AAPL, NVDA, and CVX buttons stay on this tab when it is opened without carried context. Candidate names stay descriptive historical quarantine. AAPL is not substituted. GOOG is not replaced with GOOGL.</p>`;
++  return `<p class="cio-preview-carried-ticker" data-rtc-company-carried="${symbol}">Company History opened for exact ticker ${symbol} at ${cutoff}. Direct original and semiconductor buttons stay on this tab when opened without carried context. Candidate names stay descriptive historical quarantine. AAPL is not substituted. GOOG is not replaced with GOOGL.</p>`;
+ }
+ 
+ function companyHistoryContextBodyHtml(ticker, asOf, lane) {
+@@ -2829,7 +2834,7 @@
+   }
+   if (_tickerContextCompanyError && !_tickerContextCompanyPayload) {
+     const unavailable =
+-      lane === "candidate"
++      lane === "candidate" || lane === "semicap"
+         ? `<p class="muted">${htmlText(_tickerContextCompanyError)}</p>`
+         : companyOperatingHistoryUnavailableHtml(_tickerContextCompanyError);
+     return `${unavailable}<p><button type="button" data-rtc-company-load="${htmlText(ticker)}">Load ${htmlText(ticker)} operating history</button></p>`;
+@@ -2837,6 +2842,7 @@
+   if (!_tickerContextCompanyPayload) {
+     return `<p class="muted">Carried exact ticker ${htmlText(ticker)} at cutoff ${htmlText(asOf)}. Nothing loads until you click.</p><p><button type="button" data-rtc-company-load="${htmlText(ticker)}">Load ${htmlText(ticker)} operating history</button></p>`;
+   }
++  if (lane === "semicap") return researchSemicapHistoryHtml(_tickerContextCompanyPayload,{ticker,asOf});
+   if (lane === "candidate") {
+     return researchCandidateCompanyHistoryHtml(_tickerContextCompanyPayload, {
+       expectedTicker: ticker,
+@@ -2860,7 +2866,7 @@
+   const controls = companyHistoryContextNoteHtml(ticker, state.as_of);
+   if (!ticker) {
+     body.innerHTML = `${controls}<p class="muted">Exact ticker required. AAPL is not substituted.</p>`;
+-  } else if (!isElevenNameHistoryTicker(ticker)) {
++  } else if (!isElevenNameHistoryTicker(ticker) && !isSemicapHistoryTicker(ticker)) {
+     const aliasNote = isAliasForbiddenTicker(ticker)
+       ? "GOOG is not replaced with GOOGL. ASML is not substituted."
+       : "AAPL is not substituted.";
+--- base/researchTickerContextCandidatePolicy.js
++++ candidate/researchTickerContextCandidatePolicy.js
+@@ -22,6 +22,7 @@
+  */
+ 
+ import { escapeHtml } from "./format.js";
++import { isSemicapHistoryTicker, semicapHistoryPath, classifySemicapHistoryPayload } from "./researchSemicapHistory.js";
+ import { classifyCompanyOperatingHistoryPayload } from "./researchCompanyOperatingHistory.js";
+ import {
+   RESEARCH_TICKER_CONTEXT_COMPANY_HISTORY_PATH,
+@@ -345,6 +346,7 @@
+   const symbol = normalizeResearchTicker(ticker);
+   if (isOriginalCompanyHistoryTicker(symbol)) return "original";
+   if (isCandidateCompanyHistoryPolicyTicker(symbol)) return "candidate";
++  if (isSemicapHistoryTicker(symbol)) return "semicap";
+   return "unavailable";
+ }
+ 
+@@ -358,6 +360,7 @@
+   if (lane === "candidate") {
+     return `${RESEARCH_TICKER_CONTEXT_CANDIDATE_HISTORY_PATH}?ticker=${symbol}&as_of=${RESEARCH_TICKER_CONTEXT_CANDIDATE_POLICY_FIXED_AS_OF}`;
+   }
++  if (lane === "semicap") return semicapHistoryPath(symbol, asOf);
+   return "";
+ }
+ 
+@@ -396,6 +399,13 @@
+       watchlistsReason: "open_without_adding",
+       valuation: "available",
+       valuationReason: "open_without_prefill",
++    };
++  }
++  if (lane === "semicap") {
++    return {
++      companyHistory: "available", companyHistoryReason: "semicap_fixed_candidate_snapshot", companyHistoryLane: "semicap",
++      watchlists: "available", watchlistsReason: "open_without_adding",
++      valuation: "available", valuationReason: "open_without_prefill",
+     };
+   }
+   if (lane === "candidate") {
+@@ -611,6 +621,7 @@
+     const lane = candidatePolicyCompanyHistoryLane(ticker);
+     if (lane === "original") return classifyOriginalCompanyHistoryPayload(data, expected);
+     if (lane === "candidate") return classifyCandidatePolicyHistoryPayload(data, expected);
++    if (lane === "semicap") return classifySemicapHistoryPayload(data, expected);
+     return {
+       ok: false,
+       reason: isAliasForbiddenTicker(ticker) ? "alias_substitution_forbidden" : "ticker_not_reviewed",
+@@ -708,6 +719,8 @@
+   let history;
+   if (availability.companyHistoryLane === "original") {
+     history = `${ticker} Company History is available at cutoff ${RESEARCH_TICKER_CONTEXT_CANDIDATE_POLICY_FIXED_AS_OF}. Latest-vintage filings are not PIT. History loads only after explicit Load.`;
++  } else if (availability.companyHistoryLane === "semicap") {
++    history = `${ticker} semiconductor Company History is an isolated descriptive SEC snapshot at fixed cutoff 2026-12-29. Not PIT, backtest, or alpha. Load only after explicit click.`;
+   } else if (availability.companyHistoryLane === "candidate") {
+     history = `${ticker} Company History is available as descriptive historical quarantine at cutoff ${RESEARCH_TICKER_CONTEXT_CANDIDATE_POLICY_FIXED_AS_OF}. It is not PIT, not a backtest, and not alpha. History loads only after explicit Load.`;
+   } else if (availability.companyHistoryReason === "alias_substitution_forbidden") {
+@@ -989,6 +1002,8 @@
+             : `${state.ticker} Company History is unavailable. Reviewed coverage is AAPL, NVDA, CVX, MSFT, CAT, AMZN, AVGO, AMD, META, GOOGL, and WMT. AAPL is not substituted.`;
+       } else if (destination === "company-history" && lane === "original") {
+         destinationReason = `Company History carries exact ticker ${state.ticker} and cutoff ${state.as_of}. History loads only after explicit Load.`;
++      } else if (destination === "company-history" && lane === "semicap") {
++        destinationReason = `Semiconductor candidate snapshot carries exact ticker ${state.ticker} at cutoff ${state.as_of}. Load explicitly.`;
+       } else if (destination === "company-history" && lane === "candidate") {
+         destinationReason = `Candidate Company History carries exact ticker ${state.ticker} and cutoff ${state.as_of} as descriptive historical quarantine. History loads only after explicit Load.`;
+       } else if (destination === "watchlists") {

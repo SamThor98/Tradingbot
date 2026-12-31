@@ -235,8 +235,10 @@ def label_ohlc_path(
     for i in range(n):
         row = ohlc[i]
         px = float(row.get("close") or entry_price)
-        lo = float(row.get("low") if row.get("low") is not None else px)
-        hi = float(row.get("high") if row.get("high") is not None else px)
+        raw_low: Any = row.get("low")
+        raw_high: Any = row.get("high")
+        lo = float(raw_low if raw_low is not None else px)
+        hi = float(raw_high if raw_high is not None else px)
         highest = max(highest, hi, px)
         bars_held = i + 1
         if max(px, hi) >= entry_price * (1.0 + profit_pct):

@@ -1,0 +1,101 @@
+{
+  "schema_id": "research_evidence_audit_cards_host_v1",
+  "report": "docs/apex/omega2/89_research_evidence_audit_cards.md",
+  "preview_note": "Isolated preview can mount these cards without editing index.html. Inject the CSS link, keep existing hosts, and serve the three authenticated GET routes as ApiResponse.data.",
+  "css_href": "/static/researchEvidenceAuditCards.css",
+  "css_inject_attr": "data-research-evidence-audit-css",
+  "module": "webapp/static/modules/researchEvidenceAuditCards.js",
+  "panel": "webapp/static/panels/researchDesk.js",
+  "pure_renderer": true,
+  "fetch_owner": "webapp/static/panels/researchDesk.js",
+  "unwrap": "ApiResponse.data",
+  "lazy_get": {
+    "drivers_or_industry": {
+      "tab": "drivers",
+      "industry_subtab": "industry",
+      "path": "/api/research-desk/industry-total-return-evidence",
+      "host": "#driverStudiesPanelIndustry",
+      "fallback_host": "#researchDriverStudiesBody",
+      "independent_of_industry_query": true
+    },
+    "sources": {
+      "tab": "sources",
+      "path": "/api/research-desk/data-repair-readiness",
+      "host": "#researchSourceCoverageBody"
+    },
+    "edge": {
+      "tab": "edge",
+      "path": "/api/research-desk/prospective-readiness-audit",
+      "host": "#researchEdgeBody",
+      "mount_choice": "Edge, because prospective evidence already lives there"
+    }
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/research-desk/industry-total-return-evidence",
+      "auth": "authenticated operator",
+      "schema_id": "industry_total_return_evidence_v1",
+      "success_status": "diagnostic_not_qualified_no_promotion",
+      "locked_counts": {
+        "ordered_book_list_changes": 34,
+        "membership_or_weight_changes": 29,
+        "order_only_months": 5
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-desk/data-repair-readiness",
+      "auth": "authenticated operator",
+      "schema_id": "research_data_repair_readiness_v1",
+      "success_status": "NOT_QUALIFIED",
+      "can_promote": false,
+      "qualification": "NOT_CERTIFIED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-desk/prospective-readiness-audit",
+      "auth": "authenticated operator",
+      "schema_id": "edge_prospective_readiness_audit_v1",
+      "success_status": "UNMEASURED",
+      "actual_counts": {
+        "n_consensus_snapshots": 56,
+        "n_receipt_verified_snapshots": 0,
+        "n_events": 0,
+        "n_event_observations": null,
+        "n_completed_horizons": null,
+        "earliest_stored_earnings_date": "2027-01-05"
+      }
+    }
+  ],
+  "fail_closed": [
+    "missing ApiResponse.data",
+    "tenant_access_denied",
+    "tenant_fail_closed",
+    "HTTP 401/403/404",
+    "schema mismatch",
+    "can_promote true",
+    "promotion true",
+    "raw estimate or secret fields"
+  ],
+  "retries": {
+    "max_retries": 2,
+    "no_retry_http": [
+      401,
+      403,
+      404
+    ],
+    "identity_guard": "shouldApplyEvidenceLoad(requestGen, currentGen)"
+  },
+  "do_not_change": [
+    "existing tab refresh behavior",
+    "full-summary export paths",
+    "watchlist adapter files",
+    "app.js",
+    "index.html",
+    "routes from this UI pass"
+  ],
+  "not_qualification": true,
+  "not_promotion": true,
+  "not_alpha": true
+}

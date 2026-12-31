@@ -1,0 +1,213 @@
+--- union/index.html
++++ five/index.html
+@@ -57,6 +57,7 @@
+     <link rel="stylesheet" href="/researchWeeklyStageHost.css" />
+     <link rel="stylesheet" href="/researchSourceRegistry.css" />
+     <link rel="stylesheet" href="/sectorBreadthHost.css" />
++    <link rel="stylesheet" href="/jolts/researchJolts.css" />
+   </head>
+   <body data-theme="editorial" data-density="compact" data-color-theme="light" class="ui-screen-research cio-preview-body cio-operator-visual">
+     <a class="cio-preview-skip" href="#mainContent">Skip to research content</a>
+--- union/preview.js
++++ five/preview.js
+@@ -206,6 +206,12 @@
+   createAlphabetIssuerSession,
+ } from "/researchAlphabetIssuer.js";
+ import { mountSectorBreadth } from "/sectorBreadth.js";
++import {
++  JOLTS_DIGEST,
++  classifyJolts,
++  createJoltsRequestGate,
++  joltsHtml,
++} from "/jolts/researchJolts.js";
+ 
+ const ALLOWED_GET_PATHS = new Set([
+   "/api/research-desk/driver-studies",
+@@ -253,6 +259,7 @@
+   "/api/research-desk/cvx-annual-cash",
+   "/api/research-desk/msft-annual-cash",
+   "/api/research-desk/current-sector-breadth",
++  "/api/research-desk/jolts",
+ ]);
+ const BENCHMARK_QUAL_AS_OF = "2026-12-29";
+ const TAIL_RISK_FIVE = "AAPL,NVDA,CVX,CAT,WMT";
+@@ -1143,6 +1150,7 @@
+   const section = host("researchMarketTerrainSection");
+   if (!body) return;
+   const housingWasFocused = document.activeElement === host("researchHousingRenderedHost");
++  const joltsWasFocused = document.activeElement === host("researchJoltsHost") || Boolean(host("researchJoltsHost")?.contains(document.activeElement));
+   const focus = captureTerrainFocus(body);
+   body.innerHTML = marketTerrainHtml(_terrainPayload || { status: "loading" }, _terrainUi);
+   bindMarketTerrain(body, {
+@@ -1221,6 +1229,10 @@
+   if (housingWasFocused && housingTerrainActive()) {
+     const target = host("researchHousingRenderedHost");
+     if (target) { target.setAttribute("tabindex","-1"); target.focus({preventScroll:true}); }
++  }
++  if (joltsWasFocused && housingTerrainActive()) {
++    const target = host("researchJoltsHost");
++    if (target) { target.setAttribute("tabindex", "0"); target.focus({ preventScroll: true }); }
+   }
+ }
+ 
+@@ -1345,6 +1357,7 @@
+   if (futureMacroActive()) void loadFutureMacro();
+   void loadPpiMacro();
+   if (housingTerrainActive()) void loadHousingRendered();
++  if (housingTerrainActive()) void loadJolts();
+   return _terrainPayload;
+ }
+ 
+@@ -2156,6 +2169,7 @@
+   mountRetailSalesHost();
+   mountPpiMacroHost();
+   mountHousingRenderedHost();
++  mountJoltsHost();
+ }
+ 
+ function disposeHousingRendered() {
+@@ -2163,6 +2177,7 @@
+   _registryHousingFocusPending = false;
+   _housingRenderedPayload = null;
+   host("researchMarketTerrainBody")?.querySelector("#researchHousingRenderedHost")?.remove();
++  disposeJoltsHost();
+ }
+ 
+ function housingTerrainActive() {
+@@ -2204,6 +2219,61 @@
+   _housingRenderedPayload = out?.ok === true ? out.data : null;
+   mountHousingRenderedHost();
+   return _housingRenderedPayload;
++}
++
++const _joltsGate = createJoltsRequestGate();
++let _joltsPayload = null;
++
++function joltsHostHtml(payload) {
++  const before = classifyJolts(payload);
++  const inner = joltsHtml(before.ok ? before.data : null);
++  const after = before.ok ? classifyJolts(before.data) : { ok: false };
++  const digestOk = before.ok === true && after.ok === true && before.data.payload_digest === JOLTS_DIGEST && after.data.payload_digest === JOLTS_DIGEST;
++  const body = digestOk ? inner : joltsHtml(null);
++  return `<section class="jolts-host" aria-labelledby="researchJoltsHeading">
++    <h2 id="researchJoltsHeading">JOLTS/openings hires quits</h2>
++    <p class="muted">Pinned historical BLS receipt. Source cutoff Dec 29, 2026. Latest observation Oct 2026. Not latest-live. Not a current labor-market claim.</p>
++    <div class="table-wrap" tabindex="0" role="region" aria-label="JOLTS openings hires and quits scroll">${body}</div>
++  </section>`;
++}
++
++function disposeJoltsHost() {
++  _joltsGate.invalidate();
++  _joltsPayload = null;
++  host("researchMarketTerrainBody")?.querySelector("#researchJoltsHost")?.remove();
++}
++
++function mountJoltsHost() {
++  if (!housingTerrainActive()) return;
++  const body = host("researchMarketTerrainBody");
++  if (!body) return;
++  let node = body.querySelector("#researchJoltsHost");
++  const anchor = body.querySelector("#researchHousingRenderedHost") || body.querySelector("#researchPpiMacroHost");
++  if (!node) {
++    node = document.createElement("div");
++    node.id = "researchJoltsHost";
++    node.setAttribute("tabindex", "0");
++    if (anchor) anchor.after(node); else body.append(node);
++  }
++  node.innerHTML = joltsHostHtml(_joltsPayload);
++}
++
++async function loadJolts() {
++  if (!housingTerrainActive()) return null;
++  _joltsPayload = null;
++  mountJoltsHost();
++  await _joltsGate.request(
++    async () => {
++      const out = await apiGet("/api/research-desk/jolts?as_of=2026-12-29");
++      return out?.ok === true ? out.data : null;
++    },
++    (value) => {
++      if (!housingTerrainActive()) return;
++      _joltsPayload = value;
++      mountJoltsHost();
++    },
++  );
++  return _joltsPayload;
+ }
+ 
+ function mountPpiMacroHost() {
+@@ -4723,7 +4793,7 @@
+   hideCompanyFinancingPanel();
+   hideAlphabetIssuerPanel();
+   const key = PREVIEW_TAB_PANELS[tab] ? tab : "brief";
+-  if (key !== "terrain") { disposeHousingRendered(); disposeTreasuryCurve(); }
++  if (key !== "terrain") { disposeHousingRendered(); disposeTreasuryCurve(); disposeJoltsHost(); }
+   _previewActiveTab = key;
+   previewTabButtons().forEach((btn) => {
+     const active = btn.getAttribute("data-research-tab-btn") === key;
+--- union/preview_app.py
++++ five/preview_app.py
+@@ -110,6 +110,11 @@
+ from housing_rendered_route import research_housing_rendered  # noqa: E402
+ from sector_breadth_route import current_sector_breadth_get  # noqa: E402
+ from treasury_curve_route import treasury_curve_get  # noqa: E402
++
++_JOLTS_ROOT = PREVIEW_ROOT / "jolts"
++if str(_JOLTS_ROOT) not in sys.path:
++    sys.path.insert(0, str(_JOLTS_ROOT))
++from jolts_route import research_jolts  # noqa: E402
+ 
+ from alpha_disposition_evidence_route import (  # noqa: E402
+     research_alpha_disposition_evidence,
+@@ -172,6 +177,7 @@
+         "/api/research-desk/housing-rendered",
+         "/api/research-desk/treasury-curve",
+         "/api/research-desk/current-sector-breadth",
++        "/api/research-desk/jolts",
+     }
+ )
+ 
+@@ -352,6 +358,9 @@
+     "/sourceRegistryCanonical.js": PREVIEW_ROOT / "sourceRegistryCanonical.js",
+     "/sectorBreadth.js": PREVIEW_ROOT / "sectorBreadth.js",
+     "/sectorBreadthHost.css": PREVIEW_ROOT / "sectorBreadthHost.css",
++    "/jolts/researchJolts.js": PREVIEW_ROOT / "jolts" / "researchJolts.js",
++    "/jolts/joltsCanonical.js": PREVIEW_ROOT / "jolts" / "joltsCanonical.js",
++    "/jolts/researchJolts.css": PREVIEW_ROOT / "jolts" / "researchJolts.css",
+ }
+ 
+ MEDIA_TYPES = {
+@@ -527,6 +536,9 @@
+         "/sourceRegistryCanonical.js": PREVIEW_ROOT,
+         "/sectorBreadth.js": PREVIEW_ROOT,
+         "/sectorBreadthHost.css": PREVIEW_ROOT,
++        "/jolts/researchJolts.js": PREVIEW_ROOT,
++        "/jolts/joltsCanonical.js": PREVIEW_ROOT,
++        "/jolts/researchJolts.css": PREVIEW_ROOT,
+         "/static/modules/researchSourceCoverage.js": PREVIEW_ROOT,
+         "/static/modules/driverStudies.js": PREVIEW_ROOT,
+         "/static/modules/researchCachedScreener.js": PREVIEW_ROOT,
+@@ -709,6 +721,9 @@
+ @app.get("/sourceRegistryCanonical.js")
+ @app.get("/sectorBreadth.js")
+ @app.get("/sectorBreadthHost.css")
++@app.get("/jolts/researchJolts.js")
++@app.get("/jolts/joltsCanonical.js")
++@app.get("/jolts/researchJolts.css")
+ def preview_static(request: Request) -> Response:
+     path = _static_file(request.url.path)
+     if path is None:
+@@ -1167,6 +1182,13 @@
+     return treasury_curve_get(request, audience="operator" if request.client is not None and request.client.host == HOST else "tenant")
+ 
+ 
++@app.get("/api/research-desk/jolts", response_model=ApiResponse)
++def preview_jolts(request: Request) -> ApiResponse:
++    operator = request.client is not None and request.client.host == HOST
++    audience = "operator" if operator else "tenant"
++    return ApiResponse(**research_jolts(request, authorized=operator, audience=audience))
++
++
+ def prewarm_preview_driver_summary() -> dict[str, Any]:
+     """Fill the existing daily summary memo with the Brief/Drivers key.
+ 

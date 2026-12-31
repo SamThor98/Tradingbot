@@ -1,0 +1,639 @@
+{
+  "data": {
+    "as_of": "2026-12-29",
+    "assumptions": null,
+    "audience": "operator",
+    "authorization": "injected_scope",
+    "authorized": true,
+    "candidates": {
+      "baseRevenue": {
+        "applicable": true,
+        "apply_block_reason": null,
+        "auto_apply": true,
+        "period_age_months": 3,
+        "provenance": {
+          "accn": "0000320193-26-000026",
+          "duration_days": 363,
+          "end": "2026-09-26",
+          "filed": "2026-11-03",
+          "form": "10-K",
+          "fp": "FY",
+          "frame": "CY2026",
+          "fy": 2026,
+          "start": "2025-09-28",
+          "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+          "taxonomy": "us-gaap",
+          "unit": "USD"
+        },
+        "raw": 478834000000,
+        "raw_unit": "USD",
+        "share_millions": null,
+        "stale": false,
+        "status": "measured",
+        "usd_millions": "478834",
+        "value": "478834",
+        "warnings": []
+      },
+      "cash": {
+        "applicable": true,
+        "apply_block_reason": null,
+        "auto_apply": true,
+        "balance_period": {
+          "accn": "0000320193-26-000026",
+          "end": "2026-09-26",
+          "filed": "2026-11-03"
+        },
+        "period_age_months": 3,
+        "provenance": {
+          "accn": "0000320193-26-000026",
+          "end": "2026-09-26",
+          "filed": "2026-11-03",
+          "form": "10-K",
+          "fp": "FY",
+          "frame": "CY2026Q3I",
+          "fy": 2026,
+          "start": null,
+          "tag": "CashAndCashEquivalentsAtCarryingValue",
+          "taxonomy": "us-gaap",
+          "unit": "USD"
+        },
+        "raw": 36305000000,
+        "raw_unit": "USD",
+        "share_millions": null,
+        "stale": false,
+        "status": "measured",
+        "usd_millions": "36305",
+        "value": "36305",
+        "warnings": []
+      },
+      "cashAndRestricted": {
+        "applicable": true,
+        "apply_block_reason": "not_a_workbook_actual_or_unknown",
+        "auto_apply": false,
+        "balance_period": {
+          "accn": "0000320193-26-000026",
+          "end": "2026-09-26",
+          "filed": "2026-11-03"
+        },
+        "provenance": {
+          "accn": "0000320193-26-000026",
+          "end": "2026-09-26",
+          "filed": "2026-11-03",
+          "form": "10-K",
+          "fp": "FY",
+          "frame": "CY2026Q3I",
+          "fy": 2026,
+          "start": null,
+          "tag": "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+          "taxonomy": "us-gaap",
+          "unit": "USD"
+        },
+        "raw": 36305000000,
+        "raw_unit": "USD",
+        "share_millions": null,
+        "stale": false,
+        "status": "measured",
+        "usd_millions": "36305",
+        "value": "36305",
+        "warnings": [
+          "includes_restricted_cash_not_equivalent_to_cash_carrying_value"
+        ]
+      },
+      "coverShares": {
+        "applicable": true,
+        "apply_block_reason": "share_price_basis_mismatch",
+        "auto_apply": false,
+        "current_share_count": true,
+        "period_age_months": 2,
+        "provenance": {
+          "accn": "0000320193-26-000026",
+          "end": "2026-10-23",
+          "filed": "2026-11-03",
+          "form": "10-K",
+          "fp": "FY",
+          "frame": "CY2026Q3I",
+          "fy": 2026,
+          "start": null,
+          "tag": "EntityCommonStockSharesOutstanding",
+          "taxonomy": "dei",
+          "unit": "shares"
+        },
+        "raw": 14532182000,
+        "raw_unit": "shares",
+        "share_basis": "cover_page_actual_common_shares",
+        "share_millions": "14532.182",
+        "stale": false,
+        "status": "measured",
+        "usd_millions": null,
+        "value": "14532.182",
+        "warnings": []
+      },
+      "debt": {
+        "applicable": false,
+        "apply_block_reason": "interest_bearing_debt_incomplete",
+        "auto_apply": false,
+        "provenance": null,
+        "raw": null,
+        "raw_unit": "USD",
+        "reason": "interest_bearing_debt_incomplete",
+        "share_millions": null,
+        "stale": false,
+        "status": "unmeasured",
+        "usd_millions": null,
+        "value": null,
+        "warnings": []
+      },
+      "debtComponents": {
+        "CommercialPaper": {
+          "provenance": {
+            "accn": "0000320193-26-000026",
+            "end": "2026-09-26",
+            "filed": "2026-11-03",
+            "form": "10-K",
+            "fp": "FY",
+            "frame": "CY2026Q3I",
+            "fy": 2026,
+            "start": null,
+            "tag": "CommercialPaper",
+            "taxonomy": "us-gaap",
+            "unit": "USD"
+          },
+          "raw": 1997000000,
+          "raw_unit": "USD",
+          "share_millions": null,
+          "status": "measured",
+          "usd_millions": "1997",
+          "value": "1997",
+          "warnings": []
+        },
+        "DebtCurrent": {
+          "provenance": null,
+          "raw": null,
+          "raw_unit": "USD",
+          "reason": "DebtCurrent_missing_on_balance_period",
+          "share_millions": null,
+          "status": "unmeasured",
+          "usd_millions": null,
+          "value": null,
+          "warnings": []
+        },
+        "LongTermDebt": {
+          "provenance": {
+            "accn": "0000320193-26-000026",
+            "end": "2026-09-26",
+            "filed": "2026-11-03",
+            "form": "10-K",
+            "fp": "FY",
+            "frame": "CY2026Q3I",
+            "fy": 2026,
+            "start": null,
+            "tag": "LongTermDebt",
+            "taxonomy": "us-gaap",
+            "unit": "USD"
+          },
+          "raw": 78114000000,
+          "raw_unit": "USD",
+          "share_millions": null,
+          "status": "measured",
+          "usd_millions": "78114",
+          "value": "78114",
+          "warnings": []
+        },
+        "LongTermDebtCurrent": {
+          "provenance": {
+            "accn": "0000320193-26-000026",
+            "end": "2026-09-26",
+            "filed": "2026-11-03",
+            "form": "10-K",
+            "fp": "FY",
+            "frame": "CY2026Q3I",
+            "fy": 2026,
+            "start": null,
+            "tag": "LongTermDebtCurrent",
+            "taxonomy": "us-gaap",
+            "unit": "USD"
+          },
+          "raw": 9906000000,
+          "raw_unit": "USD",
+          "share_millions": null,
+          "status": "measured",
+          "usd_millions": "9906",
+          "value": "9906",
+          "warnings": []
+        },
+        "LongTermDebtNoncurrent": {
+          "provenance": {
+            "accn": "0000320193-26-000026",
+            "end": "2026-09-26",
+            "filed": "2026-11-03",
+            "form": "10-K",
+            "fp": "FY",
+            "frame": "CY2026Q3I",
+            "fy": 2026,
+            "start": null,
+            "tag": "LongTermDebtNoncurrent",
+            "taxonomy": "us-gaap",
+            "unit": "USD"
+          },
+          "raw": 68208000000,
+          "raw_unit": "USD",
+          "share_millions": null,
+          "status": "measured",
+          "usd_millions": "68208",
+          "value": "68208",
+          "warnings": []
+        },
+        "ShortTermBorrowings": {
+          "provenance": null,
+          "raw": null,
+          "raw_unit": "USD",
+          "reason": "ShortTermBorrowings_missing_on_balance_period",
+          "share_millions": null,
+          "status": "unmeasured",
+          "usd_millions": null,
+          "value": null,
+          "warnings": []
+        }
+      },
+      "debtLongTerm": {
+        "applicable": true,
+        "apply_block_reason": null,
+        "auto_apply": true,
+        "period_age_months": 3,
+        "provenance": {
+          "accn": "0000320193-26-000026",
+          "components": [
+            {
+              "accn": "0000320193-26-000026",
+              "end": "2026-09-26",
+              "filed": "2026-11-03",
+              "form": "10-K",
+              "fp": "FY",
+              "frame": "CY2026Q3I",
+              "fy": 2026,
+              "start": null,
+              "tag": "LongTermDebtNoncurrent",
+              "taxonomy": "us-gaap",
+              "unit": "USD"
+            },
+            {
+              "accn": "0000320193-26-000026",
+              "end": "2026-09-26",
+              "filed": "2026-11-03",
+              "form": "10-K",
+              "fp": "FY",
+              "frame": "CY2026Q3I",
+              "fy": 2026,
+              "start": null,
+              "tag": "LongTermDebtCurrent",
+              "taxonomy": "us-gaap",
+              "unit": "USD"
+            }
+          ],
+          "end": "2026-09-26",
+          "filed": "2026-11-03",
+          "form": "10-K",
+          "fp": "FY",
+          "fy": 2026,
+          "start": null,
+          "tag": "LongTermDebtNoncurrent+LongTermDebtCurrent",
+          "taxonomy": "us-gaap",
+          "unit": "USD"
+        },
+        "raw": 78114000000,
+        "raw_unit": "USD",
+        "share_millions": null,
+        "stale": false,
+        "status": "measured",
+        "usd_millions": "78114",
+        "value": "78114",
+        "warnings": [
+          "current_and_noncurrent_components"
+        ]
+      },
+      "debtShortTerm": {
+        "applicable": true,
+        "apply_block_reason": null,
+        "auto_apply": true,
+        "period_age_months": 3,
+        "provenance": {
+          "accn": "0000320193-26-000026",
+          "components": [
+            {
+              "accn": "0000320193-26-000026",
+              "end": "2026-09-26",
+              "filed": "2026-11-03",
+              "form": "10-K",
+              "fp": "FY",
+              "frame": "CY2026Q3I",
+              "fy": 2026,
+              "start": null,
+              "tag": "CommercialPaper",
+              "taxonomy": "us-gaap",
+              "unit": "USD"
+            }
+          ],
+          "end": "2026-09-26",
+          "filed": "2026-11-03",
+          "form": "10-K",
+          "fp": "FY",
+          "fy": 2026,
+          "start": null,
+          "tag": "CommercialPaper",
+          "taxonomy": "us-gaap",
+          "unit": "USD"
+        },
+        "raw": 1997000000,
+        "raw_unit": "USD",
+        "share_millions": null,
+        "stale": false,
+        "status": "measured",
+        "usd_millions": "1997",
+        "value": "1997",
+        "warnings": []
+      },
+      "dilutedSharesWeightedAverage": {
+        "applicable": true,
+        "apply_block_reason": "share_price_basis_mismatch",
+        "auto_apply": false,
+        "current_share_count": false,
+        "period_age_months": 3,
+        "provenance": {
+          "accn": "0000320193-26-000026",
+          "duration_days": 363,
+          "end": "2026-09-26",
+          "filed": "2026-11-03",
+          "form": "10-K",
+          "fp": "FY",
+          "frame": "CY2026",
+          "fy": 2026,
+          "start": "2025-09-28",
+          "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
+          "taxonomy": "us-gaap",
+          "unit": "shares"
+        },
+        "raw": 14720306000,
+        "raw_unit": "shares",
+        "share_basis": "historical_diluted_weighted_average",
+        "share_millions": "14720.306",
+        "stale": false,
+        "status": "measured",
+        "usd_millions": null,
+        "value": "14720.306",
+        "warnings": [
+          "diluted_weighted_average_is_not_current_share_count"
+        ]
+      },
+      "grossMargin": {
+        "applicable": true,
+        "apply_block_reason": null,
+        "auto_apply": true,
+        "period_age_months": 3,
+        "provenance": {
+          "accn": "0000320193-26-000026",
+          "denominator_tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+          "end": "2026-09-26",
+          "filed": "2026-11-03",
+          "form": "10-K",
+          "formula": "GrossProfit/RevenueFromContractWithCustomerExcludingAssessedTax",
+          "numerator_tag": "GrossProfit",
+          "start": "2025-09-28"
+        },
+        "raw": "0.4878559166642301925093038506",
+        "raw_unit": "decimal",
+        "share_millions": null,
+        "stale": false,
+        "status": "measured",
+        "usd_millions": null,
+        "value": "0.4878559166642301925093038506",
+        "warnings": [
+          "measured_historical_ratio_not_forecast_margin"
+        ]
+      },
+      "grossProfit": {
+        "applicable": true,
+        "apply_block_reason": null,
+        "auto_apply": true,
+        "period_age_months": 3,
+        "provenance": {
+          "accn": "0000320193-26-000026",
+          "duration_days": 363,
+          "end": "2026-09-26",
+          "filed": "2026-11-03",
+          "form": "10-K",
+          "fp": "FY",
+          "frame": "CY2026",
+          "fy": 2026,
+          "start": "2025-09-28",
+          "tag": "GrossProfit",
+          "taxonomy": "us-gaap",
+          "unit": "USD"
+        },
+        "raw": 233602000000,
+        "raw_unit": "USD",
+        "share_millions": null,
+        "stale": false,
+        "status": "measured",
+        "usd_millions": "233602",
+        "value": "233602",
+        "warnings": []
+      },
+      "operatingIncome": {
+        "applicable": true,
+        "apply_block_reason": null,
+        "auto_apply": true,
+        "period_age_months": 3,
+        "provenance": {
+          "accn": "0000320193-26-000026",
+          "duration_days": 363,
+          "end": "2026-09-26",
+          "filed": "2026-11-03",
+          "form": "10-K",
+          "fp": "FY",
+          "frame": "CY2026",
+          "fy": 2026,
+          "start": "2025-09-28",
+          "tag": "OperatingIncomeLoss",
+          "taxonomy": "us-gaap",
+          "unit": "USD"
+        },
+        "raw": 158063000000,
+        "raw_unit": "USD",
+        "share_millions": null,
+        "stale": false,
+        "status": "measured",
+        "usd_millions": "158063",
+        "value": "158063",
+        "warnings": []
+      },
+      "operatingMargin": {
+        "applicable": true,
+        "apply_block_reason": null,
+        "auto_apply": true,
+        "period_age_months": 3,
+        "provenance": {
+          "accn": "0000320193-26-000026",
+          "denominator_tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+          "end": "2026-09-26",
+          "filed": "2026-11-03",
+          "form": "10-K",
+          "formula": "OperatingIncomeLoss/RevenueFromContractWithCustomerExcludingAssessedTax",
+          "numerator_tag": "OperatingIncomeLoss",
+          "start": "2025-09-28"
+        },
+        "raw": "0.3300997840587761103012735102",
+        "raw_unit": "decimal",
+        "share_millions": null,
+        "stale": false,
+        "status": "measured",
+        "usd_millions": null,
+        "value": "0.3300997840587761103012735102",
+        "warnings": [
+          "measured_historical_ratio_not_forecast_margin"
+        ]
+      },
+      "otherClaims": {
+        "applicable": false,
+        "apply_block_reason": "no_other_claims_assumption",
+        "auto_apply": false,
+        "provenance": null,
+        "raw": null,
+        "raw_unit": "USD",
+        "reason": "no_other_claims_assumption",
+        "share_millions": null,
+        "stale": false,
+        "status": "unmeasured",
+        "usd_millions": null,
+        "value": null,
+        "warnings": []
+      },
+      "pricePerShare": {
+        "applicable": true,
+        "apply_block_reason": null,
+        "auto_apply": true,
+        "future_excluded": 0,
+        "invalid_rows": 0,
+        "price_basis": "split_adjusted_close",
+        "price_date": "2026-12-29",
+        "provenance": {
+          "abspath_omitted": true,
+          "corporate_action_equivalence_certified": false,
+          "field": "close",
+          "price_basis": "split_adjusted_close",
+          "relpath": "eod/AAPL.parquet",
+          "sha256": "314922553aa73c3bc084f4342b89ba8724b08ff634d6d092586c791b1c527f93"
+        },
+        "raw": 343.4,
+        "raw_unit": "USD_per_share",
+        "share_millions": null,
+        "stale": false,
+        "status": "measured",
+        "usd_millions": null,
+        "value": 343.4,
+        "warnings": [
+          "close_is_split_adjusted_not_total_return",
+          "no_corporate_action_equivalence_certification"
+        ]
+      }
+    },
+    "caveats": [
+      "Research-only measured candidates. Not a tradable valuation.",
+      "Analyst assumptions, WACC, growth, tax, and terminal margin are not filled.",
+      "otherClaims is unmeasured; missing claims are not assumed to be zero.",
+      "Compact close is split-adjusted and is not certified equivalent to cover-page shares.",
+      "Diluted weighted-average shares are historical period averages, not current shares outstanding.",
+      "10-Q, mixed quarters, and revenue inferred from EPS are rejected.",
+      "Missing debt or cash is unmeasured, not zero."
+    ],
+    "elapsed_ms": 222.533,
+    "host_apply": {
+      "automatic_workbook_write": false,
+      "blocked_fields": [
+        "cashAndRestricted",
+        "debt",
+        "coverShares",
+        "dilutedSharesWeightedAverage",
+        "otherClaims"
+      ],
+      "operator_review_required": true,
+      "other_claims_auto_apply": false,
+      "share_auto_apply": false,
+      "share_price_mismatch": true,
+      "stale_period": false,
+      "stale_period_months": 18
+    },
+    "identity": {
+      "cik": "0000320193",
+      "cik_source": "compact/cik_map.csv",
+      "entity_name": "Apple Inc.",
+      "sec_name": "Apple Inc.",
+      "status": "measured",
+      "ticker": "AAPL"
+    },
+    "ok": true,
+    "provenance": {
+      "abspath_omitted": true,
+      "cik_map": {
+        "abspath_omitted": true,
+        "relpath": "cik_map.csv",
+        "sha256": "737c2f45912dade2bb043ba3315c320736f70e18575383c0f8f81393f339d953"
+      },
+      "companyfacts": {
+        "abspath_omitted": true,
+        "bytes": 3859564,
+        "member": "CIK0000320193.json",
+        "sha256": "f085735b4d08fb116ade18d24247ffabe11df8eb52eae6556b165831f15ef1ad",
+        "zip_filename": "companyfacts.zip"
+      },
+      "filed_cutoff": "2026-12-29",
+      "forms": [
+        "10-K",
+        "10-K/A"
+      ],
+      "price": {
+        "abspath_omitted": true,
+        "corporate_action_equivalence_certified": false,
+        "field": "close",
+        "price_basis": "split_adjusted_close",
+        "relpath": "eod/AAPL.parquet",
+        "sha256": "314922553aa73c3bc084f4342b89ba8724b08ff634d6d092586c791b1c527f93"
+      },
+      "source_id": "sec_companyfacts_zip+eodhd_compact_close",
+      "taxonomy_cover_shares": "dei",
+      "taxonomy_income": "us-gaap"
+    },
+    "reason": "partial_measured_coverage",
+    "recommendation": null,
+    "schema_id": "valuation_workbook_sources_v1",
+    "share_price_basis": {
+      "corporate_action_equivalence_certified": false,
+      "mismatch": true,
+      "price_basis": "split_adjusted_close",
+      "reason": "cover_page_shares_and_split_adjusted_close_are_not_certified_equivalent",
+      "share_basis": "cover_page_actual_common_shares"
+    },
+    "status": "partial",
+    "ticker": "AAPL",
+    "unmeasured": [
+      "debt",
+      "otherClaims"
+    ],
+    "valuation": null,
+    "warnings": [
+      "long_term_debt_overlaps_current_and_noncurrent_not_added_twice",
+      "short_term_debt_incomplete_untagged_component_unknown",
+      "interest_bearing_debt_incomplete_unknown",
+      "diluted_weighted_average_is_not_current_share_count",
+      "share_price_basis_mismatch",
+      "share_auto_apply_blocked"
+    ],
+    "workbook_units_suggested": {
+      "moneyScale": "millions",
+      "priceUnit": "currency_per_share",
+      "rateUnit": "decimal",
+      "shareScale": "millions"
+    }
+  },
+  "error": null,
+  "ok": true
+}

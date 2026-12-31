@@ -1,0 +1,1296 @@
+{
+  "validator": "validate.js",
+  "source_url": "https://www.bls.gov/news.release/eci.nr0.htm",
+  "cutoff_date": "2026-12-29",
+  "tests_run": 257,
+  "tests_passed": 257,
+  "tests_failed": 0,
+  "all_passed": true,
+  "results": [
+    {
+      "name": "receipt_source_url",
+      "pass": true,
+      "detail": "https://www.bls.gov/news.release/eci.nr0.htm"
+    },
+    {
+      "name": "receipt_http_status_200",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "receipt_request_count_one",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "receipt_no_redirect_followed",
+      "pass": true,
+      "detail": "false"
+    },
+    {
+      "name": "receipt_bytes_match_raw",
+      "pass": true,
+      "detail": "66262 vs 66262"
+    },
+    {
+      "name": "receipt_sha256_match_raw",
+      "pass": true,
+      "detail": "280a59779855621b7dd154df5afee538f659ed99a87be567da2cc9b573b9dd4d"
+    },
+    {
+      "name": "receipt_headers_not_persisted",
+      "pass": true,
+      "detail": "false"
+    },
+    {
+      "name": "receipt_cookies_not_persisted",
+      "pass": true,
+      "detail": "false"
+    },
+    {
+      "name": "receipt_start_utc_iso",
+      "pass": true,
+      "detail": "2026-12-30T21:51:21.657Z"
+    },
+    {
+      "name": "receipt_end_utc_iso",
+      "pass": true,
+      "detail": "2026-12-30T21:51:21.852Z"
+    },
+    {
+      "name": "receipt_end_not_before_start",
+      "pass": true,
+      "detail": "2026-12-30T21:51:21.657Z / 2026-12-30T21:51:21.852Z"
+    },
+    {
+      "name": "pin_url",
+      "pass": true,
+      "detail": "https://www.bls.gov/news.release/eci.nr0.htm"
+    },
+    {
+      "name": "pin_status",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "pin_start",
+      "pass": true,
+      "detail": "2026-12-30T21:51:21.657Z"
+    },
+    {
+      "name": "pin_end",
+      "pass": true,
+      "detail": "2026-12-30T21:51:21.852Z"
+    },
+    {
+      "name": "pin_bytes",
+      "pass": true,
+      "detail": "66262"
+    },
+    {
+      "name": "pin_sha256",
+      "pass": true,
+      "detail": "280a59779855621b7dd154df5afee538f659ed99a87be567da2cc9b573b9dd4d"
+    },
+    {
+      "name": "page_title_q3_2026",
+      "pass": true,
+      "detail": "Employment Cost Index Summary - 2026 Q03 Results"
+    },
+    {
+      "name": "publication_time_printed_on_page",
+      "pass": true,
+      "detail": "8:30 a.m. (ET) Friday, October 30, 2026"
+    },
+    {
+      "name": "usdl_printed",
+      "pass": true,
+      "detail": "USDL-26-1620"
+    },
+    {
+      "name": "september_2026_heading_printed",
+      "pass": true,
+      "detail": "heading"
+    },
+    {
+      "name": "parse_encoding_windows_1252",
+      "pass": true,
+      "detail": "windows-1252"
+    },
+    {
+      "name": "publication_date_established",
+      "pass": true,
+      "detail": "2026-10-30"
+    },
+    {
+      "name": "publication_date_exact",
+      "pass": true,
+      "detail": "2026-10-30"
+    },
+    {
+      "name": "publication_before_cutoff",
+      "pass": true,
+      "detail": "2026-10-30 < 2026-12-29"
+    },
+    {
+      "name": "cutoff_field",
+      "pass": true,
+      "detail": "2026-12-29"
+    },
+    {
+      "name": "publication_utc_null_because_unprinted",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "last_modified_printed",
+      "pass": true,
+      "detail": "December 11, 2026"
+    },
+    {
+      "name": "status_extracted_because_before_cutoff",
+      "pass": true,
+      "detail": "extracted"
+    },
+    {
+      "name": "exactly_one_html_table",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "table_a_found",
+      "pass": true,
+      "detail": "Table A. Major series of the Employment Cost Index [Percent change]"
+    },
+    {
+      "name": "table_a_id",
+      "pass": true,
+      "detail": "ect_t0"
+    },
+    {
+      "name": "table_a_unit_percent_change",
+      "pass": true,
+      "detail": "Table A. Major series of the Employment Cost Index [Percent change]"
+    },
+    {
+      "name": "table_a_data_row_count_10",
+      "pass": true,
+      "detail": "10"
+    },
+    {
+      "name": "sanitized_table_a_row_count_10",
+      "pass": true,
+      "detail": "10"
+    },
+    {
+      "name": "table_a_row_0_group",
+      "pass": true,
+      "detail": "Civilian workers ( 1 )"
+    },
+    {
+      "name": "table_a_row_0_name",
+      "pass": true,
+      "detail": "Compensation ( 2 )"
+    },
+    {
+      "name": "table_a_row_0_printed_0",
+      "pass": true,
+      "detail": "0.9 vs 0.9"
+    },
+    {
+      "name": "table_a_row_0_value_0",
+      "pass": true,
+      "detail": "0.9 vs 0.9"
+    },
+    {
+      "name": "table_a_row_0_printed_1",
+      "pass": true,
+      "detail": "0.8 vs 0.8"
+    },
+    {
+      "name": "table_a_row_0_value_1",
+      "pass": true,
+      "detail": "0.8 vs 0.8"
+    },
+    {
+      "name": "table_a_row_0_printed_2",
+      "pass": true,
+      "detail": "3.5 vs 3.5"
+    },
+    {
+      "name": "table_a_row_0_value_2",
+      "pass": true,
+      "detail": "3.5 vs 3.5"
+    },
+    {
+      "name": "table_a_row_0_printed_3",
+      "pass": true,
+      "detail": "3.4 vs 3.4"
+    },
+    {
+      "name": "table_a_row_0_value_3",
+      "pass": true,
+      "detail": "3.4 vs 3.4"
+    },
+    {
+      "name": "table_a_row_0_printed_4",
+      "pass": true,
+      "detail": "3.4 vs 3.4"
+    },
+    {
+      "name": "table_a_row_0_value_4",
+      "pass": true,
+      "detail": "3.4 vs 3.4"
+    },
+    {
+      "name": "table_a_row_0_printed_5",
+      "pass": true,
+      "detail": "0.5 vs 0.5"
+    },
+    {
+      "name": "table_a_row_0_value_5",
+      "pass": true,
+      "detail": "0.5 vs 0.5"
+    },
+    {
+      "name": "table_a_row_0_printed_6",
+      "pass": true,
+      "detail": "-0.1 vs -0.1"
+    },
+    {
+      "name": "table_a_row_0_value_6",
+      "pass": true,
+      "detail": "-0.1 vs -0.1"
+    },
+    {
+      "name": "table_a_row_0_printed_7",
+      "pass": true,
+      "detail": "-0.4 vs -0.4"
+    },
+    {
+      "name": "table_a_row_0_value_7",
+      "pass": true,
+      "detail": "-0.4 vs -0.4"
+    },
+    {
+      "name": "table_a_row_1_group",
+      "pass": true,
+      "detail": "Civilian workers ( 1 )"
+    },
+    {
+      "name": "table_a_row_1_name",
+      "pass": true,
+      "detail": "Wages and salaries"
+    },
+    {
+      "name": "table_a_row_1_printed_0",
+      "pass": true,
+      "detail": "0.9 vs 0.9"
+    },
+    {
+      "name": "table_a_row_1_value_0",
+      "pass": true,
+      "detail": "0.9 vs 0.9"
+    },
+    {
+      "name": "table_a_row_1_printed_1",
+      "pass": true,
+      "detail": "0.7 vs 0.7"
+    },
+    {
+      "name": "table_a_row_1_value_1",
+      "pass": true,
+      "detail": "0.7 vs 0.7"
+    },
+    {
+      "name": "table_a_row_1_printed_2",
+      "pass": true,
+      "detail": "3.5 vs 3.5"
+    },
+    {
+      "name": "table_a_row_1_value_2",
+      "pass": true,
+      "detail": "3.5 vs 3.5"
+    },
+    {
+      "name": "table_a_row_1_printed_3",
+      "pass": true,
+      "detail": "3.2 vs 3.2"
+    },
+    {
+      "name": "table_a_row_1_value_3",
+      "pass": true,
+      "detail": "3.2 vs 3.2"
+    },
+    {
+      "name": "table_a_row_1_printed_4",
+      "pass": true,
+      "detail": "3.1 vs 3.1"
+    },
+    {
+      "name": "table_a_row_1_value_4",
+      "pass": true,
+      "detail": "3.1 vs 3.1"
+    },
+    {
+      "name": "table_a_row_1_printed_5",
+      "pass": true,
+      "detail": "0.6 vs 0.6"
+    },
+    {
+      "name": "table_a_row_1_value_5",
+      "pass": true,
+      "detail": "0.6 vs 0.6"
+    },
+    {
+      "name": "table_a_row_1_printed_6",
+      "pass": true,
+      "detail": "-0.3 vs -0.3"
+    },
+    {
+      "name": "table_a_row_1_value_6",
+      "pass": true,
+      "detail": "-0.3 vs -0.3"
+    },
+    {
+      "name": "table_a_row_1_printed_7",
+      "pass": true,
+      "detail": "-0.6 vs -0.6"
+    },
+    {
+      "name": "table_a_row_1_value_7",
+      "pass": true,
+      "detail": "-0.6 vs -0.6"
+    },
+    {
+      "name": "table_a_row_2_group",
+      "pass": true,
+      "detail": "Civilian workers ( 1 )"
+    },
+    {
+      "name": "table_a_row_2_name",
+      "pass": true,
+      "detail": "Benefits"
+    },
+    {
+      "name": "table_a_row_2_printed_0",
+      "pass": true,
+      "detail": "1.0 vs 1.0"
+    },
+    {
+      "name": "table_a_row_2_value_0",
+      "pass": true,
+      "detail": "1 vs 1"
+    },
+    {
+      "name": "table_a_row_2_printed_1",
+      "pass": true,
+      "detail": "0.9 vs 0.9"
+    },
+    {
+      "name": "table_a_row_2_value_1",
+      "pass": true,
+      "detail": "0.9 vs 0.9"
+    },
+    {
+      "name": "table_a_row_2_printed_2",
+      "pass": true,
+      "detail": "3.5 vs 3.5"
+    },
+    {
+      "name": "table_a_row_2_value_2",
+      "pass": true,
+      "detail": "3.5 vs 3.5"
+    },
+    {
+      "name": "table_a_row_2_printed_3",
+      "pass": true,
+      "detail": "3.8 vs 3.8"
+    },
+    {
+      "name": "table_a_row_2_value_3",
+      "pass": true,
+      "detail": "3.8 vs 3.8"
+    },
+    {
+      "name": "table_a_row_2_printed_4",
+      "pass": true,
+      "detail": "3.9 vs 3.9"
+    },
+    {
+      "name": "table_a_row_2_value_4",
+      "pass": true,
+      "detail": "3.9 vs 3.9"
+    },
+    {
+      "name": "table_a_row_2_printed_5",
+      "pass": true,
+      "detail": "0.5 vs 0.5"
+    },
+    {
+      "name": "table_a_row_2_value_5",
+      "pass": true,
+      "detail": "0.5 vs 0.5"
+    },
+    {
+      "name": "table_a_row_2_printed_6",
+      "pass": true,
+      "detail": "0.3 vs 0.3"
+    },
+    {
+      "name": "table_a_row_2_value_6",
+      "pass": true,
+      "detail": "0.3 vs 0.3"
+    },
+    {
+      "name": "table_a_row_2_printed_7",
+      "pass": true,
+      "detail": "0.1 vs 0.1"
+    },
+    {
+      "name": "table_a_row_2_value_7",
+      "pass": true,
+      "detail": "0.1 vs 0.1"
+    },
+    {
+      "name": "table_a_row_3_group",
+      "pass": true,
+      "detail": "Private industry"
+    },
+    {
+      "name": "table_a_row_3_name",
+      "pass": true,
+      "detail": "Compensation ( 2 )"
+    },
+    {
+      "name": "table_a_row_3_printed_0",
+      "pass": true,
+      "detail": "0.9 vs 0.9"
+    },
+    {
+      "name": "table_a_row_3_value_0",
+      "pass": true,
+      "detail": "0.9 vs 0.9"
+    },
+    {
+      "name": "table_a_row_3_printed_1",
+      "pass": true,
+      "detail": "0.8 vs 0.8"
+    },
+    {
+      "name": "table_a_row_3_value_1",
+      "pass": true,
+      "detail": "0.8 vs 0.8"
+    },
+    {
+      "name": "table_a_row_3_printed_2",
+      "pass": true,
+      "detail": "3.5 vs 3.5"
+    },
+    {
+      "name": "table_a_row_3_value_2",
+      "pass": true,
+      "detail": "3.5 vs 3.5"
+    },
+    {
+      "name": "table_a_row_3_printed_3",
+      "pass": true,
+      "detail": "3.3 vs 3.3"
+    },
+    {
+      "name": "table_a_row_3_value_3",
+      "pass": true,
+      "detail": "3.3 vs 3.3"
+    },
+    {
+      "name": "table_a_row_3_printed_4",
+      "pass": true,
+      "detail": "3.4 vs 3.4"
+    },
+    {
+      "name": "table_a_row_3_value_4",
+      "pass": true,
+      "detail": "3.4 vs 3.4"
+    },
+    {
+      "name": "table_a_row_3_printed_5",
+      "pass": true,
+      "detail": "0.5 vs 0.5"
+    },
+    {
+      "name": "table_a_row_3_value_5",
+      "pass": true,
+      "detail": "0.5 vs 0.5"
+    },
+    {
+      "name": "table_a_row_3_printed_6",
+      "pass": true,
+      "detail": "-0.2 vs -0.2"
+    },
+    {
+      "name": "table_a_row_3_value_6",
+      "pass": true,
+      "detail": "-0.2 vs -0.2"
+    },
+    {
+      "name": "table_a_row_3_printed_7",
+      "pass": true,
+      "detail": "-0.4 vs -0.4"
+    },
+    {
+      "name": "table_a_row_3_value_7",
+      "pass": true,
+      "detail": "-0.4 vs -0.4"
+    },
+    {
+      "name": "table_a_row_4_group",
+      "pass": true,
+      "detail": "Private industry"
+    },
+    {
+      "name": "table_a_row_4_name",
+      "pass": true,
+      "detail": "Wages and salaries"
+    },
+    {
+      "name": "table_a_row_4_printed_0",
+      "pass": true,
+      "detail": "0.9 vs 0.9"
+    },
+    {
+      "name": "table_a_row_4_value_0",
+      "pass": true,
+      "detail": "0.9 vs 0.9"
+    },
+    {
+      "name": "table_a_row_4_printed_1",
+      "pass": true,
+      "detail": "0.8 vs 0.8"
+    },
+    {
+      "name": "table_a_row_4_value_1",
+      "pass": true,
+      "detail": "0.8 vs 0.8"
+    },
+    {
+      "name": "table_a_row_4_printed_2",
+      "pass": true,
+      "detail": "3.6 vs 3.6"
+    },
+    {
+      "name": "table_a_row_4_value_2",
+      "pass": true,
+      "detail": "3.6 vs 3.6"
+    },
+    {
+      "name": "table_a_row_4_printed_3",
+      "pass": true,
+      "detail": "3.1 vs 3.1"
+    },
+    {
+      "name": "table_a_row_4_value_3",
+      "pass": true,
+      "detail": "3.1 vs 3.1"
+    },
+    {
+      "name": "table_a_row_4_printed_4",
+      "pass": true,
+      "detail": "3.1 vs 3.1"
+    },
+    {
+      "name": "table_a_row_4_value_4",
+      "pass": true,
+      "detail": "3.1 vs 3.1"
+    },
+    {
+      "name": "table_a_row_4_printed_5",
+      "pass": true,
+      "detail": "0.6 vs 0.6"
+    },
+    {
+      "name": "table_a_row_4_value_5",
+      "pass": true,
+      "detail": "0.6 vs 0.6"
+    },
+    {
+      "name": "table_a_row_4_printed_6",
+      "pass": true,
+      "detail": "-0.4 vs -0.4"
+    },
+    {
+      "name": "table_a_row_4_value_6",
+      "pass": true,
+      "detail": "-0.4 vs -0.4"
+    },
+    {
+      "name": "table_a_row_4_printed_7",
+      "pass": true,
+      "detail": "-0.6 vs -0.6"
+    },
+    {
+      "name": "table_a_row_4_value_7",
+      "pass": true,
+      "detail": "-0.6 vs -0.6"
+    },
+    {
+      "name": "table_a_row_5_group",
+      "pass": true,
+      "detail": "Private industry"
+    },
+    {
+      "name": "table_a_row_5_name",
+      "pass": true,
+      "detail": "Benefits"
+    },
+    {
+      "name": "table_a_row_5_printed_0",
+      "pass": true,
+      "detail": "0.9 vs 0.9"
+    },
+    {
+      "name": "table_a_row_5_value_0",
+      "pass": true,
+      "detail": "0.9 vs 0.9"
+    },
+    {
+      "name": "table_a_row_5_printed_1",
+      "pass": true,
+      "detail": "0.9 vs 0.9"
+    },
+    {
+      "name": "table_a_row_5_value_1",
+      "pass": true,
+      "detail": "0.9 vs 0.9"
+    },
+    {
+      "name": "table_a_row_5_printed_2",
+      "pass": true,
+      "detail": "3.5 vs 3.5"
+    },
+    {
+      "name": "table_a_row_5_value_2",
+      "pass": true,
+      "detail": "3.5 vs 3.5"
+    },
+    {
+      "name": "table_a_row_5_printed_3",
+      "pass": true,
+      "detail": "3.8 vs 3.8"
+    },
+    {
+      "name": "table_a_row_5_value_3",
+      "pass": true,
+      "detail": "3.8 vs 3.8"
+    },
+    {
+      "name": "table_a_row_5_printed_4",
+      "pass": true,
+      "detail": "3.9 vs 3.9"
+    },
+    {
+      "name": "table_a_row_5_value_4",
+      "pass": true,
+      "detail": "3.9 vs 3.9"
+    },
+    {
+      "name": "table_a_row_5_printed_5",
+      "pass": true,
+      "detail": "0.5 vs 0.5"
+    },
+    {
+      "name": "table_a_row_5_value_5",
+      "pass": true,
+      "detail": "0.5 vs 0.5"
+    },
+    {
+      "name": "table_a_row_5_printed_6",
+      "pass": true,
+      "detail": "0.2 vs 0.2"
+    },
+    {
+      "name": "table_a_row_5_value_6",
+      "pass": true,
+      "detail": "0.2 vs 0.2"
+    },
+    {
+      "name": "table_a_row_5_printed_7",
+      "pass": true,
+      "detail": "0.2 vs 0.2"
+    },
+    {
+      "name": "table_a_row_5_value_7",
+      "pass": true,
+      "detail": "0.2 vs 0.2"
+    },
+    {
+      "name": "table_a_row_6_group",
+      "pass": true,
+      "detail": "Private industry"
+    },
+    {
+      "name": "table_a_row_6_name",
+      "pass": true,
+      "detail": "Health benefits"
+    },
+    {
+      "name": "table_a_row_6_printed_0",
+      "pass": true,
+      "detail": "- vs -"
+    },
+    {
+      "name": "table_a_row_6_dash_null_0",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "table_a_row_6_printed_1",
+      "pass": true,
+      "detail": "- vs -"
+    },
+    {
+      "name": "table_a_row_6_dash_null_1",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "table_a_row_6_printed_2",
+      "pass": true,
+      "detail": "6.1 vs 6.1"
+    },
+    {
+      "name": "table_a_row_6_value_2",
+      "pass": true,
+      "detail": "6.1 vs 6.1"
+    },
+    {
+      "name": "table_a_row_6_printed_3",
+      "pass": true,
+      "detail": "6.0 vs 6.0"
+    },
+    {
+      "name": "table_a_row_6_value_3",
+      "pass": true,
+      "detail": "6 vs 6"
+    },
+    {
+      "name": "table_a_row_6_printed_4",
+      "pass": true,
+      "detail": "6.4 vs 6.4"
+    },
+    {
+      "name": "table_a_row_6_value_4",
+      "pass": true,
+      "detail": "6.4 vs 6.4"
+    },
+    {
+      "name": "table_a_row_6_printed_5",
+      "pass": true,
+      "detail": "- vs -"
+    },
+    {
+      "name": "table_a_row_6_dash_null_5",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "table_a_row_6_printed_6",
+      "pass": true,
+      "detail": "- vs -"
+    },
+    {
+      "name": "table_a_row_6_dash_null_6",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "table_a_row_6_printed_7",
+      "pass": true,
+      "detail": "- vs -"
+    },
+    {
+      "name": "table_a_row_6_dash_null_7",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "table_a_row_7_group",
+      "pass": true,
+      "detail": "State and local government"
+    },
+    {
+      "name": "table_a_row_7_name",
+      "pass": true,
+      "detail": "Compensation ( 2 )"
+    },
+    {
+      "name": "table_a_row_7_printed_0",
+      "pass": true,
+      "detail": "1.0 vs 1.0"
+    },
+    {
+      "name": "table_a_row_7_value_0",
+      "pass": true,
+      "detail": "1 vs 1"
+    },
+    {
+      "name": "table_a_row_7_printed_1",
+      "pass": true,
+      "detail": "0.6 vs 0.6"
+    },
+    {
+      "name": "table_a_row_7_value_1",
+      "pass": true,
+      "detail": "0.6 vs 0.6"
+    },
+    {
+      "name": "table_a_row_7_printed_2",
+      "pass": true,
+      "detail": "3.6 vs 3.6"
+    },
+    {
+      "name": "table_a_row_7_value_2",
+      "pass": true,
+      "detail": "3.6 vs 3.6"
+    },
+    {
+      "name": "table_a_row_7_printed_3",
+      "pass": true,
+      "detail": "3.6 vs 3.6"
+    },
+    {
+      "name": "table_a_row_7_value_3",
+      "pass": true,
+      "detail": "3.6 vs 3.6"
+    },
+    {
+      "name": "table_a_row_7_printed_4",
+      "pass": true,
+      "detail": "3.5 vs 3.5"
+    },
+    {
+      "name": "table_a_row_7_value_4",
+      "pass": true,
+      "detail": "3.5 vs 3.5"
+    },
+    {
+      "name": "table_a_row_7_printed_5",
+      "pass": true,
+      "detail": "0.6 vs 0.6"
+    },
+    {
+      "name": "table_a_row_7_value_5",
+      "pass": true,
+      "detail": "0.6 vs 0.6"
+    },
+    {
+      "name": "table_a_row_7_printed_6",
+      "pass": true,
+      "detail": "0.1 vs 0.1"
+    },
+    {
+      "name": "table_a_row_7_value_6",
+      "pass": true,
+      "detail": "0.1 vs 0.1"
+    },
+    {
+      "name": "table_a_row_7_printed_7",
+      "pass": true,
+      "detail": "-0.3 vs -0.3"
+    },
+    {
+      "name": "table_a_row_7_value_7",
+      "pass": true,
+      "detail": "-0.3 vs -0.3"
+    },
+    {
+      "name": "table_a_row_8_group",
+      "pass": true,
+      "detail": "State and local government"
+    },
+    {
+      "name": "table_a_row_8_name",
+      "pass": true,
+      "detail": "Wages and salaries"
+    },
+    {
+      "name": "table_a_row_8_printed_0",
+      "pass": true,
+      "detail": "0.9 vs 0.9"
+    },
+    {
+      "name": "table_a_row_8_value_0",
+      "pass": true,
+      "detail": "0.9 vs 0.9"
+    },
+    {
+      "name": "table_a_row_8_printed_1",
+      "pass": true,
+      "detail": "0.6 vs 0.6"
+    },
+    {
+      "name": "table_a_row_8_value_1",
+      "pass": true,
+      "detail": "0.6 vs 0.6"
+    },
+    {
+      "name": "table_a_row_8_printed_2",
+      "pass": true,
+      "detail": "3.5 vs 3.5"
+    },
+    {
+      "name": "table_a_row_8_value_2",
+      "pass": true,
+      "detail": "3.5 vs 3.5"
+    },
+    {
+      "name": "table_a_row_8_printed_3",
+      "pass": true,
+      "detail": "3.4 vs 3.4"
+    },
+    {
+      "name": "table_a_row_8_value_3",
+      "pass": true,
+      "detail": "3.4 vs 3.4"
+    },
+    {
+      "name": "table_a_row_8_printed_4",
+      "pass": true,
+      "detail": "3.2 vs 3.2"
+    },
+    {
+      "name": "table_a_row_8_value_4",
+      "pass": true,
+      "detail": "3.2 vs 3.2"
+    },
+    {
+      "name": "table_a_row_8_printed_5",
+      "pass": true,
+      "detail": "0.5 vs 0.5"
+    },
+    {
+      "name": "table_a_row_8_value_5",
+      "pass": true,
+      "detail": "0.5 vs 0.5"
+    },
+    {
+      "name": "table_a_row_8_printed_6",
+      "pass": true,
+      "detail": "-0.1 vs -0.1"
+    },
+    {
+      "name": "table_a_row_8_value_6",
+      "pass": true,
+      "detail": "-0.1 vs -0.1"
+    },
+    {
+      "name": "table_a_row_8_printed_7",
+      "pass": true,
+      "detail": "-0.5 vs -0.5"
+    },
+    {
+      "name": "table_a_row_8_value_7",
+      "pass": true,
+      "detail": "-0.5 vs -0.5"
+    },
+    {
+      "name": "table_a_row_9_group",
+      "pass": true,
+      "detail": "State and local government"
+    },
+    {
+      "name": "table_a_row_9_name",
+      "pass": true,
+      "detail": "Benefits"
+    },
+    {
+      "name": "table_a_row_9_printed_0",
+      "pass": true,
+      "detail": "1.1 vs 1.1"
+    },
+    {
+      "name": "table_a_row_9_value_0",
+      "pass": true,
+      "detail": "1.1 vs 1.1"
+    },
+    {
+      "name": "table_a_row_9_printed_1",
+      "pass": true,
+      "detail": "0.7 vs 0.7"
+    },
+    {
+      "name": "table_a_row_9_value_1",
+      "pass": true,
+      "detail": "0.7 vs 0.7"
+    },
+    {
+      "name": "table_a_row_9_printed_2",
+      "pass": true,
+      "detail": "3.8 vs 3.8"
+    },
+    {
+      "name": "table_a_row_9_value_2",
+      "pass": true,
+      "detail": "3.8 vs 3.8"
+    },
+    {
+      "name": "table_a_row_9_printed_3",
+      "pass": true,
+      "detail": "4.0 vs 4.0"
+    },
+    {
+      "name": "table_a_row_9_value_3",
+      "pass": true,
+      "detail": "4 vs 4"
+    },
+    {
+      "name": "table_a_row_9_printed_4",
+      "pass": true,
+      "detail": "3.8 vs 3.8"
+    },
+    {
+      "name": "table_a_row_9_value_4",
+      "pass": true,
+      "detail": "3.8 vs 3.8"
+    },
+    {
+      "name": "table_a_row_9_printed_5",
+      "pass": true,
+      "detail": "0.8 vs 0.8"
+    },
+    {
+      "name": "table_a_row_9_value_5",
+      "pass": true,
+      "detail": "0.8 vs 0.8"
+    },
+    {
+      "name": "table_a_row_9_printed_6",
+      "pass": true,
+      "detail": "0.4 vs 0.4"
+    },
+    {
+      "name": "table_a_row_9_value_6",
+      "pass": true,
+      "detail": "0.4 vs 0.4"
+    },
+    {
+      "name": "table_a_row_9_printed_7",
+      "pass": true,
+      "detail": "0.1 vs 0.1"
+    },
+    {
+      "name": "table_a_row_9_value_7",
+      "pass": true,
+      "detail": "0.1 vs 0.1"
+    },
+    {
+      "name": "civilian_workers_compensation_sa",
+      "pass": true,
+      "detail": "0.8"
+    },
+    {
+      "name": "civilian_workers_compensation_nsa",
+      "pass": true,
+      "detail": "3.4"
+    },
+    {
+      "name": "civilian_workers_wages_and_salaries_sa",
+      "pass": true,
+      "detail": "0.7"
+    },
+    {
+      "name": "civilian_workers_wages_and_salaries_nsa",
+      "pass": true,
+      "detail": "3.1"
+    },
+    {
+      "name": "civilian_workers_benefits_sa",
+      "pass": true,
+      "detail": "0.9"
+    },
+    {
+      "name": "civilian_workers_benefits_nsa",
+      "pass": true,
+      "detail": "3.9"
+    },
+    {
+      "name": "private_industry_compensation_sa",
+      "pass": true,
+      "detail": "0.8"
+    },
+    {
+      "name": "private_industry_compensation_nsa",
+      "pass": true,
+      "detail": "3.4"
+    },
+    {
+      "name": "private_industry_wages_and_salaries_sa",
+      "pass": true,
+      "detail": "0.8"
+    },
+    {
+      "name": "private_industry_wages_and_salaries_nsa",
+      "pass": true,
+      "detail": "3.1"
+    },
+    {
+      "name": "private_industry_benefits_sa",
+      "pass": true,
+      "detail": "0.9"
+    },
+    {
+      "name": "private_industry_benefits_nsa",
+      "pass": true,
+      "detail": "3.9"
+    },
+    {
+      "name": "state_and_local_government_compensation_sa",
+      "pass": true,
+      "detail": "0.6"
+    },
+    {
+      "name": "state_and_local_government_compensation_nsa",
+      "pass": true,
+      "detail": "3.5"
+    },
+    {
+      "name": "state_and_local_government_wages_and_salaries_sa",
+      "pass": true,
+      "detail": "0.6"
+    },
+    {
+      "name": "state_and_local_government_wages_and_salaries_nsa",
+      "pass": true,
+      "detail": "3.2"
+    },
+    {
+      "name": "state_and_local_government_benefits_sa",
+      "pass": true,
+      "detail": "0.7"
+    },
+    {
+      "name": "state_and_local_government_benefits_nsa",
+      "pass": true,
+      "detail": "3.8"
+    },
+    {
+      "name": "narrative_civilian_3m",
+      "pass": true,
+      "detail": "civilian 0.8 SA"
+    },
+    {
+      "name": "narrative_civilian_wages_3m",
+      "pass": true,
+      "detail": "civilian wages/benefits 3m"
+    },
+    {
+      "name": "narrative_civilian_12m",
+      "pass": true,
+      "detail": "civilian 3.4 NSA"
+    },
+    {
+      "name": "narrative_private_3m",
+      "pass": true,
+      "detail": "private 0.8 SA"
+    },
+    {
+      "name": "narrative_private_12m",
+      "pass": true,
+      "detail": "private 3.4 NSA"
+    },
+    {
+      "name": "narrative_state_local_3m",
+      "pass": true,
+      "detail": "state/local 0.6 SA"
+    },
+    {
+      "name": "narrative_state_local_12m",
+      "pass": true,
+      "detail": "state/local 3.5 NSA"
+    },
+    {
+      "name": "health_benefits_sa_null",
+      "pass": true,
+      "detail": "null"
+    },
+    {
+      "name": "health_benefits_not_zero",
+      "pass": true,
+      "detail": "not zero"
+    },
+    {
+      "name": "revisions_null",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "tables_1_13_unknown",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "no_latest_claim",
+      "pass": true,
+      "detail": "false"
+    },
+    {
+      "name": "no_pit_claim",
+      "pass": true,
+      "detail": "false"
+    },
+    {
+      "name": "sa_nsa_not_compared",
+      "pass": true,
+      "detail": "not performed"
+    },
+    {
+      "name": "units_percent_change",
+      "pass": true,
+      "detail": "percent change"
+    },
+    {
+      "name": "no_tracker_or_cookie_leak_SANITIZED_ECI.json",
+      "pass": true,
+      "detail": "SANITIZED_ECI.json"
+    },
+    {
+      "name": "no_raw_html_doctype_SANITIZED_ECI.json",
+      "pass": true,
+      "detail": "SANITIZED_ECI.json"
+    },
+    {
+      "name": "no_tracker_or_cookie_leak_REPORT.md",
+      "pass": true,
+      "detail": "REPORT.md"
+    },
+    {
+      "name": "no_raw_html_doctype_REPORT.md",
+      "pass": true,
+      "detail": "REPORT.md"
+    },
+    {
+      "name": "no_tracker_or_cookie_leak_REPORT.html",
+      "pass": true,
+      "detail": "REPORT.html"
+    },
+    {
+      "name": "no_raw_html_doctype_REPORT.html",
+      "pass": true,
+      "detail": "REPORT.html"
+    },
+    {
+      "name": "no_tracker_or_cookie_leak_RECEIPT.json",
+      "pass": true,
+      "detail": "RECEIPT.json"
+    },
+    {
+      "name": "no_raw_html_doctype_RECEIPT.json",
+      "pass": true,
+      "detail": "RECEIPT.json"
+    },
+    {
+      "name": "report_html_is_sanitized_local",
+      "pass": true,
+      "detail": "REPORT.html"
+    }
+  ]
+}

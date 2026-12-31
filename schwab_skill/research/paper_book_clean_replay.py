@@ -758,13 +758,13 @@ def run_clean_replay(
                     positions[book].pop(index, None)
             done: list[int] = []
             for index, pos in list(positions[book].items()):
-                own = active_own.get(index)
-                if own is None or own < pos.fill_own:
+                bar_i = active_own.get(index)
+                if bar_i is None or bar_i < pos.fill_own:
                     continue
                 series = prepared[index]
-                opened = float(series.open[own])
-                close = float(series.close[own])
-                if not math.isfinite(opened) or opened <= 0.0 or not math.isfinite(close) or close <= 0.0:
+                open_px = float(series.open[bar_i])
+                close_px = float(series.close[bar_i])
+                if not math.isfinite(open_px) or open_px <= 0.0 or not math.isfinite(close_px) or close_px <= 0.0:
                     continue
                 skip_gap = (
                     conviction_exit is not None
@@ -773,11 +773,11 @@ def run_clean_replay(
                     and conviction_exit.trail in {"sma50", "sma20"}
                     and not conviction_exit.breakeven_after_partial
                 )
-                if not skip_gap and opened <= float(pos.stop):
+                if not skip_gap and open_px <= float(pos.stop):
                     equity[book] = _close_position(
                         pos,
                         exit_date=today,
-                        raw_price=opened,
+                        raw_price=open_px,
                         kind="gap_stop",
                         bps=bps,
                         trades=trades[book],
@@ -789,11 +789,11 @@ def run_clean_replay(
                     continue
                 if pos.addon_pending:
                     pos.addon_pending = False
-                    if pos.pending_kind is None and opened > float(pos.stop):
-                        _fill_addon(pos, opened, bps)
+                    if pos.pending_kind is None and open_px > float(pos.stop):
+                        _fill_addon(pos, open_px, bps)
                 if pos.pending_kind == "partial":
                     part = min(int(pos.partial_shares), int(pos.remaining))
-                    fill = _sell(opened, bps)
+                    fill = _sell(open_px, bps)
                     if part > 0:
                         cash = part * (fill - float(pos.entry_fill))
                         pos.realized += cash
@@ -809,13 +809,13 @@ def run_clean_replay(
                     pos.trail_armed = True
                     if conviction_exit is not None and conviction_exit.breakeven_after_partial:
                         pos.stop = float(pos.entry_fill)
-                    pos.peak = max(float(pos.peak), close)
+                    pos.peak = max(float(pos.peak), close_px)
                     continue
                 if pos.pending_kind:
                     equity[book] = _close_position(
                         pos,
                         exit_date=today,
-                        raw_price=opened,
+                        raw_price=open_px,
                         kind=str(pos.pending_kind),
                         bps=bps,
                         trades=trades[book],
@@ -825,46 +825,46 @@ def run_clean_replay(
                         cooldown[index] = today + timedelta(days=int(CUT_COOLDOWN_DAYS))
                     done.append(index)
                     continue
-                if own == pos.fill_own:
-                    pos.peak = max(float(pos.peak), close)
-                    if pos.addon_date == today and pos.addon_shares > 0 and own + 1 < int(series.cal_pos.size):
+                if bar_i == pos.fill_own:
+                    pos.peak = max(float(pos.peak), close_px)
+                    if pos.addon_date == today and pos.addon_shares > 0 and bar_i + 1 < int(series.cal_pos.size):
                         pos.addon_pending = True
                     continue
-                pos.peak = max(float(pos.peak), close)
+                pos.peak = max(float(pos.peak), close_px)
                 if pos.book == "conviction" and conviction_exit is not None:
-                    kind = _conviction_v2_kind(pos, series, own, today, conviction_exit)
+                    exit_kind = _conviction_v2_kind(pos, series, bar_i, today, conviction_exit)
                 else:
-                    kind = _exit_kind(pos, series, own, today)
+                    exit_kind = _exit_kind(pos, series, bar_i, today)
                 if (
-                    kind is None
+                    exit_kind is None
                     and pos.addon_date == today
                     and not pos.addon_filled
                     and not pos.trail_armed
                     and abs(float(pos.realized)) <= 1e-9
                     and pos.addon_shares > 0
-                    and own + 1 < int(series.cal_pos.size)
+                    and bar_i + 1 < int(series.cal_pos.size)
                 ):
                     pos.addon_pending = True
-                if kind is None or own + 1 >= int(series.cal_pos.size):
+                if exit_kind is None or bar_i + 1 >= int(series.cal_pos.size):
                     continue
-                if simulate_end is not None and _day_date(series.dates[own + 1]) > simulate_end:
+                if simulate_end is not None and _day_date(series.dates[bar_i + 1]) > simulate_end:
                     continue
-                pos.pending_kind = kind
+                pos.pending_kind = exit_kind
             for index in done:
                 positions[book].pop(index, None)
 
             filled: list[int] = []
             for index, item in list(pending[book].items()):
-                own = active_own.get(index)
-                if own is None or own != int(item["fill_own"]):
+                bar_i = active_own.get(index)
+                if bar_i is None or bar_i != int(item["fill_own"]):
                     continue
                 series = prepared[index]
-                opened = float(series.open[own])
+                open_px = float(series.open[bar_i])
                 stop = float(item["stop"])
                 filled.append(index)
-                if not math.isfinite(opened) or opened <= stop or opened <= 0.0:
+                if not math.isfinite(open_px) or open_px <= stop or open_px <= 0.0:
                     continue
-                entry_fill = _buy(opened, bps)
+                entry_fill = _buy(open_px, bps)
                 if entry_fill <= stop:
                     continue
                 shares = int(item["shares"])
@@ -884,7 +884,7 @@ def run_clean_replay(
                     index=index,
                     book=book,
                     signal_day=int(item["signal_day"]),
-                    fill_own=own,
+                    fill_own=bar_i,
                     entry_fill=entry_fill,
                     signal_close=float(item["signal_close"]),
                     stop=stop,
@@ -892,7 +892,7 @@ def run_clean_replay(
                     remaining=shares,
                     planned=planned,
                     heat_per_share=float(item["heat"]) / shares,
-                    peak=float(series.close[own]),
+                    peak=float(series.close[bar_i]),
                     entry_date=today,
                     signal_date=item["signal_date"],
                     realized=0.0,
@@ -907,8 +907,8 @@ def run_clean_replay(
                 if (
                     item.get("addon_date") == today
                     and int(item.get("addon_shares") or 0) > 0
-                    and own + 1 < int(series.cal_pos.size)
-                    and float(series.close[own]) > stop
+                    and bar_i + 1 < int(series.cal_pos.size)
+                    and float(series.close[bar_i]) > stop
                 ):
                     positions[book][index].addon_pending = True
             for index in filled:

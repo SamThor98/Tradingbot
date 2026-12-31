@@ -1,0 +1,528 @@
+{
+  "schema": "offline_source_clock_matrix_delta_public_v1",
+  "correction": "public_source_raw_metadata_pins_included",
+  "audit_mode": "offline_local_public_receipts_only",
+  "network_used": false,
+  "source_fetch_used": false,
+  "cross_source_numerical_substitution": false,
+  "inferred_release_times": false,
+  "raw_html_transferred": false,
+  "raw_content_transferred": false,
+  "raw_hash_metadata_included": true,
+  "private_headers_read": false,
+  "private_original_matrix_copied": false,
+  "ppi_original_private_receipt_hashes_included": false,
+  "active_dashboard_assertion": false,
+  "original_matrix_rewritten": false,
+  "prior_sealed_candidate_rewritten": false,
+  "additive_only": true,
+  "original_ten_row_reference": {
+    "row_count": 10,
+    "dataset_ids": [
+      "housing_final",
+      "bea_pce",
+      "fed_g17",
+      "jolts",
+      "treasury_curve",
+      "bea_gdp",
+      "inflation",
+      "labor",
+      "ppi",
+      "retail"
+    ],
+    "rows_copied_into_delta": false,
+    "local_sealed_matrix": {
+      "name": "CLOCK_MATRIX.json",
+      "sha256": "c7ac14109aa17d810dd364153c3bdd1591adc6dfa068d3492e0df374fc2fda11",
+      "bytes": 32448,
+      "verified_locally": true
+    },
+    "public_derivative_matrix": {
+      "name": "CLOCK_MATRIX_PUBLIC.json",
+      "sha256": "7bec1466ccf5382862fde6aa76337cbcbf3f90e9831a276901424e31c9f49b4b",
+      "bytes": 32451,
+      "verified_locally": true
+    },
+    "local_sha256_manifest": {
+      "name": "SHA256_MANIFEST.json",
+      "sha256": "cd256ed6637714e05e771d8f7e9f30770218527110fb36db7eaf9aa177045cac",
+      "bytes": 749,
+      "verified_locally": true
+    },
+    "caveats_preserved": true,
+    "original_contradiction_ids": [
+      "jolts_release_verification_status",
+      "pce_public_vs_local_receipt_digest",
+      "cpi_current_ondisk_vs_recovered_original",
+      "gdp_url_www_variant",
+      "ppi_release_clock_absent_from_public_receipt",
+      "treasury_fred_dashboard_labels_unresolved"
+    ],
+    "original_unknowns_preserved": true,
+    "gdp_retrieval_utc_end_local": "2026-12-30T21:38:18.952510Z",
+    "gdp_retrieval_utc_end_public": "2026-12-30T21:38:18.95251Z",
+    "gdp_retrieval_clock_strings_differ_flagged_not_repaired": true
+  },
+  "new_source_rows": [
+    {
+      "dataset_id": "bls_eci",
+      "source_type": "bls_employment_cost_index_summary",
+      "official_url": "https://www.bls.gov/news.release/eci.nr0.htm",
+      "release_id": "USDL-26-1620",
+      "cutoff": "2026-12-29",
+      "latest_observation_period": "2026-Q3",
+      "reference_period_printed": "September 2026",
+      "series": [
+        {
+          "id": "eci_civilian_compensation",
+          "name": "Civilian workers compensation",
+          "unit": "percent change; 3-month seasonally adjusted and 12-month not seasonally adjusted current dollar recorded separately"
+        },
+        {
+          "id": "eci_civilian_wages_and_salaries",
+          "name": "Civilian workers wages and salaries",
+          "unit": "percent change; 3-month seasonally adjusted and 12-month not seasonally adjusted current dollar recorded separately"
+        },
+        {
+          "id": "eci_civilian_benefits",
+          "name": "Civilian workers benefits",
+          "unit": "percent change; 3-month seasonally adjusted and 12-month not seasonally adjusted current dollar recorded separately"
+        },
+        {
+          "id": "eci_private_industry_compensation",
+          "name": "Private industry compensation",
+          "unit": "percent change; 3-month seasonally adjusted and 12-month not seasonally adjusted current dollar recorded separately"
+        },
+        {
+          "id": "eci_private_industry_wages_and_salaries",
+          "name": "Private industry wages and salaries",
+          "unit": "percent change; 3-month seasonally adjusted and 12-month not seasonally adjusted current dollar recorded separately"
+        },
+        {
+          "id": "eci_private_industry_benefits",
+          "name": "Private industry benefits",
+          "unit": "percent change; 3-month seasonally adjusted and 12-month not seasonally adjusted current dollar recorded separately"
+        },
+        {
+          "id": "eci_private_industry_health_benefits",
+          "name": "Private industry health benefits",
+          "unit": "percent change; 12-month not seasonally adjusted current dollar printed; 3-month seasonally adjusted dash is unknown not zero"
+        },
+        {
+          "id": "eci_state_local_compensation",
+          "name": "State and local government compensation",
+          "unit": "percent change; 3-month seasonally adjusted and 12-month not seasonally adjusted current dollar recorded separately"
+        },
+        {
+          "id": "eci_state_local_wages_and_salaries",
+          "name": "State and local government wages and salaries",
+          "unit": "percent change; 3-month seasonally adjusted and 12-month not seasonally adjusted current dollar recorded separately"
+        },
+        {
+          "id": "eci_state_local_benefits",
+          "name": "State and local government benefits",
+          "unit": "percent change; 3-month seasonally adjusted and 12-month not seasonally adjusted current dollar recorded separately"
+        }
+      ],
+      "units_and_seasonal_adjustment": {
+        "printed_unit": "percent change",
+        "table_a_unit_label": "[Percent change]",
+        "index_levels_printed": false,
+        "three_month_changes": "seasonally adjusted",
+        "twelve_month_changes": "not seasonally adjusted",
+        "twelve_month_constant_dollar": "printed separately from current-dollar 12-month NSA",
+        "direct_sa_nsa_comparison": "not performed"
+      },
+      "clocks": {
+        "publication_release_date": "2026-10-30",
+        "publication_release_local_stated": "8:30 a.m. (ET) Friday, October 30, 2026",
+        "publication_release_time_printed": "8:30 a.m. (ET)",
+        "publication_release_utc": null,
+        "publication_release_utc_printed": null,
+        "publication_utc_derived_from_independent_receipt": "2026-10-30T12:30:00Z",
+        "publication_utc_derived_provenance": "ECI public_transfer INDEPENDENT_VALIDATION.json source_publication_utc_derived; not printed on the BLS page",
+        "page_last_modified_printed": "December 11, 2026",
+        "page_last_modified_date": "2026-12-11",
+        "retrieval_utc_start": "2026-12-30T21:51:21.657Z",
+        "retrieval_utc_end": "2026-12-30T21:51:21.852Z",
+        "entry_updated_utc": null,
+        "feed_updated_utc": null,
+        "revision_clock_utc": null,
+        "clock_semantics": "Printed publication date/time, page last-modified date, derived UTC from independent receipt, and retrieval UTC are distinct clocks."
+      },
+      "coverage": {
+        "measured": 75,
+        "denominator": 80,
+        "denominator_definition": "Table A printed cells: 10 rows by 8 period cells on the retrieved summary page",
+        "numeric_cells": 75,
+        "unknown_dash_cells": 5,
+        "unknown_not_zero": true,
+        "table_a_rows": 10,
+        "first_period_printed": "Sep. 2025",
+        "last_period_printed": "Sep. 2026",
+        "gaps": [
+          "Private industry health benefits 3-month SA Jun. 2026 and Sep. 2026 printed as dash; stored null",
+          "Private industry health benefits 12-month constant-dollar dashes stored null",
+          "Tables 1-13 listed by title only; cell values not printed on the summary page"
+        ]
+      },
+      "current_quarter_printed_sep_2026": {
+        "civilian_compensation_3m_sa_percent": 0.8,
+        "civilian_compensation_12m_nsa_current_dollar_percent": 3.4,
+        "civilian_wages_3m_sa_percent": 0.7,
+        "civilian_wages_12m_nsa_current_dollar_percent": 3.1,
+        "civilian_benefits_3m_sa_percent": 0.9,
+        "civilian_benefits_12m_nsa_current_dollar_percent": 3.9,
+        "private_compensation_3m_sa_percent": 0.8,
+        "private_compensation_12m_nsa_current_dollar_percent": 3.4,
+        "private_wages_3m_sa_percent": 0.8,
+        "private_wages_12m_nsa_current_dollar_percent": 3.1,
+        "private_benefits_3m_sa_percent": 0.9,
+        "private_benefits_12m_nsa_current_dollar_percent": 3.9,
+        "private_health_benefits_3m_sa_percent": null,
+        "private_health_benefits_12m_nsa_current_dollar_percent": 6.4,
+        "state_local_compensation_3m_sa_percent": 0.6,
+        "state_local_compensation_12m_nsa_current_dollar_percent": 3.5,
+        "state_local_wages_3m_sa_percent": 0.6,
+        "state_local_wages_12m_nsa_current_dollar_percent": 3.2,
+        "state_local_benefits_3m_sa_percent": 0.7,
+        "state_local_benefits_12m_nsa_current_dollar_percent": 3.8
+      },
+      "gaps_revisions_prelim": {
+        "gaps": [
+          "health benefits dashes unknown not zero",
+          "Tables 1-13 values unknown"
+        ],
+        "revisions": [
+          "No revision table or revision amounts printed; revised_values null"
+        ],
+        "preliminary": []
+      },
+      "vintage": {
+        "label": "retrieved summary-page snapshot; later vintage unknown",
+        "latest_vintage": null,
+        "latest_vintage_verified": false,
+        "latest_release_claim": false,
+        "point_in_time": false
+      },
+      "raw_source": {
+        "sha256": "280a59779855621b7dd154df5afee538f659ed99a87be567da2cc9b573b9dd4d",
+        "bytes": 66262,
+        "verified_locally": true,
+        "disposition": "local-only HTML not transferred",
+        "desktop_raw": null,
+        "raw_content_transferred": false,
+        "raw_hash_metadata_included": true,
+        "metadata_source": "ECI public_transfer RECEIPT.json"
+      },
+      "raw_transport_class": "raw laptop-only HTML",
+      "sanitized_receipt": {
+        "role": "public_transfer_RECEIPT",
+        "sha256": "24ac1d93c2631b9b707eac0e0d61f549781fadebfcbc9f2f23a5d20768f6a0b5",
+        "bytes": 566,
+        "verified_locally": true
+      },
+      "sanitized_extract": {
+        "role": "SANITIZED_ECI",
+        "sha256": "8db31298202448677f672d0d2c974b057a16f91f848df74a752dba5cff02e91e",
+        "bytes": 20624,
+        "verified_locally": true
+      },
+      "independent_validation": {
+        "role": "INDEPENDENT_VALIDATION",
+        "sha256": "ead3acfa545ee99df0ad10192cac659a7dbf9347e8d8c5b811801fea022954ea",
+        "bytes": 948,
+        "verified_locally": true,
+        "source_publication_utc_derived": "2026-10-30T12:30:00Z",
+        "pit_certified": false
+      },
+      "caveats_preserved": [
+        "Civilian workers includes private industry and state and local government.",
+        "Compensation includes wages and salaries and benefits.",
+        "Dashes indicate data not available.",
+        "Beginning with the publication of Employment Cost Index (ECI) data for December 2026, the ECI will introduce updated employment weights and remove workers' compensation costs.",
+        "The Employment Cost Index news release for December 2026 is scheduled to be published on Friday, January 29, 2027, at 8:30 a.m. (ET).",
+        "Page Last Modified Date printed as December 11, 2026.",
+        "UTC is not printed on the page. Printed time is 8:30 a.m. (ET).",
+        "This extract does not claim latest-release or point-in-time vintage status beyond the retrieved page pin."
+      ]
+    },
+    {
+      "dataset_id": "fed_g19",
+      "source_type": "federal_reserve_g19_consumer_credit",
+      "official_url": "https://www.federalreserve.gov/releases/g19/current/",
+      "cutoff": "2026-12-29",
+      "latest_observation_period": "2026-10",
+      "latest_observation_qualifier": "preliminary",
+      "as_of_period_printed": "October 2026",
+      "series": [
+        {
+          "id": "g19_sa_total_outstanding",
+          "name": "Consumer credit outstanding, total, seasonally adjusted",
+          "unit": "billions of dollars, seasonally adjusted"
+        },
+        {
+          "id": "g19_sa_total_flow",
+          "name": "Consumer credit flow, total, seasonally adjusted annual rate",
+          "unit": "billions of dollars, annual rate, seasonally adjusted"
+        },
+        {
+          "id": "g19_sa_total_growth",
+          "name": "Consumer credit percent change, total, seasonally adjusted annual rate",
+          "unit": "percent, annual rate, seasonally adjusted"
+        },
+        {
+          "id": "g19_nsa_total_outstanding",
+          "name": "Consumer credit outstanding, total, not seasonally adjusted",
+          "unit": "billions of dollars, not seasonally adjusted"
+        },
+        {
+          "id": "g19_nsa_total_flow",
+          "name": "Consumer credit flow, total, not seasonally adjusted annual rate",
+          "unit": "billions of dollars, annual rate, not seasonally adjusted"
+        },
+        {
+          "id": "g19_terms_of_credit_nsa",
+          "name": "Terms of credit, not seasonally adjusted",
+          "unit": "percent except as noted; maturity in months; amount financed in dollars; n.a. unknown not zero"
+        }
+      ],
+      "units_and_seasonal_adjustment": {
+        "sa_summary_credit": "Seasonally adjusted. Billions of dollars except as noted. Growth is percent annual rate; flow is billions of dollars annual rate; outstanding is billions of dollars.",
+        "sa_summary_terms": "Not seasonally adjusted. Percent except as noted.",
+        "nsa_levels": "Not seasonally adjusted. Billions of dollars.",
+        "nsa_flows": "Not seasonally adjusted. Billions of dollars, annual rate.",
+        "flow_and_growth_are_distinct_printed_measures": true,
+        "direct_sa_nsa_comparison": "not performed"
+      },
+      "clocks": {
+        "publication_release_date": "2026-12-07",
+        "publication_release_date_printed": "December 7, 2026",
+        "publication_release_time": null,
+        "publication_release_utc": null,
+        "last_update_printed": "December 07, 2026",
+        "last_update_date": "2026-12-07",
+        "retrieval_utc_start": "2026-12-30T21:57:34.943Z",
+        "retrieval_utc_end": "2026-12-30T21:57:35.205Z",
+        "entry_updated_utc": null,
+        "feed_updated_utc": null,
+        "revision_clock_utc": null,
+        "clock_semantics": "Printed release date, printed last-update date, unknown release time, and retrieval UTC are distinct. Release time was not inferred."
+      },
+      "coverage": {
+        "measured": 283,
+        "denominator": 299,
+        "denominator_definition": "parsed cells in four scoped tables: 23 rows across printed annual, quarterly, and monthly columns",
+        "numeric_cells": 283,
+        "not_available_cells": 16,
+        "unknown_not_zero": true,
+        "tables": 4,
+        "rows": 23,
+        "periods": {
+          "annual": ["2021", "2022", "2023", "2024", "2025"],
+          "quarterly": ["2025-Q3", "2025-Q4", "2026-Q1", "2026-Q2", "2026-Q3"],
+          "monthly": ["2026-08", "2026-09", "2026-10"]
+        },
+        "gaps": [
+          "terms-of-credit n.a. cells stored null",
+          "no monthly, quarterly, or annual history invented beyond printed columns"
+        ]
+      },
+      "october_2026_preliminary_printed": {
+        "period": "2026-10",
+        "qualifier": "p",
+        "revision_status": "preliminary",
+        "sa_outstanding_total_billions": 5224.4,
+        "sa_outstanding_revolving_billions": 1361.3,
+        "sa_outstanding_nonrevolving_billions": 3863.1,
+        "sa_flow_total_billions_annual_rate": 73.8,
+        "sa_flow_revolving_billions_annual_rate": -35.2,
+        "sa_flow_nonrevolving_billions_annual_rate": 109.1,
+        "sa_growth_total_percent_annual_rate": 1.4,
+        "sa_growth_revolving_percent_annual_rate": -2.6,
+        "sa_growth_nonrevolving_percent_annual_rate": 2.8,
+        "nsa_outstanding_total_billions": 5190.4,
+        "nsa_outstanding_revolving_billions": 1319.4,
+        "nsa_outstanding_nonrevolving_billions": 3870.9,
+        "nsa_flow_total_billions_annual_rate": 53.4,
+        "nsa_flow_revolving_billions_annual_rate": 5.8,
+        "nsa_flow_nonrevolving_billions_annual_rate": 47.6,
+        "terms_of_credit_october_numeric": null
+      },
+      "gaps_revisions_prelim": {
+        "gaps": [
+          "printed n.a. cells remain not available; numeric null not zero"
+        ],
+        "revisions": [
+          "2026-Q2 revised",
+          "2026-Q3 revised",
+          "2026-08 revised",
+          "2026-09 revised"
+        ],
+        "preliminary": [
+          "2026-10 preliminary"
+        ]
+      },
+      "vintage": {
+        "label": "retrieved current-release HTML snapshot; later vintage unknown",
+        "latest_vintage": null,
+        "latest_vintage_verified": false,
+        "latest_or_pit_claim": false,
+        "point_in_time": false
+      },
+      "raw_source": {
+        "sha256": "d764a97927c93ce47b4b1276cc88237acc8285a84a08aa869258735daf3cc8aa",
+        "bytes": 135048,
+        "verified_locally": true,
+        "disposition": "local-only HTML not transferred",
+        "desktop_raw": null,
+        "raw_content_transferred": false,
+        "raw_hash_metadata_included": true,
+        "metadata_source": "G.19 public_transfer RECEIPT.json"
+      },
+      "raw_transport_class": "raw laptop-only HTML",
+      "sanitized_receipt": {
+        "role": "public_transfer_RECEIPT",
+        "sha256": "90b041edc8c92bbdc10b44d79a3fbcb24d34c6e18354f83f0d60b18824c280e1",
+        "bytes": 399,
+        "verified_locally": true
+      },
+      "sanitized_extract": {
+        "role": "SANITIZED_G19",
+        "sha256": "a65ff19146cfbe4e417b626f8216366d3134bbf7cc1366a4806ea77abae4f73b",
+        "bytes": 164035,
+        "verified_locally": true
+      },
+      "independent_validation": {
+        "role": "INDEPENDENT_VALIDATION",
+        "sha256": "bfff44ad659058e7b247be2a0e21e0fe63281ecfaebf85e088373e2c819d486f",
+        "bytes": 769,
+        "verified_locally": true,
+        "source_release_time": null,
+        "pit_certified": false
+      },
+      "caveats_preserved": [
+        "Printed release time: not printed on the saved page",
+        "Latest or point-in-time claim: none",
+        "Column legend printed: r=revised. p=preliminary. n.a.=not available. ...=not applicable.",
+        "Annualized flow and annualized growth are separate printed measures.",
+        "Printed n.a. cells remain not available. Numeric value is null, not zero.",
+        "Covers most credit extended to individuals, excluding loans secured by real estate."
+      ]
+    }
+  ],
+  "blocked_access_evidence": {
+    "evidence_id": "nvidia_ir_fy2027q3_http_403",
+    "counted_as_dataset": false,
+    "counted_as_third_source_row": false,
+    "valid_source": false,
+    "source_type": "issuer_ir_press_release_access_denial",
+    "issuer": "NVIDIA",
+    "official_url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Third-Quarter-Fiscal-2027/default.aspx",
+    "http_method": "GET",
+    "http_status": 403,
+    "access": "denied",
+    "denial_class": "http_403_access_interstitial",
+    "denial_status": "denied",
+    "press_release_body_returned": false,
+    "cutoff": "2026-12-29",
+    "clocks": {
+      "publication_release_date": null,
+      "publication_release_utc": null,
+      "published_clock": null,
+      "published_timezone": null,
+      "published_provenance": "unknown_source_body_not_returned",
+      "retrieval_utc": "2026-12-30T22:01:57.770Z",
+      "clock_semantics": "Retrieval UTC is not publication time. Published date and clock remain unknown because the source body was not returned."
+    },
+    "guidance_observation": false,
+    "guidance_rows": [],
+    "enrollment": false,
+    "scoring": false,
+    "surprise_calculation": false,
+    "raw_source": {
+      "sha256": "0c8bef3ab5cbf8529571317ab78b275dd0fbfdcb965b48d552e636091b936661",
+      "bytes": 5444,
+      "verified_locally": false,
+      "disposition": "local-only denial body not transferred",
+      "desktop_raw": null,
+      "raw_content_transferred": false,
+      "raw_hash_metadata_included": true,
+      "raw_denial_body_read_in_this_delta": false,
+      "metadata_source": "sanitized FAILURE_RECEIPT.json",
+      "valid_source": false
+    },
+    "sanitized_failure_receipt": {
+      "role": "FAILURE_RECEIPT",
+      "sha256": "0ba952b8821526c71b5284c6442b8adf4ce414fb36a159eb833808b51a0060c4",
+      "bytes": 1082,
+      "verified_locally": true
+    },
+    "sanitized_guidance": {
+      "role": "SANITIZED_GUIDANCE",
+      "sha256": "dc565a9e5ae974c2c76fd067fad82d8acf5c8f9328e6f390e99b4514a093965c",
+      "bytes": 2561,
+      "verified_locally": true
+    },
+    "public_seal": {
+      "role": "SEAL_MANIFEST",
+      "sha256": "28e04818ad352a8669c9027f05e8077cd4eca6324162a9e6b3ecb563882e64c4",
+      "bytes": 1771,
+      "verified_locally": true,
+      "http_status": 403,
+      "access": "denied"
+    },
+    "unknowns": {
+      "published_date": null,
+      "fiscal_period_printed": null,
+      "target_period_end": null,
+      "fy2027_q4_revenue_range": null,
+      "guidance_values": null
+    }
+  },
+  "contradictions_flagged_not_repaired": [
+    {
+      "id": "eci_printed_utc_null_vs_independent_derived_utc",
+      "severity": "flagged_not_repaired",
+      "summary": "SANITIZED_ECI records publication_utc null because UTC is not printed. Independent validation records derived 2026-10-30T12:30:00Z from 8:30 a.m. ET. Both clocks are retained as distinct fields."
+    },
+    {
+      "id": "g19_validation_report_bytes_vs_manifest",
+      "severity": "flagged_not_repaired",
+      "summary": "G.19 public VALIDATION.json records REPORT.md size 10327. Public transfer manifest and local hash record 10329 bytes. Both records are retained."
+    },
+    {
+      "id": "gdp_public_vs_local_retrieval_end_string",
+      "severity": "flagged_not_repaired",
+      "summary": "Original local matrix GDP retrieval_utc_end is 2026-12-30T21:38:18.952510Z. Public derivative records 2026-12-30T21:38:18.95251Z. Original rows were not rewritten."
+    }
+  ],
+  "unknowns": [
+    "ECI publication UTC printed on the BLS page",
+    "ECI revision amounts",
+    "ECI index levels",
+    "ECI Tables 1-13 values",
+    "ECI health benefits 3-month SA",
+    "ECI later vintage after retrieval",
+    "G.19 release time",
+    "G.19 later vintage after retrieval",
+    "G.19 terms-of-credit October values printed n.a.",
+    "NVIDIA published date and clock",
+    "NVIDIA fiscal period and forward guidance",
+    "Desktop raw copies"
+  ],
+  "hash_verification": {
+    "method": "local SHA-256 of sealed original matrix, public derivative, sanitized receipts, and local ECI/G.19 raw files; raw content not printed; NVIDIA raw denial body unread; denial-body hash and size taken from sanitized failure receipt",
+    "original_local_matrix_matched": true,
+    "original_public_derivative_matched": true,
+    "eci_sanitized_receipt_matched": true,
+    "g19_sanitized_receipt_matched": true,
+    "nvidia_failure_receipt_matched": true,
+    "eci_raw_metadata_matched_public_receipt": true,
+    "g19_raw_metadata_matched_public_receipt": true,
+    "raw_content_transferred": false,
+    "raw_hash_metadata_included": true,
+    "desktop_raw": null
+  },
+  "transfer_note": "Corrected public additive delta only. Original ten-row matrix referenced by local and public pins. Prior sealed candidate left unchanged. Raw HTML bytes not transferred. Public-source raw hash and size metadata included. NVIDIA 403 is blocked-access evidence and is not a valid source or dataset row."
+}

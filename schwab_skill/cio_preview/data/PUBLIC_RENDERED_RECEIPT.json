@@ -1,0 +1,141 @@
+{
+  "schema": "census_housing_rendered_snapshot_v1",
+  "source_url": "https://www.census.gov/construction/nrc/pdf/newresconst_202611.pdf",
+  "source": "US Census Bureau and HUD",
+  "release_id": "CB26-201",
+  "publication_at_utc": "2026-12-17T13:30:00Z",
+  "rendered_verified_at_utc": "2026-12-30T21:04:55Z",
+  "acquisition": "official PDF rendered pages (not raw PDF bytes)",
+  "raw_sha256": null,
+  "raw_bytes": null,
+  "pages": [
+    1,
+    2,
+    3,
+    5
+  ],
+  "cutoff": "2026-12-29",
+  "observation_latest": "2026-11",
+  "revision_vintage": "December 17 release snapshot; later revisions unknown",
+  "pit_qualified": false,
+  "latest_vintage_verified": false,
+  "units": "thousands of privately-owned housing units seasonally adjusted annual rate; not actual monthly counts",
+  "scope": "United States total only; permits Table 1a p3, starts Table 3a p5",
+  "rows": [
+    {
+      "month": "2025-11",
+      "permits_thousand_saar": 1414,
+      "starts_thousand_saar": 1319,
+      "permits_revision_label": "not_marked",
+      "starts_revision_label": "not_marked"
+    },
+    {
+      "month": "2025-12",
+      "permits_thousand_saar": 1482,
+      "starts_thousand_saar": 1378,
+      "permits_revision_label": "not_marked",
+      "starts_revision_label": "not_marked"
+    },
+    {
+      "month": "2026-01",
+      "permits_thousand_saar": 1393,
+      "starts_thousand_saar": 1385,
+      "permits_revision_label": "not_marked",
+      "starts_revision_label": "not_marked"
+    },
+    {
+      "month": "2026-02",
+      "permits_thousand_saar": 1540,
+      "starts_thousand_saar": 1346,
+      "permits_revision_label": "not_marked",
+      "starts_revision_label": "not_marked"
+    },
+    {
+      "month": "2026-03",
+      "permits_thousand_saar": 1363,
+      "starts_thousand_saar": 1522,
+      "permits_revision_label": "not_marked",
+      "starts_revision_label": "not_marked"
+    },
+    {
+      "month": "2026-04",
+      "permits_thousand_saar": 1423,
+      "starts_thousand_saar": 1414,
+      "permits_revision_label": "not_marked",
+      "starts_revision_label": "not_marked"
+    },
+    {
+      "month": "2026-05",
+      "permits_thousand_saar": 1410,
+      "starts_thousand_saar": 1182,
+      "permits_revision_label": "not_marked",
+      "starts_revision_label": "not_marked"
+    },
+    {
+      "month": "2026-06",
+      "permits_thousand_saar": 1374,
+      "starts_thousand_saar": 1439,
+      "permits_revision_label": "not_marked",
+      "starts_revision_label": "not_marked"
+    },
+    {
+      "month": "2026-07",
+      "permits_thousand_saar": 1433,
+      "starts_thousand_saar": 1369,
+      "permits_revision_label": "not_marked",
+      "starts_revision_label": "not_marked"
+    },
+    {
+      "month": "2026-08",
+      "permits_thousand_saar": 1403,
+      "starts_thousand_saar": 1280,
+      "permits_revision_label": "not_marked",
+      "starts_revision_label": "not_marked"
+    },
+    {
+      "month": "2026-09",
+      "permits_thousand_saar": 1398,
+      "starts_thousand_saar": 1197,
+      "permits_revision_label": "not_marked",
+      "starts_revision_label": "revised"
+    },
+    {
+      "month": "2026-10",
+      "permits_thousand_saar": 1297,
+      "starts_thousand_saar": 1282,
+      "permits_revision_label": "revised",
+      "starts_revision_label": "revised"
+    },
+    {
+      "month": "2026-11",
+      "permits_thousand_saar": 1191,
+      "starts_thousand_saar": 1191,
+      "permits_revision_label": "preliminary",
+      "starts_revision_label": "preliminary"
+    }
+  ],
+  "published_changes": {
+    "permits": {
+      "mom_pct": -8.2,
+      "yoy_pct": -15.8,
+      "mom_ci90_pp": null,
+      "yoy_ci90_pp": null,
+      "sampling_note": "nonprobability sample not subject to sampling error; nonsampling error remains"
+    },
+    "starts": {
+      "mom_pct": -7.1,
+      "yoy_pct": -9.7,
+      "mom_ci90_pp": 12.6,
+      "yoy_ci90_pp": 11.9,
+      "mom_significant": false,
+      "yoy_significant": false
+    }
+  },
+  "limitations": [
+    "Published percentage changes computed from unrounded data; computed changes from rounded levels may differ.",
+    "November preliminary; October revised both; September starts revised.",
+    "The PDF text extraction swaps some Total and 1-unit fields; rows were manually transcribed from rendered tables, not automated text extraction.",
+    "December 2026 absent; later revision status unknown.",
+    "No alpha claim or backtest qualification."
+  ]
+}

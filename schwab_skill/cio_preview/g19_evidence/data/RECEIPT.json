@@ -1,0 +1,12 @@
+{
+  "status": "ok",
+  "exact_url": "https://www.federalreserve.gov/releases/g19/current/",
+  "http_status": 200,
+  "retrieval_start_utc": "2026-12-30T21:57:34.943Z",
+  "retrieval_end_utc": "2026-12-30T21:57:35.205Z",
+  "bytes": 135048,
+  "sha256": "d764a97927c93ce47b4b1276cc88237acc8285a84a08aa869258735daf3cc8aa",
+  "redirect_followed": false,
+  "retry": false,
+  "other_sources_fetched": false
+}

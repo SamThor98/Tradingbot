@@ -1,0 +1,950 @@
+{
+  "abspath_omitted": true,
+  "accepted_rows": 1469,
+  "alpha_claim": false,
+  "as_of": "2026-12-29",
+  "audience": "operator",
+  "authorized": true,
+  "backtest": false,
+  "calendar": {
+    "as_of": "2026-12-29",
+    "end_date": "2026-12-29",
+    "ret_20_rule": "screener start/end closes on SPY session slots; 21 slots",
+    "ret_63_rule": "leadership full 64 SPY session slots required; missing slots stay unknown",
+    "start_date_63": "2026-09-29"
+  },
+  "caveats": [
+    "gics_today is current membership classification, not point-in-time GICS.",
+    "Classification time is Unknown because sector_map.csv has no pinned as-of clock.",
+    "SEC SIC rows are Unknown sector and are not blended into GICS buckets.",
+    "Unknown sector and missing return metrics use separate denominators.",
+    "Breadth is positive measured returns divided by measured returns. Zeros are counted separately.",
+    "This is a current cross-section. It is not a backtest and not an alpha claim.",
+    "Split-adjusted close is not certified total return."
+  ],
+  "classification_source": "gics_today",
+  "classification_time": "Unknown",
+  "classification_time_reason": "sector_map.csv has no pinned GICS as-of clock",
+  "classified_rows": 1452,
+  "current_membership_only": true,
+  "duplicate_ambiguous_handling": {
+    "accepted_duplicate_tickers": 0,
+    "ambiguous_identity_in_accepted": 0,
+    "cik_map_duplicate_codes": 0,
+    "note": "Dual-class tickers stay separate accepted rows. Same-CIK SIC leftovers are not inferred from the GICS sibling.",
+    "same_cik_pairs_retained": [
+      {
+        "cik": "0000887733",
+        "handling": "retain_both_accepted_tickers",
+        "sectors": [
+          "XLP",
+          "XLP"
+        ],
+        "sources": [
+          "gics_today",
+          "gics_today"
+        ],
+        "tickers": [
+          "CENT",
+          "CENTA"
+        ]
+      },
+      {
+        "cik": "0001012019",
+        "handling": "retain_both_accepted_tickers",
+        "sectors": [
+          "XLI",
+          "UNKNOWN"
+        ],
+        "sources": [
+          "gics_today",
+          "sec_sic"
+        ],
+        "tickers": [
+          "RUSHA",
+          "RUSHB"
+        ]
+      },
+      {
+        "cik": "0001336917",
+        "handling": "retain_both_accepted_tickers",
+        "sectors": [
+          "XLY",
+          "XLY"
+        ],
+        "sources": [
+          "gics_today",
+          "gics_today"
+        ],
+        "tickers": [
+          "UA",
+          "UAA"
+        ]
+      },
+      {
+        "cik": "0001754301",
+        "handling": "retain_both_accepted_tickers",
+        "sectors": [
+          "XLC",
+          "XLC"
+        ],
+        "sources": [
+          "gics_today",
+          "gics_today"
+        ],
+        "tickers": [
+          "FOX",
+          "FOXA"
+        ]
+      }
+    ],
+    "sector_map_duplicate_codes": 0,
+    "sic_rows_not_classified": 17
+  },
+  "historical_gics_inferred": false,
+  "identity_coverage": {
+    "accepted_with_strong_cik": 1469,
+    "accepted_with_ticker_map_exact_active": 1469,
+    "cik_map_rows": 2743,
+    "sector_map_rows": 2744,
+    "ticker_map_rows": 2743
+  },
+  "leadership_parent_snapshot_sha256": "bd070c052af052b51b5543fd99bf8e6d8fbab8f6bede18329c3a6c3f0f765e4f",
+  "membership": "current_accepted_screener_1469",
+  "metric_coverage": {
+    "ret_20_measured": 1469,
+    "ret_20_missing": 0,
+    "ret_63_measured": 1467,
+    "ret_63_missing": 2,
+    "ret_63_missing_tickers": [
+      "MSGR",
+      "VYLR"
+    ]
+  },
+  "network": false,
+  "parent": {
+    "manifest_bytes": 3842,
+    "manifest_sha256": "f7a869afdb9f8f798d0b64e3ee218bc47a8b323ad17a1abc0dd05b952051a54d",
+    "report_bytes": 7820,
+    "report_sha256": "2d4da6431dd7cd02c64b57bf617961b111afabf084656b9f507a89bf5c7ededa",
+    "source_id": "cio_final_registry_complete_20261230"
+  },
+  "payload_digest": "c3ddecb95fc72e04c6ffe188b4f90bb8ce77f30ce06e080ad158b30a459245f3",
+  "pit_status": "partial_membership_not_pit_certified",
+  "places_order": false,
+  "present_certified_membership": false,
+  "price_basis": "split_adjusted_close",
+  "price_field": "close",
+  "profitability_claim": false,
+  "promotion": false,
+  "qualification": false,
+  "read_only": true,
+  "reason": "current_gics_today_cross_section",
+  "research_only": true,
+  "schema_id": "research_current_sector_breadth_v1",
+  "screener_metadata_snapshot_sha256": "bd070c052af052b51b5543fd99bf8e6d8fbab8f6bede18329c3a6c3f0f765e4f",
+  "sectors": [
+    {
+      "label": "Communication Services",
+      "n": 40,
+      "ret_20": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 77.5,
+        "measured": 40,
+        "median_pct": 4.510510245519173,
+        "missing_metric": 0,
+        "n": 40,
+        "negative": 9,
+        "positive": 31,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "ret_63": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 60.0,
+        "measured": 40,
+        "median_pct": 5.372352483140153,
+        "missing_metric": 0,
+        "n": 40,
+        "negative": 16,
+        "positive": 24,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "sector": "XLC"
+    },
+    {
+      "label": "Consumer Discretionary",
+      "n": 189,
+      "ret_20": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 28.04232804232804,
+        "measured": 189,
+        "median_pct": -5.438296254040709,
+        "missing_metric": 0,
+        "n": 189,
+        "negative": 136,
+        "positive": 53,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "ret_63": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 56.08465608465608,
+        "measured": 189,
+        "median_pct": 5.069002123142252,
+        "missing_metric": 0,
+        "n": 189,
+        "negative": 83,
+        "positive": 106,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "sector": "XLY"
+    },
+    {
+      "label": "Consumer Staples",
+      "n": 74,
+      "ret_20": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 29.72972972972973,
+        "measured": 74,
+        "median_pct": -2.251687470297309,
+        "missing_metric": 0,
+        "n": 74,
+        "negative": 52,
+        "positive": 22,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "ret_63": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 64.38356164383562,
+        "measured": 73,
+        "median_pct": 7.81277340332458,
+        "missing_metric": 1,
+        "n": 74,
+        "negative": 26,
+        "positive": 47,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "sector": "XLP"
+    },
+    {
+      "label": "Energy",
+      "n": 69,
+      "ret_20": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 49.27536231884058,
+        "measured": 69,
+        "median_pct": -0.7127771911298875,
+        "missing_metric": 0,
+        "n": 69,
+        "negative": 35,
+        "positive": 34,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "ret_63": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 28.985507246376812,
+        "measured": 69,
+        "median_pct": -3.347457627118655,
+        "missing_metric": 0,
+        "n": 69,
+        "negative": 49,
+        "positive": 20,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "sector": "XLE"
+    },
+    {
+      "label": "Financials",
+      "n": 250,
+      "ret_20": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 13.2,
+        "measured": 250,
+        "median_pct": -7.796254262872476,
+        "missing_metric": 0,
+        "n": 250,
+        "negative": 217,
+        "positive": 33,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "ret_63": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 32.0,
+        "measured": 250,
+        "median_pct": -7.80882885086821,
+        "missing_metric": 0,
+        "n": 250,
+        "negative": 170,
+        "positive": 80,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "sector": "XLF"
+    },
+    {
+      "label": "Health Care",
+      "n": 155,
+      "ret_20": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 52.903225806451616,
+        "measured": 155,
+        "median_pct": 0.4017244757985372,
+        "missing_metric": 0,
+        "n": 155,
+        "negative": 73,
+        "positive": 82,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "ret_63": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 67.09677419354838,
+        "measured": 155,
+        "median_pct": 6.001503692892829,
+        "missing_metric": 0,
+        "n": 155,
+        "negative": 51,
+        "positive": 104,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "sector": "XLV"
+    },
+    {
+      "label": "Industrials",
+      "n": 258,
+      "ret_20": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 48.44961240310077,
+        "measured": 258,
+        "median_pct": -0.2462539069342018,
+        "missing_metric": 0,
+        "n": 258,
+        "negative": 132,
+        "positive": 125,
+        "zero": 1,
+        "zero_counted_as_positive": false
+      },
+      "ret_63": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 55.03875968992248,
+        "measured": 258,
+        "median_pct": 3.392036482730887,
+        "missing_metric": 0,
+        "n": 258,
+        "negative": 116,
+        "positive": 142,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "sector": "XLI"
+    },
+    {
+      "label": "Information Technology",
+      "n": 188,
+      "ret_20": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 52.659574468085104,
+        "measured": 188,
+        "median_pct": 0.5307793409611627,
+        "missing_metric": 0,
+        "n": 188,
+        "negative": 87,
+        "positive": 99,
+        "zero": 2,
+        "zero_counted_as_positive": false
+      },
+      "ret_63": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 38.829787234042556,
+        "measured": 188,
+        "median_pct": -9.294643003597091,
+        "missing_metric": 0,
+        "n": 188,
+        "negative": 115,
+        "positive": 73,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "sector": "XLK"
+    },
+    {
+      "label": "Materials",
+      "n": 74,
+      "ret_20": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 24.324324324324323,
+        "measured": 74,
+        "median_pct": -5.10838929334812,
+        "missing_metric": 0,
+        "n": 74,
+        "negative": 56,
+        "positive": 18,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "ret_63": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 40.54054054054054,
+        "measured": 74,
+        "median_pct": -2.7569716110569797,
+        "missing_metric": 0,
+        "n": 74,
+        "negative": 44,
+        "positive": 30,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "sector": "XLB"
+    },
+    {
+      "label": "Real Estate",
+      "n": 98,
+      "ret_20": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 53.06122448979592,
+        "measured": 98,
+        "median_pct": 0.2498071941596014,
+        "missing_metric": 0,
+        "n": 98,
+        "negative": 46,
+        "positive": 52,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "ret_63": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 74.48979591836735,
+        "measured": 98,
+        "median_pct": 4.797839876221788,
+        "missing_metric": 0,
+        "n": 98,
+        "negative": 25,
+        "positive": 73,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "sector": "XLRE"
+    },
+    {
+      "label": "Utilities",
+      "n": 57,
+      "ret_20": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 24.56140350877193,
+        "measured": 57,
+        "median_pct": -1.6502020655590477,
+        "missing_metric": 0,
+        "n": 57,
+        "negative": 43,
+        "positive": 14,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "ret_63": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 85.96491228070175,
+        "measured": 57,
+        "median_pct": 7.034261241970019,
+        "missing_metric": 0,
+        "n": 57,
+        "negative": 8,
+        "positive": 49,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "sector": "XLU"
+    },
+    {
+      "label": "Unknown sector",
+      "n": 17,
+      "ret_20": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 52.94117647058823,
+        "measured": 17,
+        "median_pct": 0.8581421831787894,
+        "missing_metric": 0,
+        "n": 17,
+        "negative": 8,
+        "positive": 9,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "ret_63": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 50.0,
+        "measured": 16,
+        "median_pct": -0.7389039531896624,
+        "missing_metric": 1,
+        "n": 17,
+        "negative": 8,
+        "positive": 8,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "sector": "UNKNOWN"
+    }
+  ],
+  "sic_blended": false,
+  "source_pins": {
+    "cik_map": {
+      "bytes": 246697,
+      "relpath": "pins/cik_map.csv",
+      "sha256": "737c2f45912dade2bb043ba3315c320736f70e18575383c0f8f81393f339d953"
+    },
+    "leadership_metadata": {
+      "bytes": 5031,
+      "relpath": "pins/leadership_metadata.json",
+      "sha256": "70500e81e3673f733bbf29012a2c9f6c1c8332ed5dba06326c64d05702ff2528"
+    },
+    "leadership_snapshot": {
+      "bytes": 1620019,
+      "relpath": "pins/leadership_snapshot.json",
+      "sha256": "c9b7412ba64f6ef74591d79055e81bc5b7c1b46c777e62f055eb3c53733b996c"
+    },
+    "membership": {
+      "bytes": 98831,
+      "relpath": "pins/membership_sp1500.csv",
+      "sha256": "a1f0ea81d274f5deca30ba7ccc439ee85172b9935db987a6501a1426bf9bd80f"
+    },
+    "parent_manifest": {
+      "bytes": 3842,
+      "relpath": "pins/parent_SOURCE_MANIFEST.json",
+      "sha256": "f7a869afdb9f8f798d0b64e3ee218bc47a8b323ad17a1abc0dd05b952051a54d"
+    },
+    "parent_report": {
+      "bytes": 7820,
+      "relpath": "pins/parent_RELEASE_REPORT.md",
+      "sha256": "2d4da6431dd7cd02c64b57bf617961b111afabf084656b9f507a89bf5c7ededa"
+    },
+    "screener_metadata": {
+      "bytes": 2146,
+      "relpath": "pins/screener_metadata.json",
+      "sha256": "22a57c8285ff70d2ca8253e8c9493106f474ed3bfaa44be4723a787bbe2a6e20"
+    },
+    "screener_snapshot": {
+      "bytes": 1261532,
+      "relpath": "pins/screener_snapshot.json",
+      "sha256": "bd070c052af052b51b5543fd99bf8e6d8fbab8f6bede18329c3a6c3f0f765e4f"
+    },
+    "sector_map": {
+      "bytes": 59808,
+      "relpath": "pins/sector_map.csv",
+      "sha256": "1a2251d183c08cfd1596901aa1187a282a6c05e35aec346a77e6ce622eaadf0a"
+    },
+    "ticker_map": {
+      "bytes": 195537,
+      "relpath": "pins/ticker_map.parquet",
+      "sha256": "295253585362af4bbc96b3bbe580ac5448ab9205fc707d69dcbf66ff4347f4e4"
+    }
+  },
+  "spot_checks": [
+    {
+      "cik": "0001090872",
+      "classified": true,
+      "etf_on_map": "XLV",
+      "reason": "gics_today_unambiguous",
+      "ret_20": 2.140689655172401,
+      "ret_63": 5.77043935325372,
+      "sector": "XLV",
+      "sic_on_map_not_used": null,
+      "source": "gics_today",
+      "ticker": "A"
+    },
+    {
+      "cik": "0001675149",
+      "classified": true,
+      "etf_on_map": "XLB",
+      "reason": "gics_today_unambiguous",
+      "ret_20": -2.0839045791061106,
+      "ret_63": -14.915415773171304,
+      "sector": "XLB",
+      "sic_on_map_not_used": null,
+      "source": "gics_today",
+      "ticker": "AA"
+    },
+    {
+      "cik": "0000320193",
+      "classified": true,
+      "etf_on_map": "XLK",
+      "reason": "gics_today_unambiguous",
+      "ret_20": -2.9943502824858803,
+      "ret_63": 4.2501517911353925,
+      "sector": "XLK",
+      "sic_on_map_not_used": null,
+      "source": "gics_today",
+      "ticker": "AAPL"
+    },
+    {
+      "cik": "0001045810",
+      "classified": true,
+      "etf_on_map": "XLK",
+      "reason": "gics_today_unambiguous",
+      "ret_20": -8.154703375942308,
+      "ret_63": -38.33458034417498,
+      "sector": "XLK",
+      "sic_on_map_not_used": null,
+      "source": "gics_today",
+      "ticker": "NVDA"
+    },
+    {
+      "cik": "0000093410",
+      "classified": true,
+      "etf_on_map": "XLE",
+      "reason": "gics_today_unambiguous",
+      "ret_20": 1.4812019434878865,
+      "ret_63": 5.25981015754966,
+      "sector": "XLE",
+      "sic_on_map_not_used": null,
+      "source": "gics_today",
+      "ticker": "CVX"
+    },
+    {
+      "cik": "0001777921",
+      "classified": false,
+      "etf_on_map": "XLK",
+      "reason": "not_gics_today",
+      "ret_20": 9.90379173740803,
+      "ret_63": 43.10980103168755,
+      "sector": "UNKNOWN",
+      "sic_on_map_not_used": "7372",
+      "source": "sec_sic",
+      "ticker": "AVPT"
+    },
+    {
+      "cik": "0001012019",
+      "classified": true,
+      "etf_on_map": "XLI",
+      "reason": "gics_today_unambiguous",
+      "ret_20": -4.734765453748347,
+      "ret_63": -6.113631453877721,
+      "sector": "XLI",
+      "sic_on_map_not_used": null,
+      "source": "gics_today",
+      "ticker": "RUSHA"
+    },
+    {
+      "cik": "0001012019",
+      "classified": false,
+      "etf_on_map": "XLY",
+      "reason": "not_gics_today",
+      "ret_20": -13.552043971143934,
+      "ret_63": -7.685253118121793,
+      "sector": "UNKNOWN",
+      "sic_on_map_not_used": "5500",
+      "source": "sec_sic",
+      "ticker": "RUSHB"
+    },
+    {
+      "cik": "0002128626",
+      "classified": true,
+      "etf_on_map": "XLP",
+      "reason": "gics_today_unambiguous",
+      "ret_20": -0.7250665877478468,
+      "ret_63": null,
+      "sector": "XLP",
+      "sic_on_map_not_used": null,
+      "source": "gics_today",
+      "ticker": "VYLR"
+    },
+    {
+      "cik": "0002132873",
+      "classified": false,
+      "etf_on_map": "XLY",
+      "reason": "not_gics_today",
+      "ret_20": 10.050521337203055,
+      "ret_63": null,
+      "sector": "UNKNOWN",
+      "sic_on_map_not_used": "7990",
+      "source": "sec_sic",
+      "ticker": "MSGR"
+    },
+    {
+      "cik": "0000827876",
+      "classified": true,
+      "etf_on_map": "XLK",
+      "reason": "gics_today_unambiguous",
+      "ret_20": 0.0,
+      "ret_63": -61.68294515401953,
+      "sector": "XLK",
+      "sic_on_map_not_used": null,
+      "source": "gics_today",
+      "ticker": "CLSK"
+    },
+    {
+      "cik": "0001599617",
+      "classified": true,
+      "etf_on_map": "XLI",
+      "reason": "gics_today_unambiguous",
+      "ret_20": 0.0,
+      "ret_63": -13.812858052196065,
+      "sector": "XLI",
+      "sic_on_map_not_used": null,
+      "source": "gics_today",
+      "ticker": "DNOW"
+    },
+    {
+      "cik": "0000860731",
+      "classified": true,
+      "etf_on_map": "XLK",
+      "reason": "gics_today_unambiguous",
+      "ret_20": 0.0,
+      "ret_63": 31.281224309112755,
+      "sector": "XLK",
+      "sic_on_map_not_used": null,
+      "source": "gics_today",
+      "ticker": "TYL"
+    }
+  ],
+  "status": "ok",
+  "universe": {
+    "all_accepted": {
+      "n": 1469,
+      "ret_20": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 38.93805309734513,
+        "measured": 1469,
+        "median_pct": -2.0583637311099467,
+        "missing_metric": 0,
+        "n": 1469,
+        "negative": 894,
+        "positive": 572,
+        "zero": 3,
+        "zero_counted_as_positive": false
+      },
+      "ret_63": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 51.533742331288344,
+        "measured": 1467,
+        "median_pct": 0.7847924659923233,
+        "missing_metric": 2,
+        "n": 1469,
+        "negative": 711,
+        "positive": 756,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      }
+    },
+    "classified": {
+      "n": 1452,
+      "ret_20": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 38.774104683195596,
+        "measured": 1452,
+        "median_pct": -2.0663081906145795,
+        "missing_metric": 0,
+        "n": 1452,
+        "negative": 886,
+        "positive": 563,
+        "zero": 3,
+        "zero_counted_as_positive": false
+      },
+      "ret_63": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 51.55065472088215,
+        "measured": 1451,
+        "median_pct": 0.8105760880054103,
+        "missing_metric": 1,
+        "n": 1452,
+        "negative": 703,
+        "positive": 748,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      }
+    },
+    "unknown_sector": {
+      "n": 17,
+      "ret_20": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 52.94117647058823,
+        "measured": 17,
+        "median_pct": 0.8581421831787894,
+        "missing_metric": 0,
+        "n": 17,
+        "negative": 8,
+        "positive": 9,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      },
+      "ret_63": {
+        "breadth_denominator": "measured",
+        "breadth_positive_pct": 50.0,
+        "measured": 16,
+        "median_pct": -0.7389039531896624,
+        "missing_metric": 1,
+        "n": 17,
+        "negative": 8,
+        "positive": 8,
+        "zero": 0,
+        "zero_counted_as_positive": false
+      }
+    }
+  },
+  "unknown_sector_reasons": {
+    "not_gics_today": 17
+  },
+  "unknown_sector_rows": 17,
+  "unknown_sector_tickers": [
+    {
+      "etf_on_map_not_used": "XLK",
+      "reason": "not_gics_today",
+      "ret_20": 9.90379173740803,
+      "ret_63": 43.10980103168755,
+      "sic_on_map_not_used": "7372",
+      "source": "sec_sic",
+      "ticker": "AVPT"
+    },
+    {
+      "etf_on_map_not_used": "XLK",
+      "reason": "not_gics_today",
+      "ret_20": -14.750198255352887,
+      "ret_63": -14.546899841017492,
+      "sic_on_map_not_used": "7372",
+      "source": "sec_sic",
+      "ticker": "FRSH"
+    },
+    {
+      "etf_on_map_not_used": "XLRE",
+      "reason": "not_gics_today",
+      "ret_20": -6.433940629379531,
+      "ret_63": -1.9230769230769162,
+      "sic_on_map_not_used": "6798",
+      "source": "sec_sic",
+      "ticker": "HHH"
+    },
+    {
+      "etf_on_map_not_used": "XLI",
+      "reason": "not_gics_today",
+      "ret_20": 2.5393946264596012,
+      "ret_63": 15.694551036070603,
+      "sic_on_map_not_used": "8742",
+      "source": "sec_sic",
+      "ticker": "HURN"
+    },
+    {
+      "etf_on_map_not_used": "XLK",
+      "reason": "not_gics_today",
+      "ret_20": 1.2341062079282095,
+      "ret_63": 0.44526901669759145,
+      "sic_on_map_not_used": "5045",
+      "source": "sec_sic",
+      "ticker": "INGM"
+    },
+    {
+      "etf_on_map_not_used": "XLU",
+      "reason": "not_gics_today",
+      "ret_20": 2.236791361357504,
+      "ret_63": 19.01679823412772,
+      "sic_on_map_not_used": "4924",
+      "source": "sec_sic",
+      "ticker": "LNG"
+    },
+    {
+      "etf_on_map_not_used": "XLI",
+      "reason": "not_gics_today",
+      "ret_20": 17.080422179277544,
+      "ret_63": 23.933910306845018,
+      "sic_on_map_not_used": "3728",
+      "source": "sec_sic",
+      "ticker": "LOAR"
+    },
+    {
+      "etf_on_map_not_used": "XLI",
+      "reason": "not_gics_today",
+      "ret_20": 0.8581421831787894,
+      "ret_63": 8.54854241442704,
+      "sic_on_map_not_used": "7359",
+      "source": "sec_sic",
+      "ticker": "MGRC"
+    },
+    {
+      "etf_on_map_not_used": "XLI",
+      "reason": "not_gics_today",
+      "ret_20": -1.0464911766430163,
+      "ret_63": -12.905389715936943,
+      "sic_on_map_not_used": "3590",
+      "source": "sec_sic",
+      "ticker": "MOG-A"
+    },
+    {
+      "etf_on_map_not_used": "XLY",
+      "reason": "not_gics_today",
+      "ret_20": 10.050521337203055,
+      "ret_63": null,
+      "sic_on_map_not_used": "7990",
+      "source": "sec_sic",
+      "ticker": "MSGR"
+    },
+    {
+      "etf_on_map_not_used": "XLB",
+      "reason": "not_gics_today",
+      "ret_20": -13.023255813953483,
+      "ret_63": -3.046014257939067,
+      "sic_on_map_not_used": "2800",
+      "source": "sec_sic",
+      "ticker": "OLN"
+    },
+    {
+      "etf_on_map_not_used": "XLE",
+      "reason": "not_gics_today",
+      "ret_20": -5.708661417322835,
+      "ret_63": -8.061420345489445,
+      "sic_on_map_not_used": "1381",
+      "source": "sec_sic",
+      "ticker": "RIG"
+    },
+    {
+      "etf_on_map_not_used": "XLF",
+      "reason": "not_gics_today",
+      "ret_20": 4.17522245037647,
+      "ret_63": 30.196749358426022,
+      "sic_on_map_not_used": "6162",
+      "source": "sec_sic",
+      "ticker": "RKT"
+    },
+    {
+      "etf_on_map_not_used": "XLY",
+      "reason": "not_gics_today",
+      "ret_20": -13.552043971143934,
+      "ret_63": -7.685253118121793,
+      "sic_on_map_not_used": "5500",
+      "source": "sec_sic",
+      "ticker": "RUSHB"
+    },
+    {
+      "etf_on_map_not_used": "XLK",
+      "reason": "not_gics_today",
+      "ret_20": 21.722233585600325,
+      "ret_63": 70.07716490425835,
+      "sic_on_map_not_used": "7372",
+      "source": "sec_sic",
+      "ticker": "TENB"
+    },
+    {
+      "etf_on_map_not_used": "XLF",
+      "reason": "not_gics_today",
+      "ret_20": -12.650539323489374,
+      "ret_63": -10.60979530596936,
+      "sic_on_map_not_used": "6022",
+      "source": "sec_sic",
+      "ticker": "TXCP"
+    },
+    {
+      "etf_on_map_not_used": "XLK",
+      "reason": "not_gics_today",
+      "ret_20": -7.203638497652576,
+      "ret_63": -2.9163468917881907,
+      "sic_on_map_not_used": "7372",
+      "source": "sec_sic",
+      "ticker": "WK"
+    }
+  ]
+}

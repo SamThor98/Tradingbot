@@ -1,0 +1,410 @@
+{
+  "schema_version": "bea-gdp-q3-2026-third-v1",
+  "source": {
+    "agency": "U.S. Bureau of Economic Analysis (BEA)",
+    "release_id": "BEA 26-56",
+    "release_id_as_published": "BEA 26—56",
+    "title": "GDP (Third Estimate), Industries, Corporate Profits, State GDP, and State Personal Income, 3rd Quarter 2026",
+    "estimate_round": "third",
+    "reference_quarter": "2026Q3",
+    "publication_stated": "8:30 a.m. EST, Wednesday, December 23, 2026",
+    "publication_local": "2026-12-23 08:30 EST",
+    "page_last_modified": "12/23/26",
+    "canonical_url_in_html": "https://www.bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-3rd",
+    "allowlisted_url": "https://bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-3rd",
+    "retrieval": {
+      "url": "https://bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-3rd",
+      "status": 200,
+      "type": "text/html; charset=utf-8",
+      "bytes": 67808,
+      "utc_start": "2026-12-30T21:38:18.580639Z",
+      "utc_end": "2026-12-30T21:38:18.952510Z",
+      "sha256": "1bdced82f0047a192d07df332c981074582bcad462ca4d5671d3f5dbf4e8262c"
+    },
+    "raw_sha256": "1bdced82f0047a192d07df332c981074582bcad462ca4d5671d3f5dbf4e8262c",
+    "raw_bytes": 67808,
+    "raw_html_classification": "private_tracking_or_session_material_present",
+    "tracking_markers_in_raw": {
+      "google_analytics_gtag": true,
+      "digitalgov_dap": true,
+      "ga_linker_in_urls": true,
+      "drupal_permissions_hash": true
+    },
+    "network_calls": 1
+  },
+  "timing": {
+    "release_publication": "2026-12-23 08:30 EST",
+    "retrieval_utc_start": "2026-12-30T21:38:18.580639Z",
+    "retrieval_utc_end": "2026-12-30T21:38:18.952510Z",
+    "release_vs_retrieval": "retrieved after publication; not a real-time first print capture",
+    "point_in_time": false,
+    "non_pit_latest_revision": "unknown",
+    "note": "BEA states that with next releases these statistics will be superseded. Whether this third estimate remains the latest revision after retrieval is unknown."
+  },
+  "units_separated": {
+    "percent_annualized_quarter_saar": true,
+    "percent_nonannualized_quarter": true,
+    "dollar_levels_of_gdp": null,
+    "note": "Table values are percent change SAAR from 2026:Q2 to 2026:Q3. Current-dollar GDP is a current-dollar/nominal percent change, not a dollar level. Real series are chained-dollar quantity growth rates. No GDP dollar-level figure is published in this HTML."
+  },
+  "headline_from_release_text": {
+    "real_gdp_q3_saar_pct": 4.3,
+    "real_gdp_q2_saar_pct": 2.2,
+    "real_gdp_q3_unannualized_quarterly_pct": 1.0,
+    "real_gdp_same_as_second_estimate": true,
+    "real_final_sales_to_private_domestic_purchasers_saar_pct": 5.5,
+    "real_final_sales_revision_text": "revised down 0.3 percentage point from the previous estimate",
+    "real_gdi_saar_pct": 4.6,
+    "real_gdi_revision_text": "revised up 0.2 percentage point from the previous estimate",
+    "average_real_gdp_gdi_saar_pct": 4.4,
+    "average_revision_text": "the same as previously estimated",
+    "gross_domestic_purchases_price_index_saar_pct": 2.8,
+    "gross_domestic_purchases_price_index_revision_text": "revised up 0.1 percentage point from the previous estimate",
+    "pce_price_index_saar_pct": 2.2,
+    "pce_price_index_ex_food_energy_saar_pct": 2.6,
+    "pce_revision_text": "both revised up 0.1 percentage point",
+    "corporate_profits_current_production_change_billion_usd": 200.9,
+    "corporate_profits_revision_billion_usd": 5.2,
+    "state_personal_income_change_billion_usd": 286.5,
+    "state_personal_income_saar_pct": 4.3
+  },
+  "published_table": {
+    "title": "Real GDP and Related Measures",
+    "subtitle": "[Percent change (SAAR) from 2026:Q2 to 2026:Q3]",
+    "unit": "percent_change_saar",
+    "span": "2026:Q2 to 2026:Q3",
+    "estimate_columns_are_same_quarter_vintages": true,
+    "columns_are_not_three_quarters": true,
+    "columns": [
+      "measure",
+      "advance_estimate",
+      "second_estimate",
+      "third_estimate"
+    ],
+    "header_tokens": [
+      "",
+      "Advance Estimate",
+      "Second Estimate",
+      "Third Estimate"
+    ],
+    "rows": [
+      {
+        "measure": "Real GDP",
+        "advance_estimate": 3.4,
+        "second_estimate": 4.3,
+        "third_estimate": 4.3,
+        "raw_tokens": {
+          "advance_estimate": "3.4",
+          "second_estimate": "4.3",
+          "third_estimate": "4.3"
+        },
+        "missing_as_ellipsis": {
+          "advance_estimate": false,
+          "second_estimate": false,
+          "third_estimate": false
+        }
+      },
+      {
+        "measure": "Current-dollar GDP",
+        "advance_estimate": 5.6,
+        "second_estimate": 6.2,
+        "third_estimate": 6.3,
+        "raw_tokens": {
+          "advance_estimate": "5.6",
+          "second_estimate": "6.2",
+          "third_estimate": "6.3"
+        },
+        "missing_as_ellipsis": {
+          "advance_estimate": false,
+          "second_estimate": false,
+          "third_estimate": false
+        }
+      },
+      {
+        "measure": "Real final sales to private domestic purchasers",
+        "advance_estimate": 4.9,
+        "second_estimate": 5.8,
+        "third_estimate": 5.5,
+        "raw_tokens": {
+          "advance_estimate": "4.9",
+          "second_estimate": "5.8",
+          "third_estimate": "5.5"
+        },
+        "missing_as_ellipsis": {
+          "advance_estimate": false,
+          "second_estimate": false,
+          "third_estimate": false
+        }
+      },
+      {
+        "measure": "Real GDI",
+        "advance_estimate": null,
+        "second_estimate": 4.4,
+        "third_estimate": 4.6,
+        "raw_tokens": {
+          "advance_estimate": "…",
+          "second_estimate": "4.4",
+          "third_estimate": "4.6"
+        },
+        "missing_as_ellipsis": {
+          "advance_estimate": true,
+          "second_estimate": false,
+          "third_estimate": false
+        }
+      },
+      {
+        "measure": "Average of real GDP and real GDI",
+        "advance_estimate": null,
+        "second_estimate": 4.4,
+        "third_estimate": 4.4,
+        "raw_tokens": {
+          "advance_estimate": "…",
+          "second_estimate": "4.4",
+          "third_estimate": "4.4"
+        },
+        "missing_as_ellipsis": {
+          "advance_estimate": true,
+          "second_estimate": false,
+          "third_estimate": false
+        }
+      },
+      {
+        "measure": "Gross domestic purchases price index",
+        "advance_estimate": 3.0,
+        "second_estimate": 2.7,
+        "third_estimate": 2.8,
+        "raw_tokens": {
+          "advance_estimate": "3.0",
+          "second_estimate": "2.7",
+          "third_estimate": "2.8"
+        },
+        "missing_as_ellipsis": {
+          "advance_estimate": false,
+          "second_estimate": false,
+          "third_estimate": false
+        }
+      },
+      {
+        "measure": "PCE price index",
+        "advance_estimate": 2.1,
+        "second_estimate": 2.1,
+        "third_estimate": 2.2,
+        "raw_tokens": {
+          "advance_estimate": "2.1",
+          "second_estimate": "2.1",
+          "third_estimate": "2.2"
+        },
+        "missing_as_ellipsis": {
+          "advance_estimate": false,
+          "second_estimate": false,
+          "third_estimate": false
+        }
+      },
+      {
+        "measure": "PCE price index excluding food and energy",
+        "advance_estimate": 2.5,
+        "second_estimate": 2.5,
+        "third_estimate": 2.6,
+        "raw_tokens": {
+          "advance_estimate": "2.5",
+          "second_estimate": "2.5",
+          "third_estimate": "2.6"
+        },
+        "missing_as_ellipsis": {
+          "advance_estimate": false,
+          "second_estimate": false,
+          "third_estimate": false
+        }
+      }
+    ],
+    "footnote": "SAAR seasonally adjusted at annual rates; U.S. Bureau of Economic Analysis",
+    "missing_cell_policy": "ellipsis retained as raw token; numeric value null"
+  },
+  "gdp_price_index_deflator": {
+    "value": null,
+    "expressly_present_in_html": false,
+    "note": "GDP price index (deflator) is distinct from the gross domestic purchases price index. The HTML does not expressly publish a GDP price index/deflator; value set null."
+  },
+  "gross_domestic_purchases_price_index": {
+    "third_estimate_saar_pct": 2.8,
+    "not_gdp_price_index_deflator": true
+  },
+  "contributions": {
+    "expenditure_numeric": null,
+    "industry_numeric": null,
+    "numeric_policy": "precise published contribution values only; chart bar lengths unused; industry/value-added growth rates not treated as contributions",
+    "numeric_contribution_phrases_found": false,
+    "expenditure_qualitative": "Contributors to the increase in real GDP in the third quarter were increases in investment, consumer spending, and government spending that were partly offset by a decrease in exports. Imports increased.",
+    "industry_growth_rates_not_contributions": {
+      "private_goods_producing_real_value_added_saar_pct": 9.4,
+      "private_services_producing_real_value_added_saar_pct": 3.7,
+      "government_real_value_added_saar_pct": 0.8,
+      "note": "These are industry real value-added growth rates, not GDP contributions."
+    },
+    "industry_qualitative": "The leading industry contributors were information and durable goods manufacturing. The leading offset was a decrease in wholesale trade.",
+    "charts_present_not_used_for_numbers": [
+      "Contributions to Percent Change in Real GDP",
+      "Contributions to Percent Change in Real GDP by Industry Group"
+    ]
+  },
+  "historical_quarters_exact_in_same_release": [
+    {
+      "quarter": "2026Q2",
+      "series": "real_gdp",
+      "unit": "percent_change_saar",
+      "value": 2.2,
+      "source": "release sentence: In the second quarter, real GDP increased 2.2 percent."
+    }
+  ],
+  "historical_observation_count": 1,
+  "fabricated_twelve_observation_history": false,
+  "revisions": {
+    "real_gdp": {
+      "advance": 3.4,
+      "second": 4.3,
+      "third": 4.3,
+      "third_vs_second": "unchanged"
+    },
+    "current_dollar_gdp": {
+      "advance": 5.6,
+      "second": 6.2,
+      "third": 6.3
+    },
+    "real_final_sales_to_private_domestic_purchasers": {
+      "advance": 4.9,
+      "second": 5.8,
+      "third": 5.5,
+      "narrative": "revised down 0.3 percentage point from the previous estimate"
+    },
+    "real_gdi": {
+      "advance": null,
+      "advance_raw": "…",
+      "second": 4.4,
+      "third": 4.6,
+      "narrative": "revised up 0.2 percentage point from the previous estimate"
+    },
+    "average_real_gdp_gdi": {
+      "advance": null,
+      "advance_raw": "…",
+      "second": 4.4,
+      "third": 4.4,
+      "narrative": "the same as previously estimated"
+    },
+    "gross_domestic_purchases_price_index": {
+      "advance": 3.0,
+      "second": 2.7,
+      "third": 2.8,
+      "narrative": "revised up 0.1 percentage point from the previous estimate"
+    },
+    "pce_price_index": {
+      "advance": 2.1,
+      "second": 2.1,
+      "third": 2.2,
+      "narrative": "revised up 0.1 percentage point"
+    },
+    "pce_price_index_ex_food_energy": {
+      "advance": 2.5,
+      "second": 2.5,
+      "third": 2.6,
+      "narrative": "revised up 0.1 percentage point"
+    },
+    "source_revision_narrative": "Upward revisions to investment and exports were offset by a downward revision to consumer spending. Imports, which are a subtraction in the calculation of GDP, were revised down."
+  },
+  "extracted": {
+    "q3_real_gdp_saar_pct": 4.3,
+    "q2_real_gdp_saar_pct": 2.2,
+    "q3_real_gdp_unannualized_quarterly_pct": 1.0,
+    "real_final_sales_to_private_domestic_purchasers_saar_pct": 5.5,
+    "real_gdi_saar_pct": 4.6,
+    "average_real_gdp_gdi_saar_pct": 4.4,
+    "nominal_current_dollar_gdp_saar_pct": 6.3,
+    "gross_domestic_purchases_price_index_saar_pct": 2.8,
+    "pce_headline_saar_pct": 2.2,
+    "pce_core_saar_pct": 2.6,
+    "table_q3_real_gdp_third_saar_pct": 4.3,
+    "table_q3_current_dollar_gdp_third_saar_pct": 6.3,
+    "table_rfspd_third_saar_pct": 5.5,
+    "table_gdi_third_saar_pct": 4.6,
+    "table_avg_third_saar_pct": 4.4,
+    "table_purchases_pi_third_saar_pct": 2.8,
+    "table_pce_third_saar_pct": 2.2,
+    "table_pce_core_third_saar_pct": 2.6
+  },
+  "prompt_crosscheck": {
+    "role": "independent_cross_check_only_no_substitution",
+    "all_match": true,
+    "items": [
+      {
+        "field": "q3_real_gdp_saar_pct",
+        "parsed_from_release": 4.3,
+        "prompt_crosscheck_only": 4.3,
+        "match": true,
+        "substituted": false
+      },
+      {
+        "field": "q2_real_gdp_saar_pct",
+        "parsed_from_release": 2.2,
+        "prompt_crosscheck_only": 2.2,
+        "match": true,
+        "substituted": false
+      },
+      {
+        "field": "q3_real_gdp_unannualized_quarterly_pct_if_published",
+        "parsed_from_release": 1.0,
+        "prompt_crosscheck_only": 1.0,
+        "match": true,
+        "substituted": false
+      },
+      {
+        "field": "real_final_sales_to_private_domestic_purchasers_saar_pct",
+        "parsed_from_release": 5.5,
+        "prompt_crosscheck_only": 5.5,
+        "match": true,
+        "substituted": false
+      },
+      {
+        "field": "real_gdi_saar_pct",
+        "parsed_from_release": 4.6,
+        "prompt_crosscheck_only": 4.6,
+        "match": true,
+        "substituted": false
+      },
+      {
+        "field": "average_real_gdp_gdi_saar_pct",
+        "parsed_from_release": 4.4,
+        "prompt_crosscheck_only": 4.4,
+        "match": true,
+        "substituted": false
+      },
+      {
+        "field": "nominal_current_dollar_gdp_saar_pct",
+        "parsed_from_release": 6.3,
+        "prompt_crosscheck_only": 6.3,
+        "match": true,
+        "substituted": false
+      },
+      {
+        "field": "gross_domestic_purchases_price_index_saar_pct",
+        "parsed_from_release": 2.8,
+        "prompt_crosscheck_only": 2.8,
+        "match": true,
+        "substituted": false
+      },
+      {
+        "field": "pce_headline_saar_pct",
+        "parsed_from_release": 2.2,
+        "prompt_crosscheck_only": 2.2,
+        "match": true,
+        "substituted": false
+      },
+      {
+        "field": "pce_core_saar_pct",
+        "parsed_from_release": 2.6,
+        "prompt_crosscheck_only": 2.6,
+        "match": true,
+        "substituted": false
+      }
+    ]
+  },
+  "next_release_stated": "January 28, 2027, at 8:30 a.m. EST; GDP (Advance Estimate), 4th Quarter and Year 2026"
+}

@@ -71,6 +71,7 @@ from pathlib import Path
 from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
+from core.json_shapes import dict_or_empty
 from core.tab_agent_lab_score import (
     DECISION_KEYS,
     LabCase,
@@ -515,7 +516,7 @@ def load_state(skill_dir: Path) -> dict[str, Any]:
     except (OSError, json.JSONDecodeError) as exc:
         LOG.warning("Lab state unreadable, starting this night clean: %s", exc)
         return {}
-    return data if isinstance(data, dict) else {}
+    return dict_or_empty(data)
 
 
 def save_state(skill_dir: Path, state: dict[str, Any]) -> None:
@@ -660,7 +661,7 @@ def load_baseline_cache(skill_dir: Path) -> dict[str, Any]:
 def save_baseline_cache(skill_dir: Path, cache: dict[str, Any]) -> None:
     from _io_utils import atomic_write_json
 
-    payload = {"version": 1, "entries": cache.get("entries") if isinstance(cache.get("entries"), dict) else {}}
+    payload = {"version": 1, "entries": dict_or_empty(cache.get("entries"))}
     atomic_write_json(_baseline_cache_path(skill_dir), payload, indent=2)
 
 
@@ -682,9 +683,9 @@ def _persistable_candidate(row: dict[str, Any]) -> dict[str, Any]:
 
 def _baseline_covered(entry: dict[str, Any], train_sample: list[LabCase], holdout_sample: list[LabCase]) -> bool:
     """True when every sampled case stored a long or cash. A miss stays retryable."""
-    decisions = entry.get("decisions") if isinstance(entry.get("decisions"), dict) else {}
-    train_rows = decisions.get("train") if isinstance(decisions.get("train"), dict) else {}
-    holdout_rows = decisions.get("holdout") if isinstance(decisions.get("holdout"), dict) else {}
+    decisions = dict_or_empty(entry.get("decisions"))
+    train_rows = dict_or_empty(decisions.get("train"))
+    holdout_rows = dict_or_empty(decisions.get("holdout"))
     if not train_sample and not holdout_sample:
         return True
     return len(train_rows) >= len(train_sample) and len(holdout_rows) >= len(holdout_sample)
@@ -817,7 +818,7 @@ def _note_outcome(state: dict[str, Any], lock: threading.Lock, tab: str, case_id
         if not isinstance(rows, list):
             rows = []
             state["decision_failures"] = rows
-        failure = {
+        failure: dict[str, Any] = {
             "tab": tab,
             "case_id": case_id,
             "outcome": record.outcome,
@@ -970,7 +971,7 @@ def lab_case_decision(
 
     if tab == "today":
         keys = [key for key in DECISION_KEYS["today"] if str(texts.get(key) or "").strip()]
-        votes: list[str] = []
+        votes: list[str | None] = []
         raws: list[str] = []
         incomplete = False
         for key in keys:
@@ -1172,7 +1173,7 @@ def _maybe_llm_hypotheses(
     """Optional proposals. Default off. Evaluation stays the deterministic search."""
     from config import get_setup_rule_search_llm
 
-    current = state.get("setup_rules") if isinstance(state.get("setup_rules"), dict) else {}
+    current = dict_or_empty(state.get("setup_rules"))
     if not use_llm or not get_setup_rule_search_llm(skill_dir) or current.get("llm_applied"):
         return
     if current.get("reason") in {"pool_missing", "pool_empty", "disabled"}:
@@ -1181,9 +1182,9 @@ def _maybe_llm_hypotheses(
         return
     from core.setup_rule_search import hypothesis_prompt, parse_hypotheses, run_setup_rule_phase
 
-    features = current.get("features") if isinstance(current.get("features"), dict) else {}
+    features = dict_or_empty(current.get("features"))
     present = [str(name) for name in (features.get("features_present") or [])]
-    grids_raw = current.get("feature_grids") if isinstance(current.get("feature_grids"), dict) else {}
+    grids_raw = dict_or_empty(current.get("feature_grids"))
     grids = {
         str(feature): tuple(float(value) for value in values)
         for feature, values in grids_raw.items()
@@ -1292,7 +1293,7 @@ def run_night(
     train, holdout = plan.train, plan.holdout
     budget = Budget(cfg.token_cap, cfg.usd_per_1k)
     budget.tokens = int(state.get("tokens") or 0)
-    cache = state.get("decision_cache") if isinstance(state.get("decision_cache"), dict) else {}
+    cache = dict_or_empty(state.get("decision_cache"))
     state["decision_cache"] = cache
     lock = threading.Lock()
     guard = ModelFailureGuard()
@@ -1405,7 +1406,7 @@ def run_night(
 
     decide = _caching_decide(_metered, cache, lock, _on_decision, route_for=_cache_route)
     budget.set_on_charge(_on_charge)
-    stored_ids = state.get("baseline_sample_ids") if isinstance(state.get("baseline_sample_ids"), dict) else {}
+    stored_ids = dict_or_empty(state.get("baseline_sample_ids"))
     train_sample = _resolve_sample(train, stored_ids.get("train"), cfg.baseline_sample)
     holdout_sample = _resolve_sample(holdout, stored_ids.get("holdout"), cfg.baseline_sample)
     sample_ids = {
@@ -1481,9 +1482,9 @@ def run_night(
                 "train": None,
                 "holdout": None,
             }
-        decisions = entry.get("decisions") if isinstance(entry.get("decisions"), dict) else {}
-        train_decisions = decisions.get("train") if isinstance(decisions.get("train"), dict) else {}
-        holdout_decisions = decisions.get("holdout") if isinstance(decisions.get("holdout"), dict) else {}
+        decisions = dict_or_empty(entry.get("decisions"))
+        train_decisions = dict_or_empty(decisions.get("train"))
+        holdout_decisions = dict_or_empty(decisions.get("holdout"))
         entry["decisions"] = {"train": dict(train_decisions), "holdout": dict(holdout_decisions)}
         entry["key"] = key
         if entry.get("complete") and isinstance(entry.get("train"), dict) and isinstance(entry.get("holdout"), dict):
@@ -1740,8 +1741,8 @@ def run_night(
 
 
 def _log_candidate(row: dict[str, Any]) -> None:
-    train = row.get("train") if isinstance(row.get("train"), dict) else {}
-    sealed = row.get("sealed") if isinstance(row.get("sealed"), dict) else {}
+    train = dict_or_empty(row.get("train"))
+    sealed = dict_or_empty(row.get("sealed"))
     LOG.info(
         "Lab candidate %s operator=%s dropped=%s train_sortino=%s holdout_sortino=%s train_n=%s holdout_n=%s",
         row.get("id"),
@@ -2285,9 +2286,9 @@ def finalize_night(
         bucket = state.get("tabs", {}).get(tab) if isinstance(state.get("tabs"), dict) else {}
         if not isinstance(bucket, dict):
             continue
-        live = state.get(f"live_{tab}") if isinstance(state.get(f"live_{tab}"), dict) else {}
-        live_train = live.get("train") if isinstance(live.get("train"), dict) else {}
-        live_holdout = live.get("holdout") if isinstance(live.get("holdout"), dict) else {}
+        live = dict_or_empty(state.get(f"live_{tab}"))
+        live_train = dict_or_empty(live.get("train"))
+        live_holdout = dict_or_empty(live.get("holdout"))
         candidates = [row for row in bucket.get("candidates") or [] if isinstance(row, dict)]
         winner, failures = select_winner(
             candidates,
@@ -2326,13 +2327,13 @@ def finalize_night(
             "best_holdout": _public_score(best, "sealed"),
             "winner": None
             if winner is None
-            else _public_score(winner, "train") | {"id": winner.get("id"), "holdout": winner.get("sealed")},
+            else {**(_public_score(winner, "train") or {}), "id": winner.get("id"), "holdout": winner.get("sealed")},
             "shadow": shadow,
             "gate_failures": failures,
             "errors": bucket.get("errors") or [],
             "source_sortino": _source_sortino(live_train, live_holdout),
         }
-    counts = state.get("case_counts") if isinstance(state.get("case_counts"), dict) else {}
+    counts = dict_or_empty(state.get("case_counts"))
     return {
         "night_id": state.get("night_id"),
         "window": "18:00-07:00 America/Chicago, weekends included",
@@ -2346,10 +2347,8 @@ def finalize_night(
         "tabs": tabs_out,
         "source_sortino": _primary_source_sortino(tabs_out),
         "usage": _usage_report(state, budget, config),
-        "decision_outcomes": state.get("decision_outcomes") if isinstance(state.get("decision_outcomes"), dict) else {},
-        "decision_providers": state.get("decision_providers")
-        if isinstance(state.get("decision_providers"), dict)
-        else {},
+        "decision_outcomes": dict_or_empty(state.get("decision_outcomes")),
+        "decision_providers": dict_or_empty(state.get("decision_providers")),
         "local_route": {
             "enabled": bool(config.local_enabled),
             "available": bool(config.local_available),
@@ -2364,9 +2363,9 @@ def finalize_night(
 
 def _usage_report(state: dict[str, Any], budget: Budget, config: LabConfig) -> dict[str, Any]:
     """Baseline versus generation time, calls, cache, and spend for the morning report."""
-    phases = state.get("phases") if isinstance(state.get("phases"), dict) else {}
-    baseline = phases.get("baseline") if isinstance(phases.get("baseline"), dict) else {}
-    generations = phases.get("generations") if isinstance(phases.get("generations"), dict) else {}
+    phases = dict_or_empty(state.get("phases"))
+    baseline = dict_or_empty(phases.get("baseline"))
+    generations = dict_or_empty(phases.get("generations"))
     baseline_calls = int(baseline.get("calls") or 0)
     generation_calls = int(generations.get("calls") or 0)
     baseline_seconds = float(baseline.get("seconds") or 0.0)
@@ -2385,9 +2384,7 @@ def _usage_report(state: dict[str, Any], budget: Budget, config: LabConfig) -> d
         "baseline_cache_misses": int(baseline.get("cache_misses") or 0),
         "baseline_cache_resumes": int(baseline.get("cache_resumes") or 0),
         "baseline_sample": int(sample) if sample is not None else config.baseline_sample,
-        "baseline_sample_ids": state.get("baseline_sample_ids")
-        if isinstance(state.get("baseline_sample_ids"), dict)
-        else {},
+        "baseline_sample_ids": dict_or_empty(state.get("baseline_sample_ids")),
         "baseline_call_share": round(baseline_calls / call_total, 4) if call_total else 0.0,
         "baseline_time_share": round(baseline_seconds / second_total, 4) if second_total else 0.0,
         "tokens": budget.tokens,
@@ -2433,7 +2430,7 @@ def _install(
 ) -> dict[str, Any]:
     from core.tab_agent_governor import install_lab_shadow
 
-    texts = winner.get("texts") if isinstance(winner.get("texts"), dict) else {}
+    texts = dict_or_empty(winner.get("texts"))
     rationale = f"Overnight lab {state.get('night_id')} {winner.get('id')} operator={winner.get('operator')}"
     result = install_lab_shadow(
         skill_dir,
@@ -2441,7 +2438,7 @@ def _install(
         {str(key): str(value) for key, value in texts.items()},
         rationale=rationale,
         train_stats=winner.get("train") if isinstance(winner.get("train"), dict) else live_train,
-        holdout_stats=winner.get("sealed") if isinstance(winner.get("sealed"), dict) else {},
+        holdout_stats=dict_or_empty(winner.get("sealed")),
     )
     save_state(skill_dir, state)
     return result
@@ -2460,7 +2457,7 @@ def _best_train(candidates: list[dict[str, Any]]) -> dict[str, Any] | None:
 def _public_score(row: dict[str, Any] | None, field: str) -> dict[str, Any] | None:
     if row is None:
         return None
-    book = row.get(field) if isinstance(row.get(field), dict) else {}
+    book = dict_or_empty(row.get(field))
     return {
         "id": row.get("id"),
         "operator": row.get("operator"),
@@ -2500,17 +2497,17 @@ def render_report_md(report: dict[str, Any]) -> str:
         f"Tokens: {report.get('tokens')} spend_usd={report.get('spend_usd')} cap={report.get('token_cap')}",
         f"Orders touched: {report.get('orders_touched')}",
     ]
-    outcomes = report.get("decision_outcomes") if isinstance(report.get("decision_outcomes"), dict) else {}
+    outcomes = dict_or_empty(report.get("decision_outcomes"))
     if outcomes:
         lines.append("Decisions: " + " ".join(f"{name}={int(outcomes.get(name) or 0)}" for name in DECISION_OUTCOMES))
-    providers = report.get("decision_providers") if isinstance(report.get("decision_providers"), dict) else {}
+    providers = dict_or_empty(report.get("decision_providers"))
     if providers:
         lines.append("Providers: " + " ".join(f"{name}={int(providers.get(name) or 0)}" for name in sorted(providers)))
-    route = report.get("local_route") if isinstance(report.get("local_route"), dict) else {}
+    route = dict_or_empty(report.get("local_route"))
     if route.get("enabled"):
         stage_names = ",".join(str(name) for name in (route.get("stages") or []))
         lines.append(f"Local model: available={route.get('available')} model={route.get('model')} stages={stage_names}")
-    usage = report.get("usage") if isinstance(report.get("usage"), dict) else {}
+    usage = dict_or_empty(report.get("usage"))
     if usage:
         lines.append(
             "Baseline: "
@@ -2556,7 +2553,7 @@ def render_report_md(report: dict[str, Any]) -> str:
         lines.append(f"Live holdout: {_fmt_book(row.get('live_holdout'))}")
         lines.append(f"Best train: {_fmt_book(row.get('best_train'))}")
         lines.append(f"That candidate's holdout: {_fmt_book(row.get('best_holdout'))}")
-        shadow = row.get("shadow") if isinstance(row.get("shadow"), dict) else {}
+        shadow = dict_or_empty(row.get("shadow"))
         lines.append(
             f"Shadow: installed={shadow.get('installed')} versions={shadow.get('version_ids')} reason={shadow.get('reason')}"
         )
@@ -2853,7 +2850,7 @@ def _dry_summary(report: dict[str, Any]) -> dict[str, Any]:
     for name, row in (report.get("tabs") or {}).items():
         if not isinstance(row, dict):
             continue
-        shadow = row.get("shadow") if isinstance(row.get("shadow"), dict) else {}
+        shadow = dict_or_empty(row.get("shadow"))
         tabs[name] = {
             "generations": row.get("generations"),
             "candidates_tried": row.get("candidates_tried"),

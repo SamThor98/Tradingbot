@@ -1,0 +1,216 @@
+{
+  "ok": true,
+  "data": {
+    "schema_id": "research_rate_driver_v1",
+    "renderer_schema_id": "research_rate_driver_renderer_v1",
+    "status": "ok",
+    "reason": null,
+    "as_of": "2026-12-29",
+    "authorized": true,
+    "promotion": false,
+    "places_order": false,
+    "causal_claim": false,
+    "predictive_claim": false,
+    "alpha_claim": false,
+    "forward_fill": false,
+    "tlt_proxy": false,
+    "hac": false,
+    "multiple_test_adjusted": false,
+    "interval": "ordinary_95_t",
+    "driver": "DGS10",
+    "driver_label": "Treasury 10-year yield change",
+    "model": "stock_return_pct = intercept + spy_return_pct + dgs10_change_bp",
+    "window_start": "2026-09-01",
+    "window_end": "2026-12-29",
+    "official_sessions": 83,
+    "numeric_yields": 80,
+    "missing_yield_dates": [
+      "2026-10-12",
+      "2026-11-11",
+      "2026-12-29"
+    ],
+    "n": 77,
+    "rank": 3,
+    "df": 74,
+    "pair_end_sha256": "9f32722d65d02b8f4147294fa545e8208b7e59875be4f731876508c64867a622",
+    "source_clock": "2026-12-30T03:36:54.940318Z",
+    "source_clock_kind": "latest_vintage_non_pit",
+    "price_field": "close",
+    "price_basis": "split_adjusted_close",
+    "names": [
+      {
+        "ticker": "AAPL",
+        "cik": "0000320193",
+        "status": "measured",
+        "beta_per_bp": -0.041383938706588505,
+        "ci95_low_per_bp": -0.0940769968736162,
+        "ci95_high_per_bp": 0.0113091194604392,
+        "beta_per_10bp": -0.4138393870658851,
+        "ci95_low_per_10bp": -0.940769968736162,
+        "ci95_high_per_10bp": 0.113091194604392,
+        "n": 77,
+        "rank": 3,
+        "df": 74
+      },
+      {
+        "ticker": "NVDA",
+        "cik": "0001045810",
+        "status": "measured",
+        "beta_per_bp": 0.04075531622091721,
+        "ci95_low_per_bp": -0.09985088074947324,
+        "ci95_high_per_bp": 0.18136151319130767,
+        "beta_per_10bp": 0.4075531622091721,
+        "ci95_low_per_10bp": -0.9985088074947324,
+        "ci95_high_per_10bp": 1.8136151319130767,
+        "n": 77,
+        "rank": 3,
+        "df": 74
+      },
+      {
+        "ticker": "CVX",
+        "cik": "0000093410",
+        "status": "measured",
+        "beta_per_bp": 0.0677226026167362,
+        "ci95_low_per_bp": -0.0025761018519231266,
+        "ci95_high_per_bp": 0.1380213070853955,
+        "beta_per_10bp": 0.6772260261673619,
+        "ci95_low_per_10bp": -0.025761018519231266,
+        "ci95_high_per_10bp": 1.380213070853955,
+        "n": 77,
+        "rank": 3,
+        "df": 74
+      },
+      {
+        "ticker": "CAT",
+        "cik": "0000018230",
+        "status": "measured",
+        "beta_per_bp": 0.08668367950117413,
+        "ci95_low_per_bp": 0.0003281047672928916,
+        "ci95_high_per_bp": 0.17303925423505537,
+        "beta_per_10bp": 0.8668367950117413,
+        "ci95_low_per_10bp": 0.003281047672928916,
+        "ci95_high_per_10bp": 1.7303925423505537,
+        "n": 77,
+        "rank": 3,
+        "df": 74
+      },
+      {
+        "ticker": "WMT",
+        "cik": "0000104169",
+        "status": "measured",
+        "beta_per_bp": -0.10320759677352079,
+        "ci95_low_per_bp": -0.15987010045611327,
+        "ci95_high_per_bp": -0.04654509309092831,
+        "beta_per_10bp": -1.0320759677352078,
+        "ci95_low_per_10bp": -1.5987010045611327,
+        "ci95_high_per_10bp": -0.4654509309092831,
+        "n": 77,
+        "rank": 3,
+        "df": 74
+      }
+    ],
+    "sources": {
+      "fred_csv": {
+        "sha256": "015e86dde480d11c47e969556da4707e626f0f81b47e75a96b80008bc17b6531",
+        "bytes": 1363,
+        "series": "DGS10"
+      },
+      "fred_metadata": {
+        "sha256": "3138a78f0c034c40c6d36ace6526d676acf890c75047a3ed7cbb4fc5a73f9285",
+        "bytes": 5647
+      },
+      "calendar": {
+        "sha256": "7c274411714d4e448908d3200e4d0ccf429eb27946003166accf4f96bbebe9de",
+        "bytes": 1977
+      },
+      "compact_readme": {
+        "sha256": "0d572187ccce545c74ce456843af5f261403c48e27a4f1e52c4dc06b45a8be4a",
+        "bytes": 1438
+      },
+      "compact_build_summary": {
+        "sha256": "7c0b40a3f63b1b5c0907a4d99690af0bbe2d3885ad5c6946583b0232baef0c7d",
+        "bytes": 7293
+      },
+      "flagged": {
+        "sha256": "f743bdee9a8f4ac13b4775e98e2ca621779a9f9ebfc43e47776337655eb200b9",
+        "bytes": 277
+      },
+      "cik_map": {
+        "sha256": "737c2f45912dade2bb043ba3315c320736f70e18575383c0f8f81393f339d953",
+        "bytes": 246697
+      },
+      "prices": {
+        "AAPL": {
+          "relpath": "eod/AAPL.parquet",
+          "sha256": "314922553aa73c3bc084f4342b89ba8724b08ff634d6d092586c791b1c527f93",
+          "bytes": 248554,
+          "field": "close",
+          "price_basis": "split_adjusted_close",
+          "source": "eodhd_compact_local",
+          "abspath_omitted": true
+        },
+        "NVDA": {
+          "relpath": "eod/NVDA.parquet",
+          "sha256": "8b2f2c10db9651d4e7f20621cb6bd7ed7f2bf825d9e472180572d2cd2291d4d7",
+          "bytes": 231807,
+          "field": "close",
+          "price_basis": "split_adjusted_close",
+          "source": "eodhd_compact_local",
+          "abspath_omitted": true
+        },
+        "CVX": {
+          "relpath": "eod/CVX.parquet",
+          "sha256": "e1a734e06668c323ec7d6ad64752633d630a955d846b8966743df37e77c40cb7",
+          "bytes": 174602,
+          "field": "close",
+          "price_basis": "split_adjusted_close",
+          "source": "eodhd_compact_local",
+          "abspath_omitted": true
+        },
+        "CAT": {
+          "relpath": "eod/CAT.parquet",
+          "sha256": "c9ccbb878df2b90307e639df36fff903357505de39c18540d0e07c5a346ceaa8",
+          "bytes": 188439,
+          "field": "close",
+          "price_basis": "split_adjusted_close",
+          "source": "eodhd_compact_local",
+          "abspath_omitted": true
+        },
+        "WMT": {
+          "relpath": "eod/WMT.parquet",
+          "sha256": "c853356e138cb868644aa8ec2a33c897f314da5ee0ce1a56506afa3e3159c01f",
+          "bytes": 231606,
+          "field": "close",
+          "price_basis": "split_adjusted_close",
+          "source": "eodhd_compact_local",
+          "abspath_omitted": true
+        },
+        "SPY": {
+          "relpath": "eod_extra/SPY.parquet",
+          "sha256": "f3cdcf26655d606bbe4dd1c5e1c9834e861f95d4cd2de9227e16e429d02efd94",
+          "bytes": 184996,
+          "field": "close",
+          "price_basis": "split_adjusted_close",
+          "source": "eodhd_compact_local",
+          "abspath_omitted": true
+        }
+      }
+    },
+    "etf_coverage_unchanged": {
+      "allowlist_present": 22,
+      "allowlist_requested": 28
+    },
+    "caveats": [
+      "Daily stock return percent equals intercept plus SPY return percent plus DGS10 change in basis points.",
+      "Ordinary 95 percent t intervals, rank 3, df 74. Not HAC and not multiple-test adjusted.",
+      "Latest-vintage public FRED DGS10, not point-in-time. Retrieval clock is the CSV receipt.",
+      "Adjacent official NYSE sessions only. Missing yields are not forward-filled.",
+      "Compact close is split-adjusted price, not dividend-adjusted total return. Not Sharadar.",
+      "Descriptive contemporaneous association only. Not causal, predictive, or alpha.",
+      "This card is Treasury yield change, not TLT. Driver ETF coverage stays 22 of 28.",
+      "Promotion stays false. This adapter does not place orders."
+    ],
+    "abspath_omitted": true
+  },
+  "error": null
+}

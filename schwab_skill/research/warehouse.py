@@ -35,6 +35,7 @@ def registry_schema_fields(registry: dict[str, Any] | None = None) -> list[dict[
 
 def pandera_feature_schema(registry: dict[str, Any] | None = None) -> Any:
     """Build a Pandera DataFrameSchema when pandera is installed."""
+    pa: Any
     try:
         import pandera.pandas as pa
     except Exception:

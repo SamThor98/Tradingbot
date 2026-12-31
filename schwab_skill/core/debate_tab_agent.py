@@ -12,6 +12,7 @@ import logging
 from pathlib import Path
 from typing import Any, Callable
 
+from core.json_shapes import dict_or_empty
 from core.tab_agent import STATUS_PENDING, TabAgent
 from core.tab_agent_contract import KEEP_CONTRACT, anchor_reminder, contract_skip, keeps_contract
 from core.tab_agent_objective import OBJECTIVE_ID, compare_books, evaluate_book, load_objective
@@ -31,7 +32,7 @@ def combination_id(prompt_versions: Any, quality_threshold: float | None = None)
     scored combination. Replay model calls omit it, because the seat scores do
     not depend on the bar.
     """
-    versions = prompt_versions if isinstance(prompt_versions, dict) else {}
+    versions = dict_or_empty(prompt_versions)
     parts = [f"{key}={str(versions.get(key) or 'builtin')}" for key in DEBATE_PROMPT_KEYS]
     if quality_threshold is not None:
         number = float(quality_threshold)
@@ -41,7 +42,7 @@ def combination_id(prompt_versions: Any, quality_threshold: float | None = None)
 
 
 def combination_members(prompt_versions: Any) -> dict[str, str]:
-    versions = prompt_versions if isinstance(prompt_versions, dict) else {}
+    versions = dict_or_empty(prompt_versions)
     return {key: str(versions.get(key) or "builtin") for key in DEBATE_PROMPT_KEYS}
 
 
@@ -164,7 +165,7 @@ class DebateTabAgent(TabAgent):
                 threshold=live_bar,
             )
         ]
-        comparisons = []
+        comparisons: list[dict[str, Any]] = []
         shadow_key = combination_id(shadow_ids, shadow_bar)
         quality_shadow = next(
             (row for row in reg.versions(self.tab_id, "quality") if row.get("status") == "shadow"),
@@ -172,9 +173,9 @@ class DebateTabAgent(TabAgent):
         )
         threshold_differs = abs(float(shadow_bar) - float(live_bar)) > 1e-9
         if (has_shadow or threshold_differs) and shadow_key != live_key:
-            members = [shadow_ids[key] for key in DEBATE_PROMPT_KEYS if shadow_ids[key] != live_ids[key]]
+            changed_ids = [shadow_ids[key] for key in DEBATE_PROMPT_KEYS if shadow_ids[key] != live_ids[key]]
             if quality_shadow is not None and threshold_differs:
-                members.append(str(quality_shadow.get("id") or ""))
+                changed_ids.append(str(quality_shadow.get("id") or ""))
             shadow_events = grouped.get(combination_id(shadow_ids), [])
             shadow_book = _combination_book(
                 shadow_key,
@@ -198,7 +199,7 @@ class DebateTabAgent(TabAgent):
                     "version_id": shadow_key,
                     "prompt_key": "combination",
                     "combination": True,
-                    "member_version_ids": [item for item in members if item],
+                    "member_version_ids": [item for item in changed_ids if item],
                     "baseline_version_id": live_key,
                     "edge_vs_live": edge,
                     "auto_promote": False,
@@ -313,7 +314,7 @@ class DebateTabAgent(TabAgent):
             if any(row.get("status") in {STATUS_PENDING, "shadow"} for row in reg.versions(self.tab_id, key)):
                 skipped.append({"prompt_key": key, "reason": "candidate_exists"})
                 continue
-            stat = next(
+            stat: dict[str, Any] = next(
                 (
                     row
                     for row in score.get("versions") or []
@@ -410,17 +411,19 @@ def _joined_return(event: dict[str, Any], packets: list[dict[str, Any]], *, hori
     packet = _joined_packet(event, packets)
     if packet is None:
         return None
-    outcome = packet.get("outcome") if isinstance(packet.get("outcome"), dict) else {}
+    outcome = dict_or_empty(packet.get("outcome"))
     if str(outcome.get("label") or "pending") in {"pending", "unknown", ""}:
         return None
     try:
-        horizon = int(outcome.get("horizon_days"))
+        raw_horizon: Any = outcome.get("horizon_days")
+        horizon = int(raw_horizon)
     except (TypeError, ValueError):
         return None
     if horizon != int(horizon_days):
         return None
     try:
-        return float(outcome.get("realized_return_pct"))
+        raw_ret: Any = outcome.get("realized_return_pct")
+        return float(raw_ret)
     except (TypeError, ValueError):
         return None
 
@@ -535,7 +538,8 @@ def _combination_book(
         if ret is None:
             continue
         try:
-            score = float(event.get("debate_score"))
+            raw_score: Any = event.get("debate_score")
+            score = float(raw_score)
         except (TypeError, ValueError):
             continue
         side = str(event.get("side") or "long").lower()

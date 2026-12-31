@@ -1,0 +1,15 @@
+/* Alphabet issuer candidate uses the reviewed financing visual tokens. */
+
+#researchAlphabetIssuerSection .rcf-root {
+  margin: 0;
+}
+
+#researchCompanyOperatingHistoryBody button[data-alphabet-issuer-open],
+#researchCompanyOperatingHistorySection button[data-alphabet-issuer-open] {
+  min-height: 2.4rem;
+  min-width: 7.5rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--cio-op-accent, #14352c);
+  background: var(--cio-op-surface, #fffcf6);
+  color: var(--cio-op-accent, #14352c);
+}

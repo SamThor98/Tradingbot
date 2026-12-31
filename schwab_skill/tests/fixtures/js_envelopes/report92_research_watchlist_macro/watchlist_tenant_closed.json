@@ -1,0 +1,23 @@
+{
+  "as_of": "2026-12-29",
+  "audience": "tenant",
+  "authorized": false,
+  "benchmark": null,
+  "caveats": [
+    "Price-only cached closes. Not a trade recommendation.",
+    "Compact close is split-adjusted and is not certified total return.",
+    "1/5/20 figures use matched SPY sessions only. Missing sessions are not filled.",
+    "User-entered watchlist notes stay separate from these measured cache fields.",
+    "Promotion stays false. This adapter does not place orders."
+  ],
+  "count": 0,
+  "measured_count": 0,
+  "places_order": false,
+  "price_only": true,
+  "promotion": false,
+  "reason": "tenant_local_reads_forbidden",
+  "rows": [],
+  "schema_id": "research_watchlist_market_data_v1",
+  "status": "unavailable",
+  "tickers": []
+}

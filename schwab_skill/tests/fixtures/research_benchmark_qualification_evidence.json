@@ -1,0 +1,445 @@
+{
+  "schema_id": "research_benchmark_qualification_evidence_v1",
+  "engine": "research_benchmark_qualification_evidence_v1",
+  "ok": true,
+  "status": "BLOCKED_NOT_QUALIFIED",
+  "reason": "independent_daily_market_history_missing",
+  "audience": "operator",
+  "authorized": true,
+  "as_of": "2026-12-29",
+  "research_only": true,
+  "promotion": false,
+  "alpha_claim": false,
+  "qualification": false,
+  "certification": false,
+  "tolerance_waived": false,
+  "window": {
+    "start": "2015-01-02",
+    "end": "2026-12-29",
+    "growth_base_close": "2015-01-02",
+    "first_return_date": "2015-01-05",
+    "same_window_start": "2015-01-05",
+    "same_window_cutoff": "2026-12-28",
+    "post_2021_start": "2021-04-01",
+    "lean_independent_end": "2021-03-31"
+  },
+  "nav_economic_corroboration": {
+    "status": "measured",
+    "measured": true,
+    "basis": "issuer_nav_per_share",
+    "distinct_from_market": true,
+    "post_2021_nav_sessions": 1442,
+    "post_2021_local_sessions": 1443,
+    "coverage_label": "1442/1443",
+    "nav_last": "2026-12-28",
+    "missing_dates": [
+      "2026-12-29"
+    ],
+    "qualifies_daily_market": false
+  },
+  "daily_market_qualification": {
+    "status": "blocked",
+    "qualified": false,
+    "basis": "secondary_market_close",
+    "independent_daily_history_post_2021": false,
+    "confirmed_closes": 3,
+    "missing_sessions": 1440,
+    "missing_first": "2021-04-01",
+    "missing_last": "2026-12-29"
+  },
+  "same_window_returns": {
+    "base_close_date": "2015-01-02",
+    "first_return_date": "2015-01-05",
+    "start": "2015-01-05",
+    "end": "2026-12-28",
+    "nav_price_growth_pct": 259.53161164905737,
+    "nav_cash_reinvested_growth_pct": 338.0967122654897,
+    "market_price_growth_pct": 259.5287932625313,
+    "market_cash_reinvested_growth_pct": 338.1212747509369,
+    "nav_basis": "issuer_nav",
+    "market_basis": "local_secondary_close_unqualified_post_2021",
+    "price_vs_cash_separated": true
+  },
+  "lean_strict": {
+    "tolerance_usd": 0.002,
+    "matched_distribution_events": 25,
+    "strict_failures": 12,
+    "passed": false,
+    "waived": false,
+    "failures": [
+      {
+        "date": "2015-03-20",
+        "cash_distribution_usd": 0.93081,
+        "lean_implied_cash_from_factor_usd": 0.94000662389,
+        "abs_err": 0.009196623889999977
+      },
+      {
+        "date": "2015-06-19",
+        "cash_distribution_usd": 1.03007,
+        "lean_implied_cash_from_factor_usd": 1.03999316485,
+        "abs_err": 0.00992316485
+      },
+      {
+        "date": "2015-09-18",
+        "cash_distribution_usd": 1.03343,
+        "lean_implied_cash_from_factor_usd": 1.04000702191,
+        "abs_err": 0.0065770219099998695
+      },
+      {
+        "date": "2015-12-18",
+        "cash_distribution_usd": 1.21155,
+        "lean_implied_cash_from_factor_usd": 1.22000121787,
+        "abs_err": 0.008451217870000027
+      },
+      {
+        "date": "2016-09-16",
+        "cash_distribution_usd": 1.082068,
+        "lean_implied_cash_from_factor_usd": 1.08999506809,
+        "abs_err": 0.007927068089999878
+      },
+      {
+        "date": "2017-03-17",
+        "cash_distribution_usd": 1.033118,
+        "lean_implied_cash_from_factor_usd": 1.03999128808,
+        "abs_err": 0.006873288079999984
+      },
+      {
+        "date": "2017-06-16",
+        "cash_distribution_usd": 1.183108,
+        "lean_implied_cash_from_factor_usd": 1.17999581948,
+        "abs_err": 0.003112180520000063
+      },
+      {
+        "date": "2017-09-15",
+        "cash_distribution_usd": 1.234574,
+        "lean_implied_cash_from_factor_usd": 1.2300033845,
+        "abs_err": 0.0045706155000000415
+      },
+      {
+        "date": "2017-12-15",
+        "cash_distribution_usd": 1.351333,
+        "lean_implied_cash_from_factor_usd": 1.35999636435,
+        "abs_err": 0.008663364350000036
+      },
+      {
+        "date": "2018-03-16",
+        "cash_distribution_usd": 1.096775,
+        "lean_implied_cash_from_factor_usd": 1.10000790599,
+        "abs_err": 0.0032329059900000345
+      },
+      {
+        "date": "2018-06-15",
+        "cash_distribution_usd": 1.245568,
+        "lean_implied_cash_from_factor_usd": 1.24999974537,
+        "abs_err": 0.0044317453700000176
+      },
+      {
+        "date": "2018-09-21",
+        "cash_distribution_usd": 1.322611,
+        "lean_implied_cash_from_factor_usd": 1.33000489785,
+        "abs_err": 0.0073938978500001085
+      }
+    ],
+    "failures_source": "reviewed_manifest",
+    "freshly_recomputed_from_raw": false
+  },
+  "official_market_closes": [
+    {
+      "date": "2026-07-01",
+      "close": 745.76,
+      "source": "nyse_arca_taq_sample_last",
+      "cusip": "78462F103",
+      "url": "https://ftp.nyse.com/Historical%20Data%20Samples/TAQ%20CLOSING%20PRICES/EQY_US_ARCA_SUM_CLOSE_20260701.txt",
+      "close_loaded_from": "pinned_nyse_raw_and_market_flags"
+    },
+    {
+      "date": "2026-07-02",
+      "close": 744.78,
+      "source": "nyse_arca_taq_sample_last",
+      "cusip": "78462F103",
+      "url": "https://ftp.nyse.com/Historical%20Data%20Samples/TAQ%20CLOSING%20PRICES/EQY_US_ARCA_SUM_CLOSE_20260702.txt",
+      "close_loaded_from": "pinned_nyse_raw_and_market_flags"
+    },
+    {
+      "date": "2026-12-28",
+      "close": 738.58,
+      "source": "ssga_product_data_snapshot_closing_price",
+      "cusip": "78462F103",
+      "url": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-product-data-us-en.xlsx",
+      "close_loaded_from": "pinned_market_flags",
+      "freshly_recomputed_from_raw_product_data": false
+    }
+  ],
+  "missing_market": {
+    "blocked": true,
+    "missing_sessions": 1440,
+    "missing_first": "2021-04-01",
+    "missing_last": "2026-12-29"
+  },
+  "source_clocks": {
+    "ssga_navhist_spy": {
+      "url": "https://www.ssga.com/library-content/products/fund-data/etfs/us/navhist-us-en-spy.xlsx",
+      "status": "PINNED_VERIFIED",
+      "retrieved_at_utc": "2026-12-30T04:10:52+00:00",
+      "attempted_at_utc": null,
+      "sha256": "e785327943d4e7c54ee5ee0a2feb3a50a182258cdcc1f34de571d9f6dab87cc6",
+      "http_status": 200,
+      "successful_receipt": true,
+      "hash_verified": true,
+      "pin_name": "raw_navhist",
+      "basis": "issuer_daily_nav_not_market_not_total_return"
+    },
+    "ssga_pdhist_spy": {
+      "url": "https://www.ssga.com/library-content/products/fund-data/etfs/us/pdhist-us-en-spy.xlsx",
+      "status": "PINNED_VERIFIED",
+      "retrieved_at_utc": "2026-12-30T04:10:52+00:00",
+      "attempted_at_utc": null,
+      "sha256": "ed88a5f41693cd1c4fd8cc564db3029f0ed07496c1fdd5bd6d19a226a5e481e1",
+      "http_status": 200,
+      "successful_receipt": true,
+      "hash_verified": true,
+      "pin_name": "raw_pdhist",
+      "basis": "issuer_daily_premium_discount_not_market_price_not_total_return"
+    },
+    "ssga_distributions": {
+      "url": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx",
+      "status": "PINNED_VERIFIED",
+      "retrieved_at_utc": "2026-12-30T04:10:52+00:00",
+      "attempted_at_utc": null,
+      "sha256": "cda51ef2c83cf024abc960ef072cdb7e4b452598d762bc793a99bd1a7c50e663",
+      "http_status": 200,
+      "successful_receipt": true,
+      "hash_verified": true,
+      "pin_name": "raw_distributions",
+      "basis": "issuer_cash_distributions"
+    },
+    "ssga_product_data": {
+      "url": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-product-data-us-en.xlsx",
+      "status": "PINNED_VERIFIED",
+      "retrieved_at_utc": "2026-12-30T04:10:52+00:00",
+      "attempted_at_utc": null,
+      "sha256": "c7db84bf9db95968e399f948d60bf547770a935ebd5f5d43c8ac521e4c3aae16",
+      "http_status": 200,
+      "successful_receipt": true,
+      "hash_verified": true,
+      "pin_name": "raw_product_data",
+      "basis": "issuer_snapshot_market_and_nav_not_daily_history"
+    },
+    "ssga_performance": {
+      "url": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-performance-us-en.xlsx",
+      "status": "PINNED_VERIFIED",
+      "retrieved_at_utc": "2026-12-30T04:10:52+00:00",
+      "attempted_at_utc": null,
+      "sha256": "9f8a8eed52eeeb5ceeba28ddef4a0ffa329a3db786a26283aeafddf3802706b1",
+      "http_status": 200,
+      "successful_receipt": true,
+      "hash_verified": true,
+      "pin_name": "raw_performance",
+      "basis": "issuer_period_total_return_not_daily_series"
+    },
+    "ssga_factsheet_spy": {
+      "url": "https://www.ssga.com/library-content/products/factsheets/etfs/us/factsheet-us-en-spy.pdf",
+      "status": "PINNED_VERIFIED",
+      "retrieved_at_utc": "2026-12-30T04:10:52+00:00",
+      "attempted_at_utc": null,
+      "sha256": "b4daa578ceb976dc6debab7e7b202ccf282f17d291fe31d9fe2240d4becbdcfa",
+      "http_status": 200,
+      "successful_receipt": true,
+      "hash_verified": true,
+      "pin_name": "raw_factsheet",
+      "basis": "issuer_period_total_return_nav_market_index_separated"
+    },
+    "fred_sp500_price": {
+      "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500",
+      "status": "FAILED_NO_BYTES",
+      "attempted_at_utc": "2026-12-30T04:13:08.130466+00:00",
+      "retrieved_at_utc": null,
+      "sha256": null,
+      "http_status": null,
+      "successful_receipt": false,
+      "hash_verified": false,
+      "basis": "sp500_price_index_not_total_return_not_spy",
+      "price_only": true
+    },
+    "lean_master_spy_factors": {
+      "url": "https://raw.githubusercontent.com/QuantConnect/Lean/master/Data/equity/usa/factor_files/spy.csv",
+      "status": "PINNED_VERIFIED",
+      "retrieved_at_utc": "2026-12-30T04:12:24+00:00",
+      "attempted_at_utc": null,
+      "sha256": "ad53e292de2e7076ff36721e1dcffd1db0d04fe6813b59aeece8620fb0d4cec1",
+      "http_status": 200,
+      "successful_receipt": true,
+      "hash_verified": true,
+      "pin_name": "raw_lean_factors",
+      "basis": "lean_public_sample_factors"
+    },
+    "lean_master_spy_daily": {
+      "url": "https://raw.githubusercontent.com/QuantConnect/Lean/master/Data/equity/usa/daily/spy.zip",
+      "status": "PINNED_VERIFIED",
+      "retrieved_at_utc": "2026-12-30T04:12:24+00:00",
+      "attempted_at_utc": null,
+      "sha256": "aaa1febad0cb8f91011212c92ff7caac6d4d6415a3b7f73c4b98c438db4274ad",
+      "http_status": 200,
+      "successful_receipt": true,
+      "hash_verified": true,
+      "pin_name": "raw_lean_zip",
+      "basis": "lean_public_sample_daily_bars"
+    },
+    "nyse_arca_close_sample_20260701": {
+      "url": "https://ftp.nyse.com/Historical%20Data%20Samples/TAQ%20CLOSING%20PRICES/EQY_US_ARCA_SUM_CLOSE_20260701.txt",
+      "status": "PINNED_VERIFIED",
+      "retrieved_at_utc": "2026-12-30T04:12:24+00:00",
+      "attempted_at_utc": null,
+      "sha256": "1108f9e8d6191811f8e42b482cc582771de155d49ccefe137fcd75182858edd8",
+      "http_status": 200,
+      "successful_receipt": true,
+      "hash_verified": true,
+      "pin_name": "raw_nyse_20260701",
+      "basis": "exchange_sample_market_close_two_days_not_history"
+    },
+    "nyse_arca_close_sample_20260702": {
+      "url": "https://ftp.nyse.com/Historical%20Data%20Samples/TAQ%20CLOSING%20PRICES/EQY_US_ARCA_SUM_CLOSE_20260702.txt",
+      "status": "PINNED_VERIFIED",
+      "retrieved_at_utc": "2026-12-30T04:12:24+00:00",
+      "attempted_at_utc": null,
+      "sha256": "3e9f99641c808ef9a9d453878f8db4a371ce7da9c3ae4d32d17797741788da0e",
+      "http_status": 200,
+      "successful_receipt": true,
+      "hash_verified": true,
+      "pin_name": "raw_nyse_20260702",
+      "basis": "exchange_sample_market_close_two_days_not_history"
+    }
+  },
+  "official_urls": {
+    "navhist": "https://www.ssga.com/library-content/products/fund-data/etfs/us/navhist-us-en-spy.xlsx",
+    "distributions": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx",
+    "product_data": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-product-data-us-en.xlsx",
+    "pdhist": "https://www.ssga.com/library-content/products/fund-data/etfs/us/pdhist-us-en-spy.xlsx",
+    "nyse_sample_dir": "https://ftp.nyse.com/Historical%20Data%20Samples/TAQ%20CLOSING%20PRICES/",
+    "lean_factors": "https://raw.githubusercontent.com/QuantConnect/Lean/master/Data/equity/usa/factor_files/spy.csv",
+    "lean_daily": "https://raw.githubusercontent.com/QuantConnect/Lean/master/Data/equity/usa/daily/spy.zip",
+    "fred_sp500": "https://fred.stlouisfed.org/series/SP500",
+    "fred_sp500_csv": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500",
+    "performance": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-performance-us-en.xlsx",
+    "factsheet": "https://www.ssga.com/library-content/products/factsheets/etfs/us/factsheet-us-en-spy.pdf",
+    "nyse_20260701": "https://ftp.nyse.com/Historical%20Data%20Samples/TAQ%20CLOSING%20PRICES/EQY_US_ARCA_SUM_CLOSE_20260701.txt",
+    "nyse_20260702": "https://ftp.nyse.com/Historical%20Data%20Samples/TAQ%20CLOSING%20PRICES/EQY_US_ARCA_SUM_CLOSE_20260702.txt"
+  },
+  "hash_checks": {
+    "passed": 18,
+    "failed": 0,
+    "missing": 0,
+    "hashed": 18,
+    "verified": 18,
+    "files": [
+      {
+        "name": "reviewed_summary",
+        "status": "verified",
+        "sha256": "6a047d2fb49dc311ff2a564605e0d97631cc254e060177db8209155cfe35a3e8"
+      },
+      {
+        "name": "manifest",
+        "status": "verified",
+        "sha256": "695dada465e829a7e245f465d942bed42b6c9a345f57c3b5f5ada714121cd3f6"
+      },
+      {
+        "name": "missing_market",
+        "status": "verified",
+        "sha256": "a798e17d3a9bbc5e8dd337ad7f770bbd0a4bfd64016a04f78285714d29fd6a14"
+      },
+      {
+        "name": "nav_daily",
+        "status": "verified",
+        "sha256": "f44b16ccb56491f3e4d9398462ea19d91837dd559431fded3abb93c510ff1b80"
+      },
+      {
+        "name": "distributions",
+        "status": "verified",
+        "sha256": "b99520ac5d294d1694728f9ca4c34cac6fd4dee96a903e447cd3a2c586bdc887"
+      },
+      {
+        "name": "nav_market_tr",
+        "status": "verified",
+        "sha256": "26022b84fa4fb70c4ff955e87736f03c2f432a754c0a92cfa9601dae2f8594cd"
+      },
+      {
+        "name": "market_flags",
+        "status": "verified",
+        "sha256": "32028338306710262fe7678b0086d017c4c7c4bac376e666ad2ecf0a131ee2e0"
+      },
+      {
+        "name": "nav_vs_close",
+        "status": "verified",
+        "sha256": "42dc9226359301d3153b803372c719aa3dde81f9be4b65cc3488b174120407eb"
+      },
+      {
+        "name": "raw_navhist",
+        "status": "verified",
+        "sha256": "e785327943d4e7c54ee5ee0a2feb3a50a182258cdcc1f34de571d9f6dab87cc6"
+      },
+      {
+        "name": "raw_distributions",
+        "status": "verified",
+        "sha256": "cda51ef2c83cf024abc960ef072cdb7e4b452598d762bc793a99bd1a7c50e663"
+      },
+      {
+        "name": "raw_product_data",
+        "status": "verified",
+        "sha256": "c7db84bf9db95968e399f948d60bf547770a935ebd5f5d43c8ac521e4c3aae16"
+      },
+      {
+        "name": "raw_pdhist",
+        "status": "verified",
+        "sha256": "ed88a5f41693cd1c4fd8cc564db3029f0ed07496c1fdd5bd6d19a226a5e481e1"
+      },
+      {
+        "name": "raw_lean_zip",
+        "status": "verified",
+        "sha256": "aaa1febad0cb8f91011212c92ff7caac6d4d6415a3b7f73c4b98c438db4274ad"
+      },
+      {
+        "name": "raw_lean_factors",
+        "status": "verified",
+        "sha256": "ad53e292de2e7076ff36721e1dcffd1db0d04fe6813b59aeece8620fb0d4cec1"
+      },
+      {
+        "name": "raw_nyse_20260701",
+        "status": "verified",
+        "sha256": "1108f9e8d6191811f8e42b482cc582771de155d49ccefe137fcd75182858edd8"
+      },
+      {
+        "name": "raw_nyse_20260702",
+        "status": "verified",
+        "sha256": "3e9f99641c808ef9a9d453878f8db4a371ce7da9c3ae4d32d17797741788da0e"
+      },
+      {
+        "name": "raw_performance",
+        "status": "verified",
+        "sha256": "9f8a8eed52eeeb5ceeba28ddef4a0ffa329a3db786a26283aeafddf3802706b1"
+      },
+      {
+        "name": "raw_factsheet",
+        "status": "verified",
+        "sha256": "b4daa578ceb976dc6debab7e7b202ccf282f17d291fe31d9fe2240d4becbdcfa"
+      }
+    ],
+    "expected": 18
+  },
+  "hash_mismatches": [],
+  "blockers": [
+    "independent_daily_market_history_missing",
+    "strict_lean_cash_tolerance_failed",
+    "nav_is_not_market_qualification"
+  ],
+  "limitations": [
+    "Issuer NAV corroboration is not daily market qualification.",
+    "Three official closes are not a dated daily history.",
+    "Aligned growth uses base close 2015-01-02 through 2026-12-28. First return date is 2015-01-05.",
+    "Strict 0.002 USD LEAN cash check failed 12 of 25 events. Failures are loaded from the reviewed manifest, not freshly recomputed from raw factor files. Tolerance is not waived.",
+    "The 2026-12-28 SSGA snapshot close is taken from pinned market_flags, not freshly recomputed from the product-data workbook.",
+    "FRED SP500 is price-only. The failed attempt stored no raw bytes or hash.",
+    "Promotion stays false. This is not alpha and not certification."
+  ],
+  "abspath_omitted": true,
+  "network": false
+}

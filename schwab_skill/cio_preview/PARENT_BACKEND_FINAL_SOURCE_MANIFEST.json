@@ -1,0 +1,104 @@
+{
+  "sibling": "D:/TradingBot_cio_earnings_calendar_backend_final_20261230",
+  "status": "STAGED_ONLY",
+  "rollback_count_final_release": "6317f51b517117de0ec614cafbc87c3b7f0c12f10cb1f0dc7bb0be596b2de281",
+  "rollback_count_final_bytes": 4752,
+  "rollback_count_final_manifest": "ed1027597c4de88b8d6a800e3c4c49a8a7c6f845f5f5237e98a9ad2adc284b38",
+  "combined_parent_release": "8431d8a0667abda048dfb16d333c700b97c382e225005b08daf70e3471d1e20c",
+  "combined_parent_bytes": 6015,
+  "combined_parent_manifest": "634e42f5f78892983da90e9280969257d981b65406ab662925996113063a9bdd",
+  "ledger": "79169a8356043047cf41ec8bf787ab783754bb5cacdee68d3fdcaba9c0ef0780",
+  "edge_ledger": "3865ace828089486656c147bdd78f29a16cda41f7534e2742843621aa2dcb3be",
+  "gate": "9790c9b4f2f7f4d6605dc61454b31ab7155fe6c8b1edbb138d7c12926716d31f",
+  "runtime": {
+    "earnings_calendar.py": {
+      "sha256": "7c70adb9989bce8c56a6e9520eac748c6424a6e02d931373008a31332b4a9f1a",
+      "bytes": 20625,
+      "combined": "7453bee24514069c4653694f8aacd90dbc5a40c216c83069f3d3d19a17b7d87e",
+      "identical_combined": false
+    },
+    "test_earnings_calendar.py": {
+      "sha256": "657fd818ad00fa22071c97cda67a3eaaa4d834e51bad00b198d4786bb1ee028c",
+      "bytes": 19997,
+      "combined": "94432216203959aef2861ad250ae418fda7e98bdfb14d72f9ee747a1e8901b60",
+      "identical_combined": false
+    },
+    "earnings_calendar_route.py": {
+      "sha256": "3e786b15c94c43fbb438510bde0be80cebb3f232464d678dc4b6d94166ec1d54",
+      "bytes": 1416,
+      "combined": "3e786b15c94c43fbb438510bde0be80cebb3f232464d678dc4b6d94166ec1d54",
+      "identical_combined": true
+    },
+    "preview_app.py": {
+      "sha256": "be8cf1177bdea50eac579e55c6c62d1728db9a93d966e46c054f3168862e25cb",
+      "bytes": 32823,
+      "combined": "be8cf1177bdea50eac579e55c6c62d1728db9a93d966e46c054f3168862e25cb",
+      "identical_combined": true
+    },
+    "operatorBrief.js": {
+      "sha256": "0caa7590f121f413e3011d82b739d67767138a466961d693dca48a60c00c7f9d",
+      "bytes": 40056,
+      "combined": "0caa7590f121f413e3011d82b739d67767138a466961d693dca48a60c00c7f9d",
+      "identical_combined": true
+    },
+    "preview.js": {
+      "sha256": "8a92026cb0315fa425f6993d2d328ce448095686cca84a38cec46da9778d9f89",
+      "bytes": 142759,
+      "combined": "8a92026cb0315fa425f6993d2d328ce448095686cca84a38cec46da9778d9f89",
+      "identical_combined": true
+    },
+    "index.html": {
+      "sha256": "78cae85e6616434743d0a77cbdebeee94ab6794f33a5df8f57318043dae0ff8c",
+      "bytes": 19898,
+      "combined": "78cae85e6616434743d0a77cbdebeee94ab6794f33a5df8f57318043dae0ff8c",
+      "identical_combined": true
+    },
+    "researchOperatorNavigation.js": {
+      "sha256": "f922bf2591090ce6dde66f1815b9608314a89c0935a5097a1f812295484b8051",
+      "bytes": 19420,
+      "combined": "f922bf2591090ce6dde66f1815b9608314a89c0935a5097a1f812295484b8051",
+      "identical_combined": true
+    },
+    "researchEarningsCalendar.js": {
+      "sha256": "38041bf5c86929bf1358e11930af9b0087ef5f9efc62c3ef138bd78cdaf3c345",
+      "bytes": 21490,
+      "combined": "38041bf5c86929bf1358e11930af9b0087ef5f9efc62c3ef138bd78cdaf3c345",
+      "identical_combined": true
+    },
+    "researchEarningsCalendar.css": {
+      "sha256": "2075a806965e44273b6cd3baf15895c1ad5e8147a0558a53bd1ec8bb55ef9dac",
+      "bytes": 5026,
+      "combined": "2075a806965e44273b6cd3baf15895c1ad5e8147a0558a53bd1ec8bb55ef9dac",
+      "identical_combined": true
+    },
+    "researchSourceCoverage.js": {
+      "sha256": "b533296c1730db1147dd0fbf3de440eab258d96a385141ff37eef548f5224aad",
+      "bytes": 22477,
+      "combined": "b533296c1730db1147dd0fbf3de440eab258d96a385141ff37eef548f5224aad",
+      "identical_combined": true
+    },
+    "preview.css": {
+      "sha256": "27d1fb3f22b90965351e2b032ace36e135d9a38fe1b534c73d52c8678d79008f",
+      "bytes": 26137,
+      "combined": "27d1fb3f22b90965351e2b032ace36e135d9a38fe1b534c73d52c8678d79008f",
+      "identical_combined": true
+    },
+    "prospective_count_integrity.py": {
+      "sha256": "dfffea0eeddca98aa2d0b156c42226238988bd9e9b35fb85cc0f455b4f45ff9f",
+      "bytes": 11559,
+      "combined": "dfffea0eeddca98aa2d0b156c42226238988bd9e9b35fb85cc0f455b4f45ff9f",
+      "identical_combined": true
+    }
+  },
+  "conflict_map": "e6f11b8215b723bfa1802269cca7cb46b8c1482031e4d3e8a27ef0d62c6b8ff5",
+  "merge_patch": "aea1dc8fe4edde7f4167d60c8366715cfa931a9a8e0de008a0ba91738096d5c8",
+  "verify": "b818a611766f526bd168bbbb0a202ad8d63238ed263da59bb246b998edc0192e",
+  "historical_receipts": {
+    "PARENT_CALENDAR_COMBINED_RELEASE_REPORT.md": "8431d8a0667abda048dfb16d333c700b97c382e225005b08daf70e3471d1e20c",
+    "PARENT_CALENDAR_COMBINED_SOURCE_MANIFEST.json": "634e42f5f78892983da90e9280969257d981b65406ab662925996113063a9bdd",
+    "PARENT_COUNT_FINAL_RELEASE_REPORT.md": "6317f51b517117de0ec614cafbc87c3b7f0c12f10cb1f0dc7bb0be596b2de281",
+    "PARENT_COUNT_FINAL_SOURCE_MANIFEST.json": "ed1027597c4de88b8d6a800e3c4c49a8a7c6f845f5f5237e98a9ad2adc284b38"
+  },
+  "release_report": "7ad004dcab10a9f991fdfa4a676579cfa24aa91fe2c5cd23017e02875bda5973",
+  "release_report_bytes": 3644
+}

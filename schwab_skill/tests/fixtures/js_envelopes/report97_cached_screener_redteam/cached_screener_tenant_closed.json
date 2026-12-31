@@ -1,0 +1,22 @@
+{
+  "alpha_claim": false,
+  "as_of": "2026-12-29",
+  "audience": "tenant",
+  "authorization": "not_authorized",
+  "authorized": false,
+  "counts": {},
+  "historical_qualification": false,
+  "places_order": false,
+  "present_certified_membership": false,
+  "price_only": true,
+  "profitability_claim": false,
+  "promotion": false,
+  "qualification": false,
+  "read_only": true,
+  "reason": "tenant_local_reads_forbidden",
+  "rejected": [],
+  "research_only": true,
+  "rows": [],
+  "schema_id": "research_cached_screener_v1",
+  "status": "unavailable"
+}

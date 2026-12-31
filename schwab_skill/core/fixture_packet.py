@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from core.json_shapes import dict_or_empty
+
 FIXTURE_TICKER = "AAPL"
 FIXTURE_ENTRY = 185.5
 FIXTURE_ORDER_REF = "ORD123"
@@ -17,14 +19,15 @@ def is_fixture_packet(packet: dict[str, Any]) -> bool:
     """True for the approve-test signature: AAPL, entry 185.5, order ORD123."""
     if str(packet.get("ticker") or "").upper() != FIXTURE_TICKER:
         return False
-    refs = packet.get("refs") if isinstance(packet.get("refs"), dict) else {}
+    refs = dict_or_empty(packet.get("refs"))
     order = refs.get("order_ref")
     if order is None:
         order = packet.get("order_ref")
     if str(order or "") != FIXTURE_ORDER_REF:
         return False
+    raw_entry: Any = packet.get("entry_price")
     try:
-        entry = float(packet.get("entry_price"))
+        entry = float(raw_entry)
     except (TypeError, ValueError):
         return False
     return abs(entry - FIXTURE_ENTRY) < 1e-6

@@ -1,0 +1,378 @@
+{
+  "alpha_claim": false,
+  "comparison": {
+    "equal_inclusive_days": true,
+    "input_receipt_ids": [
+      "MSFT-FY2025-cfo",
+      "MSFT-FY2025-ppe_acquisition_payments",
+      "MSFT-FY2026-cfo",
+      "MSFT-FY2026-ppe_acquisition_payments"
+    ],
+    "same_tag_basis": true,
+    "simple_surplus_change_pct": "-6.45710854",
+    "simple_surplus_change_usd": -4624000000
+  },
+  "conventional_fcf": null,
+  "issuer_cik": 789019,
+  "issuer_face_caption_reconciled": false,
+  "latest_vintage_verified": false,
+  "limitations": [
+    "Original same-accession annual USD companyfacts only; no subsequent comparative rows used.",
+    "Tagged PPE acquisition payments are not asserted to cover every form of capex; issuer face caption and conventional FCF not independently reconciled.",
+    "Tagged revenue is RevenueFromContractWithCustomerExcludingAssessedTax, not a separately reconciled issuer face-caption measure.",
+    "NetIncomeLoss is attributable to parent; CFO-to-parent-net-income is explicitly a ratio of those tags, not consolidated NI.",
+    "Fiscal periods both 365 inclusive days; not TTM. Filing publication clock is not a qualified first-knowledge or trading clock.",
+    "Latest revisions not verified; no backtest or alpha claim."
+  ],
+  "observation_cutoff": "2026-12-29",
+  "payload_digest": "55df62d1f7dc01714489d139bc7780734fd1d4af03a8126434da6cf33130a183",
+  "pit_qualified": false,
+  "promotion": false,
+  "read_only": true,
+  "receipts": {
+    "MSFT-FY2025-cfo": {
+      "companyfacts_member_sha256": "8c1903c041f5c27e86ed15f37debb1f41882b7904bba129ef9edc76478b1e8ea",
+      "fact": {
+        "accn": "0000950170-25-100235",
+        "end": "2025-06-30",
+        "filed": "2025-07-30",
+        "form": "10-K",
+        "fp": "FY",
+        "fy": 2025,
+        "start": "2024-07-01",
+        "val": 136162000000
+      },
+      "filing_url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm",
+      "issuer_cik": 789019,
+      "original_filing_metadata": {
+        "acceptanceDateTime": "2025-07-30T20:11:40.000Z",
+        "accessionNumber": "0000950170-25-100235",
+        "filingDate": "2025-07-30",
+        "form": "10-K",
+        "primaryDocument": "msft-20250630.htm",
+        "reportDate": "2025-06-30"
+      },
+      "submissions_sha256": "79ffac766dceefdf0106ec4152e1b7d401cb804c791cf99c05abe3f59dbf1ff4",
+      "tag": "NetCashProvidedByUsedInOperatingActivities",
+      "tag_label": "Net Cash Provided by (Used in) Operating Activities",
+      "taxonomy": "us-gaap",
+      "unit": "USD"
+    },
+    "MSFT-FY2025-parent_net_income": {
+      "companyfacts_member_sha256": "8c1903c041f5c27e86ed15f37debb1f41882b7904bba129ef9edc76478b1e8ea",
+      "fact": {
+        "accn": "0000950170-25-100235",
+        "end": "2025-06-30",
+        "filed": "2025-07-30",
+        "form": "10-K",
+        "fp": "FY",
+        "fy": 2025,
+        "start": "2024-07-01",
+        "val": 101832000000
+      },
+      "filing_url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm",
+      "issuer_cik": 789019,
+      "original_filing_metadata": {
+        "acceptanceDateTime": "2025-07-30T20:11:40.000Z",
+        "accessionNumber": "0000950170-25-100235",
+        "filingDate": "2025-07-30",
+        "form": "10-K",
+        "primaryDocument": "msft-20250630.htm",
+        "reportDate": "2025-06-30"
+      },
+      "submissions_sha256": "79ffac766dceefdf0106ec4152e1b7d401cb804c791cf99c05abe3f59dbf1ff4",
+      "tag": "NetIncomeLoss",
+      "tag_label": "Net Income (Loss) Attributable to Parent",
+      "taxonomy": "us-gaap",
+      "unit": "USD"
+    },
+    "MSFT-FY2025-ppe_acquisition_payments": {
+      "companyfacts_member_sha256": "8c1903c041f5c27e86ed15f37debb1f41882b7904bba129ef9edc76478b1e8ea",
+      "fact": {
+        "accn": "0000950170-25-100235",
+        "end": "2025-06-30",
+        "filed": "2025-07-30",
+        "form": "10-K",
+        "fp": "FY",
+        "fy": 2025,
+        "start": "2024-07-01",
+        "val": 64551000000
+      },
+      "filing_url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm",
+      "issuer_cik": 789019,
+      "original_filing_metadata": {
+        "acceptanceDateTime": "2025-07-30T20:11:40.000Z",
+        "accessionNumber": "0000950170-25-100235",
+        "filingDate": "2025-07-30",
+        "form": "10-K",
+        "primaryDocument": "msft-20250630.htm",
+        "reportDate": "2025-06-30"
+      },
+      "submissions_sha256": "79ffac766dceefdf0106ec4152e1b7d401cb804c791cf99c05abe3f59dbf1ff4",
+      "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+      "tag_label": "Payments to Acquire Property, Plant, and Equipment",
+      "taxonomy": "us-gaap",
+      "unit": "USD"
+    },
+    "MSFT-FY2025-tagged_revenue": {
+      "companyfacts_member_sha256": "8c1903c041f5c27e86ed15f37debb1f41882b7904bba129ef9edc76478b1e8ea",
+      "fact": {
+        "accn": "0000950170-25-100235",
+        "end": "2025-06-30",
+        "filed": "2025-07-30",
+        "form": "10-K",
+        "fp": "FY",
+        "fy": 2025,
+        "start": "2024-07-01",
+        "val": 281724000000
+      },
+      "filing_url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm",
+      "issuer_cik": 789019,
+      "original_filing_metadata": {
+        "acceptanceDateTime": "2025-07-30T20:11:40.000Z",
+        "accessionNumber": "0000950170-25-100235",
+        "filingDate": "2025-07-30",
+        "form": "10-K",
+        "primaryDocument": "msft-20250630.htm",
+        "reportDate": "2025-06-30"
+      },
+      "submissions_sha256": "79ffac766dceefdf0106ec4152e1b7d401cb804c791cf99c05abe3f59dbf1ff4",
+      "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+      "tag_label": "Revenue from Contract with Customer, Excluding Assessed Tax",
+      "taxonomy": "us-gaap",
+      "unit": "USD"
+    },
+    "MSFT-FY2026-cfo": {
+      "companyfacts_member_sha256": "8c1903c041f5c27e86ed15f37debb1f41882b7904bba129ef9edc76478b1e8ea",
+      "fact": {
+        "accn": "0001193125-26-323660",
+        "end": "2026-06-30",
+        "filed": "2026-07-29",
+        "form": "10-K",
+        "fp": "FY",
+        "frame": "CY2026",
+        "fy": 2026,
+        "start": "2025-07-01",
+        "val": 182935000000
+      },
+      "filing_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+      "issuer_cik": 789019,
+      "original_filing_metadata": {
+        "acceptanceDateTime": "2026-07-29T20:08:01.000Z",
+        "accessionNumber": "0001193125-26-323660",
+        "filingDate": "2026-07-29",
+        "form": "10-K",
+        "primaryDocument": "msft-20260630.htm",
+        "reportDate": "2026-06-30"
+      },
+      "submissions_sha256": "79ffac766dceefdf0106ec4152e1b7d401cb804c791cf99c05abe3f59dbf1ff4",
+      "tag": "NetCashProvidedByUsedInOperatingActivities",
+      "tag_label": "Net Cash Provided by (Used in) Operating Activities",
+      "taxonomy": "us-gaap",
+      "unit": "USD"
+    },
+    "MSFT-FY2026-parent_net_income": {
+      "companyfacts_member_sha256": "8c1903c041f5c27e86ed15f37debb1f41882b7904bba129ef9edc76478b1e8ea",
+      "fact": {
+        "accn": "0001193125-26-323660",
+        "end": "2026-06-30",
+        "filed": "2026-07-29",
+        "form": "10-K",
+        "fp": "FY",
+        "fy": 2026,
+        "start": "2025-07-01",
+        "val": 133749000000
+      },
+      "filing_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+      "issuer_cik": 789019,
+      "original_filing_metadata": {
+        "acceptanceDateTime": "2026-07-29T20:08:01.000Z",
+        "accessionNumber": "0001193125-26-323660",
+        "filingDate": "2026-07-29",
+        "form": "10-K",
+        "primaryDocument": "msft-20260630.htm",
+        "reportDate": "2026-06-30"
+      },
+      "submissions_sha256": "79ffac766dceefdf0106ec4152e1b7d401cb804c791cf99c05abe3f59dbf1ff4",
+      "tag": "NetIncomeLoss",
+      "tag_label": "Net Income (Loss) Attributable to Parent",
+      "taxonomy": "us-gaap",
+      "unit": "USD"
+    },
+    "MSFT-FY2026-ppe_acquisition_payments": {
+      "companyfacts_member_sha256": "8c1903c041f5c27e86ed15f37debb1f41882b7904bba129ef9edc76478b1e8ea",
+      "fact": {
+        "accn": "0001193125-26-323660",
+        "end": "2026-06-30",
+        "filed": "2026-07-29",
+        "form": "10-K",
+        "fp": "FY",
+        "frame": "CY2026",
+        "fy": 2026,
+        "start": "2025-07-01",
+        "val": 115948000000
+      },
+      "filing_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+      "issuer_cik": 789019,
+      "original_filing_metadata": {
+        "acceptanceDateTime": "2026-07-29T20:08:01.000Z",
+        "accessionNumber": "0001193125-26-323660",
+        "filingDate": "2026-07-29",
+        "form": "10-K",
+        "primaryDocument": "msft-20260630.htm",
+        "reportDate": "2026-06-30"
+      },
+      "submissions_sha256": "79ffac766dceefdf0106ec4152e1b7d401cb804c791cf99c05abe3f59dbf1ff4",
+      "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+      "tag_label": "Payments to Acquire Property, Plant, and Equipment",
+      "taxonomy": "us-gaap",
+      "unit": "USD"
+    },
+    "MSFT-FY2026-tagged_revenue": {
+      "companyfacts_member_sha256": "8c1903c041f5c27e86ed15f37debb1f41882b7904bba129ef9edc76478b1e8ea",
+      "fact": {
+        "accn": "0001193125-26-323660",
+        "end": "2026-06-30",
+        "filed": "2026-07-29",
+        "form": "10-K",
+        "fp": "FY",
+        "frame": "CY2026",
+        "fy": 2026,
+        "start": "2025-07-01",
+        "val": 331839000000
+      },
+      "filing_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+      "issuer_cik": 789019,
+      "original_filing_metadata": {
+        "acceptanceDateTime": "2026-07-29T20:08:01.000Z",
+        "accessionNumber": "0001193125-26-323660",
+        "filingDate": "2026-07-29",
+        "form": "10-K",
+        "primaryDocument": "msft-20260630.htm",
+        "reportDate": "2026-06-30"
+      },
+      "submissions_sha256": "79ffac766dceefdf0106ec4152e1b7d401cb804c791cf99c05abe3f59dbf1ff4",
+      "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+      "tag_label": "Revenue from Contract with Customer, Excluding Assessed Tax",
+      "taxonomy": "us-gaap",
+      "unit": "USD"
+    }
+  },
+  "research_only": true,
+  "rows": [
+    {
+      "accepted_at_utc": "2025-07-30T20:11:40.000Z",
+      "accession": "0000950170-25-100235",
+      "derived": {
+        "cfo_to_parent_net_income_x": {
+          "formula": "CFO / parent net income",
+          "inputs": [
+            "MSFT-FY2025-cfo",
+            "MSFT-FY2025-parent_net_income"
+          ],
+          "value": "1.33712389"
+        },
+        "simple_tagged_cash_surplus": {
+          "formula": "cfo minus tagged PPE acquisition payments",
+          "inputs": [
+            "MSFT-FY2025-cfo",
+            "MSFT-FY2025-ppe_acquisition_payments"
+          ],
+          "value_usd": 71611000000
+        },
+        "surplus_to_tagged_revenue_pct": {
+          "formula": "simple tagged cash surplus / tagged revenue * 100",
+          "inputs": [
+            "MSFT-FY2025-cfo",
+            "MSFT-FY2025-ppe_acquisition_payments",
+            "MSFT-FY2025-tagged_revenue"
+          ],
+          "value": "25.41884965"
+        }
+      },
+      "end": "2025-06-30",
+      "filed": "2025-07-30",
+      "fiscal_year": 2025,
+      "inclusive_days": 365,
+      "original_facts": {
+        "cfo": "MSFT-FY2025-cfo",
+        "parent_net_income": "MSFT-FY2025-parent_net_income",
+        "ppe_acquisition_payments": "MSFT-FY2025-ppe_acquisition_payments",
+        "tagged_revenue": "MSFT-FY2025-tagged_revenue"
+      },
+      "start": "2024-07-01",
+      "values_usd": {
+        "cfo": 136162000000,
+        "parent_net_income": 101832000000,
+        "ppe_acquisition_payments": 64551000000,
+        "simple_tagged_cash_surplus": 71611000000,
+        "tagged_revenue": 281724000000
+      }
+    },
+    {
+      "accepted_at_utc": "2026-07-29T20:08:01.000Z",
+      "accession": "0001193125-26-323660",
+      "derived": {
+        "cfo_to_parent_net_income_x": {
+          "formula": "CFO / parent net income",
+          "inputs": [
+            "MSFT-FY2026-cfo",
+            "MSFT-FY2026-parent_net_income"
+          ],
+          "value": "1.36774854"
+        },
+        "simple_tagged_cash_surplus": {
+          "formula": "cfo minus tagged PPE acquisition payments",
+          "inputs": [
+            "MSFT-FY2026-cfo",
+            "MSFT-FY2026-ppe_acquisition_payments"
+          ],
+          "value_usd": 66987000000
+        },
+        "surplus_to_tagged_revenue_pct": {
+          "formula": "simple tagged cash surplus / tagged revenue * 100",
+          "inputs": [
+            "MSFT-FY2026-cfo",
+            "MSFT-FY2026-ppe_acquisition_payments",
+            "MSFT-FY2026-tagged_revenue"
+          ],
+          "value": "20.18659651"
+        }
+      },
+      "end": "2026-06-30",
+      "filed": "2026-07-29",
+      "fiscal_year": 2026,
+      "inclusive_days": 365,
+      "original_facts": {
+        "cfo": "MSFT-FY2026-cfo",
+        "parent_net_income": "MSFT-FY2026-parent_net_income",
+        "ppe_acquisition_payments": "MSFT-FY2026-ppe_acquisition_payments",
+        "tagged_revenue": "MSFT-FY2026-tagged_revenue"
+      },
+      "start": "2025-07-01",
+      "values_usd": {
+        "cfo": 182935000000,
+        "parent_net_income": 133749000000,
+        "ppe_acquisition_payments": 115948000000,
+        "simple_tagged_cash_surplus": 66987000000,
+        "tagged_revenue": 331839000000
+      }
+    }
+  ],
+  "schema_id": "msft_annual_cash_conversion_candidate_v1",
+  "source_pins": {
+    "companyfacts_zip_member": {
+      "bytes": 4938072,
+      "name": "CIK0000789019.json",
+      "sha256": "8c1903c041f5c27e86ed15f37debb1f41882b7904bba129ef9edc76478b1e8ea"
+    },
+    "submissions": {
+      "bytes": 186996,
+      "name": "CIK0000789019.json",
+      "sha256": "79ffac766dceefdf0106ec4152e1b7d401cb804c791cf99c05abe3f59dbf1ff4"
+    }
+  },
+  "source_raw_local_verified": true,
+  "status": "measured_descriptive_only_staged",
+  "ticker": "MSFT"
+}

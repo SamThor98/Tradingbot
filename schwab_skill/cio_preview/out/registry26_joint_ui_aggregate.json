@@ -1,0 +1,893 @@
+{
+  "opens": 156,
+  "canonical_source_variant_set": true,
+  "noncatalog_returns": 150,
+  "catalog_stays_sources": true,
+  "catalog_visibility_claimed": false,
+  "ports": [
+    60534,
+    60533,
+    60536
+  ],
+  "outs": [
+    "D:\\TradingBot_cio_registry26_joint_final_20261230\\out\\registry26_joint_ui_w0",
+    "D:\\TradingBot_cio_registry26_joint_final_20261230\\out\\registry26_joint_ui_w1",
+    "D:\\TradingBot_cio_registry26_joint_final_20261230\\out\\registry26_joint_ui_w2"
+  ],
+  "screenshot_pins": [
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/registry_390_light.png",
+      "sha256": "e5b930b56933809e5833cd2a5d89bfc5fbf4b9205ffc5b6c6ad884902ccc2bcd",
+      "bytes": 56491
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/source_coverage_catalog_390_light.png",
+      "sha256": "fce1696cfabb0f0aeb75750ff425c3de471748bff1e3d5c17eb15f982560f270",
+      "bytes": 42516
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/cached_screener_leadership_390_light.png",
+      "sha256": "2d558a0c00c2c7f74a5fa84b37250d5859f98e0ba199a903d993627213de1c82",
+      "bytes": 44357
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/company_profit_bridge_AAPL_390_light.png",
+      "sha256": "53ed25102597cd92e5486fc60fa81d56601f90056f30e721d9bd89b124bddef6",
+      "bytes": 46640
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/company_profit_bridge_AAPL_return_390_light.png",
+      "sha256": "73d4d1ff01cf54e8a8728fd8b3adbb5025a4d65523d17c483abe041f29c6a886",
+      "bytes": 40617
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/company_profit_bridge_NVDA_390_light.png",
+      "sha256": "f9b517f11e4008cd22a455e6cd554f69545a160f805b9e86fa63ba369871cce0",
+      "bytes": 50852
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/company_profit_bridge_CVX_390_light.png",
+      "sha256": "c6873d22ad6b649e69fa37c6b202cefc0ba6f5b89e0c08d04358269b84b3ebfc",
+      "bytes": 50934
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/alphabet_profit_bridge_390_light.png",
+      "sha256": "c90fc6121c96f63bdd6931e43112bf2a783504f76ad9bab3f10e83aa96f86b19",
+      "bytes": 50625
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/fundamentals_comparison_ttm_390_light.png",
+      "sha256": "da8d9e213fcd36fec8432e84e6ef7c2a9227cc4bae8536559f506981e063ffe6",
+      "bytes": 51328
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/labor_macro_390_light.png",
+      "sha256": "1913baa46804817b0bd31f258ae389c186d4ed33b59bb7940ac58929fbf2f579",
+      "bytes": 48001
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/inflation_cpi_390_light.png",
+      "sha256": "db9ec31b06be18c38431d520b6f10a57051f176e8c19439b03dbf0fecc82a7ec",
+      "bytes": 45552
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/retail_sales_390_light.png",
+      "sha256": "b2dab53ec13c11a5abf0f2450d8dfd899b5bd22a9e321326a597ab1c7dc4f16d",
+      "bytes": 46671
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/valuation_scope_390_light.png",
+      "sha256": "d4e69fc0a10e3456782b9730fe8825115d4a750c1f6c0512cb9ca38260c0e9d3",
+      "bytes": 48885
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/cvx_reconciled_history_390_light.png",
+      "sha256": "33cfbf72526c3104eacaf8afadf01186950ebfefd7f7fead90a7986fc174b0f7",
+      "bytes": 55599
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/ppi_macro_390_light.png",
+      "sha256": "cad25e184cc83458c717aec077997229f0a23665f4cff3e4257bde91f27f78d6",
+      "bytes": 50562
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/annual_cash_conversion_390_light.png",
+      "sha256": "edd08de3a397d3889d7ea4e6bec468a05843b601a48c445b3eb56f817a234d67",
+      "bytes": 45679
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/weekly_stage_context_390_light.png",
+      "sha256": "7e9746c25e5955e5ffd2ce666e8e85850f62dda3c1db5ecc93b74e3a585aa269",
+      "bytes": 48161
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/current_sector_breadth_390_light.png",
+      "sha256": "3978a4d730c1a25b5ab7b4e8cdeb77fa2e4c9e0da33866dee30da5c917e7ab54",
+      "bytes": 33448
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/cvx_annual_tagged_cash_390_light.png",
+      "sha256": "ab8c07d264202392de937c50a0c8073356cb13664c0ade66912c51e3622b1abf",
+      "bytes": 56330
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/housing_rendered_390_light.png",
+      "sha256": "c6e025b94be1dc35d41625bc9a6ed954a8550530d86325fb023177b99b01db2f",
+      "bytes": 52850
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/bea_pce_release_390_light.png",
+      "sha256": "c446035ecc28dd17fe193ce5a25f36c26deb8dfbc45ebcc0225dc2fce85dcb7e",
+      "bytes": 49098
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/bea_pce_release_return_390_light.png",
+      "sha256": "2f1cf9cf89dc5669719b57af9c8e2bb63151bb5aae8de47e8e9b6e1c7868f4c4",
+      "bytes": 52590
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/fed_g17_table11_390_light.png",
+      "sha256": "e94c6173cfa2058737bc544905818e107ef4b77d3419c71fd8febdcb9a087348",
+      "bytes": 46352
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/msft_annual_tagged_cash_390_light.png",
+      "sha256": "74ece0eadea478f8e589c8a9f9a3f76f1f82e93dee98f7828dd50d3edc4e701a",
+      "bytes": 50606
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/treasury_nominal_par_curve_390_light.png",
+      "sha256": "9ccef3c46066db1d65260bf61902c25c858b13dc45c436942c65a60336b1b688",
+      "bytes": 43103
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/bls_jolts_390_light.png",
+      "sha256": "0b210a22aa20e07eb4a893ba94bab841e1c539bb8d9a582b8c11f2713c632732",
+      "bytes": 50835
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/bea_gdp_release_390_light.png",
+      "sha256": "c5f54fe466511880b429d79526aaeff7856645dbf561b11231ce747ba9d709f9",
+      "bytes": 47273
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/bls_eci_table_a_390_light.png",
+      "sha256": "543697ca666464cbbbc53af4281bece605e88e01639cdee105b7888fc958ea9d",
+      "bytes": 38307
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/fed_g19_release_390_light.png",
+      "sha256": "ee5fdf2557a610dbcf127633c1ff1dd52019864349cf3fa59304fb913dcecc8c",
+      "bytes": 41086
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/registry_390_dark.png",
+      "sha256": "d5f10ac7d77c0b2991ac541bb7031f2e41572e8529400883e6907262004089f8",
+      "bytes": 55565
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/source_coverage_catalog_390_dark.png",
+      "sha256": "90625cf6dc9fd82bf93ddfa7e767d2d6667a16790734d7e429edd82b7c5fe2f2",
+      "bytes": 48766
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/cached_screener_leadership_390_dark.png",
+      "sha256": "15f74d2c757bdebe0fd5ea2d3a3b682da74d1dafa925851d4bdccfdb90971a73",
+      "bytes": 43596
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/company_profit_bridge_AAPL_390_dark.png",
+      "sha256": "7c341b8ec1d59328030b3a7733711e226cc3d7ced6b146093c0297483cd5f7cb",
+      "bytes": 50150
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/company_profit_bridge_NVDA_390_dark.png",
+      "sha256": "3911ee44968754793010d8ee45dd4bab5a16f15410f8b953b7d249d9f94a8e31",
+      "bytes": 47107
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/company_profit_bridge_CVX_390_dark.png",
+      "sha256": "ea1c9f84d10ae97d363366108290f8baf10b5d74f59adb782a310da13cfe9f10",
+      "bytes": 50175
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/alphabet_profit_bridge_390_dark.png",
+      "sha256": "653d0925bbc1adc34a61276dabbd8da9422dff8fdd88b227b15c92c3ffcf3b4a",
+      "bytes": 49917
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/fundamentals_comparison_ttm_390_dark.png",
+      "sha256": "6aefacde97a2fe0d894d3180c0bd3b51ea6bd327dc85ef341086e490d9761816",
+      "bytes": 51397
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/labor_macro_390_dark.png",
+      "sha256": "f352d4b517d40a36f61f848df00bcba3f15f9425ddc1b177adf74c1146609084",
+      "bytes": 47529
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/inflation_cpi_390_dark.png",
+      "sha256": "e55c3d54f11a2a5b3cd8ffcb0ccb8076a89d81e3dee5e286e2c6160bd180dccf",
+      "bytes": 44528
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/retail_sales_390_dark.png",
+      "sha256": "c4d76faa21e4e236f294085bab09396b577f9e27ab4c497c0e6694a5959d42c5",
+      "bytes": 46536
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/valuation_scope_390_dark.png",
+      "sha256": "6d5327cb9d1730a6c5d68b6ab50182b33dcad40ce1aa822f6575a7daddacd32a",
+      "bytes": 51174
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/cvx_reconciled_history_390_dark.png",
+      "sha256": "4d8bc33f2a2422bb2b05432de8dcfba8e689f6199b5f2e9fbaeae255a0200a46",
+      "bytes": 53069
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/ppi_macro_390_dark.png",
+      "sha256": "65bf2ccea33559c33a7c7fa51c6c8a448b40561e98d678e9648403b49a3a6a8e",
+      "bytes": 49333
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/annual_cash_conversion_390_dark.png",
+      "sha256": "32f6eb6d8c0e83f8fd9c1c21d8be419c1d670a64a967d499314240a29f5a74fd",
+      "bytes": 48081
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/weekly_stage_context_390_dark.png",
+      "sha256": "8ec040f1e9874f48be162953dbf4fb9763c7df739f677af6bb347a5f16057ca9",
+      "bytes": 46716
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/current_sector_breadth_390_dark.png",
+      "sha256": "20c38a313db01b45a26a9cf4de6c9071024b4b3ba3bf152c652ddd201c09efbf",
+      "bytes": 33878
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/cvx_annual_tagged_cash_390_dark.png",
+      "sha256": "aeb23c7128bf7836e4d762acb7e0fd7d4dcc9ef35d878cb886bb3d6d3729d9d9",
+      "bytes": 54728
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/housing_rendered_390_dark.png",
+      "sha256": "0bce8837ea520d02c775c6ba5bdab02657ea21ea85307ce2bfcb4e0707122a88",
+      "bytes": 53603
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/bea_pce_release_390_dark.png",
+      "sha256": "632824d2c40c5c083f642e32d0f07cca4b25b3484e90e48ec407744c2691c7b3",
+      "bytes": 51950
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/fed_g17_table11_390_dark.png",
+      "sha256": "8037be067f69dff37ae9f8acc906e8b81b856cce66af32c6c28850d12669b250",
+      "bytes": 48384
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/msft_annual_tagged_cash_390_dark.png",
+      "sha256": "47d3cfc4598cb79183466a6c8aaab981021efb2c9795db63844c1763c9057001",
+      "bytes": 46615
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/treasury_nominal_par_curve_390_dark.png",
+      "sha256": "4b590dfb90eb88ad8dc0fe1f36d3ec5b0557c1e730bd1f86dbb00bb8c7215ca9",
+      "bytes": 43499
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/bls_jolts_390_dark.png",
+      "sha256": "f3e5d6bc2781b40b13e6c9c05aca287452b1ffbee98694a3ebc928cc946ff1ab",
+      "bytes": 52043
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/bea_gdp_release_390_dark.png",
+      "sha256": "5c6e550837470b8bafde0868e4032fe82c1dd3102828dc65cb4b11d0d0757872",
+      "bytes": 48028
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/bls_eci_table_a_390_dark.png",
+      "sha256": "ec6aa0c236ecb03470cee4bc9b21809cdc0e9ba1412b6d663d0e061b7e7fb08d",
+      "bytes": 39469
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/fed_g19_release_390_dark.png",
+      "sha256": "7382d3b77fbc34c94bb4a166086d96e66589dfcb4762b3cac9baf9ceccace5e3",
+      "bytes": 40680
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/palette_back_forward_390_light.png",
+      "sha256": "d5372b9de906a4c62ff43ae447cd271a7e7dfe9806bddfcc4cac868d88f5051a",
+      "bytes": 56476
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/palette_back_forward_390_dark.png",
+      "sha256": "99dd1ffb85dafb0333e68da99c5bf7e0fa71b1d8e6ab7b5e36d7abf80424b159",
+      "bytes": 55432
+    },
+    {
+      "file": "out/registry26_joint_ui_w0/screenshots/overlay_escape_keeps_terrain_390_light.png",
+      "sha256": "868b963364721e8a285851634600dc2b5fd220208df1dc024e78486d9ca6aa4f",
+      "bytes": 50723
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/registry_768_light.png",
+      "sha256": "9a760f3155fb270bd16f596629d996044656d67851b6491b40582d6997c2e61b",
+      "bytes": 84265
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/source_coverage_catalog_768_light.png",
+      "sha256": "b9ffac4d7ced5018ecc0a83d207966fa7374e73a1f0e4a44ceb3129020df2992",
+      "bytes": 75506
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/cached_screener_leadership_768_light.png",
+      "sha256": "b5affcbb30f5b95709e4f126a8aaebad278a3bc03c4e78085fd2afc3a72218c0",
+      "bytes": 86664
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/company_profit_bridge_AAPL_768_light.png",
+      "sha256": "5b6b0b7a72f84437992035f8255cd8d1658a7c6ba280d47e01025e1d9bf7b72b",
+      "bytes": 75010
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/company_profit_bridge_NVDA_768_light.png",
+      "sha256": "c8f9cd3f8484a23ff609fc79afd45c96a9144be3d93f902d1c35edb1cdb10e29",
+      "bytes": 74303
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/company_profit_bridge_CVX_768_light.png",
+      "sha256": "c5a5fcd2566d768030ce82fe6c18e7e210704383b473212b8ad33e7c0e544d7a",
+      "bytes": 74365
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/alphabet_profit_bridge_768_light.png",
+      "sha256": "c75488f9257de7ba2468018ef65bfae135ddd1320cd0c1c16b293a8b4be0a9c3",
+      "bytes": 75562
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/fundamentals_comparison_ttm_768_light.png",
+      "sha256": "5626721a22f8a15c07e24ec5f7435ff8725c585b0cca31dc22688dea35485a37",
+      "bytes": 88226
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/labor_macro_768_light.png",
+      "sha256": "cb907cb8893d05b60c75267b468a3f17224c9cdcc7eb20ed9579f9b208a5cfb4",
+      "bytes": 84307
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/inflation_cpi_768_light.png",
+      "sha256": "6ea6694f4ae9cb48d1215d3aafed2706eaf4b26fcf1641305f3f850d6dc33cfe",
+      "bytes": 92638
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/retail_sales_768_light.png",
+      "sha256": "2c45a87a1a49c0a64f78e2c6363a3ab4ef25a12c3ae43f95fc37d20689cb8eb6",
+      "bytes": 77302
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/valuation_scope_768_light.png",
+      "sha256": "e777a25f8dc5d753f7bfe5c4e7e1a21d4459e2589c10bb79be64d56c85a034c8",
+      "bytes": 104751
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/cvx_reconciled_history_768_light.png",
+      "sha256": "38d211d9a8edc7e612c6c5b025272ee064eba9214a6c4739abd4f835f0410437",
+      "bytes": 75072
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/ppi_macro_768_light.png",
+      "sha256": "024c4c15df6813e115856522d5036d8f7961edb992f9732fbf9a269f99d1ec76",
+      "bytes": 92962
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/annual_cash_conversion_768_light.png",
+      "sha256": "286b17d4cef13d9c8fd2c0a273d40540ecb6d71ddee4e78143a42754bb41013d",
+      "bytes": 90935
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/weekly_stage_context_768_light.png",
+      "sha256": "b762acac70fc432181cc39e7ff4ba5305dd4b25ae5c75d71164db91822f506e9",
+      "bytes": 85173
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/current_sector_breadth_768_light.png",
+      "sha256": "6cbb7f6337fd1b6a650ed4181bb6e91fecd0b76122bb39c3272ff4faf762d69b",
+      "bytes": 78075
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/cvx_annual_tagged_cash_768_light.png",
+      "sha256": "47813668cba507b4c664fedf3545dd77397e39f539b9c35c42e24cc143dc833b",
+      "bytes": 75385
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/housing_rendered_768_light.png",
+      "sha256": "55273179257a3b69021b156f0c3cd95907741188e48cc77a54d5e3ae00e63948",
+      "bytes": 84136
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/bea_pce_release_768_light.png",
+      "sha256": "a712809f7350599d4b9aeb0bf89330674f33c870a02e8a7aa73ebda9ad9ada1a",
+      "bytes": 98458
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/fed_g17_table11_768_light.png",
+      "sha256": "ea2b80d2f3c438608eb92df05e023c6a10531c84461d9567e4e192ee659feb67",
+      "bytes": 94650
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/msft_annual_tagged_cash_768_light.png",
+      "sha256": "fd676d72a286eb6e2789d1ffed61a3ef2156d714b2e946ec960fd4bb3519c0e5",
+      "bytes": 74246
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/treasury_nominal_par_curve_768_light.png",
+      "sha256": "a57821ca181006f8d4f5e1c973734eb192c1632a1ae0b98d69b184a84024dfda",
+      "bytes": 65519
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/bls_jolts_768_light.png",
+      "sha256": "c566bc5a420af11116d42d92bc068842c514fb21671a4f392fbd04d9ae0f9be3",
+      "bytes": 79141
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/bea_gdp_release_768_light.png",
+      "sha256": "6f1ba207b8720392a36e97549c613c9c1d7e54d2d652f7dc77b9f9ffdf58d3ca",
+      "bytes": 102799
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/bls_eci_table_a_768_light.png",
+      "sha256": "b198d057096cfbda2a93d9d5af78af652120afc97d4f7a412785cb92000ba470",
+      "bytes": 56638
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/fed_g19_release_768_light.png",
+      "sha256": "d98c735b86888c9ccdef2fb7c1b206df5db26a235d3d79901757e343f185b184",
+      "bytes": 58927
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/registry_768_dark.png",
+      "sha256": "91d4187e45791ce061064bc66cd29d273825a11afe7cb3f185278479c5db7df5",
+      "bytes": 83949
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/source_coverage_catalog_768_dark.png",
+      "sha256": "bf5c5c822a606eba5d94d6c7478228a2bb4d58eec16b56c66dd5dbbb8f4ddfa0",
+      "bytes": 79165
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/cached_screener_leadership_768_dark.png",
+      "sha256": "4fe5f1f1bdad1baea6252afec6052ec52022f346574a3b60e95bb5f5a3b8ec4c",
+      "bytes": 85675
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/company_profit_bridge_AAPL_768_dark.png",
+      "sha256": "f205afc2c12b68881694ac3d02bb7eab833e67f5b01ef8f564467997a9355b5b",
+      "bytes": 75993
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/company_profit_bridge_NVDA_768_dark.png",
+      "sha256": "9094d8ec173388e2cbb7b94b8a0bf8cbfa2ef6530f87a47f137636e77e139c00",
+      "bytes": 76004
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/company_profit_bridge_CVX_768_dark.png",
+      "sha256": "455a2deca6f80fc47115cbcdc3cfea1db66b01532e0cc3aa2115acc141824572",
+      "bytes": 76041
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/alphabet_profit_bridge_768_dark.png",
+      "sha256": "98bb57ba5feb589bc136de5876435a2e024a9172515bfdc142b74cd03307b788",
+      "bytes": 74653
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/fundamentals_comparison_ttm_768_dark.png",
+      "sha256": "3a128e874daa218c36d97234d4ddf7c8c544bf310a0a60fa11fecbc275be5560",
+      "bytes": 86393
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/labor_macro_768_dark.png",
+      "sha256": "3abfe01bdea3b3080d908abb89c84741f4cc1e963406b6cfb47048c02f4026b6",
+      "bytes": 83138
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/inflation_cpi_768_dark.png",
+      "sha256": "736ff37863f180c9caa4f5e1f861b8f24487e9676ed27a86dedfdb2cc2602b62",
+      "bytes": 98483
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/retail_sales_768_dark.png",
+      "sha256": "2b3b4a40adee064086100292c299eafc8755756b0e65cf12806279e835191209",
+      "bytes": 78321
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/valuation_scope_768_dark.png",
+      "sha256": "391932863294c5d9482b330f215ef44b895a7bc8b5eaab52617265b74ea446f4",
+      "bytes": 105892
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/cvx_reconciled_history_768_dark.png",
+      "sha256": "6b1e2ee1642e2515b3b035c39e8eda141dd3372f2aa9e9e3071b3ed6e8791874",
+      "bytes": 76959
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/ppi_macro_768_dark.png",
+      "sha256": "f9f09ae3c4e503aa7e0efeb72dee927347a60d459e771124c95404ea755cc5d0",
+      "bytes": 90339
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/annual_cash_conversion_768_dark.png",
+      "sha256": "cc2ad1ac4de77bc01d0a912a868a63bd952cfde3e9f321059d76a819408bbaff",
+      "bytes": 93337
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/weekly_stage_context_768_dark.png",
+      "sha256": "03ca8828772e664d509af0b7b090d95e1a35f9e96d4a4908f693111330281317",
+      "bytes": 84578
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/current_sector_breadth_768_dark.png",
+      "sha256": "85665bbb0fe48c831ad6dac182ba8fe7f266239fbf450c8d783a07d01eef0189",
+      "bytes": 78539
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/cvx_annual_tagged_cash_768_dark.png",
+      "sha256": "45cc9589195e661ba7649bfecd0e0fea72ccd1d4a13895547f40210750ac6418",
+      "bytes": 77461
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/housing_rendered_768_dark.png",
+      "sha256": "bb439577a9981525f2a6d3bec75b8e3c3df7b8d5cec1b1406375954c329e6652",
+      "bytes": 83060
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/bea_pce_release_768_dark.png",
+      "sha256": "46729916e5120f70cf4d67fa8f42830fd69cf9376cf3a87fdc20f1047ebef546",
+      "bytes": 100249
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/fed_g17_table11_768_dark.png",
+      "sha256": "0ea6e426158fbece1bceaa375f289fc6ac8476f146a78c20e783e0fdb06e459a",
+      "bytes": 95108
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/msft_annual_tagged_cash_768_dark.png",
+      "sha256": "77f9c9a355ba329d484e526db0abfab11cecff12d80a8378760a268b0c1d2e66",
+      "bytes": 73285
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/treasury_nominal_par_curve_768_dark.png",
+      "sha256": "40e12387bbe46e3d9eb3f352907a0c509d1620964b63805868fcb20c0784059b",
+      "bytes": 67815
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/bls_jolts_768_dark.png",
+      "sha256": "5c6a975b9214ab5902f3cd6afcafb3eddd313e903446e29437e41a3e35bf132d",
+      "bytes": 79730
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/bea_gdp_release_768_dark.png",
+      "sha256": "b3d85cc1c4871ab334eebcbeca37669423e6e2006c909c425003788cc953e432",
+      "bytes": 104065
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/bls_eci_table_a_768_dark.png",
+      "sha256": "5568878f5e470e65cf37c1dd4f68c0f6244b43a89681dfefd95d5bc896abbc55",
+      "bytes": 58331
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/fed_g19_release_768_dark.png",
+      "sha256": "4e6b45648a45beacb1c1fdbdf9be4f83dff28605ec580a8127cf18a0fdb4ea98",
+      "bytes": 57069
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/palette_back_forward_768_light.png",
+      "sha256": "45300903948469539359472ec420f472845a3e773d27d2226a89ea05342ba3b3",
+      "bytes": 77540
+    },
+    {
+      "file": "out/registry26_joint_ui_w1/screenshots/palette_back_forward_768_dark.png",
+      "sha256": "d2e7759492196e77db10c103c20e1ccc63885b58cf76cef594598248d515fb24",
+      "bytes": 77318
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/registry_1440_light.png",
+      "sha256": "e2b1c33b090d25f5a6206a417352631dd309e13fed2d758ff23b4d49e68cae67",
+      "bytes": 134611
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/source_coverage_catalog_1440_light.png",
+      "sha256": "3937f525720298892602a50bbf503c824f59526f1a812cc416c1f4d179ede11e",
+      "bytes": 162433
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/cached_screener_leadership_1440_light.png",
+      "sha256": "a6802fd3e211c1e63172b776bbfb1d9735571f5fe025b42c93d2585d755b11ea",
+      "bytes": 109223
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/company_profit_bridge_AAPL_1440_light.png",
+      "sha256": "71e9c0811fb71c86c692f9756263913eb946ae1ebc8f9ba080bfd948c5af6616",
+      "bytes": 105704
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/company_profit_bridge_NVDA_1440_light.png",
+      "sha256": "b87d4e04524448ef59579e7c22f00a2a4a450147a5b025da85958dde80f4e3cd",
+      "bytes": 110571
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/company_profit_bridge_CVX_1440_light.png",
+      "sha256": "c9dca92bf4618f86d218df1789ab8d275828925fa230f5ce394dd0391a325f52",
+      "bytes": 111541
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/alphabet_profit_bridge_1440_light.png",
+      "sha256": "171e2dbab9b483428af0ffdb4f101f5fdd49a54f0dd145b2cebb7ad6e143a0e0",
+      "bytes": 112964
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/fundamentals_comparison_ttm_1440_light.png",
+      "sha256": "3397dffc695a7aab53362c76e7af565397b478cdfdd1b75dd930cfa358ffc3f2",
+      "bytes": 130022
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/labor_macro_1440_light.png",
+      "sha256": "7d76dc68ac186943bc2fab66e36435f14a7f17560eadcff937b577b8310daa97",
+      "bytes": 110494
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/inflation_cpi_1440_light.png",
+      "sha256": "fe8f7b80e6e4f8fd60fc3a89b0c9fe15f2df98a4dc4ec1cd455ddf84bb99f577",
+      "bytes": 124003
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/retail_sales_1440_light.png",
+      "sha256": "18e4059b3bfdd33645ade5e5493bb6f758c144ab0f2def115742a833eb846ef1",
+      "bytes": 107827
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/valuation_scope_1440_light.png",
+      "sha256": "b5bc6756cdcf35f2de75929c6d483c31177ac9561d1ad70b3fc8718f94ede910",
+      "bytes": 121363
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/cvx_reconciled_history_1440_light.png",
+      "sha256": "30d24a1c616467be99b9850585a746118ec9bf21c8d67744ad965393d302f59d",
+      "bytes": 111684
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/ppi_macro_1440_light.png",
+      "sha256": "faecdf6f0d65da3093938f0861465330d4db2fda972a6a8adff65162ba4dad88",
+      "bytes": 117401
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/annual_cash_conversion_1440_light.png",
+      "sha256": "7743365ef754c821eb4bc3ac90c73c10d8d2e401b0e70355149c292aa0e3dba4",
+      "bytes": 130399
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/weekly_stage_context_1440_light.png",
+      "sha256": "2bf9a2f6a466b8e8feff6e1056f6cf6eefed80b5e0b87a2cbf20a1b83252280c",
+      "bytes": 119723
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/current_sector_breadth_1440_light.png",
+      "sha256": "0b5631230e4f28ea81bea1a71f1f33d8d3369e340ebffd7bf88da25756d13173",
+      "bytes": 132661
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/cvx_annual_tagged_cash_1440_light.png",
+      "sha256": "d7b76603565c411a6dbaea45401e885c922729dffe4f54e50e9e27c304e1bff7",
+      "bytes": 111572
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/housing_rendered_1440_light.png",
+      "sha256": "1ecc97432dcb43ed78883502b658fa49668cadd856347fb0fed7b40733165059",
+      "bytes": 109608
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/bea_pce_release_1440_light.png",
+      "sha256": "9cd5723a887240a4a70ea62d770c0b38ba9fa0ea27843e6459e0a4d3265dbae8",
+      "bytes": 142979
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/fed_g17_table11_1440_light.png",
+      "sha256": "f61745974755725b824e6169cbdd433a7a85f303bd6365cb2afd2216a5176757",
+      "bytes": 130966
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/msft_annual_tagged_cash_1440_light.png",
+      "sha256": "2d54448ce7298736f7c8ced3a137f2311c5d7f094ab5c3e272872b345eb9f7f0",
+      "bytes": 116273
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/treasury_nominal_par_curve_1440_light.png",
+      "sha256": "b39fd6f5adc8d8a3c6e61797a59aab2c80b18bafde90a8c0d8d374959c50cd0e",
+      "bytes": 106960
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/bls_jolts_1440_light.png",
+      "sha256": "d017661ab33fbcc4ef61af115a4d50674dfb5977e8dfc64756bacd81ecdeb6d9",
+      "bytes": 111015
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/bea_gdp_release_1440_light.png",
+      "sha256": "02128857083e03d9630c5e20e2d0645342b9e7e86f3d58660e232f7c61a0d4e9",
+      "bytes": 145474
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/bls_eci_table_a_1440_light.png",
+      "sha256": "687df3ab4c633dad2d2f82a4a65eefdd665dba03c79cd72c1b6a6c6eb00c1a38",
+      "bytes": 153553
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/fed_g19_release_1440_light.png",
+      "sha256": "00d5390744a655a580b85a612867b115355061d8ec5048a7414d50f7188a6347",
+      "bytes": 106977
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/registry_1440_dark.png",
+      "sha256": "f88231abbfe5eaac9ad99d9a1d811361ab6e082d44a13b4eb2d2181c8df47e19",
+      "bytes": 134382
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/source_coverage_catalog_1440_dark.png",
+      "sha256": "298375e0ddfd5841da14235c8a859bb4ab73b3269d9afa33fa98d529c2e2296b",
+      "bytes": 128536
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/cached_screener_leadership_1440_dark.png",
+      "sha256": "942a64d3364452d36acf2c0d4c021d06a8be89483f6e2b223968e40d41388723",
+      "bytes": 108983
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/company_profit_bridge_AAPL_1440_dark.png",
+      "sha256": "61d83f965ef9ddb50aaad71f0d305446bc0aa3691b56703780fb2e01ab5c3ac6",
+      "bytes": 110203
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/company_profit_bridge_NVDA_1440_dark.png",
+      "sha256": "8dcd9ed297ef164982f14b08f043aeb7d6c9fdcd11ba0b27b86dc41343429c9c",
+      "bytes": 115103
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/company_profit_bridge_CVX_1440_dark.png",
+      "sha256": "e8e80ef607c7f2d3d3b54b7a8fe4581f8c7026e2e5d4b3c2c640eef4a1bd91d2",
+      "bytes": 107973
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/alphabet_profit_bridge_1440_dark.png",
+      "sha256": "cdb3af371acf84bd9053fb52222ea7ee89b695ce10e9572ad3862b7f46e91a59",
+      "bytes": 117212
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/fundamentals_comparison_ttm_1440_dark.png",
+      "sha256": "4a3e6ec7b067d72988ee8cd1142a2c1d7b62958a533edfea8e02e4ce2f4cd19b",
+      "bytes": 126667
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/labor_macro_1440_dark.png",
+      "sha256": "b41131b284c663869265b0c37050c4e2fdcb509fb8ae6d784171c81baff84a39",
+      "bytes": 110448
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/inflation_cpi_1440_dark.png",
+      "sha256": "5da4a8170850707e7e802980f49eb8bbae5a4162e92986bde7a69130cbdfcbe8",
+      "bytes": 125989
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/retail_sales_1440_dark.png",
+      "sha256": "cea5786a814a57f636546f657762ea3db3bc4a9bdbc6accb9025b67f89efa81f",
+      "bytes": 107181
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/valuation_scope_1440_dark.png",
+      "sha256": "e94809a105753447b716a0bd0e98e1fc07ca6d5e36ed5f1d1911c346cd06d390",
+      "bytes": 122908
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/cvx_reconciled_history_1440_dark.png",
+      "sha256": "ab5e8152fb27be5defa62df39cec20dd64f1a76ed39420fb4f943dd42959c3ef",
+      "bytes": 108891
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/ppi_macro_1440_dark.png",
+      "sha256": "c4ce351adc13b482c6ee6308cb3f8eac1c4ad0d914f81ef21a6fbbeb4e47f6b4",
+      "bytes": 117230
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/annual_cash_conversion_1440_dark.png",
+      "sha256": "f7172a440f3afab22dd5ae089f5af4b1ac52c6a4e6280f074e73825bbb2fcc77",
+      "bytes": 133057
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/weekly_stage_context_1440_dark.png",
+      "sha256": "83b7838dde980df54491cff9600a6822437538166d0e538d7878d410a580e75a",
+      "bytes": 115396
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/current_sector_breadth_1440_dark.png",
+      "sha256": "2ccdbc3378951a931ac766e9ccf898f4370b64ce4475423e3a5ece516cca5fac",
+      "bytes": 135376
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/cvx_annual_tagged_cash_1440_dark.png",
+      "sha256": "ba0a2e1a842b231c3be02cc11a3457653f3d315484938d9bbfb144776d096009",
+      "bytes": 110764
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/housing_rendered_1440_dark.png",
+      "sha256": "83c52ff7921833881106b62c72f33800336a35717d34dbc4556f513a3bb307ef",
+      "bytes": 106964
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/bea_pce_release_1440_dark.png",
+      "sha256": "ee621230dda0ebab0cae5cf6861e746a23b8bd6f45f6d0ea0f35965b832b9142",
+      "bytes": 143987
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/fed_g17_table11_1440_dark.png",
+      "sha256": "b0a1d6fe482a97f0e4d0aff94a8d2458353433dbcf2753d1d6afe6f37d6f490e",
+      "bytes": 129342
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/msft_annual_tagged_cash_1440_dark.png",
+      "sha256": "84832046f715827bd3d4d7a6420f5fc2cdfc5108c3ac4de8af04b74dc141997b",
+      "bytes": 108828
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/treasury_nominal_par_curve_1440_dark.png",
+      "sha256": "e53a79f1e688bbdcfe95684578e20593b41af984960d293d1575808fecfe7496",
+      "bytes": 114020
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/bls_jolts_1440_dark.png",
+      "sha256": "f0a9b17d71dc4b6f5714cba50c10274bf63f83304d53cc01355cb73a8460993c",
+      "bytes": 113284
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/bea_gdp_release_1440_dark.png",
+      "sha256": "40e3e0f49e97fce255163e40b1e14403d2588941c6ec70a61eb602193577cdc8",
+      "bytes": 148409
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/bls_eci_table_a_1440_dark.png",
+      "sha256": "9ff7941905a542ce4a8ea2746d726300393fea07ffbe8233040d9c190f278e24",
+      "bytes": 152953
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/fed_g19_release_1440_dark.png",
+      "sha256": "64c6953a123b5a6324a4455c17137afceb1b53ee06efb81b93ecc2415633726b",
+      "bytes": 108125
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/palette_back_forward_1440_light.png",
+      "sha256": "a3f8f4fc7975b842ba934e14fbbf29d6024ba39146e8b008e016397f19603e81",
+      "bytes": 119228
+    },
+    {
+      "file": "out/registry26_joint_ui_w2/screenshots/palette_back_forward_1440_dark.png",
+      "sha256": "5a5b083fe02083ac6cbf3ad3afd68fec295387e2b77d4e1d1b4d06f8d4963221",
+      "bytes": 118332
+    }
+  ],
+  "global_checks": {
+    "staleAsync": {
+      "activeTab": "brief",
+      "housingFocused": false
+    },
+    "staleTab": {
+      "jolts": false,
+      "tab": "sources"
+    },
+    "overlayPrecedence": {
+      "overlay": "",
+      "helpHidden": true,
+      "activeTab": "terrain",
+      "returnVisible": true
+    },
+    "tamper": true,
+    "registryTamper": true
+  },
+  "status": "AGGREGATE_ONLY_NO_ACTIVATION"
+}

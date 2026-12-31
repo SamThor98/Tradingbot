@@ -1,0 +1,64 @@
+{
+  "abspath_omitted": true,
+  "alpha_claim": false,
+  "as_of": "2026-12-29",
+  "audience": "operator",
+  "authorization": "operator",
+  "authorized": true,
+  "causal_claim": false,
+  "count": null,
+  "coverage": {},
+  "forward_fill": false,
+  "matrix": {
+    "down_market": [],
+    "missing_is_null": true,
+    "raw": [],
+    "residual": [],
+    "tickers": []
+  },
+  "pairs": [],
+  "places_order": false,
+  "price_only": true,
+  "profitability_claim": false,
+  "promotion": false,
+  "qualification": false,
+  "read_only": true,
+  "reason": "ticker_not_reviewed",
+  "research_only": true,
+  "schema_id": "research_relationship_study_v1",
+  "series": [],
+  "status": "rejected",
+  "tickers": [],
+  "trade_rank": false,
+  "universe": {
+    "accepted_universe": [
+      "AAPL",
+      "NVDA",
+      "CVX",
+      "CAT",
+      "WMT",
+      "SPY"
+    ],
+    "allowlist": [
+      "AAPL",
+      "NVDA",
+      "CVX",
+      "CAT",
+      "WMT",
+      "SPY"
+    ],
+    "benchmark": "SPY",
+    "five_name_study": [
+      "AAPL",
+      "NVDA",
+      "CVX",
+      "CAT",
+      "WMT"
+    ],
+    "historical_qualification": false,
+    "kind": "constrained_five_name_study",
+    "not_a_trade_rank": true,
+    "requested": []
+  },
+  "window": {}
+}

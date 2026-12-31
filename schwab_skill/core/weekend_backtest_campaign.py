@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from core.json_shapes import dict_or_empty
 from core.scan_catalog import (
     STRATEGIES,
     get_strategy,
@@ -286,7 +287,7 @@ def _confirmation_refill_jobs() -> list[CampaignJob]:
 
 
 def is_core_horizon_row(row: dict[str, Any]) -> bool:
-    spec = row.get("spec") if isinstance(row.get("spec"), dict) else {}
+    spec = dict_or_empty(row.get("spec"))
     years = int(row.get("window_years") or 0)
     uni = str(spec.get("universe_preset") or "")
     return years >= MIN_HORIZON_YEARS and uni in CORE_HORIZON_UNIVERSES

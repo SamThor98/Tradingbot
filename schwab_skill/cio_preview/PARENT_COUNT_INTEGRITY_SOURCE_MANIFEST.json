@@ -1,0 +1,68 @@
+{
+  "parent_release": "f4790e3fa9101771edff55f98d59ca1cfaf85a5668514c4dcac7c8c7b4bfb636",
+  "parent_release_bytes": 4568,
+  "ledger": "79169a8356043047cf41ec8bf787ab783754bb5cacdee68d3fdcaba9c0ef0780",
+  "edge_ledger": "3865ace828089486656c147bdd78f29a16cda41f7534e2742843621aa2dcb3be",
+  "gate": "9790c9b4f2f7f4d6605dc61454b31ab7155fe6c8b1edbb138d7c12926716d31f",
+  "runtime": {
+    "index.html": {
+      "parent": "35c085d1844403d5d275757aac8f2884e800224af6fce2144e8e83654c4dd51b",
+      "child": "35c085d1844403d5d275757aac8f2884e800224af6fce2144e8e83654c4dd51b",
+      "bytes": 19142,
+      "identical": true
+    },
+    "preview.css": {
+      "parent": "ddd9114ca2ef390ed2d7e7395be5fda298b0835bb16c9c584628cee4db545ff1",
+      "child": "ddd9114ca2ef390ed2d7e7395be5fda298b0835bb16c9c584628cee4db545ff1",
+      "bytes": 25657,
+      "identical": true
+    },
+    "preview.js": {
+      "parent": "e4e828233df73ba28b884ef6749c4d6662a702469da9c77f9b87e617127b1bfd",
+      "child": "e4e828233df73ba28b884ef6749c4d6662a702469da9c77f9b87e617127b1bfd",
+      "bytes": 139444,
+      "identical": true
+    },
+    "preview_app.py": {
+      "parent": "f071ed962910b74962a5c23d3993ed56da047f08a903f6e1ddfdcf37092bc596",
+      "child": "83c22b9f0463027a65698035ce220213eab03de20fcfd5ad3c8e9b1d7a873488",
+      "bytes": 31862,
+      "identical": false
+    },
+    "researchOperatorNavigation.js": {
+      "parent": "75b1b24da421a71e65cec11c9dd17d95b33074f3c95818a4aebc2652ff4e76eb",
+      "child": "75b1b24da421a71e65cec11c9dd17d95b33074f3c95818a4aebc2652ff4e76eb",
+      "bytes": 19055,
+      "identical": true
+    },
+    "researchOperatorNavigation.css": {
+      "parent": "5db1c0b028e8f96f78642fa7f26e2d600b02cd4238544d205de08fe71f919962",
+      "child": "5db1c0b028e8f96f78642fa7f26e2d600b02cd4238544d205de08fe71f919962",
+      "bytes": 3377,
+      "identical": true
+    },
+    "operatorBrief.js": {
+      "parent": "3c7ac316f68a0b505e1f5156318c362eff9ec2103d5dec4b61d5926c2a408834",
+      "child": "78fe60b45459b3cdffbd2cc656956d4605c647721854db84311eee0b2c6c0b5d",
+      "bytes": 39039,
+      "identical": false
+    },
+    "operatorBrief.css": {
+      "parent": "3e596303e526f9aaeb71214d223c40ce591719605cecbd17c99ca7d53b6718e5",
+      "child": "3e596303e526f9aaeb71214d223c40ce591719605cecbd17c99ca7d53b6718e5",
+      "bytes": 3636,
+      "identical": true
+    },
+    "operatorBriefContract.js": {
+      "parent": "b43a6c77943aff4500beccb32857485c211eb1c93b337826e9aeccdf613ccf06",
+      "child": "b43a6c77943aff4500beccb32857485c211eb1c93b337826e9aeccdf613ccf06",
+      "bytes": 4585,
+      "identical": true
+    }
+  },
+  "adapter": "a33956c5018c844c6d3fe04120f361e2f697ba15c50c3c79747bb2f625abfa45",
+  "cards": "7ca382a39f7e91bdfc15fbfb56dbdbca218252043073d0e62b8701ede4088e48",
+  "asgi_payload": "b3e8188d41f170777350244b9a75490f7083f58339da6fc5068ecf70989fdd5e",
+  "visual_report": "f2639dabf01b2edbff69a3ac7beaf069c010dbdaf9ba16ed880c011ef50687bc",
+  "merge_patch": "16789f9f56f7c213532ee79ef6a10a48937dff79bf8424a7f4d4f6202e07859a"
+}

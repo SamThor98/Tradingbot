@@ -1,0 +1,28 @@
+{
+  "schema": "independent_bea_gdp_public_validation_v1",
+  "release_id": "BEA 26-56",
+  "publication_utc": "2026-12-23T13:30:00Z",
+  "rendered_source_url": "https://bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-3rd",
+  "raw_sha256": "1BDCED82F0047A192D07DF332C981074582BCAD462CA4D5671D3F5DBF4E8262C",
+  "raw_bytes": 67808,
+  "original_manifest_sha256": "0C31EDB2995BC67C668F40C7DB48D5FF218B20BDA56445CE141A676817759F77",
+  "independent_checks": {
+    "table_cells": 24,
+    "headline_fields": 13,
+    "manifest_pins": 8,
+    "status": "PASS"
+  },
+  "agent_tests": {
+    "passed": 13,
+    "total": 13
+  },
+  "quarter_scope": "2026Q3 same-quarter advance/second/third estimate table; 2026Q2 real GDP only, not twelve-quarter history.",
+  "nulls": [
+    "GDP price index/deflator (gross domestic purchases price index is distinct)",
+    "Numeric expenditure and industry contributions (charts not measured)",
+    "Advance Real GDI and average GDP/GDI (ellipsis)"
+  ],
+  "source_disposition": "Raw HTML retained private due tracking markers. Sanitized parsed receipt and report only; original local path-bearing report/manifest/seal omitted.",
+  "vintage": "release snapshot, later revisions unknown, not PIT",
+  "no_causal_or_alpha_claim": true
+}

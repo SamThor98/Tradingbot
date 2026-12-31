@@ -13,6 +13,8 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from core.json_shapes import dict_or_empty, list_or_empty
+
 LOG = logging.getLogger(__name__)
 
 DIGEST_DIR = ".tab_agent_digest"
@@ -74,7 +76,7 @@ def build_digest(skill_dir: Path | str, day: date | None = None) -> dict[str, An
             errors.append({"tab_id": tab_id, "error": str(exc)})
             tabs.append({"tab_id": tab_id, "error": str(exc)})
             continue
-        versions = score.get("versions") if isinstance(score.get("versions"), list) else []
+        versions = list_or_empty(score.get("versions"))
         live = [
             {
                 "prompt_key": row.get("prompt_key"),
@@ -175,11 +177,11 @@ def _markdown(payload: dict[str, Any]) -> str:
             lines.append(f"Error: {tab.get('error')}")
             lines.append("")
             continue
-        objective = tab.get("objective") if isinstance(tab.get("objective"), dict) else {}
+        objective = dict_or_empty(tab.get("objective"))
         if objective.get("statement"):
             lines.append(str(objective.get("statement")))
             lines.append("")
-        baseline = tab.get("baseline") if isinstance(tab.get("baseline"), dict) else {}
+        baseline = dict_or_empty(tab.get("baseline"))
         if baseline.get("name"):
             lines.append(
                 f"Buy-every-scan baseline: n={baseline.get('n')} "
@@ -187,7 +189,7 @@ def _markdown(payload: dict[str, Any]) -> str:
                 f"spy_sortino={baseline.get('spy_sortino')} "
                 f"spy_maxDD={baseline.get('spy_max_drawdown')}"
             )
-        fallback = tab.get("exit_fallback") if isinstance(tab.get("exit_fallback"), dict) else {}
+        fallback = dict_or_empty(tab.get("exit_fallback"))
         if fallback.get("n"):
             lines.append(
                 f"Exit fallback rate={fallback.get('exit_fallback_rate')} "
@@ -195,7 +197,7 @@ def _markdown(payload: dict[str, Any]) -> str:
             )
         if tab.get("quality_threshold") is not None:
             lines.append(f"Quality threshold: {tab.get('quality_threshold')}")
-            sweep = tab.get("quality_sweep") if isinstance(tab.get("quality_sweep"), dict) else {}
+            sweep = dict_or_empty(tab.get("quality_sweep"))
             chosen = sweep.get("chosen_threshold")
             if chosen is not None:
                 lines.append(
@@ -220,8 +222,8 @@ def _markdown(payload: dict[str, Any]) -> str:
             elif row.get("not_scored_reason"):
                 marker = " " + str(row.get("not_scored_reason"))
             skips = f" skips={row.get('n_skips')}" if row.get("n_skips") is not None else ""
-            excess = row.get("excess_vs_spy") if isinstance(row.get("excess_vs_spy"), dict) else {}
-            selection = row.get("selection_vs_pool") if isinstance(row.get("selection_vs_pool"), dict) else {}
+            excess = dict_or_empty(row.get("excess_vs_spy"))
+            selection = dict_or_empty(row.get("selection_vs_pool"))
             lines.append(
                 f"- {row.get('prompt_key')} {row.get('version_id')} "
                 f"n={row.get('n')} longs={row.get('n_longs')}{skips} "
@@ -248,8 +250,8 @@ def _markdown(payload: dict[str, Any]) -> str:
         if not events:
             lines.append("- none")
         for event in events:
-            before = event.get("before") if isinstance(event.get("before"), dict) else {}
-            after = event.get("after") if isinstance(event.get("after"), dict) else {}
+            before = dict_or_empty(event.get("before"))
+            after = dict_or_empty(event.get("after"))
             lines.append(
                 f"- {event.get('action')} {event.get('prompt_key')} {event.get('version_id')} "
                 f"n={event.get('sample_size')} "
@@ -300,7 +302,7 @@ def _lab_markdown(lab: Any) -> list[str]:
     )
     if lab.get("status") == "llm_unavailable":
         lines.append("Status: llm_unavailable. The model never answered, so nothing was scored.")
-    trust = lab.get("trust_gate") if isinstance(lab.get("trust_gate"), dict) else {}
+    trust = dict_or_empty(lab.get("trust_gate"))
     reason = lab.get("trust_reason") or trust.get("reason")
     if reason:
         lines.append(str(reason))
@@ -316,10 +318,10 @@ def _lab_markdown(lab: Any) -> list[str]:
     for tab, row in (lab.get("tabs") or {}).items():
         if not isinstance(row, dict):
             continue
-        shadow = row.get("shadow") if isinstance(row.get("shadow"), dict) else {}
-        best = row.get("best_train") if isinstance(row.get("best_train"), dict) else {}
-        live = row.get("live_train") if isinstance(row.get("live_train"), dict) else {}
-        holdout = row.get("best_holdout") if isinstance(row.get("best_holdout"), dict) else {}
+        shadow = dict_or_empty(row.get("shadow"))
+        best = dict_or_empty(row.get("best_train"))
+        live = dict_or_empty(row.get("live_train"))
+        holdout = dict_or_empty(row.get("best_holdout"))
         lines.append(
             f"- {tab} generations={row.get('generations')} tried={row.get('candidates_tried')} "
             f"live_train_sortino={live.get('sortino_adj', live.get('sortino'))} "
@@ -329,7 +331,7 @@ def _lab_markdown(lab: Any) -> list[str]:
         )
     setup = lab.get("setup_rules") if isinstance(lab.get("setup_rules"), dict) else None
     if setup is not None:
-        passing = setup.get("passing") if isinstance(setup.get("passing"), list) else []
+        passing = list_or_empty(setup.get("passing"))
         lines.append(
             f"Setup rules: trials={setup.get('n_trials')} passing={len(passing)} "
             f"cost_usd={setup.get('cost_usd')} live_scan_changed={setup.get('live_scan_changed')}"

@@ -1,0 +1,57 @@
+{
+  "read_only": true,
+  "research_only": true,
+  "promotion": false,
+  "qualification": false,
+  "status": "ok",
+  "as_of": "2026-12-30",
+  "capture_at": "2026-12-30T13:16:50.530583Z",
+  "ledger_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "counts": {
+    "total_snapshots": 6,
+    "receipt_verified": 4,
+    "provisional": 2,
+    "malformed": 0,
+    "upcoming_unique": 3,
+    "events": 0
+  },
+  "rows": [
+    {
+      "ticker": "SYNA",
+      "fiscal_period": "2027Q1",
+      "earnings_date": "2027-01-08",
+      "vendor_hour": "bmo",
+      "estimate_eps": 1.25,
+      "estimate_revenue": 1200000000,
+      "receipt_at": "2026-12-30T13:16:50.530583Z",
+      "receipt_verified": true,
+      "eps_basis": "synthetic_vendor_basis",
+      "calendar_date_only": true
+    },
+    {
+      "ticker": "SYNB",
+      "fiscal_period": "2027Q1",
+      "earnings_date": "2027-01-08",
+      "vendor_hour": "amc",
+      "estimate_eps": -0.4,
+      "estimate_revenue": 0,
+      "receipt_at": "2026-12-30T13:16:50.530583Z",
+      "receipt_verified": true,
+      "eps_basis": "synthetic_vendor_basis",
+      "calendar_date_only": true
+    },
+    {
+      "ticker": "SYND",
+      "fiscal_period": "2027Q1",
+      "earnings_date": "2027-01-19",
+      "vendor_hour": "dmh",
+      "estimate_eps": 0,
+      "estimate_revenue": null,
+      "receipt_at": "2026-12-30T13:16:50.530583Z",
+      "receipt_verified": true,
+      "eps_basis": "synthetic_vendor_basis",
+      "calendar_date_only": true
+    }
+  ],
+  "reason": null
+}

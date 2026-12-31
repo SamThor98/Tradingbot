@@ -1,0 +1,70 @@
+{
+  "prior_registry_sha256": "9f26e491f0b12a7d572355af2b8ba35ab49b67a8178f85bce28fc1eda39d29cd",
+  "original_14_equal": true,
+  "original_16_catalog_unchanged": 16,
+  "registered_candidate_rows": 18,
+  "new_mount_ids": [
+    "weekly_stage_context",
+    "current_sector_breadth",
+    "cvx_annual_tagged_cash",
+    "housing_rendered"
+  ],
+  "new_source_pins": {
+    "weekly_stage_context": {
+      "source_id": "cio_weekly_stage_guarded_20261230",
+      "report_sha256": "faaa6c3a68696fe88299808496c6103bb678712e777d6070b046f46c56f154f2",
+      "report_bytes": 3924,
+      "manifest_sha256": "dabca980e50534e0a301e91fa8f9367669f1c4313ecf9e940287170ab5152b44",
+      "manifest_bytes": 2053,
+      "payload": {
+        "relpath": "snapshot.json",
+        "sha256": "c86d44effaf94f8808c5b2839f6af2f9acbb0335eb4f285c0ea36168d8cc7794",
+        "bytes": 922377
+      }
+    },
+    "current_sector_breadth": {
+      "source_id": "cio_current_sector_breadth_guarded_clean_20261230",
+      "report_sha256": "342fd8f05c85509878f3a89c26e309d6a2b11e7ff1ed9d0409dfa37f82a5dc83",
+      "report_bytes": 3704,
+      "manifest_sha256": "ad66d4cf294c36fbf9651a6ca9e42154ce007f084071e89829f7e7594dae241b",
+      "manifest_bytes": 2516,
+      "payload": {
+        "relpath": "out/sector_breadth.json",
+        "sha256": "45a3e9b2fb290ddc233842aa59ed5eeaceeb495ac33b55d6f31e91789e38cea7",
+        "bytes": 26954
+      }
+    },
+    "cvx_annual_tagged_cash": {
+      "source_id": "cio_cvx_annual_mount_20261230",
+      "report_sha256": "cd1203c499b848742dbfcdedf06d929bb20d35c54ffcccbf23622cef9d468ae8",
+      "report_bytes": 3645,
+      "manifest_sha256": "418ee6f7ed56696d56f8aeffc9478a2330da4b2c4213842a809041bfb860d823",
+      "manifest_bytes": 1962,
+      "payload": {
+        "relpath": "out/cvx_annual_cash.json",
+        "sha256": "4bf311ae8ee0cfc6374d432e6e08437d7e5f0e8b1a1e28872e594be3086eeeb2",
+        "bytes": 11523
+      }
+    },
+    "housing_rendered": {
+      "source_id": "cio_housing_rendered_guarded_20261230",
+      "report_sha256": "91ae902c1bbfb48e4435d6cbca5663e6456641de8698ea8c0b47b44da7996ee4",
+      "report_bytes": 3425,
+      "manifest_sha256": "1063494e7a008506330c2114335f365a0c9ffe41e553ac6d74c186d4ca6f7dbc",
+      "manifest_bytes": 2047,
+      "payload": {
+        "relpath": "data/housing_payload.json",
+        "sha256": "8d0d3f644b3cece73da39b67fd63cfdc10be4e0c573c0076bc68099d84ed8915",
+        "bytes": 4297
+      }
+    }
+  },
+  "current_parent_report_sha256": "2d4da6431dd7cd02c64b57bf617961b111afabf084656b9f507a89bf5c7ededa",
+  "current_parent_manifest_sha256": "f7a869afdb9f8f798d0b64e3ee218bc47a8b323ad17a1abc0dd05b952051a54d",
+  "ticker_pivot_report_sha256": "6bdc8caefba402bb7cb462dd0072370d4c5a75e7e59abc1bf820e6aa5222a969",
+  "ticker_pivot_manifest_sha256": "898ab6ee650bffa682c84ac3911895a30d634c7d054328011e6b39d4f46fe904",
+  "payload_sha256": "dfeccfae84151cc195227933977ab79f61c896a39d1e5044be4508aaa789807b",
+  "payload_bytes": 21070,
+  "payload_digest": "c34e90e86a77c69c0ff956cc3777fd961092cc000e63c411f9570c4a8ea5eb22",
+  "live_availability_claim": false
+}

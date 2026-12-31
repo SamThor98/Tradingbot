@@ -1,0 +1,47 @@
+{
+  "abspath_omitted": true,
+  "alpha_claim": false,
+  "as_of": null,
+  "audience": "operator",
+  "authorization": "operator",
+  "authorized": true,
+  "blockers": [
+    "unexpected_query_parameter",
+    "daily_market_qualification_blocked"
+  ],
+  "certification": false,
+  "daily_market_qualification": {
+    "missing_sessions": null,
+    "qualified": false,
+    "status": "blocked"
+  },
+  "hash_checks": {
+    "expected": 18,
+    "failed": null,
+    "files": [],
+    "missing": null,
+    "passed": null,
+    "verified": null
+  },
+  "hash_mismatches": [],
+  "lean_strict": null,
+  "missing_market": null,
+  "nav_economic_corroboration": {
+    "measured": false,
+    "status": "unmeasured"
+  },
+  "network": false,
+  "official_market_closes": [],
+  "ok": false,
+  "profitability_claim": false,
+  "promotion": false,
+  "qualification": false,
+  "read_only": true,
+  "reason": "unexpected_query_parameter",
+  "research_only": true,
+  "same_window_returns": null,
+  "schema_id": "research_benchmark_qualification_evidence_v1",
+  "source_clocks": {},
+  "status": "invalid",
+  "tolerance_waived": false
+}

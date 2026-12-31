@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from core.json_shapes import dict_or_empty
+
 
 def _f(value: Any) -> float | None:
     try:
@@ -20,12 +22,12 @@ def _f(value: Any) -> float | None:
 
 
 def _outcome_label(packet: dict[str, Any]) -> str:
-    outcome = packet.get("outcome") if isinstance(packet.get("outcome"), dict) else {}
+    outcome = dict_or_empty(packet.get("outcome"))
     return str(outcome.get("label") or "pending").lower()
 
 
 def _resolved_return(packet: dict[str, Any]) -> float | None:
-    outcome = packet.get("outcome") if isinstance(packet.get("outcome"), dict) else {}
+    outcome = dict_or_empty(packet.get("outcome"))
     label = _outcome_label(packet)
     if label in {"pending", "unknown"}:
         return None
@@ -33,7 +35,7 @@ def _resolved_return(packet: dict[str, Any]) -> float | None:
 
 
 def _horizon_days(packet: dict[str, Any]) -> int | None:
-    outcome = packet.get("outcome") if isinstance(packet.get("outcome"), dict) else {}
+    outcome = dict_or_empty(packet.get("outcome"))
     h = outcome.get("horizon_days")
     try:
         return int(h) if h is not None else None

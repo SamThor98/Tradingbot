@@ -265,7 +265,7 @@ class SharadarPITAdapter:
         return sorted(set(names))
 
     def fundamentals_asof(self, ticker: str, asof: str) -> dict[str, float | None]:
-        empty = {k: None for k in PIT_FUNDAMENTAL_FIELDS}
+        empty: dict[str, float | None] = {k: None for k in PIT_FUNDAMENTAL_FIELDS}
         symbol = str(ticker or "").strip().upper()
         asof_s = str(asof)[:10]
         if not self._key():

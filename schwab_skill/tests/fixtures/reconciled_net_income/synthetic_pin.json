@@ -1,0 +1,218 @@
+{
+ "schema_id": "reconciled_net_income_pin_v1",
+ "version": 1,
+ "ticker": "CAT",
+ "cik": "0000000000",
+ "entity_name": "Synthetic Example Co.",
+ "as_of": "2026-12-29",
+ "statement_text_available": true,
+ "lines": [
+  {
+   "line_id": "net_income",
+   "label": "Net income",
+   "tag": "ProfitLoss",
+   "basis": "Consolidated"
+  },
+  {
+   "line_id": "parent_net_income",
+   "label": "Parent net income",
+   "tag": "NetIncomeLoss",
+   "basis": "Attributable to the parent"
+  }
+ ],
+ "quarters": [
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q4",
+   "start": "2025-10-01",
+   "end": "2025-12-31",
+   "accession": "0000000000-25-000004",
+   "fiscal_year_start": "2025-01-01",
+   "legs": [
+    {
+     "accession": "0000000000-25-000001",
+     "start": "2025-01-01",
+     "end": "2025-03-31"
+    },
+    {
+     "accession": "0000000000-25-000002",
+     "start": "2025-04-01",
+     "end": "2025-06-30"
+    },
+    {
+     "accession": "0000000000-25-000003",
+     "start": "2025-07-01",
+     "end": "2025-09-30"
+    }
+   ]
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q3",
+   "start": "2025-07-01",
+   "end": "2025-09-30",
+   "accession": "0000000000-25-000003"
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q2",
+   "start": "2025-04-01",
+   "end": "2025-06-30",
+   "accession": "0000000000-25-000002"
+  },
+  {
+   "fiscal_year": 2025,
+   "fiscal_period": "Q1",
+   "start": "2025-01-01",
+   "end": "2025-03-31",
+   "accession": "0000000000-25-000001"
+  }
+ ],
+ "filings": [
+  {
+   "accession": "0000000000-25-000001",
+   "form": "10-Q",
+   "report_date": "2025-03-31",
+   "filed": "2025-04-30",
+   "accepted_at": "2025-04-30T12:00:00.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/0/000000000025000001/example.htm",
+   "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  {
+   "accession": "0000000000-25-000002",
+   "form": "10-Q",
+   "report_date": "2025-06-30",
+   "filed": "2025-07-30",
+   "accepted_at": "2025-07-30T12:00:00.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/0/000000000025000002/example.htm",
+   "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+  },
+  {
+   "accession": "0000000000-25-000003",
+   "form": "10-Q",
+   "report_date": "2025-09-30",
+   "filed": "2025-10-30",
+   "accepted_at": "2025-10-30T12:00:00.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/0/000000000025000003/example.htm",
+   "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+  },
+  {
+   "accession": "0000000000-25-000004",
+   "form": "10-K",
+   "report_date": "2025-12-31",
+   "filed": "2026-02-15",
+   "accepted_at": "2026-02-15T12:00:00.000Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/0/000000000025000004/example.htm",
+   "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+  }
+ ],
+ "facts": [
+  {
+   "line_id": "net_income",
+   "accession": "0000000000-25-000001",
+   "start": "2025-01-01",
+   "end": "2025-03-31",
+   "statement_value": 100000000,
+   "companyfacts_value": 100000000,
+   "caption": "Net income",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000000000-25-000002",
+   "start": "2025-04-01",
+   "end": "2025-06-30",
+   "statement_value": 110000000,
+   "companyfacts_value": 110000000,
+   "caption": "Net income",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000000000-25-000003",
+   "start": "2025-07-01",
+   "end": "2025-09-30",
+   "statement_value": 120000000,
+   "companyfacts_value": 120000000,
+   "caption": "Net income",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000000000-25-000003",
+   "start": "2025-01-01",
+   "end": "2025-09-30",
+   "statement_value": 330000000,
+   "companyfacts_value": 330000000,
+   "caption": "Net income",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "net_income",
+   "accession": "0000000000-25-000004",
+   "start": "2025-01-01",
+   "end": "2025-12-31",
+   "statement_value": 460000000,
+   "companyfacts_value": 460000000,
+   "caption": "Net income",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "parent_net_income",
+   "accession": "0000000000-25-000001",
+   "start": "2025-01-01",
+   "end": "2025-03-31",
+   "statement_value": 99000000,
+   "companyfacts_value": 99000000,
+   "caption": "Net income attributable to parent",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "parent_net_income",
+   "accession": "0000000000-25-000002",
+   "start": "2025-04-01",
+   "end": "2025-06-30",
+   "statement_value": 108000000,
+   "companyfacts_value": 108000000,
+   "caption": "Net income attributable to parent",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "parent_net_income",
+   "accession": "0000000000-25-000003",
+   "start": "2025-07-01",
+   "end": "2025-09-30",
+   "statement_value": 118000000,
+   "companyfacts_value": 118000000,
+   "caption": "Net income attributable to parent",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "parent_net_income",
+   "accession": "0000000000-25-000003",
+   "start": "2025-01-01",
+   "end": "2025-09-30",
+   "statement_value": 325000000,
+   "companyfacts_value": 325000000,
+   "caption": "Net income attributable to parent",
+   "section": "Consolidated Statements of Income"
+  },
+  {
+   "line_id": "parent_net_income",
+   "accession": "0000000000-25-000004",
+   "start": "2025-01-01",
+   "end": "2025-12-31",
+   "statement_value": 453000000,
+   "companyfacts_value": 453000000,
+   "caption": "Net income attributable to parent",
+   "section": "Consolidated Statements of Income"
+  }
+ ],
+ "caveats": [
+  "Synthetic numbers for tests. Not a real company."
+ ],
+ "companyfacts": {
+  "member": "CIK0000000000.json",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+ }
+}

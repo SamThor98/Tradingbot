@@ -26,18 +26,19 @@ def fetch_fred_series(series_id: str, *, api_key: str, asof: str) -> float | Non
     except Exception:
         return None
     url = "https://api.stlouisfed.org/fred/series/observations"
+    fred_params: dict[str, str | int] = {
+        "series_id": series_id,
+        "api_key": api_key,
+        "file_type": "json",
+        "observation_start": "2010-01-01",
+        "observation_end": str(asof)[:10],
+        "sort_order": "desc",
+        "limit": 8,
+    }
     try:
         resp = requests.get(
             url,
-            params={
-                "series_id": series_id,
-                "api_key": api_key,
-                "file_type": "json",
-                "observation_start": "2010-01-01",
-                "observation_end": str(asof)[:10],
-                "sort_order": "desc",
-                "limit": 8,
-            },
+            params=fred_params,
             timeout=20,
         )
     except Exception as exc:

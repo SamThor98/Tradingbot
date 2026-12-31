@@ -11,7 +11,7 @@ import logging
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import Column, DateTime, Float, Integer, String, create_engine
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
@@ -136,11 +136,11 @@ def store_funding_daily(ticker: str, daily_rows: list[dict[str, Any]], skill_dir
             if rec is None:
                 rec = LiquidFundingDailyRecord(ticker=ticker.upper(), date=row["date"])
                 db.add(rec)
-            rec.funding_mean = row.get("funding_mean")
-            rec.funding_min = row.get("funding_min")
-            rec.funding_max = row.get("funding_max")
-            rec.funding_last = row.get("funding_last")
-            rec.n_hours = int(row.get("n_hours") or 0)
+            rec.funding_mean = cast(Any, row.get("funding_mean"))
+            rec.funding_min = cast(Any, row.get("funding_min"))
+            rec.funding_max = cast(Any, row.get("funding_max"))
+            rec.funding_last = cast(Any, row.get("funding_last"))
+            rec.n_hours = cast(Any, int(row.get("n_hours") or 0))
             written += 1
         db.commit()
         return written

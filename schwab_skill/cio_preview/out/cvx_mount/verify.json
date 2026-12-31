@@ -1,0 +1,9 @@
+{
+  "prior_route_cases": 39,
+  "route_mismatches": [],
+  "cvx_receipts": 75,
+  "original_cvx_route": "alias_same_period_conflict",
+  "live_ports_called": false,
+  "ledger": "3865ace828089486656c147bdd78f29a16cda41f7534e2742843621aa2dcb3be",
+  "gate": "9790c9b4f2f7f4d6605dc61454b31ab7155fe6c8b1edbb138d7c12926716d31f"
+}

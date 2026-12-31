@@ -1,0 +1,12 @@
+{
+  "watchlist_get": "/api/research-desk/watchlist-market-data?tickers=AAPL,NVDA&as_of=YYYY-MM-DD",
+  "macro_get": "/api/research-desk/macro-sources?as_of=YYYY-MM-DD",
+  "following_host": "#researchFollowingBody then #researchFollowingWatchlistHost",
+  "terrain_host": "#researchMarketTerrainBody then #researchMacroSourcesHost",
+  "callback": "loadMarketData({tickers, asOf}) only; notes stay in the member editor",
+  "empty_collection": "groups=[] ; no holdings/scan/following seed",
+  "stale_404": "Dashboard backend awaits approved safe upgrade.",
+  "preview_link": "http://127.0.0.1:8183/",
+  "preview_link_behavior": "explicit anchor only; no auto nav, fetch, or cross-origin",
+  "authorization_enum": "root authorization operator|not_authorized with matching audience/authorized"
+}
