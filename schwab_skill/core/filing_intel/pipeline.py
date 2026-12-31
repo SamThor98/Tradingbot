@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from sec_filing_reader import _normalize_text
 from webapp.models import FiCompany, FiFiling, FiFloorScreen, FiFundamentals, FiWatchlist
 
+from .changes import available_as_of, canonicalize_clock
 from .chart_floor import evaluate_chart_floor
 from .dilution import detect_dilution, shelf_hits
 from .earnings import estimate_next_earnings, gap_stats, trim_flags
@@ -22,6 +23,9 @@ from .ingest import ingest_tickers
 from .prices import adv50_usd, last_completed_close, load_daily_bars
 from .settings import cache_root, ensure_cache_dirs, sha256_text
 from .store import BENCH, WATCH, model_to_dict, seed_watchlist, upsert_event, upsert_filing
+
+if TYPE_CHECKING:
+    import requests
 
 EVAL_TICKERS = ["NTCT", "KLIC", "PLAB", "STAA", "PEGA", "USLM", "COLM", "UFPI", "BOOT", "ITRI"]
 
@@ -71,7 +75,7 @@ def seed_from_fixtures(
         def get(self, *args, **kwargs):
             raise RuntimeError("network disabled in fixture seed")
 
-    client = EdgarClient("Desk research bot desk@examplecorp.com", session=_NoNet(), rps=8.0)
+    client = EdgarClient("Desk research bot desk@examplecorp.com", session=cast("requests.Session", _NoNet()), rps=8.0)
     ingest_tickers(
         session,
         client,
@@ -192,6 +196,27 @@ def load_live_facts(ticker: str, cik: str | None, skill_dir: Path) -> dict[str, 
         return {}
 
 
+def screen_as_of_date(as_of: str) -> str:
+    """Canonical calendar cutoff for a screen. Malformed clocks fail closed."""
+    clock = canonicalize_clock(as_of)
+    if not clock["ok"] or not clock.get("date"):
+        raise ValueError("malformed_as_of")
+    return str(clock["date"])
+
+
+def filing_row_available_as_of(row: dict[str, Any], as_of: str) -> bool:
+    filed = str(row.get("filing_date") or "")
+    if not filed or filed > as_of:
+        return False
+    accepted = str(row.get("accepted_at") or "").strip()
+    if not accepted:
+        return True
+    accepted_clock = canonicalize_clock(accepted)
+    if not accepted_clock["ok"] or not accepted_clock.get("date"):
+        return False
+    return str(accepted_clock["date"]) <= as_of
+
+
 def _prior_screen(session: Session, ticker: str, as_of: str) -> FiFloorScreen | None:
     rows = session.scalars(
         select(FiFloorScreen)
@@ -209,11 +234,13 @@ def run_screen(
     as_of: str,
     tickers: list[str] | None = None,
 ) -> list[dict[str, Any]]:
+    as_of = screen_as_of_date(as_of)
     tickers = tickers or (EVAL_TICKERS if fixture_dir else watchlist_tickers(session))
     overrides = load_overrides(skill_dir)
     cik_by = {} if fixture_dir else resolve_cik_map(session, tickers, skill_dir)
     iwm = load_daily_bars("IWM", skill_dir=skill_dir, as_of=as_of, fixture_dir=fixture_dir)
     regime = regime_from_iwm(iwm)
+    as_of_clock = canonicalize_clock(as_of)
     out = []
     for ticker in tickers:
         facts_path = (fixture_dir / ticker / "companyfacts.json") if fixture_dir else None
@@ -224,7 +251,9 @@ def run_screen(
         bars = load_daily_bars(ticker, skill_dir=skill_dir, as_of=as_of, fixture_dir=fixture_dir)
         price, price_date = last_completed_close(bars)
         filings = [
-            model_to_dict(row) for row in session.scalars(select(FiFiling).where(FiFiling.ticker == ticker)).all()
+            model_to_dict(row)
+            for row in session.scalars(select(FiFiling).where(FiFiling.ticker == ticker)).all()
+            if available_as_of(row, as_of_clock) and filing_row_available_as_of(model_to_dict(row), as_of)
         ]
         text = ""
         for filing in sorted(filings, key=lambda r: r.get("filing_date") or "", reverse=True):
@@ -252,7 +281,7 @@ def run_screen(
             chart = dict(chart)
             chart["reason"] = "no_bars"
             fund["price_reason"] = "no_bars"
-        stats = gap_stats(filings, bars, last_n=8)
+        stats = gap_stats(filings, bars, last_n=8, as_of=as_of)
         nxt = estimate_next_earnings(filings, as_of)
         earnings = {
             **stats,

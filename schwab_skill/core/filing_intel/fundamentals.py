@@ -79,9 +79,22 @@ def _units(concept: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
+def _cutoff_date(cutoff: str | None) -> str | None:
+    if not cutoff:
+        return None
+    try:
+        return date.fromisoformat(str(cutoff)).isoformat()
+    except ValueError:
+        return ""
+
+
 def _available(item: dict[str, Any], cutoff: str | None) -> bool:
     filed = str(item.get("filed") or "")
-    if cutoff and filed and filed > cutoff:
+    cutoff_date = _cutoff_date(cutoff)
+    if cutoff_date == "":
+        return False
+    # An undated fact cannot be shown to predate the cutoff.
+    if cutoff_date and not ("" < filed <= cutoff_date):
         return False
     return str(item.get("form") or "") in FORMS or str(item.get("form") or "").startswith("10-")
 
@@ -318,7 +331,7 @@ def shares_yoy(facts: dict[str, Any], cutoff: str | None) -> float | None:
     rows = _units(dei.get("EntityCommonStockSharesOutstanding") or {})
     prior = None
     for item in rows:
-        if not item.get("end") or item.get("val") is None:
+        if not item.get("end") or item.get("val") is None or not _available(item, cutoff):
             continue
         end = date.fromisoformat(str(item["end"])[:10])
         if abs((latest_end - end).days - 365) <= 45:
@@ -423,6 +436,8 @@ def compute_fundamentals(
             equity_attr - float(goodwill["val"] if goodwill else 0) - float(intang["val"] if intang else 0)
         ) / shares_basic
     override = (overrides or {}).get(ticker.upper()) or {}
+    if cutoff and str(override.get("effective_date") or "") > cutoff:
+        override = {}
     attr_nc = override.get("attributable_net_cash_usd")
     attr_nc_ps = override.get("attributable_net_cash_ps")
     if attr_nc_ps is None and attr_nc is not None and shares_basic:

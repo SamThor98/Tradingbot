@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from webapp.models import FiBriefLog, FiEvent, FiFloorScreen, FiWatchlist
 
+from .changes import visible_events
 from .store import utcnow
 
 BASELINE_BRIEF_DATE = "baseline"
@@ -97,10 +98,7 @@ def _latest_screen_date(session: Session, brief_date: str) -> str | None:
         for row in session.scalars(select(FiFloorScreen)).all()
         if row.screen_date and row.screen_date <= brief_date
     ]
-    if dates:
-        return max(dates)
-    all_dates = [row.screen_date for row in session.scalars(select(FiFloorScreen)).all() if row.screen_date]
-    return max(all_dates) if all_dates else None
+    return max(dates) if dates else None
 
 
 def _prior_screen_date(session: Session, screen_date: str) -> str | None:
@@ -129,6 +127,8 @@ def collect_brief_items(
         else []
     )
     prior_date = baseline_screen_date(session)
+    if prior_date and prior_date > brief_date:
+        prior_date = None
     if prior_date is None and screen_date:
         prior_date = _prior_screen_date(session, screen_date)
     prior = {
@@ -150,7 +150,12 @@ def collect_brief_items(
                 new_ready.append(row)
             elif changed:
                 verdict_changes.append(row)
-    events = session.scalars(select(FiEvent)).all()
+    evaluated_at = _as_utc(now)
+    events = [
+        row
+        for row in visible_events(session, brief_date)
+        if evaluated_at is None or (_as_utc(row.created_at) or evaluated_at) <= evaluated_at
+    ]
     watch_events = []
     dilution = []
     if mark is not None:

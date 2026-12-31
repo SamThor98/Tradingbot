@@ -7,6 +7,7 @@ from pathlib import Path
 from filing_intel_support import load_submissions
 from sqlalchemy import func, select
 
+from core.filing_intel import ingest
 from core.filing_intel.edgar_client import EdgarClient, RateLimiter
 from core.filing_intel.ingest import ingest_tickers
 from core.filing_intel.store import make_session
@@ -83,8 +84,11 @@ def test_empty_user_agent_skips_ingest(tmp_path: Path, monkeypatch) -> None:
     assert result["requests"] == 0
 
 
-def test_fixture_ingest_is_idempotent_and_cursor_advances_after_commit(tmp_path: Path) -> None:
-    session = make_session(f"sqlite:///{tmp_path / 'fi.db'}")
+def test_fixture_ingest_is_idempotent_and_cursor_advances_after_commit(tmp_path: Path, monkeypatch) -> None:
+    # In memory and without pending markers: per-filing disk work across ten tickers
+    # takes minutes. The crash-resume test below keeps both on disk.
+    monkeypatch.setattr(ingest, "_write_pending", lambda *_args: None)
+    session = make_session("sqlite://")
     tickers = ["PLAB", "STAA", "PEGA", "USLM", "COLM", "UFPI", "BOOT", "ITRI", "NTCT", "KLIC"]
     submissions = {t: load_submissions(t) for t in tickers}
     cik_by = {t: str(submissions[t].get("cik")).zfill(10) for t in tickers}

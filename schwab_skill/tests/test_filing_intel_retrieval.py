@@ -3,17 +3,16 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
-from filing_intel_support import FIXTURES
+import pytest
+from filing_intel_support import SKILL, open_seeded_copy, seeded_template
 
-from core.filing_intel.pipeline import seed_from_fixtures
 from core.filing_intel.qa import ask, chunk_document, retrieve_passages
-from core.filing_intel.store import make_session
 
-SKILL = Path(__file__).resolve().parents[1]
-
-EVAL_CASES = (
+EVAL_CASES: tuple[dict[str, Any], ...] = (
     {
         "id": "plab_buyback",
         "question": "what did PLAB say about buybacks?",
@@ -41,16 +40,10 @@ EVAL_CASES = (
 )
 
 
-def _seed(tmp_path: Path):
-    session = make_session(f"sqlite:///{tmp_path / 'qa.db'}")
-    seed_from_fixtures(
-        session,
-        FIXTURES,
-        skill_dir=SKILL,
-        as_of="2026-12-28",
-        tickers=["PLAB", "PEGA", "ITRI", "UFPI"],
-    )
-    return session
+@pytest.fixture(scope="module")
+def seeded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    with seeded_template(tmp_path_factory.mktemp("filing_intel"), ["PLAB", "PEGA", "ITRI", "UFPI"]) as template:
+        yield template
 
 
 def test_chunk_document_builds_paragraph_passages() -> None:
@@ -69,8 +62,8 @@ def test_chunk_document_builds_paragraph_passages() -> None:
     assert any("repurchase of up to an additional $50 million" in chunk for chunk in chunks)
 
 
-def test_retrieval_eval_expected_accessions(tmp_path: Path) -> None:
-    session = _seed(tmp_path)
+def test_retrieval_eval_expected_accessions(seeded: Path, tmp_path: Path) -> None:
+    session = open_seeded_copy(seeded, tmp_path / "qa.db")
     for case in EVAL_CASES:
         passages = retrieve_passages(session, case["question"], tickers=case["tickers"], skill_dir=SKILL)
         assert passages, case["id"]
@@ -83,8 +76,8 @@ def test_retrieval_eval_expected_accessions(tmp_path: Path) -> None:
     session.close()
 
 
-def test_plab_buyback_question_returns_cited_answer(tmp_path: Path) -> None:
-    session = _seed(tmp_path)
+def test_plab_buyback_question_returns_cited_answer(seeded: Path, tmp_path: Path) -> None:
+    session = open_seeded_copy(seeded, tmp_path / "qa.db")
 
     def caller(system, user, max_tokens=700):
         assert "0000810136-26-000013" in user

@@ -2,25 +2,23 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 
-from filing_intel_support import FIXTURES
+import pytest
+from filing_intel_support import open_seeded_copy, seeded_template
 
-from core.filing_intel.pipeline import seed_from_fixtures
-from core.filing_intel.store import make_session
 from webapp.models import FiEvent, FiFloorScreen, FiFundamentals
 
-SKILL = Path(__file__).resolve().parents[1]
+
+@pytest.fixture(scope="module")
+def seeded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    with seeded_template(tmp_path_factory.mktemp("filing_intel")) as template:
+        yield template
 
 
-def _seed(tmp_path: Path):
-    session = make_session(f"sqlite:///{tmp_path / 'eval.db'}")
-    seed_from_fixtures(session, FIXTURES, skill_dir=SKILL, as_of="2026-12-28")
-    return session
-
-
-def test_plab_floor_and_buyback(tmp_path: Path) -> None:
-    session = _seed(tmp_path)
+def test_plab_floor_and_buyback(seeded: Path, tmp_path: Path) -> None:
+    session = open_seeded_copy(seeded, tmp_path / "eval.db")
     fund = session.get(FiFundamentals, {"ticker": "PLAB", "as_of": "2026-12-28"})
     screen = session.get(FiFloorScreen, {"screen_date": "2026-12-28", "ticker": "PLAB"})
     assert fund is not None and screen is not None
@@ -37,8 +35,8 @@ def test_plab_floor_and_buyback(tmp_path: Path) -> None:
     assert screen.chart_floor_proved is False
 
 
-def test_staa_cash_and_chart_floor(tmp_path: Path) -> None:
-    session = _seed(tmp_path)
+def test_staa_cash_and_chart_floor(seeded: Path, tmp_path: Path) -> None:
+    session = open_seeded_copy(seeded, tmp_path / "eval.db")
     fund = session.get(FiFundamentals, {"ticker": "STAA", "as_of": "2026-12-28"})
     screen = session.get(FiFloorScreen, {"screen_date": "2026-12-28", "ticker": "STAA"})
     assert abs(float(fund.cash_sti) - 206_400_000) <= 500_000
@@ -49,8 +47,8 @@ def test_staa_cash_and_chart_floor(tmp_path: Path) -> None:
     assert screen.chart_floor_weeks in {7, 8}
 
 
-def test_pega_fcf_and_buyback(tmp_path: Path) -> None:
-    session = _seed(tmp_path)
+def test_pega_fcf_and_buyback(seeded: Path, tmp_path: Path) -> None:
+    session = open_seeded_copy(seeded, tmp_path / "eval.db")
     fund = session.get(FiFundamentals, {"ticker": "PEGA", "as_of": "2026-12-28"})
     screen = session.get(FiFloorScreen, {"screen_date": "2026-12-28", "ticker": "PEGA"})
     assert float(fund.debt_total) == 0
@@ -61,8 +59,8 @@ def test_pega_fcf_and_buyback(tmp_path: Path) -> None:
     assert screen.chart_floor_weeks == 6
 
 
-def test_uslm_cash_margin(tmp_path: Path) -> None:
-    session = _seed(tmp_path)
+def test_uslm_cash_margin(seeded: Path, tmp_path: Path) -> None:
+    session = open_seeded_copy(seeded, tmp_path / "eval.db")
     fund = session.get(FiFundamentals, {"ticker": "USLM", "as_of": "2026-12-28"})
     screen = session.get(FiFloorScreen, {"screen_date": "2026-12-28", "ticker": "USLM"})
     assert abs(float(fund.cash_sti) - 439_300_000) <= 500_000
@@ -72,8 +70,8 @@ def test_uslm_cash_margin(tmp_path: Path) -> None:
     assert screen.chart_floor_proved is False
 
 
-def test_base_watch_failures(tmp_path: Path) -> None:
-    session = _seed(tmp_path)
+def test_base_watch_failures(seeded: Path, tmp_path: Path) -> None:
+    session = open_seeded_copy(seeded, tmp_path / "eval.db")
     for ticker, needle in (("COLM", "slide"), ("UFPI", "fresh"), ("BOOT", "broken")):
         screen = session.get(FiFloorScreen, {"screen_date": "2026-12-28", "ticker": ticker})
         assert screen.tier == "base_watch"
@@ -82,8 +80,8 @@ def test_base_watch_failures(tmp_path: Path) -> None:
         assert needle in str(chart_rule["reason"]).lower()
 
 
-def test_itri_net_debt(tmp_path: Path) -> None:
-    session = _seed(tmp_path)
+def test_itri_net_debt(seeded: Path, tmp_path: Path) -> None:
+    session = open_seeded_copy(seeded, tmp_path / "eval.db")
     fund = session.get(FiFundamentals, {"ticker": "ITRI", "as_of": "2026-12-28"})
     screen = session.get(FiFloorScreen, {"screen_date": "2026-12-28", "ticker": "ITRI"})
     assert float(fund.debt_total) >= 1_600_000_000
@@ -93,8 +91,8 @@ def test_itri_net_debt(tmp_path: Path) -> None:
     assert "net_debt" in rule["reason"]
 
 
-def test_regime_watch_only(tmp_path: Path) -> None:
-    session = _seed(tmp_path)
+def test_regime_watch_only(seeded: Path, tmp_path: Path) -> None:
+    session = open_seeded_copy(seeded, tmp_path / "eval.db")
     rows = session.query(FiFloorScreen).filter(FiFloorScreen.screen_date == "2026-12-28").all()
     ready = [row for row in rows if row.tier == "ready"]
     for row in ready:
@@ -103,8 +101,8 @@ def test_regime_watch_only(tmp_path: Path) -> None:
     assert all(row.regime_open is False for row in rows)
 
 
-def test_trim_flags(tmp_path: Path) -> None:
-    session = _seed(tmp_path)
+def test_trim_flags(seeded: Path, tmp_path: Path) -> None:
+    session = open_seeded_copy(seeded, tmp_path / "eval.db")
     for ticker in ("PEGA", "USLM", "COLM", "PLAB"):
         screen = session.get(FiFloorScreen, {"screen_date": "2026-12-28", "ticker": ticker})
         assert screen.pre_earnings_trim is True
