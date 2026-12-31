@@ -6,9 +6,14 @@ import logging
 import re
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Path
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
-from core.research_briefs import build_research_brief, build_research_brief_list, normalize_ticker
+from core.research_briefs import (
+    build_research_brief,
+    build_research_brief_list,
+    normalize_ticker,
+    parse_sam_confidence,
+)
 
 from ..route_helpers import require_api_key_if_set as _require_api_key_if_set
 from ..schemas import ApiResponse
@@ -38,6 +43,7 @@ def list_research_briefs() -> ApiResponse:
 @router.get("/api/research-briefs/{ticker}", response_model=ApiResponse)
 def get_research_brief(
     ticker: str = Path(..., min_length=1, max_length=10),
+    sam_confidence: str | None = Query(default=None, max_length=16),
 ) -> ApiResponse:
     symbol = normalize_ticker(ticker)
     if symbol is None or not TICKER_RE.fullmatch(ticker.strip().upper()):
@@ -45,10 +51,16 @@ def get_research_brief(
     if ticker.strip() != symbol:
         raise HTTPException(status_code=400, detail="invalid_ticker")
     try:
-        return _ok(build_research_brief(symbol))
+        parse_sam_confidence(sam_confidence)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="invalid_sam_confidence") from exc
+    try:
+        return _ok(build_research_brief(symbol, sam_confidence=sam_confidence))
     except ValueError as exc:
         if str(exc) == "invalid_ticker":
             raise HTTPException(status_code=400, detail="invalid_ticker") from exc
+        if str(exc) == "invalid_sam_confidence":
+            raise HTTPException(status_code=400, detail="invalid_sam_confidence") from exc
         return _err("research_brief", exc)
     except Exception as exc:
         return _err("research_brief", exc)
