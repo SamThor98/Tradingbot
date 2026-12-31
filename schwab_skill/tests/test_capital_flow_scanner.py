@@ -142,12 +142,24 @@ def _write_parquet(folder: Path, ticker: str, rows: list[dict]) -> Path:
     return path
 
 
+def _end_with(rows: list[dict], reference: list[dict]) -> list[dict]:
+    """Shift synthetic bars so both series end on the reference's last date."""
+    cursor = date.fromisoformat(reference[-1]["date"])
+    days: list[date] = []
+    while len(days) < len(rows):
+        if cursor.weekday() < 5:
+            days.append(cursor)
+        cursor -= timedelta(days=1)
+    days.reverse()
+    return [{**row, "date": day.isoformat()} for row, day in zip(rows, days, strict=True)]
+
+
 def _compact_tree(tmp_path: Path) -> Path:
     compact = tmp_path / "compact"
     eod = compact / "eod"
     extra = compact / "eod_extra"
     _write_parquet(eod, "LEAD", _absorbing_bars())
-    _write_parquet(extra, "LAG", _plain_bars(70, start_px=40.0))
+    _write_parquet(extra, "LAG", _end_with(_plain_bars(70, start_px=40.0), _absorbing_bars()))
     _write_parquet(eod, "SHORT", _plain_bars(40))
     return compact
 
@@ -280,7 +292,7 @@ def test_scan_workers_one_and_two_match(tmp_path: Path) -> None:
     eod = compact / "eod"
     for idx in range(10):
         ticker = f"T{idx:02d}"
-        rows = _absorbing_bars() if idx % 2 == 0 else _plain_bars(70, start_px=30.0 + idx)
+        rows = _absorbing_bars() if idx % 2 == 0 else _end_with(_plain_bars(70, start_px=30.0 + idx), _absorbing_bars())
         _write_parquet(eod, ticker, rows)
     cache = tmp_path / "empty_cache"
     cache.mkdir()
@@ -538,7 +550,7 @@ def _universe_compact(tmp_path: Path, count: int) -> Path:
     eod = compact / "eod"
     for idx in range(count):
         ticker = f"U{idx:03d}"
-        rows = _absorbing_bars() if idx % 3 == 0 else _mixed_bars(70)
+        rows = _absorbing_bars() if idx % 3 == 0 else _end_with(_mixed_bars(70), _absorbing_bars())
         _write_parquet(eod, ticker, rows)
     return compact
 
@@ -623,7 +635,7 @@ def test_warm_cache_hits_and_invalidates_on_mtime_or_size(tmp_path: Path) -> Non
     assert mtime_bust["cache_misses"] == 1
     assert mtime_bust["cache_hits"] == 11
 
-    rewritten = _mixed_bars(72)
+    rewritten = _end_with(_mixed_bars(72), _absorbing_bars())
     _write_parquet(compact / "eod", "U001", rewritten)
     size_bust = run_scan(
         workers=1,
@@ -700,3 +712,63 @@ def test_synthetic_universe_cold_parallel_and_warm_cache(tmp_path: Path) -> None
     assert _row_signature(cold) == _row_signature(warm) == _row_signature(serial)
     assert warm_s < cold_s
     print(f"capital_flow_bench cold_s={cold_s:.4f} warm_s={warm_s:.4f} workers={cold['workers']}")
+
+def test_scan_excludes_bars_more_than_five_trading_days_stale(tmp_path: Path) -> None:
+    compact = tmp_path / "compact"
+    eod = compact / "eod"
+    price_cache = tmp_path / "empty_cache"
+    price_cache.mkdir()
+    disk_cache = tmp_path / ".capital_flow_scan_cache.json"
+
+    sessions: list[date] = []
+    # Dec 25, 2026 is a market holiday; weekends also do not age a ticker.
+    cursor = date(2026, 12, 30)
+    holidays = {date(2026, 11, 26), date(2026, 12, 25)}
+    while len(sessions) < 80:
+        if cursor.weekday() < 5 and cursor not in holidays:
+            sessions.append(cursor)
+        cursor -= timedelta(days=1)
+    sessions.reverse()
+
+    def series(days: list[date]) -> list[dict]:
+        return [{**row, "date": day.isoformat()} for row, day in zip(_plain_bars(70), days, strict=True)]
+
+    _write_parquet(eod, "FRESH", series(sessions[-70:]))
+    _write_parquet(eod, "FIVE", series(sessions[-75:-5]))
+    _write_parquet(eod, "SIX", series(sessions[-76:-6]))
+    old_days = _weekdays(date(2016, 8, 25), 70)
+    _write_parquet(eod, "APOL", series(old_days))
+
+    def scan(*, as_of: str | None = None, top: int | None = None) -> dict:
+        return run_scan(
+            workers=1,
+            compact_dir=compact,
+            price_cache_dir=price_cache,
+            output_path=tmp_path / "latest.json",
+            cache_path=disk_cache,
+            as_of=as_of,
+            top=top,
+        )
+
+    first = scan(top=3)
+    assert {row["ticker"] for row in first["rows"]} == {"FRESH", "FIVE"}
+    assert [row["rank"] for row in first["rows"]] == [1, 2]
+    assert first["as_of"] == "2026-12-30"
+    assert first["universe_count"] == 4
+    assert first["scored_count"] == 2
+    assert first["stale_excluded_count"] == 2
+
+    warm = scan()
+    assert warm["cache_hits"] == 4
+    assert {row["ticker"] for row in warm["rows"]} == {"FRESH", "FIVE"}
+    assert warm["stale_excluded_count"] == 2
+
+    # A newer universe bar must also expire previously fresh cached rows.
+    _write_parquet(eod, "NEXT", series([*sessions[-69:], date(2026, 12, 31)]))
+    newer = scan()
+    assert {row["ticker"] for row in newer["rows"]} == {"FRESH", "NEXT"}
+    assert newer["stale_excluded_count"] == 3
+
+    historical = scan(as_of=old_days[-1].isoformat())
+    assert [row["ticker"] for row in historical["rows"]] == ["APOL"]
+    assert historical["as_of"] == old_days[-1].isoformat()
