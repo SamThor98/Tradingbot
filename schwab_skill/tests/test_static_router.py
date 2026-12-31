@@ -133,6 +133,8 @@ EXPECTED_ALIASES = {
     "map": "researchMapSection",
     "research-sectors": "researchSectorsSection",
     "earnings": "researchEarningsSection",
+    "catalysts": "catalystCalendarSection",
+    "catalyst-calendar": "catalystCalendarSection",
     "financing": "researchFinancingSection",
     "company": "researchCompanySection",
     "screener": "researchScreenerSection",
