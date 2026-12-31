@@ -5,6 +5,7 @@ import {
   BENCH_TICKERS,
   CRITERIA_ORDER,
   PILLAR_ORDER,
+  catalystTierBadgeHtml,
   fourPillarScorecardHtml,
   instantPassBannerHtml,
   normalizeBriefTicker,
@@ -179,6 +180,34 @@ test("markdown export keeps numbered criteria and unmeasured honesty", () => {
   assert.match(md, /Unmeasured|unmeasured|sector_etf_unresolved/);
   assert.equal(normalizeBriefTicker("ntct"), "NTCT");
   assert.equal(normalizeBriefTicker("bad ticker"), "");
+});
+
+test("Pillar 3 card shows the catalyst tier badge and rule note", () => {
+  const html = fourPillarScorecardHtml(
+    sampleBrief({
+      pillars: samplePillars().map((row) =>
+        row.id === "catalyst_significance"
+          ? {
+              ...row,
+              catalyst_tier: 4,
+              catalyst_tier_label: "T4 Noise — dip buy banned",
+              pillar3_eligible: false,
+              counts_as_catalyst: false,
+              dip_buy_banned: true,
+              rule_note: "Tier 4 Noise. Never counts as a catalyst; dip buy stays banned.",
+              passed: false,
+              score: 0,
+            }
+          : row,
+      ),
+    }),
+  );
+  assert.match(html, /data-pillar="catalyst_significance"/);
+  assert.match(html, /T4 Noise/);
+  assert.match(html, /dip buy banned/);
+  assert.match(html, /Never counts as a catalyst/);
+  assert.match(html, /data-catalyst-tier="4"/);
+  assert.match(catalystTierBadgeHtml({ catalyst_tier: 2, catalyst_tier_label: "T2 Major" }), /T2 Major/);
 });
 
 test("renderer escapes hostile filing and ticker text", () => {

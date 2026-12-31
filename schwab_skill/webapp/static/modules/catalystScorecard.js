@@ -191,6 +191,26 @@ function callRows(calls) {
   </div>`;
 }
 
+const TIER_BADGE_LABELS = Object.freeze({
+  1: "T1 Binary",
+  2: "T2 Major",
+  3: "T3 Minor",
+  4: "T4 Noise — dip buy banned",
+});
+
+function catalystTierCell(row) {
+  const tier = Number(row?.catalyst_tier);
+  if (![1, 2, 3, 4].includes(tier)) {
+    return "—";
+  }
+  const label = row?.catalyst_tier_label || TIER_BADGE_LABELS[tier];
+  const badge = `<span class="catalyst-tier-badge catalyst-tier-${tier}" data-catalyst-tier="${tier}">${escapeHtml(label)}</span>`;
+  if (tier === 4 || row?.dip_buy_banned) {
+    return `${badge} <span class="catalyst-tier-noise">noise / dip buy banned</span>`;
+  }
+  return badge;
+}
+
 function entryRows(entries) {
   if (!entries.length) return "";
   const rows = entries
@@ -206,6 +226,7 @@ function entryRows(entries) {
         <td>${escapeHtml(safeText(row?.ticker || "—"))}</td>
         <td>${escapeHtml(safeText(row?.date_logged || "—"))}</td>
         <td>${escapeHtml(safeText(row?.catalyst_type || row?.entry_type || "—"))}</td>
+        <td>${catalystTierCell(row)}</td>
         <td>${escapeHtml(safeText(row?.catalyst_detail || "—"))}</td>
         <td class="mono-nums">${odds}</td>
         <td>${escapeHtml(safeText(row?.outcome || (row?.resolved ? "Resolved" : "Pending")))}</td>
@@ -227,7 +248,7 @@ function entryRows(entries) {
     <table class="catalyst-scorecard-table catalyst-journal-table">
     <caption class="visually-hidden">Scored and pending catalyst calls, read only</caption>
     <thead><tr>
-      <th scope="col">Ticker</th><th scope="col">Logged</th><th scope="col">Type</th><th scope="col">Detail</th><th scope="col">Odds</th><th scope="col">Outcome</th><th scope="col">Excess vs SPY, 20 sessions</th>
+      <th scope="col">Ticker</th><th scope="col">Logged</th><th scope="col">Type</th><th scope="col">Catalyst Tier</th><th scope="col">Detail</th><th scope="col">Odds</th><th scope="col">Outcome</th><th scope="col">Excess vs SPY, 20 sessions</th>
       <th scope="col">P1 Flows</th><th scope="col">P2 Price</th><th scope="col">P3 Catalyst</th><th scope="col">P4 Quality</th>
       <th scope="col">Sam Confidence</th><th scope="col">All-4-High</th>
       <th scope="col">(a) Up-Day Vol</th><th scope="col">(b) Levels Eaten</th>

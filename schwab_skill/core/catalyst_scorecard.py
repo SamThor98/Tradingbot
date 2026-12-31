@@ -16,6 +16,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+from core.catalyst_tiers import classify_catalyst_tier
+
 FIRST_READ_RESOLVED = 24
 WINDOW_SESSIONS = 20
 BRIER_COIN_FLIP = 0.25
@@ -230,8 +232,26 @@ def _p1_mark(value: Any) -> int | float | str | bool | None:
     return text
 
 
+def _tier_fields(row: dict[str, Any]) -> dict[str, Any]:
+    classified = classify_catalyst_tier(
+        catalyst_type=_text(row, "catalyst_type") or None,
+        text=_text(row, "catalyst_detail", "event", "notes", "catalyst") or None,
+        explicit_tier=row.get("catalyst_tier"),
+    )
+    label = classified.get("short_label") if classified.get("tier") is not None else classified.get("tier_label")
+    return {
+        "catalyst_tier": classified.get("tier"),
+        "catalyst_tier_label": label or "Unclassified",
+        "dip_buy_banned": bool(classified.get("dip_buy_banned")),
+        "pillar3_eligible": bool(classified.get("pillar3_eligible")),
+        "counts_as_catalyst": bool(classified.get("counts_as_catalyst")),
+    }
+
+
 def _all_four_high(fields: dict[str, Any], *, theme_watch: bool) -> bool:
     if theme_watch:
+        return False
+    if fields.get("catalyst_tier") == 4:
         return False
     for key in _PILLAR_KEYS:
         score = fields.get(key)
@@ -255,6 +275,7 @@ def _pillar_fields(row: dict[str, Any], *, theme_watch: bool) -> dict[str, Any]:
         "p1_key_levels_eaten": _p1_mark(row.get("p1_key_levels_eaten")),
         "p1_insider_form4": _p1_mark(row.get("p1_insider_form4")),
         "p1_stock_personality": _p1_mark(row.get("p1_stock_personality")),
+        **_tier_fields(row),
     }
     fields["all_four_high"] = _all_four_high(fields, theme_watch=theme_watch)
     return fields
@@ -273,6 +294,11 @@ def _empty_pillar_fields() -> dict[str, Any]:
         "p1_insider_form4": None,
         "p1_stock_personality": None,
         "all_four_high": False,
+        "catalyst_tier": None,
+        "catalyst_tier_label": "Unclassified",
+        "dip_buy_banned": False,
+        "pillar3_eligible": False,
+        "counts_as_catalyst": False,
     }
 
 

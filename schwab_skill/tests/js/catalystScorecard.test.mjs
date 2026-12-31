@@ -188,6 +188,9 @@ test("pillar columns, Form 4 noise label, and all-four-high split render", () =>
           date_logged: "2026-01-06",
           catalyst_type: "earnings",
           catalyst_detail: "Synthetic beat",
+          catalyst_tier: 2,
+          catalyst_tier_label: "T2 Major",
+          dip_buy_banned: false,
           odds_bullish_pct: 70,
           outcome: "up",
           excess_20d_vs_spy_pct: 4,
@@ -208,6 +211,9 @@ test("pillar columns, Form 4 noise label, and all-four-high split render", () =>
           date_logged: "2026-01-08",
           catalyst_type: "fda",
           catalyst_detail: "Synthetic approval",
+          catalyst_tier: 1,
+          catalyst_tier_label: "T1 Binary",
+          dip_buy_banned: false,
           odds_bullish_pct: 40,
           outcome: "down",
           excess_20d_vs_spy_pct: -2,
@@ -249,6 +255,48 @@ test("pillar columns, Form 4 noise label, and all-four-high split render", () =>
   assert.match(html, />high</);
   assert.match(html, />yes</);
   assert.match(html, /scope="col"/);
+  assert.match(html, /Catalyst Tier/);
+  assert.match(html, /T2 Major/);
+  assert.match(html, /T1 Binary/);
+});
+
+test("Tier 4 journal rows show the noise badge and dip-buy ban", () => {
+  const view = scorecardView({
+    ok: true,
+    data: {
+      call_count: 1,
+      resolved_count: 1,
+      first_read_at: 24,
+      ready: false,
+      entries: [
+        {
+          ticker: "NOIZ",
+          date_logged: "2026-01-20",
+          catalyst_type: "upgrade",
+          catalyst_detail: "Analyst upgrade",
+          catalyst_tier: 4,
+          catalyst_tier_label: "T4 Noise — dip buy banned",
+          dip_buy_banned: true,
+          odds_bullish_pct: 80,
+          outcome: "up",
+          excess_20d_vs_spy_pct: 1,
+          resolved: true,
+          pillar_capital_flows: 5,
+          pillar_price_action: 5,
+          pillar_catalyst_significance: 5,
+          pillar_quality_growth: 5,
+          sam_confidence: "high",
+          all_four_high: false,
+        },
+      ],
+    },
+  });
+  const html = scorecardHtml(view);
+  assert.match(html, /Catalyst Tier/);
+  assert.match(html, /T4 Noise/);
+  assert.match(html, /noise \/ dip buy banned/);
+  assert.match(html, /data-catalyst-tier="4"/);
+  assert.doesNotMatch(html, /catalyst-all-four-high-badge/);
 });
 
 test("theme-watch fields are escaped and the list stays keyboard reachable", () => {

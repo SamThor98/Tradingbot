@@ -20,6 +20,16 @@
   text-transform: uppercase;
 }
 
+.rb-tier-row {
+  margin: 0.35rem 0 0.15rem;
+}
+
+.rb-note {
+  margin: 0.2rem 0 0.45rem;
+  color: var(--ol-muted, #5a5a5a);
+  font-size: 0.82rem;
+}
+
 .rb-form {
   display: flex;
   flex-wrap: wrap;

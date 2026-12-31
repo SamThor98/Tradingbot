@@ -47,7 +47,13 @@
 
 .catalyst-journal-table {
   margin-top: 0;
-  min-width: 78rem;
+  min-width: 86rem;
+}
+
+.catalyst-tier-noise {
+  color: var(--ol-bad-text, #8a2f2f);
+  font-size: 0.75rem;
+  font-weight: 650;
 }
 
 .catalyst-journal-scroll {

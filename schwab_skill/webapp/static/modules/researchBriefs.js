@@ -295,6 +295,32 @@ function pillar1SubitemHtml(sub, id) {
   </article>`;
 }
 
+const TIER_BADGE_LABELS = Object.freeze({
+  1: "T1 Binary",
+  2: "T2 Major",
+  3: "T3 Minor",
+  4: "T4 Noise — dip buy banned",
+});
+
+export function catalystTierBadgeHtml(row) {
+  const tier = Number(row?.catalyst_tier);
+  if (![1, 2, 3, 4].includes(tier)) {
+    return `<span class="rb-badge" data-catalyst-tier="">Unclassified</span>`;
+  }
+  const label = row?.catalyst_tier_label || TIER_BADGE_LABELS[tier];
+  return `<span class="catalyst-tier-badge catalyst-tier-${tier}" data-catalyst-tier="${tier}">${escapeHtml(label)}</span>`;
+}
+
+function pillar3TierHtml(row) {
+  const note = row?.rule_note || row?.pillar3_gate_note || row?.evidence?.rule_note || "Pillar 3 can only pass on Tier 1-2.";
+  const banned = row?.dip_buy_banned
+    ? `<p class="rb-badge rb-badge--noise">dip buy banned</p>`
+    : "";
+  return `<p class="rb-tier-row">${catalystTierBadgeHtml(row)}</p>
+      <p class="rb-note">${htmlText(note)}</p>
+      ${banned}`;
+}
+
 export function fourPillarScorecardHtml(brief) {
   const pillars = Array.isArray(brief?.pillars) ? brief.pillars : [];
   const cards = PILLAR_ORDER.map((id, index) => {
@@ -305,6 +331,9 @@ export function fourPillarScorecardHtml(brief) {
     if (id === "capital_flows") {
       const sub = row.sub_items || {};
       body = PILLAR1_SUBITEM_ORDER.map((subId) => pillar1SubitemHtml(sub[subId] || { id: subId }, subId)).join("");
+    }
+    if (id === "catalyst_significance") {
+      body = `${pillar3TierHtml(row)}${body}`;
     }
     return `<article class="rb-card rb-pillar" data-pillar="${escapeHtml(id)}" data-passed="${passed}">
       <p class="rb-kicker">Pillar ${index + 1}. ${escapeHtml(PILLAR_TITLES[id])}</p>
@@ -379,6 +408,11 @@ export function researchBriefMarkdown(brief, samConfidence = brief?.sam_confiden
     const row = pillars.find((item) => item && item.id === id) || {};
     lines.push(`### Pillar ${index + 1}. ${PILLAR_TITLES[id]}`);
     lines.push(`Score: ${typeof row.score === "number" ? row.score : "Unmeasured"}`);
+    if (id === "catalyst_significance") {
+      lines.push(`Catalyst tier: ${row.catalyst_tier_label || "Unclassified"}`);
+      if (row.rule_note) lines.push(`Rule: ${row.rule_note}`);
+      if (row.dip_buy_banned) lines.push("Dip buy banned.");
+    }
     if (id === "capital_flows") {
       const sub = row.sub_items || {};
       PILLAR1_SUBITEM_ORDER.forEach((subId) => {

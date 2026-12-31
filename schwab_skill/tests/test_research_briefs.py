@@ -18,6 +18,7 @@ from sqlalchemy.orm import sessionmaker
 from core.research_brief_pillars import (
     DEFAULT_CAPITAL_FLOW_PROVIDER_ID,
     PILLAR_ORDER,
+    build_pillar_catalyst,
     measure_key_levels_eaten,
     register_capital_flow_provider,
     reset_capital_flow_providers,
@@ -501,8 +502,17 @@ def test_four_pillars_and_pillar1_subitems_are_scored(tmp_path: Path, monkeypatc
     for pillar in brief["pillars"]:
         assert "score" in pillar and "passed" in pillar and "label" in pillar and "evidence" in pillar
         if pillar["score"] is not None:
-            assert pillar["score"] in {1, 2, 3, 4, 5}
-            assert pillar["passed"] is (pillar["score"] >= 4)
+            allowed = {0, 1, 2, 3, 4, 5} if pillar["id"] == "catalyst_significance" else {1, 2, 3, 4, 5}
+            assert pillar["score"] in allowed
+            if pillar["id"] == "catalyst_significance":
+                assert "catalyst_tier" in pillar
+                assert "catalyst_tier_label" in pillar
+                assert "pillar3_eligible" in pillar
+                assert "counts_as_catalyst" in pillar
+                assert "dip_buy_banned" in pillar
+                if not pillar["pillar3_eligible"]:
+                    assert pillar["passed"] is False
+            assert pillar["passed"] is (pillar["score"] >= 4 and (pillar["id"] != "catalyst_significance" or pillar["pillar3_eligible"]))
 
 
 def test_form4_fail_soft_still_labels_usually_noise(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -715,3 +725,89 @@ def test_quality_moat_is_not_inferred_from_filing_existence(tmp_path: Path, monk
     catalyst = _pillar(brief, "catalyst_significance")
     assert catalyst["score"] is None
     assert catalyst["status"] == "unmeasured"
+    assert catalyst["pillar3_eligible"] is False
+    assert catalyst["passed"] is False
+
+
+def test_pillar3_passes_only_on_tier_1_or_2() -> None:
+    tier2 = build_pillar_catalyst(
+        {
+            "events": [
+                {
+                    "change_type": "earnings",
+                    "summary": "Earnings beat and guidance raised after quarterly results.",
+                    "direction": "bullish",
+                    "severity": 4,
+                    "source": "8-K",
+                    "tags": ["earnings", "guidance"],
+                }
+            ]
+        }
+    )
+    assert tier2["catalyst_tier"] == 2
+    assert tier2["pillar3_eligible"] is True
+    assert tier2["counts_as_catalyst"] is True
+    assert tier2["dip_buy_banned"] is False
+    assert tier2["score"] >= 4
+    assert tier2["passed"] is True
+    assert "Tier 2" in str(tier2["rule_note"])
+
+    tier1 = build_pillar_catalyst(
+        {
+            "events": [
+                {
+                    "change_type": "fda",
+                    "summary": "FDA decision on the NDA with a direct revenue impact.",
+                    "direction": "bullish",
+                    "severity": 5,
+                    "source": "8-K",
+                    "tags": ["revenue"],
+                }
+            ]
+        }
+    )
+    assert tier1["catalyst_tier"] == 1
+    assert tier1["pillar3_eligible"] is True
+    assert tier1["passed"] is True
+
+
+def test_pillar3_tier3_cannot_pass_and_tier4_never_counts() -> None:
+    tier3 = build_pillar_catalyst(
+        {
+            "events": [
+                {
+                    "change_type": "investor_day",
+                    "summary": "Investor day next month.",
+                    "direction": "bullish",
+                    "severity": 5,
+                    "source": "news",
+                }
+            ]
+        }
+    )
+    assert tier3["catalyst_tier"] == 3
+    assert tier3["pillar3_eligible"] is False
+    assert tier3["counts_as_catalyst"] is True
+    assert tier3["score"] == 0
+    assert tier3["passed"] is False
+
+    tier4 = build_pillar_catalyst(
+        {
+            "events": [
+                {
+                    "change_type": "upgrade",
+                    "summary": "Analyst rating change: upgrade.",
+                    "direction": "bullish",
+                    "severity": 5,
+                    "source": "news",
+                }
+            ]
+        }
+    )
+    assert tier4["catalyst_tier"] == 4
+    assert tier4["counts_as_catalyst"] is False
+    assert tier4["dip_buy_banned"] is True
+    assert tier4["pillar3_eligible"] is False
+    assert tier4["score"] == 0
+    assert tier4["passed"] is False
+    assert "dip buy" in str(tier4["catalyst_tier_label"]).lower() or tier4["dip_buy_banned"] is True

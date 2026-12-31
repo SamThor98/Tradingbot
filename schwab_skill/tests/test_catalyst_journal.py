@@ -60,6 +60,9 @@ PUBLIC_PILLAR_KEYS = (
     *PILLAR_COLUMNS,
     "high_confidence",
     "all_four_high",
+    "catalyst_tier",
+    "catalyst_tier_label",
+    "dip_buy_banned",
 )
 
 
@@ -605,3 +608,60 @@ def test_all_four_high_requires_each_pillar_and_confidence_in_band(
     assert split["all_four_high"]["count"] == 1
     assert split["all_four_high"]["mean_excess_20d_vs_spy_pct"] == pytest.approx(4.0)
     assert split["not_all_four_high"]["count"] == 3
+
+
+def test_journal_classifies_catalyst_tier_and_blocks_tier4_all_four_high(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _clear_journal_env(monkeypatch)
+    monkeypatch.setenv("CATALYST_JOURNAL_CSV_PATH", str(FIXTURE))
+    payload = load_scorecard()
+    by_ticker = {row["ticker"]: row for row in payload["entries"]}
+    assert by_ticker["AAA"]["catalyst_tier"] == 2
+    assert by_ticker["AAA"]["catalyst_tier_label"]
+    assert by_ticker["AAA"]["dip_buy_banned"] is False
+    assert by_ticker["BBB"]["catalyst_tier"] == 1
+    theme = payload["theme_watches"]["entries"][0]
+    assert "catalyst_tier" in theme
+    assert "dip_buy_banned" in theme
+
+    high = _resolved_row(1, 4.0, 70.0, "true")
+    high.update(
+        {
+            "catalyst_type": "upgrade",
+            "catalyst_detail": "Analyst rating change: upgrade",
+            "pillar_capital_flows": "5",
+            "pillar_price_action": "5",
+            "pillar_catalyst_significance": "5",
+            "pillar_quality_growth": "5",
+            "sam_confidence": "high",
+        }
+    )
+    explicit = dict(high)
+    explicit.update(
+        {
+            "entry_id": "syn-t4-explicit",
+            "ticker": "T4X",
+            "catalyst_type": "earnings",
+            "catalyst_detail": "Looks like earnings",
+            "catalyst_tier": "4",
+        }
+    )
+    path = tmp_path / "tier4.csv"
+    _write_csv(
+        path,
+        [high, explicit],
+        fieldnames=CSV_COLUMNS + PILLAR_COLUMNS + ["catalyst_tier"],
+    )
+    monkeypatch.setenv("CATALYST_JOURNAL_CSV_PATH", str(path))
+    blocked = load_scorecard()
+    rows = {row["ticker"]: row for row in blocked["entries"]}
+    auto = rows["T01"]
+    assert auto["catalyst_tier"] == 4
+    assert auto["dip_buy_banned"] is True
+    assert auto["all_four_high"] is False
+    forced = rows["T4X"]
+    assert forced["catalyst_tier"] == 4
+    assert forced["dip_buy_banned"] is True
+    assert forced["all_four_high"] is False
+    assert blocked["all_four_high_split"]["all_four_high"]["count"] == 0

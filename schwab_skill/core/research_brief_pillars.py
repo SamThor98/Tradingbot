@@ -14,6 +14,8 @@ import os
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
+from core.catalyst_tiers import classify_catalyst_tier, enforce_pillar3_tier_gate
+
 LOG = logging.getLogger(__name__)
 
 PILLAR_ORDER: tuple[str, ...] = (
@@ -971,15 +973,62 @@ def _event_blob(event: dict[str, Any]) -> str:
     ).lower()
 
 
+def _classify_filing_event(event: dict[str, Any]) -> dict[str, Any]:
+    form = event.get("form") or event.get("form_type") or event.get("source")
+    items = str(event.get("items") or "")
+    resolved_form = str(form or "").strip() or None
+    if resolved_form and "2.02" in items and "2.02" not in resolved_form:
+        resolved_form = f"{resolved_form} Item 2.02"
+    return classify_catalyst_tier(
+        catalyst_type=str(event.get("catalyst_type") or event.get("change_type") or "") or None,
+        text=_event_blob(event),
+        explicit_tier=event.get("catalyst_tier"),
+        form_type=resolved_form,
+    )
+
+
+def _representative_tier(classified_events: list[dict[str, Any]]) -> dict[str, Any]:
+    ranked = [row for row in classified_events if row.get("tier") in (1, 2, 3, 4)]
+    if not ranked:
+        return classify_catalyst_tier()
+    winning = min(ranked, key=lambda row: int(row["tier"]))
+    dip_buy_banned = any(bool(row.get("dip_buy_banned")) for row in classified_events)
+    counts_as_catalyst = any(bool(row.get("counts_as_catalyst")) for row in classified_events)
+    out = dict(winning)
+    out["dip_buy_banned"] = dip_buy_banned or bool(winning.get("dip_buy_banned"))
+    out["counts_as_catalyst"] = counts_as_catalyst
+    if int(winning["tier"]) == 4:
+        out["counts_as_catalyst"] = False
+        out["dip_buy_banned"] = True
+        out["pillar3_eligible"] = False
+    return out
+
+
+def _pillar3_tier_fields(classified: dict[str, Any], *, gate_note: str) -> dict[str, Any]:
+    return {
+        "catalyst_tier": classified.get("tier"),
+        "catalyst_tier_label": classified.get("short_label") or classified.get("tier_label") or "Unclassified",
+        "pillar3_eligible": bool(classified.get("pillar3_eligible")),
+        "counts_as_catalyst": bool(classified.get("counts_as_catalyst")),
+        "dip_buy_banned": bool(classified.get("dip_buy_banned")),
+        "rule_note": classified.get("rule_note") or gate_note,
+        "pillar3_gate_note": gate_note,
+    }
+
+
 def build_pillar_catalyst(filing: dict[str, Any]) -> dict[str, Any]:
     events = [row for row in (filing.get("events") or []) if isinstance(row, dict)]
     if not events:
+        classified = classify_catalyst_tier()
+        _gated, _passed, gate_note = enforce_pillar3_tier_gate(None, classified.get("tier"))
         return _pillar(
             "catalyst_significance",
             score=None,
             evidence={"reason": "no filing intel events", "events": [], "direct_hits": []},
+            **_pillar3_tier_fields(classified, gate_note=gate_note),
         )
     scored_events = []
+    classified_events = []
     direct_hits = []
     bullish_direct = 0
     bearish_direct = 0
@@ -988,6 +1037,8 @@ def build_pillar_catalyst(filing: dict[str, Any]) -> dict[str, Any]:
         direct = any(token in blob for token in CATALYST_DIRECT_TOKENS)
         direction = str(event.get("direction") or "neutral").lower()
         severity = int(event.get("severity") or 1)
+        classified = _classify_filing_event(event)
+        classified_events.append(classified)
         row = {
             "event_date": event.get("event_date"),
             "change_type": event.get("change_type"),
@@ -995,6 +1046,11 @@ def build_pillar_catalyst(filing: dict[str, Any]) -> dict[str, Any]:
             "direction": direction,
             "severity": severity,
             "hits_revenue_or_earnings": direct,
+            "catalyst_tier": classified.get("tier"),
+            "catalyst_tier_label": classified.get("short_label"),
+            "pillar3_eligible": classified.get("pillar3_eligible"),
+            "counts_as_catalyst": classified.get("counts_as_catalyst"),
+            "dip_buy_banned": classified.get("dip_buy_banned"),
         }
         scored_events.append(row)
         if direct:
@@ -1016,15 +1072,26 @@ def build_pillar_catalyst(filing: dict[str, Any]) -> dict[str, Any]:
         score = 3
     else:
         score = 2
+    representative = _representative_tier(classified_events)
+    gated_score, gate_passed, gate_note = enforce_pillar3_tier_gate(score, representative.get("tier"))
     evidence = {
         "event_count": len(events),
         "direct_hits": direct_hits,
         "events": scored_events[:8],
         "bullish_direct_count": bullish_direct,
         "bearish_direct_count": bearish_direct,
-        "note": "Scores how directly Filing Intel events hit revenue or earnings.",
+        "raw_score": score,
+        "note": "Scores how directly Filing Intel events hit revenue or earnings. Pillar 3 can only pass on Tier 1-2.",
+        "rule_note": representative.get("rule_note") or gate_note,
     }
-    return _pillar("catalyst_significance", score=score, evidence=evidence)
+    pillar = _pillar(
+        "catalyst_significance",
+        score=gated_score,
+        evidence=evidence,
+        **_pillar3_tier_fields(representative, gate_note=gate_note),
+    )
+    pillar["passed"] = bool(gate_passed and gated_score is not None and gated_score >= PASS_SCORE)
+    return pillar
 
 
 def build_pillar_quality(
