@@ -331,6 +331,7 @@ import { createBacktestController } from "./screens/backtest.js";
 import { refreshBacktestHub, getSelectedBacktestRun } from "./panels/backtestHub.js";
 import { refreshOsLibrary } from "./panels/osLibrary.js";
 import { refreshCatalystScorecard } from "./panels/catalystScorecard.js";
+import { refreshIwmGate } from "./panels/iwmGate.js";
 import { refreshFilingIntel, refreshScanDetailFilings } from "./panels/filingIntel.js";
 import { refreshRetestStatus } from "./panels/retestStatus.js";
 import { refreshThreeMindsPaper } from "./panels/threeMindsPaper.js";
@@ -555,6 +556,7 @@ const FEATURE_GUIDE_SEEN_KEY = "tradingbot.ui.feature_guide_seen";
 const SCREEN_SECTIONS = Object.freeze({
   operations: [
     "dashboardToday",
+    "iwmGateSection",
     "catalystScorecardSection",
     "retestStatusSection",
     "todaySummaryLanding",
@@ -6276,6 +6278,7 @@ function connectSSE() {
   paintTodayBoot();
   const startTodayOpeningPanels = () => {
     void refreshCatalystScorecard();
+    void refreshIwmGate();
     void refreshFilingIntel();
     void refreshRetestStatus();
   };
