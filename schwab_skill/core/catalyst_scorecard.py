@@ -3,8 +3,9 @@
 The main number is the mean excess return over SPY across the 20 sessions
 after each event. That mean is a first read only once 24 calls have resolved.
 CSV journals also report a Brier score on resolved bullish odds. Theme-watch
-rows are listed separately and never enter the score. This module does not
-fetch prices, place orders, or change a scan.
+rows are listed separately and never enter the score. Optional pillar scores,
+Sam confidence, and Pillar 1 sub-item marks default to empty on older files.
+This module does not fetch prices, place orders, or change a scan.
 """
 
 from __future__ import annotations
@@ -24,6 +25,13 @@ _CALL_KEYS = ("calls", "journal", "entries")
 _TRUE_TOKENS = frozenset({"true", "1", "yes", "y", "t"})
 _FALSE_TOKENS = frozenset({"false", "0", "no", "n", "f"})
 _JOURNAL_SUFFIXES = frozenset({".json", ".csv"})
+_CONFIDENCE_WORDS = frozenset({"low", "medium", "high"})
+_PILLAR_KEYS = (
+    "pillar_capital_flows",
+    "pillar_price_action",
+    "pillar_catalyst_significance",
+    "pillar_quality_growth",
+)
 
 
 def cumulative_return(returns: list[float]) -> float:
@@ -164,6 +172,104 @@ def _is_theme_watch(row: dict[str, Any]) -> bool:
     return _text(row, "entry_type").lower() == THEME_WATCH
 
 
+def _compact_number(number: float) -> int | float:
+    if number == int(number):
+        return int(number)
+    return number
+
+
+def _pillar_score(value: Any) -> int | float | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    number = _parse_float(value)
+    if number is None:
+        return None
+    return _compact_number(number)
+
+
+def _sam_confidence(value: Any) -> tuple[int | float | str | None, bool]:
+    if isinstance(value, bool) or value is None:
+        return None, False
+    if isinstance(value, (int, float)):
+        number = _number(value)
+        if number is None:
+            return None, False
+        return _compact_number(number), number >= 4.0
+    text = str(value).strip()
+    if not text:
+        return None, False
+    lowered = text.lower()
+    if lowered in _CONFIDENCE_WORDS:
+        return lowered, lowered == "high"
+    number = _parse_float(text)
+    if number is None:
+        return text, False
+    return _compact_number(number), number >= 4.0
+
+
+def _p1_mark(value: Any) -> int | float | str | bool | None:
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        number = _number(value)
+        return None if number is None else _compact_number(number)
+    text = str(value).strip()
+    if not text:
+        return None
+    number = _parse_float(text)
+    if number is not None:
+        return _compact_number(number)
+    return text
+
+
+def _all_four_high(fields: dict[str, Any], *, theme_watch: bool) -> bool:
+    if theme_watch:
+        return False
+    for key in _PILLAR_KEYS:
+        score = fields.get(key)
+        if isinstance(score, bool) or not isinstance(score, (int, float)):
+            return False
+        if float(score) < 4.0:
+            return False
+    return bool(fields.get("high_confidence"))
+
+
+def _pillar_fields(row: dict[str, Any], *, theme_watch: bool) -> dict[str, Any]:
+    confidence, high_confidence = _sam_confidence(row.get("sam_confidence"))
+    fields: dict[str, Any] = {
+        "pillar_capital_flows": _pillar_score(row.get("pillar_capital_flows")),
+        "pillar_price_action": _pillar_score(row.get("pillar_price_action")),
+        "pillar_catalyst_significance": _pillar_score(row.get("pillar_catalyst_significance")),
+        "pillar_quality_growth": _pillar_score(row.get("pillar_quality_growth")),
+        "sam_confidence": confidence,
+        "high_confidence": high_confidence,
+        "p1_heavy_up_volume": _p1_mark(row.get("p1_heavy_up_volume")),
+        "p1_key_levels_eaten": _p1_mark(row.get("p1_key_levels_eaten")),
+        "p1_insider_form4": _p1_mark(row.get("p1_insider_form4")),
+        "p1_stock_personality": _p1_mark(row.get("p1_stock_personality")),
+    }
+    fields["all_four_high"] = _all_four_high(fields, theme_watch=theme_watch)
+    return fields
+
+
+def _empty_pillar_fields() -> dict[str, Any]:
+    return {
+        "pillar_capital_flows": None,
+        "pillar_price_action": None,
+        "pillar_catalyst_significance": None,
+        "pillar_quality_growth": None,
+        "sam_confidence": None,
+        "high_confidence": False,
+        "p1_heavy_up_volume": None,
+        "p1_key_levels_eaten": None,
+        "p1_insider_form4": None,
+        "p1_stock_personality": None,
+        "all_four_high": False,
+    }
+
+
 def _outcome_bit(value: Any) -> float | None:
     if isinstance(value, bool):
         return 1.0 if value else 0.0
@@ -232,6 +338,7 @@ def normalize_call(row: dict[str, Any]) -> dict[str, Any]:
             observed = 0
     explicit_unresolved = row.get("resolved") is False
     resolved = not explicit_unresolved and excess is not None and observed >= WINDOW_SESSIONS
+    theme_watch = _is_theme_watch(row)
     return {
         "ticker": _text(row, "ticker", "symbol").upper(),
         "event_date": _text(row, "event_date", "date", "as_of"),
@@ -241,7 +348,8 @@ def normalize_call(row: dict[str, Any]) -> dict[str, Any]:
         "sessions": observed if observed else 0,
         "resolved": resolved,
         "entry_type": _text(row, "entry_type") or "call",
-        "theme_watch": _is_theme_watch(row),
+        "theme_watch": theme_watch,
+        **_pillar_fields(row, theme_watch=theme_watch),
     }
 
 
@@ -285,6 +393,7 @@ def normalize_journal_entry(row: dict[str, Any]) -> dict[str, Any]:
         "event": detail,
         "call": _text(row, "bought", "call", "side"),
         "sessions": WINDOW_SESSIONS if resolved else 0,
+        **_pillar_fields(row, theme_watch=theme_watch),
     }
 
 
@@ -304,7 +413,13 @@ def _entry_from_call(call: dict[str, Any]) -> dict[str, Any]:
         "outcome_bullish": "",
         "excess_20d_vs_spy_pct": _decimal_to_pct_points(excess) if excess is not None else None,
         "resolved": bool(call.get("resolved")),
+        **{key: call.get(key, default) for key, default in _empty_pillar_fields().items()},
     }
+
+
+def _public_pillar_fields(entry: dict[str, Any]) -> dict[str, Any]:
+    defaults = _empty_pillar_fields()
+    return {key: entry.get(key, default) for key, default in defaults.items()}
 
 
 def _public_entry(entry: dict[str, Any]) -> dict[str, Any]:
@@ -322,6 +437,7 @@ def _public_entry(entry: dict[str, Any]) -> dict[str, Any]:
         "outcome_bullish": entry.get("outcome_bullish") or "",
         "excess_20d_vs_spy_pct": entry.get("excess_20d_vs_spy_pct"),
         "resolved": bool(entry.get("resolved")),
+        **_public_pillar_fields(entry),
     }
 
 
@@ -390,6 +506,48 @@ def _hit_rate(resolved: list[dict[str, Any]]) -> float | None:
     return hits / counted
 
 
+def _empty_bucket() -> dict[str, Any]:
+    return {
+        "count": 0,
+        "resolved_count": 0,
+        "mean_excess_20d_vs_spy_pct": None,
+        "brier": None,
+        "brier_count": 0,
+    }
+
+
+def _empty_split() -> dict[str, Any]:
+    return {
+        "all_four_high": _empty_bucket(),
+        "not_all_four_high": _empty_bucket(),
+    }
+
+
+def _bucket_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    resolved = [row for row in rows if row.get("resolved") and row.get("excess_return_20d") is not None]
+    mean_pct = None
+    if resolved:
+        mean = sum(float(row["excess_return_20d"]) for row in resolved) / len(resolved)
+        mean_pct = _decimal_to_pct_points(mean)
+    brier, brier_count = _brier(rows)
+    return {
+        "count": len(rows),
+        "resolved_count": len(resolved),
+        "mean_excess_20d_vs_spy_pct": mean_pct,
+        "brier": brier,
+        "brier_count": brier_count,
+    }
+
+
+def _all_four_high_split(scored: list[dict[str, Any]]) -> dict[str, Any]:
+    high_rows = [row for row in scored if row.get("all_four_high") and not row.get("theme_watch")]
+    other_rows = [row for row in scored if not row.get("all_four_high") and not row.get("theme_watch")]
+    return {
+        "all_four_high": _bucket_stats(high_rows),
+        "not_all_four_high": _bucket_stats(other_rows),
+    }
+
+
 def _empty(source: str | None = None) -> dict[str, Any]:
     payload = {
         "empty": True,
@@ -416,6 +574,7 @@ def _empty(source: str | None = None) -> dict[str, Any]:
         "entries": [],
         "theme_watches": {"count": 0, "entries": []},
         "theme_watch_count": 0,
+        "all_four_high_split": _empty_split(),
     }
     return payload
 
@@ -478,6 +637,7 @@ def _finalize(
         "entries": public_entries,
         "theme_watches": {"count": len(public_themes), "entries": public_themes},
         "theme_watch_count": len(public_themes),
+        "all_four_high_split": _all_four_high_split(scored),
     }
 
 
@@ -502,6 +662,7 @@ def summarize_calls(rows: list[dict[str, Any]], source: str | None = None) -> di
                     "outcome_bit": None,
                     "odds_bullish_pct": _parse_float(raw.get("odds_bullish_pct")),
                     "outcome_bullish": _text(raw, "outcome_bullish"),
+                    **_pillar_fields(raw, theme_watch=True),
                 }
             )
             continue

@@ -44,6 +44,22 @@ CSV_COLUMNS = [
     "ret_exit_pct",
     "notes",
 ]
+PILLAR_COLUMNS = [
+    "pillar_capital_flows",
+    "pillar_price_action",
+    "pillar_catalyst_significance",
+    "pillar_quality_growth",
+    "sam_confidence",
+    "p1_heavy_up_volume",
+    "p1_key_levels_eaten",
+    "p1_insider_form4",
+    "p1_stock_personality",
+]
+PUBLIC_PILLAR_KEYS = (
+    *PILLAR_COLUMNS,
+    "high_confidence",
+    "all_four_high",
+)
 
 
 def _clear_journal_env(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -81,9 +97,10 @@ def _resolved_row(index: int, excess_pct: float = 2.0, odds: float = 60.0, bulli
     }
 
 
-def _write_csv(path: Path, rows: list[dict[str, str]]) -> None:
+def _write_csv(path: Path, rows: list[dict[str, str]], fieldnames: list[str] | None = None) -> None:
+    columns = fieldnames or CSV_COLUMNS
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=CSV_COLUMNS)
+        writer = csv.DictWriter(handle, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -245,6 +262,11 @@ def test_json_scorecard_still_loads_and_exposes_new_fields(tmp_path: Path, monke
     assert payload["theme_watch_count"] == 0
     assert payload["brier"] is None
     assert payload["entries"][0]["ticker"] == "NVDA"
+    assert payload["entries"][0]["pillar_capital_flows"] is None
+    assert payload["entries"][0]["sam_confidence"] is None
+    assert payload["entries"][0]["all_four_high"] is False
+    assert payload["all_four_high_split"]["all_four_high"]["count"] == 0
+    assert payload["all_four_high_split"]["not_all_four_high"]["count"] == 1
 
 
 def test_both_routes_return_the_same_enriched_payload(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -268,6 +290,7 @@ def test_both_routes_return_the_same_enriched_payload(tmp_path: Path, monkeypatc
     assert left["data"]["resolved_count"] == right["data"]["resolved_count"] == 3
     assert left["data"]["theme_watch_count"] == 1
     assert right["data"]["brier_count"] == 3
+    assert left["data"]["all_four_high_split"] == right["data"]["all_four_high_split"]
     assert client.post("/api/catalyst-journal").status_code == 405
 
 
@@ -305,5 +328,129 @@ def test_summarize_journal_public_entry_fields() -> None:
         "outcome_bullish",
         "excess_20d_vs_spy_pct",
         "resolved",
+        *PUBLIC_PILLAR_KEYS,
     ):
         assert key in entry
+
+
+def test_legacy_csv_without_pillar_columns_defaults_to_none(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_journal_env(monkeypatch)
+    path = tmp_path / "legacy.csv"
+    _write_csv(path, [_resolved_row(1, 4.0, 70.0, "true")])
+    monkeypatch.setenv("CATALYST_JOURNAL_CSV_PATH", str(path))
+    payload = load_scorecard()
+    entry = payload["entries"][0]
+    assert payload["error"] == ""
+    for key in PILLAR_COLUMNS:
+        assert entry[key] is None
+    assert entry["high_confidence"] is False
+    assert entry["all_four_high"] is False
+    split = payload["all_four_high_split"]
+    assert split["all_four_high"]["count"] == 0
+    assert split["not_all_four_high"]["count"] == 1
+    assert split["not_all_four_high"]["resolved_count"] == 1
+    assert split["not_all_four_high"]["mean_excess_20d_vs_spy_pct"] == pytest.approx(4.0)
+
+
+def test_csv_with_pillar_columns_parses_and_exposes_them(monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_journal_env(monkeypatch)
+    monkeypatch.setenv("CATALYST_JOURNAL_CSV_PATH", str(FIXTURE))
+    payload = load_scorecard()
+    by_ticker = {row["ticker"]: row for row in payload["entries"]}
+    aaa = by_ticker["AAA"]
+    assert aaa["pillar_capital_flows"] == 5
+    assert aaa["pillar_price_action"] == 4
+    assert aaa["pillar_catalyst_significance"] == 5
+    assert aaa["pillar_quality_growth"] == 4
+    assert aaa["sam_confidence"] == "high"
+    assert aaa["high_confidence"] is True
+    assert aaa["p1_heavy_up_volume"] == 4
+    assert aaa["p1_key_levels_eaten"] == "yes"
+    assert aaa["p1_insider_form4"] == 2
+    assert aaa["p1_stock_personality"] == 5
+    assert aaa["all_four_high"] is True
+    bbb = by_ticker["BBB"]
+    assert bbb["pillar_capital_flows"] == 3
+    assert bbb["sam_confidence"] == "medium"
+    assert bbb["high_confidence"] is False
+    assert bbb["all_four_high"] is False
+    ccc = by_ticker["CCC"]
+    assert ccc["sam_confidence"] == 5
+    assert ccc["high_confidence"] is True
+    assert ccc["all_four_high"] is True
+    assert ccc["resolved"] is False
+    theme = payload["theme_watches"]["entries"][0]
+    assert theme["pillar_capital_flows"] == 5
+    assert theme["all_four_high"] is False
+
+
+def test_all_four_high_split_excludes_theme_watch_and_matches_manual_metrics(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_journal_env(monkeypatch)
+    monkeypatch.setenv("CATALYST_JOURNAL_CSV_PATH", str(FIXTURE))
+    payload = load_scorecard()
+    split = payload["all_four_high_split"]
+    high = split["all_four_high"]
+    other = split["not_all_four_high"]
+    # AAA resolved +4.0 / Brier 0.09; CCC is all-four-high but still pending.
+    assert high["count"] == 2
+    assert high["resolved_count"] == 1
+    assert high["mean_excess_20d_vs_spy_pct"] == pytest.approx(4.0)
+    assert high["brier_count"] == 1
+    assert high["brier"] == pytest.approx(0.09)
+    # BBB -2.0 Brier 0.16; DDD -3.0 Brier 0.09. Mean excess = -2.5.
+    assert other["count"] == 2
+    assert other["resolved_count"] == 2
+    assert other["mean_excess_20d_vs_spy_pct"] == pytest.approx(-2.5)
+    assert other["brier_count"] == 2
+    assert other["brier"] == pytest.approx((0.16 + 0.09) / 2)
+    tickers = {row["ticker"] for row in payload["entries"]}
+    assert "THM" not in tickers
+    assert payload["theme_watch_count"] == 1
+    assert payload["resolved_count"] == 3
+    assert payload["first_read_ready"] is False
+    assert payload["mean_excess_return_20d"] is None
+    assert payload["brier_count"] == 3
+
+
+def test_json_journal_with_pillar_columns_and_numeric_confidence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_journal_env(monkeypatch)
+    path = tmp_path / "journal.json"
+    path.write_text(
+        json.dumps(
+            {
+                "entries": [
+                    {
+                        "entry_id": "syn-json-1",
+                        "entry_type": "call",
+                        "date_logged": "2026-01-06",
+                        "ticker": "AAA",
+                        "odds_bullish_pct": 70,
+                        "outcome_bullish": "true",
+                        "excess_20d_vs_spy_pct": 4.0,
+                        "pillar_capital_flows": 4,
+                        "pillar_price_action": 4,
+                        "pillar_catalyst_significance": 4,
+                        "pillar_quality_growth": 4,
+                        "sam_confidence": 4,
+                        "p1_heavy_up_volume": 5,
+                        "p1_key_levels_eaten": "yes",
+                        "p1_insider_form4": 1,
+                        "p1_stock_personality": 4,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("CATALYST_SCORECARD_PATH", str(path))
+    payload = load_scorecard()
+    entry = payload["entries"][0]
+    assert payload["source_kind"] == "json"
+    assert entry["sam_confidence"] == 4
+    assert entry["high_confidence"] is True
+    assert entry["all_four_high"] is True
+    assert entry["p1_key_levels_eaten"] == "yes"
+    assert payload["all_four_high_split"]["all_four_high"]["count"] == 1
+    assert payload["all_four_high_split"]["all_four_high"]["mean_excess_20d_vs_spy_pct"] == pytest.approx(4.0)
