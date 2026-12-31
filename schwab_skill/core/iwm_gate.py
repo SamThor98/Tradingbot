@@ -227,14 +227,11 @@ def _measure(rows: list[tuple[date, float]], *, history_days: int, source: str) 
 
 
 def _rolling_sma(rows: list[tuple[date, float]], window: int) -> list[float | None]:
+    """Mean of each trailing window. Use fsum so 2-decimal rounding stays stable."""
     out: list[float | None] = [None] * len(rows)
-    running = 0.0
-    for idx, (_stamp, close) in enumerate(rows):
-        running += close
-        if idx >= window:
-            running -= rows[idx - window][1]
-        if idx >= window - 1:
-            out[idx] = running / float(window)
+    closes = [close for _stamp, close in rows]
+    for idx in range(window - 1, len(rows)):
+        out[idx] = math.fsum(closes[idx - window + 1 : idx + 1]) / float(window)
     return out
 
 
@@ -279,7 +276,8 @@ def _days_in_current_state(
 
 
 def _round2(value: float) -> float:
-    return round(float(value), 2)
+    rounded = round(float(value), 2)
+    return 0.0 if rounded == 0.0 else rounded
 
 
 def _load_price_rows(path: Path) -> list[tuple[date, float]] | None:
