@@ -88,7 +88,8 @@ LEDGER_COLUMNS: dict[str, tuple[str, ...]] = {
     "warnings": ("system", "mode", "as_of", "level", "message", "recorded_on"),
 }
 
-LEDGER_FILENAMES = tuple(f"{name}.csv" for name in LEDGER_COLUMNS) + ("config_lock.json",)
+LEDGER_CSV_FILENAMES = tuple(f"{name}.csv" for name in LEDGER_COLUMNS)
+LEDGER_FILENAMES = LEDGER_CSV_FILENAMES + ("config_lock.json",)
 _UNSAFE_PARTS = frozenset(
     {
         ".env",
@@ -141,7 +142,7 @@ def _text(row: dict[str, Any], key: str) -> str:
 
 def _unsafe_path(path: Path) -> bool:
     try:
-        resolved = path.expanduser()
+        resolved = path.expanduser().resolve()
     except (OSError, RuntimeError):
         return True
     parts = [part.lower() for part in resolved.parts]
@@ -154,6 +155,14 @@ def _unsafe_path(path: Path) -> bool:
         if "secret" in part or part.endswith(".pem"):
             return True
     return False
+
+
+def _contained_in(path: Path, directory: Path) -> bool:
+    try:
+        path.resolve().relative_to(directory.resolve())
+        return True
+    except (OSError, RuntimeError, ValueError):
+        return False
 
 
 def candidate_roots() -> list[Path]:
@@ -178,14 +187,27 @@ def _ledger_dir(root: Path) -> Path | None:
 
 
 def _has_ledger_files(directory: Path) -> bool:
-    return any((directory / name).is_file() for name in LEDGER_FILENAMES)
+    return any((directory / name).is_file() for name in LEDGER_CSV_FILENAMES)
 
 
-def _read_csv(path: Path, columns: tuple[str, ...]) -> list[dict[str, str]]:
+def _read_csv(path: Path, columns: tuple[str, ...], *, ledger_dir: Path) -> list[dict[str, str]]:
+    if path.exists():
+        try:
+            resolved = path.resolve()
+        except (OSError, RuntimeError) as exc:
+            raise csv.Error("unreadable ledger path") from exc
+        if _unsafe_path(resolved) or not _contained_in(resolved, ledger_dir):
+            raise csv.Error("unsafe ledger file")
     if not path.is_file():
         return []
-    with path.open(newline="", encoding="utf-8") as handle:
+    with path.open(newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
+        fieldnames = list(reader.fieldnames or [])
+        if not fieldnames:
+            return []
+        missing = [column for column in columns if column not in fieldnames]
+        if missing:
+            raise csv.Error("ledger csv is missing required columns")
         rows: list[dict[str, str]] = []
         for raw in reader:
             row = {column: str(raw.get(column, "") or "") for column in columns}
@@ -355,6 +377,12 @@ def summarize_ledger(
     source: str | None = None,
 ) -> dict[str, Any]:
     closed = _closed_trades(events)
+    if any(row.get("r") is None for row in closed):
+        return _base_payload(
+            status="unavailable",
+            reason="Forward paper ledger has a closed trade without an R multiple.",
+            source=source,
+        )
     r_values = _r_values(closed)
     closed_count = len(closed)
     cumulative = sum(r_values) if r_values else None
@@ -432,11 +460,11 @@ def load_scorecard(root: Path | None = None) -> dict[str, Any]:
             return _base_payload(status="unavailable", reason="Forward paper ledger path is not allowed.")
         try:
             return summarize_ledger(
-                signals=_read_csv(ledger / "signals.csv", LEDGER_COLUMNS["signals"]),
-                events=_read_csv(ledger / "events.csv", LEDGER_COLUMNS["events"]),
-                positions=_read_csv(ledger / "positions.csv", LEDGER_COLUMNS["positions"]),
-                runs=_read_csv(ledger / "runs.csv", LEDGER_COLUMNS["runs"]),
-                warnings=_read_csv(ledger / "warnings.csv", LEDGER_COLUMNS["warnings"]),
+                signals=_read_csv(ledger / "signals.csv", LEDGER_COLUMNS["signals"], ledger_dir=ledger),
+                events=_read_csv(ledger / "events.csv", LEDGER_COLUMNS["events"], ledger_dir=ledger),
+                positions=_read_csv(ledger / "positions.csv", LEDGER_COLUMNS["positions"], ledger_dir=ledger),
+                runs=_read_csv(ledger / "runs.csv", LEDGER_COLUMNS["runs"], ledger_dir=ledger),
+                warnings=_read_csv(ledger / "warnings.csv", LEDGER_COLUMNS["warnings"], ledger_dir=ledger),
                 source=str(ledger),
             )
         except (OSError, UnicodeError, csv.Error):
