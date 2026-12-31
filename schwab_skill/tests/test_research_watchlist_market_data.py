@@ -183,7 +183,7 @@ def _make_dir_reparse(link: Path, target: Path) -> None:
     if os.name == "nt":
         import _winapi
 
-        _winapi.CreateJunction(str(target), str(link))
+        getattr(_winapi, "CreateJunction")(str(target), str(link))
         return
     pytest.skip("directory reparse creation is not permitted")
 
@@ -199,7 +199,7 @@ def _make_file_reparse(link: Path, target: Path) -> None:
         holder.mkdir(exist_ok=True)
         import _winapi
 
-        _winapi.CreateJunction(str(holder), str(link))
+        getattr(_winapi, "CreateJunction")(str(holder), str(link))
         return
     pytest.skip("file reparse creation is not permitted")
 
