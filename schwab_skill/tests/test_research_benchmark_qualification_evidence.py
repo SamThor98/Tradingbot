@@ -212,7 +212,7 @@ def test_malformed_scope_and_traversal_rejected(tmp_path: Path) -> None:
     assert unknown["reason"] == "unknown_scope_key"
     traversal = build_research_benchmark_qualification_evidence(
         audience=AUDIENCE_OPERATOR,
-        evidence_scope={"benchmark_independent_dir": str(tmp_path) + "\\..\\escape"},
+        evidence_scope={"benchmark_independent_dir": f"{tmp_path}/../escape"},
         fixture_mode=True,
     )
     assert traversal["status"] == STATUS_FAIL_CLOSED
