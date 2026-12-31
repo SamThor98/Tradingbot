@@ -26,6 +26,8 @@ _TRUE_TOKENS = frozenset({"true", "1", "yes", "y", "t"})
 _FALSE_TOKENS = frozenset({"false", "0", "no", "n", "f"})
 _JOURNAL_SUFFIXES = frozenset({".json", ".csv"})
 _CONFIDENCE_WORDS = frozenset({"low", "medium", "high"})
+_PILLAR_HIGH_MIN = 4.0
+_PILLAR_SCORE_MAX = 5.0
 _PILLAR_KEYS = (
     "pillar_capital_flows",
     "pillar_price_action",
@@ -187,6 +189,10 @@ def _pillar_score(value: Any) -> int | float | None:
     return _compact_number(number)
 
 
+def _high_mark(number: float) -> bool:
+    return _PILLAR_HIGH_MIN <= number <= _PILLAR_SCORE_MAX
+
+
 def _sam_confidence(value: Any) -> tuple[int | float | str | None, bool]:
     if isinstance(value, bool) or value is None:
         return None, False
@@ -194,7 +200,7 @@ def _sam_confidence(value: Any) -> tuple[int | float | str | None, bool]:
         number = _number(value)
         if number is None:
             return None, False
-        return _compact_number(number), number >= 4.0
+        return _compact_number(number), _high_mark(number)
     text = str(value).strip()
     if not text:
         return None, False
@@ -204,7 +210,7 @@ def _sam_confidence(value: Any) -> tuple[int | float | str | None, bool]:
     number = _parse_float(text)
     if number is None:
         return text, False
-    return _compact_number(number), number >= 4.0
+    return _compact_number(number), _high_mark(number)
 
 
 def _p1_mark(value: Any) -> int | float | str | bool | None:
@@ -231,7 +237,7 @@ def _all_four_high(fields: dict[str, Any], *, theme_watch: bool) -> bool:
         score = fields.get(key)
         if isinstance(score, bool) or not isinstance(score, (int, float)):
             return False
-        if float(score) < 4.0:
+        if not _high_mark(float(score)):
             return False
     return bool(fields.get("high_confidence"))
 
@@ -365,13 +371,29 @@ def _csv_excess_decimal(row: dict[str, Any]) -> float | None:
 
 
 def normalize_journal_entry(row: dict[str, Any]) -> dict[str, Any]:
-    excess = _csv_excess_decimal(row)
-    resolved = excess is not None and row.get("resolved") is not False
+    csv_excess = _csv_excess_decimal(row)
     odds = _parse_float(row.get("odds_bullish_pct"))
     theme_watch = _is_theme_watch(row)
     ticker = _text(row, "ticker", "symbol").upper()
     date_logged = _text(row, "date_logged", "entry_date", "event_date", "date")
     detail = _text(row, "catalyst_detail", "catalyst_type", "event", "notes") or "catalyst"
+    if csv_excess is not None:
+        resolved = row.get("resolved") is not False
+        excess = csv_excess if resolved else None
+        sessions = WINDOW_SESSIONS if resolved else 0
+    else:
+        # JSON scorecards still use decimal excess_return_20d or session returns.
+        # Journal markers such as entry_type must not drop those resolved calls.
+        legacy = normalize_call(row)
+        resolved = bool(legacy.get("resolved"))
+        excess = legacy.get("excess_return_20d") if resolved else None
+        sessions = int(legacy.get("sessions") or 0)
+        if not ticker:
+            ticker = str(legacy.get("ticker") or "")
+        if not date_logged:
+            date_logged = str(legacy.get("event_date") or "")
+        if detail == "catalyst":
+            detail = str(legacy.get("event") or "catalyst")
     return {
         "entry_id": _text(row, "entry_id", "id"),
         "entry_type": _text(row, "entry_type") or "call",
@@ -392,7 +414,7 @@ def normalize_journal_entry(row: dict[str, Any]) -> dict[str, Any]:
         "event_date": date_logged,
         "event": detail,
         "call": _text(row, "bought", "call", "side"),
-        "sessions": WINDOW_SESSIONS if resolved else 0,
+        "sessions": sessions,
         **_pillar_fields(row, theme_watch=theme_watch),
     }
 
