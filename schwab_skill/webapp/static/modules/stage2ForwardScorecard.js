@@ -86,14 +86,18 @@ function progressHtml(data) {
   const closed = Number(data?.closed_trades_count) || 0;
   const target = Number(data?.target_closed_trades) || TARGET_CLOSED_TRADES;
   const pct = Math.max(0, Math.min(100, Number(data?.progress_pct) || 0));
+  const valuemax = Math.max(target, closed);
+  const valuenow = Math.max(0, closed);
   return `<div class="stage2-forward-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${escapeHtml(
-    String(target),
-  )}" aria-valuenow="${escapeHtml(String(closed))}" aria-label="Closed paper trades">
+    String(valuemax),
+  )}" aria-valuenow="${escapeHtml(String(valuenow))}" aria-valuetext="${escapeHtml(
+    `${closed} / ${target} closed trades`,
+  )}" aria-label="Closed paper trades">
     <div class="stage2-forward-progress__meta">
       <strong>${escapeHtml(String(closed))} / ${escapeHtml(String(target))} closed trades</strong>
       <span>${escapeHtml(String(pct))}%</span>
     </div>
-    <div class="stage2-forward-progress__track"><span class="stage2-forward-progress__fill" style="width:${escapeHtml(
+    <div class="stage2-forward-progress__track" aria-hidden="true"><span class="stage2-forward-progress__fill" style="width:${escapeHtml(
       String(pct),
     )}%"></span></div>
   </div>`;
@@ -115,7 +119,7 @@ function gaugeHtml(title, valueText, thresholdText, fillPct, killed) {
       <span class="stage2-forward-gauge__state">${escapeHtml(killLabel(killed))}</span>
     </div>
     <p class="stage2-forward-gauge__value mono-nums">${escapeHtml(valueText)}</p>
-    <div class="stage2-forward-gauge__track"><span class="stage2-forward-gauge__fill" style="width:${escapeHtml(
+    <div class="stage2-forward-gauge__track" aria-hidden="true"><span class="stage2-forward-gauge__fill" style="width:${escapeHtml(
       String(width),
     )}%"></span></div>
     <small class="muted">${escapeHtml(thresholdText)}</small>

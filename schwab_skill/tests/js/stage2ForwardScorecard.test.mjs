@@ -102,3 +102,50 @@ test("a failed load is an error with retry and does not invent R", () => {
   assert.match(html, /stage2_forward_scorecard failed/);
   assert.doesNotMatch(html, /Cumulative R/);
 });
+
+test("progressbar stays within aria bounds after the 10-trade first read", () => {
+  const view = scorecardView({
+    ok: true,
+    data: payload({
+      closed_trades_count: 12,
+      progress_pct: 100,
+      reached_target: true,
+      cumulative_r: 1.2,
+      break_even_status: "above_breakeven",
+      win_rate: 1,
+    }),
+  });
+  const html = scorecardHtml(view);
+  assert.match(html, /aria-valuemax="12"/);
+  assert.match(html, /aria-valuenow="12"/);
+  assert.match(html, /aria-valuetext="12 \/ 10 closed trades"/);
+  assert.match(html, /12 \/ 10 closed trades/);
+});
+
+test("unavailable reasons and last-run labels stay escaped", () => {
+  const missing = scorecardView({
+    ok: true,
+    data: { status: "unavailable", reason: "<img src=x onerror=alert(1)>" },
+  });
+  const missingHtml = scorecardHtml(missing);
+  assert.match(missingHtml, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(missingHtml, /<img src=x/);
+
+  const view = scorecardView({
+    ok: true,
+    data: payload({
+      closed_trades_count: 1,
+      progress_pct: 10,
+      cumulative_r: 0.4,
+      break_even_status: "above_breakeven",
+      win_rate: 1,
+      last_run_date: "<svg/onload=alert(1)>",
+      open_positions: [{ symbol: "<b>AAA</b>", status: "open", entry_date: "2026-12-12", mark_r: 0.2 }],
+    }),
+  });
+  const html = scorecardHtml(view);
+  assert.match(html, /&lt;svg\/onload=alert\(1\)&gt;/);
+  assert.match(html, /&lt;b&gt;AAA&lt;\/b&gt;/);
+  assert.doesNotMatch(html, /<svg\/onload/);
+  assert.doesNotMatch(html, /<b>AAA<\/b>/);
+});
