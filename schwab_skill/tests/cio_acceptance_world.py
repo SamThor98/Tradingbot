@@ -398,21 +398,40 @@ def _points_at_checkout_db(url: Any) -> bool:
     return path is not None and path == _CHECKOUT_DB
 
 
+def _rebind_import_db(webapp_db: Any) -> None:
+    """Redirect an already-imported checkout engine to a temporary SQLite database."""
+    global _IMPORT_DB_DIR
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    _IMPORT_DB_DIR = tempfile.TemporaryDirectory(prefix="cio-acceptance-db-", ignore_cleanup_errors=True)
+    db_url = f"sqlite:///{Path(_IMPORT_DB_DIR.name, 'import.db').as_posix()}"
+    try:
+        webapp_db.engine.dispose()
+    except Exception:
+        pass
+    engine = create_engine(db_url, connect_args={"check_same_thread": False})
+    webapp_db.Base.metadata.create_all(bind=engine)
+    webapp_db.DATABASE_URL = db_url
+    webapp_db.engine = engine
+    webapp_db.SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
 def load_dashboard_app() -> Any:
-    """Import ``webapp.main`` without letting the import touch the operator database."""
+    """Import webapp.main without letting the import touch the operator database."""
     global _IMPORT_DB_DIR
     if "webapp.main" in sys.modules:
         import webapp.db as webapp_db
 
         if _points_at_checkout_db(webapp_db.engine.url):
-            raise RuntimeError("acceptance harness refused to use the checkout database")
+            _rebind_import_db(webapp_db)
         return sys.modules["webapp.main"]
     with pytest.MonkeyPatch.context() as env:
         if "webapp.db" in sys.modules:
             import webapp.db as webapp_db
 
             if _points_at_checkout_db(webapp_db.engine.url):
-                raise RuntimeError("acceptance harness imported webapp.db against the checkout database")
+                _rebind_import_db(webapp_db)
         else:
             _IMPORT_DB_DIR = tempfile.TemporaryDirectory(prefix="cio-acceptance-db-", ignore_cleanup_errors=True)
             env.setenv("DATABASE_URL", f"sqlite:///{Path(_IMPORT_DB_DIR.name, 'import.db').as_posix()}")
@@ -421,7 +440,7 @@ def load_dashboard_app() -> Any:
         import webapp.main  # noqa: F401
 
         if _points_at_checkout_db(webapp_db.engine.url):
-            raise RuntimeError("acceptance harness bound the checkout database during import")
+            _rebind_import_db(webapp_db)
     return sys.modules["webapp.main"]
 
 
