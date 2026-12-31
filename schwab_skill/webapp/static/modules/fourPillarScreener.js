@@ -11,6 +11,14 @@ const PILLAR_CHIPS = Object.freeze([
   ["p4_quality", "P4"],
 ]);
 
+export function pillar4LabelFrom(source) {
+  const data = source && typeof source === "object" ? source : {};
+  const labels = data.pillar_labels && typeof data.pillar_labels === "object" ? data.pillar_labels : {};
+  const raw = data.pillar_4_label || labels.pillar_4 || labels.business_about_to_inflect || labels.quality_growth_business;
+  const text = String(raw || "").trim();
+  return text || "P4";
+}
+
 function fmtNum(value, digits = 1) {
   const number = Number(value);
   if (!Number.isFinite(number)) return "—";
@@ -25,14 +33,13 @@ function chipState(row, key) {
   return "unmeasured";
 }
 
-export function pillarChipsHtml(row, labels) {
-  const map = labels && typeof labels === "object" ? labels : {};
-  return PILLAR_CHIPS.map(([key, short]) => {
+export function pillarChipsHtml(row, pillar4Label = "") {
+  const p4 = String(pillar4Label || row?.pillar_4_label || "").trim();
+  return PILLAR_CHIPS.map(([key, shortLabel]) => {
     const state = chipState(row, key);
     const tone = state === "pass" ? "pass" : state === "fail" ? "fail" : "unmeasured";
-    const full = key === "p4_quality" ? safeText(map.p4_quality || map.p4_inflect || "Business about to inflect") : short;
-    const text = key === "p4_quality" ? `${short} ${full} ${state}` : `${short} ${state}`;
-    return `<span class="four-pillar-chip four-pillar-chip--${escapeHtml(tone)}" data-pillar="${escapeHtml(key)}" data-state="${escapeHtml(state)}" title="${escapeHtml(full)}">${escapeHtml(text)}</span>`;
+    const label = key === "p4_quality" && p4 ? `P4 ${p4}` : shortLabel;
+    return `<span class="four-pillar-chip four-pillar-chip--${escapeHtml(tone)}" data-pillar="${escapeHtml(key)}" data-state="${escapeHtml(state)}" title="${escapeHtml(label)}">${escapeHtml(label)} ${escapeHtml(state)}</span>`;
   }).join("");
 }
 
@@ -74,11 +81,15 @@ export function fourPillarScreenerView(envelope) {
       retry: true,
       rows: [],
       discordEnabled: false,
+      pillar4Label: "P4",
+      pillarLabels: {},
     };
   }
   const data = envelope.data && typeof envelope.data === "object" ? envelope.data : {};
   const rows = Array.isArray(data.rows) ? data.rows : Array.isArray(data.candidates) ? data.candidates : [];
   const discordEnabled = data.discord_hook_enabled === true;
+  const pillar4Label = pillar4LabelFrom(data);
+  const pillarLabels = data.pillar_labels && typeof data.pillar_labels === "object" ? data.pillar_labels : {};
   if (data.status === "unrun" || (!rows.length && data.status !== "ok" && data.status !== "empty" && data.status !== "running")) {
     return {
       state: "empty",
@@ -88,6 +99,8 @@ export function fourPillarScreenerView(envelope) {
       rows: [],
       asOf: data.as_of || null,
       discordEnabled,
+      pillar4Label,
+      pillarLabels,
     };
   }
   if (!rows.length) {
@@ -99,43 +112,28 @@ export function fourPillarScreenerView(envelope) {
       rows: [],
       asOf: data.as_of || null,
       discordEnabled,
+      pillar4Label,
+      pillarLabels,
     };
   }
   return {
     state: "success",
     headline: `${rows.length} ranked names`,
-    detail: `Four-pillar candidates from local briefs, flow scan, and catalyst tiers. As of ${safeText(data.as_of || "—")}.`,
+    detail: `Four-pillar candidates from local briefs, flow scan, and catalyst tiers. Pillar 4: ${safeText(pillar4Label)}. As of ${safeText(data.as_of || "—")}.`,
     retry: false,
     rows,
     asOf: data.as_of || null,
     discordEnabled,
     benchFeed: Array.isArray(data.bench_feed) ? data.bench_feed : [],
-    labels: data.pillar_labels && typeof data.pillar_labels === "object" ? data.pillar_labels : {},
-    pillar4Label: safeText(data.pillar4_label || data.pillar_labels?.p4_quality || "Business about to inflect"),
+    pillar4Label,
+    pillarLabels,
   };
 }
 
-export function renderBenchFeedHtml(feed) {
-  const rows = Array.isArray(feed) ? feed : [];
-  if (!rows.length) {
-    return `<p class="muted four-pillar-bench-feed">No Ready Bench candidates from the latest screen. Display only.</p>`;
-  }
-  const items = rows
-    .map((row) => {
-      const ticker = safeText(row?.ticker || "—");
-      const summary = safeText(row?.summary || "");
-      return `<li data-ticker="${escapeHtml(ticker)}"><a href="?screen=operations&amp;section=ready-bench">${escapeHtml(ticker)}</a> ${escapeHtml(summary)}</li>`;
-    })
-    .join("");
-  return `<div class="four-pillar-bench-feed" data-read-only="true">
-    <p class="muted">Ready Bench candidates, read only. Config is not overwritten.</p>
-    <ul>${items}</ul>
-  </div>`;
-}
-
-export function renderFourPillarTable(rows, labels) {
+export function renderFourPillarTable(rows, pillar4Label = "") {
   const list = Array.isArray(rows) ? rows : [];
   if (!list.length) return "";
+  const p4 = String(pillar4Label || "").trim();
   const body = list
     .map((row) => {
       const instant = row?.instant_pass_failed
@@ -146,7 +144,7 @@ export function renderFourPillarTable(rows, labels) {
         <td>${tickerCell(row)}</td>
         <td>
           <div class="mono-nums">${escapeHtml(safeText(row?.pillars_passed ?? 0))}/4</div>
-          <div class="four-pillar-chips">${pillarChipsHtml(row, labels)}</div>
+          <div class="four-pillar-chips">${pillarChipsHtml(row, p4 || row?.pillar_4_label)}</div>
         </td>
         <td>${catalystTierBadgeHtml(row)}</td>
         <td class="mono-nums">${escapeHtml(fmtNum(row?.flow_score ?? row?.flow_composite_score))}</td>
@@ -154,6 +152,7 @@ export function renderFourPillarTable(rows, labels) {
       </tr>`;
     })
     .join("");
+  const p4Header = p4 ? `P4 ${escapeHtml(p4)}` : "P4";
   return `<table class="four-pillar-table">
     <caption class="visually-hidden">Ranked four-pillar candidates, read only</caption>
     <thead>
@@ -161,6 +160,7 @@ export function renderFourPillarTable(rows, labels) {
         <th>Rank</th>
         <th>Ticker</th>
         <th>Pillars Passed</th>
+        <th data-pillar4-label="${escapeHtml(p4 || "P4")}">${p4Header}</th>
         <th>Catalyst Tier</th>
         <th>Flow Score</th>
         <th>Instant-Pass</th>
@@ -175,11 +175,10 @@ export function fourPillarScreenerHtml(view) {
   const retry = view.retry
     ? `<button type="button" class="btn small secondary" data-four-pillar-retry>Retry</button>`
     : "";
-  const pillar4 = safeText(view.pillar4Label || view.labels?.p4_quality || "Business about to inflect");
-  const feed = view.state === "success" ? renderBenchFeedHtml(view.benchFeed || []) : "";
+  const p4 = safeText(view.pillar4Label || "P4");
   return `<div class="four-pillar-status">
     ${discordHookBadgeHtml(view.discordEnabled)}
-    <span class="four-pillar-p4-label" data-pillar4-label="${escapeHtml(pillar4)}">P4 ${escapeHtml(pillar4)}</span>
+    <span class="four-pillar-p4-label" data-pillar4-label="${escapeHtml(p4)}">Pillar 4: ${escapeHtml(p4)}</span>
   </div>
   <div class="operator-alert operator-alert--${tone}" data-state="${escapeHtml(view.state)}" role="status">
     <div class="operator-alert__body">
@@ -187,5 +186,5 @@ export function fourPillarScreenerHtml(view) {
       <p class="operator-alert__detail">${escapeHtml(view.detail)}</p>
     </div>
     ${retry}
-  </div>${renderFourPillarTable(view.rows || [], view.labels)}${feed}`;
+  </div>${renderFourPillarTable(view.rows || [], view.pillar4Label || "")}`;
 }

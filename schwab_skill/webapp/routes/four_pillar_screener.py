@@ -13,10 +13,9 @@ from core.four_pillar_screener import (
     discord_hook_enabled,
     filter_four_pillar_snapshot,
     load_latest_four_pillar_snapshot,
-    load_pillar4_label,
-    pillar_labels,
     run_four_pillar_screen,
 )
+from core.four_pillars_config import pillar_label_payload
 
 from ..route_helpers import require_api_key_if_set as _require_api_key_if_set
 from ..schemas import ApiResponse
@@ -55,8 +54,7 @@ def get_four_pillar_screener(
         filtered["read_only"] = True
         filtered["discord_hook_enabled"] = bool(discord_hook_enabled())
         filtered["places_order"] = False
-        filtered["pillar4_label"] = load_pillar4_label()
-        filtered["pillar_labels"] = pillar_labels()
+        filtered.update(pillar_label_payload())
         return _ok(filtered)
     except Exception as exc:
         return _err("four_pillar_screener", exc)
@@ -71,6 +69,7 @@ def run_four_pillar_screener() -> ApiResponse:
         snapshot["status"] = "running"
         snapshot["reason"] = "screen_already_running"
         snapshot["discord_hook_enabled"] = bool(discord_hook_enabled())
+        snapshot.update(pillar_label_payload())
         return _ok(snapshot)
     try:
         snapshot = run_four_pillar_screen(persist=True, refuse_blackout=True)
@@ -80,6 +79,7 @@ def run_four_pillar_screener() -> ApiResponse:
         snapshot["discord_hook_enabled"] = bool(discord_hook_enabled())
         snapshot["places_order"] = False
         snapshot["discord_send"] = {"sent": False, "enabled": False, "reason": "route_never_sends"}
+        snapshot.update(pillar_label_payload())
         return _ok(snapshot)
     except HTTPException:
         raise

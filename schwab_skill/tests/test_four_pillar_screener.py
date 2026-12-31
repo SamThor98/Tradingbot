@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -19,13 +20,16 @@ from core.four_pillar_screener import (
     discord_hook_enabled,
     filter_four_pillar_snapshot,
     load_latest_four_pillar_snapshot,
+    load_ready_bench_tickers,
     maybe_send_discord_candidates,
     persist_four_pillar_snapshot,
     rank_candidates,
     run_four_pillar_screen,
     score_candidate,
 )
+from core.four_pillars_config import clear_four_pillars_config_cache, pillar_4_label
 from webapp.routes.four_pillar_screener import router
+from webapp.routes.ready_bench import router as ready_bench_router
 
 CHICAGO = ZoneInfo("America/Chicago")
 
@@ -67,7 +71,7 @@ def _brief(
                     "events": [{"summary": event_summary, "change_type": change_type, "direction": "bullish"}],
                 },
             },
-            _pillar("business_about_to_inflect", scores[3]),
+            _pillar("quality_growth_business", scores[3]),
         ],
     }
 
@@ -92,9 +96,14 @@ def _filing_for(summary: str, change_type: str) -> dict[str, Any]:
 
 
 @pytest.fixture(autouse=True)
-def _silence_discord_env(monkeypatch: pytest.MonkeyPatch) -> None:
+def _silence_discord_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.delenv("FOUR_PILLAR_DISCORD_ENABLED", raising=False)
+    monkeypatch.delenv("FOUR_PILLARS_CONFIG_PATH", raising=False)
+    monkeypatch.delenv("CATALYST_TIERS_CONFIG_PATH", raising=False)
     monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://example.invalid/hooks/never-send")
+    clear_four_pillars_config_cache()
+    yield
+    clear_four_pillars_config_cache()
 
 
 def test_ranking_order_instant_pass_pillars_tier_flow_ticker() -> None:
@@ -159,55 +168,6 @@ def test_ranking_order_instant_pass_pillars_tier_flow_ticker() -> None:
     assert [row["rank"] for row in ranked] == [1, 2, 3, 4, 5, 6]
 
 
-def test_score_candidate_reads_canonical_and_legacy_pillar4_ids() -> None:
-    canonical = score_candidate(
-        "NTCT",
-        brief=_brief("NTCT"),
-        filing=_filing_for("Phase 3 readout", "phase_3"),
-        bench_members=set(),
-    )
-    assert canonical["pillar_states"]["p4_quality"]["state"] == "pass"
-    legacy_brief = _brief("NTCT")
-    legacy_brief["pillars"][-1]["id"] = "quality_growth_business"
-    legacy = score_candidate(
-        "NTCT",
-        brief=legacy_brief,
-        filing=_filing_for("Phase 3 readout", "phase_3"),
-        bench_members=set(),
-    )
-    assert legacy["pillar_states"]["p4_quality"]["state"] == "pass"
-
-
-def test_canonical_catalyst_tiers_label_flows_to_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from core.catalyst_tiers import clear_catalyst_tiers_cache
-
-    source = Path(__file__).resolve().parents[1] / "config" / "catalyst_tiers.json"
-    payload = json.loads(source.read_text(encoding="utf-8"))
-    payload["pillar4_inflection"]["name"] = "Inflection watch"
-    tiers_path = tmp_path / "catalyst_tiers.json"
-    tiers_path.write_text(json.dumps(payload), encoding="utf-8")
-    snap_path = tmp_path / "screen.json"
-    monkeypatch.setenv("CATALYST_TIERS_CONFIG_PATH", str(tiers_path))
-    monkeypatch.setenv("FOUR_PILLAR_SCREENER_OUTPUT", str(snap_path))
-    clear_catalyst_tiers_cache()
-    persist_four_pillar_snapshot(
-        {
-            "schema_id": "four_pillar_screener_v1",
-            "status": "ok",
-            "rows": [{"ticker": "NTCT", "rank": 1, "pillars_passed": 4, "bench_member": True}],
-            "bench_feed": [{"ticker": "NTCT", "rank": 1, "pillars_passed": 4, "summary": "4/4"}],
-        },
-        snap_path,
-    )
-    client = _client()
-    got = client.get("/api/four-pillar-screener")
-    assert got.status_code == 200
-    data = got.json()["data"]
-    assert data["pillar4_label"] == "Inflection watch"
-    assert data["pillar_labels"]["p4_quality"] == "Inflection watch"
-    clear_catalyst_tiers_cache()
-
-
 def test_tier_3_and_4_cannot_pass_pillar_3() -> None:
     briefs = {
         "TIER1": _brief("TIER1", event_summary="Phase 3 readout", change_type="phase_3"),
@@ -244,7 +204,7 @@ def test_tier_3_and_4_cannot_pass_pillar_3() -> None:
 
 def test_instant_pass_is_demoted_in_rank(tmp_path: Path) -> None:
     briefs = {
-        "LEAD": _brief("LEAD", instant=["shrinking_revenue"]),
+        "LEAD": _brief("LEAD", instant=["heavy_dilution"]),
         "NEXT": _brief("NEXT"),
     }
 
@@ -264,7 +224,7 @@ def test_instant_pass_is_demoted_in_rank(tmp_path: Path) -> None:
     assert [row["ticker"] for row in snapshot["rows"]] == ["NEXT", "LEAD"]
     assert snapshot["rows"][0]["instant_pass_failed"] is False
     assert snapshot["rows"][1]["instant_pass_failed"] is True
-    assert snapshot["rows"][1]["instant_pass_reasons"] == ["shrinking_revenue"]
+    assert snapshot["rows"][1]["instant_pass_reasons"] == ["heavy_dilution"]
 
 
 def test_bench_feed_structure(tmp_path: Path) -> None:
@@ -489,6 +449,9 @@ def test_api_get_filters_and_post_never_sends_discord(tmp_path: Path, monkeypatc
     assert body["ok"] is True
     assert body["data"]["discord_hook_enabled"] is False
     assert body["data"]["bench_feed"][0]["ticker"] == "NTCT"
+    assert body["data"]["pillar_4_label"]
+    assert body["data"]["pillar_labels"]["pillar_4"] == body["data"]["pillar_4_label"]
+    assert "Quality" not in str(body["data"]["pillar_4_label"])
     filtered = client.get(
         "/api/four-pillar-screener",
         params={"min_pillars": 3, "tier": 1, "bench_only": True, "hide_instant_pass": True},
@@ -542,3 +505,92 @@ def test_routes_require_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
     allowed = client.get("/api/four-pillar-screener", headers=headers)
     assert allowed.status_code == 200
     assert allowed.json()["ok"] is True
+
+
+def test_config_driven_pillar4_label_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    source = Path(__file__).resolve().parents[1] / "config" / "catalyst_tiers.json"
+    custom = tmp_path / "catalyst_tiers.json"
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    payload["pillar4_inflection"]["name"] = "Custom inflection"
+    custom.write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setenv("CATALYST_TIERS_CONFIG_PATH", str(custom))
+    clear_four_pillars_config_cache()
+    assert pillar_4_label() == "Custom inflection"
+    snapshot = run_four_pillar_screen(
+        persist=True,
+        output_path=tmp_path / "labeled.json",
+        flow_snapshot={"rows": [_flow_row("NTCT", 70.0)]},
+        brief_builder=lambda ticker: _brief(ticker),
+        filing_loader=lambda ticker: _filing_for("Phase 3 readout", "phase_3"),
+        bench_tickers=[],
+        extra_tickers=["NTCT"],
+    )
+    assert snapshot["pillar_4_label"] == "Custom inflection"
+    assert snapshot["pillar_labels"]["pillar_4"] == "Custom inflection"
+    loaded = load_latest_four_pillar_snapshot(tmp_path / "labeled.json")
+    assert loaded["pillar_4_label"] == "Custom inflection"
+    monkeypatch.setenv("FOUR_PILLAR_SCREENER_OUTPUT", str(tmp_path / "labeled.json"))
+    client = _client()
+    api = client.get("/api/four-pillar-screener")
+    assert api.status_code == 200
+    assert api.json()["data"]["pillar_4_label"] == "Custom inflection"
+
+
+def test_ready_bench_feed_reads_wave5_config_without_rewriting_it(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    bench_path = Path(__file__).resolve().parents[1] / "config" / "ready_bench.json"
+    before = bench_path.read_text(encoding="utf-8")
+    tickers = load_ready_bench_tickers()
+    assert "NTCT" in tickers
+    assert "ETON" in tickers
+    snapshot = run_four_pillar_screen(
+        persist=True,
+        output_path=tmp_path / "screen.json",
+        flow_snapshot={"rows": [_flow_row("NTCT", 70.0)]},
+        brief_builder=lambda ticker: _brief(ticker),
+        filing_loader=lambda ticker: _filing_for("Phase 3 readout", "phase_3"),
+        extra_tickers=[],
+    )
+    assert "NTCT" in snapshot["bench"]
+    assert bench_path.read_text(encoding="utf-8") == before
+    monkeypatch.setenv("FOUR_PILLAR_SCREENER_OUTPUT", str(tmp_path / "screen.json"))
+    monkeypatch.setenv("READY_BENCH_COMPACT_DIR", str(tmp_path / "compact"))
+    monkeypatch.setenv("READY_BENCH_PRICE_CACHE_DIR", str(tmp_path / "price_cache"))
+    monkeypatch.setenv("READY_BENCH_FILING_DB", str(tmp_path / "missing-filing.db"))
+    (tmp_path / "compact").mkdir()
+    (tmp_path / "price_cache").mkdir()
+    app = FastAPI()
+    app.include_router(ready_bench_router)
+    client = TestClient(app)
+    desk = client.get("/api/ready-bench")
+    assert desk.status_code == 200
+    data = desk.json()["data"]
+    assert data["places_order"] is False
+    assert any(row.get("ticker") == "NTCT" for row in data.get("four_pillar_candidates") or [])
+    assert bench_path.read_text(encoding="utf-8") == before
+
+
+def test_screener_allows_shrinking_revenue_only_with_tier1() -> None:
+    briefs = {
+        "SHRINK2": _brief("SHRINK2", instant=["shrinking_revenue"], event_summary="Company reports earnings", change_type="earnings"),
+        "SHRINK1": _brief("SHRINK1", instant=["shrinking_revenue"], event_summary="Phase 3 readout", change_type="phase_3"),
+        "DILUTE": _brief("DILUTE", instant=["heavy_dilution"], event_summary="Phase 3 readout", change_type="phase_3"),
+    }
+    filings = {
+        "SHRINK2": _filing_for("Company reports earnings", "earnings"),
+        "SHRINK1": _filing_for("Phase 3 readout", "phase_3"),
+        "DILUTE": _filing_for("Phase 3 readout", "phase_3"),
+    }
+    scored = {
+        ticker: score_candidate(ticker, brief=briefs[ticker], filing=filings[ticker], bench_members=set())
+        for ticker in briefs
+    }
+    assert scored["SHRINK2"]["catalyst_tier"] == 2
+    assert scored["SHRINK2"]["instant_pass_failed"] is True
+    assert "shrinking_revenue" in scored["SHRINK2"]["instant_pass_reasons"]
+    assert scored["SHRINK1"]["catalyst_tier"] == 1
+    assert scored["SHRINK1"]["instant_pass_failed"] is False
+    assert "shrinking_revenue" not in scored["SHRINK1"]["instant_pass_reasons"]
+    assert scored["DILUTE"]["instant_pass_failed"] is True
+    assert "heavy_dilution" in scored["DILUTE"]["instant_pass_reasons"]
+    assert scored["SHRINK1"]["pillar_4_label"]
+    assert scored["SHRINK1"]["pillar_labels"]["pillar_4"] == scored["SHRINK1"]["pillar_4_label"]

@@ -113,24 +113,6 @@ test("success renderer shows gate, rails, KLIC tag, and filing link", () => {
   assert.match(html, /1.00x starter/);
   assert.match(html, /aria-label="IWM gate RISK_ON"/);
   assert.match(html, /tabindex="0"/);
-  assert.match(html, /Four-pillar candidates/);
-  assert.match(html, /read only/);
-});
-
-test("screener bench feed renders as read-only Ready Bench candidates", () => {
-  const view = readyBenchView({
-    ok: true,
-    data: sampleData({
-      screener_candidates: [{ ticker: "NTCT", pillars_passed: 4, summary: "4/4 pillars; bench" }],
-      screener_candidates_read_only: true,
-    }),
-  });
-  const html = readyBenchHtml(view);
-  assert.match(html, /Four-pillar candidates/);
-  assert.match(html, /NTCT/);
-  assert.match(html, /4\/4 pillars/);
-  assert.match(html, /data-read-only="true"/);
-  assert.doesNotMatch(html, /Place order|Approve/i);
 });
 
 test("Tier 1 row shows the wider stop and smaller starter size", () => {
@@ -185,6 +167,33 @@ test("renderer escapes filing headlines", () => {
   const html = readyBenchHtml(view);
   assert.match(html, /&lt;script&gt;x&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<script>x<\/script>/);
+});
+
+test("ready bench desk displays four-pillar candidates without order controls", () => {
+  const view = readyBenchView({
+    ok: true,
+    data: sampleData({
+      pillar_4_label: "Inflection watch",
+      four_pillar_candidates: [
+        {
+          ticker: "NTCT",
+          rank: 1,
+          pillars_passed: 4,
+          catalyst_tier: 2,
+          flow_score: 70.5,
+          brief_url: "/api/research-briefs/NTCT",
+          bench_member: true,
+          summary: "4/4 pillars; bench",
+        },
+      ],
+    }),
+  });
+  const html = readyBenchHtml(view);
+  assert.match(html, /Four-pillar candidates/);
+  assert.match(html, /NTCT/);
+  assert.match(html, /Inflection watch/);
+  assert.match(html, /\/api\/research-briefs\/NTCT/);
+  assert.doesNotMatch(html, /Place order|Approve/i);
 });
 
 test("renderer rejects unsafe filing hrefs and unknown zone colors", () => {

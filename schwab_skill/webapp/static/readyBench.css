@@ -173,15 +173,10 @@ body[data-color-theme="dark"] .ready-bench-table tbody tr:focus {
 }
 
 .ready-bench-candidates {
-  margin-top: 1rem;
+  margin: 16px 0 0;
 }
 
 .ready-bench-candidates h3 {
-  margin: 0 0 0.35rem;
+  margin: 0 0 6px;
   font-size: 1rem;
-}
-
-.ready-bench-candidates ul {
-  margin: 0.35rem 0 0;
-  padding-left: 1.2rem;
 }

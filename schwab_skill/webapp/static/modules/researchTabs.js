@@ -25,6 +25,7 @@ const TAB_SECTIONS = Object.freeze({
   map: ["researchMapSection"],
   sectors: ["researchSectorsSection"],
   earnings: ["researchEarningsSection"],
+  catalysts: ["catalystCalendarSection"],
   financing: ["researchFinancingSection"],
   company: ["researchCompanySection", "stockPersonalitySection"],
   flow: ["capitalFlowScannerSection"],
@@ -91,6 +92,7 @@ const TAB_ALIASES = Object.freeze({
   "valuation-workbooks": "valuation",
   "research-valuation": "valuation",
   "bench-health": "bench",
+  "ready-bench": "bench",
 });
 
 const SECTION_TO_TAB = Object.freeze({

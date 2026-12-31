@@ -439,8 +439,6 @@ def test_route_returns_display_only_payload(compact: Path) -> None:
     assert body["data"]["display_only"] is True
     assert body["data"]["execution_enabled"] is False
     assert body["data"]["rails"]["system"] == "B0_IWM"
-    assert body["data"]["screener_candidates_read_only"] is True
-    assert isinstance(body["data"]["screener_candidates"], list)
     assert client.post("/api/ready-bench").status_code == 405
     bad = client.get("/api/ready-bench", params={"as_of": "not-a-date"})
     assert bad.status_code == 200

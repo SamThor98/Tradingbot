@@ -30,6 +30,7 @@ const EXISTING_RESEARCH_TABS = [
   "bench",
   "screener",
   "earnings",
+  "catalysts",
   "financing",
   "check",
   "notes",
@@ -61,6 +62,7 @@ const EXISTING_RESEARCH_SECTIONS = [
   "researchGuideSection",
   "researchMarketTerrainSection",
   "researchValuationWorkbookSection",
+  "catalystCalendarSection",
 ];
 
 const LEGACY_ALIASES = Object.freeze({
@@ -135,8 +137,11 @@ test("legacy research deep links stay frozen", () => {
 test("Drivers tab sits after Edge and before Guide with tab semantics", () => {
   const nav = navSlice();
   const keys = tabKeys(nav);
-  assert.deepEqual(keys, [...EXISTING_RESEARCH_TABS.slice(0, 16), "drivers", "foundations", "sources", "guide", "terrain", "valuation"]);
+  assert.deepEqual(keys, EXISTING_RESEARCH_TABS);
   assert.equal(keys.indexOf("screener") < keys.indexOf("edge"), true);
+  assert.equal(keys.indexOf("following") + 1, keys.indexOf("flow"));
+  assert.equal(keys.indexOf("earnings") + 1, keys.indexOf("catalysts"));
+  assert.equal(keys.indexOf("catalysts") + 1, keys.indexOf("financing"));
   assert.equal(keys.indexOf("edge") + 1, keys.indexOf("drivers"));
   assert.equal(keys.indexOf("drivers") + 1, keys.indexOf("foundations"));
   assert.equal(keys.indexOf("foundations") + 1, keys.indexOf("sources"));
