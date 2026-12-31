@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="/static/styles.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/overhaul.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/readability.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/platformNav.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/driverStudies.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/researchFoundations.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/researchSourceCoverage.css?v=__APP_VERSION__" />
@@ -78,78 +79,35 @@
         aria-haspopup="true"
       >
         <span class="visually-hidden">Workspace,</span>
-        <span id="workspaceMenuLabel">Today</span>
+        <span id="workspaceMenuLabel">Home</span>
       </button>
-      <nav id="workspaceTabs" class="app-topbar-tabs" role="tablist" aria-label="Workspace areas">
-        <button
-          type="button"
-          class="screen-switch-btn"
-          data-screen-mode="operations"
-          role="tab"
-          aria-selected="true"
-          aria-controls="scanSection"
-        >
-          <span class="tab-num" aria-hidden="true">1</span>
-          <span class="tab-copy">
-            <span class="tab-label">Today</span>
-            <span class="tab-subtitle" aria-hidden="true">Scan → review → approve</span>
-          </span>
+      <nav id="workspaceTabs" class="app-topbar-tabs" role="tablist" aria-label="Platform areas">
+        <button type="button" class="screen-switch-btn" data-nav-group="home" data-screen-mode="operations" role="tab" aria-selected="true" aria-controls="decisionInboxSection">
+          <span class="tab-copy"><span class="tab-label">Home</span><span class="tab-subtitle" aria-hidden="true">Inbox and briefing</span></span>
         </button>
-        <button
-          type="button"
-          class="screen-switch-btn"
-          data-screen-mode="research"
-          role="tab"
-          aria-selected="false"
-          aria-controls="researchTabNav"
-        >
-          <span class="tab-num" aria-hidden="true">2</span>
-          <span class="tab-copy">
-            <span class="tab-label">Research</span>
-            <span class="tab-subtitle" aria-hidden="true">Portfolio and diligence</span>
-          </span>
+        <button type="button" class="screen-switch-btn" data-nav-group="ticker" role="tab" aria-selected="false" tabindex="-1" aria-controls="researchCompanySection">
+          <span class="tab-copy"><span class="tab-label">Ticker</span><span class="tab-subtitle" aria-hidden="true">Company file and search</span></span>
         </button>
-        <button
-          type="button"
-          class="screen-switch-btn"
-          data-screen-mode="intel"
-          role="tab"
-          aria-selected="false"
-          aria-controls="positionIntelSection"
-        >
-          <span class="tab-num" aria-hidden="true">3</span>
-          <span class="tab-copy">
-            <span class="tab-label">Intel</span>
-            <span class="tab-subtitle" aria-hidden="true">Conviction, volatility, options</span>
-          </span>
+        <button type="button" class="screen-switch-btn" data-nav-group="research" data-screen-mode="research" role="tab" aria-selected="false" tabindex="-1" aria-controls="researchTabNav">
+          <span class="tab-copy"><span class="tab-label">Research Desk</span><span class="tab-subtitle" aria-hidden="true">Evidence and history</span></span>
         </button>
-        <button
-          type="button"
-          class="screen-switch-btn"
-          data-screen-mode="diagnostics"
-          role="tab"
-          aria-selected="false"
-          aria-controls="healthRibbon"
-        >
-          <span class="tab-num" aria-hidden="true">4</span>
-          <span class="tab-copy">
-            <span class="tab-label">System</span>
-            <span class="tab-subtitle" aria-hidden="true">Health, calibration, settings</span>
-          </span>
+        <button type="button" class="screen-switch-btn" data-nav-group="ideas" role="tab" aria-selected="false" tabindex="-1" aria-controls="scanSection">
+          <span class="tab-copy"><span class="tab-label">Ideas</span><span class="tab-subtitle" aria-hidden="true">Scanner and screens</span></span>
         </button>
-        <button
-          type="button"
-          class="screen-switch-btn"
-          data-screen-mode="backtest"
-          role="tab"
-          aria-selected="false"
-          aria-controls="backtestSummaryLanding"
-        >
-          <span class="tab-num" aria-hidden="true">5</span>
-          <span class="tab-copy">
-            <span class="tab-label">Backtest</span>
-            <span class="tab-subtitle" aria-hidden="true">Results, queue, next steps</span>
-          </span>
+        <button type="button" class="screen-switch-btn" data-nav-group="journal" role="tab" aria-selected="false" tabindex="-1" aria-controls="catalystScorecardSection">
+          <span class="tab-copy"><span class="tab-label">Journal</span><span class="tab-subtitle" aria-hidden="true">Catalysts and scorecards</span></span>
+        </button>
+        <button type="button" class="screen-switch-btn" data-nav-group="data" role="tab" aria-selected="false" tabindex="-1" aria-controls="researchSourceCoverageSection">
+          <span class="tab-copy"><span class="tab-label">Data</span><span class="tab-subtitle" aria-hidden="true">Filings and coverage</span></span>
+        </button>
+        <button type="button" class="screen-switch-btn" data-nav-group="intel" data-screen-mode="intel" role="tab" aria-selected="false" tabindex="-1" aria-controls="positionIntelSection">
+          <span class="tab-copy"><span class="tab-label">Intel</span><span class="tab-subtitle" aria-hidden="true">Conviction and volatility</span></span>
+        </button>
+        <button type="button" class="screen-switch-btn" data-nav-group="lab" data-screen-mode="backtest" role="tab" aria-selected="false" tabindex="-1" aria-controls="osHome">
+          <span class="tab-copy"><span class="tab-label">Lab</span><span class="tab-subtitle" aria-hidden="true">Backtest OS</span></span>
+        </button>
+        <button type="button" class="screen-switch-btn" data-nav-group="system" data-screen-mode="diagnostics" role="tab" aria-selected="false" tabindex="-1" aria-controls="healthRibbon">
+          <span class="tab-copy"><span class="tab-label">System</span><span class="tab-subtitle" aria-hidden="true">Health and settings</span></span>
         </button>
       </nav>
 
@@ -177,6 +135,12 @@
             <option value="compact">Compact</option>
           </select>
         </label>
+        <form id="platformTickerSearch" class="platform-ticker-search" role="search">
+          <label for="platformTickerInput">Ticker</label>
+          <input id="platformTickerInput" maxlength="10" autocomplete="off" spellcheck="false" placeholder="AAPL" />
+          <button type="submit" class="btn secondary small">Open</button>
+          <span id="platformTickerStatus" class="platform-ticker-status" aria-live="polite"></span>
+        </form>
         <a href="/?screen=backtest&amp;section=os" class="btn secondary small" title="TradingBot OS home and backtest library">OS</a>
         <button id="refreshBtn" class="btn secondary small" type="button">Refresh</button>
         <button id="scanBtn" class="btn primary small" type="button">Run Scan</button>
@@ -200,7 +164,8 @@
     </header>
 
     <main id="mainContent" class="container" tabindex="-1">
-      <h1 id="screenContextTitle" class="mode-header-title visually-hidden">Today</h1>
+      <h1 id="screenContextTitle" class="mode-header-title visually-hidden">Home</h1>
+      <nav id="platformNavDestinations" class="platform-nav-destinations" aria-label="Section shortcuts"></nav>
       <div id="supabaseAuthBlock" class="auth-supabase-block auth-shelf hidden" aria-label="Supabase sign-in">
         <div id="supabaseSignedOut" class="inline-form compact auth-supabase-row">
           <label class="field-label" for="supabaseEmail">Email</label>
@@ -1888,13 +1853,13 @@
         role="tablist"
         aria-label="System lanes"
       >
-        <button type="button" class="system-lane-nav__btn is-active" data-system-lane="ready" role="tab" aria-pressed="true">Ready</button>
-        <button type="button" class="system-lane-nav__btn" data-system-lane="connect" role="tab" aria-pressed="false">Connect</button>
-        <button type="button" class="system-lane-nav__btn" data-system-lane="decide" role="tab" aria-pressed="false">Decide</button>
-        <button type="button" class="system-lane-nav__btn" data-system-lane="calibrate" role="tab" aria-pressed="false">Calibrate</button>
-        <button type="button" class="system-lane-nav__btn" data-system-lane="shadow" role="tab" aria-pressed="false">Shadow</button>
-        <button type="button" class="system-lane-nav__btn" data-system-lane="review" role="tab" aria-pressed="false">Review</button>
-        <button type="button" class="system-lane-nav__btn" data-system-lane="advanced" role="tab" aria-pressed="false">Advanced</button>
+        <button type="button" class="system-lane-nav__btn is-active" data-system-lane="ready" role="tab" aria-selected="true">Ready</button>
+        <button type="button" class="system-lane-nav__btn" data-system-lane="connect" role="tab" aria-selected="false">Connect</button>
+        <button type="button" class="system-lane-nav__btn" data-system-lane="decide" role="tab" aria-selected="false">Decide</button>
+        <button type="button" class="system-lane-nav__btn" data-system-lane="calibrate" role="tab" aria-selected="false">Calibrate</button>
+        <button type="button" class="system-lane-nav__btn" data-system-lane="shadow" role="tab" aria-selected="false">Shadow</button>
+        <button type="button" class="system-lane-nav__btn" data-system-lane="review" role="tab" aria-selected="false">Review</button>
+        <button type="button" class="system-lane-nav__btn" data-system-lane="advanced" role="tab" aria-selected="false">Advanced</button>
       </nav>
 
       <p id="systemStatusCompact" class="card system-status-compact diagnostics-surface hidden muted" aria-hidden="true" aria-live="polite"></p>
@@ -3282,13 +3247,20 @@
       </div>
     </section>
 
-    <nav class="mobile-primary-dock" aria-label="Workspace areas">
-      <button type="button" class="mobile-dock-tab" data-mobile-screen="operations" aria-current="page">Today</button>
-      <button type="button" class="mobile-dock-tab" data-mobile-screen="research">Research</button>
-      <button type="button" class="mobile-dock-tab" data-mobile-screen="intel">Intel</button>
-      <button type="button" class="mobile-dock-tab" data-mobile-screen="diagnostics">System</button>
-      <button type="button" class="mobile-dock-tab" data-mobile-screen="backtest">Backtest</button>
+    <nav class="mobile-primary-dock" aria-label="Platform areas">
+      <button type="button" class="mobile-dock-tab" data-mobile-nav-group="home" data-mobile-screen="operations" aria-current="page">Home</button>
+      <button type="button" class="mobile-dock-tab" data-mobile-nav-group="ticker" data-mobile-screen="research">Ticker</button>
+      <button type="button" class="mobile-dock-tab" data-mobile-nav-group="research" data-mobile-screen="research">Desk</button>
+      <button type="button" class="mobile-dock-tab" data-mobile-nav-group="ideas" data-mobile-screen="operations">Ideas</button>
+      <button type="button" class="mobile-dock-tab" data-mobile-nav-group="more" aria-expanded="false" aria-controls="platformNavMore">More</button>
     </nav>
+    <div id="platformNavMore" class="platform-nav-more" hidden role="group" aria-label="More platform areas">
+      <button type="button" class="btn secondary" data-mobile-nav-group="journal">Journal</button>
+      <button type="button" class="btn secondary" data-mobile-nav-group="data">Data</button>
+      <button type="button" class="btn secondary" data-mobile-nav-group="intel">Intel</button>
+      <button type="button" class="btn secondary" data-mobile-nav-group="lab">Lab</button>
+      <button type="button" class="btn secondary" data-mobile-nav-group="system">System</button>
+    </div>
 
     <dialog id="intelLookupDialog" class="modal intel-lookup-modal" aria-labelledby="intelLookupTitle">
       <div class="modal-stack">
@@ -3359,16 +3331,20 @@
       <form method="dialog">
         <h3>Website feature guide</h3>
         <p class="muted">
-          Five workspaces: <strong>Today</strong> (scan → review → approve), <strong>Research</strong> (portfolio and a name),
-          <strong>Intel</strong> (open positions), <strong>System</strong> (health, calibration, and connection),
-          and <strong>Backtest</strong> (single-window replays). Settings live inside System.
+          Grouped areas: <strong>Home</strong> (inbox and briefing), <strong>Ticker</strong> (company file),
+          <strong>Research Desk</strong> (evidence and history), <strong>Ideas</strong> (scanner and screens),
+          <strong>Journal</strong> (catalysts), <strong>Data</strong> (filings and coverage),
+          <strong>Intel</strong> (open positions), <strong>Lab</strong> (backtest OS),
+          and <strong>System</strong> (health and settings).
         </p>
         <ul class="muted" style="margin: 0.5rem 0 0.75rem 1rem">
-          <li><strong>Today:</strong> one tradeable name at a time. Queue only when analog and filings are clear.</li>
-          <li><strong>Research:</strong> equity weight, stops, quick check, dossier, SEC compare.</li>
-          <li><strong>Intel:</strong> conviction and options on names you already hold.</li>
-          <li><strong>System:</strong> health, the labeled profit-factor board, Schwab connect, and risk presets.</li>
-          <li><strong>Backtest:</strong> one window at a time. A single-window profit factor is not the signed book.</li>
+          <li><strong>Home:</strong> decision inbox and CIO briefing. Nothing here places an order.</li>
+          <li><strong>Ticker:</strong> search a symbol, then read the company file and stored evidence.</li>
+          <li><strong>Research Desk:</strong> brief, prospective evidence, terrain, and source coverage.</li>
+          <li><strong>Ideas:</strong> scanner, screener, driver studies, and the review queue.</li>
+          <li><strong>Journal:</strong> catalyst scorecard and took-or-passed notes.</li>
+          <li><strong>Data:</strong> filings, fundamentals, insiders, and short interest.</li>
+          <li><strong>Lab:</strong> one window at a time. A single-window profit factor is not the signed book.</li>
         </ul>
         <p class="muted">
           For per-setting behavior, open <strong>System → Risk presets</strong>.

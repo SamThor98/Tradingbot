@@ -137,7 +137,7 @@ export function applySystemLane(lane, { updateUrl = false } = {}) {
       const key = normalizeSystemLane(btn.getAttribute("data-system-lane"));
       const active = key === next;
       btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.setAttribute("aria-selected", active ? "true" : "false");
     });
   }
 

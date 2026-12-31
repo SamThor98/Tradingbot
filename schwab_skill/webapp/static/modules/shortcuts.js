@@ -43,7 +43,15 @@ export function setupKeyboardShortcuts({
       if (mode) {
         applyScreenMode?.(mode, { updateUrl: true });
         const pretty =
-          mode === "operations" ? "Today" : mode === "diagnostics" ? "System" : mode.charAt(0).toUpperCase() + mode.slice(1);
+          mode === "operations"
+            ? "Home"
+            : mode === "research"
+              ? "Research Desk"
+              : mode === "diagnostics"
+                ? "System"
+                : mode === "backtest"
+                  ? "Lab"
+                  : mode.charAt(0).toUpperCase() + mode.slice(1);
         showToast?.(`Switched to ${pretty}`, "info", 1800);
       }
       return;
