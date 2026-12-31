@@ -1,7 +1,7 @@
 ---
 source: schwab_skill/core/research_desk.py, schwab_skill/core/decision_inbox.py, schwab_skill/webapp/routes/research_desk.py, schwab_skill/webapp/routes/tenant_research_desk.py
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 tags: [research, dashboard, sharadar, frontend, cio]
 ---
 
@@ -73,7 +73,7 @@ Historical discovery is the stored cycle-2 dossier. It shows the stored verdict,
 
 Prospective E1/M1 evidence is a data-readiness view, not scored alpha and not a promotion. Verified receipts, provisional snapshots, candidate or eligible events, and outstanding outcomes stay distinct. A stored zero prints `0`. A missing or malformed count stays Unknown. `UNMEASURED` is not a pass. Primary endpoint and confidence stay hidden. Capture authorization is not proof a collector is running. The local operator route may read the stored prospective ledger. The tenant route returns `status=unavailable` with a `prospective_scope` gap and does not read that operator ledger. Plugin LIVE stays `regime_v2_only`. Nothing on Edge places an order.
 
-Alpha candidate dispositions sit at the bottom of the Foundations tab (`?section=foundations`) on the local dashboard. **Load evidence** calls `GET /api/research-desk/alpha-disposition-evidence` and groups candidates as rejected, data-blocked, future unmeasured, diagnostic, or unknown, with the reason, stored measurements, and cited sources for each. Groups are not a ranking. The envelope is a frozen review served only when its bytes match the pin in `core/alpha_disposition_evidence.py`. It is read from `TRADINGBOT_CIO_ALPHA_DISPOSITION_DIR`, or `data/cio_evidence/alpha_disposition/` by default, and is not stored in git. Cited source files are hashed again on each load; if one changed after the review, or could not be rechecked on this machine, the response is `partial` and each candidate citing it is marked. SaaS has no route and does not mount the view.
+Alpha candidate dispositions sit at the bottom of the Foundations tab (`?section=foundations`) on the local dashboard. **Load evidence** calls `GET /api/research-desk/alpha-disposition-evidence` and groups candidates as rejected, data-blocked, future unmeasured, diagnostic, or unknown, with the reason, stored measurements, and cited sources for each. Groups are not a ranking. `python scripts/build_alpha_disposition_evidence.py` writes the envelope and a companion pin from repo-owned study files. The loader serves that pair only when the envelope bytes match `alpha_disposition.pin.json` (`envelope_sha256`, `envelope_bytes`, and cited source hashes). A missing, unreadable, or malformed pin fails closed. The files are read from `TRADINGBOT_CIO_ALPHA_DISPOSITION_DIR`, or `data/cio_evidence/alpha_disposition/` by default, and are not stored in git. Cited source files are hashed again on each load; if one changed after the review, or could not be rechecked on this machine, the response is `partial` and each candidate citing it is marked. SaaS has no route and does not mount the view.
 
 ## Journeys
 
@@ -107,7 +107,7 @@ Alpha candidate dispositions sit at the bottom of the Foundations tab (`?section
 - `tests/test_status_summary.py` — `/api/status` summary drops diagnostics blobs
 - `tests/test_tenant_research_isolation.py` — tenant router does not import local filing loaders
 - `tests/js/cioBriefing.test.mjs`, `tests/js/decisionInbox.test.mjs`, `tests/js/researchDesk.test.mjs`
-- `tests/test_alpha_disposition_evidence.py`, `tests/js/researchAlphaDisposition.test.mjs` — pin, contract, `as_of` cutoff, changed-source flags, auth, load-on-click
+- `tests/test_alpha_disposition_evidence.py`, `tests/test_alpha_disposition_builder.py`, `tests/js/researchAlphaDisposition.test.mjs` — companion pin, contract, `as_of` cutoff, changed-source flags, auth, load-on-click
 - `tests/test_research_guide_wave4.py` — offline wiki/route/guide source contract; disk guide includes Edge; live deployment is unverified
 
 This wiki pass did not rerun those tests. See [[cio-brain-evidence]].
@@ -140,4 +140,4 @@ SSE `scan_completed` refreshes Brief, Map, Sectors, Screener, and Following when
 
 ---
 
-*Last compiled: 2026-12-29*
+*Last compiled: 2026-12-31*
