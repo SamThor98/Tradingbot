@@ -12,14 +12,18 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from core.catalyst_calendar import (
+    PILLAR4_LABEL_FALLBACK,
     SEC_USER_AGENT,
     discover_universe,
     filter_calendar_events,
     load_calendar_snapshot,
+    load_pillar4_label,
+    load_pillar_labels,
     parse_edgar_candidates,
     parse_fda_candidates,
     parse_ir_candidates,
     refresh_calendar_snapshot,
+    score_pillar4_inflection,
     sec_request_headers,
 )
 from core.catalyst_tiers import classify_catalyst_tier
@@ -154,6 +158,7 @@ def _isolate_calendar_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setenv("READY_BENCH_CONFIG_PATH", str(tmp_path / "missing_ready_bench.json"))
     monkeypatch.setenv("CAPITAL_FLOW_SCANNER_OUTPUT", str(tmp_path / "missing_flow.json"))
     monkeypatch.delenv("CATALYST_CALENDAR_TICKERS", raising=False)
+    monkeypatch.delenv("FOUR_PILLARS_CONFIG_PATH", raising=False)
     monkeypatch.setattr("core.catalyst_calendar.default_sec_fetcher", _blocked_network)
     monkeypatch.setattr("core.catalyst_calendar.default_fda_fetcher", _blocked_network)
     monkeypatch.setattr("core.catalyst_calendar.default_ir_fetcher", _blocked_network)
@@ -280,8 +285,12 @@ def test_refresh_keeps_tier_1_2_and_drops_tier_3_4(tmp_path: Path) -> None:
         ):
             assert key in event
         assert event["tier"] in (1, 2)
+        assert event["pillar4_inflection_eligible"] is True
+        assert event["allows_shrinking_revenue_exception"] is (event["tier"] == 1)
         classified = classify_catalyst_tier(catalyst_type=event["event_type"], text=event["title"])
         assert classified["tier"] in (1, 2, 3, 4, None)
+    assert snapshot["pillar_4_label"]
+    assert snapshot["pillar_labels"]["pillar_4"] == snapshot["pillar_4_label"]
 
 
 def test_source_failures_degrade_without_raising(tmp_path: Path) -> None:
@@ -363,6 +372,10 @@ def test_api_filters_and_cache_hit(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     assert all(event["ticker"] == "KLIC" and event["tier"] == 1 for event in data["events"])
     assert data["events"] == sorted(data["events"], key=lambda row: (row["event_date"], row["tier"], row["ticker"]))
     assert "sources" in data and "as_of" in data and "counts" in data
+    assert data["pillar_4_label"]
+    assert data["pillar_labels"]["pillar_4"] == data["pillar_4_label"]
+    assert all(event.get("pillar4_inflection_eligible") is True for event in data["events"])
+    assert all(event.get("allows_shrinking_revenue_exception") is True for event in data["events"])
 
 
 def test_api_refresh_blackout_returns_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -430,3 +443,145 @@ def test_refresh_does_not_need_live_network(tmp_path: Path, monkeypatch: pytest.
     )
     assert snapshot["spend_usd"] == 0
     assert snapshot["read_only"] is True
+
+
+def test_pillar4_label_falls_back_when_config_missing(tmp_path: Path) -> None:
+    (tmp_path / "config").mkdir()
+    assert load_pillar4_label(tmp_path) == PILLAR4_LABEL_FALLBACK
+    labels = load_pillar_labels(tmp_path)
+    assert labels["pillar_4"] == PILLAR4_LABEL_FALLBACK
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"pillars": {"pillar_4": {"label": "Custom inflection desk"}}},
+        {"pillar_4": {"label": "Custom inflection desk"}},
+        {"pillar_labels": {"pillar_4": "Custom inflection desk"}},
+        {"pillars": [{"id": "pillar_4", "label": "Custom inflection desk"}]},
+        {"pillars": [{"number": 4, "name": "Custom inflection desk"}]},
+    ],
+)
+def test_pillar4_label_reads_supported_config_keys(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, payload: dict[str, Any]
+) -> None:
+    cfg = tmp_path / "custom_pillars.json"
+    cfg.write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setenv("FOUR_PILLARS_CONFIG_PATH", str(cfg))
+    from config import clear_env_cache
+
+    clear_env_cache()
+    assert load_pillar4_label(tmp_path) == "Custom inflection desk"
+    assert load_pillar_labels(tmp_path)["pillar_4"] == "Custom inflection desk"
+
+
+def test_pillar4_label_reads_four_pillars_then_catalyst_tiers(tmp_path: Path) -> None:
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    (config_dir / "catalyst_tiers.json").write_text(
+        json.dumps({"pillar_labels": {"pillar_4": "Tiers file label"}}),
+        encoding="utf-8",
+    )
+    assert load_pillar4_label(tmp_path) == "Tiers file label"
+    (config_dir / "four_pillars.json").write_text(
+        json.dumps({"pillars": {"pillar_4": {"label": "Four pillars file label"}}}),
+        encoding="utf-8",
+    )
+    assert load_pillar4_label(tmp_path) == "Four pillars file label"
+
+
+def test_api_returns_custom_pillar4_label(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    cache = tmp_path / "api_cache.json"
+    cfg = tmp_path / "pillars.json"
+    cfg.write_text(json.dumps({"pillar_4": {"label": "Desk override label"}}), encoding="utf-8")
+    monkeypatch.setenv("CATALYST_CALENDAR_CACHE_PATH", str(cache))
+    monkeypatch.setenv("FOUR_PILLARS_CONFIG_PATH", str(cfg))
+    from config import clear_env_cache
+
+    clear_env_cache()
+    refresh_calendar_snapshot(
+        tickers=["PLAB"],
+        fetchers=_fetchers(),
+        skill_dir=tmp_path,
+        cache_path=cache,
+        as_of=AS_OF,
+    )
+    client = _client()
+    got = client.get("/api/catalyst-calendar")
+    assert got.status_code == 200
+    data = got.json()["data"]
+    assert data["pillar_4_label"] == "Desk override label"
+    assert data["pillar_labels"]["pillar_4"] == "Desk override label"
+
+
+def _inflection_fundamentals(**overrides: Any) -> dict[str, Any]:
+    row = {
+        "revenue_growth_latest": 12.0,
+        "revenue_growth_prior": 6.0,
+        "gross_margin_latest": 42.0,
+        "gross_margin_prior": 38.0,
+        "operating_margin_latest": 11.0,
+        "operating_margin_prior": 8.0,
+        "operating_income_latest": -2.0,
+        "operating_income_prior": -6.0,
+        "net_income_latest": -1.0,
+        "net_income_prior": -4.0,
+        "shares_yoy_pct": 1.5,
+        "heavy_dilution": False,
+    }
+    row.update(overrides)
+    return row
+
+
+def test_pillar4_inflection_scoring_passes_with_tier2_catalyst() -> None:
+    scored = score_pillar4_inflection(
+        _inflection_fundamentals(),
+        pending_events=[{"ticker": "PLAB", "tier": 2, "title": "Earnings"}],
+    )
+    assert scored["passed"] is True
+    assert scored["checks"]["accelerating_revenue_growth"] is True
+    assert scored["checks"]["margins_inflecting_up"] is True
+    assert scored["checks"]["losses_narrowing"] is True
+    assert scored["checks"]["tier_1_2_catalyst_pending"] is True
+    assert scored["pillar_4_label"]
+
+
+def test_pillar4_heavy_dilution_still_fails() -> None:
+    scored = score_pillar4_inflection(
+        _inflection_fundamentals(shares_yoy_pct=12.0, heavy_dilution=True),
+        pending_events=[{"ticker": "KLIC", "tier": 1, "title": "PDUFA"}],
+    )
+    assert scored["passed"] is False
+    assert scored["instant_pass"] is True
+    assert "heavy_dilution" in scored["fail_reasons"]
+    assert scored["checks"]["heavy_dilution"] is True
+
+
+def test_pillar4_shrinking_revenue_allowed_only_with_tier1() -> None:
+    shrinking = _inflection_fundamentals(revenue_growth_latest=-3.0, revenue_growth_prior=-1.0)
+    blocked = score_pillar4_inflection(
+        shrinking,
+        pending_events=[{"ticker": "PLAB", "tier": 2, "title": "Earnings"}],
+    )
+    assert blocked["passed"] is False
+    assert "shrinking_revenue" in blocked["fail_reasons"]
+    assert blocked["checks"]["shrinking_revenue"] is True
+    assert blocked["checks"]["shrinking_revenue_allowed"] is False
+
+    allowed = score_pillar4_inflection(
+        shrinking,
+        pending_events=[{"ticker": "KLIC", "tier": 1, "title": "Phase 3 readout"}],
+    )
+    assert "shrinking_revenue" not in allowed["fail_reasons"]
+    assert allowed["checks"]["shrinking_revenue_allowed"] is True
+    assert allowed["checks"]["tier_1_catalyst_pending"] is True
+    assert allowed["passed"] is True
+
+
+def test_calendar_js_does_not_hardcode_pillar4_label() -> None:
+    source = (Path(__file__).resolve().parents[1] / "webapp" / "static" / "modules" / "catalystCalendar.js").read_text(
+        encoding="utf-8"
+    )
+    assert "Quality growth" not in source
+    assert PILLAR4_LABEL_FALLBACK not in source
+    assert "pillar_4_label" in source
