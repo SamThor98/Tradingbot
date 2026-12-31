@@ -37,6 +37,7 @@
     <link rel="stylesheet" href="/static/government-news.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/job-heartbeat.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/os.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/readyBench.css?v=__APP_VERSION__" />
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
             integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"
             crossorigin="anonymous"
@@ -258,6 +259,7 @@
           <a href="#scanDetailPanel" data-nav-screens="operations">Review setup</a>
           <a href="#pendingSection" data-nav-screens="operations">Approve trades</a>
           <a href="#catalystScorecardSection" data-nav-screens="operations">Scorecard</a>
+          <a href="#readyBenchSection" data-nav-screens="operations">Ready bench</a>
           <a href="#retestStatusSection" data-nav-screens="operations">Retest</a>
           <a href="#portfolioSection" data-nav-screens="research">Portfolio</a>
           <a href="#researchBriefSection" data-nav-screens="research">Brief</a>
@@ -365,6 +367,15 @@
         </div>
         <div id="catalystScorecardBody" role="status">
           <p class="muted">Checking for a catalyst journal.</p>
+        </div>
+      </section>
+      <section id="readyBenchSection" class="card operations-surface ready-bench" aria-label="Ready bench desk" data-state="loading">
+        <div class="section-title">
+          <h2>Ready bench</h2>
+          <small class="muted">Display only. B0_IWM rails for the discretionary small-cap catalyst bench. Nothing is traded.</small>
+        </div>
+        <div id="readyBenchBody" role="status">
+          <p class="muted">Checking the ready bench.</p>
         </div>
       </section>
       <section id="retestStatusSection" class="card operations-surface retest-status" aria-label="Retest status" data-state="loading">

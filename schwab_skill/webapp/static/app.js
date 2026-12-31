@@ -331,6 +331,7 @@ import { createBacktestController } from "./screens/backtest.js";
 import { refreshBacktestHub, getSelectedBacktestRun } from "./panels/backtestHub.js";
 import { refreshOsLibrary } from "./panels/osLibrary.js";
 import { refreshCatalystScorecard } from "./panels/catalystScorecard.js";
+import { refreshReadyBench } from "./panels/readyBench.js";
 import { refreshFilingIntel, refreshScanDetailFilings } from "./panels/filingIntel.js";
 import { refreshRetestStatus } from "./panels/retestStatus.js";
 import { refreshThreeMindsPaper } from "./panels/threeMindsPaper.js";
@@ -556,6 +557,7 @@ const SCREEN_SECTIONS = Object.freeze({
   operations: [
     "dashboardToday",
     "catalystScorecardSection",
+    "readyBenchSection",
     "retestStatusSection",
     "todaySummaryLanding",
     "settledLessonsSection",
@@ -6276,6 +6278,7 @@ function connectSSE() {
   paintTodayBoot();
   const startTodayOpeningPanels = () => {
     void refreshCatalystScorecard();
+    void refreshReadyBench();
     void refreshFilingIntel();
     void refreshRetestStatus();
   };

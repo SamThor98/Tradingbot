@@ -1,0 +1,157 @@
+.ready-bench {
+  margin: 0 0 12px;
+}
+
+.ready-bench-display-flag {
+  margin: 8px 0;
+  color: var(--ol-muted, #5a5a5a);
+  font-size: 0.84rem;
+}
+
+.ready-bench-banner {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border: 2px solid #8d2424;
+  background: #f8e8e6;
+  color: #6d1b1b;
+  font-weight: 700;
+}
+
+.ready-bench-gate {
+  margin: 8px 0;
+}
+
+.ready-bench-pill {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.ready-bench-pill--ok {
+  background: #dce8e2;
+  color: #1d4a3e;
+}
+
+.ready-bench-pill--bad {
+  background: #f4d6d4;
+  color: #8d2424;
+}
+
+.ready-bench-rails {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 8px 12px;
+  margin: 8px 0 12px;
+}
+
+.ready-bench-rails dt {
+  color: var(--ol-muted, #5a5a5a);
+  font-size: 0.75rem;
+}
+
+.ready-bench-rails dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ready-bench-rails-plan {
+  grid-column: 1 / -1;
+}
+
+.ready-bench-table-wrap {
+  overflow-x: auto;
+}
+
+.ready-bench-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ready-bench-table th,
+.ready-bench-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--ol-border, #d7d0c3);
+  text-align: left;
+  vertical-align: top;
+  font-size: 0.84rem;
+}
+
+.ready-bench-table tbody tr:focus {
+  outline: 2px solid #1a3a2e;
+  outline-offset: -2px;
+}
+
+.ready-bench-zone {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.ready-bench-zone--red {
+  background: #f4d6d4;
+  color: #8d2424;
+}
+
+.ready-bench-zone--amber {
+  background: #f3e4c8;
+  color: #6f4a12;
+}
+
+.ready-bench-zone--green {
+  background: #dce8e2;
+  color: #1d4a3e;
+}
+
+.ready-bench-zone--blue {
+  background: #d9e4f2;
+  color: #1d3d66;
+}
+
+.ready-bench-zone--teal {
+  background: #d5ece8;
+  color: #0f4f4a;
+}
+
+.ready-bench-zone--muted {
+  background: #ece7dc;
+  color: #4a4a4a;
+}
+
+.ready-bench-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #ece7dc;
+  color: #3d3d3d;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ready-bench-tag--cyclical {
+  background: #f3e4c8;
+  color: #6f4a12;
+}
+
+.ready-bench-levels,
+.ready-bench-sizing {
+  display: grid;
+  gap: 2px;
+}
+
+.ready-bench-levels span {
+  color: var(--ol-muted, #5a5a5a);
+}
+
+.ready-bench-filing {
+  color: #1a3a2e;
+  font-weight: 600;
+}
+
+.ready-bench-api {
+  font-size: 0.75rem;
+}

@@ -104,6 +104,8 @@ EXPECTED_ALIASES = {
     "pead-canary": "peadCanarySection",
     "scorecard": "catalystScorecardSection",
     "catalyst-scorecard": "catalystScorecardSection",
+    "ready-bench": "readyBenchSection",
+    "bench": "readyBenchSection",
     "retest": "retestStatusSection",
     "three-minds-paper": "threeMindsPaperSection",
     "paper": "threeMindsPaperSection",
