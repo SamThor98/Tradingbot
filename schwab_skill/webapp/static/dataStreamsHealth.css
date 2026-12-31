@@ -1,0 +1,187 @@
+/* Data Streams & Freshness. Tokens come from readability.css (--ol-*). */
+
+#dataStreamsHealth,
+.dsh-panel {
+  color: var(--ol-text, #111418);
+  background: var(--ol-surface, #ffffff);
+  border: 1px solid var(--ol-border, #d5d8de);
+  padding: 1rem 1.1rem 1.25rem;
+  min-width: 0;
+}
+
+#dataStreamsHealth h2,
+.dsh-panel h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.25rem;
+}
+
+.dsh-lead,
+.dsh-help,
+.dsh-muted,
+.dsh-empty {
+  color: var(--ol-muted, #5e6772);
+}
+
+.dsh-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0.75rem 0;
+}
+
+.dsh-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.dsh-pill {
+  border: 1px solid var(--ol-border-strong, #c5cad3);
+  background: var(--ol-surface-soft, #f6f7f9);
+  color: var(--ol-text, #111418);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  cursor: pointer;
+}
+
+.dsh-pill[aria-pressed="true"] {
+  background: var(--ol-accent, #14352c);
+  border-color: var(--ol-accent, #14352c);
+  color: var(--ol-on-accent, #f4f6f5);
+}
+
+.dsh-pill:focus-visible,
+.dsh-body button:focus-visible {
+  outline: 2px solid var(--ol-accent, #14352c);
+  outline-offset: 2px;
+}
+
+.dsh-progress-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.dsh-progress-wrap progress {
+  width: min(22rem, 100%);
+  height: 0.85rem;
+}
+
+.dsh-table-wrap {
+  overflow-x: auto;
+}
+
+.dsh-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.dsh-table caption {
+  text-align: left;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.dsh-table th,
+.dsh-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.65rem 0.7rem;
+  border-bottom: 1px solid var(--ol-border, #d5d8de);
+}
+
+.dsh-table th[scope="row"] {
+  font-weight: 600;
+}
+
+.dsh-nums {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dsh-status {
+  font-weight: 600;
+}
+
+.dsh-status[data-status="live"] {
+  color: var(--ol-ok, #1d4a3e);
+}
+
+.dsh-status[data-status="stale"] {
+  color: var(--ol-warn, #8a5c1f);
+}
+
+.dsh-status[data-status="uncached"] {
+  color: var(--ol-muted, #5e6772);
+}
+
+.dsh-status[data-status="fail_closed"] {
+  color: var(--ol-bad, #9f2d2d);
+}
+
+.dsh-badge {
+  display: inline-block;
+  border: 1px solid var(--ol-border, #d5d8de);
+  border-radius: 999px;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.75rem;
+  margin: 0 0.2rem 0.2rem 0;
+}
+
+.dsh-badge[data-kind="pit"] {
+  color: var(--ol-ok, #1d4a3e);
+  border-color: var(--ol-ok, #1d4a3e);
+}
+
+.dsh-badge[data-kind="warn"] {
+  color: var(--ol-warn, #8a5c1f);
+  border-color: var(--ol-warn, #8a5c1f);
+}
+
+.dsh-badge[data-kind="cost"] {
+  color: var(--ol-accent, #14352c);
+  border-color: var(--ol-accent, #14352c);
+}
+
+.dsh-cards {
+  display: none;
+}
+
+.dsh-card {
+  border: 1px solid var(--ol-border, #d5d8de);
+  padding: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.dsh-card header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.dsh-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+@media (max-width: 720px) {
+  .dsh-table-wrap {
+    display: none;
+  }
+
+  .dsh-cards {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsh-pill,
+  .dsh-progress-wrap progress {
+    transition: none;
+  }
+}
