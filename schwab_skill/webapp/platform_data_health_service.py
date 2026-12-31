@@ -415,7 +415,8 @@ def _inspect_sic(roots: Mapping[str, Any], clock: datetime) -> dict[str, Any]:
         Path(roots["sqlite"]),
         {"sic": "SELECT COUNT(*), MAX(updated_at) FROM fi_companies WHERE sic IS NOT NULL AND TRIM(sic) != ''"},
     )
-    fallback = _read_json(Path(roots["platform_data"]) / "sector" / "sic_fallback.json")
+    fallback_path = Path(roots["platform_data"]) / "sector" / "sic_fallback.json"
+    fallback = _read_json(fallback_path)
     fallback_count = 0
     fallback_as_of = None
     damaged = profiles["damaged"] or sqlite_info["damaged"] or fallback["damaged"]
@@ -426,6 +427,8 @@ def _inspect_sic(roots: Mapping[str, Any], clock: datetime) -> dict[str, Any]:
                 [key for key in mapping if str(key).lower() not in {"as_of", "source", "tickers", "map"}]
             )
             fallback_as_of = _parse_date(fallback["payload"].get("as_of"))
+            if fallback_count and fallback_as_of is None:
+                fallback_as_of = _file_mtime_date(fallback_path)
     coverage = max(profiles["count"], sqlite_info["sic_count"], fallback_count)
     as_of = _latest_date(profiles["as_of"], sqlite_info["sic_as_of"], fallback_as_of)
     stream = _freshness_stream(
@@ -463,18 +466,27 @@ def _inspect_short_interest(roots: Mapping[str, Any], clock: datetime) -> dict[s
         if path.suffix.lower() == ".json":
             loaded = _read_json(path)
             if loaded["damaged"]:
-                damaged = True
+                if not _json_too_large(path):
+                    damaged = True
                 continue
             payload = loaded["payload"]
             if isinstance(payload, dict):
                 as_of = _latest_date(as_of, _parse_date(payload.get("settlement_date") or payload.get("as_of")))
-                rows = payload.get("rows") or payload.get("files")
+                rows = payload.get("rows")
+                files_map = payload.get("files")
                 if isinstance(rows, list):
                     coverage = max(coverage, len(rows))
-                elif isinstance(rows, dict):
-                    coverage = max(coverage, len(rows))
+                if isinstance(files_map, dict):
+                    for settlement, meta in files_map.items():
+                        as_of = _latest_date(as_of, _parse_date(settlement))
+                        if isinstance(meta, dict):
+                            try:
+                                coverage = max(coverage, int(meta.get("row_count") or 0))
+                            except (TypeError, ValueError):
+                                pass
+                            as_of = _latest_date(as_of, _parse_date(meta.get("settlement_date")))
         else:
-            parsed = _count_csv_rows(path)
+            parsed = _count_csv_rows(path, max_lines=50_000)
             if parsed["damaged"]:
                 damaged = True
                 continue
@@ -507,9 +519,10 @@ def _inspect_short_interest(roots: Mapping[str, Any], clock: datetime) -> dict[s
 def _inspect_earnings(roots: Mapping[str, Any], clock: datetime) -> dict[str, Any]:
     pead = _read_json(Path(roots["earnings_cache"]))
     platform = _scan_json_dir(Path(roots["platform_data"]) / "earnings" / "submissions", cik_names=True)
+    filing_intel = _scan_json_dir(Path(roots["filing_intel_cache"]) / "submissions", cik_names=True)
     coverage = 0
     as_of: date | None = None
-    damaged = pead["damaged"] or platform["damaged"]
+    damaged = pead["damaged"] or platform["damaged"] or filing_intel["damaged"]
     pit_safe = True
     if isinstance(pead["payload"], dict):
         coverage = max(coverage, len(pead["payload"]))
@@ -526,9 +539,9 @@ def _inspect_earnings(roots: Mapping[str, Any], clock: datetime) -> dict[str, An
         usable = [stamp for stamp in stamps if stamp != date.min]
         as_of = max(usable) if usable else as_of
         pit_safe = False
-    coverage = max(coverage, platform["count"])
-    as_of = _latest_date(as_of, platform["as_of"])
-    if platform["count"]:
+    coverage = max(coverage, platform["count"], filing_intel["count"])
+    as_of = _latest_date(as_of, platform["as_of"], filing_intel["as_of"])
+    if platform["count"] or filing_intel["count"]:
         pit_safe = True
     return _freshness_stream(
         stream_id="earnings_calendar",
@@ -666,11 +679,9 @@ def _inspect_fred_extended(roots: Mapping[str, Any], clock: datetime) -> dict[st
             continue
         if isinstance(meta["payload"], dict):
             present += 1
-            stamp = _parse_date(meta["payload"].get("as_of") or meta["payload"].get("retrieved_at"))
-            rows = meta["payload"].get("rows")
-            if isinstance(rows, list) and rows:
-                last = rows[-1] if isinstance(rows[-1], dict) else {}
-                stamp = _latest_date(stamp, _parse_date(last.get("observation_date") or last.get("date")))
+            stamp = _latest_observation_date(meta["payload"].get("rows"))
+            if stamp is None:
+                stamp = _parse_date(meta["payload"].get("as_of"))
             if stamp is None:
                 missing_stamp = True
             as_of = _latest_date(as_of, stamp)
@@ -964,6 +975,7 @@ def _scan_json_dir(folder: Path, *, cik_names: bool = False) -> dict[str, Any]:
         return {"count": 0, "as_of": None, "damaged": False}
     count = 0
     as_of: date | None = None
+    meta_as_of: date | None = None
     damaged = False
     try:
         children = list(folder.iterdir())
@@ -979,7 +991,9 @@ def _scan_json_dir(folder: Path, *, cik_names: bool = False) -> dict[str, Any]:
             if loaded["damaged"]:
                 damaged = True
             elif isinstance(loaded["payload"], dict):
-                as_of = _latest_date(as_of, _stamp_from_mapping(loaded["payload"]))
+                meta_as_of = _latest_date(meta_as_of, _stamp_from_mapping(loaded["payload"]))
+                if not cik_names:
+                    as_of = _latest_date(as_of, meta_as_of)
             continue
         loaded = _read_json(path)
         if loaded["damaged"]:
@@ -987,9 +1001,15 @@ def _scan_json_dir(folder: Path, *, cik_names: bool = False) -> dict[str, Any]:
             continue
         count += 1
         if isinstance(loaded["payload"], dict):
-            as_of = _latest_date(as_of, _stamp_from_mapping(loaded["payload"]))
+            as_of = _latest_date(
+                as_of,
+                _stamp_from_mapping(loaded["payload"]),
+                _stamp_from_sec_filings(loaded["payload"]),
+            )
         elif cik_names:
             as_of = as_of
+    if as_of is None:
+        as_of = meta_as_of
     return {"count": count, "as_of": as_of, "damaged": damaged}
 
 
@@ -1054,7 +1074,7 @@ def _read_json(path: Path) -> dict[str, Any]:
     return {"missing": False, "damaged": False, "payload": payload}
 
 
-def _count_csv_rows(path: Path) -> dict[str, Any]:
+def _count_csv_rows(path: Path, *, max_lines: int = MAX_CSV_LINES) -> dict[str, Any]:
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
     except OSError:
@@ -1071,7 +1091,7 @@ def _count_csv_rows(path: Path) -> dict[str, Any]:
     as_of = None
     count = 0
     splitter = "|" if "|" in lines[0] else ","
-    for line in lines[1:MAX_CSV_LINES]:
+    for line in lines[1:max_lines]:
         if not line.strip():
             continue
         count += 1
@@ -1102,6 +1122,45 @@ def _list_files(folder: Path, *, suffixes: set[str]) -> list[Path]:
         if path.is_file() and path.suffix.lower() in suffixes and _path_allowed(path):
             out.append(path)
     return out
+
+
+def _json_too_large(path: Path) -> bool:
+    try:
+        return path.stat().st_size > MAX_JSON_BYTES
+    except OSError:
+        return False
+
+
+def _file_mtime_date(path: Path) -> date | None:
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).date()
+    except OSError:
+        return None
+
+
+def _latest_observation_date(rows: Any) -> date | None:
+    if not isinstance(rows, list):
+        return None
+    stamp: date | None = None
+    for row in rows:
+        if isinstance(row, dict):
+            stamp = _latest_date(stamp, _parse_date(row.get("observation_date") or row.get("date")))
+    return stamp
+
+
+def _stamp_from_sec_filings(payload: Mapping[str, Any]) -> date | None:
+    filings = payload.get("filings")
+    recent = filings.get("recent") if isinstance(filings, dict) else None
+    if not isinstance(recent, dict):
+        return None
+    stamp: date | None = None
+    for key in ("acceptanceDateTime", "filingDate"):
+        values = recent.get(key)
+        if not isinstance(values, list):
+            continue
+        for item in values[:MAX_CSV_LINES]:
+            stamp = _latest_date(stamp, _parse_date(item))
+    return stamp
 
 
 def _stamp_from_mapping(payload: Mapping[str, Any]) -> date | None:

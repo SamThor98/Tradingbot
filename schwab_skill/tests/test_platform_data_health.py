@@ -336,3 +336,82 @@ def test_asgi_get_returns_api_response(isolated_env: Path, monkeypatch: pytest.M
 def test_asgi_requires_api_key() -> None:
     response = _client(deny=True).get("/api/platform/data-health")
     assert response.status_code == 401
+
+
+def test_mktdata_cache_shapes_are_visible(isolated_env: Path) -> None:
+    fixture = SKILL_DIR / "tests" / "fixtures" / "platform_mktdata"
+    platform = isolated_env / "platform_data"
+    short_dir = platform / "short_interest"
+    short_dir.mkdir(parents=True)
+    (short_dir / "shrt20261215.csv").write_text(
+        (fixture / "shrt20261215.csv").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    (short_dir / "index.json").write_text(
+        json.dumps(
+            {
+                "files": {
+                    "2026-12-15": {"stamp": "20261215", "retrieved_at": "2026-12-31T12:00:00Z", "row_count": 7}
+                },
+                "retrieved_at": "2026-12-31T12:00:00Z",
+            }
+        ),
+        encoding="utf-8",
+    )
+    earn = platform / "earnings" / "submissions"
+    earn.mkdir(parents=True)
+    (earn / "CIK0000320193.json").write_text(
+        (fixture / "AAPL_submissions.json").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    (earn / "CIK0000320193.meta.json").write_text(
+        json.dumps({"retrieved_at": "2026-12-31T12:00:00Z", "source": "SEC EDGAR 8-K Item 2.02"}),
+        encoding="utf-8",
+    )
+    macro = platform / "macro"
+    macro.mkdir(parents=True)
+    for series_id in ("T10Y2Y", "BAMLH0A0HYM2", "INDPRO", "ICSA", "DTWEXBGS"):
+        (macro / f"{series_id}.json").write_text(
+            json.dumps(
+                {
+                    "series_id": series_id,
+                    "retrieved_at": "2026-12-31T12:00:00Z",
+                    "rows": [{"observation_date": "2026-10-01", "value": 1.0}],
+                }
+            ),
+            encoding="utf-8",
+        )
+    sector = platform / "sector"
+    sector.mkdir(parents=True)
+    (sector / "sic_fallback.json").write_text(
+        (fixture / "sic_fallback.json").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    rows = _by_id(inspect_platform_data_health(skill_dir=isolated_env, now=NOW))
+    assert rows["finra_short_interest"]["status"] == "live"
+    assert rows["finra_short_interest"]["as_of"] == "2026-12-15"
+    assert rows["finra_short_interest"]["coverage_count"] == 7
+    assert rows["earnings_calendar"]["status"] in {"live", "stale"}
+    assert rows["earnings_calendar"]["as_of"] == "2026-10-30"
+    assert rows["earnings_calendar"]["coverage_count"] == 1
+    assert rows["earnings_calendar"]["pit_safe"] is True
+    assert rows["macro_fred_extended"]["as_of"] == "2026-10-01"
+    assert rows["macro_fred_extended"]["status"] == "stale"
+    assert rows["macro_fred_extended"]["coverage_count"] == 5
+    assert rows["sic_directory"]["status"] != "fail_closed"
+    assert rows["sic_directory"]["coverage_count"] == 4
+    assert rows["sic_directory"]["pit_safe"] is False
+
+
+def test_earnings_submissions_without_meta_are_not_fail_closed(isolated_env: Path) -> None:
+    fixture = SKILL_DIR / "tests" / "fixtures" / "platform_mktdata"
+    earn = isolated_env / "platform_data" / "earnings" / "submissions"
+    earn.mkdir(parents=True)
+    (earn / "CIK0000320193.json").write_text(
+        (fixture / "AAPL_submissions.json").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    row = _by_id(inspect_platform_data_health(skill_dir=isolated_env, now=NOW))["earnings_calendar"]
+    assert row["status"] != "fail_closed"
+    assert row["as_of"] == "2026-10-30"
+    assert row["coverage_count"] == 1
