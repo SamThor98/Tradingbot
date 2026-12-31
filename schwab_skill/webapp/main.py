@@ -161,6 +161,7 @@ from .routes.research_reconciled_net_income import operator_router as reconciled
 from .routes.research_stage_digest import router as research_stage_digest_router
 from .routes.retest_status import router as retest_status_router
 from .routes.sharadar import router as sharadar_router
+from .routes.signal_lab import router as signal_lab_router
 from .routes.theme_stage2 import router as theme_stage2_router
 from .routes.three_minds_paper import router as three_minds_paper_router
 from .routes.trading_os import router as trading_os_router
@@ -505,6 +506,7 @@ app.include_router(liquid_router)
 app.include_router(theme_stage2_router)
 app.include_router(weekly_holdings_router)
 app.include_router(retest_status_router)
+app.include_router(signal_lab_router)
 app.include_router(trading_os_router)
 app.include_router(three_minds_paper_router)
 app.include_router(macro_canonical_router)

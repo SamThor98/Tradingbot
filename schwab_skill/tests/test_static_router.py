@@ -67,6 +67,8 @@ EXPECTED_ALIASES = {
     "backtest": "backtestSection",
     "backtests": "backtestSection",
     "lab": "backtestSummaryLanding",
+    "signal-lab": "signalLabSection",
+    "signallab": "signalLabSection",
     "os": "osHome",
     "os-library": "osLibrary",
     "library": "osLibrary",
