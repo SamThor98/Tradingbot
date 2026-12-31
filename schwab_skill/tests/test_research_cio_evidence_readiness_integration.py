@@ -96,7 +96,7 @@ def _independent_change_counts() -> dict[str, Any]:
 
 
 def _copy_locked(tmp_path: Path) -> Path:
-    if not Path(LOCKED_ARTIFACT_DIR).is_dir():
+    if not LOCKED_DIR.is_dir():
         pytest.skip("locked total-return artifact dir is absent")
     from core.industry_total_return_evidence import ALLOWLIST_FILES
 
