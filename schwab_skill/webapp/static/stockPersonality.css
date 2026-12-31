@@ -1,0 +1,66 @@
+body:not(.ui-screen-research) #stockPersonalitySection {
+  display: none !important;
+}
+
+#stockPersonalitySection .stock-personality-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  margin: 0 0 12px;
+}
+
+#stockPersonalitySection .stock-personality-bench {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stock-personality-todo {
+  display: inline-block;
+  margin: 8px 0;
+  padding: 4px 8px;
+  border: 1px solid var(--ol-warn, #8a5c1f);
+  color: var(--ol-warn, #8a5c1f);
+  font-size: 0.85rem;
+}
+
+.stock-personality-summary {
+  margin: 8px 0 12px;
+  font-weight: 600;
+}
+
+.stock-personality-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stock-personality-card {
+  border: 1px solid var(--ol-border, rgba(26, 26, 26, 0.12));
+  background: var(--ol-surface, #fffefb);
+  padding: 12px;
+}
+
+.stock-personality-card h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.stock-personality-metric {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--ol-border, rgba(26, 26, 26, 0.08));
+}
+
+.stock-personality-metric span {
+  color: var(--ol-muted, #5a5a5a);
+}
+
+@media (max-width: 800px) {
+  .stock-personality-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

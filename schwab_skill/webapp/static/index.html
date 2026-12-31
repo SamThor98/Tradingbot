@@ -36,6 +36,7 @@
     <link rel="stylesheet" href="/static/valuationWorkbook.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/government-news.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/job-heartbeat.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/stockPersonality.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/os.css?v=__APP_VERSION__" />
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
             integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"
@@ -265,6 +266,7 @@
           <a href="#researchSectorsSection" data-nav-screens="research">Sectors</a>
           <a href="#themeStage2Section" data-nav-screens="research">Themes</a>
           <a href="#researchCompanySection" data-nav-screens="research">Company</a>
+          <a href="#stockPersonalitySection" data-nav-screens="research">Personality</a>
           <a href="#quickCheckSection" data-nav-screens="research">Quick check</a>
           <a href="#osHome" data-nav-screens="backtest">OS</a>
           <a href="#osLibrary" data-nav-screens="backtest">Library</a>
@@ -1185,6 +1187,21 @@
           </div>
           <div id="researchSecCompanyBody" class="rce-body" aria-live="polite"><p class="muted">Pick a company, then load a view.</p></div>
         </section>
+      </section>
+      <section id="stockPersonalitySection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Stock personality">
+        <div class="section-title">
+          <h2>Stock personality</h2>
+          <small class="muted">Read only. Local daily bars. Level behavior, pullbacks, gaps, and close location. Nothing is ordered.</small>
+        </div>
+        <form id="stockPersonalityForm" class="stock-personality-controls">
+          <label class="field-label" for="stockPersonalityTicker">Ticker</label>
+          <input id="stockPersonalityTicker" maxlength="10" autocomplete="off" spellcheck="false" placeholder="PLAB" value="PLAB" />
+          <button type="submit" class="btn small">Load</button>
+        </form>
+        <div id="stockPersonalityBench" class="stock-personality-bench" aria-label="Ready bench tickers"></div>
+        <div id="stockPersonalityBody" role="status">
+          <p class="muted">Open Company to load personality stats from local daily bars.</p>
+        </div>
       </section>
       <section id="researchScreenerSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Screener">
         <h2 class="visually-hidden">Screener</h2>
