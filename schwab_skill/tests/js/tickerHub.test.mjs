@@ -86,6 +86,21 @@ test("hub render lists every section with stamps", () => {
   assert.equal((html.match(/As of /g) || []).length >= TICKER_HUB_SECTION_ORDER.length, true);
 });
 
+test("hub error and hostile section text stay escaped", () => {
+  const html = renderTickerHubSection({
+    id: "catalysts",
+    title: "Catalysts and tiers",
+    why: "Tier 1 matters",
+    status: "ok",
+    as_of: "2026-12-29",
+    source: "fixture",
+    data: { items: [{ tier_label: "<img src=x>", date: "2026-12-29", title: "<script>alert(1)</script>" }] },
+  });
+  assert.equal(html.includes("<script>alert(1)</script>"), false);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.match(html, /&lt;img src=x&gt;/);
+});
+
 test("ticker lists deep-link into the hub", () => {
   const filings = filingIntelHtml(
     filingIntelView(

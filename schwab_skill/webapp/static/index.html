@@ -176,6 +176,7 @@
           <ul id="navTickerSearchList" class="ticker-hub-search-list" role="listbox" hidden></ul>
         </form>
         <a href="/?screen=backtest&amp;section=os" class="btn secondary small" title="TradingBot OS home and backtest library">OS</a>
+        <button type="button" class="btn secondary small" data-help-key="four_pillars" aria-expanded="false">Help</button>
         <button id="refreshBtn" class="btn secondary small" type="button">Refresh</button>
         <button id="scanBtn" class="btn primary small" type="button">Run Scan</button>
         <span id="deskMarketStatus" class="desk-status-chip" data-state="unknown">Market —</span>
@@ -1659,9 +1660,12 @@
 
       <div class="platform-help-purpose-host ticker-surface" data-purpose-screen="ticker"></div>
       <section id="tickerHubSection" class="card ticker-surface" aria-labelledby="tickerHubTitle">
+        <div data-purpose-screen="ticker"></div>
         <div class="section-title">
           <h2 id="tickerHubTitle">Ticker Hub</h2>
           <small class="muted">One page per name. Each stream loads on its own and fails closed.</small>
+          <button type="button" class="btn small secondary" data-help-key="four_pillars" aria-expanded="false">Four pillars</button>
+          <button type="button" class="btn small secondary" data-help-key="point_in_time" aria-expanded="false">Point-in-time</button>
         </div>
         <form id="tickerHubSearchForm" class="ticker-hub-search" role="search" aria-label="Search ticker hub">
           <label class="field-label" for="tickerHubSearchInput">Ticker</label>

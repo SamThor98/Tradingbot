@@ -6597,7 +6597,7 @@ function connectSSE() {
   try {
     if (!localStorage.getItem("tradingbot.keyboard_hint_shown")) {
       localStorage.setItem("tradingbot.keyboard_hint_shown", "1");
-      showToast("Tip: press ? for shortcuts · Ctrl+K command palette · Ctrl+1..4 switch tabs", "info", 6500);
+      showToast("Tip: press ? for shortcuts · Ctrl+K command palette · Ctrl+1..6 switch tabs", "info", 6500);
     }
   } catch {
     /* ignore storage failures */

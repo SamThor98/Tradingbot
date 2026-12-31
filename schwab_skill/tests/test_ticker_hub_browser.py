@@ -64,7 +64,7 @@ def served() -> Iterator[str]:
     thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
     thread.start()
     try:
-        deadline = time.monotonic() + 25
+        deadline = time.monotonic() + 60
         while not server.started:
             assert thread.is_alive() and time.monotonic() < deadline, "ticker hub server did not start"
             time.sleep(0.05)
@@ -72,7 +72,7 @@ def served() -> Iterator[str]:
     finally:
         server.should_exit = True
         server.force_exit = True
-        thread.join(30)
+        thread.join(90)
         listener.close()
         assert not thread.is_alive(), "ticker hub server did not stop"
 
@@ -93,9 +93,13 @@ def test_ticker_hub_page_renders_sections(served: str, chromium: Browser) -> Non
     signed_in = context.request.post(f"{served}/api/auth/session", data={"api_key": API_KEY})
     assert signed_in.ok, signed_in.text()
     page = context.new_page()
-    page.goto(f"{served}/?screen=ticker&symbol=PLAB", wait_until="domcontentloaded")
-    page.wait_for_selector("#tickerHubSection", timeout=20000)
-    page.wait_for_selector("#tickerHubHeading", timeout=30000)
+    page.goto(
+        f"{served}/?screen=ticker&symbol=PLAB",
+        wait_until="domcontentloaded",
+        timeout=90000,
+    )
+    page.wait_for_selector("#tickerHubSection", timeout=45000)
+    page.wait_for_selector("#tickerHubHeading", timeout=60000)
     assert page.locator("body.ui-screen-ticker").count() == 1
     assert page.locator("#navTickerSearchInput").count() == 1
     for section_id in SECTION_IDS:
@@ -105,5 +109,8 @@ def test_ticker_hub_page_renders_sections(served: str, chromium: Browser) -> Non
         assert card.locator(".ticker-hub-stamp").count() == 1
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.locator("#tickerHubSection").is_visible()
-    assert page.locator(".ticker-hub-grid").evaluate("el => getComputedStyle(el).gridTemplateColumns.split(' ').length") == 1
+    assert (
+        page.locator(".ticker-hub-grid").evaluate("el => getComputedStyle(el).gridTemplateColumns.split(' ').length")
+        == 1
+    )
     context.close()

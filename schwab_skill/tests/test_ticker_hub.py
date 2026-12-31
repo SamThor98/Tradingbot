@@ -8,10 +8,15 @@ from fastapi.testclient import TestClient
 
 from webapp.ticker_hub_service import (
     SECTION_ORDER,
+    _frame_rows,
+    _journal_entry_as_of,
+    _like_literal,
+    _note_visible_as_of,
     build_ticker_hub,
     classify_catalyst_tier,
     clear_ticker_hub_cache,
     load_price_action,
+    normalize_as_of,
     normalize_ticker,
 )
 
@@ -103,6 +108,86 @@ def test_catalyst_tier_keywords() -> None:
     assert classify_catalyst_tier("Analyst price target change")["tier"] == 4
 
 
+def test_catalyst_keyword_boundaries_and_phase_23() -> None:
+    assert classify_catalyst_tier("Phase 30 readout")["tier"] is None
+    assert classify_catalyst_tier("Phase III start")["tier"] == 1
+    assert classify_catalyst_tier("Phase II start")["tier"] == 2
+    assert classify_catalyst_tier("Phase 2/3 readout")["tier"] == 1
+    assert classify_catalyst_tier("Management conference call scheduled")["tier"] is None
+    assert classify_catalyst_tier("product upgrade cycle")["tier"] is None
+    assert classify_catalyst_tier("Analyst rating change: upgrade")["tier"] == 4
+
+
+def test_price_action_chart_series_covers_sma200() -> None:
+    section = load_price_action("PLAB", AS_OF, fixture_dir=FIXTURE_DIR)
+    data = section["data"]
+    assert data["bar_count"] >= 200
+    assert data["sma200"] is not None
+    assert len(data["bars"]) >= 200
+
+
+def test_inverted_ohlc_bars_are_dropped() -> None:
+    import pandas as pd
+
+    frame = pd.DataFrame(
+        {
+            "open": [10.0, 10.0],
+            "high": [9.0, 11.0],
+            "low": [11.0, 9.0],
+            "close": [10.0, 10.5],
+            "volume": [100.0, 120.0],
+        },
+        index=pd.to_datetime(["2026-12-28", "2026-12-29"]),
+    )
+    rows = _frame_rows(frame)
+    assert [row["date"] for row in rows] == ["2026-12-29"]
+
+
+def test_as_of_rejects_impossible_and_future_dates() -> None:
+    assert normalize_as_of("2026-12-29") == "2026-12-29"
+    for bad in ("2026-13-40", "2026-02-31", "2099-01-01", "abcd-ef-gh", "12-29-2026"):
+        try:
+            normalize_as_of(bad)
+        except ValueError as exc:
+            assert str(exc) == "invalid as_of"
+        else:
+            raise AssertionError(f"expected invalid as_of for {bad}")
+
+
+def test_notes_and_journal_hide_future_facts() -> None:
+    assert _note_visible_as_of({"created_at": "2026-12-20T15:00:00Z"}, "2026-12-29") is True
+    assert _note_visible_as_of({"created_at": "2026-12-30T15:00:00Z"}, "2026-12-29") is False
+    assert _note_visible_as_of({"body": "undated"}, "2026-12-29") is False
+    hidden = _journal_entry_as_of(
+        {
+            "ticker": "PLAB",
+            "decision": "took",
+            "decision_date": "2026-12-01",
+            "reason": "breakout",
+            "ret_10d": 0.12,
+            "scored_at": "2026-12-30T00:00:00Z",
+        },
+        "2026-12-29",
+    )
+    assert "ret_10d" not in hidden
+    shown = _journal_entry_as_of(
+        {
+            "ticker": "PLAB",
+            "decision": "took",
+            "decision_date": "2026-12-01",
+            "reason": "breakout",
+            "ret_10d": 0.12,
+            "scored_at": "2026-12-20T00:00:00Z",
+        },
+        "2026-12-29",
+    )
+    assert shown["ret_10d"] == 0.12
+
+
+def test_search_like_literal_escapes_wildcards() -> None:
+    assert _like_literal("A%B_C") == "A\\%B\\_C"
+
+
 def test_api_rejects_invalid_ticker_and_as_of() -> None:
     from webapp.main import app
 
@@ -114,6 +199,12 @@ def test_api_rejects_invalid_ticker_and_as_of() -> None:
     dated = client.get("/api/ticker-hub/PLAB", params={"as_of": "12-29-2026"})
     assert dated.json()["ok"] is False
     assert dated.json()["error"] == "invalid as_of"
+    impossible = client.get("/api/ticker-hub/PLAB", params={"as_of": "2026-02-31"})
+    assert impossible.json()["ok"] is False
+    assert impossible.json()["error"] == "invalid as_of"
+    future = client.get("/api/ticker-hub/PLAB", params={"as_of": "2099-01-01"})
+    assert future.json()["ok"] is False
+    assert future.json()["error"] == "invalid as_of"
 
 
 def test_api_search_and_hub_shape() -> None:
@@ -142,6 +233,9 @@ def test_api_search_and_hub_shape() -> None:
     assert 'id="platformTickerInput"' in text
     assert 'id="tickerHubSection"' in text
     assert "/static/tickerHub.css" in text
+    assert "/static/platformHelp.css" in text
+    assert 'id="platformHelpBtn"' in text
+    assert 'data-help-key="four_pillars"' in text
     section = client.get("/api/ticker-hub/PLAB/section/price_action", params={"as_of": AS_OF})
     assert section.status_code == 200
     assert section.json()["ok"] is True

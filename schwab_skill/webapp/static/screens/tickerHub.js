@@ -3,6 +3,7 @@
  */
 
 import { api } from "../modules/api.js";
+import { installHelpPopovers } from "../modules/platformHelp.js";
 import {
   attachTickerDeepLinks,
   buildTickerHubUrl,
@@ -137,6 +138,7 @@ export function createTickerHubController() {
       summary.textContent = `Read-only research hub. ${measured} of ${TICKER_HUB_SECTION_ORDER.length} streams have stored data.`;
     }
     attachTickerDeepLinks(body);
+    installHelpPopovers(body);
     setStatus(`${ticker} hub loaded.`);
     const field = input();
     if (field) field.value = ticker;

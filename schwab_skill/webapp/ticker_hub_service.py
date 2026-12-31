@@ -11,6 +11,7 @@ import logging
 import math
 import re
 import time
+from datetime import date
 from pathlib import Path
 from typing import Any, Callable
 
@@ -111,7 +112,20 @@ SECTION_META: dict[str, dict[str, str]] = {
 }
 
 TIER_KEYWORDS: tuple[tuple[int, tuple[str, ...]], ...] = (
-    (1, ("phase 3", "phase iii", "pdufa", "fda approval", "fda decision", "buyout", "acquisition", "merger", "tender offer")),
+    (
+        1,
+        (
+            "phase 3",
+            "phase iii",
+            "pdufa",
+            "fda approval",
+            "fda decision",
+            "buyout",
+            "acquisition",
+            "merger",
+            "tender offer",
+        ),
+    ),
     (2, ("earnings", "guidance", "outlook", "phase 2", "phase ii", "contract", "customer win")),
     (3, ("investor day", "analyst day", "conference")),
     (4, ("price target", "price-target", "upgrade", "downgrade", "initiates coverage")),
@@ -123,6 +137,24 @@ _CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 def normalize_ticker(value: Any) -> str:
     symbol = str(value or "").strip().upper()
     return symbol if TICKER_RE.fullmatch(symbol) else ""
+
+
+def normalize_as_of(value: Any) -> str:
+    today = market_today()
+    if value is None or str(value).strip() == "":
+        return today
+    text = str(value).strip()
+    try:
+        stamp = date.fromisoformat(text).isoformat()
+    except ValueError as exc:
+        raise ValueError("invalid as_of") from exc
+    if stamp > today:
+        raise ValueError("invalid as_of")
+    return stamp
+
+
+def _like_literal(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def clear_ticker_hub_cache() -> None:
@@ -157,7 +189,9 @@ def _as_of_from_index(stamp: Any) -> str | None:
     return text if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text) else None
 
 
-def empty_section(section_id: str, *, message: str = NO_DATA, as_of: str | None = None, source: str | None = None) -> dict[str, Any]:
+def empty_section(
+    section_id: str, *, message: str = NO_DATA, as_of: str | None = None, source: str | None = None
+) -> dict[str, Any]:
     meta = SECTION_META[section_id]
     return {
         "id": section_id,
@@ -217,6 +251,20 @@ def _bars_frame(ticker: str, as_of: str, fixture_dir: Path | None = None) -> tup
     return frame, source
 
 
+def _ohlc_ok(open_px: float | None, high: float | None, low: float | None, close: float) -> bool:
+    if high is not None and low is not None and high < low:
+        return False
+    if high is not None and close > high:
+        return False
+    if low is not None and close < low:
+        return False
+    if open_px is not None and high is not None and open_px > high:
+        return False
+    if open_px is not None and low is not None and open_px < low:
+        return False
+    return True
+
+
 def _frame_rows(frame: Any) -> list[dict[str, Any]]:
     if frame is None or getattr(frame, "empty", True):
         return []
@@ -225,12 +273,17 @@ def _frame_rows(frame: Any) -> list[dict[str, Any]]:
         close = _finite(row.get("close"))
         if close is None:
             continue
+        open_px = _finite(row.get("open"))
+        high = _finite(row.get("high"))
+        low = _finite(row.get("low"))
+        if not _ohlc_ok(open_px, high, low, close):
+            continue
         rows.append(
             {
                 "date": _as_of_from_index(stamp),
-                "open": _finite(row.get("open")),
-                "high": _finite(row.get("high")),
-                "low": _finite(row.get("low")),
+                "open": open_px,
+                "high": high,
+                "low": low,
                 "close": close,
                 "volume": _finite(row.get("volume")),
             }
@@ -241,7 +294,7 @@ def _frame_rows(frame: Any) -> list[dict[str, Any]]:
 def _sma(values: list[float], window: int) -> float | None:
     if len(values) < window:
         return None
-    return sum(values[-window:]) / window
+    return math.fsum(values[-window:]) / window
 
 
 def _return_over(closes: list[float], sessions: int) -> float | None:
@@ -265,7 +318,7 @@ def load_price_action(ticker: str, as_of: str, *, fixture_dir: Path | None = Non
     lows_20 = [row["low"] for row in window_20 if row.get("low") is not None]
     highs_52 = [row["high"] for row in window_252 if row.get("high") is not None]
     lows_52 = [row["low"] for row in window_252 if row.get("low") is not None]
-    series = rows[-180:]
+    series = rows[-252:]
     data = {
         "last_close": last["close"],
         "last_date": last["date"],
@@ -415,6 +468,25 @@ def load_capital_flow(ticker: str, as_of: str, *, fixture_dir: Path | None = Non
     return ok_section("capital_flow", data, as_of=last_date, source=source or "local_bar_cache", status=status)
 
 
+def _keyword_in_text(keyword: str, blob: str) -> bool:
+    needle = str(keyword or "").strip().lower()
+    if not needle or not blob:
+        return False
+    pattern = rf"(?<![a-z0-9]){re.escape(needle)}(?![a-z0-9])"
+    for match in re.finditer(pattern, blob):
+        rest = blob[match.end() : match.end() + 8]
+        if needle in {"phase 2", "phase-2", "phase ii"} and (
+            rest.startswith("/") or rest.startswith("-3") or rest.startswith("/3")
+        ):
+            continue
+        if needle == "conference" and rest.startswith(" call"):
+            continue
+        if needle == "upgrade" and rest.startswith(" cycle"):
+            continue
+        return True
+    return False
+
+
 def classify_catalyst_tier(text: str | None, *, form_type: str | None = None) -> dict[str, Any]:
     try:
         from core.catalyst_tiers import classify_catalyst_tier as wave5_classify
@@ -425,9 +497,13 @@ def classify_catalyst_tier(text: str | None, *, form_type: str | None = None) ->
     except Exception:
         pass
     blob = f"{text or ''} {form_type or ''}".lower()
+    labels = {1: "T1 Binary", 2: "T2 Major", 3: "T3 Minor", 4: "T4 Noise"}
+    if re.search(r"(?<![a-z0-9])phase[\s-]*2[\s/-]+3(?![a-z0-9])", blob) or re.search(
+        r"(?<![a-z0-9])phase[\s-]*ii[\s/-]+iii(?![a-z0-9])", blob
+    ):
+        return {"tier": 1, "label": labels[1], "source": "keyword"}
     for tier, keywords in TIER_KEYWORDS:
-        if any(keyword in blob for keyword in keywords):
-            labels = {1: "T1 Binary", 2: "T2 Major", 3: "T3 Minor", 4: "T4 Noise"}
+        if any(_keyword_in_text(keyword, blob) for keyword in keywords):
             return {"tier": tier, "label": labels[tier], "source": "keyword"}
     if (form_type or "").upper() in {"8-K", "10-Q", "10-K"}:
         return {"tier": 2, "label": "T2 Major", "source": "form"}
@@ -812,7 +888,11 @@ def load_company_history(ticker: str, as_of: str) -> dict[str, Any]:
         company_payload = model_to_dict(company) if company is not None else None
     finally:
         db.close()
-    notes = [row for row in load_notes(SKILL_DIR) if str(row.get("ticker") or "").upper() == ticker]
+    notes = [
+        row
+        for row in load_notes(SKILL_DIR)
+        if str(row.get("ticker") or "").upper() == ticker and _note_visible_as_of(row, as_of)
+    ]
     history = None
     try:
         from core.research_candidate_history_dispatch import assemble_reviewed_candidate_history
@@ -848,19 +928,49 @@ def load_company_history(ticker: str, as_of: str) -> dict[str, Any]:
     return ok_section("company_history", data, as_of=as_of_stamp, source="research_notes", status=status)
 
 
+def _note_visible_as_of(row: dict[str, Any], as_of: str) -> bool:
+    stamp = str(row.get("created_at") or "")[:10]
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", stamp):
+        return False
+    return stamp <= as_of
+
+
+def _journal_entry_as_of(row: dict[str, Any], as_of: str) -> dict[str, Any]:
+    decision_date = str(row.get("decision_date") or "")
+    payload = {
+        "ticker": row.get("ticker"),
+        "decision": row.get("decision"),
+        "decision_date": decision_date,
+        "catalyst_type": row.get("catalyst_type"),
+        "reason": row.get("reason"),
+    }
+    scored_day = str(row.get("scored_at") or "")[:10]
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", scored_day) and scored_day <= as_of:
+        payload["ret_10d"] = row.get("ret_10d")
+        payload["ret_30d"] = row.get("ret_30d")
+        payload["below_10w_sma_date"] = row.get("below_10w_sma_date")
+        payload["scored_at"] = row.get("scored_at")
+    return payload
+
+
 def load_journal(ticker: str, as_of: str) -> dict[str, Any]:
     from core.trading_os.journal import list_journal
 
     db = _db_session()
     try:
-        rows = [row for row in list_journal(db, skill_dir=SKILL_DIR, score=False) if str(row.get("ticker") or "").upper() == ticker]
+        rows = [
+            row
+            for row in list_journal(db, skill_dir=SKILL_DIR, score=False)
+            if str(row.get("ticker") or "").upper() == ticker
+        ]
     finally:
         db.close()
     rows = [row for row in rows if str(row.get("decision_date") or "") <= as_of]
     if not rows:
         return empty_section("journal", source="os_catalyst_journal")
     latest = max(str(row.get("decision_date") or "") for row in rows)
-    return ok_section("journal", {"entries": rows[:20]}, as_of=latest or None, source="os_catalyst_journal")
+    entries = [_journal_entry_as_of(row, as_of) for row in rows[:20]]
+    return ok_section("journal", {"entries": entries}, as_of=latest or None, source="os_catalyst_journal")
 
 
 def load_bench(ticker: str, as_of: str) -> dict[str, Any]:
@@ -1074,9 +1184,14 @@ def load_peers(ticker: str, as_of: str) -> dict[str, Any]:
         if not sic:
             sic = (company.sic or "").strip() if company is not None else ""
         if not sic:
-            return empty_section("peers", source="fi_companies", message="No SIC industry is stored for this ticker yet.")
+            return empty_section(
+                "peers", source="fi_companies", message="No SIC industry is stored for this ticker yet."
+            )
         peers = db.scalars(
-            select(FiCompany).where(FiCompany.sic == sic, FiCompany.ticker != ticker).order_by(FiCompany.ticker).limit(20)
+            select(FiCompany)
+            .where(FiCompany.sic == sic, FiCompany.ticker != ticker)
+            .order_by(FiCompany.ticker)
+            .limit(20)
         ).all()
         data = {
             "sic": sic,
@@ -1143,7 +1258,11 @@ def load_four_pillar_brief(
         above200 = sma200 is None or last >= sma200
         p2_pass = above50 and above200
         p2_score = 5 if p2_pass else 2
-        p2_evidence = "Price is above the 50-day and 200-day lines." if p2_pass else "Price is not confirming above the moving averages."
+        p2_evidence = (
+            "Price is above the 50-day and 200-day lines."
+            if p2_pass
+            else "Price is not confirming above the moving averages."
+        )
 
     tiers = [int(item.get("tier")) for item in (cat_items or []) if item.get("tier") in {1, 2, 3, 4}]
     best = min(tiers) if tiers else None
@@ -1201,15 +1320,17 @@ def search_tickers(query: str, limit: int = 20) -> dict[str, Any]:
 
     from webapp.models import FiCompany, FiWatchlist
 
+    prefix = f"{_like_literal(needle)}%"
+    contains = f"%{_like_literal(needle)}%"
     db = _db_session()
     try:
         companies = db.scalars(
             select(FiCompany)
-            .where(or_(FiCompany.ticker.like(f"{needle}%"), FiCompany.name.ilike(f"%{needle}%")))
+            .where(or_(FiCompany.ticker.like(prefix, escape="\\"), FiCompany.name.ilike(contains, escape="\\")))
             .order_by(FiCompany.ticker)
             .limit(limit)
         ).all()
-        watch = db.scalars(select(FiWatchlist).where(FiWatchlist.ticker.like(f"{needle}%")).limit(limit)).all()
+        watch = db.scalars(select(FiWatchlist).where(FiWatchlist.ticker.like(prefix, escape="\\")).limit(limit)).all()
     finally:
         db.close()
     seen: set[str] = set()
@@ -1244,7 +1365,7 @@ def build_ticker_hub(
     ticker = normalize_ticker(symbol)
     if not ticker:
         raise ValueError("invalid ticker")
-    cutoff = as_of or market_today()
+    cutoff = normalize_as_of(as_of)
     cache_key = f"{ticker}|{cutoff}|{fixture_dir or ''}"
     now = time.monotonic()
     if use_cache and fixture_dir is None:

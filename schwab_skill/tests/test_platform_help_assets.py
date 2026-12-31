@@ -13,6 +13,9 @@ SKILL = Path(__file__).resolve().parent.parent
 REPO = SKILL.parent
 HELP_JS = SKILL / "webapp" / "static" / "modules" / "platformHelp.js"
 HELP_CSS = SKILL / "webapp" / "static" / "platformHelp.css"
+INDEX_HTML = SKILL / "webapp" / "static" / "index.html"
+APP_JS = SKILL / "webapp" / "static" / "app.js"
+SCAN_TABLE = SKILL / "webapp" / "static" / "panels" / "scanTable.js"
 USER_GUIDE = REPO / "docs" / "platform" / "user_guide.md"
 
 REQUIRED_KEYS = (
@@ -46,6 +49,21 @@ def test_help_assets_exist() -> None:
     assert HELP_JS.is_file()
     assert HELP_CSS.is_file()
     assert USER_GUIDE.is_file()
+
+
+def test_help_is_mounted_on_the_dashboard() -> None:
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    app = APP_JS.read_text(encoding="utf-8")
+    scan = SCAN_TABLE.read_text(encoding="utf-8")
+    assert "/static/platformHelp.css" in html
+    assert 'id="platformHelpBtn"' in html
+    assert "installPlatformHelp" in app
+    assert "openOnboardingGuide" in app
+    assert 'class="scan-ticker"' in scan
+    assert 'tickerHubAnchor(ticker, "Hub")' in scan
+    screen = (SKILL / "webapp" / "static" / "screens" / "tickerHub.js").read_text(encoding="utf-8")
+    assert "escapeHtml(message)" in screen
+    assert 'data-purpose-screen="ticker"' in html
 
 
 def _node_bin() -> str | None:

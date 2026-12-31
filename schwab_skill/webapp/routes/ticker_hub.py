@@ -11,6 +11,7 @@ from webapp.ticker_hub_service import (
     SECTION_ORDER,
     build_ticker_hub,
     load_hub_section,
+    normalize_as_of,
     normalize_ticker,
     search_tickers,
 )
@@ -69,10 +70,14 @@ def ticker_hub(symbol: str, as_of: str | None = Query(default=None, max_length=1
     ticker = normalize_ticker(symbol)
     if not ticker:
         return _err("invalid ticker")
-    if as_of is not None and (len(as_of) != 10 or as_of[4] != "-" or as_of[7] != "-"):
-        return _err("invalid as_of")
+    cutoff = None
+    if as_of is not None:
+        try:
+            cutoff = normalize_as_of(as_of)
+        except ValueError:
+            return _err("invalid as_of")
     try:
-        return _ok(build_ticker_hub(ticker, as_of=as_of))
+        return _ok(build_ticker_hub(ticker, as_of=cutoff))
     except ValueError as exc:
         return _err(str(exc))
     except Exception as exc:

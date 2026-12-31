@@ -39,7 +39,7 @@ Rules:
 4. Screen inference: a bare `#id` (no `?screen=`) infers its screen via
    `SECTION_TO_SCREEN` and activates that tab.
 5. Keyboard shortcuts Ctrl/Cmd+1..4 map to Today / Research / Intel / System
-   and must not be reassigned. Ctrl/Cmd+5 opens Backtest.
+   and must not be reassigned. Ctrl/Cmd+5 opens Backtest. Ctrl/Cmd+6 opens Ticker Hub.
 
 Legacy screen modes (`cockpit`, `system`, `health`, `settings`) normalize to a
 top-level tab via `SCREEN_ALIASES` in `app.js` (e.g. `cockpit` → `research`,
@@ -131,6 +131,7 @@ Default landing: `operations` (Today).
 | `intel`, `positionintel` | `positionIntelSection` | intel |
 | `connect`, `onboarding`, `setup` | `onboardingSection` | diagnostics (settings merged) |
 | `settings` | `settingsWorkspaceIntro` | diagnostics (settings merged) |
+| `ticker`, `ticker-hub`, `hub` | `tickerHubSection` | ticker |
 
 Deprecated intro sections (`*WorkspaceIntro`) remain in the DOM for alias
 compatibility; they are hidden. Prefer canonical section ids in new links.
@@ -180,4 +181,4 @@ in `core/research_desk.py`. Disk guide includes the Edge step and safe existing 
 
 ---
 
-*Last compiled: 2026-12-29*
+*Last compiled: 2026-12-31*
