@@ -28,6 +28,7 @@ const EXISTING_RESEARCH_TABS = [
   "screener",
   "earnings",
   "catalysts",
+  "impact",
   "financing",
   "check",
   "notes",
@@ -133,7 +134,7 @@ test("legacy research deep links stay frozen", () => {
 test("Drivers tab sits after Edge and before Guide with tab semantics", () => {
   const nav = navSlice();
   const keys = tabKeys(nav);
-  assert.deepEqual(keys, [...EXISTING_RESEARCH_TABS.slice(0, 14), "drivers", "foundations", "sources", "guide", "terrain", "valuation"]);
+  assert.deepEqual(keys, [...EXISTING_RESEARCH_TABS.slice(0, 15), "drivers", "foundations", "sources", "guide", "terrain", "valuation"]);
   assert.equal(keys.indexOf("screener") < keys.indexOf("edge"), true);
   assert.equal(keys.indexOf("edge") + 1, keys.indexOf("drivers"));
   assert.equal(keys.indexOf("drivers") + 1, keys.indexOf("foundations"));

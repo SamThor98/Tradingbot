@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "updated": "2026-12-31",
+  "notes": "Shared four-pillar labels. Pillar 4 is Business about to inflect. Score accelerating revenue growth, margins inflecting up, losses narrowing toward profitability, and a Tier 1-2 catalyst that can change revenue trajectory. Heavy dilution still fails. Shrinking revenue is allowed only when a Tier 1 catalyst is pending.",
+  "pillars": {
+    "pillar_1": {"id": "capital_flows", "label": "Capital flows in"},
+    "pillar_2": {"id": "price_action_confirms", "label": "Price action confirms"},
+    "pillar_3": {"id": "catalyst_significance", "label": "Catalyst significance"},
+    "pillar_4": {
+      "id": "business_about_to_inflect",
+      "number": 4,
+      "label": "Business about to inflect"
+    }
+  },
+  "pillar_labels": {
+    "pillar_1": "Capital flows in",
+    "pillar_2": "Price action confirms",
+    "pillar_3": "Catalyst significance",
+    "pillar_4": "Business about to inflect"
+  }
+}

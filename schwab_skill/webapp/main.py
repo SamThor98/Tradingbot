@@ -141,6 +141,7 @@ from .route_helpers import (
 from .routes.alpha_disposition_evidence import router as alpha_disposition_evidence_router
 from .routes.book import router as book_router
 from .routes.catalyst_calendar import router as catalyst_calendar_router
+from .routes.catalyst_impact import router as catalyst_impact_router
 from .routes.catalyst_scorecard import router as catalyst_scorecard_router
 from .routes.event_probability import router as event_probability_router
 from .routes.filing_intel import router as filing_intel_router
@@ -495,6 +496,7 @@ app.include_router(learning_router)
 app.include_router(book_router)
 app.include_router(catalyst_scorecard_router)
 app.include_router(catalyst_calendar_router)
+app.include_router(catalyst_impact_router)
 app.include_router(filing_intel_router)
 app.include_router(position_intel_router)
 app.include_router(event_probability_router)
