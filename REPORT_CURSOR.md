@@ -1,54 +1,83 @@
-# WAVE 6 — Signal Lab
+PASS
 
-Research-only event-study engine and Lab screen. Users pick a registered signal (or AND two or more) and get forward returns from the local bar cache. Nothing here places orders or labels a result as edge.
+# WAVE 6 slice: perf
 
-## What was built
+- Branch: `tb/w6-perf`
+- Base: `origin/main` `f2f84843cc674cc44b88d47ea61aab3ce0c678ba`
+- Implementation SHA: `36161c768008e8d7fedb31b9c265a9434f5389c7`
+- Report commit SHA: `db0d00388920f67d2b3227b3960b54d25c951db1`
+- Final commit SHA: `git rev-parse HEAD` on `tb/w6-perf` after this report stamp.
+- Slice stayed inside owned files. `webapp/main.py` and `index.html` were not edited.
 
-- Pluggable signal registry that emits point-in-time `(symbol, event_date)` pairs.
-- Price/volume signals from local bars: 1.5x volume breakout, 20-day accumulation 1.35, 5% gap on 2x volume, 252-session closing high, IWM vs 200-day regime.
-- Feature-flagged adapters, empty until a local source exists: insider cluster buys, short-interest declines, tier 1/2 catalysts, XBRL revenue acceleration, Filing Intel event types.
-- Event study: next-open entry after the event close; raw and excess vs SPY, IWM, and RSP at 5/20/60 sessions; hit rate, median, mean, bootstrap 95% CI, sample size, year-by-year. Total return is used only when `adj_close` is in the cache; otherwise the payload is labeled price-only.
-- Honesty rules in code and UI: default dev window 2012-2019, 2020+ labeled holdout, session test count with Bonferroni/BH note, n < 30 warning, survivorship flag when the cache has no delisted marker, verdict is `candidate` only when the 20-session excess-vs-SPY CI excludes 0 in both dev and holdout. The word edge is not used as a verdict.
-- Combination builder: AND of two or more signals.
-- `GET /api/signal-lab/signals` and `POST /api/signal-lab/run` with timeout, result cache, and process-pool universe scans.
-- Dashboard section `#signalLabSection` under Lab / Backtest. Deep links: `?section=signal-lab`.
+## Files changed
 
-## Files
+- `schwab_skill/webapp/perf_helpers.py` (new)
+- `schwab_skill/webapp/static/modules/fetchCache.js` (new)
+- `schwab_skill/tests/test_platform_perf_w6.py` (new)
+- `schwab_skill/tests/js/fetchCache.test.mjs` (new)
+- `REPORT_CURSOR.md` (this report)
 
-- `schwab_skill/core/signal_lab.py`
-- `schwab_skill/webapp/routes/signal_lab.py`
-- `schwab_skill/webapp/main.py`
-- `schwab_skill/config.py`
-- `schwab_skill/env.example`
-- `schwab_skill/webapp/static/index.html`
-- `schwab_skill/webapp/static/app.js`
-- `schwab_skill/webapp/static/modules/router.js`
-- `schwab_skill/webapp/static/modules/signalLab.js`
-- `schwab_skill/webapp/static/modules/commandPalette.js`
-- `schwab_skill/webapp/static/panels/signalLab.js`
-- `schwab_skill/webapp/static/signalLab.css`
-- `schwab_skill/tests/test_signal_lab.py`
-- `schwab_skill/tests/js/signalLab.test.mjs`
-- `schwab_skill/tests/test_static_router.py`
-- `wiki/frontend-route-contract.md`
+## What landed
 
-## Tests
+- Weak ETag + `Cache-Control: private, max-age=N` JSON helper with `If-None-Match` → 304.
+- `ServerTimingMiddleware` / `install_server_timing` adding `Server-Timing: app;dur=<ms>` only.
+- Thread-safe `BoundedTTLCache` with maxsize, TTL, LRU eviction.
+- Client `cachedFetch` with in-flight GET dedupe, TTL, stale-while-revalidate, and `invalidateFetchCache(prefix)`.
+- `observeLazyPanel(el, loadFn)` using `IntersectionObserver` with immediate fallback.
+- Isolated ephemeral-port latency budgets for `/api/health`, `/api/os/home`, `/api/status`, and `/static/modules/fetchCache.js`.
+- Optional Playwright DOMContentLoaded + duplicate-fetch check. Chromium launched in this run.
+
+## Test commands and results
 
 From `schwab_skill/`:
 
-- `python -m ruff check core/signal_lab.py webapp/routes/signal_lab.py tests/test_signal_lab.py config.py webapp/main.py` — pass
-- `python -m pytest -q --override-ini addopts= -p no:cacheprovider tests/test_signal_lab.py tests/test_static_router.py` — 18 passed
-- `node --test tests/js/signalLab.test.mjs tests/js/router.test.mjs` — 9 passed
+```
+C:\TradingBot-laptop\venv\Scripts\python.exe -m pytest -q tests/test_platform_perf_w6.py
+```
 
-Worktree dashboard was started on `https://127.0.0.1:61258` (`--no-pull --no-replace --no-sync-env`). HTML included `#signalLabSection`. Static JS/CSS returned 200. Unauthenticated `/api/signal-lab/signals` and `/run` returned 401. Live ports 8000/8182/8183/8765 were not used.
+Result: `7 passed in 8.24s`
 
-Synthetic fixtures in unit tests are not real performance.
+```
+node --test tests/js/fetchCache.test.mjs
+```
 
-## Open issues
+Result: `7 pass, 0 fail`
 
-- Adapter streams stay `no data yet` until the matching `SIGNAL_LAB_*_ENABLED` flag is on and a local source file or Filing Intel rows exist. Parallel WAVE 6 slices may land those sources later.
-- This worktree may not have a populated `BACKTEST_PRICE_CACHE_DIR`. Missing cache fails closed with `no data yet`.
-- Local bar caches typically lack delisted names, so the survivorship flag stays on unless a `_delisted.txt` marker is present.
-- SaaS/`main_saas.py` was not wired; this slice is the local operator Lab screen.
-- Browser click-through of the Lab form was not available in this session; HTML, static assets, auth fail-closed, pytest, and JS unit tests were the verification path.
-- `phase1_progress_signal_gate.json` is not in `schwab_skill/` on this checkout. Ledger `plugin_live` remains `regime_v2_only`. This slice does not change scanner, backtest, scoring, or promotion gates.
+```
+C:\TradingBot-laptop\venv\Scripts\python.exe -m ruff check webapp/perf_helpers.py tests/test_platform_perf_w6.py
+```
+
+Result: `All checks passed!`
+
+```
+C:\TradingBot-laptop\venv\Scripts\python.exe -m mypy webapp/perf_helpers.py tests/test_platform_perf_w6.py
+```
+
+Result: `Success: no issues found in 2 source files`
+
+Latency probe bound `127.0.0.1` port 0, used a temp SQLite file, and did not create `schwab_skill/webapp/webapp.db`. Reserved ports 8000/8182/8183/8765 were not used.
+
+## Proven issues
+
+1. Live dashboard routes are not faster yet. This slice could not edit `webapp/main.py`, `webapp/static/modules/api.js`, or `index.html`. Helpers and `fetchCache.js` are unused until the hooks below land.
+2. `webapp/main.py` `metrics_middleware` currently forces `Cache-Control: no-store` on every `/api/` response. Wiring `cached_json_response` without changing that middleware will overwrite the private max-age header.
+3. `api.js` already dedupes concurrent identical GETs, but sequential GETs always refetch. `fetchCache.js` adds the missing TTL/SWR layer; it is not imported by `api.js` yet.
+4. `schwab_skill/phase1_progress_signal_gate.json` is absent from this clone, so hash `9790c9b4...` could not be re-read. `signal_edge_ledger.json` sha256 remains `3865ace828089486656c147bdd78f29a16cda41f7534e2742843621aa2dcb3be`. Ledger `plugin_live` remains `regime_v2_only`. This slice did not recompute profit factor.
+
+## Integration hooks (exact 1-line)
+
+```
+webapp/main.py: from webapp.perf_helpers import ServerTimingMiddleware, cached_json_response, BoundedTTLCache
+webapp/main.py: app.add_middleware(ServerTimingMiddleware)
+webapp/main.py: if request.url.path.startswith("/api/") and "Cache-Control" not in response.headers: response.headers["Cache-Control"] = "no-store"
+webapp/static/modules/api.js: import { cachedFetch, invalidateFetchCache } from "./fetchCache.js";
+webapp/static/modules/api.js: const res = await cachedFetch(path, { ...fetchOptions, credentials: fetchOptions.credentials ?? "same-origin", headers: authed, signal: controller.signal });
+webapp/static/app.js: import { observeLazyPanel, invalidateFetchCache } from "./modules/fetchCache.js";
+webapp/static/index.html: <script type="module" src="/static/modules/fetchCache.js"></script>
+```
+
+Read-only cached routes should `return cached_json_response(request, _ok(...), max_age=5)` and keep `Depends(require_api_key_if_set)` plus `ApiResponse(ok=True, data=...)`. Call `invalidateFetchCache("/api/")` after mutations and Refresh All.
+
+## Sam decisions
+
+None required for this slice. Integrator should decide which read-only `/api/` routes may leave `no-store` and use private max-age + ETag.
