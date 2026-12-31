@@ -9,6 +9,10 @@ from typing import Any
 
 import pandas as pd
 import pytest
+
+# A blocked DLL raises ImportError, which importorskip re-raises by default since pytest 9.1.
+pytest.importorskip("hypothesis", exc_type=ImportError)
+
 from hypothesis import given
 from hypothesis import strategies as st
 

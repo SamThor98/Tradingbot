@@ -76,7 +76,12 @@ Auth: optional `WEB_API_KEY` (`X-API-Key`) on mutating routes. Read-only GETs ar
 | GET | `/api/research-desk/library` | Local research files; `?q=` filters |
 | POST | `/api/research-desk/library` | Upload PDF, text, Markdown, or CSV |
 | GET | `/api/research-desk/guide` | Desk how-to steps |
-| GET | `/api/research-desk/edge` | Read-only stored edge-discovery dossier. Missing file returns `status=missing`. |
+| GET | `/api/research-desk/edge` | Read-only historical edge-discovery dossier. Missing file returns `status=missing`. |
+| GET | `/api/research-desk/prospective-evidence` | Operator-only stored prospective readiness; no score or promotion. Missing counts remain unknown. |
+| GET | `/api/research-desk/alpha-disposition-evidence` | Operator-only disposition and evidence per alpha candidate from a hash-pinned review; `?as_of=` withholds later evidence. Missing or altered evidence returns `status=unavailable` with a reason. No tenant route. |
+| GET | `/api/research-desk/reconciled-net-income-operating-history` | Operator-only CAT or AVGO quarterly net income checked against the original filings, from hash-pinned files. `ticker` is required; only the reviewed `as_of` is served. Not point-in-time. No tenant route. |
+| GET | `/api/research-desk/reconciled-wmt-operating-history` | Same contract for WMT. |
+| GET | `/api/research-desk/reconciled-cvx-operating-history` | Same contract for CVX. XBRL only: its filing text is not stored locally. |
 | GET | `/api/decision-inbox` | Human decision inbox from pending, holdings, scan, filings, and stored records. `places_order` is false. Attaches heatmap `cache`. |
 | POST | `/api/decision-inbox` | Store acknowledge / defer / challenge / watch / pass. Does not place an order. |
 

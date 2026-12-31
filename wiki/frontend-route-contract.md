@@ -82,8 +82,8 @@ Default landing: `operations` (Today).
 | `research-notes` | `researchNotesSection` | research |
 | `research-library` | `researchLibrarySection` | research (local vault; `library` stays `#osLibrary`) |
 | `following` | `researchFollowingSection` | research |
-| `research-guide` | `researchGuideSection` | research |
-| `edge`, `research-edge` | `researchEdgeSection` | research (stored edge-discovery dossier) |
+| `research-guide` | `researchGuideSection` | research (read-only research loop; disk guide includes historical and prospective Edge evidence) |
+| `edge`, `research-edge` | `researchEdgeSection` | research (historical discovery dossier and prospective evidence; aliases frozen) |
 | `themes`, `theme-stage2` | `themeStage2Section` | research (read-only Stage 2 for each theme and sector ETF) |
 | `movers` | `moversSection` | research |
 | `research` | `researchWorkspaceIntro` | research |
@@ -122,6 +122,19 @@ Default landing: `operations` (Today).
 
 Deprecated intro sections (`*WorkspaceIntro`) remain in the DOM for alias
 compatibility; they are hidden. Prefer canonical section ids in new links.
+
+Edge deep links stay `?section=edge` and `?section=research-edge`. Both still
+resolve to `#researchEdgeSection`. That tab is not historical-only: it shows the
+stored cycle-2 discovery dossier and a separate prospective E1/M1 readiness
+view. A stored historical `no_survivor` or cycle-4 diagnostic verdict is
+examined evidence, not a holdout and not a promotion. Prospective readiness is
+data-readiness, not scored alpha. A stored zero prints `0`. A missing or
+malformed count stays Unknown. `UNMEASURED` is not a pass. The local operator
+desk may read the stored prospective ledger and historical dossier. The tenant desk returns unavailable historical and prospective gaps and does not read that operator ledger or dossier. Guide
+(`?section=research-guide`) remains a read-only loop. The live guide payload is
+built in `schwab_skill/webapp/routes/research_desk.py` `research_guide()`, not
+in `core/research_desk.py`. Disk guide includes the Edge step and safe existing alias link; live deployment is unverified. See
+[[research-desk]] and [[edge-discovery]].
 
 ## Section-to-screen source of truth
 

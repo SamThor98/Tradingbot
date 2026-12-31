@@ -7,11 +7,15 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+# tests.test_omega2_properties, imported below for its helpers, needs hypothesis.
+# exc_type covers Smart App Control blocking the installed DLL, which is a plain ImportError.
+pytest.importorskip("hypothesis", exc_type=ImportError)
+
 from research.pit_fundamentals import FUNDAMENTAL_RAW_FIELDS, attach_fundamentals_asof
 from sharadar_data import art_row_asof, get_sharadar_research_snapshot
 from sharadar_research import forensic_snapshot_asof
+from tests.omega2_replay_helpers import _limits, _replay
 from tests.test_next_open_clock import _ohlc
-from tests.test_omega2_properties import _limits, _replay
 from tests.test_omega2_temporal import _art, _enable_forensic, replay  # noqa: F401
 
 

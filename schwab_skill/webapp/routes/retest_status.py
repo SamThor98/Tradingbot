@@ -204,7 +204,7 @@ def get_retest_status(
                 and isinstance(hit[1], dict)
                 and (hit[1].get("source") == "error" or hit[1].get("freshness") == "error")
             )
-            if error_hit:
+            if hit and error_hit:
                 payload = dict(hit[1])
                 payload["freshness"] = "error"
         if error_hit:

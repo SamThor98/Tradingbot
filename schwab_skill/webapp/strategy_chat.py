@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 import os
-from typing import Any
+from typing import Any, cast
 
 from openai import OpenAI
 from sqlalchemy.orm import Session
@@ -208,8 +208,8 @@ def run_strategy_chat(db: Session, user_id: str, messages: list[dict[str, Any]])
     for _ in range(max_rounds):
         completion = client.chat.completions.create(
             model=model,
-            messages=openai_messages,
-            tools=strategy_chat_tools(),
+            messages=cast(Any, openai_messages),
+            tools=cast(Any, strategy_chat_tools()),
             tool_choice="auto",
         )
         msg = completion.choices[0].message
@@ -226,27 +226,28 @@ def run_strategy_chat(db: Session, user_id: str, messages: list[dict[str, Any]])
                 "content": msg.content or "",
                 "tool_calls": [
                     {
-                        "id": tc.id,
+                        "id": raw_tc.id,
                         "type": "function",
-                        "function": {"name": tc.function.name, "arguments": tc.function.arguments},
+                        "function": {"name": raw_tc.function.name, "arguments": raw_tc.function.arguments},
                     }
-                    for tc in msg.tool_calls
+                    for raw_tc in (cast(Any, tc) for tc in msg.tool_calls)
                 ],
             }
         )
         for tc in msg.tool_calls:
+            raw_tc: Any = tc
             try:
-                args = json.loads(tc.function.arguments or "{}")
+                args = json.loads(raw_tc.function.arguments or "{}")
             except json.JSONDecodeError:
                 args = {}
             if not isinstance(args, dict):
                 args = {}
-            result = execute_strategy_tool(tc.function.name, args, db, user_id)
-            tool_results_log.append({"tool": tc.function.name, "result": result})
+            result = execute_strategy_tool(raw_tc.function.name, args, db, user_id)
+            tool_results_log.append({"tool": raw_tc.function.name, "result": result})
             openai_messages.append(
                 {
                     "role": "tool",
-                    "tool_call_id": tc.id,
+                    "tool_call_id": raw_tc.id,
                     "content": json.dumps(result, default=str),
                 }
             )

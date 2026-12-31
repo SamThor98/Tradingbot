@@ -1,0 +1,71 @@
+.research-macro-canonical {
+  margin-top: 24px;
+  color: var(--ol-text);
+}
+
+.research-macro-canonical .rmc-section {
+  margin-top: 24px;
+}
+
+.research-macro-canonical .rmc-group {
+  margin-top: 16px;
+}
+
+.research-macro-canonical h3,
+.research-macro-canonical h4,
+.research-macro-canonical p {
+  margin: 0 0 8px;
+}
+
+.research-macro-canonical .rmc-muted {
+  color: var(--ol-muted);
+  font-weight: 400;
+}
+
+.research-macro-canonical th .rmc-muted {
+  display: block;
+}
+
+.research-macro-canonical .rmc-unavailable {
+  padding: 8px 12px;
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface-soft);
+}
+
+.research-macro-canonical .rmc-flag {
+  font-weight: 600;
+}
+
+.research-macro-canonical .rmc-scroll {
+  overflow-x: auto;
+}
+
+.research-macro-canonical table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.research-macro-canonical th,
+.research-macro-canonical td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--ol-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.research-macro-canonical .rmc-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.research-macro-canonical td ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.research-macro-canonical summary {
+  margin-top: 24px;
+  padding: 8px 0;
+  cursor: pointer;
+}

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy.orm import Session
 
@@ -44,9 +44,9 @@ def save_state_json(db: Session, user_id: str, key: str, payload: Any) -> None:
     blob = json.dumps(payload, default=_json_default)
     row = _state_row(db, user_id, key)
     if not row:
-        db.add(AppState(user_id=user_id, key=key, value_json=blob))
+        db.add(AppState(user_id=user_id, key=key, value_json=cast(Any, blob)))
     else:
-        row.value_json = blob
+        row.value_json = cast(Any, blob)
     db.commit()
 
 

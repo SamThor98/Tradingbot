@@ -28,7 +28,7 @@ These are the hosted equivalents of the local operator dashboard. Decision-card 
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/api/scan/status` | Last-scan shape (no in-process worker). Disk handler does not take `view=summary`. |
+| GET | `/api/scan/status` | Last-scan shape (no in-process worker). `?view=summary` slims signal rows and drops the diagnostics blob. Default remains full. |
 | GET | `/api/decision-card/{ticker}` | Scan-row decision card (`brief`, rank v2) |
 | GET | `/api/check/{ticker}` | Quick technical check |
 | GET | `/api/chart/{ticker}` | OHLC |
@@ -51,7 +51,8 @@ These are the hosted equivalents of the local operator dashboard. Decision-card 
 | GET | `/api/research-desk/library` | Tenant-scoped library |
 | POST | `/api/research-desk/library` | Tenant library upload |
 | GET | `/api/research-desk/guide` | Desk how-to steps |
-| GET | `/api/research-desk/edge` | Read-only stored edge-discovery dossier. Shared study file; missing file returns `status=missing`. |
+| GET | `/api/research-desk/edge` | Read-only explicit unavailable gap. Tenant JWT scope preserved; operator historical dossier not read. |
+| GET | `/api/research-desk/prospective-evidence` | Read-only explicit unavailable gap. Tenant JWT scope preserved; operator ledger not read. |
 | GET | `/api/decision-inbox` | Tenant decision inbox. Filing events stay empty. `places_order` is false. Records stay in that tenant desk dir. |
 | POST | `/api/decision-inbox` | Store a tenant human decision. Does not place an order. |
 | GET | `/api/position-intel` | Intel tab (per-tenant cache) |

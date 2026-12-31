@@ -64,10 +64,14 @@ def test_get_daily_history_with_meta_fallback_provider(monkeypatch) -> None:
         raise RuntimeError("boom")
 
     monkeypatch.setattr(market_data, "_request_with_backoff", _raise)
-    monkeypatch.setattr(market_data, "_get_daily_history_yfinance", lambda *args, **kwargs: fallback_df.copy())
+    monkeypatch.setattr(
+        market_data,
+        "_get_daily_history_yfinance_with_reason",
+        lambda *args, **kwargs: (fallback_df.copy(), "ok"),
+    )
 
     df, meta = market_data.get_daily_history_with_meta("MSFT", days=30, auth=object())
-    assert not df.empty
+    pd.testing.assert_frame_equal(df, fallback_df)
     assert meta["provider"] == "yfinance"
     assert meta["used_fallback"] is True
     reason = meta["fallback_reason"]

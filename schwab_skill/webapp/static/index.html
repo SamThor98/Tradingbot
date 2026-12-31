@@ -28,6 +28,12 @@
     <link rel="stylesheet" href="/static/styles.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/overhaul.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/readability.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/driverStudies.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/researchFoundations.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/researchSourceCoverage.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/researchCompanyEvidence.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/marketTerrain.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/valuationWorkbook.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/government-news.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/job-heartbeat.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/os.css?v=__APP_VERSION__" />
@@ -57,9 +63,10 @@
     <div class="bg-grid" aria-hidden="true"></div>
 
     <header class="app-topbar" role="banner">
-      <a href="#operationsWorkspaceIntro" class="app-topbar-brand" aria-label="Old Logan Capital home">
+      <a href="#operationsWorkspaceIntro" class="app-topbar-brand">
         <span class="brand-mark" aria-hidden="true">O</span>
-        <span class="brand-text">Old Logan Capital</span>
+        <span class="brand-text" aria-hidden="true">Old Logan Capital</span>
+        <span class="visually-hidden">Old Logan Capital home</span>
       </a>
 
       <button
@@ -176,12 +183,12 @@
         <span id="deskMarketStatus" class="desk-status-chip" data-state="unknown">Market —</span>
         <span id="deskHealthStatus" class="desk-status-chip" data-state="unknown">Health —</span>
         <button id="deskCommandBtn" class="btn secondary small" type="button" title="Command palette (Ctrl/Cmd+K)">Search</button>
-        <button id="notifBellBtn" class="btn icon-btn" type="button" aria-label="Notifications" data-tooltip="Notifications">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <button id="notifBellBtn" class="btn icon-btn" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notifPanel" data-tooltip="Notifications">
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span id="notifBadge" class="notif-badge hidden">0</span>
         </button>
       </div>
-      <div id="notifPanel" class="notif-panel hidden">
+      <div id="notifPanel" class="notif-panel hidden" role="group" aria-label="Notifications">
         <div class="notif-panel-header">
           <strong>Notifications</strong>
           <button id="notifClearBtn" class="btn small secondary" type="button">Clear all</button>
@@ -192,7 +199,8 @@
       </div>
     </header>
 
-    <main id="mainContent" class="container">
+    <main id="mainContent" class="container" tabindex="-1">
+      <h1 id="screenContextTitle" class="mode-header-title visually-hidden">Today</h1>
       <div id="supabaseAuthBlock" class="auth-supabase-block auth-shelf hidden" aria-label="Supabase sign-in">
         <div id="supabaseSignedOut" class="inline-form compact auth-supabase-row">
           <label class="field-label" for="supabaseEmail">Email</label>
@@ -224,7 +232,6 @@
             <p class="workspace-eyebrow mode-eyebrow" data-mode-eyebrow="diagnostics">System</p>
             <p class="workspace-eyebrow mode-eyebrow" data-mode-eyebrow="backtest">Backtest</p>
             <p class="workspace-eyebrow mode-eyebrow" data-mode-eyebrow="settings">Settings</p>
-            <h1 id="screenContextTitle" class="mode-header-title visually-hidden">Today</h1>
             <p id="screenContextSubtitle" class="tab-landing-subtitle">Scan → review → approve</p>
             <p id="screenContextText" class="visually-hidden">
               Run a scan, review candidates, and push only high-conviction setups into approvals.
@@ -334,6 +341,7 @@
           <p class="cio-briefing-kicker">CIO briefing</p>
           <h2 class="cio-briefing-headline">Checking what matters today.</h2>
           <p class="muted">Loading scan, portfolio, pending decisions, and health clocks.</p>
+          <div class="cio-briefing-skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         </div>
       </section>
       <section id="decisionInboxSection" class="card decision-inbox operations-surface" aria-label="Decision inbox" data-state="loading">
@@ -341,7 +349,9 @@
           <p class="cio-briefing-kicker">Decision inbox</p>
           <h2 class="cio-briefing-headline">Loading market change, holdings, evidence, and review triggers.</h2>
           <p class="muted">Human records only. Nothing here places or prepares an order.</p>
+          <div class="cio-briefing-skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         </div>
+        <div data-inbox-status role="status"></div>
       </section>
       <section id="morningNote" class="morning-note" aria-label="Morning note" aria-live="polite" data-resolved="false">
         <p id="morningNoteAllow" data-resolved="false">Checking whether scans are allowed.</p>
@@ -555,15 +565,15 @@
                   </colgroup>
                   <thead>
                     <tr>
-                      <th class="sortable-th" data-sort-key="ticker" aria-sort="none" tabindex="0" role="button" title="Sort by ticker">Ticker<span class="sort-indicator" aria-hidden="true"></span></th>
-                      <th class="sortable-th" data-sort-key="status" aria-sort="none" tabindex="0" role="button" title="Sort by gate">Gate<span class="sort-indicator" aria-hidden="true"></span></th>
-                      <th class="sortable-th" data-sort-key="strategy" aria-sort="none" tabindex="0" role="button" title="Sort by strategy">Strategy<span class="sort-indicator" aria-hidden="true"></span></th>
-                      <th class="sortable-th" data-sort-key="volume_ratio" aria-sort="none" tabindex="0" role="button" title="Sort by relative volume">Vol<span class="sort-indicator" aria-hidden="true"></span></th>
-                      <th class="sortable-th" data-sort-key="price" aria-sort="none" tabindex="0" role="button" title="Sort by price">Price<span class="sort-indicator" aria-hidden="true"></span></th>
-                      <th class="sortable-th" data-sort-key="score" aria-sort="none" tabindex="0" role="button" title="Place in this list by the live score. 1 is the top. The line under the number is 52-week extension (lower means less stretched) and can match on other rows. Click to put 1 at the top.">Rank<span class="sort-indicator" aria-hidden="true"></span></th>
-                      <th class="sortable-th" data-sort-key="analog_neighborhood_pf" aria-sort="none" tabindex="0" role="button" title="Shadow analog neighborhood PF (operator sort only; not live rank)">Analog<span class="sort-indicator" aria-hidden="true"></span></th>
-                      <th class="sortable-th" data-sort-key="stop" aria-sort="none" tabindex="0" role="button" title="Advisory stop (matches Brief)">Stop<span class="sort-indicator" aria-hidden="true"></span></th>
-                      <th class="sortable-th scan-th-actions" data-sort-key="actions" aria-sort="none" tabindex="0" role="button" title="Sort by actionable rows">Actions<span class="sort-indicator" aria-hidden="true"></span></th>
+                      <th class="sortable-th" data-sort-key="ticker" aria-sort="none" tabindex="0" title="Sort by ticker">Ticker<span class="sort-indicator" aria-hidden="true"></span></th>
+                      <th class="sortable-th" data-sort-key="status" aria-sort="none" tabindex="0" title="Sort by gate">Gate<span class="sort-indicator" aria-hidden="true"></span></th>
+                      <th class="sortable-th" data-sort-key="strategy" aria-sort="none" tabindex="0" title="Sort by strategy">Strategy<span class="sort-indicator" aria-hidden="true"></span></th>
+                      <th class="sortable-th" data-sort-key="volume_ratio" aria-sort="none" tabindex="0" title="Sort by relative volume">Vol<span class="sort-indicator" aria-hidden="true"></span></th>
+                      <th class="sortable-th" data-sort-key="price" aria-sort="none" tabindex="0" title="Sort by price">Price<span class="sort-indicator" aria-hidden="true"></span></th>
+                      <th class="sortable-th" data-sort-key="score" aria-sort="none" tabindex="0" title="Place in this list by the live score. 1 is the top. The line under the number is 52-week extension (lower means less stretched) and can match on other rows. Click to put 1 at the top.">Rank<span class="sort-indicator" aria-hidden="true"></span></th>
+                      <th class="sortable-th" data-sort-key="analog_neighborhood_pf" aria-sort="none" tabindex="0" title="Shadow analog neighborhood PF (operator sort only; not live rank)">Analog<span class="sort-indicator" aria-hidden="true"></span></th>
+                      <th class="sortable-th" data-sort-key="stop" aria-sort="none" tabindex="0" title="Advisory stop (matches Brief)">Stop<span class="sort-indicator" aria-hidden="true"></span></th>
+                      <th class="sortable-th scan-th-actions" data-sort-key="actions" aria-sort="none" tabindex="0" title="Sort by actionable rows">Actions<span class="sort-indicator" aria-hidden="true"></span></th>
                     </tr>
                   </thead>
                   <tbody id="scanTableBody">
@@ -598,15 +608,15 @@
                     </colgroup>
                     <thead>
                       <tr>
-                        <th class="sortable-th" data-sort-key="ticker" aria-sort="none" tabindex="0" role="button" title="Sort by ticker">Ticker<span class="sort-indicator" aria-hidden="true"></span></th>
-                        <th class="sortable-th" data-sort-key="status" aria-sort="none" tabindex="0" role="button" title="Sort by gate">Gate<span class="sort-indicator" aria-hidden="true"></span></th>
-                        <th class="sortable-th" data-sort-key="strategy" aria-sort="none" tabindex="0" role="button" title="Sort by strategy">Strategy<span class="sort-indicator" aria-hidden="true"></span></th>
-                        <th class="sortable-th" data-sort-key="volume_ratio" aria-sort="none" tabindex="0" role="button" title="Sort by relative volume">Vol<span class="sort-indicator" aria-hidden="true"></span></th>
-                        <th class="sortable-th" data-sort-key="price" aria-sort="none" tabindex="0" role="button" title="Sort by price">Price<span class="sort-indicator" aria-hidden="true"></span></th>
-                        <th class="sortable-th" data-sort-key="score" aria-sort="none" tabindex="0" role="button" title="Place in this list by the live score. 1 is the top. The line under the number is 52-week extension (lower means less stretched) and can match on other rows. Click to put 1 at the top.">Rank<span class="sort-indicator" aria-hidden="true"></span></th>
-                        <th class="sortable-th" data-sort-key="analog_neighborhood_pf" aria-sort="none" tabindex="0" role="button" title="Shadow analog neighborhood PF (operator sort only; not live rank)">Analog<span class="sort-indicator" aria-hidden="true"></span></th>
-                        <th class="sortable-th" data-sort-key="stop" aria-sort="none" tabindex="0" role="button" title="Advisory stop (matches Brief)">Stop<span class="sort-indicator" aria-hidden="true"></span></th>
-                        <th class="sortable-th scan-th-actions" data-sort-key="actions" aria-sort="none" tabindex="0" role="button" title="Sort by actionable rows">Actions<span class="sort-indicator" aria-hidden="true"></span></th>
+                        <th class="sortable-th" data-sort-key="ticker" aria-sort="none" tabindex="0" title="Sort by ticker">Ticker<span class="sort-indicator" aria-hidden="true"></span></th>
+                        <th class="sortable-th" data-sort-key="status" aria-sort="none" tabindex="0" title="Sort by gate">Gate<span class="sort-indicator" aria-hidden="true"></span></th>
+                        <th class="sortable-th" data-sort-key="strategy" aria-sort="none" tabindex="0" title="Sort by strategy">Strategy<span class="sort-indicator" aria-hidden="true"></span></th>
+                        <th class="sortable-th" data-sort-key="volume_ratio" aria-sort="none" tabindex="0" title="Sort by relative volume">Vol<span class="sort-indicator" aria-hidden="true"></span></th>
+                        <th class="sortable-th" data-sort-key="price" aria-sort="none" tabindex="0" title="Sort by price">Price<span class="sort-indicator" aria-hidden="true"></span></th>
+                        <th class="sortable-th" data-sort-key="score" aria-sort="none" tabindex="0" title="Place in this list by the live score. 1 is the top. The line under the number is 52-week extension (lower means less stretched) and can match on other rows. Click to put 1 at the top.">Rank<span class="sort-indicator" aria-hidden="true"></span></th>
+                        <th class="sortable-th" data-sort-key="analog_neighborhood_pf" aria-sort="none" tabindex="0" title="Shadow analog neighborhood PF (operator sort only; not live rank)">Analog<span class="sort-indicator" aria-hidden="true"></span></th>
+                        <th class="sortable-th" data-sort-key="stop" aria-sort="none" tabindex="0" title="Advisory stop (matches Brief)">Stop<span class="sort-indicator" aria-hidden="true"></span></th>
+                        <th class="sortable-th scan-th-actions" data-sort-key="actions" aria-sort="none" tabindex="0" title="Sort by actionable rows">Actions<span class="sort-indicator" aria-hidden="true"></span></th>
                       </tr>
                     </thead>
                     <tbody id="nearMissTableBody">
@@ -1022,8 +1032,10 @@
         <button type="submit" class="btn">Open file</button>
       </form>
       <div class="research-chrome-row research-surface research-desk-shell">
-        <nav id="researchTabNav" class="research-tab-nav research-mode-chips research-desk-rail" role="tablist" aria-label="Research sections">
-          <p class="research-desk-rail-label">Desk</p>
+        <nav id="researchTabNav" class="research-tab-nav research-mode-chips research-desk-rail" aria-label="Research sections">
+          <!-- display:contents keeps the rail layout. The Backtest link stays outside the tablist. -->
+          <div role="tablist" aria-label="Research sections" style="display: contents">
+          <p class="research-desk-rail-label" role="presentation">Desk</p>
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="brief" aria-selected="false" tabindex="-1">
             <span class="research-tab-label">Brief</span>
             <span class="research-tab-hint" aria-hidden="true">What changed on the desk</span>
@@ -1040,7 +1052,7 @@
             <span class="research-tab-label">Sectors</span>
             <span class="research-tab-hint" aria-hidden="true">Leadership versus SPY</span>
           </button>
-          <p class="research-desk-rail-label">Book</p>
+          <p class="research-desk-rail-label" role="presentation">Book</p>
           <button type="button" class="research-tab-btn active" role="tab" data-research-tab-btn="portfolio" aria-selected="true">
             <span class="research-tab-label">Portfolio</span>
             <span class="research-tab-hint" aria-hidden="true">Book, risk, and positions</span>
@@ -1061,7 +1073,7 @@
             <span class="research-tab-label">Financing</span>
             <span class="research-tab-hint" aria-hidden="true">Offerings, ATM, and dilution</span>
           </button>
-          <p class="research-desk-rail-label">Tools</p>
+          <p class="research-desk-rail-label" role="presentation">Tools</p>
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="check" aria-selected="false" tabindex="-1">
             <span class="research-tab-label">Quick check</span>
             <span class="research-tab-hint" aria-hidden="true">Brief or deep diligence on a ticker</span>
@@ -1076,12 +1088,33 @@
           </button>
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="edge" aria-selected="false" tabindex="-1">
             <span class="research-tab-label">Edge</span>
-            <span class="research-tab-hint" aria-hidden="true">Stored discovery dossier</span>
+            <span class="research-tab-hint" aria-hidden="true">Historical dossier and prospective evidence</span>
+          </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="drivers" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Drivers</span>
+            <span class="research-tab-hint" aria-hidden="true">Test what moves the stock</span>
+          </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="foundations" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Foundations</span>
+            <span class="research-tab-hint" aria-hidden="true">Literature claims versus measured desk evidence</span>
+          </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="sources" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Data Sources</span>
+            <span class="research-tab-hint" aria-hidden="true">Cached research input coverage</span>
           </button>
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="guide" aria-selected="false" tabindex="-1">
             <span class="research-tab-label">Guide</span>
             <span class="research-tab-hint" aria-hidden="true">How the research loop works</span>
           </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="terrain" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Market Terrain</span>
+            <span class="research-tab-hint" aria-hidden="true">Sector ETF moves versus SPY</span>
+          </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="valuation" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Valuation</span>
+            <span class="research-tab-hint" aria-hidden="true">Manual FCFF underwriting workbook</span>
+          </button>
+          </div>
           <a class="research-tab-btn research-tab-link research-tab-link--quiet" href="#backtestSummaryLanding">
             <span class="research-tab-label">Open Backtest</span>
             <span class="research-tab-hint" aria-hidden="true">Results and queue live on their own tab</span>
@@ -1095,15 +1128,15 @@
 
       <section id="researchBriefSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Daily brief">
         <h2 class="visually-hidden">Daily brief</h2>
-        <div id="researchBriefBody"><p class="muted">Open Brief to load measured sector, scan, and book facts.</p></div>
+        <div id="researchBriefBody" aria-live="polite"><p class="muted">Open Brief to load measured sector, scan, and book facts.</p></div>
       </section>
       <section id="researchMapSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Measured market map">
         <h2 class="visually-hidden">Measured market map</h2>
-        <div id="researchMapBody"><p class="muted">Open Map to load the sector heatmap. Missing rows stay empty.</p></div>
+        <div id="researchMapBody" aria-live="polite"><p class="muted">Open Map to load the sector heatmap. Missing rows stay empty.</p></div>
       </section>
       <section id="researchSectorsSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Sector board">
         <h2 class="visually-hidden">Sector board</h2>
-        <div id="researchSectorsBody"><p class="muted">Open Sectors to load 21-session leadership versus SPY.</p></div>
+        <div id="researchSectorsBody" aria-live="polite"><p class="muted">Open Sectors to load 21-session leadership versus SPY.</p></div>
       </section>
       <details id="sectorsSection" class="card section-advanced panel-disclosure research-market-disclosure research-surface research-tab-hidden" data-lazy-api="sectors">
         <summary class="panel-disclosure-summary">
@@ -1120,11 +1153,15 @@
       </details>
       <section id="researchEarningsSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Earnings desk">
         <h2 class="visually-hidden">Earnings desk</h2>
-        <div id="researchEarningsBody"><p class="muted">Open Earnings to load stored dates and cached bars.</p></div>
+        <div id="researchEarningsBody" aria-live="polite"><p class="muted">Open Earnings to load stored dates and cached bars.</p></div>
+        <section class="rce" aria-labelledby="researchSecCalendarTitle">
+          <h3 id="researchSecCalendarTitle">Earnings calendar</h3>
+          <div id="researchSecCalendarBody" class="rce-body" aria-live="polite"><p class="muted">Loading release dates from SEC filings.</p></div>
+        </section>
       </section>
       <section id="researchFinancingSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Financing desk">
         <h2 class="visually-hidden">Financing desk</h2>
-        <div id="researchFinancingBody"><p class="muted">Open Financing to load stored filing events.</p></div>
+        <div id="researchFinancingBody" aria-live="polite"><p class="muted">Open Financing to load stored filing events.</p></div>
       </section>
       <section id="researchCompanySection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Company desk">
         <h2 class="visually-hidden">Company file</h2>
@@ -1133,11 +1170,25 @@
           <input id="researchCompanyTicker" maxlength="10" autocomplete="off" spellcheck="false" placeholder="AAPL" />
           <button type="submit" class="btn small">Open file</button>
         </form>
-        <div id="researchCompanyBody"><p class="muted">Search a ticker above to open the company file.</p></div>
+        <div id="researchCompanyBody" aria-live="polite"><p class="muted">Search a ticker above to open the company file.</p></div>
+        <section class="rce" aria-labelledby="researchSecCompanyTitle">
+          <h3 id="researchSecCompanyTitle">Financing, profit, and cash from SEC filings</h3>
+          <form id="researchSecCompanyForm" class="rce-controls">
+            <label class="field-label" for="researchSecCompanyTicker">Covered company</label>
+            <select id="researchSecCompanyTicker"></select>
+            <button id="researchSecCompanyLoad" type="submit" class="btn small" disabled>Load</button>
+          </form>
+          <div class="rce-controls" role="group" aria-label="View">
+            <button type="button" class="btn small secondary" data-sec-company-view="financing" aria-pressed="true">Financing</button>
+            <button type="button" class="btn small secondary" data-sec-company-view="bridge" aria-pressed="false">Profit bridge</button>
+            <button type="button" class="btn small secondary" data-sec-company-view="cash" aria-pressed="false">Annual cash</button>
+          </div>
+          <div id="researchSecCompanyBody" class="rce-body" aria-live="polite"><p class="muted">Pick a company, then load a view.</p></div>
+        </section>
       </section>
       <section id="researchScreenerSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Screener">
         <h2 class="visually-hidden">Screener</h2>
-        <div id="researchScreenerBody"><p class="muted">Open Screener to load live counts.</p></div>
+        <div id="researchScreenerBody" aria-live="polite"><p class="muted">Open Screener to load live counts.</p></div>
       </section>
       <section id="researchNotesSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Research notes">
         <p class="research-desk-kicker">Notes</p>
@@ -1156,7 +1207,7 @@
           <button type="submit" class="btn small">Save note</button>
           <p id="researchNoteStatus" class="muted small" aria-live="polite"></p>
         </form>
-        <div id="researchNotesBody"><p class="muted">Open Notes to load the local research book.</p></div>
+        <div id="researchNotesBody" aria-live="polite"><p class="muted">Open Notes to load the local research book.</p></div>
       </section>
       <section id="researchLibrarySection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Research library">
         <p class="research-desk-kicker">Library</p>
@@ -1169,20 +1220,40 @@
         <label class="field-label" for="researchLibraryQuery">Search</label>
         <input id="researchLibraryQuery" maxlength="120" />
         <p id="researchLibraryStatus" class="muted small" aria-live="polite"></p>
-        <div id="researchLibraryBody"><p class="muted">Open Library to list local uploads.</p></div>
+        <div id="researchLibraryBody" aria-live="polite"><p class="muted">Open Library to list local uploads.</p></div>
       </section>
       <section id="researchFollowingSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Following">
         <h2 class="visually-hidden">Following</h2>
-        <div id="researchFollowingBody"><p class="muted">Open Following to unify the local lists.</p></div>
+        <div id="researchFollowingBody" aria-live="polite"><p class="muted">Open Following to unify the local lists.</p></div>
       </section>
-      <section id="researchEdgeSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Edge discovery dossier">
-        <h2 class="visually-hidden">Edge discovery dossier</h2>
-        <div id="researchEdgeBody"><p class="muted">Open Edge to read the stored discovery dossier. Missing files stay missing.</p></div>
+      <section id="researchEdgeSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Historical discovery dossier and prospective evidence">
+        <h2 class="visually-hidden">Historical discovery dossier and prospective evidence</h2>
+        <div id="researchEdgeBody" aria-live="polite"><p class="muted">Open Edge to read the historical discovery dossier and prospective evidence. Missing files stay missing.</p></div>
+      </section>
+      <section id="researchDriverStudiesSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Driver studies">
+        <h2 class="visually-hidden">Driver studies</h2>
+        <div id="researchDriverStudiesBody" aria-live="polite"><p class="muted">Open Drivers to load stored driver studies. Missing files stay missing.</p></div>
+      </section>
+      <section id="researchFoundationsSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Research foundations">
+        <h2 class="visually-hidden">Research foundations</h2>
+        <div id="researchFoundationsBody" aria-live="polite"><p class="muted">Open Foundations to load annotated study cards. Missing sources stay missing.</p></div>
+      </section>
+      <section id="researchSourceCoverageSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Research data sources">
+        <h2 class="visually-hidden">Research data sources</h2>
+        <div id="researchSourceCoverageBody" aria-live="polite"><p class="muted">Open Data Sources to measure cached research inputs. Source health is not proof of alpha.</p></div>
       </section>
       <section id="researchGuideSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Research guide">
         <p class="research-desk-kicker">Guide</p>
         <h2 class="research-desk-headline">See what changed, open a sector, screen names, then record a view.</h2>
-        <div id="researchGuideBody"><p class="muted">Open Guide for the research loop.</p></div>
+        <div id="researchGuideBody" aria-live="polite"><p class="muted">Open Guide for the research loop.</p></div>
+      </section>
+      <section id="researchMarketTerrainSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Market terrain">
+        <h2 class="visually-hidden">Market terrain</h2>
+        <div id="researchMarketTerrainBody" aria-live="polite"><p class="muted">Open Market Terrain to load cached sector ETF moves versus SPY. Missing files stay missing.</p></div>
+      </section>
+      <section id="researchValuationWorkbookSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Valuation workbook">
+        <h2 class="visually-hidden">Valuation workbook</h2>
+        <div id="researchValuationWorkbookBody" aria-live="polite"><p class="muted">Open Valuation to start a blank local workbook. Demo figures load only after an explicit click.</p></div>
       </section>
 
       <div id="researchCheckModeBar" class="research-check-mode-bar research-surface" hidden aria-hidden="true">
@@ -3151,7 +3222,7 @@
         <article id="activitySection" class="card hidden" aria-hidden="true"></article>
       </section>
 
-      <footer class="site-footer card" role="contentinfo" aria-label="Legal notices">
+      <footer class="site-footer card" role="group" aria-label="Legal notices">
         <p>
           <strong>Not investment advice.</strong> Informational only; past performance does not guarantee future results.
           <a href="/static/legal.html">Full legal &amp; risk disclosures</a>
@@ -3202,8 +3273,8 @@
       </div>
     </aside>
 
-    <section id="activityDrawer" class="activity-drawer">
-      <button id="activityDrawerToggle" class="activity-drawer-toggle" type="button" aria-expanded="false">
+    <section id="activityDrawer" class="activity-drawer" aria-label="Activity log">
+      <button id="activityDrawerToggle" class="activity-drawer-toggle" type="button" aria-expanded="false" aria-controls="activityDrawerBody">
         Activity Drawer
       </button>
       <div id="activityDrawerBody" class="activity-drawer-body">
@@ -3379,6 +3450,7 @@
     <script src="/static/panels/governmentNews.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/jobHeartbeat.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/cioBriefing.js?v=__APP_VERSION__" type="module"></script>
+    <script src="/static/panels/researchCompanyEvidence.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/decisionInbox.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/app.js?v=__APP_VERSION__" type="module"></script>
   </body>

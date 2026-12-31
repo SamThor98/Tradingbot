@@ -1,0 +1,200 @@
+.research-candidate-company-history {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.95rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  border-radius: 0.7rem;
+  background: var(--ol-surface, #fff);
+  color: var(--ol-text, #111418);
+  overflow-wrap: anywhere;
+}
+
+.rcch-kicker {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ol-muted, #5c6570);
+}
+
+.research-candidate-company-history h2,
+.research-candidate-company-history h3,
+.research-candidate-company-history h4 {
+  margin: 0;
+  line-height: 1.2;
+}
+
+.research-candidate-company-history h2 {
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+}
+
+.rcch-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.rcch-kpi {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  border-radius: 0.45rem;
+}
+
+.rcch-kpi span,
+.rcch-kpi small {
+  display: block;
+}
+
+.rcch-table-wrap,
+.rcch-chart-wrap,
+.rcch-receipt-scroll {
+  overflow: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.rcch-receipt-scroll {
+  max-height: 18rem;
+}
+
+.rcch-table-wrap:focus,
+.rcch-chart-wrap:focus,
+.rcch-receipt-scroll:focus,
+.rcch-docs summary:focus,
+.rcch-table-wrap:focus-visible,
+.rcch-chart-wrap:focus-visible,
+.rcch-receipt-scroll:focus-visible,
+.rcch-docs summary:focus-visible {
+  outline: 2px solid var(--ol-gold, #8a7340);
+  outline-offset: 2px;
+}
+
+.rcch-latest,
+.rcch-proof,
+.rcch-latest-period,
+.rcch-banner,
+.rcch-lead,
+.rcch-asof,
+.rcch-signed {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.rcch-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+}
+
+.rcch-table th,
+.rcch-table td {
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--ol-border, #d5d8de);
+}
+
+.rcch-table th.rcch-num,
+.rcch-table td.mono-nums {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rcch-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 10rem;
+}
+
+.rcch-baseline {
+  stroke: var(--ol-border-strong, #c5cad3);
+  stroke-width: 1;
+}
+
+.rcch-axis-label {
+  fill: var(--ol-muted, #5c6570);
+  font-size: 10px;
+}
+
+.rcch-bar-revenue {
+  fill: var(--ol-gold, #8a7340);
+  background: var(--ol-gold, #8a7340);
+}
+
+.rcch-bar-income {
+  fill: var(--ol-text, #111418);
+  background: var(--ol-text, #111418);
+}
+
+.rcch-bar-unknown {
+  fill: var(--ol-border, #d5d8de);
+  background: var(--ol-border, #d5d8de);
+}
+
+.rcch-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.rcch-swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.15rem;
+}
+
+.rcch-unknown,
+.rcch-reason,
+.rcch-derived,
+.rcch-residual {
+  color: var(--ol-muted, #5c6570);
+}
+
+.rcch-receipt-list,
+.rcch-receipts {
+  display: grid;
+  gap: 0.45rem;
+}
+
+html[data-color-theme="dark"] .research-candidate-company-history,
+body[data-color-theme="dark"] .research-candidate-company-history {
+  color: var(--ol-text, #f3efe6);
+  background: var(--ol-surface, #161a1f);
+  border-color: var(--ol-border, #3a414b);
+}
+
+html[data-color-theme="dark"] .rcch-bar-income,
+body[data-color-theme="dark"] .rcch-bar-income {
+  fill: var(--ol-text, #f3efe6);
+  background: var(--ol-text, #f3efe6);
+}
+
+html[data-color-theme="dark"] .rcch-axis-label,
+body[data-color-theme="dark"] .rcch-axis-label {
+  fill: var(--ol-muted, #b3b8b2);
+}
+
+html[data-color-theme="dark"] .rcch-baseline,
+body[data-color-theme="dark"] .rcch-baseline {
+  stroke: var(--ol-border-strong, #536059);
+}
+
+@media (max-width: 720px) {
+  .research-candidate-company-history {
+    padding: 0.75rem;
+  }
+
+  .rcch-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

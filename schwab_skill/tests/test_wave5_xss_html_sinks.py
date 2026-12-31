@@ -44,6 +44,8 @@ ALLOW_SUBSTRINGS = (
     "data ${safeText(strategy.data_quality",
     "safeText(latestDecision.target",
     "safeText(movers.as_of",
+    "safeText(row.ticker)} close ${safeText(row.close_date)}",
+    "safeText(row.ticker)} ${safeText(prov.relpath)} sha256",
 )
 
 
@@ -100,6 +102,12 @@ def test_known_assigned_safe_text_html_sinks_are_escaped() -> None:
         ],
         STATIC / "panels" / "tabAgents.js": [
             "n=${escapeHtml(row.n ?? \"—\")}",
+        ],
+        STATIC / "modules" / "researchRelationshipStudy.js": [
+            "${html(freshnessLine(leftSeries, benchmarkDate))}",
+            "${html(freshnessLine(rightSeries, benchmarkDate))}",
+            "${html(freshness)}",
+            "${html(sources)}",
         ],
         STATIC / "modules" / "priorityFeed.js": [
             "const href = safeHttpUrl(item.href);",

@@ -173,6 +173,7 @@ def test_chat_completion_body_search_and_schema(tmp_path, monkeypatch) -> None:
         task_id="task_123",
     )
     assert result.status == "completed"
+    assert result.review is not None
     assert result.review["verdict"] == "proceed"
     assert result.usage["cost_usd"] == 1.0
     assert result.usage["cost_source"] == "cost_in_usd_ticks"
@@ -221,6 +222,7 @@ def test_retries_429_then_records_tool_call(tmp_path, monkeypatch) -> None:
     result = agent.consult(prompt="Review the diff.", role="code_review", task_id="task_123")
     assert waits == [0.0]
     assert result.status == "completed"
+    assert result.review is not None
     assert result.review["verdict"] == "revise"
     assert result.tool_records["cursor"][0]["summary"] == "Add a test"
     assert calls[2].body["input"][-1]["type"] == "function_call_output"
@@ -405,9 +407,11 @@ def test_capabilities_and_consult_route(monkeypatch) -> None:
     caps = grok_capabilities()
     consult = grok_consult(GrokConsultBody(prompt="Review the gate.", role="research"))
     assert caps.ok is True
+    assert caps.data is not None
     assert caps.data["mode"] == "off"
     assert caps.data["key_configured"] is True
     assert "xai-test" not in json.dumps(caps.data)
     assert consult.ok is True
+    assert consult.data is not None
     grok = next(stage for stage in consult.data["stages"] if stage["stage"] == "grok")
     assert grok["status"] == "skipped"

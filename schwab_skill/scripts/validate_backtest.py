@@ -4,6 +4,10 @@ Backtest-driven validation: run backtest, save results, compare to previous run.
 
 Run before enabling new params or periodically to validate strategy.
 Usage: python scripts/validate_backtest.py [--warn-on-regression]
+
+``--fixtures`` replays a small synthetic universe from a temp directory instead.
+It needs no network, tokens or ``.env``, finishes in seconds, and never reads or
+writes the stored results. It proves the replay path runs, not that there is edge.
 """
 
 from __future__ import annotations
@@ -11,11 +15,27 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 RESULTS_FILE = SKILL_DIR / ".backtest_results.json"
+
+# Same cost assumptions for the stored run and the fixture run.
+REPLAY_COSTS: dict[str, float] = {
+    "slippage_bps_per_side": 15.0,
+    "fee_per_share": 0.005,
+    "min_fee_per_order": 1.0,
+    "max_adv_participation": 0.02,
+}
+
+FIXTURE_HISTORY_START = "2021-06-01"
+FIXTURE_START = "2023-03-01"
+FIXTURE_END = "2024-03-29"
+FIXTURE_TICKERS = ("FXAAA", "FXBBB", "FXCCC", "FXDDD", "FXEEE", "FXFFF")
 
 
 def load_previous() -> dict | None:
@@ -44,6 +64,110 @@ def save_results(result: dict) -> None:
     print(f"Results saved to {RESULTS_FILE}")
 
 
+def _fixture_bars(seed: int, drift: float) -> Any:
+    """Deterministic daily bars: a drifting walk with volume dry-ups and a late fade."""
+    import numpy as np
+    import pandas as pd
+
+    rng = np.random.default_rng(seed)
+    idx = pd.bdate_range(FIXTURE_HISTORY_START, FIXTURE_END, name="date")
+    n = len(idx)
+    steps = rng.normal(drift, 0.009, n)
+    steps[int(n * 0.88) :] -= 2.5 * drift
+    close = 40.0 * np.exp(np.cumsum(steps))
+    open_ = np.concatenate([[close[0]], close[:-1]]) * (1.0 + rng.normal(0.0, 0.001, n))
+    high = np.maximum(open_, close) * (1.0 + rng.uniform(0.0, 0.002, n))
+    low = np.minimum(open_, close) * (1.0 - rng.uniform(0.0, 0.002, n))
+    volume = rng.uniform(1.5e6, 2.5e6, n)
+    for k in range(0, n, 30):
+        volume[k : k + 12] *= 0.5
+    return pd.DataFrame({"open": open_, "high": high, "low": low, "close": close, "volume": volume}, index=idx)
+
+
+def write_fixture_universe(root: Path) -> tuple[Path, Path]:
+    """Write synthetic bars and a resolved sector map. Returns (skill_dir, price_cache_dir)."""
+    from sector_strength import SECTOR_CACHE_FILE, SECTOR_ETFS
+
+    skill_dir, cache_dir = root / "skill", root / "prices"
+    skill_dir.mkdir(parents=True)
+    cache_dir.mkdir()
+    etfs = sorted(SECTOR_ETFS)
+    for i, ticker in enumerate(FIXTURE_TICKERS):
+        _fixture_bars(100 + i, 0.0016).to_parquet(cache_dir / f"{ticker}.parquet")
+    for i, symbol in enumerate([*etfs, "SPY"]):
+        _fixture_bars(500 + i, 0.0006).to_parquet(cache_dir / f"{symbol}.parquet")
+    # An unmapped ticker is looked up through yfinance, so every fixture name is mapped.
+    mapping = {ticker: etfs[i % len(etfs)] for i, ticker in enumerate(FIXTURE_TICKERS)}
+    (skill_dir / SECTOR_CACHE_FILE).write_text(
+        json.dumps({"sector_etf_by_ticker": mapping, "unresolved": []}), encoding="utf-8"
+    )
+    return skill_dir, cache_dir
+
+
+def run_fixture_backtest() -> dict[str, Any]:
+    """Run the real replay on synthetic bars. Any history request outside them raises."""
+    import backtest
+
+    def _no_remote(symbol: str, start_date: str, end_date: str, schwab_auth: Any = None) -> Any:
+        raise RuntimeError(f"fixture replay asked for remote history: {symbol} {start_date}..{end_date}")
+
+    original = backtest._fetch_remote_history
+    with tempfile.TemporaryDirectory(prefix="validate-backtest-") as tmp:
+        skill_dir, cache_dir = write_fixture_universe(Path(tmp))
+        backtest._fetch_remote_history = _no_remote
+        try:
+            return backtest.run_backtest(
+                list(FIXTURE_TICKERS),
+                start_date=FIXTURE_START,
+                end_date=FIXTURE_END,
+                skill_dir=skill_dir,
+                env_overrides={
+                    "BACKTEST_PRICE_SOURCE": "default",
+                    "BACKTEST_PRICE_CACHE_DIR": str(cache_dir),
+                    "SCHWAB_ONLY_DATA": "true",
+                    "PEAD_DATA_PROVIDER": "off",
+                    "LIQUID_OVERLAY_MODE": "off",
+                },
+                **REPLAY_COSTS,
+            )
+        finally:
+            backtest._fetch_remote_history = original
+
+
+def fixture_errors(result: dict[str, Any]) -> list[str]:
+    """Reasons the fixture replay did not exercise the path it is meant to."""
+    errors: list[str] = []
+    if int(result.get("total_trades", 0) or 0) <= 0:
+        errors.append("no trades: the replay did not reach entries and exits")
+    integrity = result.get("data_integrity") or {}
+    total = int(integrity.get("history_fetch_total", 0) or 0)
+    hits = int(integrity.get("history_cache_hit", 0) or 0)
+    if total != len(FIXTURE_TICKERS) or hits != total:
+        errors.append(f"fixture bars not used: {hits} cache hits, {total} fetches, {len(FIXTURE_TICKERS)} tickers")
+    return errors
+
+
+def _print_result(result: dict[str, Any]) -> None:
+    print("\n--- BACKTEST RESULTS ---")
+    for k, v in result.items():
+        if k not in ("trades_sample", "findings"):
+            print(f"  {k}: {v}")
+    print("\n--- FINDINGS ---")
+    print(result.get("findings", ""))
+
+
+def _run_fixture_validation() -> int:
+    print("Running backtest on synthetic fixtures (not evidence of edge)...")
+    started = time.perf_counter()
+    result = run_fixture_backtest()
+    _print_result(result)
+    print(f"\nFixture replay finished in {time.perf_counter() - started:.1f}s. Stored results were not touched.")
+    errors = fixture_errors(result)
+    for error in errors:
+        print(f"FAIL: {error}")
+    return 1 if errors else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run backtest and validate")
     parser.add_argument("--warn-on-regression", action="store_true", help="Exit 1 if metrics regress vs previous")
@@ -62,9 +186,18 @@ def main() -> int:
         default=0.50,
         help="Minimum required primary-provider share in promotion mode.",
     )
+    parser.add_argument(
+        "--fixtures",
+        action="store_true",
+        help="Fast offline replay on synthetic bars. Does not read or write the stored results.",
+    )
     args = parser.parse_args()
+    if args.fixtures and (args.promotion or args.warn_on_regression):
+        parser.error("--fixtures is synthetic and cannot be used with --promotion or --warn-on-regression")
 
     sys.path.insert(0, str(SKILL_DIR))
+    if args.fixtures:
+        return _run_fixture_validation()
     from backtest import run_backtest
 
     tickers = [
@@ -78,18 +211,10 @@ def main() -> int:
     result = run_backtest(
         tickers,
         start_date=args.start,
-        slippage_bps_per_side=15.0,
-        fee_per_share=0.005,
-        min_fee_per_order=1.0,
-        max_adv_participation=0.02,
+        **REPLAY_COSTS,
     )
 
-    print("\n--- BACKTEST RESULTS ---")
-    for k, v in result.items():
-        if k not in ("trades_sample", "findings"):
-            print(f"  {k}: {v}")
-    print("\n--- FINDINGS ---")
-    print(result.get("findings", ""))
+    _print_result(result)
 
     prev = load_previous()
     save_results(result)

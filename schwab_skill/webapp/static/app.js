@@ -5649,7 +5649,9 @@ async function submitManualPendingTrade() {
 // underlying panel functions are only invoked when their screen is refreshed.
 const SCREEN_REFRESH_JOBS = Object.freeze({
   operations: [["settled_lessons", () => refreshSettledLessons()]],
-  research: [],
+  research: [
+    ["research_desk", () => import("./panels/researchDesk.js").then((mod) => mod.refreshResearchDeskTab?.())],
+  ],
   backtest: [
     ["backtest_hub", () => refreshBacktestHub()],
     ["os_library", () => refreshOsLibrary()],
@@ -6174,6 +6176,15 @@ async function refreshScanFailure(errorText) {
   paintScanProvenance(state.lastScanProvenance);
 }
 
+/**
+ * Tell self-booting panels (CIO briefing, decision inbox) that stored desk data
+ * moved. An event, not an import: those panels load as their own script tags,
+ * and importing them here could create a second copy with separate state.
+ */
+function announceDeskDataChange(reason) {
+  window.dispatchEvent(new CustomEvent("desk_data_change", { detail: { reason } }));
+}
+
 function handleDashboardSseMessage(msg) {
   const event = msg && msg.event;
   if (event === "scan_started") {
@@ -6195,6 +6206,7 @@ function handleDashboardSseMessage(msg) {
     updateActionCenter(notice);
     refreshStatus();
     void refreshDecisionDashboard();
+    announceDeskDataChange(event);
     void import("./panels/researchDesk.js").then((mod) => mod.refreshResearchDeskStreams?.());
     return;
   }
@@ -6211,24 +6223,28 @@ function handleDashboardSseMessage(msg) {
     showToast(`Trade queued: ${msg.ticker || "?"} (${msg.qty || "?"} shares)`, "info", 3000);
     addNotification(`Trade queued: ${msg.ticker || "?"} (${msg.qty || "?"} shares)`, "info");
     refreshPending();
+    announceDeskDataChange(event);
     return;
   }
   if (event === "trade_approved") {
     showToast(`Trade executed: ${msg.ticker || "?"}`, "success", 4000);
     addNotification(`Trade executed: ${msg.ticker || "?"}`, "success");
     refreshPending();
+    announceDeskDataChange(event);
     return;
   }
   if (event === "trade_rejected") {
     showToast(`Trade rejected: ${msg.ticker || "?"}`, "warn", 3000);
     addNotification(`Trade rejected: ${msg.ticker || "?"}`, "info");
     refreshPending();
+    announceDeskDataChange(event);
     return;
   }
   if (event === "trade_failed") {
     showToast(`Trade failed: ${msg.ticker || "?"} — ${msg.error || ""}`, "error", 5000);
     addNotification(`Trade failed: ${msg.ticker || "?"} — ${msg.error || ""}`, "error");
     refreshPending();
+    announceDeskDataChange(event);
   }
 }
 

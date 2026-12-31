@@ -1,0 +1,208 @@
+/* Research Foundations evidence library. Tokens come from readability.css (--ol-*). */
+
+.research-foundations {
+  --rf-gap: clamp(0.75rem, 1.4vw, 1.35rem);
+  --rf-radius: 0.65rem;
+  color: var(--ol-text, #111418);
+  background: transparent;
+  display: grid;
+  gap: var(--rf-gap);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.research-foundations h2 {
+  margin: 0.15rem 0 0.4rem;
+  font-size: clamp(1.55rem, 2.8vw, 2.35rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.research-foundations h3 {
+  margin: 0 0 0.45rem;
+  font-size: 1.05rem;
+}
+
+.rf-kicker {
+  margin: 0;
+  color: var(--ol-gold, #8a7340);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rf-lead,
+.rf-meta,
+.rf-muted,
+.rf-match {
+  color: var(--ol-muted, #5e6772);
+}
+
+.rf-banner {
+  margin: 0.6rem 0 0;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface-soft, #f6f7f9);
+}
+
+.rf-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.65rem;
+  margin: 0;
+}
+
+.rf-kpi {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface, #fff);
+  border-radius: var(--rf-radius);
+  min-width: 0;
+}
+
+.rf-kpi dt {
+  color: var(--ol-muted, #5e6772);
+  font-size: 0.78rem;
+}
+
+.rf-kpi dd {
+  margin: 0.2rem 0 0;
+  font-size: 1.25rem;
+}
+
+.rf-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: end;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rf-field {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.86rem;
+}
+
+.rf-field input,
+.rf-field select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.4rem;
+  margin: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface, #fff);
+  color: var(--ol-text, #111418);
+  padding: 0.4rem 0.55rem;
+}
+
+.rf-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.5rem), 1fr));
+  gap: 0.85rem;
+}
+
+.rf-card {
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface, #fff);
+  border-radius: var(--rf-radius);
+}
+
+.rf-card h3 {
+  margin: 0.15rem 0;
+  font-size: 1.02rem;
+  line-height: 1.3;
+}
+
+.rf-flag {
+  display: inline-block;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  background: var(--ol-surface-soft, #f6f7f9);
+  font-size: 0.78rem;
+}
+
+.rf-fields {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.7rem 0;
+}
+
+.rf-fields dt {
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ol-muted, #5e6772);
+}
+
+.rf-fields dd {
+  margin: 0.15rem 0 0;
+}
+
+.rf-source-link {
+  margin-left: 0.45rem;
+}
+
+.rf-block {
+  min-width: 0;
+}
+
+.rf-scroll-hint {
+  margin: 0 0 0.35rem;
+  color: var(--ol-muted, #5e6772);
+  font-size: 0.75rem;
+}
+
+.rf-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.rf-table-wrap:focus-visible {
+  outline: 2px solid var(--ol-accent, #14352c);
+  outline-offset: 2px;
+}
+
+.rf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.rf-table th,
+.rf-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.4rem 0.45rem;
+  border-bottom: 1px solid var(--ol-border, #d5d8de);
+}
+
+.rf-list {
+  margin: 0;
+  padding-left: 1.15rem;
+}
+
+.research-foundations :focus-visible {
+  outline: 2px solid var(--ol-accent, #14352c);
+  outline-offset: 2px;
+}
+
+.mono-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .rf-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

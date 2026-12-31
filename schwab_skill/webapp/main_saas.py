@@ -67,6 +67,10 @@ from .route_helpers import (
     simple_err as _shared_simple_err,
 )
 from .routes.catalyst_scorecard import router as catalyst_scorecard_router
+from .routes.research_amd_tagged_cash_scopes import tenant_router as amd_tagged_cash_scopes_tenant_router
+from .routes.research_candidate_company_operating_history import tenant_router as candidate_history_tenant_router
+from .routes.research_company_evidence import tenant_router as research_company_evidence_router
+from .routes.research_macro_canonical import tenant_router as macro_canonical_router
 from .routes.tenant_book import router as tenant_book_router
 from .routes.tenant_event_probability import router as tenant_event_probability_router
 from .routes.tenant_manual_portfolio import router as tenant_manual_portfolio_router
@@ -236,6 +240,10 @@ app.include_router(tenant_event_probability_router)
 app.include_router(tenant_pricing_router)
 app.include_router(tenant_sharadar_router)
 app.include_router(research_desk_router)
+app.include_router(amd_tagged_cash_scopes_tenant_router)
+app.include_router(candidate_history_tenant_router)
+app.include_router(research_company_evidence_router)
+app.include_router(macro_canonical_router)
 
 
 @app.exception_handler(HTTPException)

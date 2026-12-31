@@ -78,6 +78,7 @@ In `schwab_skill/signal_scanner.py`:
 - [[scan-catalog]] — timeframe / universe picker in front of this pipeline
 - [[horizon-strategies]] — extra sleeves dual-admit at Stage A when selected; horizon-only and dedicated PEAD are non-executable, ranked on that sleeve's own score, and get a full Stage B budget when Stage 2 is not selected
 - [[feature-store]] — every emitted signal is recorded here
+- [[edge-discovery]] — isolated research study; production scanner path unchanged
 
 ---
 

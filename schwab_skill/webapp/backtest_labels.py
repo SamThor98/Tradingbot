@@ -6,6 +6,7 @@ import re
 from datetime import date
 from typing import Any
 
+from core.json_shapes import dict_or_empty
 from core.scan_catalog import get_universe, lookup_strategy
 
 KNOB_LABELS: dict[str, str] = {
@@ -327,14 +328,15 @@ def format_backtest_label(spec: dict[str, Any] | None) -> dict[str, Any]:
 
 def attach_run_labels(item: dict[str, Any]) -> dict[str, Any]:
     """Stamp display_label fields onto a serialized run dict."""
-    spec = item.get("spec") if isinstance(item.get("spec"), dict) else {}
+    spec = dict_or_empty(item.get("spec"))
     formatted = format_backtest_label(spec)
     title = formatted["title"]
-    summary = item.get("result_summary") if isinstance(item.get("result_summary"), dict) else {}
+    summary = dict_or_empty(item.get("result_summary"))
     preset = str(spec.get("universe_preset") or "")
     universe = get_universe(preset) or {}
     try:
-        loaded = int(summary.get("membership_input_universe"))
+        raw_loaded: Any = summary.get("membership_input_universe")
+        loaded = int(raw_loaded)
         expected = int(universe.get("approx_size") or 0)
     except (TypeError, ValueError):
         loaded = 0

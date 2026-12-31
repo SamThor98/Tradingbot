@@ -413,6 +413,177 @@ def test_screener_sharadar_quality_unavailable_when_disabled() -> None:
     assert "not enabled" in (quality.get("reason") or "").lower()
 
 
+def _screen_by_id(payload, screen_id: str) -> dict:
+    return next(item for item in payload["screens"] if item["id"] == screen_id)
+
+
+def test_screener_measured_union_false_zero_and_source_clock() -> None:
+    payload = build_screener(
+        last_scan={
+            "at": "2026-01-03T16:00:00Z",
+            "signals": [
+                {"ticker": "AAA", "entry_family": "stage2", "signal_score": 0, "price": 10, "sector_etf": "XLK"},
+                {"ticker": "BBB", "stage2": False, "pead_shadow": False},
+                {"ticker": "CCC", "entry_family": "pead_primary"},
+                {"ticker": "DDD"},
+                {"ticker": True, "price": 5},
+                {"ticker": "BAD OPTION"},
+            ],
+            "diagnostics": {"pead_primary_shadow_names": ["EEE", "AAA", {"ticker": "FFF"}]},
+        },
+        floor_rows=[
+            {"ticker": "AAA", "tier": "ready"},
+            {"ticker": "GGG", "tier": "base_watch"},
+            {"ticker": "HHH", "tier": "insufficient_data"},
+            {"ticker": "BBB", "tier": "fail"},
+        ],
+        bars_for={"AAA": [10.0] * 21, "III": [10.0] * 20 + [11.0]},
+        sharadar_enabled=True,
+        sharadar_snapshots={
+            "JJJ": {"fundamentals": {"roe": 0, "netmargin": 0, "currentratio": 1}},
+            "AAA": {"fundamentals": {"roe": 0.1, "netmargin": 0.15, "currentratio": 1.2}},
+        },
+    )
+    rows = {row["ticker"]: row for row in payload["rows"]}
+    assert set(rows) == {"AAA", "BBB", "CCC", "DDD", "EEE", "FFF", "GGG", "HHH", "III", "JJJ"}
+    assert payload["universe_count"] == 10
+    assert rows["AAA"]["stage2"] is True
+    assert rows["AAA"]["pead_shadow"] is True  # positive diagnostic is not negated by entry family
+    assert rows["BBB"]["stage2"] is False
+    assert rows["BBB"]["pead_shadow"] is False
+    assert rows["CCC"]["stage2"] is False
+    assert rows["CCC"]["pead_shadow"] is True
+    assert rows["DDD"]["stage2"] is None
+    assert rows["DDD"]["pead_shadow"] is None
+    assert rows["EEE"]["stage2"] is None and rows["EEE"]["pead_shadow"] is True
+    assert rows["GGG"]["filing_ready"] is False
+    assert rows["HHH"]["filing_ready"] is None
+    assert rows["AAA"]["ret_5"] == 0 and rows["AAA"]["ret_20"] == 0
+    assert rows["III"]["ret_20"] == 10
+    assert rows["AAA"]["signal_score"] == 0
+    assert rows["AAA"]["scan_price"] == 10
+    assert rows["AAA"]["sector_etf"] == "XLK"
+    assert rows["JJJ"]["roe"] == 0 and rows["JJJ"]["netmargin"] == 0
+    assert payload["source_counts"]["stage2"] == 3
+    assert payload["source_counts"]["pead_shadow"] == 5
+    assert payload["source_counts"]["filing_ready"] == 3
+    assert payload["source_counts"]["signal_score"] == 1
+    assert payload["source_counts"]["ret_20"] == 2
+    assert payload["as_of"] == "2026-01-03T16:00:00Z"
+    assert payload["source_clocks"] == {
+        "scan": "2026-01-03T16:00:00Z",
+        "filing_intel": None,
+        "daily_bars": None,
+        "sharadar": None,
+    }
+    assert "Not the complete market" in payload["scope"]
+    stage = _screen_by_id(payload, "stage2_scan")
+    assert stage["count"] == 1 and stage["eligible_count"] == 3 and stage["unknown_count"] == 7
+    momentum = _screen_by_id(payload, "momentum_leaders")
+    assert momentum["tickers"] == ["III"] and momentum["eligible_count"] == 2
+    quality = _screen_by_id(payload, "sharadar_quality")
+    assert quality["tickers"] == ["AAA"] and quality["eligible_count"] == 2
+
+
+def test_screener_duplicate_conflicts_fail_closed_without_losing_equal_measurements() -> None:
+    payload = build_screener(
+        last_scan={
+            "signals": [{"ticker": "AAA", "stage2": True, "signal_score": 10, "price": 4, "sector_etf": "XLK"}],
+            "shortlist_signals": [
+                {"ticker": "aaa", "stage2": False, "signal_score": 11, "price": 4, "sector_etf": "XLE"}
+            ],
+        },
+        floor_rows=[{"ticker": "AAA", "tier": "ready"}, {"ticker": "aaa", "tier": "fail"}],
+        bars_for={"AAA": [10.0] * 21, "aaa": [10.0] * 20 + [12.0]},
+        sharadar_enabled=True,
+        sharadar_snapshots={
+            "AAA": {"fundamentals": {"roe": 0.1, "netmargin": 0.2, "currentratio": 1}},
+            "aaa": {"fundamentals": {"roe": 0.2, "netmargin": 0.2, "currentratio": 1}},
+        },
+    )
+    assert payload["universe_count"] == 1
+    row = payload["rows"][0]
+    assert set(row["conflicting_fields"]) == {
+        "stage2",
+        "signal_score",
+        "sector_etf",
+        "filing_ready",
+        "ret_5",
+        "ret_20",
+        "roe",
+    }
+    for key in row["conflicting_fields"]:
+        assert row[key] is None and payload["source_counts"][key] == 0
+    assert row["scan_price"] == 4 and row["netmargin"] == 0.2 and row["currentratio"] == 1
+    assert _screen_by_id(payload, "stage2_scan")["count"] is None
+    assert _screen_by_id(payload, "momentum_leaders")["count"] is None
+    assert _screen_by_id(payload, "sharadar_quality")["available"] is False
+
+
+def test_screener_bad_or_inadequate_windows_and_empty_sharadar_are_unavailable() -> None:
+    payload = build_screener(
+        last_scan={"signals": [{"ticker": "AAA", "signal_score": True, "price": float("inf")}], "at": "not-a-clock"},
+        floor_rows=[{"ticker": "BBB", "tier": "insufficient_data"}],
+        bars_for={
+            "AAA": [10.0] * 5,
+            "BBB": [10.0] * 20 + [0.0],
+            "CCC": [10.0] * 19 + [float("nan"), 10.0],
+            "DDD": [10.0] * 19 + [True, 10.0],
+            "EEE": [10.0] * 19 + [float("inf"), 10.0],
+        },
+        sharadar_enabled=True,
+        sharadar_snapshots={},
+    )
+    for row in payload["rows"]:
+        assert row["ret_5"] is None and row["ret_20"] is None
+    for key in ("quiet_strength", "momentum_leaders", "sharadar_quality", "filing_ready"):
+        screen = _screen_by_id(payload, key)
+        assert not screen["available"] and screen["count"] is None
+        assert screen["eligible_count"] == 0 and screen["unknown_count"] == payload["universe_count"]
+    assert payload["source_counts"]["signal_score"] == 0
+    assert payload["source_counts"]["scan_price"] == 0
+    assert payload["as_of"] is None
+
+
+def test_screener_measurement_requires_full_trailing_window_and_no_disabled_snapshots() -> None:
+    payload = build_screener(
+        bars_for={"AAA": [float("nan")] + [10.0] * 6},
+        sharadar_enabled=False,
+        sharadar_snapshots={"ZZZ": {"fundamentals": {"roe": 5}}},
+    )
+    assert [row["ticker"] for row in payload["rows"]] == ["AAA"]
+    assert payload["rows"][0]["ret_5"] == 0
+    assert payload["rows"][0]["ret_20"] is None
+    assert _screen_by_id(payload, "quiet_strength")["available"] is False
+    assert payload["source_counts"]["roe"] == 0
+
+
+def test_screener_explicit_empty_source_distinguished_from_unknown_coverage() -> None:
+    explicit = build_screener(last_scan={"signals": [], "at": "2026-01-03"}, floor_rows=[])
+    missing = build_screener(last_scan={}, floor_rows=None)
+    for key in ("stage2_scan", "pead_shadow", "filing_ready"):
+        assert _screen_by_id(explicit, key)["count"] == 0
+        assert _screen_by_id(explicit, key)["eligible_count"] == 0
+        assert _screen_by_id(missing, key)["count"] is None
+    assert explicit["as_of"] == "2026-01-03"
+    for raw in ("2026-01-03T15:00:00", "2026-02-31", "3026-01-03T15:00:00Z"):
+        assert build_screener(last_scan={"at": raw})["as_of"] is None
+
+
+def test_screener_unrounded_duplicate_conflicts_and_malformed_empty_sources() -> None:
+    payload = build_screener(
+        bars_for={"AAA": [10.0] * 20 + [10.0001], "aaa": [10.0] * 20 + [10.0002]},
+        last_scan={"signals": [], "shortlist_signals": {"malformed": True}},
+    )
+    row = payload["rows"][0]
+    assert row["ret_5"] is None and row["ret_20"] is None
+    assert set(row["conflicting_fields"]) == {"ret_5", "ret_20"}
+    assert _screen_by_id(payload, "stage2_scan")["count"] is None
+    assert _screen_by_id(payload, "pead_shadow")["count"] is None
+    malformed_diag = build_screener(last_scan={"signals": [], "diagnostics": "malformed"})
+    assert _screen_by_id(malformed_diag, "pead_shadow")["count"] is None
+
+
 def test_earnings_estimate_blank_without_pead_pair() -> None:
     payload = build_earnings(
         floor_rows=[{"ticker": "AAPL", "next_earnings_date": "2026-01-15", "next_earnings_estimated": True}],
@@ -440,13 +611,12 @@ def test_earnings_prefers_latest_reported_pead_date() -> None:
     assert payload["rows"][0]["actual"] == 1.2
     assert payload["rows"][0]["ticker"] == "PLAB"
     assert payload["upcoming"][0]["earnings_date"] == "2027-02-24"
-    assert (
-        pick_reported_pead(
-            [{"date": "2027-02-24", "estimate_eps": 1.3}, {"date": "2026-12-09", "actual_eps": 1.2}],
-            today="2026-12-29",
-        )["date"]
-        == "2026-12-09"
+    reported = pick_reported_pead(
+        [{"date": "2027-02-24", "estimate_eps": 1.3}, {"date": "2026-12-09", "actual_eps": 1.2}],
+        today="2026-12-29",
     )
+    assert reported is not None
+    assert reported["date"] == "2026-12-09"
 
 
 def test_financing_offer_terms_stay_null() -> None:
@@ -555,6 +725,7 @@ def test_edge_dossier_missing_stays_honest(tmp_path: Path) -> None:
     assert payload["book_diagnosis"] is None
     assert payload["floors"] is None
     assert payload["promotion"] is False
+    assert payload["coverage"] is None
     assert "pf" not in payload
     assert "not stored" in payload["headline"].lower()
     assert "not a holdout" in payload["holdout_note"].lower()
@@ -587,14 +758,16 @@ def test_edge_dossier_no_survivor_does_not_invent_winner(tmp_path: Path) -> None
     assert payload["blockers"][0]["id"] == "B4_consensus_revisions"
     assert payload["invalidation"] == ["Sign flip under the preregistered sensitivity change"]
     assert payload["universe_classification"] is None
+    assert payload["coverage"] is None
     assert payload["promotion"] is False
 
 
 def test_company_filing_events_are_newest_first() -> None:
     source = Path(__file__).resolve().parent.parent / "webapp" / "routes" / "research_desk.py"
     text = source.read_text(encoding="utf-8")
-    assert "FiEvent.ticker == symbol" in text
-    assert "order_by(FiEvent.event_date.desc())" in text
+    assert "visible_events(db, today, ticker=symbol, limit=12)" in text
+    changes = Path(__file__).resolve().parent.parent / "core" / "filing_intel" / "changes.py"
+    assert "FiEvent.event_date.desc()" in changes.read_text(encoding="utf-8")
 
 
 def test_edge_dossier_loaded_candidate_reads_stored_fields(tmp_path: Path) -> None:
@@ -627,4 +800,120 @@ def test_edge_dossier_loaded_candidate_reads_stored_fields(tmp_path: Path) -> No
     assert payload["candidate_evidence"]["n"] == 240.0
     assert payload["candidate_evidence"]["mean_excess_spy"] == 0.012
     assert payload["floors"]["pf_mean"] == 1.2
+    assert payload["promotion"] is False
+    assert payload["coverage"] is None
+    assert "partial sample" not in payload["headline"].lower()
+
+
+def test_edge_dossier_partial_sample_surfaces_coverage(tmp_path: Path) -> None:
+    out = tmp_path / "research" / "out"
+    out.mkdir(parents=True)
+    (out / "edge_discovery_dossier.json").write_text(
+        """
+        {
+          "study_id": "edge_discovery_v1",
+          "verdict": "no_survivor",
+          "strongest_candidate": "A1_rs_market",
+          "promotion": false,
+          "coverage": {
+            "tickers_requested": 50,
+            "tickers_loaded": 50,
+            "panel_rows": 14326,
+            "weeks": 612
+          }
+        }
+        """,
+        encoding="utf-8",
+    )
+    payload = load_edge_dossier(tmp_path)
+    assert payload["status"] == "loaded"
+    assert payload["verdict"] == "no_survivor"
+    assert payload["strongest_candidate"] is None
+    assert payload["coverage"]["tickers_requested"] == 50.0
+    assert payload["coverage"]["tickers_loaded"] == 50.0
+    assert payload["coverage"]["panel_rows"] == 14326.0
+    assert payload["coverage"]["weeks"] == 612.0
+    assert payload["universe_classification"] is None
+    assert "partial sample" in payload["headline"].lower()
+    assert "not the full S&P 1500 measurement" in payload["headline"]
+    assert "50-ticker smoke" in payload["headline"].lower()
+    assert payload["sample_scope"] == "smoke"
+    assert any("partial sample" in item.lower() for item in payload["limitations"])
+    assert any("50-ticker smoke" in item.lower() for item in payload["limitations"])
+    assert "pf" not in payload
+
+
+def test_edge_dossier_missing_coverage_stays_blank(tmp_path: Path) -> None:
+    out = tmp_path / "research" / "out"
+    out.mkdir(parents=True)
+    (out / "edge_discovery_dossier.json").write_text(
+        """
+        {
+          "study_id": "edge_discovery_v1",
+          "verdict": "no_survivor",
+          "promotion": false
+        }
+        """,
+        encoding="utf-8",
+    )
+    payload = load_edge_dossier(tmp_path)
+    assert payload["status"] == "loaded"
+    assert payload["coverage"] is None
+    assert payload["limitations"] == []
+    assert "partial sample" not in payload["headline"].lower()
+    assert payload["strongest_candidate"] is None
+    assert payload["hypothesis_rows"] == []
+    assert payload["sample_scope"] is None
+
+
+def test_edge_dossier_full_universe_exposes_stored_hypothesis_rows(tmp_path: Path) -> None:
+    out = tmp_path / "research" / "out"
+    out.mkdir(parents=True)
+    (out / "edge_discovery_dossier.json").write_text(
+        """
+        {
+          "study_id": "edge_discovery_v1",
+          "verdict": "no_survivor",
+          "strongest_candidate": "C_dur_8_12",
+          "promotion": false,
+          "cycle": 2,
+          "generated_at": "2026-12-29T19:02:02Z",
+          "preregistration_sha256": "5430e9b5e09877586eefb37ea09d82ba9edd6312dba64658f311e0b0cb3e6575",
+          "amendment_id": "edge_discovery_v1_amend_cycle2",
+          "coverage": {
+            "tickers_requested": 2744,
+            "tickers_loaded": 2727,
+            "panel_rows": 666930,
+            "weeks": 612
+          },
+          "development": {
+            "hypotheses": {
+              "C_dur_8_12": {
+                "n": 2117,
+                "mean_excess_spy": 0.0100,
+                "clears_discovery_bar": true,
+                "bootstrap": {"lo": 0.0012, "hi": 0.0195}
+              }
+            }
+          },
+          "examined_not_holdout": {
+            "hypotheses": {
+              "C_dur_8_12": {"n": 2841, "mean_excess_spy": -0.0301}
+            }
+          }
+        }
+        """,
+        encoding="utf-8",
+    )
+    payload = load_edge_dossier(tmp_path)
+    assert payload["status"] == "loaded"
+    assert payload["sample_scope"] == "full_universe"
+    assert payload["strongest_candidate"] is None
+    assert payload["cycle"] == 2.0
+    assert "partial sample" not in payload["headline"].lower()
+    assert "50-ticker smoke" not in payload["headline"].lower()
+    row = next(item for item in payload["hypothesis_rows"] if item["id"] == "C_dur_8_12")
+    assert row["development_n"] == 2117.0
+    assert row["development_mean_excess_spy"] == 0.01
+    assert row["examined_mean_excess_spy"] == -0.0301
     assert payload["promotion"] is False

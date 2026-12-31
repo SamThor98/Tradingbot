@@ -1,0 +1,194 @@
+/* Cached descriptive S&P 1500 screener. Tokens come from readability.css (--ol-*). */
+
+.research-cached-screener {
+  --rcs-gap: clamp(0.65rem, 1.2vw, 1.1rem);
+  color: var(--ol-text, #111418);
+  background: var(--ol-surface, #fff);
+  border: 1px solid var(--ol-border, #d5d8de);
+  border-radius: 0.65rem;
+  display: grid;
+  gap: var(--rcs-gap);
+  margin: 1.1rem 0 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  padding: clamp(0.8rem, 1.5vw, 1.2rem);
+  font-size: clamp(0.92rem, 0.35vw + 0.86rem, 1.02rem);
+  line-height: 1.45;
+}
+
+.research-cached-screener > *,
+.research-cached-screener section,
+.research-cached-screener header,
+.research-cached-screener p,
+.research-cached-screener-scroll {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.research-cached-screener p,
+.research-cached-screener .muted {
+  overflow-wrap: anywhere;
+}
+
+.research-cached-screener .research-desk-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.research-cached-screener .research-desk-kpi {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  border-radius: 0.45rem;
+}
+
+.research-cached-screener .research-desk-kpi span,
+.research-cached-screener .research-desk-kpi small {
+  display: block;
+}
+
+.research-cached-screener h2 {
+  margin: 0;
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.research-cached-screener h3 {
+  margin: 0 0 0.35rem;
+  font-size: clamp(0.95rem, 1.2vw, 1.1rem);
+}
+
+.research-cached-screener-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.35rem 0;
+}
+
+.research-cached-screener-badge {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--ol-border, #d5d8de);
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  background: var(--ol-surface-2, #f4f6f8);
+}
+
+.research-cached-screener form,
+.research-cached-screener-sort,
+.research-cached-screener-pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: end;
+  min-width: 0;
+}
+
+.research-cached-screener label {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  font-size: 0.82rem;
+}
+
+.research-cached-screener select,
+.research-cached-screener input,
+.research-cached-screener button {
+  max-width: 100%;
+  font: inherit;
+}
+
+.research-cached-screener button:focus-visible,
+.research-cached-screener select:focus-visible,
+.research-cached-screener input:focus-visible,
+.research-cached-screener-scroll:focus-visible,
+.research-cached-screener-detail:focus-visible {
+  outline: 2px solid var(--ol-gold, #8a7340);
+  outline-offset: 2px;
+}
+
+.research-cached-screener-scroll {
+  overflow: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.research-cached-screener table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+}
+
+.research-cached-screener th,
+.research-cached-screener td {
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--ol-border, #d5d8de);
+}
+
+.research-cached-screener-detail {
+  border: 1px solid var(--ol-border, #d5d8de);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.research-cached-screener-detail header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.research-cached-screener-detail dl {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.6rem 0 0;
+}
+
+.research-cached-screener-detail-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 12rem) minmax(0, 1fr);
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.research-cached-screener-detail dt {
+  font-weight: 600;
+}
+
+.research-cached-screener-detail dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.research-cached-screener-exclusion {
+  color: var(--ol-danger, #9b2c2c);
+}
+
+@media (max-width: 720px) {
+  .research-cached-screener {
+    padding: 0.75rem;
+  }
+
+  .research-cached-screener form,
+  .research-cached-screener-sort,
+  .research-cached-screener-pager {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .research-cached-screener-detail-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

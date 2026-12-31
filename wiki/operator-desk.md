@@ -1,7 +1,7 @@
 ---
 source: schwab_skill/operator_desk.py
 created: 2026-10-06
-updated: 2026-10-06
+updated: 2026-12-30
 tags: [operations, dashboard, discord, backtest]
 ---
 
@@ -24,7 +24,11 @@ The desk is a set of agents, not a new signal:
 
 ## Schedule
 
-`OPERATOR_DESK_MODE` defaults to `off`. `shadow` runs the weekday desk at 8:30 America/New_York, reads the latest backtest, and can post Discord. `live` also queues a replay when the worker is idle. Neither mode places orders. The local dashboard clock and `main.py` share one slot file so the morning run posts once.
+`OPERATOR_DESK_MODE` defaults to `off`. `shadow` runs the weekday desk at 8:30 America/New_York, reads the latest backtest, and can post Discord. `live` also queues a replay when the worker is idle. Neither mode places orders.
+
+`core/operator_clock.py` runs the desk and the tradeable brief for both `main.py` and the local dashboard. A file lock (`artifacts/ops_automation/operator_clock.lock`) lets one process tick. The other stands by and takes over when the owner exits. The slot file still stops a second post for the same morning.
+
+The dashboard joins only when `WEBAPP_STARTUP_OPERATOR_CLOCK` is on. `scripts/start_local_dashboard.py` turns it on for a normal start and off for `--dashboard-reload`. Plain `uvicorn webapp.main:app` leaves it off. Job recovery follows the same rule through `WEBAPP_STARTUP_JOB_RECOVERY`.
 
 ## Gate
 
@@ -39,4 +43,4 @@ The brief quotes `phase1_progress_signal_gate.json` for `control_legacy` and say
 
 ---
 
-*Last compiled: 2026-10-06*
+*Last compiled: 2026-12-30*

@@ -1,0 +1,207 @@
+/* Company operating history. Tokens come from readability.css (--ol-*). */
+
+.research-company-operating-history {
+  --rcoh-gap: clamp(0.65rem, 1.2vw, 1.05rem);
+  color: var(--ol-text, #111418);
+  background: var(--ol-surface, #fff);
+  border: 1px solid var(--ol-border, #d5d8de);
+  border-radius: 0.65rem;
+  display: grid;
+  gap: var(--rcoh-gap);
+  margin: 1.1rem 0 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  padding: clamp(0.8rem, 1.5vw, 1.2rem);
+  font-size: clamp(0.92rem, 0.35vw + 0.86rem, 1.02rem);
+  line-height: 1.45;
+}
+
+.research-company-operating-history > *,
+.research-company-operating-history section,
+.research-company-operating-history header,
+.research-company-operating-history p,
+.rcoh-table-wrap,
+.rcoh-chart-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.research-company-operating-history p,
+.research-company-operating-history .muted {
+  overflow-wrap: anywhere;
+}
+
+.rcoh-kicker {
+  margin: 0;
+  color: var(--ol-gold, #8a7340);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.research-company-operating-history h2,
+.research-company-operating-history h3 {
+  margin: 0;
+  line-height: 1.2;
+}
+
+.research-company-operating-history h2 {
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+}
+
+.rcoh-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.rcoh-kpi {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--ol-border, #d5d8de);
+  border-radius: 0.45rem;
+}
+
+.rcoh-kpi span,
+.rcoh-kpi small {
+  display: block;
+}
+
+.rcoh-table-wrap,
+.rcoh-chart-wrap {
+  overflow: auto;
+}
+
+.rcoh-table-wrap:focus,
+.rcoh-chart-wrap:focus,
+.rcoh-docs summary:focus,
+.rcoh-table-wrap:focus-visible,
+.rcoh-chart-wrap:focus-visible,
+.rcoh-docs summary:focus-visible {
+  outline: 2px solid var(--ol-gold, #8a7340);
+  outline-offset: 2px;
+}
+
+.rcoh-latest,
+.rcoh-proof,
+.rcoh-latest-period {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.rcoh-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+}
+
+.rcoh-table th,
+.rcoh-table td {
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--ol-border, #d5d8de);
+}
+
+.rcoh-table th.rcoh-num,
+.rcoh-table td.mono-nums {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rcoh-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 10rem;
+}
+
+.rcoh-baseline {
+  stroke: var(--ol-border-strong, #c5cad3);
+  stroke-width: 1;
+}
+
+.rcoh-axis-label {
+  fill: var(--ol-muted, #5c6570);
+  font-size: 10px;
+}
+
+.rcoh-bar-revenue {
+  fill: var(--ol-gold, #8a7340);
+  background: var(--ol-gold, #8a7340);
+}
+
+.rcoh-bar-income {
+  fill: var(--ol-text, #111418);
+  background: var(--ol-text, #111418);
+}
+
+.rcoh-bar-unknown {
+  fill: var(--ol-border, #d5d8de);
+  background: var(--ol-border, #d5d8de);
+}
+
+.rcoh-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.rcoh-swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.15rem;
+}
+
+.rcoh-unknown,
+.rcoh-reason,
+.rcoh-derived,
+.rcoh-residual {
+  color: var(--ol-muted, #5c6570);
+}
+
+.rcoh-receipt-list,
+.rcoh-receipts {
+  display: grid;
+  gap: 0.45rem;
+}
+
+html[data-color-theme="dark"] .research-company-operating-history,
+body[data-color-theme="dark"] .research-company-operating-history {
+  color: var(--ol-text, #f3efe6);
+  background: var(--ol-surface, #161a1f);
+  border-color: var(--ol-border, #3a414b);
+}
+
+html[data-color-theme="dark"] .rcoh-bar-income,
+body[data-color-theme="dark"] .rcoh-bar-income {
+  fill: var(--ol-text, #f3efe6);
+  background: var(--ol-text, #f3efe6);
+}
+
+html[data-color-theme="dark"] .rcoh-axis-label,
+body[data-color-theme="dark"] .rcoh-axis-label {
+  fill: var(--ol-muted, #b3b8b2);
+}
+
+html[data-color-theme="dark"] .rcoh-baseline,
+body[data-color-theme="dark"] .rcoh-baseline {
+  stroke: var(--ol-border-strong, #536059);
+}
+
+@media (max-width: 720px) {
+  .research-company-operating-history {
+    padding: 0.75rem;
+  }
+
+  .rcoh-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

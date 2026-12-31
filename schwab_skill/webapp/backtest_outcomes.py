@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Any
 
 from core.artifact_registry import run_methodology
+from core.json_shapes import list_or_empty
 
 PF_GATE = 1.20
 PF_BREAKEVEN = 1.0
@@ -558,7 +559,7 @@ def build_run_briefing(
         if len(unique_drivers) >= MAX_DRIVERS:
             break
 
-    trades_sample = result.get("trades_sample") if isinstance(result.get("trades_sample"), list) else []
+    trades_sample = list_or_empty(result.get("trades_sample"))
     sample_rows: list[dict[str, Any]] = []
     for trade in trades_sample[:5]:
         if not isinstance(trade, dict):
@@ -752,7 +753,7 @@ def evaluate_run(
     err = (error_message or "").strip()
     spec = spec if isinstance(spec, dict) else {}
     steps: list[dict[str, Any]] = []
-    briefing = {
+    briefing: dict[str, Any] = {
         "drivers": [],
         "funnel": [],
         "exits": [],
@@ -887,7 +888,7 @@ def evaluate_run(
             _step(
                 "fix_data",
                 "Do not promote this window",
-                str((briefing["data_quality"] or {}).get("summary") or "Data quality is degraded."),
+                str((briefing.get("data_quality") or {}).get("summary") or "Data quality is degraded."),
                 "Fix history coverage before treating profit factor as evidence.",
             )
         )

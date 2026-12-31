@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Research watchlist and macro sources fixture</title>
+    <link rel="stylesheet" href="/static/researchWatchlists.css" />
+  </head>
+  <body data-theme="editorial">
+    <section id="researchFollowingSection">
+      <div id="researchFollowingBody">
+<header class="research-desk-editorial">
+    <p class="research-desk-kicker">Following</p>
+    <div class="research-desk-lead-meta"><span class="research-desk-flag" data-source-state="unknown">Source date unknown</span>
+    <span class="research-desk-source-note">Source as of: Unknown</span>
+    
+    <span class="research-desk-source-note">Source-gap register unavailable</span></div>
+    <h2 class="research-desk-headline">Watchlist, holdings, and last-scan names.</h2>
+    <p class="muted">The current desk coverage combines tagged roles, not the entire equity universe. Last close and daily move are available only when local daily bars exist; individual as-of dates are not supplied.</p>
+  </header>
+    <section class="research-desk-panel"><h3>1 tagged names returned</h3>
+      <div class="research-desk-table-wrap" role="region" aria-label="Following and holding tags" tabindex="0"><table class="research-desk-table" aria-label="Following and holding tags"><thead><tr><th scope="col">Ticker</th><th scope="col">Last close</th><th scope="col">1 session</th><th scope="col">Roles</th><th scope="col">Watchlist note</th></tr></thead><tbody><tr><td><button type="button" class="research-desk-ticker" data-research-ticker="NVDA">NVDA</button></td><td class="mono-nums">$140.11</td>
+          <td><span class="mono-nums research-desk-metric" data-sign="unknown">—</span></td><td><div class="research-desk-pills"><span class="research-desk-flag">watch</span></div></td>
+          <td>stored following note</td></tr></tbody></table></div>
+    </section>
+        <div id="researchFollowingWatchlistHost" data-research-watchlist-host="1">
+<section class="research-watchlists" data-rw-root>
+    <header class="rw-header">
+      <p class="rw-kicker">Local watchlists</p>
+      <h2>Group the names you are actually following.</h2>
+      <p class="rw-lead">User-defined groups, company identity, research notes, and evidence clocks stay in this browser tab until you export JSON. Following still shows the desk bench, watch, book, and scan union. This module does not replace the US scanner.</p>
+    </header>
+    <p class="rw-status" aria-live="polite">Cached closes loaded from the host payload.</p>
+    <section class="rw-panel">
+      <h3>Groups</h3>
+      <form class="rw-form" data-rw-group-form>
+        <label class="rw-field" for="rwGroupName">New group name
+    <input id="rwGroupName" maxlength="80" autocomplete="off" value="" /></label>
+        <button type="submit" class="rw-btn" >Add group</button>
+      </form>
+      <div class="rw-group-nav" role="group" aria-label="Watchlist groups"><button type="button" class="rw-group-btn" data-rw-select-group="g1" aria-pressed="true">Quality <span class="rw-muted">2</span></button></div>
+      <form class="rw-form" data-rw-rename-form data-rw-group="g1">
+              <label class="rw-field" for="rwRenameGroup">Rename selected group
+    <input id="rwRenameGroup" maxlength="80" autocomplete="off" value="Quality" /></label>
+              <button type="submit" class="rw-btn secondary">Rename group</button>
+              <button type="button" class="rw-btn secondary" data-rw-remove-group="g1">Remove group</button>
+            </form>
+            <form class="rw-form" data-rw-member-add-form data-rw-group="g1">
+              <label class="rw-field" for="rwMemberTicker">Add ticker
+    <input id="rwMemberTicker" maxlength="10" autocomplete="off" spellcheck="false" value="" /></label>
+              <button type="submit" class="rw-btn">Add name</button>
+            </form>
+            <label class="rw-field" for="rwFilter">Filter names in this group
+              <input id="rwFilter" maxlength="80" value="" /></label>
+            <div class="rw-table-wrap" tabindex="0" role="region" aria-label="Names in the selected group">
+    <table class="rw-table">
+      <caption>User-entered names in Quality</caption>
+      <thead><tr>
+        <th scope="col">Ticker</th>
+        <th scope="col">Company</th>
+        <th scope="col">Sector</th>
+        <th scope="col">Latest evidence clock</th>
+        <th scope="col">Evidence rows</th>
+        <th scope="col">Cached close</th>
+        <th scope="col">Compare</th>
+      </tr></thead>
+      <tbody><tr aria-selected="false">
+        <td><button type="button" data-rw-select-member="AAPL" data-rw-group="g1">AAPL</button></td>
+        <td>Unknown</td>
+        <td>Unknown</td>
+        <td>Unknown</td>
+        <td>0</td>
+        <td class="rw-market-cell">343.4 · 2026-12-29</td>
+        <td><label class="rw-check"><input type="checkbox" data-rw-compare="AAPL" data-rw-group="g1"  /> Compare</label></td>
+      </tr><tr aria-selected="true">
+        <td><button type="button" data-rw-select-member="NVDA" data-rw-group="g1">NVDA</button></td>
+        <td>Unknown</td>
+        <td>Unknown</td>
+        <td>Unknown</td>
+        <td>0</td>
+        <td class="rw-market-cell">140.11 · 2026-12-29</td>
+        <td><label class="rw-check"><input type="checkbox" data-rw-compare="NVDA" data-rw-group="g1"  /> Compare</label></td>
+      </tr></tbody>
+    </table>
+  </div>
+  <p class="rw-scroll-hint">Scroll sideways to read every column. Missing identity and clocks stay Unknown.</p>
+    </section>
+    <section class="rw-panel" aria-labelledby="rwMemberHeading">
+    <h3 id="rwMemberHeading">NVDA in Quality</h3>
+    <p class="rw-muted">Identity, notes, and clocks are user-entered. This panel does not fetch filings, quotes, or holdings.
+      <a href="/?screen=research&amp;section=company&amp;ticker=NVDA" target="_blank" rel="noopener noreferrer">Open company file</a></p>
+    <form class="rw-form" data-rw-member-form data-rw-group="g1" data-rw-ticker="NVDA">
+      <label class="rw-field" for="rwIdentityName">Company name
+    <input id="rwIdentityName" maxlength="80" autocomplete="off" value="" /></label>
+      <label class="rw-field" for="rwIdentitySector">Sector
+    <input id="rwIdentitySector" maxlength="80" autocomplete="off" value="" /></label>
+      <label class="rw-field" for="rwIdentityIndustry">Industry
+    <input id="rwIdentityIndustry" maxlength="80" autocomplete="off" value="" /></label>
+      <label class="rw-field" for="rwIdentityExchange">Exchange
+    <input id="rwIdentityExchange" maxlength="80" autocomplete="off" value="" /></label>
+      <label class="rw-field rw-field-wide" for="rwMemberNote">Research note
+        <textarea id="rwMemberNote" maxlength="2000" rows="3"></textarea></label>
+      <button type="submit" class="rw-btn">Save name</button>
+      <button type="button" class="rw-btn secondary" data-rw-remove-member="NVDA" data-rw-group="g1">Remove name</button>
+    </form>
+    <h4>Evidence-linked notes</h4>
+    <p class="rw-muted">Attach a label, the as-of clock you actually have, and a note. A missing clock stays Unknown. These rows are not verified filings.</p>
+    <form class="rw-form" data-rw-evidence-form data-rw-group="g1" data-rw-ticker="NVDA">
+      <label class="rw-field" for="rwEvidenceLabel">Evidence label
+    <input id="rwEvidenceLabel" maxlength="120" autocomplete="off" value="" /></label>
+      <label class="rw-field" for="rwEvidenceAsOf">Evidence clock
+    <input id="rwEvidenceAsOf" maxlength="40" autocomplete="off" placeholder="YYYY-MM-DD" value="" /></label>
+      <label class="rw-field rw-field-wide" for="rwEvidenceNote">Evidence note
+        <textarea id="rwEvidenceNote" maxlength="2000" rows="2"></textarea></label>
+      <button type="submit" class="rw-btn">Add evidence row</button>
+    </form>
+    <p class="rw-muted">No evidence rows on this name yet.</p>
+  </section>
+    <section class="rw-panel rw-market" aria-labelledby="rwMarketHeading">
+    <h3 id="rwMarketHeading">Cached market fields</h3>
+    <p class="rw-muted">Measured compact closes and matched SPY-relative samples for names you typed. Price-only. Not a trade recommendation. User-entered notes stay in the panel above.</p>
+    <p class="rw-muted">Requested 2 of 2 collection names from selected group Quality.</p>
+    <form class="rw-form" data-rw-market-form>
+      <label class="rw-field" for="rwMarketCutoff">Cache cutoff
+        <input id="rwMarketCutoff" maxlength="10" autocomplete="off" placeholder="YYYY-MM-DD" value="2026-12-29" /></label>
+      <button type="submit" class="rw-btn" >Load cached closes</button>
+    </form>
+    
+    <p class="rw-muted">Benchmark SPY cached session 2026-12-29; stale versus cutoff: no. Aligned to cached SPY, not a live quote.</p>
+    <div class="rw-table-wrap" tabindex="0" role="region" aria-label="Cached watchlist market fields">
+            <table class="rw-table">
+              <caption>Host-injected cache payload for the selected group. Missing values stay Unknown. Omitted names are not listed as missing.</caption>
+              <thead><tr>
+                <th scope="col">Ticker</th>
+                <th scope="col">Close</th>
+                <th scope="col">Close date</th>
+                <th scope="col">Missing</th>
+                <th scope="col">Stale vs cached SPY</th>
+                <th scope="col">1-session vs SPY</th>
+                <th scope="col">5-session vs SPY</th>
+                <th scope="col">20-session vs SPY</th>
+                <th scope="col">Cache file</th>
+                <th scope="col">SHA-256</th>
+              </tr></thead>
+              <tbody><tr>
+        <td>AAPL</td>
+        <td class="mono-nums">343.40</td>
+        <td>2026-12-29</td>
+        <td>present</td>
+        <td>aligned to cached SPY</td>
+        <td class="mono-nums">0.21 pp</td>
+        <td class="mono-nums">-0.25 pp</td>
+        <td class="mono-nums">-3.45 pp</td>
+        <td>eod/AAPL.parquet</td>
+        <td class="rw-hash">314922553aa73c3bc084f4342b89ba8724b08ff634d6d092586c791b1c527f93</td>
+      </tr><tr>
+        <td>NVDA</td>
+        <td class="mono-nums">140.11</td>
+        <td>2026-12-29</td>
+        <td>present</td>
+        <td>aligned to cached SPY</td>
+        <td class="mono-nums">-0.91 pp</td>
+        <td class="mono-nums">-1.61 pp</td>
+        <td class="mono-nums">-8.61 pp</td>
+        <td>eod/NVDA.parquet</td>
+        <td class="rw-hash">8b2f2c10db9651d4e7f20621cb6bd7ed7f2bf825d9e472180572d2cd2291d4d7</td>
+      </tr></tbody>
+            </table>
+          </div>
+    <p class="rw-muted">This module does not fetch, sync holdings or scan names, or invent consensus. At most 24 tickers from the selected group are requested.</p>
+  </section>
+    <section class="rw-panel"><h3>Cross-company comparison</h3>
+      <p class="rw-muted">Select two to 4 names to compare user-entered identity, notes, and evidence clocks. This table does not load prices, peer medians, or consensus.</p></section>
+    <section class="rw-panel">
+    <h3>Explicit JSON import and export</h3>
+    <p class="rw-muted">Nothing is saved unless you export. Import replaces memory only after you confirm the preview. This collection is not shared.</p>
+    <div class="rw-actions">
+      <button type="button" class="rw-btn" data-rw-export>Export JSON</button>
+    </div>
+    <form class="rw-form" data-rw-import-form>
+      <label class="rw-field rw-field-wide" for="rwImportText">Paste watchlist JSON
+        <textarea id="rwImportText" rows="4"></textarea></label>
+      <label class="rw-field" for="rwImportFile">Or choose a JSON file
+        <input id="rwImportFile" type="file" accept="application/json,.json" /></label>
+      <button type="submit" class="rw-btn">Preview import</button>
+    </form>
+    
+    
+  </section>
+    <section class="rw-panel">
+      <h3>Limits</h3>
+      <ul class="rw-list">
+        <li>At most 8 groups, 24 names per group, 64 names in the collection, 8 evidence rows per name, and 4 names in comparison.</li>
+        <li>Notes and clocks are private user entries. They are not published research, expert feeds, or trade instructions.</li>
+        <li>Cached closes appear only after the host injects a measured payload for an exact YYYY-MM-DD cutoff.</li>
+        <li>Existing Notes, Library, Company, Screener, and Following tabs keep their current contracts until a later integration pass.</li>
+      </ul>
+    </section>
+  </section>
+        </div>
+      </div>
+    </section>
+    <section id="researchMarketTerrainSection">
+      <div id="researchMarketTerrainBody">
+        <p class="muted">Market Terrain ETF host stays here.</p>
+        <div id="researchMacroSourcesHost" data-research-macro-host="1">
+<div class="research-macro-sources" data-rms-status="ok">
+    <header class="rms-hero">
+      <p class="rms-kicker">APEX Macro Sources</p>
+      <h2>What did rates, oil, and the dollar actually print?</h2>
+      <p class="rms-lead">Rates, WTI Cushing spot, and the nominal broad dollar index from public FRED CSVs.</p>
+      <p class="rms-banner" data-rms-banner="ok">Latest-vintage public FRED context. Not a forecast, not USO/TLT/UUP, and not a trade.</p>
+      <p class="rms-asof">As of <time datetime="2026-12-29" title="2026-12-29">2026-12-29</time> · retrieved <time datetime="2026-12-30T03:36:56.907914Z" title="2026-12-30T03:36:56.907914Z">2026-12-30T03:36:56.907914Z</time> · vintage latest_vintage_non_pit</p>
+    </header>
+    <div class="rms-kpis">
+      <article class="rms-kpi"><span>Measured series</span><strong class="mono-nums">4</strong><small>dated prints</small></article>
+      <article class="rms-kpi"><span>As-of cutoff</span><strong class="mono-nums">2026-12-29</strong><small>strict calendar date</small></article>
+      <article class="rms-kpi"><span>Retrieval clock</span><strong class="mono-nums">2026-12-30T03:36:56.907914Z</strong><small>download time, not observation</small></article>
+      <article class="rms-kpi"><span>Vintage</span><strong class="mono-nums">latest_vintage_non_pit</strong><small>latest vintage, not PIT</small></article>
+    </div>
+    <form class="rms-controls" data-rms-controls="1"><label><input type="radio" name="rms-horizon" value="1" data-rms-horizon="1" checked /> 1 observed session</label><label><input type="radio" name="rms-horizon" value="5" data-rms-horizon="5" /> 5 observed sessions</label><label><input type="radio" name="rms-horizon" value="20" data-rms-horizon="20" /> 20 observed sessions</label></form>
+    <p class="rms-scroll-hint">Scroll sideways to see all columns.</p>
+  <div class="rms-table-wrap" tabindex="0" role="region" aria-label="FRED macro sources">
+    <table class="rms-table">
+      <caption>Dated FRED prints. Observation date is not the retrieval clock. Missing dates are not imputed.</caption>
+      <thead>
+        <tr>
+          <th scope="col">Series</th>
+          <th scope="col">Label</th>
+          <th scope="col">Level</th>
+          <th scope="col">Observation date</th>
+          <th scope="col">Retrieval date</th>
+          <th scope="col">1-session change</th>
+          <th scope="col">Change basis</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody><tr data-series-id="DGS10">
+        <th scope="row">DGS10</th>
+        <td>10-year Treasury constant-maturity yield</td>
+        <td class="mono-nums">5.04</td>
+        <td><time datetime="2026-12-28" title="2026-12-28">2026-12-28</time></td>
+        <td><time datetime="2026-12-30" title="2026-12-30">2026-12-30</time></td>
+        <td class="mono-nums">0 bp</td>
+        <td>basis_points</td>
+        <td>ok</td>
+      </tr><tr data-series-id="DGS2">
+        <th scope="row">DGS2</th>
+        <td>2-year Treasury constant-maturity yield</td>
+        <td class="mono-nums">4.85</td>
+        <td><time datetime="2026-12-28" title="2026-12-28">2026-12-28</time></td>
+        <td><time datetime="2026-12-30" title="2026-12-30">2026-12-30</time></td>
+        <td class="mono-nums">0 bp</td>
+        <td>basis_points</td>
+        <td>ok</td>
+      </tr><tr data-series-id="DCOILWTICO">
+        <th scope="row">DCOILWTICO</th>
+        <td>WTI crude oil spot, Cushing Oklahoma</td>
+        <td class="mono-nums">86.64</td>
+        <td><time datetime="2026-12-22" title="2026-12-22">2026-12-22</time></td>
+        <td><time datetime="2026-12-30" title="2026-12-30">2026-12-30</time></td>
+        <td class="mono-nums">2.569%</td>
+        <td>percent</td>
+        <td>ok</td>
+      </tr><tr data-series-id="DTWEXBGS">
+        <th scope="row">DTWEXBGS</th>
+        <td>Nominal broad U.S. dollar index</td>
+        <td class="mono-nums">125.3748</td>
+        <td><time datetime="2026-12-24" title="2026-12-24">2026-12-24</time></td>
+        <td><time datetime="2026-12-30" title="2026-12-30">2026-12-30</time></td>
+        <td class="mono-nums">-0.2652%</td>
+        <td>percent</td>
+        <td>ok</td>
+      </tr></tbody>
+    </table>
+  </div>
+    <section class="rms-section" aria-labelledby="rms-series">
+      <h3 id="rms-series">Series sources and caveats</h3>
+      <div class="rms-cards"><article class="rms-card" data-series-id="DGS10" data-series-status="ok">
+    <header>
+      <p class="rms-kicker">treasury_yield · DGS10</p>
+      <h3>10-year Treasury constant-maturity yield</h3>
+      <p class="rms-flag" data-series-state="ok">ok</p>
+    </header>
+    <dl class="rms-meta">
+      <div><dt>Level</dt><dd class="mono-nums">5.04 percent</dd></div>
+      <div><dt>Observation date</dt><dd><time datetime="2026-12-28" title="2026-12-28">2026-12-28</time></dd></div>
+      <div><dt>Retrieval date</dt><dd><time datetime="2026-12-30" title="2026-12-30">2026-12-30</time></dd></div>
+      <div><dt>Retrieved at</dt><dd><time datetime="2026-12-30T03:36:54.940318Z" title="2026-12-30T03:36:54.940318Z">2026-12-30T03:36:54.940318Z</time></dd></div>
+      <div><dt>1-session change</dt><dd class="mono-nums">0 bp</dd></div>
+      <div><dt>Observed / missing</dt><dd class="mono-nums">80 / 5</dd></div>
+    </dl>
+    <p class="rms-link"><a href="https://fred.stlouisfed.org/series/DGS10" rel="noopener noreferrer">FRED series page</a></p>
+    <p class="rms-citation">Board of Governors of the Federal Reserve System (US), Market Yield on U.S. Treasury Securities at 10-Year Constant Maturity, Quoted on an Investment Basis [DGS10], retrieved from FRED, Federal Reserve Bank of St. Louis; https://fred.stlouisfed.org/series/DGS10</p>
+    <p class="rms-license">public domain: citation requested</p>
+    <p class="rms-not-eq">Not equivalent to TLT</p>
+    <p class="rms-missing">Missing dates not imputed: 2026-09-07, 2026-10-12, 2026-11-11, 2026-11-26, 2026-12-25</p>
+    
+    <p class="rms-notes">Latest observation is before the as-of cutoff.</p>
+  </article><article class="rms-card" data-series-id="DGS2" data-series-status="ok">
+    <header>
+      <p class="rms-kicker">treasury_yield · DGS2</p>
+      <h3>2-year Treasury constant-maturity yield</h3>
+      <p class="rms-flag" data-series-state="ok">ok</p>
+    </header>
+    <dl class="rms-meta">
+      <div><dt>Level</dt><dd class="mono-nums">4.85 percent</dd></div>
+      <div><dt>Observation date</dt><dd><time datetime="2026-12-28" title="2026-12-28">2026-12-28</time></dd></div>
+      <div><dt>Retrieval date</dt><dd><time datetime="2026-12-30" title="2026-12-30">2026-12-30</time></dd></div>
+      <div><dt>Retrieved at</dt><dd><time datetime="2026-12-30T03:36:55.587210Z" title="2026-12-30T03:36:55.587210Z">2026-12-30T03:36:55.587210Z</time></dd></div>
+      <div><dt>1-session change</dt><dd class="mono-nums">0 bp</dd></div>
+      <div><dt>Observed / missing</dt><dd class="mono-nums">80 / 5</dd></div>
+    </dl>
+    <p class="rms-link"><a href="https://fred.stlouisfed.org/series/DGS2" rel="noopener noreferrer">FRED series page</a></p>
+    <p class="rms-citation">Board of Governors of the Federal Reserve System (US), Market Yield on U.S. Treasury Securities at 2-Year Constant Maturity, Quoted on an Investment Basis [DGS2], retrieved from FRED, Federal Reserve Bank of St. Louis; https://fred.stlouisfed.org/series/DGS2</p>
+    <p class="rms-license">public domain: citation requested</p>
+    <p class="rms-not-eq">Not equivalent to TLT</p>
+    <p class="rms-missing">Missing dates not imputed: 2026-09-07, 2026-10-12, 2026-11-11, 2026-11-26, 2026-12-25</p>
+    
+    <p class="rms-notes">Latest observation is before the as-of cutoff.</p>
+  </article><article class="rms-card" data-series-id="DCOILWTICO" data-series-status="ok">
+    <header>
+      <p class="rms-kicker">wti_cushing_spot · DCOILWTICO</p>
+      <h3>WTI crude oil spot, Cushing Oklahoma</h3>
+      <p class="rms-flag" data-series-state="ok">ok</p>
+    </header>
+    <dl class="rms-meta">
+      <div><dt>Level</dt><dd class="mono-nums">86.64 usd_per_barrel</dd></div>
+      <div><dt>Observation date</dt><dd><time datetime="2026-12-22" title="2026-12-22">2026-12-22</time></dd></div>
+      <div><dt>Retrieval date</dt><dd><time datetime="2026-12-30" title="2026-12-30">2026-12-30</time></dd></div>
+      <div><dt>Retrieved at</dt><dd><time datetime="2026-12-30T03:36:56.178991Z" title="2026-12-30T03:36:56.178991Z">2026-12-30T03:36:56.178991Z</time></dd></div>
+      <div><dt>1-session change</dt><dd class="mono-nums">2.569%</dd></div>
+      <div><dt>Observed / missing</dt><dd class="mono-nums">79 / 2</dd></div>
+    </dl>
+    <p class="rms-link"><a href="https://fred.stlouisfed.org/series/DCOILWTICO" rel="noopener noreferrer">FRED series page</a></p>
+    <p class="rms-citation">U.S. Energy Information Administration, Crude Oil Prices: West Texas Intermediate (WTI) - Cushing, Oklahoma [DCOILWTICO], retrieved from FRED, Federal Reserve Bank of St. Louis; https://fred.stlouisfed.org/series/DCOILWTICO</p>
+    <p class="rms-license">public domain: citation requested</p>
+    <p class="rms-not-eq">Not equivalent to USO, XLE</p>
+    <p class="rms-missing">Missing dates not imputed: 2026-09-07, 2026-11-26</p>
+    
+    <p class="rms-notes">Latest observation is before the as-of cutoff.</p>
+  </article><article class="rms-card" data-series-id="DTWEXBGS" data-series-status="ok">
+    <header>
+      <p class="rms-kicker">broad_dollar_index · DTWEXBGS</p>
+      <h3>Nominal broad U.S. dollar index</h3>
+      <p class="rms-flag" data-series-state="ok">ok</p>
+    </header>
+    <dl class="rms-meta">
+      <div><dt>Level</dt><dd class="mono-nums">125.3748 index_jan_2006_100</dd></div>
+      <div><dt>Observation date</dt><dd><time datetime="2026-12-24" title="2026-12-24">2026-12-24</time></dd></div>
+      <div><dt>Retrieval date</dt><dd><time datetime="2026-12-30" title="2026-12-30">2026-12-30</time></dd></div>
+      <div><dt>Retrieved at</dt><dd><time datetime="2026-12-30T03:36:56.621166Z" title="2026-12-30T03:36:56.621166Z">2026-12-30T03:36:56.621166Z</time></dd></div>
+      <div><dt>1-session change</dt><dd class="mono-nums">-0.2652%</dd></div>
+      <div><dt>Observed / missing</dt><dd class="mono-nums">79 / 4</dd></div>
+    </dl>
+    <p class="rms-link"><a href="https://fred.stlouisfed.org/series/DTWEXBGS" rel="noopener noreferrer">FRED series page</a></p>
+    <p class="rms-citation">Board of Governors of the Federal Reserve System (US), Nominal Broad U.S. Dollar Index [DTWEXBGS], retrieved from FRED, Federal Reserve Bank of St. Louis; https://fred.stlouisfed.org/series/DTWEXBGS</p>
+    <p class="rms-license">public domain: citation requested</p>
+    <p class="rms-not-eq">Not equivalent to UUP</p>
+    <p class="rms-missing">Missing dates not imputed: 2026-09-07, 2026-10-12, 2026-11-11, 2026-11-26</p>
+    
+    <p class="rms-notes">Latest observation is before the as-of cutoff.</p>
+  </article></div>
+    </section>
+    <details class="rms-docs">
+    <summary>Sources, vintage, and limits</summary>
+    <p>Latest FRED vintage as of retrieval. Observation dates are the dated prints, not the download clock, and are not a point-in-time vintage.</p>
+    <ul><li>Descriptive latest-vintage FRED prints only. Not a point-in-time reconstruction.</li><li>Observation date is the dated FRED print. Retrieval date is when the CSV bytes were saved.</li><li>Blank or missing dates are counted and not imputed, forward-filled, or interpolated.</li><li>Rate changes are basis points. Oil and the broad dollar index change in percent.</li><li>Horizon windows use actual observed sessions of that series, not a shared equity calendar.</li><li>WTI Cushing spot is not USO. DGS10 is not TLT. The broad dollar index is not UUP.</li><li>No alpha, causal forecast, trading decision, or promotion input.</li><li>Public domain: citation requested. ICE and CBOE copyrighted series are not loaded.</li></ul>
+    <p>License: public domain: citation requested.</p>
+  </details>
+  </div>
+        </div>
+      </div>
+    </section>
+    <section id="researchUpgradeFixture">
+<aside class="research-desk-upgrade" data-research-backend-upgrade="1" role="status">
+    <p>Dashboard backend awaits approved safe upgrade.</p>
+    <p><a href="http://127.0.0.1:8183/" rel="noreferrer">Open the local 8183 research-only preview</a></p>
+  </aside>
+    </section>
+  </body>
+</html>

@@ -11,7 +11,7 @@ tags: [research, evidence, dashboard, cio]
 
 ## Scope
 
-This page records files read for the Research desk / CIO brain documentation update. `/raw` was not edited. Ledgers and gates were not overwritten. The dashboard was not restarted. `/api/decision-inbox` on https://127.0.0.1:8182 was not live-probed.
+This page records files read for the Research desk / CIO brain documentation update. `/raw` was not edited. Ledgers and gates were not overwritten. The dashboard was not restarted. Live `GET /api/decision-inbox` on https://127.0.0.1:8182 returned 404 at 2026-12-29T19:24Z. Live backend tree was `cb3593daaeb7`, started `2026-12-29T18:07:14.669945+00:00`.
 
 Another agent may still be changing code. Treat later disk drift as a new read.
 
@@ -59,7 +59,7 @@ Plugin LIVE stays blocked on [[signal-edge-ledger]] until a capped-replay re-aud
 | `tests/js/decisionInbox.test.mjs` | Empty inbox; human actions; company href |
 | `tests/js/researchDesk.test.mjs` | Cache status HTML; missing percents stay blank |
 
-This documentation pass did not rerun pytest, ruff, Playwright, or `validate_all`.
+Later follow-up reran targeted pytest (**66 passed**), JS (**271 passed**), and the filing-intel severity regression (**1 passed**). Full pytest earlier: **9 failed, 2969 passed, 2 skipped**. `validate_all --strict` failed at unsigned authority gates. Real mypy was blocked by Application Control.
 
 ## Unreviewed session notes
 
@@ -69,6 +69,16 @@ These notes are evidence candidates only. They are not compiled truth:
 - `.cursor/handoffs/20261229T182038Z.md` — unreviewed. Edge-tab work; validators not run; live 8182 will not serve new Python until restart.
 
 Prior development note `schwab_skill/docs/apex/omega2/19_cio_brain.md` also records live-versus-disk identity. That note is not a substitute for a post-restart probe.
+
+## December 29 integration checkpoint (18:55 CT)
+
+The uncommitted non-main development branch dot/cio-evidence-readiness-20261229 supersedes the earlier disk-only validation snapshot for its changed Research/CIO/inbox surfaces. Independent local verification: 288 focused Python + 16 network-blocked filing Python + 362 pure JavaScript = 666 passing tests. After six test-only annotation/format corrections, 103 targeted Python tests passed again. Typecheck ratchet now reports zero errors against a zero baseline (373 files); targeted Ruff passed. Docs governance: zero errors, 27 existing backup warnings. This is not the full pytest suite or strict release validation.
+
+Reports 27–49 describe isolated diagnostics, Today/Edge provenance, tenant fail-closed evidence, issuer receipt and session-clock readiness, PIT reconciliation, responsive/accessible shell, inbox safety and review clocks. Guide now includes an exact internal Edge link and explains historical vs prospective evidence, unknown counts, and tenant scope. Final offline viewport and independent cross-component review are in flight; see the subsequent integration report for final status. No post-restart or matched runtime verification was performed; running 8182 identity is not assumed to match disk. No promotion.
+
+## December 29 wave-six closure checkpoint
+
+Wave 5 measured real offline Chromium fixtures at 390 and 1440 on Today and Research. Mobile rail overlap was reproduced and fixed; repeat had zero viewport overflow, rail-heading overlap, or sampled contrast failures. Wave 6 reports 53–56 closed the five red-team findings: exact CIO internal links and valid leads, aware clocks, explicit real/fixture partition, and fail-closed tenant historical and prospective evidence. Integration additionally quarantines missing fixture labels and prevents unknown peer totals from falling back to row counts. Final full pure JS 388 passed, direct nine fixture partition assertions passed with network blocked, nine Guide pytest passed, typecheck zero errors across 375 files. See report 52 and subsequent final readiness report. Running dashboard and SaaS still unverified.
 
 ## Related Pages
 
