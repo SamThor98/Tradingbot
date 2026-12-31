@@ -11,7 +11,7 @@ import subprocess
 import sys
 import urllib.request
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -62,7 +62,7 @@ def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def snapshot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     root = tmp_path / "macro"
-    results = refresh.refresh_macro_canonical(root, fetch=fake_fetch(), today=date(2026, 12, 30))
+    results = refresh.refresh_macro_canonical(root, fetch=fake_fetch(), today=date(2026, 12, 30), ttl_hours=0)
     assert all(line.startswith("ok") for line in results.values()), results
     assert refresh.import_pinned_brief(FIXTURES / macro.PINNED_BRIEF_NAME, root).startswith("ok")
     monkeypatch.setenv(macro.EVIDENCE_DIR_ENV, str(root))
@@ -122,6 +122,19 @@ def test_every_source_reads_the_published_numbers(snapshot: Path) -> None:
         "bls_eci": "2026-10-30",
         "bls_jolts": "2026-12-01",
     }
+    for source in sources.values():
+        assert source["as_of"] == source["release"]["publication_date"]
+        assert source["source_url"] == source["receipts"][0]["url"]
+        assert source["fetched_at_utc"] == RETRIEVED_AT
+        assert source["receipts"][0]["fetched_at_utc"] == RETRIEVED_AT
+        assert len(source["content_sha256"]) == 64
+        assert len(source["payload_sha256"]) == 64
+        assert (
+            source["payload_sha256"]
+            == json.loads((snapshot / macro.MANIFEST_NAME).read_text(encoding="utf-8"))["sources"][source["id"]][
+                "payload_sha256"
+            ]
+        )
     # Eastern time converts with daylight saving in October and without it in December.
     assert sources["bls_eci"]["release"]["publication_at_utc"] == "2026-10-30T12:30:00Z"
     assert sources["bea_gdp"]["release"]["publication_at_utc"] == "2026-12-23T13:30:00Z"
@@ -325,7 +338,11 @@ def test_bea_gdp_link_skips_a_county_note_that_appears_first() -> None:
 def test_failed_source_keeps_its_stored_release(snapshot: Path) -> None:
     before = (snapshot / "bea_gdp.json").read_bytes()
     results = refresh.refresh_macro_canonical(
-        snapshot, fetch=fake_fetch({GDP_URL: b"<html>redesigned page</html>"}), today=date(2026, 12, 30)
+        snapshot,
+        fetch=fake_fetch({GDP_URL: b"<html>redesigned page</html>"}),
+        today=date(2026, 12, 30),
+        force=True,
+        ttl_hours=0,
     )
     assert results["bea_gdp"].startswith("failed: MacroParseError")
     assert results["fed_g17"].startswith("ok")
@@ -335,7 +352,9 @@ def test_failed_source_keeps_its_stored_release(snapshot: Path) -> None:
 
 def test_older_release_does_not_replace_a_newer_one(snapshot: Path) -> None:
     advance = (FIXTURES / "bea_gdp_advance.html").read_bytes()
-    results = refresh.refresh_macro_canonical(snapshot, source_ids=["bea_gdp"], fetch=fake_fetch({GDP_URL: advance}))
+    results = refresh.refresh_macro_canonical(
+        snapshot, source_ids=["bea_gdp"], fetch=fake_fetch({GDP_URL: advance}), force=True, ttl_hours=0
+    )
     assert "older than the stored one" in results["bea_gdp"]
     assert by_id(operator_canonical()["sources"])["bea_gdp"]["release"]["publication_date"] == "2026-12-23"
 
@@ -396,7 +415,7 @@ def _client(audience: str) -> TestClient:
 
 @pytest.mark.parametrize("route", ROUTES)
 def test_operator_route_is_read_only_research(snapshot: Path, route: str) -> None:
-    before = {path.name: path.read_bytes() for path in snapshot.iterdir()}
+    before = {path.name: path.read_bytes() for path in snapshot.iterdir() if path.is_file()}
     response = _client("operator").get(route, params={"as_of": AS_OF})
     body = response.json()
     assert response.status_code == 200 and body["ok"] is True
@@ -407,7 +426,7 @@ def test_operator_route_is_read_only_research(snapshot: Path, route: str) -> Non
     assert data["research_only"] is True and data["read_only"] is True
     assert not any(data[key] for key in ("promotion", "alpha_claim", "profitability_claim", "places_order", "fetches"))
     assert snapshot.parent.name not in response.text and str(SKILL_DIR) not in response.text
-    assert {path.name: path.read_bytes() for path in snapshot.iterdir()} == before
+    assert {path.name: path.read_bytes() for path in snapshot.iterdir() if path.is_file()} == before
     assert _client("operator").post(route, params={"as_of": AS_OF}).status_code == 405
 
 
@@ -466,3 +485,103 @@ def test_refresh_command_imports_the_brief_and_reports_failure(
     _edit(changed, lambda doc: doc.update(extra=1))
     assert command.main(["--import-brief", str(changed)]) == 1
     assert "does not match the pinned brief hash" in capsys.readouterr().out
+
+
+def test_source_documents_record_url_fetch_time_as_of_and_hash(snapshot: Path) -> None:
+    for source_id in refresh.REFRESHERS:
+        doc = json.loads((snapshot / f"{source_id}.json").read_text(encoding="utf-8"))
+        assert doc["source_url"] == doc["receipts"][0]["url"]
+        assert doc["fetched_at_utc"] == RETRIEVED_AT
+        assert doc["as_of"] == doc["release"]["publication_date"]
+        assert doc["content_sha256"]
+        assert all(item["fetched_at_utc"] == RETRIEVED_AT for item in doc["receipts"])
+        assert macro.validate_source_document(doc, source_id) is None
+
+
+def test_refresh_inside_ttl_is_idempotent_and_force_bypasses_cache(snapshot: Path) -> None:
+    calls = {"n": 0}
+    inner = fake_fetch()
+
+    def counting(url: str, body: dict[str, Any] | None = None) -> refresh.Fetched:
+        calls["n"] += 1
+        return inner(url, body)
+
+    before = {path.name: path.read_bytes() for path in snapshot.glob("*.json")}
+    clock = datetime(2026, 12, 30, 13, 0, tzinfo=timezone.utc)
+    skipped = refresh.refresh_macro_canonical(
+        snapshot, fetch=counting, today=date(2026, 12, 30), ttl_hours=12, now=clock
+    )
+    assert all(line.startswith("ok: cached") for line in skipped.values()), skipped
+    assert calls["n"] == 0
+    assert {path.name: path.read_bytes() for path in snapshot.glob("*.json")} == before
+
+    forced = refresh.refresh_macro_canonical(
+        snapshot, fetch=counting, today=date(2026, 12, 30), ttl_hours=12, now=clock, force=True
+    )
+    assert all(line.startswith("ok: unchanged") for line in forced.values()), forced
+    assert calls["n"] > 0
+    assert {path.name: path.read_bytes() for path in snapshot.glob("*.json")} == before
+
+
+def test_force_refresh_keeps_snapshot_when_only_wrapper_bytes_change(snapshot: Path) -> None:
+    before = (snapshot / "fed_g17.json").read_bytes()
+    mutated = PAGES[refresh.FED_G17_URL] + b"<!-- cache-bust -->"
+    results = refresh.refresh_macro_canonical(
+        snapshot,
+        source_ids=["fed_g17"],
+        fetch=fake_fetch({refresh.FED_G17_URL: mutated}),
+        today=date(2026, 12, 30),
+        force=True,
+        ttl_hours=0,
+    )
+    assert results["fed_g17"].startswith("ok: unchanged")
+    assert (snapshot / "fed_g17.json").read_bytes() == before
+    assert by_id(operator_canonical()["sources"])["fed_g17"]["status"] == "ok"
+
+
+def test_failed_fetch_reuses_http_cache_and_does_not_overwrite_release(snapshot: Path) -> None:
+    before = (snapshot / "bea_gdp.json").read_bytes()
+    cache_files = list((snapshot / refresh.CACHE_DIRNAME).glob("*.json"))
+    assert cache_files
+
+    def boom(url: str, body: dict[str, Any] | None = None) -> refresh.Fetched:
+        raise TimeoutError(f"blocked {url}")
+
+    results = refresh.refresh_macro_canonical(
+        snapshot,
+        source_ids=["bea_gdp"],
+        fetch=boom,
+        today=date(2026, 12, 30),
+        force=True,
+        ttl_hours=0,
+        now=datetime(2026, 12, 31, 12, 0, tzinfo=timezone.utc),
+    )
+    assert results["bea_gdp"].startswith("ok: unchanged")
+    assert (snapshot / "bea_gdp.json").read_bytes() == before
+    assert operator_canonical()["status"] == "ok"
+
+
+def test_failed_fetch_without_cache_keeps_stored_release(snapshot: Path) -> None:
+    before = (snapshot / "fed_g17.json").read_bytes()
+    for path in (snapshot / refresh.CACHE_DIRNAME).glob("*.json"):
+        path.unlink()
+
+    def boom(url: str, body: dict[str, Any] | None = None) -> refresh.Fetched:
+        raise TimeoutError(f"blocked {url}")
+
+    results = refresh.refresh_macro_canonical(
+        snapshot, source_ids=["fed_g17"], fetch=boom, today=date(2026, 12, 30), force=True, ttl_hours=0
+    )
+    assert results["fed_g17"].startswith("failed: TimeoutError")
+    assert (snapshot / "fed_g17.json").read_bytes() == before
+    assert by_id(operator_canonical()["sources"])["fed_g17"]["status"] == "ok"
+
+
+def test_refresh_command_accepts_force_and_ttl(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from scripts import refresh_macro_canonical as command
+
+    monkeypatch.setenv(macro.EVIDENCE_DIR_ENV, str(tmp_path / "macro"))
+    monkeypatch.setattr(refresh, "fetch_public", fake_fetch())
+    assert command.main(["--ttl-hours", "0", "--source", "fed_g17"]) == 0
+    assert (tmp_path / "macro" / "fed_g17.json").is_file()
+    assert command.main(["--force", "--source", "fed_g17"]) == 0

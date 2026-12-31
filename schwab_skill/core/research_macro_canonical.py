@@ -454,12 +454,14 @@ def _receipt_is_valid(receipt: Any, hosts: frozenset[str]) -> bool:
     if not isinstance(receipt, dict):
         return False
     url = urlparse(str(receipt.get("url") or ""))
+    fetched_at = receipt.get("fetched_at_utc")
     return (
         url.scheme == "https"
         and url.hostname in hosts
         and isinstance(receipt.get("bytes"), int)
         and bool(SHA256_RE.fullmatch(str(receipt.get("sha256") or "")))
         and _is_aware_timestamp(receipt.get("retrieved_at"))
+        and (fetched_at is None or _is_aware_timestamp(fetched_at))
     )
 
 
@@ -475,6 +477,18 @@ def validate_source_document(doc: Any, source_id: str) -> str | None:
     if next_release is not None and parse_as_of(next_release) is None:
         return "next_release_date_invalid"
     if not isinstance(receipts, list) or not receipts or not all(_receipt_is_valid(r, spec.hosts) for r in receipts):
+        return "source_receipt_invalid"
+    source_url = doc.get("source_url")
+    if source_url is not None and source_url != receipts[0].get("url"):
+        return "source_receipt_invalid"
+    fetched_at = doc.get("fetched_at_utc")
+    if fetched_at is not None and not _is_aware_timestamp(fetched_at):
+        return "source_receipt_invalid"
+    as_of = doc.get("as_of")
+    if as_of is not None and as_of != release.get("publication_date"):
+        return "publication_date_invalid"
+    content_sha256 = doc.get("content_sha256")
+    if content_sha256 is not None and not SHA256_RE.fullmatch(str(content_sha256)):
         return "source_receipt_invalid"
     if not isinstance(doc.get("facts"), dict) or not _table_is_valid(doc.get("table")):
         return "source_table_invalid"
@@ -529,6 +543,11 @@ def _source_view(
         "facts": {},
         "table": None,
         "indicators": [],
+        "source_url": None,
+        "fetched_at_utc": None,
+        "as_of": None,
+        "content_sha256": None,
+        "payload_sha256": None,
     }
     if manifest is None:
         return view
@@ -542,16 +561,25 @@ def _source_view(
         view["release"] = {"publication_date": release["publication_date"]}
         return view
     next_release = release.get("next_release_date")
+    receipts = doc["receipts"]
+    entry = manifest["sources"].get(spec.source_id) if isinstance(manifest.get("sources"), dict) else None
     view.update(
         {
             "status": "ok",
             "reason": None,
             "release": release,
             "newer_release_due": None if next_release is None else next_release <= cutoff.isoformat(),
-            "receipts": doc["receipts"],
+            "receipts": receipts,
             "facts": doc["facts"],
             "table": doc["table"],
             "indicators": spec.indicators(doc),
+            "source_url": doc.get("source_url") or receipts[0]["url"],
+            "fetched_at_utc": doc.get("fetched_at_utc")
+            or receipts[-1].get("fetched_at_utc")
+            or receipts[-1]["retrieved_at"],
+            "as_of": doc.get("as_of") or release["publication_date"],
+            "content_sha256": doc.get("content_sha256") or receipts[-1]["sha256"],
+            "payload_sha256": entry.get("payload_sha256") if isinstance(entry, dict) else None,
         }
     )
     return view
