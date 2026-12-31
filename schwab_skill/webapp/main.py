@@ -140,20 +140,24 @@ from .route_helpers import (
 )
 from .routes.alpha_disposition_evidence import router as alpha_disposition_evidence_router
 from .routes.book import router as book_router
+from .routes.capital_flow_scanner import router as capital_flow_scanner_router
 from .routes.catalyst_calendar import router as catalyst_calendar_router
 from .routes.catalyst_scorecard import router as catalyst_scorecard_router
 from .routes.event_probability import router as event_probability_router
 from .routes.filing_intel import router as filing_intel_router
 from .routes.government_news import router as government_news_router
 from .routes.grok_agent import router as grok_agent_router
+from .routes.iwm_gate import router as iwm_gate_router
 from .routes.job_heartbeat import router as job_heartbeat_router
 from .routes.learning import router as learning_router
 from .routes.liquid import router as liquid_router
 from .routes.operator_desk import router as operator_desk_router
 from .routes.position_intel import router as position_intel_router
 from .routes.pricing import router as pricing_router
+from .routes.ready_bench import router as ready_bench_router
 from .routes.research import router as research_router
 from .routes.research_amd_tagged_cash_scopes import operator_router as amd_tagged_cash_scopes_router
+from .routes.research_briefs import router as research_briefs_router
 from .routes.research_candidate_company_operating_history import operator_router as candidate_history_operator_router
 from .routes.research_company_evidence import operator_router as research_company_evidence_router
 from .routes.research_desk import router as research_desk_router
@@ -162,6 +166,8 @@ from .routes.research_reconciled_net_income import operator_router as reconciled
 from .routes.research_stage_digest import router as research_stage_digest_router
 from .routes.retest_status import router as retest_status_router
 from .routes.sharadar import router as sharadar_router
+from .routes.stage2_forward_scorecard import router as stage2_forward_scorecard_router
+from .routes.stock_personality import router as stock_personality_router
 from .routes.theme_stage2 import router as theme_stage2_router
 from .routes.three_minds_paper import router as three_minds_paper_router
 from .routes.trading_os import router as trading_os_router
@@ -486,6 +492,7 @@ app.mount("/static", NoCacheStaticFiles(directory=STATIC_DIR), name="static")
 app.include_router(alpha_disposition_evidence_router)
 app.include_router(research_router)
 app.include_router(research_desk_router)
+app.include_router(research_briefs_router)
 app.include_router(amd_tagged_cash_scopes_router)
 app.include_router(candidate_history_operator_router)
 app.include_router(research_company_evidence_router)
@@ -494,6 +501,10 @@ app.include_router(operator_desk_router)
 app.include_router(learning_router)
 app.include_router(book_router)
 app.include_router(catalyst_scorecard_router)
+app.include_router(stage2_forward_scorecard_router)
+app.include_router(ready_bench_router)
+app.include_router(iwm_gate_router)
+app.include_router(capital_flow_scanner_router)
 app.include_router(catalyst_calendar_router)
 app.include_router(filing_intel_router)
 app.include_router(position_intel_router)
@@ -505,6 +516,7 @@ app.include_router(pricing_router)
 app.include_router(sharadar_router)
 app.include_router(liquid_router)
 app.include_router(theme_stage2_router)
+app.include_router(stock_personality_router)
 app.include_router(weekly_holdings_router)
 app.include_router(retest_status_router)
 app.include_router(trading_os_router)

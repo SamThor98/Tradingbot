@@ -28,15 +28,22 @@
     <link rel="stylesheet" href="/static/styles.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/overhaul.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/readability.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/iwmGate.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/driverStudies.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/researchFoundations.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/researchSourceCoverage.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/researchCompanyEvidence.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/researchBriefs.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/marketTerrain.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/valuationWorkbook.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/government-news.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/job-heartbeat.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/stage2ForwardScorecard.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/capitalFlowScanner.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/stockPersonality.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/os.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/readyBench.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/catalystScorecard.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/catalystCalendar.css?v=__APP_VERSION__" />
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
             integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"
@@ -259,13 +266,17 @@
           <a href="#scanDetailPanel" data-nav-screens="operations">Review setup</a>
           <a href="#pendingSection" data-nav-screens="operations">Approve trades</a>
           <a href="#catalystScorecardSection" data-nav-screens="operations">Scorecard</a>
+          <a href="#stage2ForwardScorecardSection" data-nav-screens="operations">Forward paper</a>
+          <a href="#readyBenchSection" data-nav-screens="operations">Ready bench</a>
           <a href="#retestStatusSection" data-nav-screens="operations">Retest</a>
           <a href="#portfolioSection" data-nav-screens="research">Portfolio</a>
           <a href="#researchBriefSection" data-nav-screens="research">Brief</a>
+          <a href="#capitalFlowScannerSection" data-nav-screens="research">Flow scan</a>
           <a href="#researchMapSection" data-nav-screens="research">Map</a>
           <a href="#researchSectorsSection" data-nav-screens="research">Sectors</a>
           <a href="#themeStage2Section" data-nav-screens="research">Themes</a>
           <a href="#researchCompanySection" data-nav-screens="research">Company</a>
+          <a href="#stockPersonalitySection" data-nav-screens="research">Personality</a>
           <a href="#quickCheckSection" data-nav-screens="research">Quick check</a>
           <a href="#osHome" data-nav-screens="backtest">OS</a>
           <a href="#osLibrary" data-nav-screens="backtest">Library</a>
@@ -345,6 +356,13 @@
           <div class="cio-briefing-skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         </div>
       </section>
+      <section id="iwmGateSection" class="card iwm-gate operations-surface" aria-label="IWM gate" data-state="loading">
+        <div id="iwmGateBody" aria-live="polite">
+          <p class="iwm-gate-kicker">IWM gate</p>
+          <h2 class="iwm-gate-headline">Checking IWM versus the 200-day SMA.</h2>
+          <p class="muted">Display only. Long-only when IWM is at or above its 200-day SMA.</p>
+        </div>
+      </section>
       <section id="decisionInboxSection" class="card decision-inbox operations-surface" aria-label="Decision inbox" data-state="loading">
         <div id="decisionInboxBody" aria-live="polite">
           <p class="cio-briefing-kicker">Decision inbox</p>
@@ -362,10 +380,28 @@
       <section id="catalystScorecardSection" class="card operations-surface catalyst-scorecard" aria-label="Catalyst scorecard" data-state="loading">
         <div class="section-title">
           <h2>Catalyst scorecard</h2>
-          <small class="muted">Read only. Excess return over SPY, 20 sessions after each call.</small>
+          <small class="muted">Read only. 20-session excess vs SPY, Brier score, first read at 24 resolved calls. Theme watches stay off the score.</small>
         </div>
         <div id="catalystScorecardBody" role="status">
           <p class="muted">Checking for a catalyst journal.</p>
+        </div>
+      </section>
+      <section id="stage2ForwardScorecardSection" class="card operations-surface stage2-forward-scorecard" aria-label="Stage 2 v4 forward paper scorecard" data-state="loading">
+        <div class="section-title">
+          <h2>Stage 2 v4 forward paper</h2>
+          <small class="muted">Paper &amp; display only — not a live-approval switch. First read waits for 10 closed trades.</small>
+        </div>
+        <div id="stage2ForwardScorecardBody" role="status">
+          <p class="muted">Checking the Stage 2 v4 paper ledger.</p>
+        </div>
+      </section>
+      <section id="readyBenchSection" class="card operations-surface ready-bench" aria-label="Ready bench desk" data-state="loading">
+        <div class="section-title">
+          <h2>Ready bench</h2>
+          <small class="muted">Display only. B0_IWM rails for the discretionary small-cap catalyst bench. Nothing is traded.</small>
+        </div>
+        <div id="readyBenchBody" role="status">
+          <p class="muted">Checking the ready bench.</p>
         </div>
       </section>
       <section id="retestStatusSection" class="card operations-surface retest-status" aria-label="Retest status" data-state="loading">
@@ -1027,6 +1063,10 @@
       </section>
       </section>
 
+      <section id="researchBriefsSection" class="card research-surface" aria-label="One-page research briefs" data-async-state="idle">
+        <p class="muted">One-page research briefs load from cached evidence. Missing inputs stay unmeasured.</p>
+      </section>
+
       <form id="researchDeskSearch" class="research-desk-searchbar research-surface" role="search">
         <label class="research-desk-searchbar-label" for="researchDeskSearchInput">Company</label>
         <input id="researchDeskSearchInput" maxlength="10" autocomplete="off" spellcheck="false" placeholder="Search ticker, e.g. DRI" />
@@ -1061,6 +1101,10 @@
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="following" aria-selected="false" tabindex="-1">
             <span class="research-tab-label">Following</span>
             <span class="research-tab-hint" aria-hidden="true">Watchlist, book, and scan</span>
+          </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="flow" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Flow scan</span>
+            <span class="research-tab-hint" aria-hidden="true">Pillar 1 capital-flow rank from local bars</span>
           </button>
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="screener" aria-selected="false" tabindex="-1">
             <span class="research-tab-label">Screener</span>
@@ -1216,6 +1260,31 @@
           </div>
           <div id="researchSecCompanyBody" class="rce-body" aria-live="polite"><p class="muted">Pick a company, then load a view.</p></div>
         </section>
+      </section>
+      <section id="capitalFlowScannerSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" data-state="empty" aria-label="Capital-flow universe scanner">
+        <div class="section-title">
+          <h2>Capital-flow universe scanner</h2>
+          <small class="muted">Read only. Pillar 1 rank from local daily bars. Nothing is traded.</small>
+        </div>
+        <div class="capital-flow-toolbar">
+          <button type="button" class="btn small" id="capitalFlowScanRunBtn">Run Scan Now</button>
+        </div>
+        <div id="capitalFlowScannerBody" aria-live="polite"><p class="muted">Open Flow scan to load the latest ranked snapshot.</p></div>
+      </section>
+      <section id="stockPersonalitySection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Stock personality">
+        <div class="section-title">
+          <h2>Stock personality</h2>
+          <small class="muted">Read only. Local daily bars. Level behavior, pullbacks, gaps, and close location. Nothing is ordered.</small>
+        </div>
+        <form id="stockPersonalityForm" class="stock-personality-controls">
+          <label class="field-label" for="stockPersonalityTicker">Ticker</label>
+          <input id="stockPersonalityTicker" maxlength="10" autocomplete="off" spellcheck="false" placeholder="PLAB" value="PLAB" />
+          <button type="submit" class="btn small">Load</button>
+        </form>
+        <div id="stockPersonalityBench" class="stock-personality-bench" aria-label="Ready bench tickers"></div>
+        <div id="stockPersonalityBody" role="status">
+          <p class="muted">Open Company to load personality stats from local daily bars.</p>
+        </div>
       </section>
       <section id="researchScreenerSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Screener">
         <h2 class="visually-hidden">Screener</h2>
@@ -3481,6 +3550,7 @@
     <script src="/static/panels/governmentNews.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/jobHeartbeat.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/cioBriefing.js?v=__APP_VERSION__" type="module"></script>
+    <script src="/static/panels/researchBriefs.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/researchCompanyEvidence.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/decisionInbox.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/app.js?v=__APP_VERSION__" type="module"></script>

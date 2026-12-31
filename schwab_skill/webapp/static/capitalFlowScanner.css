@@ -1,0 +1,40 @@
+/* Capital-flow universe scanner. Tokens come from the editorial theme. */
+
+#capitalFlowScannerSection .capital-flow-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0.75rem 0 1rem;
+}
+
+#capitalFlowScannerSection .capital-flow-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+#capitalFlowScannerSection .capital-flow-table th,
+#capitalFlowScannerSection .capital-flow-table td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--ol-muted, #5a5a5a) 25%, transparent);
+  vertical-align: top;
+}
+
+#capitalFlowScannerSection .capital-flow-table th {
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  color: var(--ol-muted, #5a5a5a);
+}
+
+#capitalFlowScannerSection .capital-flow-links {
+  display: inline-flex;
+  gap: 0.5rem;
+  margin-left: 0.4rem;
+  font-size: 0.78rem;
+}
+
+#capitalFlowScannerSection .mono-nums {
+  font-variant-numeric: tabular-nums;
+}
