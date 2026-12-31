@@ -1,0 +1,133 @@
+"""Ticker hub API: fixture bars, isolated sections, fail-closed empty states."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from webapp.ticker_hub_service import (
+    SECTION_ORDER,
+    build_ticker_hub,
+    classify_catalyst_tier,
+    clear_ticker_hub_cache,
+    load_price_action,
+    normalize_ticker,
+)
+
+SKILL = Path(__file__).resolve().parents[1]
+FIXTURE_DIR = SKILL / "tests" / "fixtures" / "filing_intel"
+AS_OF = "2026-12-29"
+
+
+def test_normalize_ticker_accepts_plain_symbols() -> None:
+    assert normalize_ticker("plab") == "PLAB"
+    assert normalize_ticker("BRK.B") == "BRK.B"
+    assert normalize_ticker("123") == ""
+    assert normalize_ticker("TOO_LONG_TICKER") == ""
+
+
+def test_price_action_from_fixture_bars() -> None:
+    section = load_price_action("PLAB", AS_OF, fixture_dir=FIXTURE_DIR)
+    assert section["id"] == "price_action"
+    assert section["status"] in {"ok", "partial"}
+    assert section["as_of"]
+    assert section["source"] == "fixture"
+    assert section["why"]
+    data = section["data"]
+    assert data["last_close"] is not None
+    assert data["sma50"] is not None
+    assert data["levels"]["high_20d"] is not None
+    assert len(data["bars"]) >= 50
+
+
+def test_missing_fixture_fails_closed() -> None:
+    section = load_price_action("ZZZZ", AS_OF, fixture_dir=FIXTURE_DIR)
+    assert section["status"] == "no_data"
+    assert section["message"] == "No data yet"
+    assert section["data"] is None
+
+
+def test_hub_payload_has_every_section_and_is_read_only() -> None:
+    clear_ticker_hub_cache()
+    payload = build_ticker_hub("PLAB", as_of=AS_OF, fixture_dir=FIXTURE_DIR, use_cache=False)
+    assert payload["schema_id"] == "ticker_hub_v1"
+    assert payload["ticker"] == "PLAB"
+    assert payload["read_only"] is True
+    assert payload["places_order"] is False
+    assert payload["section_order"] == list(SECTION_ORDER)
+    assert set(payload["sections"]) == set(SECTION_ORDER)
+    for section_id in SECTION_ORDER:
+        section = payload["sections"][section_id]
+        assert section["id"] == section_id
+        assert section["why"]
+        assert section["status"] in {"ok", "partial", "no_data"}
+        if section["status"] == "no_data":
+            assert section["message"]
+            assert section["data"] is None
+    price = payload["sections"]["price_action"]
+    assert price["status"] in {"ok", "partial"}
+    assert price["as_of"]
+    pillars = payload["sections"]["four_pillar_brief"]
+    assert pillars["status"] in {"ok", "partial", "no_data"}
+
+
+def test_one_section_failure_does_not_break_the_hub(monkeypatch) -> None:
+    from webapp import ticker_hub_service as svc
+
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("journal store unavailable")
+
+    monkeypatch.setattr(svc, "load_journal", boom)
+    payload = svc.build_ticker_hub("PLAB", as_of=AS_OF, fixture_dir=FIXTURE_DIR, use_cache=False)
+    assert payload["sections"]["journal"]["status"] == "no_data"
+    assert payload["sections"]["journal"]["message"] == "This stream could not be loaded."
+    assert payload["sections"]["price_action"]["status"] in {"ok", "partial"}
+    assert payload["completeness"]["total"] == len(SECTION_ORDER)
+
+
+def test_catalyst_tier_keywords() -> None:
+    assert classify_catalyst_tier("PDUFA date set")["tier"] == 1
+    assert classify_catalyst_tier("Q4 earnings and guidance")["tier"] == 2
+    assert classify_catalyst_tier("Investor day presentation")["tier"] == 3
+    assert classify_catalyst_tier("Analyst price target change")["tier"] == 4
+
+
+def test_api_rejects_invalid_ticker_and_as_of() -> None:
+    from webapp.main import app
+
+    client = TestClient(app)
+    bad = client.get("/api/ticker-hub/123")
+    assert bad.status_code == 200
+    assert bad.json()["ok"] is False
+    assert bad.json()["error"] == "invalid ticker"
+    dated = client.get("/api/ticker-hub/PLAB", params={"as_of": "12-29-2026"})
+    assert dated.json()["ok"] is False
+    assert dated.json()["error"] == "invalid as_of"
+
+
+def test_api_search_and_hub_shape() -> None:
+    from webapp.main import app
+
+    client = TestClient(app)
+    search = client.get("/api/ticker-hub/search", params={"q": "PL", "limit": 8})
+    assert search.status_code == 200
+    body = search.json()
+    assert body["ok"] is True
+    assert "results" in body["data"]
+    hub = client.get("/api/ticker-hub/PLAB", params={"as_of": AS_OF})
+    assert hub.status_code == 200
+    payload = hub.json()
+    assert payload["ok"] is True
+    data = payload["data"]
+    assert data["ticker"] == "PLAB"
+    assert data["read_only"] is True
+    assert data["places_order"] is False
+    assert set(data["sections"]) == set(SECTION_ORDER)
+    html = client.get("/")
+    assert html.status_code == 200
+    text = html.text
+    assert 'data-screen-mode="ticker"' in text
+    assert 'id="navTickerSearchInput"' in text
+    assert 'id="tickerHubSection"' in text
+    assert "/static/tickerHub.css" in text

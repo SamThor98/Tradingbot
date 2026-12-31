@@ -202,6 +202,9 @@ EXPECTED_ALIASES = {
     "book-calendar": "book-calendar",
     "book-tax": "book-tax",
     "book-journal": "book-journal",
+    "ticker": "tickerHubSection",
+    "ticker-hub": "tickerHubSection",
+    "hub": "tickerHubSection",
 }
 
 
