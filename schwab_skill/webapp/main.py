@@ -140,6 +140,7 @@ from .route_helpers import (
 )
 from .routes.alpha_disposition_evidence import router as alpha_disposition_evidence_router
 from .routes.book import router as book_router
+from .routes.capital_flow_scanner import router as capital_flow_scanner_router
 from .routes.catalyst_scorecard import router as catalyst_scorecard_router
 from .routes.event_probability import router as event_probability_router
 from .routes.filing_intel import router as filing_intel_router
@@ -501,6 +502,7 @@ app.include_router(catalyst_scorecard_router)
 app.include_router(stage2_forward_scorecard_router)
 app.include_router(ready_bench_router)
 app.include_router(iwm_gate_router)
+app.include_router(capital_flow_scanner_router)
 app.include_router(filing_intel_router)
 app.include_router(position_intel_router)
 app.include_router(event_probability_router)

@@ -39,6 +39,7 @@
     <link rel="stylesheet" href="/static/government-news.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/job-heartbeat.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/stage2ForwardScorecard.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/capitalFlowScanner.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/os.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/readyBench.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/catalystScorecard.css?v=__APP_VERSION__" />
@@ -268,6 +269,7 @@
           <a href="#retestStatusSection" data-nav-screens="operations">Retest</a>
           <a href="#portfolioSection" data-nav-screens="research">Portfolio</a>
           <a href="#researchBriefSection" data-nav-screens="research">Brief</a>
+          <a href="#capitalFlowScannerSection" data-nav-screens="research">Flow scan</a>
           <a href="#researchMapSection" data-nav-screens="research">Map</a>
           <a href="#researchSectorsSection" data-nav-screens="research">Sectors</a>
           <a href="#themeStage2Section" data-nav-screens="research">Themes</a>
@@ -1097,6 +1099,10 @@
             <span class="research-tab-label">Following</span>
             <span class="research-tab-hint" aria-hidden="true">Watchlist, book, and scan</span>
           </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="flow" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Flow scan</span>
+            <span class="research-tab-hint" aria-hidden="true">Pillar 1 capital-flow rank from local bars</span>
+          </button>
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="screener" aria-selected="false" tabindex="-1">
             <span class="research-tab-label">Screener</span>
             <span class="research-tab-hint" aria-hidden="true">Ready screens with live counts</span>
@@ -1221,6 +1227,16 @@
           </div>
           <div id="researchSecCompanyBody" class="rce-body" aria-live="polite"><p class="muted">Pick a company, then load a view.</p></div>
         </section>
+      </section>
+      <section id="capitalFlowScannerSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" data-state="empty" aria-label="Capital-flow universe scanner">
+        <div class="section-title">
+          <h2>Capital-flow universe scanner</h2>
+          <small class="muted">Read only. Pillar 1 rank from local daily bars. Nothing is traded.</small>
+        </div>
+        <div class="capital-flow-toolbar">
+          <button type="button" class="btn small" id="capitalFlowScanRunBtn">Run Scan Now</button>
+        </div>
+        <div id="capitalFlowScannerBody" aria-live="polite"><p class="muted">Open Flow scan to load the latest ranked snapshot.</p></div>
       </section>
       <section id="researchScreenerSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Screener">
         <h2 class="visually-hidden">Screener</h2>
