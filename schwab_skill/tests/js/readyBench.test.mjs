@@ -35,7 +35,7 @@ function sampleRow(overrides = {}) {
       latest_event_date: "2026-12-15",
       latest_headline: "Capacity update",
       api_href: "/api/filing-intel/ticker/KLIC",
-      ui_href: "/?screen=research&section=filings#KLIC",
+      ui_href: "/?screen=research&section=filings&ticker=KLIC",
     },
     ...overrides,
   };
@@ -90,11 +90,14 @@ test("success renderer shows gate, rails, KLIC tag, and filing link", () => {
   assert.match(html, /Cyclical exception/);
   assert.match(html, /ready-bench-tag--cyclical/);
   assert.match(html, /In starter zone/);
+  assert.match(html, /ready-bench-zone--green/);
   assert.match(html, /within \+20% rail/);
   assert.match(html, /outside \+20% rail/);
   assert.match(html, /\/api\/filing-intel\/ticker\/KLIC/);
+  assert.match(html, /section=filings&amp;ticker=KLIC/);
   assert.match(html, /Display only/);
   assert.match(html, /aria-label="IWM gate RISK_ON"/);
+  assert.match(html, /tabindex="0"/);
 });
 
 test("cash gate surfaces the IWM banner", () => {
@@ -121,4 +124,28 @@ test("renderer escapes filing headlines", () => {
   const html = readyBenchHtml(view);
   assert.match(html, /&lt;script&gt;x&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<script>x<\/script>/);
+});
+
+test("renderer rejects unsafe filing hrefs and unknown zone colors", () => {
+  const view = readyBenchView({
+    ok: true,
+    data: sampleData({
+      rows: [
+        sampleRow({
+          zone_status: { id: "in_starter_zone", label: "In starter zone", color: "green\" onclick=\"alert(1)" },
+          filing_intel: {
+            event_count: 1,
+            latest_headline: "Capacity update",
+            api_href: "/api/filing-intel/ticker/KLIC",
+            ui_href: "javascript:alert(1)",
+          },
+        }),
+      ],
+    }),
+  });
+  const html = readyBenchHtml(view);
+  assert.doesNotMatch(html, /javascript:/i);
+  assert.doesNotMatch(html, /onclick=/i);
+  assert.match(html, /href="#filingIntelSection"/);
+  assert.match(html, /ready-bench-zone--muted/);
 });
