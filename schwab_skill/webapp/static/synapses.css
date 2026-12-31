@@ -1,0 +1,101 @@
+/* Cross-stream synapse panel. Tokens come from readability.css (--ol-*). */
+
+.syn-host {
+  margin: 0;
+  min-width: 0;
+  color: var(--ol-text, #1a1a1a);
+}
+
+.syn-host h2,
+.syn-host h3,
+.syn-host p {
+  margin: 0;
+}
+
+.syn-banner,
+.syn-coverage,
+.syn-empty,
+.syn-error {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--ol-muted, #5a5a5a);
+  background: var(--ol-surface, #fffefb);
+  margin: 0.75rem 0;
+}
+
+.syn-banner {
+  border-color: var(--ol-gold, #c9a962);
+}
+
+.syn-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.75rem 0;
+}
+
+.syn-toolbar button,
+.syn-card a {
+  min-height: 2.25rem;
+}
+
+.syn-toolbar button[aria-pressed="true"] {
+  outline: 2px solid var(--ol-accent, #1a3a2e);
+  outline-offset: 2px;
+}
+
+.syn-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.syn-card {
+  border: 1px solid var(--ol-muted, #5a5a5a);
+  background: var(--ol-surface, #fffefb);
+  padding: 0.9rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.syn-card[data-kind="convergence"] {
+  border-left: 4px solid var(--ol-ok, #2d5a4a);
+}
+
+.syn-card[data-kind="divergence"] {
+  border-left: 4px solid var(--ol-bad, #c94949);
+}
+
+.syn-card[data-kind="watch"] {
+  border-left: 4px solid var(--ol-warn, #8a5c1f);
+}
+
+.syn-meta,
+.syn-badges,
+.syn-asof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.syn-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--ol-muted, #5a5a5a);
+  font-size: 0.85rem;
+}
+
+.syn-card a:focus-visible,
+.syn-toolbar button:focus-visible,
+.syn-toolbar input:focus-visible {
+  outline: 2px solid var(--ol-accent, #1a3a2e);
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .syn-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
