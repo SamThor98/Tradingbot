@@ -14,20 +14,23 @@ import os
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
+from core.four_pillars_config import (
+    PILLAR4_ID,
+    PILLAR4_LEGACY_ID,
+    is_pillar4_id,
+    pillar_4_label,
+    pillar_label,
+    pillar_labels_map,
+)
+
 LOG = logging.getLogger(__name__)
 
 PILLAR_ORDER: tuple[str, ...] = (
     "capital_flows",
     "price_action_confirms",
     "catalyst_significance",
-    "quality_growth_business",
+    PILLAR4_ID,
 )
-PILLAR_LABELS: dict[str, str] = {
-    "capital_flows": "Capital flows in",
-    "price_action_confirms": "Price action confirms",
-    "catalyst_significance": "Catalyst significance",
-    "quality_growth_business": "Quality growth business",
-}
 PILLAR1_SUBITEM_ORDER: tuple[str, ...] = (
     "heavy_up_volume",
     "key_levels_eaten",
@@ -50,6 +53,35 @@ MIN_INTRADAY_BARS = 20
 SMA_50 = 50
 SMA_200 = 200
 PASS_SCORE = 4
+DILUTION_YOY_PCT = 5.0
+PRIOR_GROWTH_KEYS: tuple[str, ...] = (
+    "revenue_yoy_pct_prior",
+    "prior_revenue_yoy_pct",
+    "revenue_growth_prior_pct",
+    "prior_period_revenue_yoy_pct",
+)
+PRIOR_GROSS_KEYS: tuple[str, ...] = (
+    "gross_margin_pct_prior",
+    "prior_gross_margin_pct",
+)
+PRIOR_OPERATING_KEYS: tuple[str, ...] = (
+    "operating_margin_pct_prior",
+    "prior_operating_margin_pct",
+)
+PRIOR_NET_INCOME_KEYS: tuple[str, ...] = (
+    "ttm_net_income_prior",
+    "prior_ttm_net_income",
+    "net_income_prior",
+)
+PRIOR_OPERATING_INCOME_KEYS: tuple[str, ...] = (
+    "ttm_operating_income_prior",
+    "prior_ttm_operating_income",
+    "operating_income_prior",
+)
+PRIOR_EPS_KEYS: tuple[str, ...] = (
+    "ttm_eps_diluted_prior",
+    "prior_ttm_eps_diluted",
+)
 INTRADAY_TODO = "TODO: wire read-only intraday/minute bar history when available"
 INTRADAY_SOURCE_DAILY = "daily_fallback"
 INTRADAY_SOURCE_LOCAL = "local_minute_cache"
@@ -69,15 +101,6 @@ CATALYST_DIRECT_TOKENS: tuple[str, ...] = (
     "profit",
     "income",
 )
-MOAT_TOKENS: tuple[str, ...] = (
-    "moat",
-    "product",
-    "customer",
-    "concentration",
-    "patent",
-    "switching",
-)
-
 _PROVIDERS: dict[str, CapitalFlowProvider] = {}
 
 
@@ -151,16 +174,99 @@ def _pillar(
     evidence: dict[str, Any],
     **extra: Any,
 ) -> dict[str, Any]:
+    resolved_id = PILLAR4_ID if is_pillar4_id(pillar_id) else pillar_id
     payload = {
-        "id": pillar_id,
-        "label": PILLAR_LABELS[pillar_id],
+        "id": resolved_id,
+        "label": pillar_label(resolved_id),
         "score": score,
         "passed": bool(score is not None and score >= PASS_SCORE),
         "evidence": evidence,
         "status": "measured" if score is not None else "unmeasured",
     }
+    if is_pillar4_id(pillar_id) or resolved_id == PILLAR4_ID:
+        payload["legacy_id"] = PILLAR4_LEGACY_ID
+        payload["pillar_number"] = 4
     payload.update(extra)
     return payload
+
+
+def _first_finite(payload: dict[str, Any], keys: tuple[str, ...]) -> float | None:
+    for key in keys:
+        number = _finite(payload.get(key))
+        if number is not None:
+            return number
+    return None
+
+
+def _dilution_flag(events: list[dict[str, Any]]) -> bool:
+    for event in events:
+        change = str(event.get("change_type") or "")
+        tags = [str(tag).lower() for tag in (event.get("tags") or [])]
+        summary = str(event.get("summary") or "").lower()
+        if change == "dilution_or_offering" or "dilution" in tags or "offering" in summary:
+            return True
+    return False
+
+
+def best_catalyst_tier(filing: dict[str, Any] | None) -> int | None:
+    """Best (lowest) classified catalyst tier from local Filing Intel rows."""
+    from core.catalyst_tiers import classify_catalyst_tier
+
+    payload = filing if isinstance(filing, dict) else {}
+    best: int | None = None
+
+    def _consider(tier: Any) -> None:
+        nonlocal best
+        if isinstance(tier, int) and tier in (1, 2, 3, 4):
+            best = tier if best is None else min(best, tier)
+
+    for event in payload.get("events") or []:
+        if not isinstance(event, dict):
+            continue
+        tags = " ".join(str(tag) for tag in (event.get("tags") or []) if tag)
+        classified = classify_catalyst_tier(
+            catalyst_type=str(event.get("catalyst_type") or event.get("change_type") or "") or None,
+            text=" ".join(
+                part
+                for part in (
+                    str(event.get("summary") or ""),
+                    str(event.get("change_type") or ""),
+                    str(event.get("evidence") or ""),
+                    tags,
+                )
+                if part
+            )
+            or None,
+            explicit_tier=event.get("catalyst_tier") if event.get("catalyst_tier") in (1, 2, 3, 4) else None,
+            form_type=str(event.get("form") or event.get("form_type") or "") or None,
+        )
+        _consider(classified.get("tier"))
+    for filing_row in payload.get("filings") or []:
+        if not isinstance(filing_row, dict):
+            continue
+        form_type = str(filing_row.get("form") or "") or None
+        items = str(filing_row.get("items") or "")
+        if form_type and items and "2.02" in items and "2.02" not in form_type:
+            form_type = f"{form_type} Item 2.02"
+        classified = classify_catalyst_tier(
+            form_type=form_type,
+            text=str(filing_row.get("summary") or "") or None,
+        )
+        _consider(classified.get("tier"))
+    return best
+
+
+def pillar_row_by_id(pillars: list[dict[str, Any]] | None, pillar_id: str) -> dict[str, Any]:
+    rows = [row for row in (pillars or []) if isinstance(row, dict)]
+    wanted = str(pillar_id)
+    for row in rows:
+        if str(row.get("id") or "") == wanted:
+            return row
+    if is_pillar4_id(wanted) or wanted == PILLAR4_ID:
+        for row in rows:
+            if is_pillar4_id(row.get("id")) or str(row.get("legacy_id") or "") == PILLAR4_LEGACY_ID:
+                return row
+    return {}
 
 
 def _closes(bars: list[dict[str, Any]]) -> list[float]:
@@ -1027,71 +1133,157 @@ def build_pillar_catalyst(filing: dict[str, Any]) -> dict[str, Any]:
     return _pillar("catalyst_significance", score=score, evidence=evidence)
 
 
-def build_pillar_quality(
+def _loss_metric(
+    fundamentals: dict[str, Any],
+    *,
+    prior: bool = False,
+) -> tuple[float | None, str | None]:
+    if prior:
+        pairs = (
+            (PRIOR_NET_INCOME_KEYS, "ttm_net_income"),
+            (PRIOR_OPERATING_INCOME_KEYS, "ttm_operating_income"),
+            (PRIOR_EPS_KEYS, "ttm_eps_diluted"),
+            (PRIOR_OPERATING_KEYS, "operating_margin_pct"),
+        )
+        for keys, name in pairs:
+            value = _first_finite(fundamentals, keys)
+            if value is not None:
+                return value, name
+        return None, None
+    for key in ("ttm_net_income", "ttm_operating_income", "ttm_eps_diluted", "operating_margin_pct"):
+        value = _finite(fundamentals.get(key))
+        if value is not None:
+            return value, key
+    return None, None
+
+
+def _losses_narrowing(current: float | None, prior: float | None) -> bool | None:
+    if current is None:
+        return None
+    if current > 0:
+        return True
+    if prior is None:
+        return None
+    if prior < 0 and current > prior:
+        return True
+    if prior <= 0 <= current:
+        return True
+    return False
+
+
+def build_pillar_inflection(
     fundamentals: dict[str, Any],
     filing: dict[str, Any],
 ) -> dict[str, Any]:
     revenue = _finite(fundamentals.get("revenue_yoy_pct"))
+    prior_revenue = _first_finite(fundamentals, PRIOR_GROWTH_KEYS)
     gross = _finite(fundamentals.get("gross_margin_pct"))
+    prior_gross = _first_finite(fundamentals, PRIOR_GROSS_KEYS)
     operating = _finite(fundamentals.get("operating_margin_pct"))
+    prior_operating = _first_finite(fundamentals, PRIOR_OPERATING_KEYS)
     shares = _finite(fundamentals.get("shares_yoy_pct"))
     eps = _finite(fundamentals.get("ttm_eps_diluted"))
     events = [row for row in (filing.get("events") or []) if isinstance(row, dict)]
     filings = [row for row in (filing.get("filings") or []) if isinstance(row, dict)]
-    moat_hits = []
-    for event in events:
-        blob = _event_blob(event)
-        if any(token in blob for token in MOAT_TOKENS):
-            moat_hits.append(event.get("summary") or event.get("change_type"))
-    for filing_row in filings:
-        blob = " ".join(
-            [
-                str(filing_row.get("form") or ""),
-                str(filing_row.get("items") or ""),
-                str(filing_row.get("summary") or ""),
-            ]
-        ).lower()
-        if any(token in blob for token in MOAT_TOKENS):
-            moat_hits.append(filing_row.get("form") or "filing")
-    if revenue is None and gross is None and operating is None and eps is None:
+    dilution_flag = _dilution_flag(events)
+    heavy_dilution = bool(dilution_flag or (shares is not None and shares > DILUTION_YOY_PCT))
+    catalyst_tier = best_catalyst_tier(filing)
+    shrinking = bool(revenue is not None and revenue < 0)
+    shrinking_allowed = bool(shrinking and catalyst_tier == 1)
+    current_loss, loss_metric = _loss_metric(fundamentals, prior=False)
+    prior_loss, _prior_metric = _loss_metric(fundamentals, prior=True)
+    accelerating = None if revenue is None or prior_revenue is None else revenue > prior_revenue
+    gross_expanding = None if gross is None or prior_gross is None else gross > prior_gross
+    operating_expanding = None if operating is None or prior_operating is None else operating > prior_operating
+    if gross_expanding is None and operating_expanding is None:
+        margins_inflecting = None
+    else:
+        margins_inflecting = bool(gross_expanding or operating_expanding)
+    losses_narrowing = _losses_narrowing(current_loss, prior_loss)
+    catalyst_pending = None if catalyst_tier is None else catalyst_tier in (1, 2)
+    measured_any = any(
+        value is not None
+        for value in (revenue, gross, operating, eps, current_loss, catalyst_tier, shares)
+    )
+    if not measured_any:
         return _pillar(
-            "quality_growth_business",
+            PILLAR4_ID,
             score=None,
             evidence={"reason": "fundamentals_missing", "source": fundamentals.get("source")},
         )
-    checks = {
-        "revenue_growth_positive": bool(revenue is not None and revenue > 0),
-        "revenue_growth_strong": bool(revenue is not None and revenue >= 8.0),
-        "margins_healthy": bool((gross is not None and gross >= 30.0) or (operating is not None and operating >= 10.0)),
-        "profitable": bool(eps is not None and eps > 0),
-        "dilution_contained": bool(shares is not None and shares <= 5.0),
-        "moat_evidence": bool(moat_hits),
+    checks: dict[str, bool | None] = {
+        "revenue_accelerating": accelerating,
+        "margins_inflecting": margins_inflecting,
+        "losses_narrowing": losses_narrowing,
+        "catalyst_tier_1_or_2": catalyst_pending,
+        "dilution_contained": (not heavy_dilution) if (shares is not None or dilution_flag) else None,
+        "shrinking_revenue_allowed": (not shrinking) or shrinking_allowed if revenue is not None else None,
     }
-    points = sum(1 for flag in checks.values() if flag)
-    if revenue is not None and revenue < 0:
+    fail_reasons: list[str] = []
+    if heavy_dilution:
+        fail_reasons.append("heavy_dilution")
+    if shrinking and not shrinking_allowed:
+        fail_reasons.append("shrinking_revenue")
+    measured_checks = [
+        checks["revenue_accelerating"],
+        checks["margins_inflecting"],
+        checks["losses_narrowing"],
+        checks["catalyst_tier_1_or_2"],
+    ]
+    points = sum(1 for flag in measured_checks if flag is True)
+    measured_count = sum(1 for flag in measured_checks if flag is not None)
+    if fail_reasons:
         score = 1
-    elif points >= 6:
-        score = 5
+    elif measured_count == 0:
+        score = None
     elif points >= 4:
-        score = 4
+        score = 5
     elif points >= 3:
-        score = 3
+        score = 4
     elif points >= 2:
+        score = 3
+    elif points >= 1:
         score = 2
     else:
         score = 1
     evidence = {
         "revenue_yoy_pct": _round(revenue),
+        "revenue_yoy_pct_prior": _round(prior_revenue),
         "gross_margin_pct": _round(gross),
+        "gross_margin_pct_prior": _round(prior_gross),
         "operating_margin_pct": _round(operating),
+        "operating_margin_pct_prior": _round(prior_operating),
         "shares_yoy_pct": _round(shares),
         "ttm_eps_diluted": _round(eps),
-        "moat_hits": moat_hits[:6],
+        "ttm_net_income": _round(_finite(fundamentals.get("ttm_net_income"))),
+        "ttm_operating_income": _round(_finite(fundamentals.get("ttm_operating_income"))),
+        "loss_metric": loss_metric,
+        "loss_metric_current": _round(current_loss),
+        "loss_metric_prior": _round(prior_loss),
+        "catalyst_tier": catalyst_tier,
+        "heavy_dilution": heavy_dilution,
+        "shrinking_revenue": shrinking,
+        "shrinking_revenue_allowed": shrinking_allowed,
+        "fail_reasons": fail_reasons,
         "filing_count": len(filings),
         "checks": checks,
+        "inflection_points": points,
         "source": fundamentals.get("source"),
+        "note": (
+            "Pillar 4 scores accelerating revenue growth, expanding margins, "
+            "losses narrowing toward profitability, and a Tier 1-2 catalyst. "
+            "Heavy dilution fails. Shrinking revenue is allowed only with a Tier 1 catalyst."
+        ),
     }
-    return _pillar("quality_growth_business", score=score, evidence=evidence)
+    return _pillar(PILLAR4_ID, score=score, evidence=evidence)
+
+
+def build_pillar_quality(
+    fundamentals: dict[str, Any],
+    filing: dict[str, Any],
+) -> dict[str, Any]:
+    """Legacy alias. Pillar 4 now scores a business about to inflect."""
+    return build_pillar_inflection(fundamentals, filing)
 
 
 def build_four_pillars(
@@ -1117,19 +1309,26 @@ def build_four_pillars(
         ),
         build_pillar_price_action(bars, spy_bars, technical),
         build_pillar_catalyst(filing),
-        build_pillar_quality(fundamentals, filing),
+        build_pillar_inflection(fundamentals, filing),
     ]
     return pillars
 
 
 def all_four_pillars_pass(pillars: list[dict[str, Any]]) -> bool:
-    by_id = {str(row.get("id")): row for row in pillars}
     for pillar_id in PILLAR_ORDER:
-        row = by_id.get(pillar_id) or {}
+        row = pillar_row_by_id(pillars, pillar_id)
         score = row.get("score")
         if not isinstance(score, int) or score < PASS_SCORE:
             return False
     return True
+
+
+def current_pillar_labels() -> dict[str, str]:
+    return pillar_labels_map()
+
+
+def current_pillar_4_label() -> str:
+    return pillar_4_label()
 
 
 reset_capital_flow_providers()

@@ -24,7 +24,12 @@ from core.catalyst_tiers import (
     classify_catalyst_tier,
     enforce_pillar3_tier_gate,
 )
-from core.research_brief_pillars import PILLAR_ORDER, all_four_pillars_pass
+from core.four_pillars_config import (
+    PILLAR4_ID,
+    is_pillar4_id,
+    pillar_label_payload,
+)
+from core.research_brief_pillars import PILLAR_ORDER, all_four_pillars_pass, pillar_row_by_id
 from core.research_briefs import BENCH_TICKERS, build_research_brief, load_filing_intel, normalize_ticker
 
 LOG = logging.getLogger(__name__)
@@ -47,6 +52,9 @@ PILLAR_ID_TO_STATE: dict[str, str] = {
     "price_action_confirms": "p2_price",
     "catalyst_significance": "p3_catalyst",
     "quality_growth_business": "p4_quality",
+    "business_about_to_inflect": "p4_quality",
+    "pillar_4": "p4_quality",
+    PILLAR4_ID: "p4_quality",
 }
 CAVEATS: tuple[str, ...] = (
     "Research and display only. Not a trade recommendation.",
@@ -271,10 +279,21 @@ def _pillar_map(brief: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
     if not isinstance(pillars, list):
         return out
-    for row in pillars:
-        if isinstance(row, dict) and row.get("id"):
+    rows = [row for row in pillars if isinstance(row, dict)]
+    for row in rows:
+        if row.get("id"):
             out[str(row["id"])] = row
+    p4 = pillar_row_by_id(rows, PILLAR4_ID)
+    if p4:
+        out[PILLAR4_ID] = p4
+        out["quality_growth_business"] = p4
+        out["pillar_4"] = p4
     return out
+
+
+def _attach_pillar_labels(payload: dict[str, Any]) -> dict[str, Any]:
+    payload.update(pillar_label_payload())
+    return payload
 
 
 def _pillar_status(row: dict[str, Any] | None) -> str:
@@ -339,7 +358,11 @@ def latest_catalyst_inputs(
     }
 
 
-def _instant_pass_from_brief(brief: dict[str, Any] | None) -> tuple[bool, list[str]]:
+def _instant_pass_from_brief(
+    brief: dict[str, Any] | None,
+    *,
+    catalyst_tier: int | None = None,
+) -> tuple[bool, list[str]]:
     payload = brief if isinstance(brief, dict) else {}
     reasons = [str(item) for item in (payload.get("instant_pass_reasons") or []) if str(item).strip()]
     rules = payload.get("instant_pass_rules") or []
@@ -349,7 +372,11 @@ def _instant_pass_from_brief(brief: dict[str, Any] | None) -> tuple[bool, list[s
                 rule_id = str(rule.get("id") or "").strip()
                 if rule_id and rule_id not in reasons:
                     reasons.append(rule_id)
-    failed = bool(reasons) or str(payload.get("verdict") or "") == "INSTANT_PASS"
+    if catalyst_tier == 1:
+        reasons = [item for item in reasons if item != "shrinking_revenue"]
+    failed = bool(reasons)
+    if not failed and str(payload.get("verdict") or "") == "INSTANT_PASS" and catalyst_tier != 1:
+        failed = True
     return failed, reasons
 
 
@@ -394,11 +421,26 @@ def score_candidate(
     tier_int = int(tier) if isinstance(tier, int) else None
     pillar_states: dict[str, dict[str, Any]] = {}
     gated_pillars: list[dict[str, Any]] = []
+    labels = pillar_label_payload()
     for pillar_id in PILLAR_ORDER:
-        row = dict(by_id.get(pillar_id) or {"id": pillar_id, "score": None, "status": "unmeasured", "passed": False})
-        state_key = PILLAR_ID_TO_STATE[pillar_id]
+        row = dict(
+            by_id.get(pillar_id)
+            or pillar_row_by_id(list(by_id.values()), pillar_id)
+            or {"id": pillar_id, "score": None, "status": "unmeasured", "passed": False}
+        )
+        state_key = PILLAR_ID_TO_STATE.get(pillar_id) or ("p4_quality" if is_pillar4_id(pillar_id) else pillar_id)
         status = _pillar_status(row)
         summary = _pillar_summary(row, f"{pillar_id} unmeasured")
+        if is_pillar4_id(pillar_id):
+            raw_evidence = row.get("evidence")
+            evidence: dict[str, Any] = raw_evidence if isinstance(raw_evidence, dict) else {}
+            fail_reasons = [str(item) for item in (evidence.get("fail_reasons") or []) if item]
+            if "heavy_dilution" in fail_reasons and status == "pass":
+                status = "fail"
+            if evidence.get("shrinking_revenue") and tier_int != 1 and status == "pass":
+                status = "fail"
+            if labels.get("pillar_4_label"):
+                summary = f"{labels['pillar_4_label']}: {summary}"
         if pillar_id == "catalyst_significance":
             raw_score = row.get("score") if isinstance(row.get("score"), int) else None
             gated_score, gated_pass, gate_note = enforce_pillar3_tier_gate(raw_score, tier_int)
@@ -428,7 +470,17 @@ def score_candidate(
             for pillar_id in PILLAR_ORDER
         ]
     )
-    instant_failed, instant_reasons = _instant_pass_from_brief(built)
+    instant_failed, instant_reasons = _instant_pass_from_brief(built, catalyst_tier=tier_int)
+    raw_p4 = by_id.get(PILLAR4_ID) or by_id.get("quality_growth_business") or {}
+    p4_row: dict[str, Any] = raw_p4 if isinstance(raw_p4, dict) else {}
+    raw_p4_evidence = p4_row.get("evidence")
+    p4_evidence: dict[str, Any] = raw_p4_evidence if isinstance(raw_p4_evidence, dict) else {}
+    if p4_evidence.get("heavy_dilution") and "heavy_dilution" not in instant_reasons:
+        instant_reasons.append("heavy_dilution")
+        instant_failed = True
+    if p4_evidence.get("shrinking_revenue") and tier_int != 1 and "shrinking_revenue" not in instant_reasons:
+        instant_reasons.append("shrinking_revenue")
+        instant_failed = True
     flow = flow_metrics_from_row(flow_row)
     members = bench_members if bench_members is not None else set(load_ready_bench_tickers())
     bench_member = symbol in members
@@ -467,6 +519,8 @@ def score_candidate(
         "display_only": True,
         "places_order": False,
         "promotion": False,
+        "pillar_4_label": labels.get("pillar_4_label"),
+        "pillar_labels": labels.get("pillar_labels"),
     }
 
 
@@ -529,6 +583,7 @@ def empty_snapshot(*, reason: str = "unrun") -> dict[str, Any]:
         "places_order": False,
         "llm_spend_usd": 0.0,
         "caveats": list(CAVEATS),
+        **pillar_label_payload(),
     }
 
 
@@ -554,7 +609,7 @@ def load_latest_four_pillar_snapshot(path: Path | None = None) -> dict[str, Any]
     payload.setdefault("places_order", False)
     payload.setdefault("llm_spend_usd", 0.0)
     payload.setdefault("caveats", list(CAVEATS))
-    return payload
+    return _attach_pillar_labels(payload)
 
 
 def persist_four_pillar_snapshot(snapshot: dict[str, Any], path: Path | None = None) -> Path:
@@ -597,7 +652,7 @@ def filter_four_pillar_snapshot(
         "bench_only": bool(bench_only),
         "hide_instant_pass": bool(hide_instant_pass),
     }
-    return out
+    return _attach_pillar_labels(out)
 
 
 def run_four_pillar_screen(
@@ -669,6 +724,7 @@ def run_four_pillar_screen(
         "places_order": False,
         "llm_spend_usd": 0.0,
         "caveats": list(CAVEATS),
+        **pillar_label_payload(),
     }
     if persist:
         persist_four_pillar_snapshot(payload, Path(output_path) if output_path else None)
