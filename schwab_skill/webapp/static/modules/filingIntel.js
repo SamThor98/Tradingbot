@@ -8,6 +8,22 @@ export function escapeHtml(value) {
     .replace(/"/g, "&quot;");
 }
 
+const TIER_BADGE_LABELS = {
+  1: "T1 Binary",
+  2: "T2 Major",
+  3: "T3 Minor",
+  4: "T4 Noise — dip buy banned",
+};
+
+export function catalystTierBadgeHtml(event) {
+  const tier = Number(event?.catalyst_tier);
+  if (![1, 2, 3, 4].includes(tier)) {
+    return "";
+  }
+  const label = event?.catalyst_tier_label || TIER_BADGE_LABELS[tier];
+  return `<span class="catalyst-tier-badge catalyst-tier-${tier}" data-catalyst-tier="${tier}">${escapeHtml(label)}</span>`;
+}
+
 export function filingIntelView(statusEnv, screenEnv, eventsEnv) {
   const status = statusEnv?.data || {};
   const rows = screenEnv?.data?.rows || [];
@@ -52,7 +68,9 @@ export function filingIntelHtml(view) {
       const doc = secUrl
         ? ` · <a href="${escapeHtml(secUrl)}" target="_blank" rel="noopener">Full document</a>`
         : " · Full document Unknown";
-      return `<li><strong>${escapeHtml(event.ticker)}</strong> · ${escapeHtml(event.event_date || "Unknown date")} · ${escapeHtml(source)} · sev ${escapeHtml(event.severity)} · ${escapeHtml(event.summary)}${accession ? ` · ${escapeHtml(accession)}` : ""}${doc}${detail}</li>`;
+      const badge = catalystTierBadgeHtml(event);
+      const badgeBit = badge ? `${badge} · ` : "";
+      return `<li>${badgeBit}<strong>${escapeHtml(event.ticker)}</strong> · ${escapeHtml(event.event_date || "Unknown date")} · ${escapeHtml(source)} · sev ${escapeHtml(event.severity)} · ${escapeHtml(event.summary)}${accession ? ` · ${escapeHtml(accession)}` : ""}${doc}${detail}</li>`;
     })
     .join("");
   return `${header}
@@ -74,7 +92,11 @@ export function filingsBlockHtml(payload) {
   }
   const items = (block.events || [])
     .slice(0, 3)
-    .map((event) => `<li>sev ${escapeHtml(event.severity)} · ${escapeHtml(event.event_date)} · ${escapeHtml(event.summary)}</li>`)
+    .map((event) => {
+      const badge = catalystTierBadgeHtml(event);
+      const badgeBit = badge ? `${badge} · ` : "";
+      return `<li>${badgeBit}sev ${escapeHtml(event.severity)} · ${escapeHtml(event.event_date)} · ${escapeHtml(event.summary)}</li>`;
+    })
     .join("");
   const ticker = escapeHtml(payload.ticker || "");
   return `<h5 class="scan-brief-note-label">What changed in filings</h5><p>${escapeHtml(block.tier || "—")} · ${escapeHtml(block.plan_line || "")}</p><ul>${items}</ul><a href="?screen=research&section=filings&ticker=${ticker}">Open in Filings</a>`;
