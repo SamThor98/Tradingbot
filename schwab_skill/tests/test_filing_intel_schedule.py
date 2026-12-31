@@ -261,3 +261,17 @@ def test_nightly_scheduler_stores_new_and_recovers_old_ai_summaries(monkeypatch,
         assert run.details_json["summary_retry"]["retry_upgraded"] == 1
     finally:
         session.close()
+
+
+def test_explicit_clock_still_blocks_filing_job_during_blackout(tmp_path) -> None:
+    from core.filing_intel.settings import Clock
+
+    clock = Clock(now_fn=lambda: datetime(2026, 12, 28, 15, 30, tzinfo=CHICAGO))
+    result = run_job(
+        "screen",
+        skill_dir=tmp_path,
+        dry_run=True,
+        db_url=f"sqlite:///{tmp_path / 'fi.db'}",
+        clock=clock,
+    )
+    assert result == {"status": "skipped", "reason": "blocked_window", "job": "screen"}
