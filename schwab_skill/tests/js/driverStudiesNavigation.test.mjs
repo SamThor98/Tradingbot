@@ -144,7 +144,8 @@ test("Drivers tab sits after Edge and before Guide with tab semantics", () => {
   assert.equal(keys.indexOf("screener") < keys.indexOf("edge"), true);
   assert.equal(keys.indexOf("following") + 1, keys.indexOf("flow"));
   assert.equal(keys.indexOf("flow") + 1, keys.indexOf("pillars"));
-  assert.equal(keys.indexOf("pillars") + 1, keys.indexOf("screener"));
+  assert.equal(keys.indexOf("pillars") + 1, keys.indexOf("bench"));
+  assert.equal(keys.indexOf("bench") + 1, keys.indexOf("screener"));
   assert.equal(keys.indexOf("earnings") + 1, keys.indexOf("catalysts"));
   assert.equal(keys.indexOf("catalysts") + 1, keys.indexOf("impact"));
   assert.equal(keys.indexOf("impact") + 1, keys.indexOf("financing"));
