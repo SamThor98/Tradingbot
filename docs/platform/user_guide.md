@@ -6,13 +6,13 @@ This dashboard is a research desk. Use it to gather connected facts for an inves
 
 1. **Check macro and the IWM gate.** Open Market Terrain and the IWM 200-day check. If IWM is below its 200-day average, treat new small-cap ideas as research-only until the tape improves.
 2. **Spot candidates.** Use Today’s scan, Ready Bench, and later Idea / Synapse lists as questions, not recommendations.
-3. **Deep-dive one ticker.** Open the company file, and Ticker Hub when that screen is mounted. Read price, capital flow, personality, filings, catalysts, dilution, Form 4, 13F, and short interest together.
+3. **Deep-dive one ticker.** Open the company file and Ticker Hub. Read price, capital flow, personality, filings, catalysts, dilution, Form 4, 13F, and short interest together.
 4. **Stress-test in Signal Lab / Backtest.** Keep point-in-time dates, the 2020+ holdout seal, the multiple-testing count, and the top-5-removed check in view.
 5. **Log the call.** Use the catalyst journal: Took or Passed, why, and the four-pillar score. Write the call before the outcome is known.
 
 ## Screens and why they exist
 
-The live dashboard currently has five top-level tabs. Wave 6 adds Ticker Hub, Signal Lab, Ideas, and a fuller journal; the purpose of each surface stays the same.
+The dashboard has six top-level tabs: Today, Research, Intel, System, Backtest, and Ticker Hub. Signal Lab, Ideas, and a fuller journal may still land as later surfaces; the purpose of each surface stays the same.
 
 | Screen | What it tells you | How to use it for a thesis |
 | --- | --- | --- |

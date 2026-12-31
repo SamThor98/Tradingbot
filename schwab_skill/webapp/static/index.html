@@ -38,6 +38,7 @@
     <link rel="stylesheet" href="/static/job-heartbeat.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/os.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/tickerHub.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/platformHelp.css?v=__APP_VERSION__" />
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
             integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"
             crossorigin="anonymous"
@@ -209,6 +210,8 @@
           <ul id="navTickerSearchList" class="ticker-hub-search-list" role="listbox" hidden></ul>
         </form>
         <a href="/?screen=backtest&amp;section=os" class="btn secondary small" title="TradingBot OS home and backtest library">OS</a>
+        <button id="platformHelpBtn" class="btn secondary small" type="button">Thesis guide</button>
+        <button type="button" class="btn secondary small" data-help-key="four_pillars" aria-expanded="false">Help</button>
         <button id="refreshBtn" class="btn secondary small" type="button">Refresh</button>
         <button id="scanBtn" class="btn primary small" type="button">Run Scan</button>
         <span id="deskMarketStatus" class="desk-status-chip" data-state="unknown">Market —</span>
@@ -1516,9 +1519,12 @@
       </div>
 
       <section id="tickerHubSection" class="card ticker-surface" aria-labelledby="tickerHubTitle">
+        <div data-purpose-screen="ticker"></div>
         <div class="section-title">
           <h2 id="tickerHubTitle">Ticker Hub</h2>
           <small class="muted">One page per name. Each stream loads on its own and fails closed.</small>
+          <button type="button" class="btn small secondary" data-help-key="four_pillars" aria-expanded="false">Four pillars</button>
+          <button type="button" class="btn small secondary" data-help-key="point_in_time" aria-expanded="false">Point-in-time</button>
         </div>
         <form id="tickerHubSearchForm" class="ticker-hub-search" role="search">
           <label class="field-label" for="tickerHubSearchInput">Ticker</label>

@@ -7,7 +7,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 
-from webapp.ticker_hub_service import build_ticker_hub, normalize_ticker, search_tickers
+from webapp.ticker_hub_service import build_ticker_hub, normalize_as_of, normalize_ticker, search_tickers
 
 from ..route_helpers import require_api_key_if_set as _require_api_key_if_set
 from ..schemas import ApiResponse
@@ -41,10 +41,14 @@ def ticker_hub(symbol: str, as_of: str | None = Query(default=None, max_length=1
     ticker = normalize_ticker(symbol)
     if not ticker:
         return _err("invalid ticker")
-    if as_of is not None and (len(as_of) != 10 or as_of[4] != "-" or as_of[7] != "-"):
-        return _err("invalid as_of")
+    cutoff = None
+    if as_of is not None:
+        try:
+            cutoff = normalize_as_of(as_of)
+        except ValueError:
+            return _err("invalid as_of")
     try:
-        return _ok(build_ticker_hub(ticker, as_of=as_of))
+        return _ok(build_ticker_hub(ticker, as_of=cutoff))
     except ValueError as exc:
         return _err(str(exc))
     except Exception as exc:

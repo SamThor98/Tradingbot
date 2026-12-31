@@ -3,6 +3,7 @@
  */
 
 import { api } from "../modules/api.js";
+import { installHelpPopovers } from "../modules/platformHelp.js";
 import {
   attachTickerDeepLinks,
   buildTickerHubUrl,
@@ -102,13 +103,15 @@ export function createTickerHubController() {
     const envelope = await api.get(`/api/ticker-hub/${encodeURIComponent(ticker)}`, { timeoutMs: 30000 });
     body.setAttribute("aria-busy", "false");
     if (!envelope?.ok) {
-      body.innerHTML = `<p class="ticker-hub-empty" role="status">${envelope?.error || "Ticker hub unavailable."}</p>`;
-      setStatus(envelope?.error || "Ticker hub unavailable.");
+      const message = envelope?.error || "Ticker hub unavailable.";
+      body.innerHTML = `<p class="ticker-hub-empty" role="status">${escapeHtml(message)}</p>`;
+      setStatus(message);
       return;
     }
     body.innerHTML = renderTickerHub(envelope.data);
     drawTickerHubChart(envelope.data);
     attachTickerDeepLinks(body);
+    installHelpPopovers(body);
     setStatus(`${ticker} hub loaded.`);
     const field = input();
     if (field) field.value = ticker;

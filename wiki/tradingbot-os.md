@@ -1,7 +1,7 @@
 ---
 source: n/a (compiled from the 2026-12-26 TradingBot OS build)
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-31
 tags: [os, backtest, catalog, dashboard, research-loop]
 ---
 
@@ -25,7 +25,7 @@ See [[database-schema]], [[backtest]], [[webapp-dashboard]].
 
 ## Dashboard
 
-The OS home (`#osHome`) and library (`#osLibrary`) sit at the top of the Backtest tab on `https://127.0.0.1:8182/`. Use https, not http. `https://127.0.0.1:8182/os` redirects to `/?screen=backtest&section=os`. Restart the dashboard after pulling this branch; a process started from `main` does not serve the OS panels. The five top-level tabs stay Today / Research / Intel / System / Backtest. See [[frontend-route-contract]], [[backtest]].
+The OS home (`#osHome`) and library (`#osLibrary`) sit at the top of the Backtest tab on `https://127.0.0.1:8182/`. Use https, not http. `https://127.0.0.1:8182/os` redirects to `/?screen=backtest&section=os`. Restart the dashboard after pulling this branch; a process started from `main` does not serve the OS panels. The six top-level tabs stay Today / Research / Intel / System / Backtest / Ticker. See [[frontend-route-contract]], [[backtest]].
 
 Operator tools on the same home, all advisory and local SQLite:
 
@@ -45,4 +45,4 @@ None of these routes place orders.
 
 ---
 
-*Last compiled: 2026-12-26*
+*Last compiled: 2026-12-31*

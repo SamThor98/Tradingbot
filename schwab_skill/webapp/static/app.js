@@ -329,6 +329,7 @@ import { createPositionIntelController } from "./screens/positionIntel.js";
 import { initPositionIntelPanel, primePositionIntelPanel } from "./panels/positionIntel.js";
 import { createBacktestController } from "./screens/backtest.js";
 import { createTickerHubController } from "./screens/tickerHub.js";
+import { installPlatformHelp, openOnboardingGuide } from "./modules/platformHelp.js";
 import { refreshBacktestHub, getSelectedBacktestRun } from "./panels/backtestHub.js";
 import { refreshOsLibrary } from "./panels/osLibrary.js";
 import { refreshCatalystScorecard } from "./panels/catalystScorecard.js";
@@ -6409,6 +6410,10 @@ function connectSSE() {
     }),
   );
   safeInit("wireEvents", wireEvents);
+  safeInit("installPlatformHelp", () => {
+    installPlatformHelp(document, { showOnboarding: false });
+    document.getElementById("platformHelpBtn")?.addEventListener("click", () => openOnboardingGuide());
+  });
   safeInit("setupScrollToTop", setupScrollToTop);
   safeInit("setupCommandPalette", () =>
     setupCommandPalette({ runLazyApi, applyDisplayMode, applyScreenMode, openTradeDrawer }),
@@ -6504,7 +6509,7 @@ function connectSSE() {
   try {
     if (!localStorage.getItem("tradingbot.keyboard_hint_shown")) {
       localStorage.setItem("tradingbot.keyboard_hint_shown", "1");
-      showToast("Tip: press ? for shortcuts · Ctrl+K command palette · Ctrl+1..4 switch tabs", "info", 6500);
+      showToast("Tip: press ? for shortcuts · Ctrl+K command palette · Ctrl+1..6 switch tabs", "info", 6500);
     }
   } catch {
     /* ignore storage failures */
