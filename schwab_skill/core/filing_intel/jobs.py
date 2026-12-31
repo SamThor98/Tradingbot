@@ -27,7 +27,7 @@ from config import (
 from webapp.models import FiBriefLog, FiRun
 
 from .brief import preview_brief, record_brief, send_brief_embed, set_brief_baseline
-from .changes import canonicalize_clock, process_changes, retry_summaries, summary_event_counts
+from .changes import RETRY_LIMIT, canonicalize_clock, process_changes, retry_summaries, summary_event_counts
 from .floor_screen import regime_from_iwm
 from .llm import persistent_budget_state
 from .pipeline import run_live_ingest, run_screen, seed_from_fixtures, watchlist_tickers
@@ -501,14 +501,58 @@ def run_job(
                 session, skill_dir=skill_dir, tickers=chosen, as_of=as_of, use_llm=use_llm, full=full
             )
             retry = retry_summaries(session, skill_dir=skill_dir, use_llm=use_llm, as_of=as_of, before=started)
+            # Drain remaining older fallbacks while the shared nightly cap still
+            # has room. retry_summaries already stops on cap, outage, or the
+            # 100-candidate batch limit; a second pass covers leftovers after a
+            # full batch that did not exhaust the dollar/call budget.
+            drain_passes = 1
+            last_attempted = int(retry.get("retry_attempted") or 0)
+            while (
+                drain_passes < 4
+                and retry.get("retry_stopped") is None
+                and last_attempted >= RETRY_LIMIT
+                and int(retry.get("fallback_count") or 0) > 0
+                and retry.get("as_of_valid") is not False
+            ):
+                follow = retry_summaries(session, skill_dir=skill_dir, use_llm=use_llm, as_of=as_of, before=started)
+                drain_passes += 1
+                last_attempted = int(follow.get("retry_attempted") or 0)
+                for key in (
+                    "retry_attempted",
+                    "retry_upgraded",
+                    "retry_failed",
+                    "retry_exhausted",
+                    "retry_deferred",
+                    "retry_busy",
+                    "llm_calls",
+                    "llm_cache_hits",
+                ):
+                    retry[key] = int(retry.get(key) or 0) + int(follow.get(key) or 0)
+                retry["llm_cost_usd"] = float(retry.get("llm_cost_usd") or 0.0) + float(
+                    follow.get("llm_cost_usd") or 0.0
+                )
+                retry["retry_candidates"] = follow.get("retry_candidates")
+                retry["retry_stopped"] = follow.get("retry_stopped")
+                retry["fallback_count"] = follow.get("fallback_count")
+                retry["ai_event_count"] = follow.get("ai_event_count")
+                reasons = dict(retry.get("retry_fail_reasons") or {})
+                for reason, count in (follow.get("retry_fail_reasons") or {}).items():
+                    reasons[reason] = int(reasons.get(reason) or 0) + int(count or 0)
+                retry["retry_fail_reasons"] = reasons
+                retry["retry_fail_class"] = follow.get("retry_fail_class") or retry.get("retry_fail_class")
+                if last_attempted == 0:
+                    break
+            retry["drain_passes"] = drain_passes
             calls = int(changes.get("llm_calls") or 0) + int(retry.get("llm_calls") or 0)
             cost = float(changes.get("llm_cost_usd") or 0.0) + float(retry.get("llm_cost_usd") or 0.0)
             LOG.info(
-                "Filing Intelligence nightly fallback_count=%s retry_attempted=%s retry_upgraded=%s retry_exhausted=%s",
+                "Filing Intelligence nightly fallback_count=%s retry_attempted=%s retry_upgraded=%s retry_failed=%s retry_exhausted=%s fail_reasons=%s",
                 retry.get("fallback_count"),
                 retry.get("retry_attempted"),
                 retry.get("retry_upgraded"),
+                retry.get("retry_failed"),
                 retry.get("retry_exhausted"),
+                retry.get("retry_fail_reasons"),
             )
             rows = run_screen(session, fixture_dir=None, skill_dir=skill_dir, as_of=as_of, tickers=chosen)
             no_bars = [row["screen"]["ticker"] for row in rows if (row.get("chart") or {}).get("reason") == "no_bars"]
