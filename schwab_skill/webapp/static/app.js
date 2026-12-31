@@ -599,6 +599,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "moversSection",
     "reportSectionCard",
     "filingIntelSection",
+    "secDataSection",
     "secCompareSection",
     "sharadarCompareSection",
     "portfolioSection",

@@ -101,6 +101,7 @@ Default landing: `operations` (Today).
 | `cockpit` | `cockpitWorkspaceIntro` | research (via alias) |
 | `sec`, `seccompare` | `secCompareSection` | research (opens Quick check → Deep) |
 | `filings`, `filing-intel` | `filingIntelSection` | research (Quick check, visible without Deep mode) |
+| `secdata`, `sec-data` | `secDataSection` | research (Quick check; free EDGAR profile, XBRL, Form 4, 13F) |
 | `portfolio` | `portfolioSection` | research |
 | `weekly-monitor`, `holdings-monitor` | `weeklyHoldingsSection` | research (read-only 10-week SMA for current holdings) |
 | `risk`, `portfoliorisk` | `portfolioPanelRisk` | research (opens Portfolio → Risk sub-tab) |

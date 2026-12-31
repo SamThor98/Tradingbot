@@ -1,0 +1,27 @@
+{
+  "cik": "0000000001",
+  "name": "ACME CORP",
+  "sic": "3674",
+  "sicDescription": "Semiconductors & Related Devices",
+  "tickers": ["ACME"],
+  "exchanges": ["Nasdaq"],
+  "fiscalYearEnd": "1231",
+  "filings": {
+    "recent": {
+      "accessionNumber": [
+        "0000000001-26-000003",
+        "0000000001-26-000002",
+        "0000000001-26-000001"
+      ],
+      "form": ["4", "4", "10-Q"],
+      "filingDate": ["2026-03-20", "2026-03-10", "2026-02-15"],
+      "acceptanceDateTime": [
+        "2026-03-20T16:05:00.000Z",
+        "2026-03-10T16:01:00.000Z",
+        "2026-02-15T21:00:00.000Z"
+      ],
+      "primaryDocument": ["form4_b.xml", "form4_a.xml", "acme10q.htm"],
+      "reportDate": ["2026-03-18", "2026-03-08", "2025-12-31"]
+    }
+  }
+}
