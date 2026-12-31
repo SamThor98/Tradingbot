@@ -5,6 +5,7 @@ import {
   BENCH_TICKERS,
   CRITERIA_ORDER,
   PILLAR_ORDER,
+  catalystTierBadgeHtml,
   fourPillarScorecardHtml,
   instantPassBannerHtml,
   normalizeBriefTicker,
@@ -13,6 +14,7 @@ import {
   researchBriefListHtml,
   researchBriefMarkdown,
   researchBriefsShellHtml,
+  stopAndSizingPlanHtml,
   verdictBannerHtml,
 } from "../../webapp/static/modules/researchBriefs.js";
 
@@ -147,6 +149,9 @@ test("four-pillar scorecard shows Pillar 1 sub-items, noise badge, and intraday 
   assert.match(html, /low weight/);
   assert.match(html, /daily_fallback/);
   assert.match(html, /TODO: wire read-only intraday\/minute bar history when available/);
+  assert.match(html, /Business about to inflect/);
+  assert.match(html, /data-pillar="business_about_to_inflect"/);
+  assert.doesNotMatch(html, /Quality growth/i);
   assert.match(html, /Range 20d 1.80%/);
   assert.match(html, /gap-and-go 0.60/);
   assert.match(html, /tight/);
@@ -179,6 +184,115 @@ test("markdown export keeps numbered criteria and unmeasured honesty", () => {
   assert.match(md, /Unmeasured|unmeasured|sector_etf_unresolved/);
   assert.equal(normalizeBriefTicker("ntct"), "NTCT");
   assert.equal(normalizeBriefTicker("bad ticker"), "");
+});
+
+test("Pillar 3 card shows the catalyst tier badge and rule note", () => {
+  const html = fourPillarScorecardHtml(
+    sampleBrief({
+      pillars: samplePillars().map((row) =>
+        row.id === "catalyst_significance"
+          ? {
+              ...row,
+              catalyst_tier: 4,
+              catalyst_tier_label: "T4 Noise — dip buy banned",
+              pillar3_eligible: false,
+              counts_as_catalyst: false,
+              dip_buy_banned: true,
+              rule_note: "Tier 4 Noise. Never counts as a catalyst; dip buy stays banned.",
+              passed: false,
+              score: 0,
+            }
+          : row,
+      ),
+    }),
+  );
+  assert.match(html, /data-pillar="catalyst_significance"/);
+  assert.match(html, /T4 Noise/);
+  assert.match(html, /dip buy banned/);
+  assert.match(html, /Never counts as a catalyst/);
+  assert.match(html, /data-catalyst-tier="4"/);
+  assert.match(catalystTierBadgeHtml({ catalyst_tier: 2, catalyst_tier_label: "T2 Major" }), /T2 Major/);
+});
+
+test("stop and sizing plan is labeled display and planning only", () => {
+  const html = stopAndSizingPlanHtml({
+    hard_stop_pct: -25,
+    size_scale_vs_normal: 0.48,
+    starter_fraction_adjusted: 0.24,
+    risk_rule_pct: 2,
+    label: "Display & planning only — no order execution",
+    explanation: "Tier 1 uses a -25% hard stop and 0.48x size.",
+  });
+  assert.match(html, /Stop and sizing plan/);
+  assert.match(html, /-25%/);
+  assert.match(html, /0.48x/);
+  assert.match(html, /Display &amp; planning only/);
+  const briefHtml = researchBriefHtml(
+    sampleBrief({
+      stop_and_sizing_plan: {
+        hard_stop_pct: -12,
+        size_scale_vs_normal: 1,
+        starter_fraction_adjusted: 0.5,
+        risk_rule_pct: 2,
+        label: "Display & planning only — no order execution",
+      },
+    }),
+  );
+  assert.match(briefHtml, /Stop and sizing plan/);
+  const md = researchBriefMarkdown(sampleBrief({ stop_and_sizing_plan: { hard_stop_pct: -25, size_scale_vs_normal: 0.48 } }));
+  assert.match(md, /Display & planning only — no order execution/);
+  assert.match(md, /Business about to inflect/);
+  assert.doesNotMatch(md, /Quality growth/i);
+});
+
+test("Pillar 4 title follows the brief config label", () => {
+  const html = fourPillarScorecardHtml(
+    sampleBrief({
+      pillar_4_label: "Edited inflection label",
+      pillar_labels: { pillar_4: "Edited inflection label", business_about_to_inflect: "Edited inflection label" },
+    }),
+  );
+  assert.match(html, /Edited inflection label/);
+  assert.doesNotMatch(html, /Quality growth/i);
+  const md = researchBriefMarkdown(
+    sampleBrief({
+      pillar_4_label: "Edited inflection label",
+      pillar_labels: { pillar_4: "Edited inflection label" },
+    }),
+  );
+  assert.match(md, /Edited inflection label/);
+});
+
+test("legacy quality_growth_business pillar still renders as inflection", () => {
+  const brief = sampleBrief({
+    pillars: samplePillars().map((row) =>
+      row.id === "business_about_to_inflect" ? { ...row, id: "quality_growth_business" } : row,
+    ),
+  });
+  const html = fourPillarScorecardHtml(brief);
+  assert.match(html, /Business about to inflect/);
+  assert.match(html, /data-pillar="business_about_to_inflect"/);
+  assert.doesNotMatch(html, /Quality growth/i);
+  const md = researchBriefMarkdown(brief);
+  assert.match(md, /Business about to inflect/);
+  assert.match(md, /Score: 4/);
+});
+
+test("instant-pass banner shows the Tier 1 shrinking-revenue exemption", () => {
+  const html = instantPassBannerHtml(
+    sampleBrief({
+      instant_pass_rules: [
+        {
+          id: "shrinking_revenue",
+          triggered: false,
+          exempted: true,
+          detail: "Exempted: Tier 1 catalyst pending",
+        },
+      ],
+    }),
+  );
+  assert.match(html, /0 instant-pass flags/);
+  assert.match(html, /Exempted: Tier 1 catalyst pending/);
 });
 
 test("renderer escapes hostile filing and ticker text", () => {

@@ -1264,6 +1264,18 @@ def run_scheduler() -> None:
 
     schedule.every().minute.do(_run_filing_intel_if_scheduled)
 
+    def _run_capital_flow_scan_if_scheduled() -> None:
+        """Chicago-clock capital-flow scan. Read-only local bars; never during 3:00-4:45 PM CT."""
+        try:
+            from core.capital_flow_scanner import tick_nightly_scan
+            from core.ops_automation import chicago_now
+
+            tick_nightly_scan(SKILL_DIR, chicago_now())
+        except Exception as e:
+            log.warning("Capital-flow scan tick failed: %s", e)
+
+    schedule.every().minute.do(_run_capital_flow_scan_if_scheduled)
+
     # The operator desk and tradeable brief tick on their own thread. The brief
     # only fires in its exact minute, and a long job in the loop below can skip it.
     # The lock keeps this clock and the dashboard's from both running.

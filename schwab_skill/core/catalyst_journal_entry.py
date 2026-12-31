@@ -1,9 +1,10 @@
 """Fast catalyst-call journal entry from cached research briefs.
 
 Display and research only. Prefill reads a local research brief and classifies
-the catalyst with the existing tier module. Appends go to an env-configured CSV
-path. This module never places orders, never fetches paid data, and never
-commits private journal rows.
+the catalyst with the existing tier module. Appends go to the same
+env-configured CSV that the Wave 5 catalyst journal view reads. Existing rows
+are preserved. This module never places orders, never fetches paid data, and
+never commits private journal rows.
 """
 
 from __future__ import annotations
@@ -18,59 +19,85 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from core.catalyst_scorecard import candidate_paths
 from core.catalyst_tiers import TIER_NAMES, classify_catalyst_tier, load_catalyst_tiers_config
-from core.four_pillars_config import canonical_pillar_id, pillar_4_label, pillar_labels
+from core.four_pillars_config import canonical_pillar_id, is_pillar4_id, pillar_4_label, pillar_labels
 from core.research_brief_pillars import PILLAR_ORDER
 from core.research_briefs import TICKER_RE, build_research_brief, normalize_ticker
 
 LOG = logging.getLogger(__name__)
 
+JOURNAL_CSV_PATH_ENV = "CATALYST_JOURNAL_CSV_PATH"
 JOURNAL_PATH_ENV = "CATALYST_JOURNAL_PATH"
+SCORECARD_PATH_ENV = "CATALYST_SCORECARD_PATH"
 SKILL_DIR = Path(__file__).resolve().parents[1]
-REPO_ROOT = SKILL_DIR.parent
-DEFAULT_JOURNAL_PATH = SKILL_DIR / "state" / "catalyst_journal.csv"
+DEFAULT_JOURNAL_PATH = SKILL_DIR / "data" / "catalyst_journal.csv"
 STOP_HELPER_MULT = 0.88
 CONFIDENCE_VALUES = frozenset({"high", "medium", "low"})
 ROW_TYPES = frozenset({"call", "theme_watch"})
 FORMULA_PREFIXES = ("=", "+", "-", "@")
-CSV_FIELDS: tuple[str, ...] = (
+WAVE5_CSV_FIELDS: tuple[str, ...] = (
     "entry_id",
-    "logged_at",
-    "row_type",
+    "entry_type",
+    "date_logged",
     "ticker",
-    "catalyst",
-    "catalyst_tier",
-    "tier_label",
-    "pillar3_passes",
-    "pillar1_score",
-    "pillar1_pass",
-    "pillar1_evidence",
-    "pillar2_score",
-    "pillar2_pass",
-    "pillar2_evidence",
-    "pillar3_score",
-    "pillar3_pass",
-    "pillar3_evidence",
-    "pillar4_score",
-    "pillar4_pass",
-    "pillar4_evidence",
-    "sam_confidence",
+    "catalyst_type",
+    "catalyst_detail",
+    "expected_date_or_window",
+    "odds_bullish_pct",
+    "price_action_into",
+    "bought",
+    "entry_date",
     "entry_price",
+    "outcome",
+    "outcome_bullish",
+    "outcome_date",
+    "ret_5d_pct",
+    "ret_20d_pct",
+    "spy_ret_20d_pct",
+    "excess_20d_vs_spy_pct",
+    "ret_60d_pct",
+    "exit_date",
+    "exit_price",
+    "ret_exit_pct",
+    "notes",
+    "pillar_capital_flows",
+    "pillar_price_action",
+    "pillar_catalyst_significance",
+    "pillar_business_inflection",
+    "sam_confidence",
+    "p1_heavy_up_volume",
+    "p1_key_levels_eaten",
+    "p1_insider_form4",
+    "p1_stock_personality",
+)
+ENTRY_EXTRA_FIELDS: tuple[str, ...] = (
+    "catalyst_tier",
     "stop_price",
     "target_price",
     "trim_date",
-    "notes",
-    "pillars_passed",
-    "all_four_high_confidence",
 )
+CSV_FIELDS: tuple[str, ...] = WAVE5_CSV_FIELDS + ENTRY_EXTRA_FIELDS
+PILLAR_CSV_KEYS = {
+    "capital_flows": "pillar_capital_flows",
+    "price_action_confirms": "pillar_price_action",
+    "catalyst_significance": "pillar_catalyst_significance",
+    "business_about_to_inflect": "pillar_business_inflection",
+}
 PILLAR_FIELD_PREFIX = {
     "capital_flows": "pillar1",
     "price_action_confirms": "pillar2",
     "catalyst_significance": "pillar3",
-    "quality_growth_business": "pillar4",
+    "business_about_to_inflect": "pillar4",
 }
 FORBIDDEN_DIR_NAMES = frozenset({"tests", "core", "webapp", "scripts", "config"})
 EVIDENCE_LIMIT = 400
+P4_CHECK_MAP = {
+    "revenue_growth_accelerating_qoq": "accelerating_revenue_growth",
+    "margin_inflecting_up": "margins_inflecting_up",
+    "losses_narrowing_to_profitability": "losses_narrowing",
+    "hard_catalyst_trajectory_change": "tier_1_2_catalyst_pending",
+}
 
 
 class JournalEntryError(ValueError):
@@ -88,9 +115,18 @@ def default_journal_path() -> Path:
 def configured_journal_path(path: Path | str | None = None) -> Path:
     if path is not None:
         return Path(path)
-    raw = (os.getenv(JOURNAL_PATH_ENV) or "").strip()
-    if raw:
-        return Path(raw)
+    csv_configured = (os.getenv(JOURNAL_CSV_PATH_ENV) or "").strip()
+    if csv_configured:
+        return Path(csv_configured)
+    scorecard_configured = (os.getenv(SCORECARD_PATH_ENV) or "").strip()
+    if scorecard_configured.lower().endswith(".csv"):
+        return Path(scorecard_configured)
+    legacy = (os.getenv(JOURNAL_PATH_ENV) or "").strip()
+    if legacy:
+        return Path(legacy)
+    for candidate in candidate_paths():
+        if candidate.suffix.lower() == ".csv" and candidate.is_file():
+            return candidate
     return default_journal_path()
 
 
@@ -217,6 +253,53 @@ def suggested_stop_price(entry_price: float | None) -> float | None:
     return round(float(entry_price) * STOP_HELPER_MULT, 2)
 
 
+def _check_from_subitem(item: Any) -> bool | None:
+    if not isinstance(item, dict):
+        return None
+    score = item.get("score")
+    if isinstance(score, bool) or score is None:
+        return None
+    try:
+        number = float(score)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number):
+        return None
+    return number >= 4
+
+
+def inflection_from_pillar(row: dict[str, Any]) -> dict[str, Any]:
+    evidence_raw = row.get("evidence")
+    evidence: dict[str, Any] = evidence_raw if isinstance(evidence_raw, dict) else {}
+    sub_items_raw = row.get("sub_items")
+    sub_items: dict[str, Any] = sub_items_raw if isinstance(sub_items_raw, dict) else {}
+    checks: dict[str, Any] = {}
+    raw_checks_val = evidence.get("checks")
+    raw_checks: dict[str, Any] = raw_checks_val if isinstance(raw_checks_val, dict) else {}
+    for criterion_id, alias in P4_CHECK_MAP.items():
+        if alias in raw_checks:
+            checks[alias] = raw_checks.get(alias)
+        elif criterion_id in raw_checks:
+            checks[alias] = raw_checks.get(criterion_id)
+        else:
+            checks[alias] = _check_from_subitem(sub_items.get(criterion_id))
+    shrinking = evidence.get("shrinking_revenue")
+    latest_qoq = evidence.get("latest_qoq_pct")
+    if shrinking is None and isinstance(latest_qoq, (int, float)):
+        shrinking = float(latest_qoq) < 0
+    return {
+        "checks": checks,
+        "pending_catalyst_tier": evidence.get("pending_catalyst_tier") or evidence.get("catalyst_tier"),
+        "shrinking_revenue": shrinking,
+        "tier1_shrinking_revenue_exception": evidence.get("tier1_shrinking_revenue_exception"),
+        "shrinking_revenue_note": evidence.get("shrinking_revenue_note")
+        or "Shrinking revenue is allowed only when a Tier 1 (binary) catalyst is pending.",
+        "fail_reason": evidence.get("fail_reason") or evidence.get("reason"),
+        "note": evidence.get("note"),
+        "sub_items": sub_items,
+    }
+
+
 def _prefill_pillar(row: dict[str, Any], pillar_id: str) -> dict[str, Any]:
     score = row.get("score")
     passed = bool(row.get("passed")) if row.get("passed") is not None else bool(isinstance(score, int) and score >= 4)
@@ -231,16 +314,9 @@ def _prefill_pillar(row: dict[str, Any], pillar_id: str) -> dict[str, Any]:
         "passed": passed,
         "evidence": concise_evidence(evidence_raw),
     }
-    if canonical_pillar_id(pillar_id) == "quality_growth_business" and isinstance(evidence_raw, dict):
-        payload["inflection"] = {
-            "checks": evidence_raw.get("checks") or {},
-            "pending_catalyst_tier": evidence_raw.get("pending_catalyst_tier"),
-            "shrinking_revenue": evidence_raw.get("shrinking_revenue"),
-            "tier1_shrinking_revenue_exception": evidence_raw.get("tier1_shrinking_revenue_exception"),
-            "shrinking_revenue_note": evidence_raw.get("shrinking_revenue_note"),
-            "fail_reason": evidence_raw.get("fail_reason"),
-            "note": evidence_raw.get("note"),
-        }
+    if is_pillar4_id(pillar_id):
+        payload["inflection"] = inflection_from_pillar(row)
+        payload["legacy_id"] = row.get("legacy_id") or "quality_growth_business"
     return payload
 
 
@@ -251,21 +327,19 @@ def prefill_journal_entry(ticker: str, catalyst_text: str | None = None) -> dict
         raise JournalEntryError("invalid_ticker")
     if str(ticker).strip() != symbol:
         raise JournalEntryError("invalid_ticker")
-    brief = build_research_brief(symbol, catalyst_text=catalyst_text)
+    brief = build_research_brief(symbol)
     summary = (catalyst_text or "").strip() or catalyst_summary_from_brief(brief)
     classified = classify_catalyst_tier(text=summary or None)
-    classified_tier = classified.get("tier") if isinstance(classified.get("tier"), int) else None
-    if classified_tier is not None and classified_tier != brief.get("pending_catalyst_tier"):
-        brief = build_research_brief(symbol, catalyst_text=summary or None, catalyst_tier=classified_tier)
+    if classified.get("tier") not in (1, 2, 3, 4) and brief.get("catalyst_tier") in (1, 2, 3, 4):
+        classified = classify_catalyst_tier(explicit_tier=brief.get("catalyst_tier"), text=summary or None)
     pillars_in = brief.get("pillars") if isinstance(brief.get("pillars"), list) else []
     by_id = _pillar_map(pillars_in)
     pillars = [_prefill_pillar(by_id.get(pillar_id) or {}, pillar_id) for pillar_id in PILLAR_ORDER]
     close = reference_close_from_brief(brief)
     load_catalyst_tiers_config()
     labels = pillar_labels()
-    pillar4 = by_id.get("quality_growth_business") or {}
-    raw_pillar4_evidence = pillar4.get("evidence")
-    pillar4_evidence: dict[str, Any] = raw_pillar4_evidence if isinstance(raw_pillar4_evidence, dict) else {}
+    pillar4 = by_id.get(PILLAR_ORDER[-1]) or {}
+    inflection = inflection_from_pillar(pillar4)
     return {
         "ticker": symbol,
         "catalyst": summary,
@@ -278,16 +352,8 @@ def prefill_journal_entry(ticker: str, catalyst_text: str | None = None) -> dict
         "pillars": pillars,
         "pillar_labels": labels,
         "pillar_4_label": pillar_4_label(),
-        "pending_catalyst_tier": brief.get("pending_catalyst_tier"),
-        "pillar4_inflection": {
-            "checks": pillar4_evidence.get("checks") or {},
-            "pending_catalyst_tier": pillar4_evidence.get("pending_catalyst_tier"),
-            "shrinking_revenue": pillar4_evidence.get("shrinking_revenue"),
-            "tier1_shrinking_revenue_exception": pillar4_evidence.get("tier1_shrinking_revenue_exception"),
-            "shrinking_revenue_note": pillar4_evidence.get("shrinking_revenue_note"),
-            "fail_reason": pillar4_evidence.get("fail_reason"),
-            "note": pillar4_evidence.get("note"),
-        },
+        "pending_catalyst_tier": classified.get("tier") if classified.get("tier") in (1, 2, 3, 4) else brief.get("catalyst_tier"),
+        "pillar4_inflection": inflection,
         "reference_close": close,
         "suggested_entry": close,
         "suggested_stop": suggested_stop_price(close),
@@ -316,6 +382,12 @@ def resolve_safe_journal_path(path: Path | str | None = None) -> Path:
         resolved = resolved.resolve()
     if resolved.suffix.lower() != ".csv":
         raise JournalEntryError("journal_path_must_be_csv")
+    parts = [part.lower() for part in resolved.parts]
+    if any(part.startswith(".env") or part in {".secrets", "secrets"} for part in parts):
+        raise JournalEntryError("journal_path_forbidden")
+    name = resolved.name.lower()
+    if name.startswith(".env") or "secret" in name:
+        raise JournalEntryError("journal_path_forbidden")
     skill = SKILL_DIR.resolve()
     try:
         relative = resolved.relative_to(skill)
@@ -325,27 +397,7 @@ def resolve_safe_journal_path(path: Path | str | None = None) -> Path:
         top = relative.parts[0] if relative.parts else ""
         if top in FORBIDDEN_DIR_NAMES:
             raise JournalEntryError("journal_path_forbidden")
-        if top != "state" and _is_under_repo(resolved):
-            # Runtime journal stays in gitignored state/ or outside the repo.
-            if top not in {"state"}:
-                raise JournalEntryError("journal_path_forbidden")
-    elif _is_under_repo(resolved):
-        # Repo paths outside schwab_skill/state are refused so private rows
-        # cannot land on a tracked file.
-        state_root = (SKILL_DIR / "state").resolve()
-        try:
-            resolved.relative_to(state_root)
-        except ValueError as exc:
-            raise JournalEntryError("journal_path_forbidden") from exc
     return resolved
-
-
-def _is_under_repo(path: Path) -> bool:
-    try:
-        path.resolve().relative_to(REPO_ROOT.resolve())
-        return True
-    except ValueError:
-        return False
 
 
 def _optional_price(value: Any, field: str) -> float | None:
@@ -385,6 +437,9 @@ def _pillar_payload(payload: dict[str, Any], index: int, pillar_id: str) -> dict
     score_raw = payload.get(f"{prefix}_score")
     pass_raw = payload.get(f"{prefix}_pass")
     evidence_raw = payload.get(f"{prefix}_evidence")
+    csv_key = PILLAR_CSV_KEYS[pillar_id]
+    if score_raw is None:
+        score_raw = payload.get(csv_key)
     if nested is not None:
         if score_raw is None:
             score_raw = nested.get("score")
@@ -395,12 +450,16 @@ def _pillar_payload(payload: dict[str, Any], index: int, pillar_id: str) -> dict
     if pass_raw is None and evidence_raw is None and score_raw is None:
         raise JournalEntryError(f"{prefix}_required")
     passed = _as_bool(pass_raw)
+    score = _as_score(score_raw)
+    if passed is None and score is not None:
+        passed = score >= 4
     if passed is None:
         raise JournalEntryError(f"{prefix}_pass_required")
     if evidence_raw is None:
-        raise JournalEntryError(f"{prefix}_evidence_required")
+        evidence_raw = ""
     return {
-        "score": _as_score(score_raw),
+        "id": pillar_id,
+        "score": score,
         "passed": passed,
         "evidence": concise_evidence(evidence_raw) if not isinstance(evidence_raw, str) else str(evidence_raw).strip()[:EVIDENCE_LIMIT],
     }
@@ -413,7 +472,7 @@ def validate_journal_payload(payload: dict[str, Any]) -> dict[str, Any]:
     symbol = normalize_ticker(str(ticker_raw).strip().upper() if ticker_raw is not None else "")
     if symbol is None:
         raise JournalEntryError("invalid_ticker")
-    catalyst = str(payload.get("catalyst") or "").strip()
+    catalyst = str(payload.get("catalyst") or payload.get("catalyst_detail") or "").strip()
     if not catalyst:
         raise JournalEntryError("catalyst_required")
     tier_raw = payload.get("catalyst_tier")
@@ -428,7 +487,7 @@ def validate_journal_payload(payload: dict[str, Any]) -> dict[str, Any]:
     confidence = str(payload.get("sam_confidence") or "").strip().lower()
     if confidence not in CONFIDENCE_VALUES:
         raise JournalEntryError("sam_confidence_must_be_high_medium_or_low")
-    row_type = str(payload.get("row_type") or "call").strip().lower() or "call"
+    row_type = str(payload.get("row_type") or payload.get("entry_type") or "call").strip().lower() or "call"
     if row_type not in ROW_TYPES:
         raise JournalEntryError("row_type_must_be_call_or_theme_watch")
     pillars = [_pillar_payload(payload, index, pillar_id) for index, pillar_id in enumerate(PILLAR_ORDER, start=1)]
@@ -436,10 +495,14 @@ def validate_journal_payload(payload: dict[str, Any]) -> dict[str, Any]:
     classified = classify_catalyst_tier(explicit_tier=tier, text=catalyst)
     all_four = pillars_passed == 4 and tier in (1, 2) and confidence == "high"
     notes = str(payload.get("notes") or "")
+    catalyst_type = str(payload.get("catalyst_type") or classified.get("matched_value") or classified.get("catalyst_type") or "").strip()
+    if not catalyst_type:
+        catalyst_type = "catalyst"
     return {
         "row_type": row_type,
         "ticker": symbol,
         "catalyst": catalyst,
+        "catalyst_type": catalyst_type,
         "catalyst_tier": tier,
         "tier_label": str(classified.get("tier_label") or TIER_NAMES.get(tier) or ""),
         "pillar3_passes": bool(classified.get("pillar3_eligible")),
@@ -455,31 +518,57 @@ def validate_journal_payload(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _csv_row_from_entry(entry: dict[str, Any]) -> dict[str, str]:
-    pillars = entry["pillars"]
-    row = {
+def _score_text(score: int | None) -> str:
+    return "" if score is None else str(score)
+
+
+def _csv_row_from_entry(entry: dict[str, Any], fieldnames: list[str]) -> dict[str, str]:
+    pillars = {canonical_pillar_id(row.get("id")): row for row in entry["pillars"]}
+    logged_at = str(entry["logged_at"])
+    date_logged = logged_at[:10] if logged_at else ""
+    notes = str(entry["notes"] or "")
+    extras = []
+    if entry.get("stop_price") is not None and "stop_price" not in fieldnames:
+        extras.append(f"stop {entry['stop_price']}")
+    if entry.get("target_price") is not None and "target_price" not in fieldnames:
+        extras.append(f"target {entry['target_price']}")
+    if entry.get("trim_date") and "trim_date" not in fieldnames:
+        extras.append(f"trim {entry['trim_date']}")
+    if extras:
+        notes = f"{notes} | {'; '.join(extras)}".strip(" |")
+    mapped = {
         "entry_id": str(entry["entry_id"]),
-        "logged_at": str(entry["logged_at"]),
-        "row_type": str(entry["row_type"]),
+        "entry_type": str(entry["row_type"]),
+        "date_logged": date_logged,
+        "logged_at": logged_at,
         "ticker": str(entry["ticker"]),
+        "catalyst_type": sanitize_csv_text(entry.get("catalyst_type") or "catalyst"),
+        "catalyst_detail": sanitize_csv_text(entry["catalyst"]),
         "catalyst": sanitize_csv_text(entry["catalyst"]),
         "catalyst_tier": str(entry["catalyst_tier"]),
         "tier_label": sanitize_csv_text(entry["tier_label"]),
         "pillar3_passes": "true" if entry["pillar3_passes"] else "false",
         "sam_confidence": str(entry["sam_confidence"]),
+        "entry_date": date_logged,
         "entry_price": "" if entry["entry_price"] is None else str(entry["entry_price"]),
         "stop_price": "" if entry["stop_price"] is None else str(entry["stop_price"]),
         "target_price": "" if entry["target_price"] is None else str(entry["target_price"]),
         "trim_date": "" if not entry["trim_date"] else str(entry["trim_date"]),
-        "notes": sanitize_csv_text(entry["notes"]),
+        "notes": sanitize_csv_text(notes),
         "pillars_passed": str(entry["pillars_passed"]),
         "all_four_high_confidence": "true" if entry["all_four_high_confidence"] else "false",
+        "pillar_capital_flows": _score_text((pillars.get("capital_flows") or {}).get("score")),
+        "pillar_price_action": _score_text((pillars.get("price_action_confirms") or {}).get("score")),
+        "pillar_catalyst_significance": _score_text((pillars.get("catalyst_significance") or {}).get("score")),
+        "pillar_business_inflection": _score_text((pillars.get("business_about_to_inflect") or {}).get("score")),
+        "pillar_quality_growth": _score_text((pillars.get("business_about_to_inflect") or {}).get("score")),
     }
-    for index, pillar in enumerate(pillars, start=1):
-        row[f"pillar{index}_score"] = "" if pillar["score"] is None else str(pillar["score"])
-        row[f"pillar{index}_pass"] = "true" if pillar["passed"] else "false"
-        row[f"pillar{index}_evidence"] = sanitize_csv_text(pillar["evidence"])
-    return row
+    for index, pillar_id in enumerate(PILLAR_ORDER, start=1):
+        pillar = pillars.get(pillar_id) or {}
+        mapped[f"pillar{index}_score"] = _score_text(pillar.get("score") if isinstance(pillar.get("score"), int) else None)
+        mapped[f"pillar{index}_pass"] = "true" if pillar.get("passed") else "false"
+        mapped[f"pillar{index}_evidence"] = sanitize_csv_text(pillar.get("evidence") or "")
+    return {field: mapped.get(field, "") for field in fieldnames}
 
 
 def _entry_from_csv_row(raw: dict[str, Any]) -> dict[str, Any]:
@@ -491,29 +580,68 @@ def _entry_from_csv_row(raw: dict[str, Any]) -> dict[str, Any]:
         if value is None or value == "":
             return None
         try:
-            return int(value)
+            return int(float(value))
         except (TypeError, ValueError):
             return None
 
+    wave5 = bool(raw.get("catalyst_detail") or raw.get("date_logged") or raw.get("pillar_business_inflection") or raw.get("entry_type"))
     pillars = []
-    for index, pillar_id in enumerate(PILLAR_ORDER, start=1):
-        pillars.append(
-            {
-                "id": pillar_id,
-                "score": _int(f"pillar{index}_score"),
-                "passed": bool(_as_bool(raw.get(f"pillar{index}_pass"))),
-                "evidence": unsanitize_csv_text(raw.get(f"pillar{index}_evidence")),
-            }
-        )
+    if wave5:
+        scores = {
+            "capital_flows": _int("pillar_capital_flows") if raw.get("pillar_capital_flows") not in (None, "") else _int("pillar1_score"),
+            "price_action_confirms": _int("pillar_price_action") if raw.get("pillar_price_action") not in (None, "") else _int("pillar2_score"),
+            "catalyst_significance": _int("pillar_catalyst_significance")
+            if raw.get("pillar_catalyst_significance") not in (None, "")
+            else _int("pillar3_score"),
+            "business_about_to_inflect": _int("pillar_business_inflection")
+            if raw.get("pillar_business_inflection") not in (None, "")
+            else (_int("pillar_quality_growth") if raw.get("pillar_quality_growth") not in (None, "") else _int("pillar4_score")),
+        }
+        for pillar_id in PILLAR_ORDER:
+            score = scores.get(pillar_id)
+            pillars.append(
+                {
+                    "id": pillar_id,
+                    "score": score,
+                    "passed": bool(isinstance(score, int) and score >= 4),
+                    "evidence": "",
+                }
+            )
+        catalyst = unsanitize_csv_text(raw.get("catalyst_detail") or raw.get("catalyst"))
+        logged_at = str(raw.get("date_logged") or raw.get("logged_at") or "")
+        row_type = str(raw.get("entry_type") or raw.get("row_type") or "call")
+    else:
+        for index, pillar_id in enumerate(PILLAR_ORDER, start=1):
+            pillars.append(
+                {
+                    "id": pillar_id,
+                    "score": _int(f"pillar{index}_score"),
+                    "passed": bool(_as_bool(raw.get(f"pillar{index}_pass"))),
+                    "evidence": unsanitize_csv_text(raw.get(f"pillar{index}_evidence")),
+                }
+            )
+        catalyst = unsanitize_csv_text(raw.get("catalyst"))
+        logged_at = str(raw.get("logged_at") or "")
+        row_type = str(raw.get("row_type") or "call")
+    pillars_passed = _int("pillars_passed")
+    if pillars_passed is None:
+        pillars_passed = sum(1 for row in pillars if row["passed"])
+    classified = classify_catalyst_tier(
+        explicit_tier=raw.get("catalyst_tier"),
+        text=catalyst or None,
+        catalyst_type=str(raw.get("catalyst_type") or "") or None,
+    )
     return {
         "entry_id": str(raw.get("entry_id") or ""),
-        "logged_at": str(raw.get("logged_at") or ""),
-        "row_type": str(raw.get("row_type") or "call"),
+        "logged_at": logged_at,
+        "row_type": row_type,
         "ticker": str(raw.get("ticker") or ""),
-        "catalyst": unsanitize_csv_text(raw.get("catalyst")),
-        "catalyst_tier": _int("catalyst_tier"),
-        "tier_label": unsanitize_csv_text(raw.get("tier_label")),
-        "pillar3_passes": bool(_as_bool(raw.get("pillar3_passes"))),
+        "catalyst": catalyst,
+        "catalyst_tier": classified.get("tier") if classified.get("tier") in (1, 2, 3, 4) else _int("catalyst_tier"),
+        "tier_label": unsanitize_csv_text(raw.get("tier_label")) or str(classified.get("tier_label") or ""),
+        "pillar3_passes": bool(_as_bool(raw.get("pillar3_passes")))
+        if raw.get("pillar3_passes") not in (None, "")
+        else bool(classified.get("pillar3_eligible")),
         "pillars": pillars,
         "sam_confidence": str(raw.get("sam_confidence") or ""),
         "entry_price": _num("entry_price"),
@@ -521,35 +649,39 @@ def _entry_from_csv_row(raw: dict[str, Any]) -> dict[str, Any]:
         "target_price": _num("target_price"),
         "trim_date": str(raw.get("trim_date") or "") or None,
         "notes": unsanitize_csv_text(raw.get("notes")),
-        "pillars_passed": _int("pillars_passed") or 0,
+        "pillars_passed": pillars_passed or 0,
         "all_four_high_confidence": bool(_as_bool(raw.get("all_four_high_confidence"))),
         "places_order": False,
     }
 
 
-def _read_csv_rows(path: Path) -> list[dict[str, str]]:
+def _read_csv_table(path: Path) -> tuple[list[str], list[dict[str, str]]]:
     if not path.is_file():
-        return []
-    with path.open("r", encoding="utf-8", newline="") as handle:
+        return list(CSV_FIELDS), []
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
-        return [dict(row) for row in reader]
+        fieldnames = [str(name) for name in (reader.fieldnames or []) if name]
+        rows = [{str(key): ("" if value is None else str(value)) for key, value in row.items() if key} for row in reader]
+    if not fieldnames:
+        fieldnames = list(CSV_FIELDS)
+    return fieldnames, rows
 
 
-def _atomic_write_csv(path: Path, rows: list[dict[str, str]]) -> None:
+def _atomic_write_csv(path: Path, fieldnames: list[str], rows: list[dict[str, str]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = path.with_name(path.name + ".tmp")
     with tmp_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(CSV_FIELDS), extrasaction="ignore")
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, extrasaction="ignore")
         writer.writeheader()
         for row in rows:
-            writer.writerow({field: row.get(field, "") for field in CSV_FIELDS})
+            writer.writerow({field: row.get(field, "") for field in fieldnames})
         handle.flush()
         os.fsync(handle.fileno())
     os.replace(tmp_path, path)
 
 
 def append_journal_entry(payload: dict[str, Any], path: Path | None = None) -> dict[str, Any]:
-    """Validate and append one journal row. Never places an order."""
+    """Validate and append one journal row. Existing rows stay unchanged."""
     target = resolve_safe_journal_path(path)
     validated = validate_journal_payload(payload)
     entry = {
@@ -559,9 +691,11 @@ def append_journal_entry(payload: dict[str, Any], path: Path | None = None) -> d
         "places_order": False,
         "display_only": True,
     }
-    existing = _read_csv_rows(target)
-    existing.append(_csv_row_from_entry(entry))
-    _atomic_write_csv(target, existing)
+    fieldnames, existing = _read_csv_table(target)
+    if not target.is_file():
+        fieldnames = list(CSV_FIELDS)
+    existing.append(_csv_row_from_entry(entry, fieldnames))
+    _atomic_write_csv(target, fieldnames, existing)
     LOG.info("Appended catalyst journal entry %s for %s", entry["entry_id"], entry["ticker"])
     return entry
 
@@ -570,7 +704,8 @@ def list_recent_entries(limit: int = 20, path: Path | None = None) -> list[dict[
     target = resolve_safe_journal_path(path)
     if not target.is_file():
         return []
-    rows = [_entry_from_csv_row(row) for row in _read_csv_rows(target)]
+    _fieldnames, raw_rows = _read_csv_table(target)
+    rows = [_entry_from_csv_row(row) for row in raw_rows]
     rows.reverse()
     cap = 20 if limit is None else int(limit)
     if cap < 1:

@@ -10,7 +10,7 @@ export const PILLAR_ORDER = Object.freeze([
   "capital_flows",
   "price_action_confirms",
   "catalyst_significance",
-  "quality_growth_business",
+  "business_about_to_inflect",
 ]);
 export const PILLAR4_IDS = Object.freeze(["quality_growth_business", "pillar_4", "business_about_to_inflect"]);
 export const PILLAR_TITLES = Object.freeze({
@@ -31,8 +31,8 @@ export function pillar4LabelFrom(source) {
   const raw =
     source.pillar_4_label ||
     labels.pillar_4 ||
-    labels.quality_growth_business ||
     labels.business_about_to_inflect ||
+    labels.quality_growth_business ||
     "";
   return String(raw || "").trim();
 }

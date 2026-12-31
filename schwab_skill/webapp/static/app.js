@@ -152,6 +152,7 @@ import {
 } from "./panels/tradeDrawer.js";
 import { refreshSectors } from "./panels/sectors.js";
 import { refreshThemeStage2 } from "./panels/themeStage2.js";
+import { refreshStockPersonality, wireStockPersonality } from "./panels/stockPersonality.js";
 import { refreshMovers } from "./panels/movers.js";
 import {
   renderQuickCheckCard,
@@ -331,6 +332,9 @@ import { createBacktestController } from "./screens/backtest.js";
 import { refreshBacktestHub, getSelectedBacktestRun } from "./panels/backtestHub.js";
 import { refreshOsLibrary } from "./panels/osLibrary.js";
 import { refreshCatalystScorecard } from "./panels/catalystScorecard.js";
+import { refreshStage2ForwardScorecard } from "./panels/stage2ForwardScorecard.js";
+import { refreshReadyBench } from "./panels/readyBench.js";
+import { refreshIwmGate } from "./panels/iwmGate.js";
 import { refreshFilingIntel, refreshScanDetailFilings } from "./panels/filingIntel.js";
 import { refreshRetestStatus } from "./panels/retestStatus.js";
 import { refreshThreeMindsPaper } from "./panels/threeMindsPaper.js";
@@ -555,7 +559,10 @@ const FEATURE_GUIDE_SEEN_KEY = "tradingbot.ui.feature_guide_seen";
 const SCREEN_SECTIONS = Object.freeze({
   operations: [
     "dashboardToday",
+    "iwmGateSection",
     "catalystScorecardSection",
+    "stage2ForwardScorecardSection",
+    "readyBenchSection",
     "retestStatusSection",
     "todaySummaryLanding",
     "settledLessonsSection",
@@ -582,7 +589,9 @@ const SCREEN_SECTIONS = Object.freeze({
     "researchEarningsSection",
     "researchFinancingSection",
     "researchCompanySection",
+    "stockPersonalitySection",
     "researchScreenerSection",
+    "capitalFlowScannerSection",
     "researchNotesSection",
     "researchLibrarySection",
     "researchFollowingSection",
@@ -1177,6 +1186,7 @@ async function runLazyApi(key) {
     if (key === "portfolio") await refreshPortfolio();
     else if (key === "sectors") await refreshSectors();
     else if (key === "themeStage2") await refreshThemeStage2();
+    else if (key === "stockPersonality") await refreshStockPersonality();
     else if (key === "movers") await refreshMovers();
     else if (key === "performance") await refreshPerformance();
     else if (key === "backtest") await refreshBacktestRuns();
@@ -5654,6 +5664,10 @@ const SCREEN_REFRESH_JOBS = Object.freeze({
   research: [
     ["research_desk", () => import("./panels/researchDesk.js").then((mod) => mod.refreshResearchDeskTab?.())],
     ["research_briefs", () => import("./panels/researchBriefs.js").then((mod) => mod.refreshResearchBriefs?.())],
+    ["capital_flow_scanner", () => import("./panels/capitalFlowScanner.js").then((mod) => {
+      mod.bindCapitalFlowScanner?.();
+      return mod.refreshCapitalFlowScanner?.();
+    })],
     ["catalyst_journal_entry", () => import("./panels/catalystJournalEntry.js").then((mod) => mod.refreshCatalystJournalEntry?.())],
   ],
   backtest: [
@@ -6280,6 +6294,9 @@ function connectSSE() {
   paintTodayBoot();
   const startTodayOpeningPanels = () => {
     void refreshCatalystScorecard();
+    void refreshIwmGate();
+    void refreshStage2ForwardScorecard();
+    void refreshReadyBench();
     void refreshFilingIntel();
     void refreshRetestStatus();
   };
@@ -6349,6 +6366,13 @@ function connectSSE() {
     };
     window.addEventListener("research_summary_refresh", refresh);
     window.addEventListener("research_tab_change", refresh);
+    window.addEventListener("research_tab_change", (event) => {
+      if (event?.detail?.tab !== "flow") return;
+      void import("./panels/capitalFlowScanner.js").then((mod) => {
+        mod.bindCapitalFlowScanner?.();
+        return mod.refreshCapitalFlowScanner?.();
+      });
+    });
     document.getElementById("tickerInput")?.addEventListener("input", refresh);
     refresh();
   });
@@ -6365,6 +6389,7 @@ function connectSSE() {
     });
   });
   safeInit("initResearchTabs", initResearchTabs);
+  safeInit("wireStockPersonality", wireStockPersonality);
   safeInit("bindResearchDesk", () => {
     import("./panels/researchDesk.js").then((mod) => mod.bindResearchDesk());
   });

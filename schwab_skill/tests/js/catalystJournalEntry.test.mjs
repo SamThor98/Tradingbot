@@ -24,7 +24,7 @@ function samplePrefill(overrides = {}) {
       { id: "capital_flows", score: 4, passed: true, evidence: "Up-volume 1.8x" },
       { id: "price_action_confirms", score: 4, passed: true, evidence: "Close above 50d" },
       { id: "catalyst_significance", score: 5, passed: true, evidence: "Earnings beat" },
-      { id: "quality_growth_business", score: 4, passed: true, evidence: "Revenue +8%" },
+      { id: "business_about_to_inflect", score: 4, passed: true, evidence: "Revenue +8%" },
     ],
     suggested_entry: 42.5,
     suggested_stop: 37.4,
@@ -67,7 +67,7 @@ test("prefill display fills ticker, catalyst, pillars, and plan levels", () => {
   const html = pillarCardsHtml(form.pillars, samplePrefill(), samplePrefill().pillar4_inflection);
   assert.match(html, /Capital flows/);
   assert.match(html, /Up-volume 1.8x/);
-  assert.match(html, /data-pillar="quality_growth_business"/);
+  assert.match(html, /data-pillar="business_about_to_inflect"/);
   assert.match(html, /Business about to inflect/);
   assert.doesNotMatch(html, /Quality growth/);
 });
@@ -132,7 +132,7 @@ test("Pillar 4 label is config-driven and shows inflection evidence", () => {
   assert.match(html, /Tier 1 catalyst pending: shrinking revenue is allowed/);
   assert.doesNotMatch(html, /Quality growth/);
   const escaped = pillarCardsHtml(
-    [{ id: "quality_growth_business", score: 3, passed: false, evidence: "ok" }],
+    [{ id: "business_about_to_inflect", score: 3, passed: false, evidence: "ok" }],
     { pillar_4_label: "<script>alert(1)</script>" },
     { shrinking_revenue_note: "<img src=x onerror=alert(1)>" },
   );

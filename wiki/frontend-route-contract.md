@@ -73,12 +73,15 @@ Default landing: `operations` (Today).
 | `operations` | `operationsWorkspaceIntro` | operations |
 | `sectors` | `sectorsSection` | research |
 | `brief`, `research-brief` | `researchBriefSection` | research |
+| `research-briefs`, `one-page-briefs` | `researchBriefsSection` | research |
+| `log-call`, `journal-entry`, `catalyst-journal` | `catalystJournalEntrySection` | research (fast catalyst journal entry; display only) |
 | `research-map`, `map` | `researchMapSection` | research (measured sector vs-SPY map) |
 | `research-sectors` | `researchSectorsSection` | research |
 | `earnings` | `researchEarningsSection` | research |
 | `financing` | `researchFinancingSection` | research |
 | `company` | `researchCompanySection` | research (`?ticker=` fills the company search and loads that file) |
 | `screener` | `researchScreenerSection` | research |
+| `flow`, `flow-scan`, `capital-flow`, `capital-flow-scanner` | `capitalFlowScannerSection` | research (read-only Pillar 1 capital-flow universe rank) |
 | `research-notes` | `researchNotesSection` | research |
 | `research-library` | `researchLibrarySection` | research (local vault; `library` stays `#osLibrary`) |
 | `following` | `researchFollowingSection` | research |

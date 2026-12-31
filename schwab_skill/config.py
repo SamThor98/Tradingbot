@@ -4182,13 +4182,3 @@ def get_catalyst_tiers_config_path(skill_dir: Path | None = None) -> str:
         return raw
     root = skill_dir or SKILL_DIR
     return str(root / "config" / "catalyst_tiers.json")
-
-
-def get_four_pillars_config_path(skill_dir: Path | None = None) -> str:
-    """Path to shared four-pillar labels. ``FOUR_PILLARS_CONFIG_PATH`` overrides the repo file."""
-    env = _load_env(skill_dir)
-    raw = _env_value("FOUR_PILLARS_CONFIG_PATH", env).strip()
-    if raw:
-        return raw
-    root = skill_dir or SKILL_DIR
-    return str(root / "config" / "four_pillars.json")
