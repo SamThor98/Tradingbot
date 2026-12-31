@@ -4,6 +4,9 @@
 
 import { escapeHtml, formatDecimal, safeText } from "./format.js";
 
+const ZONE_COLORS = new Set(["red", "amber", "green", "blue", "teal", "muted"]);
+const SAFE_HREF_RE = /^(#\/?|\/\?|\/api\/|\?)[^\s<>"'\\]*$/;
+
 function money(value) {
   const number = Number(value);
   if (!Number.isFinite(number)) return "—";
@@ -26,11 +29,24 @@ function daysLabel(block) {
   return `${calendar} calendar${tradingText}${urgent}`;
 }
 
+function safeDeskHref(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "#filingIntelSection";
+  const lowered = raw.toLowerCase();
+  if (lowered.includes("javascript:") || lowered.includes("data:") || raw.startsWith("//")) {
+    return "#filingIntelSection";
+  }
+  if (raw.startsWith("#") && /^#[A-Za-z][\w:-]*$/.test(raw)) return raw;
+  if (SAFE_HREF_RE.test(raw)) return raw;
+  return "#filingIntelSection";
+}
+
 function zoneBadge(zone) {
   const id = safeText(zone?.id || "unavailable");
   const label = safeText(zone?.label || "Unavailable");
-  const color = safeText(zone?.color || "muted");
-  return `<span class="ready-bench-zone ready-bench-zone--${escapeHtml(color)}" data-zone="${escapeHtml(id)}">${escapeHtml(label)}</span>`;
+  const rawColor = safeText(zone?.color || "muted");
+  const color = ZONE_COLORS.has(rawColor) ? rawColor : "muted";
+  return `<span class="ready-bench-zone ready-bench-zone--${escapeHtml(color)}" data-zone="${escapeHtml(id)}" aria-label="${escapeHtml(label)}">${escapeHtml(label)}</span>`;
 }
 
 function tagHtml(row) {
@@ -93,7 +109,7 @@ function sizingHtml(plan) {
 function filingHtml(row) {
   const intel = row?.filing_intel && typeof row.filing_intel === "object" ? row.filing_intel : {};
   const count = Number(intel.event_count) || 0;
-  const href = safeText(intel.ui_href || intel.ui_anchor || "#filingIntelSection");
+  const href = safeDeskHref(intel.ui_href || intel.ui_anchor || "#filingIntelSection");
   const apiHref = safeText(intel.api_href || "");
   const latest = intel.latest_headline ? ` · ${safeText(intel.latest_headline)}` : "";
   const date = intel.latest_event_date ? ` ${safeText(intel.latest_event_date)}` : "";
