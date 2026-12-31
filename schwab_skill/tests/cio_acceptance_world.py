@@ -377,18 +377,51 @@ class World:
 
 
 _IMPORT_DB_DIR: tempfile.TemporaryDirectory[str] | None = None
+_CHECKOUT_DB = (_REPO_SKILL_DIR / "webapp" / "webapp.db").resolve()
+
+
+def _engine_sqlite_path(url: Any) -> Path | None:
+    database = getattr(url, "database", None)
+    if not database:
+        return None
+    text = str(database)
+    if text.startswith("file:"):
+        text = text[5:]
+    try:
+        return Path(text).resolve()
+    except OSError:
+        return None
+
+
+def _points_at_checkout_db(url: Any) -> bool:
+    path = _engine_sqlite_path(url)
+    return path is not None and path == _CHECKOUT_DB
 
 
 def load_dashboard_app() -> Any:
     """Import ``webapp.main`` without letting the import touch the operator database."""
     global _IMPORT_DB_DIR
-    if "webapp.main" not in sys.modules:
-        with pytest.MonkeyPatch.context() as env:
-            if "webapp.db" not in sys.modules:
-                _IMPORT_DB_DIR = tempfile.TemporaryDirectory(prefix="cio-acceptance-db-", ignore_cleanup_errors=True)
-                env.setenv("DATABASE_URL", f"sqlite:///{Path(_IMPORT_DB_DIR.name, 'import.db').as_posix()}")
-            env.setenv("WEBAPP_SKIP_ALEMBIC", "1")
-            import webapp.main  # noqa: F401
+    if "webapp.main" in sys.modules:
+        import webapp.db as webapp_db
+
+        if _points_at_checkout_db(webapp_db.engine.url):
+            raise RuntimeError("acceptance harness refused to use the checkout database")
+        return sys.modules["webapp.main"]
+    with pytest.MonkeyPatch.context() as env:
+        if "webapp.db" in sys.modules:
+            import webapp.db as webapp_db
+
+            if _points_at_checkout_db(webapp_db.engine.url):
+                raise RuntimeError("acceptance harness imported webapp.db against the checkout database")
+        else:
+            _IMPORT_DB_DIR = tempfile.TemporaryDirectory(prefix="cio-acceptance-db-", ignore_cleanup_errors=True)
+            env.setenv("DATABASE_URL", f"sqlite:///{Path(_IMPORT_DB_DIR.name, 'import.db').as_posix()}")
+        env.setenv("WEBAPP_SKIP_ALEMBIC", "1")
+        import webapp.db as webapp_db
+        import webapp.main  # noqa: F401
+
+        if _points_at_checkout_db(webapp_db.engine.url):
+            raise RuntimeError("acceptance harness bound the checkout database during import")
     return sys.modules["webapp.main"]
 
 
@@ -636,30 +669,14 @@ def _point_at_repo(patch: pytest.MonkeyPatch, world: World) -> None:
             patch.setattr(module, "SKILL_DIR", skill)
 
 
-_SKIP_CHECKOUT_FILES = frozenset(
-    {
-        os.path.join("webapp", "webapp.db"),
-        os.path.join("webapp", "webapp.db-wal"),
-        os.path.join("webapp", "webapp.db-shm"),
-    }
-)
-
-
 def checkout_files() -> dict[str, tuple[int, int]]:
-    """Size and mtime of every file in the real checkout, to prove a run changed none of them.
-
-    The operator SQLite file is excluded: importing the dashboard or running Alembic
-    against a temp URL can still touch WAL sidecars on the checkout path.
-    """
+    """Size and mtime of every file in the real checkout, to prove a run changed none of them."""
     found = {}
     for folder, names, files in os.walk(_REPO_SKILL_DIR):
         names[:] = [name for name in names if name != "__pycache__" and not name.endswith("_cache")]
         for name in files:
-            rel = os.path.relpath(os.path.join(folder, name), _REPO_SKILL_DIR)
-            if rel.replace("\\", "/") in {p.replace("\\", "/") for p in _SKIP_CHECKOUT_FILES}:
-                continue
             stat = os.stat(os.path.join(folder, name))
-            found[rel] = (stat.st_size, stat.st_mtime_ns)
+            found[os.path.relpath(os.path.join(folder, name), _REPO_SKILL_DIR)] = (stat.st_size, stat.st_mtime_ns)
     return found
 
 

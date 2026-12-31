@@ -46,7 +46,7 @@ from playwright.sync_api import Error as PlaywrightError  # noqa: E402
 pytestmark = pytest.mark.browser_smoke
 
 API_KEY = "pytest-operator-key"
-RESERVED_PORTS = frozenset({8000, 8182, 8183})
+RESERVED_PORTS = frozenset({8000, 8182, 8183, 8765})
 VIEWPORTS = {"desktop": (1440, 900), "tablet": (820, 1180), "phone": (390, 844)}
 COMBINATIONS = [(name, as_of) for name in VIEWPORTS for as_of in (AS_OF, EARLIER_AS_OF)]
 SETTLE_TIMEOUT_S = 45.0
@@ -144,9 +144,17 @@ def served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
     before = checkout_files()
     with acceptance_world(MODE_FIXTURE, tmp_path_factory.mktemp("cio-browser")) as world:
         listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        listener.bind(("127.0.0.1", 0))
-        port = listener.getsockname()[1]
-        assert port not in RESERVED_PORTS
+        port = 0
+        for _ in range(20):
+            listener.close()
+            listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            listener.bind(("127.0.0.1", 0))
+            port = listener.getsockname()[1]
+            if port not in RESERVED_PORTS:
+                break
+        else:
+            listener.close()
+            raise AssertionError(f"acceptance server bound a reserved port: {port}")
         # lifespan off: the bot loop and schedulers must not start.
         server = uvicorn.Server(uvicorn.Config(world.app, lifespan="off", log_level="warning"))
         thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)

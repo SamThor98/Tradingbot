@@ -80,6 +80,10 @@ test("weekly stage renders rows, dates, and the reason a name is unknown", () =>
   const html = weeklyStageHtml({ payload: stagePayload() }, { filter: "all" });
   assert.match(html, /data-weekly-stage-state="ready"/);
   assert.match(html, /As of <strong>2026-12-29<\/strong>\. Week ending <strong>2026-12-24<\/strong>/);
+  assert.match(html, /<label class="rsd-field" for="weeklyStageAsOf">As of/);
+  assert.match(html, /id="weeklyStageAsOf"[^>]*type="text"/);
+  assert.match(html, /placeholder="YYYY-MM-DD"/);
+  assert.doesNotMatch(html, /type="date"/);
   assert.match(html, /Stage 2-compatible<\/span>/);
   assert.match(html, /\+10\.00%/);
   assert.match(html, /A week-end close is missing/);
