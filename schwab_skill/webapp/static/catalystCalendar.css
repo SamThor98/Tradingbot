@@ -1,0 +1,58 @@
+/* Forward catalyst calendar. Display only. Tokens from readability.css. */
+
+#catalystCalendarSection .catalyst-calendar-kicker {
+  margin: 0 0 0.5rem;
+  color: var(--ol-muted, #5a5a5a);
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+}
+
+#catalystCalendarSection .catalyst-pillar4-badge {
+  display: inline-block;
+  margin: 0 0 0.55rem;
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--ol-border, #ddd4c4);
+  color: var(--ol-text, #1a1a1a);
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+}
+
+#catalystCalendarSection .catalyst-calendar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.9rem;
+  align-items: end;
+  margin: 0.75rem 0 1rem;
+}
+
+#catalystCalendarSection .catalyst-calendar-controls label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--ol-muted, #5a5a5a);
+}
+
+#catalystCalendarSection .catalyst-calendar-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+#catalystCalendarSection .catalyst-calendar-table th,
+#catalystCalendarSection .catalyst-calendar-table td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--ol-border, #ddd4c4);
+  vertical-align: top;
+}
+
+#catalystCalendarSection .catalyst-universe-tag {
+  display: inline-block;
+  margin-right: 0.25rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--ol-border, #ddd4c4);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

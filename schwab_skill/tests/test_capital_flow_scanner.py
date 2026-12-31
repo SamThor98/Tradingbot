@@ -96,6 +96,8 @@ def _absorbing_bars() -> list[dict]:
     for idx in range(60, 80):
         if idx > 0:
             rows[idx]["close"] = max(rows[idx]["close"], rows[idx - 1]["close"] + 0.2)
+            rows[idx]["high"] = max(rows[idx]["high"], rows[idx]["close"], rows[idx]["open"])
+            rows[idx]["low"] = min(rows[idx]["low"], rows[idx]["close"], rows[idx]["open"])
             rows[idx]["volume"] = max(rows[idx]["volume"], rows[idx - 1]["volume"] + 10_000)
     return rows
 
@@ -142,12 +144,24 @@ def _write_parquet(folder: Path, ticker: str, rows: list[dict]) -> Path:
     return path
 
 
+def _end_with(rows: list[dict], reference: list[dict]) -> list[dict]:
+    """Shift synthetic bars so both series end on the reference's last date."""
+    cursor = date.fromisoformat(reference[-1]["date"])
+    days: list[date] = []
+    while len(days) < len(rows):
+        if cursor.weekday() < 5:
+            days.append(cursor)
+        cursor -= timedelta(days=1)
+    days.reverse()
+    return [{**row, "date": day.isoformat()} for row, day in zip(rows, days, strict=True)]
+
+
 def _compact_tree(tmp_path: Path) -> Path:
     compact = tmp_path / "compact"
     eod = compact / "eod"
     extra = compact / "eod_extra"
     _write_parquet(eod, "LEAD", _absorbing_bars())
-    _write_parquet(extra, "LAG", _plain_bars(70, start_px=40.0))
+    _write_parquet(extra, "LAG", _end_with(_plain_bars(70, start_px=40.0), _absorbing_bars()))
     _write_parquet(eod, "SHORT", _plain_bars(40))
     return compact
 
@@ -280,7 +294,7 @@ def test_scan_workers_one_and_two_match(tmp_path: Path) -> None:
     eod = compact / "eod"
     for idx in range(10):
         ticker = f"T{idx:02d}"
-        rows = _absorbing_bars() if idx % 2 == 0 else _plain_bars(70, start_px=30.0 + idx)
+        rows = _absorbing_bars() if idx % 2 == 0 else _end_with(_plain_bars(70, start_px=30.0 + idx), _absorbing_bars())
         _write_parquet(eod, ticker, rows)
     cache = tmp_path / "empty_cache"
     cache.mkdir()
@@ -436,6 +450,74 @@ def test_post_run_and_get_filters(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert bogus.json()["data"]["rows"] == []
 
 
+def test_load_ohlcv_rejects_inverted_bars_and_keeps_last_duplicate(tmp_path: Path) -> None:
+    rows = _plain_bars(70)
+    rows[5]["high"] = 1.0
+    rows[5]["low"] = 9.0
+    dup = dict(rows[10])
+    dup["close"] = float(dup["close"]) + 1.25
+    dup["high"] = max(float(dup["high"]), float(dup["close"]))
+    unsorted = rows[::-1]
+    unsorted.append(dup)
+    path = _write_parquet(tmp_path, "AAA", unsorted)
+    bars = load_ohlcv_bars(path)
+    assert all(bar["high"] >= bar["low"] for bar in bars)
+    assert all(bar["low"] <= bar["close"] <= bar["high"] for bar in bars)
+    matched = [bar for bar in bars if bar["date"].isoformat() == rows[10]["date"]]
+    assert len(matched) == 1
+    assert matched[0]["close"] == pytest.approx(dup["close"])
+    cutoff = bars[20]["date"]
+    clipped = load_ohlcv_bars(path, as_of=cutoff)
+    assert clipped[-1]["date"] == cutoff
+    assert all(bar["date"] <= cutoff for bar in clipped)
+
+
+def test_top_does_not_truncate_persisted_snapshot(tmp_path: Path) -> None:
+    compact = tmp_path / "compact"
+    eod = compact / "eod"
+    for ticker in ("T00", "T01", "T02"):
+        _write_parquet(eod, ticker, _plain_bars(70, start_px=20.0))
+    cache = tmp_path / "empty_cache"
+    cache.mkdir()
+    out = tmp_path / "top.json"
+    snapshot = run_scan(
+        workers=1,
+        top=1,
+        compact_dir=compact,
+        price_cache_dir=cache,
+        output_path=out,
+    )
+    assert len(snapshot["rows"]) == 1
+    assert snapshot["scored_count"] == 3
+    loaded = load_latest_snapshot(out)
+    assert loaded["scored_count"] == 3
+    assert len(loaded["rows"]) == 3
+
+
+def test_nightly_state_write_is_atomic_and_corrupt_state_fail_soft(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    compact = _compact_tree(tmp_path)
+    cache = tmp_path / "empty_cache"
+    cache.mkdir()
+    out = tmp_path / "latest.json"
+    monkeypatch.setenv("CAPITAL_FLOW_SCAN_COMPACT_DIR", str(compact))
+    monkeypatch.setenv("CAPITAL_FLOW_SCAN_PRICE_CACHE_DIR", str(cache))
+    monkeypatch.setenv("CAPITAL_FLOW_SCAN_OUTPUT_PATH", str(out))
+    evening = datetime(2026, 12, 31, 18, 5, tzinfo=CHICAGO)
+    first = tick_nightly_scan(now_ct=evening)
+    assert first["skipped"] is False
+    state_path = out.with_name("capital_flow_scan_state.json")
+    assert state_path.is_file()
+    assert not list(tmp_path.glob("*.tmp"))
+    state_path.write_text("{not json", encoding="utf-8")
+    rerun = tick_nightly_scan(now_ct=evening, force=True)
+    assert rerun["skipped"] is False
+    again = tick_nightly_scan(now_ct=evening)
+    assert again["skipped"] is True
+    assert again["reason"] == "already_ran"
+
+
 def test_as_of_cutoff_and_invalid_as_of(tmp_path: Path) -> None:
     compact = tmp_path / "compact"
     rows = _plain_bars(70, start_px=40.0)
@@ -538,7 +620,7 @@ def _universe_compact(tmp_path: Path, count: int) -> Path:
     eod = compact / "eod"
     for idx in range(count):
         ticker = f"U{idx:03d}"
-        rows = _absorbing_bars() if idx % 3 == 0 else _mixed_bars(70)
+        rows = _absorbing_bars() if idx % 3 == 0 else _end_with(_mixed_bars(70), _absorbing_bars())
         _write_parquet(eod, ticker, rows)
     return compact
 
@@ -623,7 +705,7 @@ def test_warm_cache_hits_and_invalidates_on_mtime_or_size(tmp_path: Path) -> Non
     assert mtime_bust["cache_misses"] == 1
     assert mtime_bust["cache_hits"] == 11
 
-    rewritten = _mixed_bars(72)
+    rewritten = _end_with(_mixed_bars(72), _absorbing_bars())
     _write_parquet(compact / "eod", "U001", rewritten)
     size_bust = run_scan(
         workers=1,
@@ -700,3 +782,64 @@ def test_synthetic_universe_cold_parallel_and_warm_cache(tmp_path: Path) -> None
     assert _row_signature(cold) == _row_signature(warm) == _row_signature(serial)
     assert warm_s < cold_s
     print(f"capital_flow_bench cold_s={cold_s:.4f} warm_s={warm_s:.4f} workers={cold['workers']}")
+
+
+def test_scan_excludes_bars_more_than_five_trading_days_stale(tmp_path: Path) -> None:
+    compact = tmp_path / "compact"
+    eod = compact / "eod"
+    price_cache = tmp_path / "empty_cache"
+    price_cache.mkdir()
+    disk_cache = tmp_path / ".capital_flow_scan_cache.json"
+
+    sessions: list[date] = []
+    # Dec 25, 2026 is a market holiday; weekends also do not age a ticker.
+    cursor = date(2026, 12, 30)
+    holidays = {date(2026, 11, 26), date(2026, 12, 25)}
+    while len(sessions) < 80:
+        if cursor.weekday() < 5 and cursor not in holidays:
+            sessions.append(cursor)
+        cursor -= timedelta(days=1)
+    sessions.reverse()
+
+    def series(days: list[date]) -> list[dict]:
+        return [{**row, "date": day.isoformat()} for row, day in zip(_plain_bars(70), days, strict=True)]
+
+    _write_parquet(eod, "FRESH", series(sessions[-70:]))
+    _write_parquet(eod, "FIVE", series(sessions[-75:-5]))
+    _write_parquet(eod, "SIX", series(sessions[-76:-6]))
+    old_days = _weekdays(date(2016, 8, 25), 70)
+    _write_parquet(eod, "APOL", series(old_days))
+
+    def scan(*, as_of: str | None = None, top: int | None = None) -> dict:
+        return run_scan(
+            workers=1,
+            compact_dir=compact,
+            price_cache_dir=price_cache,
+            output_path=tmp_path / "latest.json",
+            cache_path=disk_cache,
+            as_of=as_of,
+            top=top,
+        )
+
+    first = scan(top=3)
+    assert {row["ticker"] for row in first["rows"]} == {"FRESH", "FIVE"}
+    assert [row["rank"] for row in first["rows"]] == [1, 2]
+    assert first["as_of"] == "2026-12-30"
+    assert first["universe_count"] == 4
+    assert first["scored_count"] == 2
+    assert first["stale_excluded_count"] == 2
+
+    warm = scan()
+    assert warm["cache_hits"] == 4
+    assert {row["ticker"] for row in warm["rows"]} == {"FRESH", "FIVE"}
+    assert warm["stale_excluded_count"] == 2
+
+    # A newer universe bar must also expire previously fresh cached rows.
+    _write_parquet(eod, "NEXT", series([*sessions[-69:], date(2026, 12, 31)]))
+    newer = scan()
+    assert {row["ticker"] for row in newer["rows"]} == {"FRESH", "NEXT"}
+    assert newer["stale_excluded_count"] == 3
+
+    historical = scan(as_of=old_days[-1].isoformat())
+    assert [row["ticker"] for row in historical["rows"]] == ["APOL"]
+    assert historical["as_of"] == old_days[-1].isoformat()

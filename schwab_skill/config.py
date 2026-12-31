@@ -4249,3 +4249,34 @@ def get_signal_lab_xbrl_revenue_enabled(skill_dir: Path | None = None) -> bool:
 
 def get_signal_lab_filing_intel_enabled(skill_dir: Path | None = None) -> bool:
     return _get_bool("SIGNAL_LAB_FILING_INTEL_ENABLED", False, skill_dir)
+
+def get_ready_bench_config_path(skill_dir: Path | None = None) -> str:
+    """Ready Bench JSON path. ``READY_BENCH_CONFIG_PATH`` overrides the repo file."""
+    env = _load_env(skill_dir)
+    raw = _env_value("READY_BENCH_CONFIG_PATH", env).strip()
+    if raw:
+        return raw
+    root = skill_dir or SKILL_DIR
+    return str(root / "config" / "ready_bench.json")
+
+
+def get_capital_flow_scanner_output(skill_dir: Path | None = None) -> str:
+    """Capital-flow snapshot path. Empty means search default snapshot locations."""
+    env = _load_env(skill_dir)
+    return _env_value("CAPITAL_FLOW_SCANNER_OUTPUT", env).strip()
+
+
+def get_catalyst_calendar_tickers(skill_dir: Path | None = None) -> str:
+    """Optional comma-separated scanner tickers for the forward catalyst calendar."""
+    env = _load_env(skill_dir)
+    return _env_value("CATALYST_CALENDAR_TICKERS", env).strip()
+
+
+def get_catalyst_calendar_cache_path(skill_dir: Path | None = None) -> str:
+    """Runtime cache for the read-only catalyst calendar snapshot."""
+    env = _load_env(skill_dir)
+    raw = _env_value("CATALYST_CALENDAR_CACHE_PATH", env).strip()
+    if raw:
+        return raw
+    root = skill_dir or SKILL_DIR
+    return str(root / "state" / "catalyst_calendar_cache.json")

@@ -245,6 +245,36 @@ test("stop and sizing plan is labeled display and planning only", () => {
   assert.doesNotMatch(md, /Quality growth/i);
 });
 
+test("Pillar 4 title follows the brief config label", () => {
+  const html = fourPillarScorecardHtml(
+    sampleBrief({
+      pillar_4_label: "Edited inflection label",
+      pillar_labels: { pillar_4: "Edited inflection label", business_about_to_inflect: "Edited inflection label" },
+    }),
+  );
+  assert.match(html, /Edited inflection label/);
+  assert.doesNotMatch(html, /Quality growth/i);
+  const md = researchBriefMarkdown(
+    sampleBrief({
+      pillar_4_label: "Edited inflection label",
+      pillar_labels: { pillar_4: "Edited inflection label" },
+    }),
+  );
+  assert.match(md, /Edited inflection label/);
+});
+
+test("scorecard uses the API Pillar 4 label from canonical config", () => {
+  const html = fourPillarScorecardHtml(
+    sampleBrief({
+      pillar_4_label: "Inflection watch",
+      pillar_labels: { pillar_4: "Inflection watch" },
+    }),
+  );
+  assert.match(html, /Inflection watch/);
+  assert.doesNotMatch(html, /Business about to inflect/);
+  assert.doesNotMatch(html, /Quality growth/i);
+});
+
 test("legacy quality_growth_business pillar still renders as inflection", () => {
   const brief = sampleBrief({
     pillars: samplePillars().map((row) =>

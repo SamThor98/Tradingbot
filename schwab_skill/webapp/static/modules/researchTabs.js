@@ -25,9 +25,12 @@ const TAB_SECTIONS = Object.freeze({
   map: ["researchMapSection"],
   sectors: ["researchSectorsSection"],
   earnings: ["researchEarningsSection"],
+  catalysts: ["catalystCalendarSection"],
   financing: ["researchFinancingSection"],
   company: ["researchCompanySection", "stockPersonalitySection"],
   flow: ["capitalFlowScannerSection"],
+  pillars: ["fourPillarScreenerSection"],
+  bench: ["benchHealthSection"],
   screener: ["researchScreenerSection"],
   notes: ["researchNotesSection"],
   library: ["researchLibrarySection"],
@@ -89,6 +92,7 @@ const TAB_ALIASES = Object.freeze({
   "research-terrain": "terrain",
   "valuation-workbooks": "valuation",
   "research-valuation": "valuation",
+  "bench-health": "bench",
 });
 
 const SECTION_TO_TAB = Object.freeze({
@@ -103,6 +107,7 @@ const SECTION_TO_TAB = Object.freeze({
   researchAdvancedTools: "check",
   sectorsSection: "sectors",
   moversSection: "check",
+  catalystJournalEntrySection: "brief",
   // Portfolio sub-tab panels live inside portfolioSection.
   portfolioPanelRisk: "portfolio",
   portfolioPanelPositions: "portfolio",

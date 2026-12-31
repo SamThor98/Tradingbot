@@ -1,0 +1,96 @@
+/* Four-pillar candidate screener. Tokens come from the editorial theme. */
+
+#fourPillarScreenerSection .four-pillar-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0.75rem 0 1rem;
+}
+
+#fourPillarScreenerSection .four-pillar-toolbar label {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+#fourPillarScreenerSection .four-pillar-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+#fourPillarScreenerSection .four-pillar-table th,
+#fourPillarScreenerSection .four-pillar-table td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--ol-muted, #5a5a5a) 25%, transparent);
+  vertical-align: top;
+}
+
+#fourPillarScreenerSection .four-pillar-table th {
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  color: var(--ol-muted, #5a5a5a);
+}
+
+#fourPillarScreenerSection .four-pillar-links {
+  display: inline-flex;
+  gap: 0.5rem;
+  margin-left: 0.4rem;
+  font-size: 0.78rem;
+}
+
+#fourPillarScreenerSection .four-pillar-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+
+#fourPillarScreenerSection .four-pillar-chip,
+#fourPillarScreenerSection .four-pillar-tier,
+#fourPillarScreenerSection .four-pillar-bench-badge,
+#fourPillarScreenerSection .four-pillar-discord,
+#fourPillarScreenerSection .four-pillar-instant {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+
+#fourPillarScreenerSection .four-pillar-chip--pass,
+#fourPillarScreenerSection .four-pillar-tier--eligible {
+  color: var(--ol-ok, #2d5a4a);
+  background: color-mix(in srgb, var(--ol-ok, #2d5a4a) 12%, transparent);
+}
+
+#fourPillarScreenerSection .four-pillar-chip--fail,
+#fourPillarScreenerSection .four-pillar-tier--noise,
+#fourPillarScreenerSection .four-pillar-instant {
+  color: var(--ol-bad, #c94949);
+  background: color-mix(in srgb, var(--ol-bad, #c94949) 12%, transparent);
+}
+
+#fourPillarScreenerSection .four-pillar-chip--unmeasured,
+#fourPillarScreenerSection .four-pillar-tier--other,
+#fourPillarScreenerSection .four-pillar-discord--off {
+  color: var(--ol-muted, #5a5a5a);
+  background: color-mix(in srgb, var(--ol-muted, #5a5a5a) 12%, transparent);
+}
+
+#fourPillarScreenerSection .four-pillar-bench-badge {
+  margin-left: 0.35rem;
+  color: var(--ol-accent, #1a3a2e);
+  background: color-mix(in srgb, var(--ol-gold, #c9a962) 28%, transparent);
+}
+
+#fourPillarScreenerSection .four-pillar-status {
+  margin: 0.35rem 0 0.6rem;
+}
+
+#fourPillarScreenerSection .mono-nums {
+  font-variant-numeric: tabular-nums;
+}

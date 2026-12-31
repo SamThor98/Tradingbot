@@ -13,6 +13,7 @@ from core.catalyst_tiers import (
     classify_catalyst_tier,
     clear_catalyst_tiers_cache,
     enforce_pillar3_tier_gate,
+    enrich_filing_intel_event,
     load_catalyst_tiers_config,
     pillar4_inflection_config,
     stop_and_size_for_tier,
@@ -219,6 +220,98 @@ def test_custom_config_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert result["tier"] == 1
     missed = classify_catalyst_tier(text="Phase 3 readout")
     assert missed["tier"] is None
+
+
+def test_keyword_boundaries_and_combined_phase_labels() -> None:
+    assert classify_catalyst_tier(text="phase 30 enrollment complete")["tier"] is None
+    assert classify_catalyst_tier(text="Phase III data")["tier"] == 1
+    assert classify_catalyst_tier(text="Phase IIb data readout")["tier"] == 2
+    combined = classify_catalyst_tier(text="Phase 2/3 trial readout")
+    assert combined["tier"] == 1
+    assert combined["pillar3_eligible"] is True
+    assert classify_catalyst_tier(text="Phase 2-3 study")["tier"] == 1
+    earnings = classify_catalyst_tier(text="Company reports earnings; analyst raises price target")
+    assert earnings["tier"] == 2
+    assert classify_catalyst_tier(text="Investor day and earnings next month")["tier"] == 2
+    assert classify_catalyst_tier(text="Management will host a conference call")["tier"] is None
+    assert classify_catalyst_tier(text="upgrade cycle in semiconductors")["tier"] is None
+    assert classify_catalyst_tier(text="Analyst rating change: upgrade")["tier"] == 4
+
+
+def test_item_202_does_not_match_item_1202() -> None:
+    false_hit = enrich_filing_intel_event(
+        {"summary": "Other event", "change_type": "other"},
+        form_type="8-K",
+        items="12.02",
+    )
+    assert false_hit["catalyst_tier"] is None
+    earnings = enrich_filing_intel_event(
+        {"summary": "Results", "change_type": "other"},
+        form_type="8-K",
+        items="2.02,9.01",
+    )
+    assert earnings["catalyst_tier"] == 2
+
+
+def test_config_cache_follows_env_mtime_and_corrupt_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    custom = tmp_path / "custom_catalyst_tiers.json"
+    custom.write_text(
+        json.dumps(
+            {
+                "version": 7,
+                "tiers": [
+                    {
+                        "tier": 1,
+                        "name": "Binary / Transformational",
+                        "short_label": "T1 Binary",
+                        "keywords": ["widget unlock"],
+                        "catalyst_types": [],
+                        "form_types": [],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("CATALYST_TIERS_CONFIG_PATH", str(custom))
+    loaded = load_catalyst_tiers_config()
+    assert loaded["version"] == 7
+    custom.write_text(
+        json.dumps(
+            {
+                "version": 8,
+                "tiers": [
+                    {
+                        "tier": 2,
+                        "name": "Major Scheduled",
+                        "short_label": "T2 Major",
+                        "keywords": ["only two"],
+                        "catalyst_types": [],
+                        "form_types": [],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    reloaded = load_catalyst_tiers_config()
+    assert reloaded["version"] == 8
+    custom.write_text("{not json", encoding="utf-8")
+    fallback = load_catalyst_tiers_config()
+    assert fallback["version"] == 2
+    assert fallback["pillar4_inflection"]["key"] == "business_about_to_inflect"
+    assert classify_catalyst_tier(text="Phase 3 readout")["tier"] == 1
+    monkeypatch.setenv("CATALYST_TIERS_CONFIG_PATH", str(tmp_path / "missing.json"))
+    missing = load_catalyst_tiers_config()
+    assert missing["version"] == 2
+    assert missing["pillar4_inflection"]["key"] == "business_about_to_inflect"
+    monkeypatch.delenv("CATALYST_TIERS_CONFIG_PATH", raising=False)
+    restored = load_catalyst_tiers_config()
+    assert classify_catalyst_tier(text="Phase 3 readout")["tier"] == 1
+    assert restored["version"] == 2
+    assert restored["pillar4_inflection"]["name"] == "Business about to inflect"
 
 
 def _seed_event_db(tmp_path: Path) -> Path:
