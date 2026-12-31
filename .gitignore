@@ -159,3 +159,7 @@ schwab_skill/.tab_agent_rebuild/bars.pkl
 # Runtime slot state rewritten by the dashboard
 /schwab_skill/operator_desk_slot.txt
 /schwab_skill/tradeable_brief_slot.txt
+
+# Private catalyst journal (runtime CSV; never commit real call logs)
+schwab_skill/state/
+schwab_skill/state/catalyst_journal.csv

@@ -114,3 +114,7 @@ Thumbs.db
 
 # local .env backups
 .env.bak-*
+
+# Private catalyst journal (runtime CSV; never commit real call logs)
+state/
+state/catalyst_journal.csv
