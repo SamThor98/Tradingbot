@@ -8,6 +8,7 @@ and a smaller size so dollar risk stays on the 2% rule.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -44,7 +45,7 @@ TIER_NAMES = {
     4: "Noise",
 }
 _MATCH_RANK = {"explicit_tier": 0, "catalyst_type": 1, "form_type": 2, "text": 3}
-_CACHE: dict[str, tuple[int, dict[str, Any]]] = {}
+_CACHE: dict[str, tuple[str, dict[str, Any]]] = {}
 
 # Built-in fallback if the repo JSON is missing or unreadable. Keep in sync with
 # schwab_skill/config/catalyst_tiers.json.
@@ -268,36 +269,42 @@ def clear_catalyst_tiers_cache() -> None:
     _CACHE.clear()
 
 
-def _read_json(path: Path) -> dict[str, Any] | None:
+def _read_json(path: Path) -> tuple[dict[str, Any] | None, str]:
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        raw = path.read_bytes()
+    except OSError as exc:
         LOG.warning("catalyst tiers config unreadable at %s: %s", path, exc)
-        return None
+        return None, ""
+    digest = hashlib.sha256(raw).hexdigest()
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        LOG.warning("catalyst tiers config unreadable at %s: %s", path, exc)
+        return None, digest
     if not isinstance(payload, dict) or not isinstance(payload.get("tiers"), list):
         LOG.warning("catalyst tiers config missing tiers list: %s", path)
-        return None
-    return payload
+        return None, digest
+    return payload, digest
 
 
 def load_catalyst_tiers_config(path: str | Path | None = None) -> dict[str, Any]:
     """Load Sam-editable catalyst tiers from ``path``, env, or the repo JSON."""
     resolved = resolve_catalyst_tiers_path(path)
     cache_key = str(resolved)
-    mtime = 0
-    try:
-        mtime = int(resolved.stat().st_mtime_ns)
-    except OSError:
-        mtime = 0
-    cached = _CACHE.get(cache_key)
-    if cached and cached[0] == mtime and mtime:
-        return cached[1]
-    payload = _read_json(resolved) if resolved.is_file() else None
+    payload: dict[str, Any] | None = None
+    digest = ""
+    if resolved.is_file():
+        payload, digest = _read_json(resolved)
+        cached = _CACHE.get(cache_key)
+        if payload is not None and cached and cached[0] == digest:
+            return cached[1]
     if payload is None and resolved != default_catalyst_tiers_path():
-        payload = _read_json(default_catalyst_tiers_path())
+        payload, fallback_digest = _read_json(default_catalyst_tiers_path())
+        digest = digest or fallback_digest
     if payload is None:
         payload = json.loads(json.dumps(_DEFAULT_CONFIG))
-    _CACHE[cache_key] = (mtime, payload)
+        digest = digest or "default"
+    _CACHE[cache_key] = (digest, payload)
     return payload
 
 

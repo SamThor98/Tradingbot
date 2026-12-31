@@ -152,7 +152,6 @@ export const SECTION_ALIASES = Object.freeze({
   "four-pillar-screener": "fourPillarScreenerSection",
   "4-pillar": "fourPillarScreenerSection",
   "bench-health": "benchHealthSection",
-  "ready-bench": "benchHealthSection",
   "bench-health-panel": "benchHealthSection",
   "research-notes": "researchNotesSection",
   "research-library": "researchLibrarySection",
