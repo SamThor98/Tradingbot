@@ -5,7 +5,8 @@ export function escapeHtml(value) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 const TIER_BADGE_LABELS = {
@@ -60,7 +61,7 @@ export function filingIntelHtml(view) {
       const accession = String(event.accession || "");
       const secUrl =
         cik && accession
-          ? `https://www.sec.gov/Archives/edgar/data/${cik}/${accession.replace(/-/g, "")}/${accession}-index.html`
+          ? `https://www.sec.gov/Archives/edgar/data/${encodeURIComponent(cik)}/${encodeURIComponent(accession.replace(/-/g, ""))}/${encodeURIComponent(accession)}-index.html`
           : "";
       const detail = evidence
         ? `<details class="filing-intel-evidence"><summary>Stored excerpt</summary><p class="muted">${escapeHtml(excerpt)}</p></details>`

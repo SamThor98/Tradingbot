@@ -81,3 +81,38 @@ test("filing intel events render color-coded catalyst tier badges", () => {
   });
   assert.match(block, /T1 Binary/);
 });
+
+test("catalyst labels, sources, dates, and apostrophes are escaped", () => {
+  const view = filingIntelView(
+    { ok: true, data: { regime: { open: false } } },
+    { ok: true, data: { rows: [{ ticker: "PLAB", tier: "base_watch" }] } },
+    {
+      ok: true,
+      data: {
+        events: [
+          {
+            ticker: "PLAB",
+            event_date: `<img src=x onerror=alert(1)>`,
+            severity: 1,
+            summary: `O'Reilly <script>alert(1)</script>`,
+            source: `<svg onload=alert(1)>`,
+            catalyst_tier: 4,
+            catalyst_tier_label: `T4 Noise <img src=x onerror=alert(1)>`,
+          },
+        ],
+      },
+    },
+  );
+  const html = filingIntelHtml(view);
+  assert.doesNotMatch(html, /<script>alert/);
+  assert.doesNotMatch(html, /<img src=x/);
+  assert.doesNotMatch(html, /<svg onload/);
+  assert.match(html, /O&#39;Reilly/);
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  const badge = catalystTierBadgeHtml({
+    catalyst_tier: 1,
+    catalyst_tier_label: `T1 Binary' onclick='alert(1)`,
+  });
+  assert.doesNotMatch(badge, /onclick='alert/);
+  assert.match(badge, /T1 Binary&#39; onclick=&#39;alert\(1\)/);
+});
