@@ -79,6 +79,11 @@ strategy_chat_log.jsonl
 # Shadow setup-filter observations (append-only, local). Lost on ephemeral deploys.
 data/shadow_setup_filter/
 
+# Local capital-flow scan snapshots (read-only research cache; never commit).
+data/capital_flow_scan_latest.json
+data/capital_flow_scan_latest.json.tmp
+data/capital_flow_scan_state.json
+
 # Per-tenant runtime skill dirs (created on demand for SaaS user sandboxes).
 tenants/
 .tenant_runtime_cache/

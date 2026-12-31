@@ -581,6 +581,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "researchFinancingSection",
     "researchCompanySection",
     "researchScreenerSection",
+    "capitalFlowScannerSection",
     "researchNotesSection",
     "researchLibrarySection",
     "researchFollowingSection",
@@ -5651,6 +5652,10 @@ const SCREEN_REFRESH_JOBS = Object.freeze({
   operations: [["settled_lessons", () => refreshSettledLessons()]],
   research: [
     ["research_desk", () => import("./panels/researchDesk.js").then((mod) => mod.refreshResearchDeskTab?.())],
+    ["capital_flow_scanner", () => import("./panels/capitalFlowScanner.js").then((mod) => {
+      mod.bindCapitalFlowScanner?.();
+      return mod.refreshCapitalFlowScanner?.();
+    })],
   ],
   backtest: [
     ["backtest_hub", () => refreshBacktestHub()],
@@ -6345,6 +6350,13 @@ function connectSSE() {
     };
     window.addEventListener("research_summary_refresh", refresh);
     window.addEventListener("research_tab_change", refresh);
+    window.addEventListener("research_tab_change", (event) => {
+      if (event?.detail?.tab !== "flow") return;
+      void import("./panels/capitalFlowScanner.js").then((mod) => {
+        mod.bindCapitalFlowScanner?.();
+        return mod.refreshCapitalFlowScanner?.();
+      });
+    });
     document.getElementById("tickerInput")?.addEventListener("input", refresh);
     refresh();
   });

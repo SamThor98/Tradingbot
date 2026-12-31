@@ -27,6 +27,7 @@ const TAB_SECTIONS = Object.freeze({
   earnings: ["researchEarningsSection"],
   financing: ["researchFinancingSection"],
   company: ["researchCompanySection"],
+  flow: ["capitalFlowScannerSection"],
   screener: ["researchScreenerSection"],
   notes: ["researchNotesSection"],
   library: ["researchLibrarySection"],
