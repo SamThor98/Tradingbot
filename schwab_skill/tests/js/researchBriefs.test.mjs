@@ -10,6 +10,7 @@ import {
   normalizeBriefTicker,
   previewVerdict,
   researchBriefHtml,
+  researchBriefListHtml,
   researchBriefMarkdown,
   researchBriefsShellHtml,
   verdictBannerHtml,
@@ -58,7 +59,13 @@ function samplePillars(scores = [4, 4, 4, 4]) {
               score: 4,
               intraday_source: "daily_fallback",
               intraday_todo: "TODO: wire read-only intraday/minute bar history when available",
-              evidence: { clv_mean_20d: 0.71, clv_mean_50d: 0.66, pct_closes_top_quartile_20d: 55 },
+              evidence: {
+                clv_mean_20d: 0.71,
+                clv_mean_50d: 0.66,
+                pct_closes_top_quartile_20d: 55,
+                pullback_20d: { avg_range_pct: 1.8, avg_pullback_from_swing_high_pct: 2.1, pullback_class: "tight" },
+                gap_behavior_20d: { avg_abs_gap_pct: 0.4, max_abs_gap_pct: 1.2, gap_and_go_rate: 0.6, gap_fade_rate: 0.4 },
+              },
             },
           }
         : undefined,
@@ -140,6 +147,9 @@ test("four-pillar scorecard shows Pillar 1 sub-items, noise badge, and intraday 
   assert.match(html, /low weight/);
   assert.match(html, /daily_fallback/);
   assert.match(html, /TODO: wire read-only intraday\/minute bar history when available/);
+  assert.match(html, /Range 20d 1.80%/);
+  assert.match(html, /gap-and-go 0.60/);
+  assert.match(html, /tight/);
   const briefHtml = researchBriefHtml(sampleBrief(), 5);
   assert.match(briefHtml, /All four pass with high confidence/);
 });
@@ -169,4 +179,38 @@ test("markdown export keeps numbered criteria and unmeasured honesty", () => {
   assert.match(md, /Unmeasured|unmeasured|sector_etf_unresolved/);
   assert.equal(normalizeBriefTicker("ntct"), "NTCT");
   assert.equal(normalizeBriefTicker("bad ticker"), "");
+});
+
+test("renderer escapes hostile filing and ticker text", () => {
+  const html = researchBriefHtml(
+    sampleBrief({
+      ticker: "<img src=x onerror=alert(1)>",
+      as_of: "<script>alert(1)</script>",
+      criteria: [
+        {
+          id: "tech_level_and_moat",
+          status: "measured",
+          highlights: [{ date: "2026-01-01", change_type: "x", summary: "<script>alert(1)</script>" }],
+        },
+      ],
+    }),
+  );
+  assert.equal(html.includes("<script>"), false);
+  assert.equal(html.includes("<img"), false);
+  assert.match(html, /&lt;script&gt;/);
+  assert.match(html, /&lt;img/);
+});
+
+test("list badges instant-pass flags instead of an unset-confidence verdict", () => {
+  const html = researchBriefListHtml({
+    rows: [
+      { ticker: "NTCT", verdict: "INSTANT_PASS", instant_pass_reasons: ["extended_above_50d"] },
+      { ticker: "KLIC", verdict: "NOT_ALL_FOUR_HIGH", instant_pass_reasons: [] },
+      { ticker: "<b>X</b>", verdict: "NOT_ALL_FOUR_HIGH", instant_pass_reasons: [] },
+    ],
+  });
+  assert.match(html, /INSTANT PASS: extended_above_50d/);
+  assert.match(html, /0 instant-pass flags/);
+  assert.equal(html.includes("<b>X</b>"), false);
+  assert.match(html, /&lt;b&gt;X&lt;\/b&gt;/);
 });

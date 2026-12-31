@@ -12,12 +12,13 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
 from core.research_brief_pillars import (
     DEFAULT_CAPITAL_FLOW_PROVIDER_ID,
     PILLAR_ORDER,
+    measure_key_levels_eaten,
     register_capital_flow_provider,
     reset_capital_flow_providers,
 )
@@ -271,6 +272,14 @@ def test_shrinking_revenue_is_instant_pass(tmp_path: Path, monkeypatch: pytest.M
     assert brief["verdict"] == "INSTANT_PASS"
     assert "shrinking_revenue" in brief["instant_pass_reasons"]
 
+    flat_dir = tmp_path / "flat_revenue"
+    flat_dir.mkdir()
+    _seed_world(flat_dir, monkeypatch, revenue_yoy_pct=0.0)
+    flat = build_research_brief("NTCT")
+    flat_rule = next(row for row in flat["instant_pass_rules"] if row["id"] == "shrinking_revenue")
+    assert flat_rule["triggered"] is False
+    assert flat_rule["measured_value"] == pytest.approx(0.0)
+
 
 def test_heavy_dilution_is_instant_pass(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _seed_world(tmp_path, monkeypatch, shares_yoy_pct=5.1)
@@ -278,6 +287,21 @@ def test_heavy_dilution_is_instant_pass(tmp_path: Path, monkeypatch: pytest.Monk
     rule = next(row for row in brief["instant_pass_rules"] if row["id"] == "heavy_dilution")
     assert rule["triggered"] is True
     assert brief["verdict"] == "INSTANT_PASS"
+
+    boundary_dir = tmp_path / "dilution_boundary"
+    boundary_dir.mkdir()
+    _seed_world(boundary_dir, monkeypatch, shares_yoy_pct=5.0)
+    boundary = build_research_brief("NTCT")
+    boundary_rule = next(row for row in boundary["instant_pass_rules"] if row["id"] == "heavy_dilution")
+    assert boundary_rule["triggered"] is False
+
+    flag_dir = tmp_path / "dilution_flag"
+    flag_dir.mkdir()
+    _seed_world(flag_dir, monkeypatch, shares_yoy_pct=1.0, dilution_event=True)
+    flagged = build_research_brief("NTCT")
+    flag_rule = next(row for row in flagged["instant_pass_rules"] if row["id"] == "heavy_dilution")
+    assert flag_rule["triggered"] is True
+    assert flagged["verdict"] == "INSTANT_PASS"
 
 
 def test_weak_sector_is_instant_pass(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -312,6 +336,14 @@ def test_extended_above_50d_boundary(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert hot_rule["measured_value"] == pytest.approx(15.1, abs=0.05)
     assert hot_rule["triggered"] is True
     assert hot_brief["verdict"] == "INSTANT_PASS"
+
+    exact_dir = tmp_path / "exact"
+    exact_dir.mkdir()
+    _seed_world(exact_dir, monkeypatch, closes=prefix + _closes_for_extension(15.0))
+    exact_brief = build_research_brief("NTCT")
+    exact_rule = next(row for row in exact_brief["instant_pass_rules"] if row["id"] == "extended_above_50d")
+    assert exact_rule["measured_value"] == pytest.approx(15.0, abs=0.05)
+    assert exact_rule["triggered"] is False
 
 
 def test_missing_data_fails_soft_without_invented_numbers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -603,5 +635,83 @@ def test_local_intraday_cache_is_used_when_present(tmp_path: Path, monkeypatch: 
     )
     brief = build_research_brief("NTCT")
     personality = _pillar(brief, "capital_flows")["sub_items"]["stock_personality"]
-    assert personality["intraday_source"] == "local_minute_cache"
-    assert "intraday_todo" not in personality
+    assert personality["intraday_source"] == "daily_fallback"
+    assert personality["intraday_todo"] == "TODO: wire read-only intraday/minute bar history when available"
+
+    rows = ["open,high,low,close,volume"]
+    price = 10.0
+    for _ in range(24):
+        rows.append(f"{price},{price + 0.2},{price - 0.05},{price + 0.15},1000")
+        price += 0.05
+    (intra / "NTCT.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    cached = build_research_brief("NTCT")
+    cached_personality = _pillar(cached, "capital_flows")["sub_items"]["stock_personality"]
+    assert cached_personality["intraday_source"] == "local_minute_cache"
+    assert "intraday_todo" not in cached_personality
+
+
+def _dated_ohlcv(rows: list[dict[str, float]]) -> list[dict[str, Any]]:
+    stamps = _sessions(AS_OF, len(rows))
+    return [{"date": stamp.isoformat(), **row} for stamp, row in zip(stamps, rows, strict=True)]
+
+
+def test_key_level_hold_fails_when_close_returns_under_level() -> None:
+    rows = _four_pillar_ohlcv()
+    breakout_idx = next(i for i, row in enumerate(rows) if row["volume"] == 2_600_000.0)
+    rows[breakout_idx + 2]["close"] = 78.5
+    rows[breakout_idx + 2]["low"] = 78.2
+    rows[breakout_idx + 2]["high"] = 79.0
+    measured = measure_key_levels_eaten(_dated_ohlcv(rows))
+    assert measured["evidence"]["absorbed_levels"] == []
+    failed = measured["evidence"]["failed_levels"]
+    assert failed
+    assert failed[0]["ease_label"] == "failed"
+    assert measured["score"] == 2
+
+
+def test_key_level_hold_fails_closed_when_hold_close_missing() -> None:
+    bars = _dated_ohlcv(_four_pillar_ohlcv())
+    baseline = measure_key_levels_eaten(bars)
+    assert baseline["evidence"]["absorbed_levels"]
+    breakout_date = baseline["evidence"]["absorbed_levels"][0]["breakout_date"]
+    breakout_idx = next(i for i, row in enumerate(bars) if row["date"] == breakout_date)
+    bars[breakout_idx + 2]["close"] = None
+    measured = measure_key_levels_eaten(bars)
+    assert measured["evidence"]["absorbed_levels"] == []
+    failed = measured["evidence"]["failed_levels"]
+    assert failed
+    assert failed[0]["reason"] == "hold_window_incomplete"
+
+
+def test_key_level_breakout_uses_asof_volume_not_later_spike() -> None:
+    bars = _dated_ohlcv(_four_pillar_ohlcv())
+    baseline = measure_key_levels_eaten(bars)
+    absorbed = baseline["evidence"]["absorbed_levels"]
+    assert absorbed
+    original_date = absorbed[0]["breakout_date"]
+    breakout_idx = next(i for i, row in enumerate(bars) if row["date"] == original_date)
+    for row in bars[breakout_idx + 6 :]:
+        row["volume"] = 20_000_000.0
+    measured = measure_key_levels_eaten(bars)
+    later = measured["evidence"]["absorbed_levels"]
+    assert later
+    assert later[0]["breakout_date"] == original_date
+    assert later[0]["ease_label"] == "eaten with ease"
+
+
+def test_quality_moat_is_not_inferred_from_filing_existence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _seed_world(tmp_path, monkeypatch)
+    engine = create_engine(os.environ["RESEARCH_BRIEFS_DATABASE_URL"], future=True)
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM fi_events"))
+    finally:
+        engine.dispose()
+    brief = build_research_brief("NTCT")
+    quality = _pillar(brief, "quality_growth_business")
+    assert quality["evidence"]["filing_count"] >= 1
+    assert quality["evidence"]["moat_hits"] == []
+    assert quality["evidence"]["checks"]["moat_evidence"] is False
+    catalyst = _pillar(brief, "catalyst_significance")
+    assert catalyst["score"] is None
+    assert catalyst["status"] == "unmeasured"
