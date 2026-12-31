@@ -167,6 +167,7 @@ from .routes.research_stage_digest import router as research_stage_digest_router
 from .routes.retest_status import router as retest_status_router
 from .routes.secdata import router as secdata_router
 from .routes.sharadar import router as sharadar_router
+from .routes.signal_lab import router as signal_lab_router
 from .routes.stage2_forward_scorecard import router as stage2_forward_scorecard_router
 from .routes.stock_personality import router as stock_personality_router
 from .routes.theme_stage2 import router as theme_stage2_router
@@ -520,6 +521,7 @@ app.include_router(theme_stage2_router)
 app.include_router(stock_personality_router)
 app.include_router(weekly_holdings_router)
 app.include_router(retest_status_router)
+app.include_router(signal_lab_router)
 app.include_router(trading_os_router)
 app.include_router(three_minds_paper_router)
 app.include_router(macro_canonical_router)

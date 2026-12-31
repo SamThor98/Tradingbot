@@ -90,6 +90,7 @@ Default landing: `operations` (Today).
 | `research` | `researchWorkspaceIntro` | research |
 | `backtest`, `backtests` | `backtestSection` | backtest |
 | `lab` | `backtestSummaryLanding` | backtest |
+| `signal-lab`, `signallab` | `signalLabSection` | backtest (research-only Signal Lab; event study, no orders) |
 | `os` | `osHome` | backtest |
 | `os-library`, `library` | `osLibrary` | backtest |
 | `os-journal` | `osJournal` | backtest (Took / Passed catalyst journal) |

@@ -4219,3 +4219,33 @@ def get_secdata_cache_hours(skill_dir: Path | None = None) -> float:
 def get_secdata_offline(skill_dir: Path | None = None) -> bool:
     """When true, SEC data APIs serve cache only and never hit EDGAR."""
     return _get_bool("SECDATA_OFFLINE", False, skill_dir)
+
+
+def get_signal_lab_timeout_sec(skill_dir: Path | None = None) -> float:
+    """Wall-clock cap for one Signal Lab universe run."""
+    return max(5.0, min(180.0, _get_float("SIGNAL_LAB_TIMEOUT_SEC", 45.0, skill_dir)))
+
+
+def get_signal_lab_workers(skill_dir: Path | None = None) -> int:
+    """Process-pool size for Signal Lab universe scans. 1 disables multiprocessing."""
+    return max(1, min(8, _get_int("SIGNAL_LAB_WORKERS", 2, skill_dir)))
+
+
+def get_signal_lab_insider_cluster_enabled(skill_dir: Path | None = None) -> bool:
+    return _get_bool("SIGNAL_LAB_INSIDER_CLUSTER_ENABLED", False, skill_dir)
+
+
+def get_signal_lab_short_interest_enabled(skill_dir: Path | None = None) -> bool:
+    return _get_bool("SIGNAL_LAB_SHORT_INTEREST_ENABLED", False, skill_dir)
+
+
+def get_signal_lab_catalyst_tier12_enabled(skill_dir: Path | None = None) -> bool:
+    return _get_bool("SIGNAL_LAB_CATALYST_TIER12_ENABLED", False, skill_dir)
+
+
+def get_signal_lab_xbrl_revenue_enabled(skill_dir: Path | None = None) -> bool:
+    return _get_bool("SIGNAL_LAB_XBRL_REVENUE_ENABLED", False, skill_dir)
+
+
+def get_signal_lab_filing_intel_enabled(skill_dir: Path | None = None) -> bool:
+    return _get_bool("SIGNAL_LAB_FILING_INTEL_ENABLED", False, skill_dir)

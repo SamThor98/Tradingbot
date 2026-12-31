@@ -338,6 +338,7 @@ import { refreshIwmGate } from "./panels/iwmGate.js";
 import { refreshFilingIntel, refreshScanDetailFilings } from "./panels/filingIntel.js";
 import { refreshRetestStatus } from "./panels/retestStatus.js";
 import { refreshThreeMindsPaper } from "./panels/threeMindsPaper.js";
+import { bindSignalLab, refreshSignalLabRegistry } from "./panels/signalLab.js";
 import { refreshGovernmentNews } from "./panels/governmentNews.js";
 import { refreshJobHeartbeat } from "./panels/jobHeartbeat.js";
 
@@ -652,6 +653,7 @@ const SCREEN_SECTIONS = Object.freeze({
     "osDrift",
     "osLibrary",
     "backtestSummaryLanding",
+    "signalLabSection",
     "threeMindsPaperSection",
     "backtestLeaderboard",
     "backtestLiveMonitor",
@@ -1098,6 +1100,7 @@ function applyScreenMode(mode, { updateUrl = false, resetHash = false } = {}) {
   if (m === "backtest") {
     void refreshBacktestHub();
     void refreshOsLibrary();
+    void refreshSignalLabRegistry();
   }
   if (m === "diagnostics") {
     updateSystemSummaryLanding();
@@ -6416,6 +6419,7 @@ function connectSSE() {
     }),
   );
   safeInit("wireEvents", wireEvents);
+  safeInit("bindSignalLab", bindSignalLab);
   safeInit("setupScrollToTop", setupScrollToTop);
   safeInit("setupCommandPalette", () =>
     setupCommandPalette({ runLazyApi, applyDisplayMode, applyScreenMode, openTradeDrawer }),

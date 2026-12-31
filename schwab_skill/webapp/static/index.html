@@ -44,6 +44,7 @@
     <link rel="stylesheet" href="/static/os.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/readyBench.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/catalystScorecard.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/signalLab.css?v=__APP_VERSION__" />
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
             integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"
             crossorigin="anonymous"
@@ -280,6 +281,7 @@
           <a href="#osHome" data-nav-screens="backtest">OS</a>
           <a href="#osLibrary" data-nav-screens="backtest">Library</a>
           <a href="#backtestSummaryLanding" data-nav-screens="backtest">Home</a>
+          <a href="#signalLabSection" data-nav-screens="backtest">Signal Lab</a>
           <a href="#threeMindsPaperSection" data-nav-screens="backtest">Paper</a>
           <a href="#backtestLiveMonitor" data-nav-screens="backtest">Live</a>
           <a href="#backtestQueuePanel" data-nav-screens="backtest">Queue</a>
@@ -2624,6 +2626,36 @@
             <label class="muted small bt-study-auto"><input id="btStudyAuto" type="checkbox" checked /> Keep testing after each result. One factor at a time, and stop when the rules say stop.</label>
           </div>
         </section>
+      </section>
+
+      <section id="signalLabSection" class="card backtest-surface" aria-label="Signal Lab" data-state="idle">
+        <div class="section-title">
+          <h2>Signal Lab</h2>
+          <small class="muted">Research-only event study. Default window is 2012-2019. 2020+ is holdout. No orders.</small>
+        </div>
+        <p class="muted small">Pick a signal, or AND two or more. Forward returns use the next open after the event close. Excess is vs SPY, IWM, and RSP. Nothing is labeled edge.</p>
+        <div id="signalLabRegistry" class="signal-lab-registry">
+          <p class="muted">Loading signals…</p>
+        </div>
+        <div class="signal-lab-controls">
+          <label>Universe
+            <select id="signalLabUniverse">
+              <option value="cached">All cached</option>
+              <option value="bench">Bench</option>
+              <option value="scanner">Scanner</option>
+            </select>
+          </label>
+          <label>Start
+            <input id="signalLabStart" type="date" value="2012-01-01" />
+          </label>
+          <label>End
+            <input id="signalLabEnd" type="date" value="2019-12-31" />
+          </label>
+        </div>
+        <button id="signalLabRunBtn" class="btn small secondary" type="button">Run study</button>
+        <div id="signalLabBody" role="status">
+          <p class="muted">Choose a signal to measure forward returns. Missing cache stays “no data yet”.</p>
+        </div>
       </section>
 
       <div id="backtestWorkspace" class="backtest-workspace backtest-surface">
