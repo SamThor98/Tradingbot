@@ -301,8 +301,15 @@ def fixture_repo(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.fixture(scope="module")
 def captures(fixture_repo: Path, tmp_path_factory: pytest.TempPathFactory) -> dict[str, Capture]:
+    import sqlite3
+
     from webapp.db import engine as _live_engine
+
     _live_engine.dispose()
+    _db_path = Path(__file__).resolve().parents[1] / "webapp" / "webapp.db"
+    if _db_path.is_file():
+        with sqlite3.connect(_db_path) as _conn:
+            _conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     before = checkout_files()
     with acceptance_world(MODE_FIXTURE, tmp_path_factory.mktemp("cio-fixture"), repo=fixture_repo) as world:
         measured = _capture(world)
