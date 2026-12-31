@@ -4,7 +4,9 @@ PASS
 
 - Branch: `tb/w6-perf`
 - Base: `origin/main` `f2f84843cc674cc44b88d47ea61aab3ce0c678ba`
-- Final commit SHA: `36161c768008e8d7fedb31b9c265a9434f5389c7` (implementation). REPORT commit follows.
+- Implementation SHA: `36161c768008e8d7fedb31b9c265a9434f5389c7`
+- Report commit SHA: `db0d00388920f67d2b3227b3960b54d25c951db1`
+- Final commit SHA: `git rev-parse HEAD` on `tb/w6-perf` after this report stamp.
 - Slice stayed inside owned files. `webapp/main.py` and `index.html` were not edited.
 
 ## Files changed
