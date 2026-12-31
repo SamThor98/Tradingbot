@@ -204,6 +204,55 @@ function gateHtml(gate, banner) {
   </p>`;
 }
 
+function candidatesHtml(data) {
+  const rows = Array.isArray(data?.four_pillar_candidates) ? data.four_pillar_candidates : [];
+  const label = safeText(data?.pillar_4_label || "Business about to inflect");
+  if (!rows.length) {
+    return `<section class="ready-bench-candidates" aria-label="Four-pillar candidates">
+      <h3>Four-pillar candidates</h3>
+      <p class="muted">No ranked four-pillar candidates on file. Display only. Ready Bench config is not rewritten.</p>
+    </section>`;
+  }
+  const body = rows
+    .map((row) => {
+      const briefUrl = String(row?.brief_url || "").trim();
+      const briefCell = briefUrl
+        ? `<a href="${escapeHtml(safeDeskHref(briefUrl))}">Brief</a>`
+        : "—";
+      return `<tr data-candidate="${escapeHtml(safeText(row.ticker))}">
+        <th scope="row">${escapeHtml(safeText(row.ticker))}${row.bench_member ? " · bench" : ""}</th>
+        <td class="mono-nums">${escapeHtml(safeText(row.rank ?? "—"))}</td>
+        <td class="mono-nums">${escapeHtml(safeText(row.pillars_passed ?? "—"))}/4</td>
+        <td>${escapeHtml(safeText(row.catalyst_tier ?? "—"))}</td>
+        <td class="mono-nums">${escapeHtml(safeText(row.flow_score ?? "—"))}</td>
+        <td>${escapeHtml(safeText(row.summary))}</td>
+        <td>${briefCell}</td>
+      </tr>`;
+    })
+    .join("");
+  return `<section class="ready-bench-candidates" aria-label="Four-pillar candidates">
+    <h3>Four-pillar candidates</h3>
+    <p class="muted">Ranked for this desk from the latest four-pillar screen. Pillar 4: ${escapeHtml(label)}. Display only.</p>
+    <div class="ready-bench-table-wrap">
+      <table class="ready-bench-table ready-bench-candidates-table">
+        <caption class="visually-hidden">Four-pillar candidates for the Ready Bench desk</caption>
+        <thead>
+          <tr>
+            <th scope="col">Ticker</th>
+            <th scope="col">Rank</th>
+            <th scope="col">Pillars</th>
+            <th scope="col">Tier</th>
+            <th scope="col">Flow</th>
+            <th scope="col">Summary</th>
+            <th scope="col">Brief</th>
+          </tr>
+        </thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>
+  </section>`;
+}
+
 function tableHtml(rows) {
   const body = rows
     .map((row) => {
@@ -252,8 +301,10 @@ export function readyBenchHtml(view) {
   const data = view.data || {};
   const body =
     view.state === "success"
-      ? `${gateHtml(data.iwm_gate, data.cash_banner)}${railsStrip(data.rails)}${tableHtml(data.rows || [])}`
-      : "";
+      ? `${gateHtml(data.iwm_gate, data.cash_banner)}${railsStrip(data.rails)}${tableHtml(data.rows || [])}${candidatesHtml(data)}`
+      : view.state === "empty"
+        ? candidatesHtml(data)
+        : "";
   return `<div class="operator-alert operator-alert--${tone}" data-state="${escapeHtml(view.state)}" role="status">
     <div class="operator-alert__body">
       <strong class="operator-alert__headline">${escapeHtml(view.headline)}</strong>

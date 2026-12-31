@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from core.catalyst_tiers import classify_catalyst_tier, parse_explicit_tier, stop_and_size_for_tier
+from core.four_pillars_config import pillar_label_payload
 from core.research_brief_pillars import (
     PILLAR_ORDER,
     all_four_pillars_pass,
@@ -1221,6 +1222,7 @@ def build_research_brief(
         "criteria_order": list(CRITERIA_ORDER),
         "pillars": pillars,
         "pillar_order": list(PILLAR_ORDER),
+        **pillar_label_payload(),
         "all_four_pillars_pass": four_pass,
         "high_confidence": high_conf,
         "sam_confidence": confidence_raw,

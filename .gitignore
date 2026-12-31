@@ -163,3 +163,6 @@ schwab_skill/.tab_agent_rebuild/bars.pkl
 # Runtime slot state rewritten by the dashboard
 /schwab_skill/operator_desk_slot.txt
 /schwab_skill/tradeable_brief_slot.txt
+
+# Runtime catalyst calendar snapshot (never commit)
+schwab_skill/state/

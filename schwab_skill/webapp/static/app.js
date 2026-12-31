@@ -335,6 +335,7 @@ import { refreshCatalystScorecard } from "./panels/catalystScorecard.js";
 import { refreshStage2ForwardScorecard } from "./panels/stage2ForwardScorecard.js";
 import { refreshReadyBench } from "./panels/readyBench.js";
 import { refreshIwmGate } from "./panels/iwmGate.js";
+import { initCatalystCalendarPanel } from "./panels/catalystCalendar.js";
 import { refreshFilingIntel, refreshScanDetailFilings } from "./panels/filingIntel.js";
 import { refreshRetestStatus } from "./panels/retestStatus.js";
 import { refreshThreeMindsPaper } from "./panels/threeMindsPaper.js";
@@ -586,11 +587,13 @@ const SCREEN_SECTIONS = Object.freeze({
     "researchMapSection",
     "researchSectorsSection",
     "researchEarningsSection",
+    "catalystCalendarSection",
     "researchFinancingSection",
     "researchCompanySection",
     "stockPersonalitySection",
     "researchScreenerSection",
     "capitalFlowScannerSection",
+    "fourPillarScreenerSection",
     "researchNotesSection",
     "researchLibrarySection",
     "researchFollowingSection",
@@ -5667,6 +5670,10 @@ const SCREEN_REFRESH_JOBS = Object.freeze({
       mod.bindCapitalFlowScanner?.();
       return mod.refreshCapitalFlowScanner?.();
     })],
+    ["four_pillar_screener", () => import("./panels/fourPillarScreener.js").then((mod) => {
+      mod.bindFourPillarScreener?.();
+      return mod.refreshFourPillarScreener?.();
+    })],
   ],
   backtest: [
     ["backtest_hub", () => refreshBacktestHub()],
@@ -6371,6 +6378,13 @@ function connectSSE() {
         return mod.refreshCapitalFlowScanner?.();
       });
     });
+    window.addEventListener("research_tab_change", (event) => {
+      if (event?.detail?.tab !== "pillars") return;
+      void import("./panels/fourPillarScreener.js").then((mod) => {
+        mod.bindFourPillarScreener?.();
+        return mod.refreshFourPillarScreener?.();
+      });
+    });
     document.getElementById("tickerInput")?.addEventListener("input", refresh);
     refresh();
   });
@@ -6388,6 +6402,7 @@ function connectSSE() {
   });
   safeInit("initResearchTabs", initResearchTabs);
   safeInit("wireStockPersonality", wireStockPersonality);
+  safeInit("initCatalystCalendarPanel", initCatalystCalendarPanel);
   safeInit("bindResearchDesk", () => {
     import("./panels/researchDesk.js").then((mod) => mod.bindResearchDesk());
   });

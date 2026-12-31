@@ -41,9 +41,11 @@
     <link rel="stylesheet" href="/static/stage2ForwardScorecard.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/capitalFlowScanner.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/stockPersonality.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/fourPillarScreener.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/os.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/readyBench.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/catalystScorecard.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/catalystCalendar.css?v=__APP_VERSION__" />
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
             integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"
             crossorigin="anonymous"
@@ -271,6 +273,7 @@
           <a href="#portfolioSection" data-nav-screens="research">Portfolio</a>
           <a href="#researchBriefSection" data-nav-screens="research">Brief</a>
           <a href="#capitalFlowScannerSection" data-nav-screens="research">Flow scan</a>
+          <a href="#fourPillarScreenerSection" data-nav-screens="research">4-Pillar Screen</a>
           <a href="#researchMapSection" data-nav-screens="research">Map</a>
           <a href="#researchSectorsSection" data-nav-screens="research">Sectors</a>
           <a href="#themeStage2Section" data-nav-screens="research">Themes</a>
@@ -1105,6 +1108,10 @@
             <span class="research-tab-label">Flow scan</span>
             <span class="research-tab-hint" aria-hidden="true">Pillar 1 capital-flow rank from local bars</span>
           </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="pillars" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">4-Pillar Screen</span>
+            <span class="research-tab-hint" aria-hidden="true">Ranked four-pillar candidates for Ready Bench</span>
+          </button>
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="screener" aria-selected="false" tabindex="-1">
             <span class="research-tab-label">Screener</span>
             <span class="research-tab-hint" aria-hidden="true">Ready screens with live counts</span>
@@ -1112,6 +1119,10 @@
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="earnings" aria-selected="false" tabindex="-1">
             <span class="research-tab-label">Earnings</span>
             <span class="research-tab-hint" aria-hidden="true">Dates and first-session reaction</span>
+          </button>
+          <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="catalysts" aria-selected="false" tabindex="-1">
+            <span class="research-tab-label">Catalysts</span>
+            <span class="research-tab-hint" aria-hidden="true">Tier 1 and 2 upcoming dates</span>
           </button>
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="financing" aria-selected="false" tabindex="-1">
             <span class="research-tab-label">Financing</span>
@@ -1203,6 +1214,32 @@
           <div id="researchSecCalendarBody" class="rce-body" aria-live="polite"><p class="muted">Loading release dates from SEC filings.</p></div>
         </section>
       </section>
+      <section id="catalystCalendarSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Forward catalyst calendar">
+        <h2 class="visually-hidden">Catalysts</h2>
+        <p class="catalyst-calendar-kicker">Tier 1 &amp; 2 only · $0 public sources · Read-only</p>
+        <div class="catalyst-calendar-controls">
+          <label>Ticker <input id="catalystCalendarTicker" maxlength="10" autocomplete="off" spellcheck="false" placeholder="PLAB" /></label>
+          <label>Tier
+            <select id="catalystCalendarTier">
+              <option value="">Tier 1 &amp; 2</option>
+              <option value="1">Tier 1 Binary</option>
+              <option value="2">Tier 2 Major</option>
+            </select>
+          </label>
+          <label>Days ahead <input id="catalystCalendarDays" type="number" min="0" max="366" value="90" /></label>
+          <label>Universe
+            <select id="catalystCalendarUniverse">
+              <option value="">All</option>
+              <option value="bench">Ready Bench</option>
+              <option value="flowscan">Flowscan</option>
+              <option value="scanner">Scanner</option>
+            </select>
+          </label>
+          <button type="button" class="btn small" id="catalystCalendarApplyBtn">Apply filters</button>
+          <button type="button" class="btn small secondary" id="catalystCalendarRefreshBtn">Refresh</button>
+        </div>
+        <div id="catalystCalendarBody" aria-live="polite"><p class="muted">Open Catalysts to load upcoming Tier 1 and Tier 2 dates.</p></div>
+      </section>
       <section id="researchFinancingSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Financing desk">
         <h2 class="visually-hidden">Financing desk</h2>
         <div id="researchFinancingBody" aria-live="polite"><p class="muted">Open Financing to load stored filing events.</p></div>
@@ -1254,6 +1291,38 @@
         <div id="stockPersonalityBody" role="status">
           <p class="muted">Open Company to load personality stats from local daily bars.</p>
         </div>
+      </section>
+      <section id="fourPillarScreenerSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" data-state="empty" aria-label="Four-pillar candidates screener">
+        <div class="section-title">
+          <h2>Four-Pillar Candidates</h2>
+          <small class="muted">Read only. Ranked from local briefs, flow scan, and catalyst tiers. Pillar 4 uses the shared config label. Discord stays silent. Nothing is traded.</small>
+          <p class="muted" id="fourPillarP4Legend" data-pillar4-legend>Pillar 4 label loads from shared config.</p>
+        </div>
+        <div class="four-pillar-toolbar">
+          <button type="button" class="btn small" id="fourPillarScreenRunBtn">Run Screen Now</button>
+          <label>Min pillars
+            <select id="fourPillarMinPillars" aria-label="Minimum pillars passed">
+              <option value="">Any</option>
+              <option value="0">0</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+          </label>
+          <label>Tier
+            <select id="fourPillarTier" aria-label="Catalyst tier">
+              <option value="">Any</option>
+              <option value="1">Tier 1</option>
+              <option value="2">Tier 2</option>
+              <option value="3">Tier 3</option>
+              <option value="4">Tier 4</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="fourPillarBenchOnly" /> Bench only</label>
+          <label><input type="checkbox" id="fourPillarHideInstant" /> Hide instant-pass</label>
+        </div>
+        <div id="fourPillarScreenerBody" aria-live="polite"><p class="muted">Open 4-Pillar Screen to load the latest ranked snapshot.</p></div>
       </section>
       <section id="researchScreenerSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Screener">
         <h2 class="visually-hidden">Screener</h2>
