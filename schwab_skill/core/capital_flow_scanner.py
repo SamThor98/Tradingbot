@@ -1,0 +1,711 @@
+"""Read-only Pillar 1 capital-flow universe scanner.
+
+Reads local daily OHLCV parquet caches only. Never fetches paid data, never
+opens a broker session, and never places orders. Snapshots are written to a
+local JSON path that must stay out of git.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import math
+import os
+import re
+from concurrent.futures import ProcessPoolExecutor
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+LOG = logging.getLogger(__name__)
+
+SCHEMA_ID = "capital_flow_scan_v1"
+SKILL_DIR = Path(__file__).resolve().parents[1]
+REPO_ROOT = SKILL_DIR.parent
+CHICAGO = ZoneInfo("America/Chicago")
+
+MIN_BARS = 60
+HOLD_SESSIONS = 5
+PIVOT_WING = 3
+SHALLOW_PULLBACK = 0.03
+HEAVY_UP_MULT = 1.5
+TINY_UNIVERSE = 8
+TICKER_RE = re.compile(r"^[A-Z][A-Z0-9.-]{0,9}$")
+ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+BLACKOUT_START = time(15, 0)
+BLACKOUT_END = time(16, 45)
+NIGHTLY_AFTER = time(18, 0)
+
+DEFAULT_COMPACT_RELATIVE = Path("data") / "eodhd" / "compact"
+DEFAULT_OUTPUT_NAME = "capital_flow_scan_latest.json"
+STATE_NAME = "capital_flow_scan_state.json"
+
+CAVEATS: tuple[str, ...] = (
+    "Read-only local daily bars. Not a trade recommendation.",
+    "Pillar 1 scores rank capital-flow evidence; they do not place orders.",
+    "Missing cache files stay missing. Paid data is never fetched.",
+)
+
+
+def chicago_now(now: datetime | None = None) -> datetime:
+    current = now or datetime.now(CHICAGO)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=CHICAGO)
+    return current.astimezone(CHICAGO)
+
+
+def in_close_blackout(now: datetime | None = None) -> bool:
+    """True during 3:00-4:45 PM America/Chicago, inclusive."""
+    current = chicago_now(now)
+    clock = current.timetz().replace(tzinfo=None)
+    return BLACKOUT_START <= clock <= BLACKOUT_END
+
+
+def nightly_window_open(now: datetime | None = None) -> bool:
+    """Nightly scans run after 6:00 PM CT and never during the close blackout."""
+    current = chicago_now(now)
+    if in_close_blackout(current):
+        return False
+    clock = current.timetz().replace(tzinfo=None)
+    return clock >= NIGHTLY_AFTER
+
+
+def parse_iso_as_of(value: str | date | datetime | None) -> date | None:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    text = str(value).strip()
+    if not ISO_DATE_RE.fullmatch(text):
+        return None
+    try:
+        parsed = date.fromisoformat(text)
+    except ValueError:
+        return None
+    return parsed if parsed.isoformat() == text else None
+
+
+def compact_dir_from_env(override: str | Path | None = None) -> Path | None:
+    raw = override if override not in (None, "") else os.environ.get("CAPITAL_FLOW_SCAN_COMPACT_DIR")
+    if raw not in (None, ""):
+        path = Path(str(raw))
+        return path if path.is_dir() else None
+    trusted = (REPO_ROOT / DEFAULT_COMPACT_RELATIVE).resolve()
+    return trusted if trusted.is_dir() else None
+
+
+def price_cache_dir_from_env(override: str | Path | None = None) -> Path | None:
+    raw = override if override not in (None, "") else os.environ.get("CAPITAL_FLOW_SCAN_PRICE_CACHE_DIR")
+    if raw not in (None, ""):
+        path = Path(str(raw))
+        return path if path.is_dir() else None
+    default = SKILL_DIR / "price_cache"
+    return default if default.is_dir() else None
+
+
+def output_path_from_env(override: str | Path | None = None) -> Path:
+    raw = override if override not in (None, "") else os.environ.get("CAPITAL_FLOW_SCAN_OUTPUT_PATH")
+    if raw not in (None, ""):
+        return Path(str(raw))
+    return SKILL_DIR / "data" / DEFAULT_OUTPUT_NAME
+
+
+def state_path_for(output_path: Path) -> Path:
+    return output_path.with_name(STATE_NAME)
+
+
+def _finite(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number):
+        return None
+    return number
+
+
+def _positive(value: Any) -> float | None:
+    number = _finite(value)
+    if number is None or number <= 0:
+        return None
+    return number
+
+
+def _parse_bar_date(value: Any) -> date | None:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    text = str(value or "").strip()
+    if len(text) >= 10 and ISO_DATE_RE.fullmatch(text[:10]) and (len(text) == 10 or text[10] in {" ", "T"}):
+        try:
+            parsed = date.fromisoformat(text[:10])
+        except ValueError:
+            return None
+        return parsed if parsed.isoformat() == text[:10] else None
+    return None
+
+
+def _normalize_ticker(value: Any) -> str:
+    symbol = str(value or "").strip().upper()
+    return symbol if TICKER_RE.fullmatch(symbol) else ""
+
+
+def load_ohlcv_bars(path: Path, as_of: date | None = None) -> list[dict[str, Any]]:
+    """Load dated OHLCV rows from a local parquet file. Unreadable files return []."""
+    try:
+        import pandas as pd
+    except Exception as exc:  # pragma: no cover - pandas is a project dependency
+        LOG.warning("pandas unavailable for capital-flow scan: %s", exc)
+        return []
+    try:
+        frame = pd.read_parquet(path)
+    except Exception as exc:
+        LOG.warning("Unreadable capital-flow cache %s: %s", path.name, exc)
+        return []
+    if frame is None or frame.empty:
+        return []
+    frame = frame.copy()
+    frame.columns = [str(col).strip() for col in frame.columns]
+    lower = {str(col).strip().lower(): col for col in frame.columns}
+    if "date" not in lower and "datetime" not in lower:
+        frame = frame.reset_index()
+        frame.columns = [str(col).strip() for col in frame.columns]
+        lower = {str(col).strip().lower(): col for col in frame.columns}
+    date_col = lower.get("date") or lower.get("datetime") or frame.columns[0]
+    needed = ("open", "high", "low", "close", "volume")
+    if any(name not in lower for name in needed):
+        return []
+    bars: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for idx in range(len(frame)):
+        stamp = _parse_bar_date(frame.iloc[idx][date_col])
+        if stamp is None:
+            continue
+        if as_of is not None and stamp > as_of:
+            continue
+        key = stamp.isoformat()
+        if key in seen:
+            continue
+        open_px = _positive(frame.iloc[idx][lower["open"]])
+        high_px = _positive(frame.iloc[idx][lower["high"]])
+        low_px = _positive(frame.iloc[idx][lower["low"]])
+        close_px = _positive(frame.iloc[idx][lower["close"]])
+        volume = _finite(frame.iloc[idx][lower["volume"]])
+        if open_px is None or high_px is None or low_px is None or close_px is None or volume is None or volume < 0:
+            continue
+        seen.add(key)
+        bars.append(
+            {
+                "date": stamp,
+                "open": open_px,
+                "high": high_px,
+                "low": low_px,
+                "close": close_px,
+                "volume": volume,
+            }
+        )
+    bars.sort(key=lambda item: item["date"])
+    return bars
+
+
+def _window(bars: list[dict[str, Any]], length: int) -> list[dict[str, Any]]:
+    if length <= 0:
+        return []
+    return bars[-length:] if len(bars) >= length else list(bars)
+
+
+def _avg(values: list[float]) -> float | None:
+    if not values:
+        return None
+    return sum(values) / len(values)
+
+
+def _up_down_volume_ratio(bars: list[dict[str, Any]], length: int) -> float | None:
+    window = _window(bars, length + 1)
+    if len(window) < 2:
+        return None
+    up = 0.0
+    down = 0.0
+    start = max(1, len(window) - length)
+    for idx in range(start, len(window)):
+        prev_close = window[idx - 1]["close"]
+        close = window[idx]["close"]
+        volume = window[idx]["volume"]
+        if close > prev_close:
+            up += volume
+        elif close < prev_close:
+            down += volume
+    if down <= 0:
+        return None if up <= 0 else 99.0
+    return up / down
+
+
+def _volume_stats(bars: list[dict[str, Any]]) -> dict[str, float | int | None]:
+    avg_50 = _avg([bar["volume"] for bar in _window(bars, 50)])
+    last_20 = bars[-21:] if len(bars) >= 21 else bars
+    up_vols: list[float] = []
+    heavy = 0
+    if len(last_20) >= 2:
+        for idx in range(1, len(last_20)):
+            if last_20[idx]["close"] > last_20[idx - 1]["close"]:
+                up_vols.append(last_20[idx]["volume"])
+                if avg_50 and last_20[idx]["volume"] >= HEAVY_UP_MULT * avg_50:
+                    heavy += 1
+    avg_up = _avg(up_vols)
+    up_vs = None if avg_50 in (None, 0) or avg_up is None else avg_up / avg_50
+    return {
+        "avg_volume_50d": avg_50,
+        "up_vol_vs_50d_avg": up_vs,
+        "heavy_up_days_20d": heavy,
+    }
+
+
+def _accum_dist(bars: list[dict[str, Any]], length: int) -> tuple[int, int]:
+    window = bars[-(length + 1) :] if len(bars) >= length + 1 else bars
+    accum = 0
+    dist = 0
+    for idx in range(1, len(window)):
+        prev = window[idx - 1]
+        cur = window[idx]
+        if cur["close"] > prev["close"] and cur["volume"] > prev["volume"]:
+            accum += 1
+        elif cur["close"] < prev["close"] and cur["volume"] > prev["volume"]:
+            dist += 1
+    return accum, dist
+
+
+def _pivot_highs(bars: list[dict[str, Any]], wing: int = PIVOT_WING) -> list[tuple[int, float]]:
+    pivots: list[tuple[int, float]] = []
+    if len(bars) < wing * 2 + 1:
+        return pivots
+    last_confirmable = len(bars) - HOLD_SESSIONS - 1
+    for idx in range(wing, min(len(bars) - wing, last_confirmable + 1)):
+        high = bars[idx]["high"]
+        left = [bars[j]["high"] for j in range(idx - wing, idx)]
+        right = [bars[j]["high"] for j in range(idx + 1, idx + wing + 1)]
+        if high >= max(left) and high > max(right):
+            pivots.append((idx, high))
+    return pivots
+
+
+def detect_level_absorption(bars: list[dict[str, Any]]) -> dict[str, Any]:
+    """Flag pivot/base highs broken on above-average volume that hold for N sessions."""
+    empty: dict[str, Any] = {
+        "absorbed_levels_count": 0,
+        "top_absorbed_level": None,
+        "ease_score": 0.0,
+        "absorbed_levels": [],
+    }
+    if len(bars) < MIN_BARS:
+        return empty
+    avg_50 = _avg([bar["volume"] for bar in _window(bars, 50)]) or 0.0
+    absorbed: list[dict[str, Any]] = []
+    seen_levels: set[float] = set()
+    for pivot_idx, level in _pivot_highs(bars):
+        rounded = round(level, 4)
+        if rounded in seen_levels:
+            continue
+        breakout_idx = None
+        search_end = len(bars) - HOLD_SESSIONS
+        for idx in range(pivot_idx + 1, search_end):
+            bar = bars[idx]
+            if bar["close"] > level and (avg_50 <= 0 or bar["volume"] > avg_50):
+                breakout_idx = idx
+                break
+        if breakout_idx is None:
+            continue
+        hold = bars[breakout_idx : breakout_idx + HOLD_SESSIONS + 1]
+        if len(hold) < HOLD_SESSIONS + 1:
+            continue
+        if any(item["close"] < level for item in hold):
+            continue
+        min_low = min(item["low"] for item in hold)
+        if min_low < level * (1.0 - SHALLOW_PULLBACK):
+            continue
+        seen_levels.add(rounded)
+        thrust = (hold[0]["close"] / level) - 1.0
+        pullback = 0.0 if level <= 0 else max(0.0, (level - min_low) / level)
+        vol_ratio = 0.0 if avg_50 <= 0 else hold[0]["volume"] / avg_50
+        absorbed.append(
+            {
+                "level": level,
+                "breakout_date": hold[0]["date"].isoformat(),
+                "hold_sessions": HOLD_SESSIONS,
+                "min_low": min_low,
+                "thrust": thrust,
+                "pullback": pullback,
+                "volume_ratio": vol_ratio,
+            }
+        )
+    if not absorbed:
+        return empty
+    ease_parts = []
+    for item in absorbed:
+        hold_pts = 40.0
+        shallow_pts = max(0.0, 30.0 * (1.0 - min(1.0, item["pullback"] / SHALLOW_PULLBACK)))
+        vol_pts = min(30.0, 15.0 * max(0.0, item["volume_ratio"] - 1.0) + 15.0)
+        ease_parts.append(min(100.0, hold_pts + shallow_pts + vol_pts))
+    top = max(item["level"] for item in absorbed)
+    return {
+        "absorbed_levels_count": len(absorbed),
+        "top_absorbed_level": top,
+        "ease_score": round(sum(ease_parts) / len(ease_parts), 2),
+        "absorbed_levels": absorbed,
+    }
+
+
+def _clamp(value: float, low: float, high: float) -> float:
+    return max(low, min(high, value))
+
+
+def _scale(value: float | None, low: float, high: float) -> float:
+    if value is None or high <= low:
+        return 0.0
+    return _clamp((value - low) / (high - low), 0.0, 1.0)
+
+
+def composite_flow_score(metrics: dict[str, Any]) -> tuple[float, int]:
+    ratio_20 = metrics.get("up_down_vol_ratio_20d")
+    ratio_50 = metrics.get("up_down_vol_ratio_50d")
+    up_vs = metrics.get("up_vol_vs_50d_avg")
+    heavy = float(metrics.get("heavy_up_days_20d") or 0)
+    accum_20 = float(metrics.get("accum_days_20d") or 0)
+    dist_20 = float(metrics.get("dist_days_20d") or 0)
+    accum_50 = float(metrics.get("accum_days_50d") or 0)
+    dist_50 = float(metrics.get("dist_days_50d") or 0)
+    ease = float(metrics.get("ease_score") or 0.0)
+    absorbed = float(metrics.get("absorbed_levels_count") or 0)
+
+    ratio_pts = 20.0 * (0.6 * _scale(ratio_20, 0.6, 2.0) + 0.4 * _scale(ratio_50, 0.6, 2.0))
+    up_pts = 15.0 * _scale(up_vs, 0.8, 1.8)
+    heavy_pts = 10.0 * _scale(heavy, 0.0, 5.0)
+    net_20 = accum_20 - dist_20
+    net_50 = accum_50 - dist_50
+    accum_pts = 20.0 * (0.6 * _scale(net_20, -6.0, 8.0) + 0.4 * _scale(net_50, -10.0, 12.0))
+    ease_pts = 25.0 * _scale(ease, 0.0, 100.0) + min(10.0, absorbed * 3.0)
+    score = _clamp(ratio_pts + up_pts + heavy_pts + accum_pts + ease_pts, 0.0, 100.0)
+    if score >= 80:
+        pillar = 5
+    elif score >= 60:
+        pillar = 4
+    elif score >= 40:
+        pillar = 3
+    elif score >= 20:
+        pillar = 2
+    else:
+        pillar = 1
+    return round(score, 2), pillar
+
+
+def score_bars(ticker: str, bars: list[dict[str, Any]]) -> dict[str, Any] | None:
+    if len(bars) < MIN_BARS:
+        return None
+    vol = _volume_stats(bars)
+    accum_20, dist_20 = _accum_dist(bars, 20)
+    accum_50, dist_50 = _accum_dist(bars, 50)
+    absorption = detect_level_absorption(bars)
+    metrics: dict[str, Any] = {
+        "ticker": ticker,
+        "as_of": bars[-1]["date"].isoformat(),
+        "bars": len(bars),
+        "up_down_vol_ratio_20d": _round_or_none(_up_down_volume_ratio(bars, 20)),
+        "up_down_vol_ratio_50d": _round_or_none(_up_down_volume_ratio(bars, 50)),
+        "up_vol_vs_50d_avg": _round_or_none(vol["up_vol_vs_50d_avg"]),
+        "heavy_up_days_20d": int(vol["heavy_up_days_20d"] or 0),
+        "accum_days_20d": accum_20,
+        "dist_days_20d": dist_20,
+        "accum_days_50d": accum_50,
+        "dist_days_50d": dist_50,
+        "absorbed_levels_count": absorption["absorbed_levels_count"],
+        "top_absorbed_level": _round_or_none(absorption["top_absorbed_level"]),
+        "ease_score": absorption["ease_score"],
+        "price_only": True,
+        "promotion": False,
+        "places_order": False,
+    }
+    flow_score, pillar = composite_flow_score(metrics)
+    metrics["flow_score"] = flow_score
+    metrics["pillar1_score"] = pillar
+    return metrics
+
+
+def _round_or_none(value: Any, digits: int = 4) -> float | None:
+    number = _finite(value)
+    if number is None:
+        return None
+    return round(number, digits)
+
+
+def score_ticker_job(job: dict[str, Any]) -> dict[str, Any] | None:
+    """Top-level worker for Windows spawn. Safe to pickle."""
+    ticker = _normalize_ticker(job.get("ticker"))
+    path = Path(str(job.get("path") or ""))
+    as_of = parse_iso_as_of(job.get("as_of"))
+    if not ticker or not path.is_file():
+        return None
+    bars = load_ohlcv_bars(path, as_of=as_of)
+    return score_bars(ticker, bars)
+
+
+def _iter_parquet_files(folder: Path) -> list[Path]:
+    if not folder.is_dir():
+        return []
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return []
+    files: list[Path] = []
+    for name in names:
+        if not name.lower().endswith(".parquet"):
+            continue
+        path = folder / name
+        if path.is_file():
+            files.append(path)
+    return files
+
+
+def discover_universe(
+    compact_dir: Path | None,
+    price_cache_dir: Path | None,
+) -> list[dict[str, str]]:
+    """Return unique tickers and local parquet paths. Compact files win over price_cache."""
+    found: dict[str, str] = {}
+
+    def _ingest(folder: Path | None) -> None:
+        if folder is None:
+            return
+        for path in _iter_parquet_files(folder):
+            ticker = _normalize_ticker(path.stem)
+            if not ticker or ticker in found:
+                continue
+            found[ticker] = str(path)
+
+    if compact_dir is not None:
+        eod = compact_dir / "eod"
+        extra = compact_dir / "eod_extra"
+        if eod.is_dir() or extra.is_dir():
+            _ingest(eod)
+            _ingest(extra)
+        else:
+            _ingest(compact_dir)
+    _ingest(price_cache_dir)
+    return [{"ticker": ticker, "path": found[ticker]} for ticker in sorted(found)]
+
+
+def _resolve_workers(requested: int | None, universe_size: int) -> int:
+    if requested is None:
+        env_raw = (os.environ.get("CAPITAL_FLOW_SCAN_WORKERS") or "").strip()
+        requested = int(env_raw) if env_raw.isdigit() else (os.cpu_count() or 1)
+    workers = max(1, int(requested))
+    if workers == 1 or universe_size <= TINY_UNIVERSE:
+        return 1
+    cpu = os.cpu_count() or 1
+    return max(1, min(workers, cpu, universe_size))
+
+
+def _score_jobs(jobs: list[dict[str, Any]], workers: int) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    if workers <= 1:
+        for job in jobs:
+            scored = score_ticker_job(job)
+            if scored is not None:
+                rows.append(scored)
+        return rows
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        for scored in pool.map(score_ticker_job, jobs, chunksize=8):
+            if scored is not None:
+                rows.append(scored)
+    return rows
+
+
+def rank_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    ranked = sorted(
+        rows,
+        key=lambda row: (
+            -int(row.get("pillar1_score") or 0),
+            -float(row.get("flow_score") or 0.0),
+            str(row.get("ticker") or ""),
+        ),
+    )
+    for idx, row in enumerate(ranked, start=1):
+        row["rank"] = idx
+    return ranked
+
+
+def empty_snapshot(*, reason: str = "unrun") -> dict[str, Any]:
+    return {
+        "schema_id": SCHEMA_ID,
+        "status": "unrun" if reason == "unrun" else reason,
+        "reason": reason,
+        "as_of": None,
+        "generated_at": None,
+        "universe_count": 0,
+        "scored_count": 0,
+        "workers": 0,
+        "rows": [],
+        "price_only": True,
+        "promotion": False,
+        "places_order": False,
+        "source": "local_compact_cache",
+        "caveats": list(CAVEATS),
+    }
+
+
+def filter_snapshot(
+    snapshot: dict[str, Any],
+    *,
+    limit: int | None = None,
+    min_score: float | None = None,
+    ticker: str | None = None,
+) -> dict[str, Any]:
+    rows = list(snapshot.get("rows") or [])
+    symbol = _normalize_ticker(ticker) if ticker else ""
+    if symbol:
+        rows = [row for row in rows if str(row.get("ticker") or "") == symbol]
+    if min_score is not None:
+        rows = [row for row in rows if float(row.get("flow_score") or 0.0) >= float(min_score)]
+    if limit is not None:
+        cap = max(1, min(int(limit), 500))
+        rows = rows[:cap]
+    out = dict(snapshot)
+    out["rows"] = rows
+    out["filtered_count"] = len(rows)
+    return out
+
+
+def load_latest_snapshot(path: Path | None = None) -> dict[str, Any]:
+    target = path or output_path_from_env()
+    if not target.is_file():
+        return empty_snapshot(reason="unrun")
+    try:
+        payload = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        LOG.warning("Capital-flow snapshot unreadable: %s", exc)
+        return empty_snapshot(reason="unreadable")
+    if not isinstance(payload, dict):
+        return empty_snapshot(reason="invalid")
+    payload.setdefault("schema_id", SCHEMA_ID)
+    payload.setdefault("rows", [])
+    payload.setdefault("price_only", True)
+    payload.setdefault("promotion", False)
+    payload.setdefault("places_order", False)
+    payload.setdefault("caveats", list(CAVEATS))
+    return payload
+
+
+def persist_snapshot(snapshot: dict[str, Any], path: Path | None = None) -> Path:
+    target = path or output_path_from_env()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(target.suffix + ".tmp")
+    tmp.write_text(json.dumps(snapshot, indent=2, sort_keys=True), encoding="utf-8")
+    tmp.replace(target)
+    return target
+
+
+def run_scan(
+    *,
+    as_of: str | date | None = None,
+    workers: int | None = None,
+    top: int | None = None,
+    compact_dir: str | Path | None = None,
+    price_cache_dir: str | Path | None = None,
+    output_path: str | Path | None = None,
+    persist: bool = True,
+) -> dict[str, Any]:
+    cutoff = parse_iso_as_of(as_of) if as_of not in (None, "") else None
+    compact = compact_dir_from_env(compact_dir)
+    cache = price_cache_dir_from_env(price_cache_dir)
+    universe = discover_universe(compact, cache)
+    jobs = [
+        {"ticker": item["ticker"], "path": item["path"], "as_of": cutoff.isoformat() if cutoff else None}
+        for item in universe
+    ]
+    worker_count = _resolve_workers(workers, len(jobs))
+    scored = rank_rows(_score_jobs(jobs, worker_count))
+    as_of_stamp = cutoff.isoformat() if cutoff else None
+    if as_of_stamp is None and scored:
+        as_of_stamp = max(str(row.get("as_of") or "") for row in scored) or None
+    if top is not None:
+        scored = scored[: max(1, int(top))]
+        for idx, row in enumerate(scored, start=1):
+            row["rank"] = idx
+    snapshot = {
+        "schema_id": SCHEMA_ID,
+        "status": "ok" if scored else "empty",
+        "reason": None if scored else "no_scored_tickers",
+        "as_of": as_of_stamp,
+        "generated_at": datetime.now(CHICAGO).isoformat(timespec="seconds"),
+        "universe_count": len(universe),
+        "scored_count": len(scored),
+        "workers": worker_count,
+        "rows": scored,
+        "price_only": True,
+        "promotion": False,
+        "places_order": False,
+        "source": "local_compact_cache",
+        "compact_dir_configured": compact is not None,
+        "caveats": list(CAVEATS),
+    }
+    if persist:
+        persist_snapshot(snapshot, Path(output_path) if output_path else None)
+    return snapshot
+
+
+def _read_state(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        return {}
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
+def tick_nightly_scan(
+    skill_dir: Path | None = None,
+    now_ct: datetime | None = None,
+    *,
+    force: bool = False,
+) -> dict[str, Any]:
+    """Safe read-only nightly hook. Never runs during 3:00-4:45 PM CT."""
+    del skill_dir  # reserved for scheduler signature parity
+    current = chicago_now(now_ct)
+    if in_close_blackout(current):
+        return {"skipped": True, "reason": "close_blackout"}
+    if not force and not nightly_window_open(current):
+        return {"skipped": True, "reason": "before_nightly_window"}
+    if current.weekday() >= 5 and not force:
+        return {"skipped": True, "reason": "weekend"}
+    output = output_path_from_env()
+    state_file = state_path_for(output)
+    state = _read_state(state_file)
+    day = current.date().isoformat()
+    if not force and state.get("last_run_date") == day:
+        return {"skipped": True, "reason": "already_ran", "last_run_date": day}
+    snapshot = run_scan(persist=True)
+    state_file.parent.mkdir(parents=True, exist_ok=True)
+    state_file.write_text(
+        json.dumps({"last_run_date": day, "generated_at": snapshot.get("generated_at")}, indent=2),
+        encoding="utf-8",
+    )
+    return {
+        "skipped": False,
+        "reason": None,
+        "scored_count": snapshot.get("scored_count"),
+        "as_of": snapshot.get("as_of"),
+    }
+
+
+def next_nightly_ct(now: datetime | None = None) -> str:
+    current = chicago_now(now)
+    candidate = current.replace(hour=18, minute=0, second=0, microsecond=0)
+    if current >= candidate:
+        candidate = candidate + timedelta(days=1)
+    while candidate.weekday() >= 5:
+        candidate = candidate + timedelta(days=1)
+    return candidate.isoformat(timespec="minutes")
