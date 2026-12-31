@@ -16,7 +16,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from core.catalyst_tiers import classify_catalyst_tier, stop_and_size_for_tier
+from core.catalyst_tiers import classify_catalyst_tier, parse_explicit_tier, stop_and_size_for_tier
 from core.research_brief_pillars import (
     PILLAR_ORDER,
     all_four_pillars_pass,
@@ -958,9 +958,10 @@ def evaluate_instant_pass(
     sector: dict[str, Any],
     technical: dict[str, Any],
     filing: dict[str, Any],
-    catalyst_tier: int | None = None,
+    catalyst_tier: int | str | None = None,
 ) -> list[dict[str, Any]]:
     rules: list[dict[str, Any]] = []
+    parsed_tier = parse_explicit_tier(catalyst_tier)
     revenue = _finite(fundamentals.get("revenue_yoy_pct"))
     if revenue is None:
         rules.append(
@@ -974,7 +975,7 @@ def evaluate_instant_pass(
         )
     else:
         triggered = revenue < 0.0
-        exempted = bool(triggered and catalyst_tier == 1)
+        exempted = bool(triggered and parsed_tier == 1)
         rule = _rule(
             "shrinking_revenue",
             status=RULE_PASS if exempted else (RULE_FAIL if triggered else RULE_PASS),

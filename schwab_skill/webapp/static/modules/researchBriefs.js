@@ -454,7 +454,10 @@ export function researchBriefMarkdown(brief, samConfidence = brief?.sam_confiden
   lines.push("## Four-pillar edge scorecard");
   const pillars = Array.isArray(brief.pillars) ? brief.pillars : [];
   PILLAR_ORDER.forEach((id, index) => {
-    const row = pillars.find((item) => item && item.id === id) || {};
+    const row =
+      pillars.find(
+        (item) => item && (item.id === id || (id === "business_about_to_inflect" && item.id === "quality_growth_business")),
+      ) || {};
     lines.push(`### Pillar ${index + 1}. ${PILLAR_TITLES[id]}`);
     lines.push(`Score: ${typeof row.score === "number" ? row.score : "Unmeasured"}`);
     if (id === "catalyst_significance") {
