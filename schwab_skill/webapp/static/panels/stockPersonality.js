@@ -37,7 +37,11 @@ export async function refreshStockPersonality(ticker) {
     if (section) section.setAttribute("data-state", "error");
     return;
   }
-  host.innerHTML = `<p class="muted">Reading local daily bars for ${symbol}.</p>`;
+  host.replaceChildren();
+  const loading = document.createElement("p");
+  loading.className = "muted";
+  loading.textContent = `Reading local daily bars for ${symbol}.`;
+  host.appendChild(loading);
   if (section) section.setAttribute("data-state", "loading");
   const envelope = await api.get(`/api/stock-personality/${encodeURIComponent(symbol)}`);
   const view = stockPersonalityView(envelope);

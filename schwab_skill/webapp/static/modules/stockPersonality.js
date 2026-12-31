@@ -7,22 +7,36 @@ import { escapeHtml, formatDecimal, htmlText, safeText } from "./format.js";
 export const BENCH_TICKERS = Object.freeze(["NTCT", "KLIC", "PLAB", "STAA", "PEGA", "USLM"]);
 export const INTRADAY_TODO = "TODO: wire read-only intraday/minute bar history when available";
 
-function pct(value, digits = 2) {
+function finiteNumber(value) {
+  if (value === null || value === undefined || value === "") return null;
   const number = Number(value);
-  if (!Number.isFinite(number)) return "—";
+  return Number.isFinite(number) ? number : null;
+}
+
+function pct(value, digits = 2) {
+  const number = finiteNumber(value);
+  if (number === null) return "—";
   return `${formatDecimal(number, digits)}%`;
 }
 
 function rate(value) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return "—";
+  const number = finiteNumber(value);
+  if (number === null) return "—";
   return `${formatDecimal(number * 100, 1)}%`;
 }
 
 function clv(value) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return "—";
+  const number = finiteNumber(value);
+  if (number === null) return "—";
   return formatDecimal(number, 3);
+}
+
+function smaPair(fast, slow) {
+  const left = finiteNumber(fast);
+  const right = finiteNumber(slow);
+  const leftText = left === null ? "—" : formatDecimal(left, 2);
+  const rightText = right === null ? "—" : formatDecimal(right, 2);
+  return `${leftText} / ${rightText}`;
 }
 
 function windowBlock(map, key) {
@@ -101,7 +115,7 @@ function cardsHtml(data) {
        ${metric("20d rejection", rate(levels.rejection_rate))}
        ${metric("20d post-touch return", pct(levels.avg_post_touch_return_pct))}
        ${metric("60d follow-through", rate(levels60.breakout_follow_through_rate))}
-       ${metric("SMA 20 / 50", `${formatDecimal(levels.sma_20, 2)} / ${formatDecimal(levels.sma_50, 2)}`)}`,
+       ${metric("SMA 20 / 50", smaPair(levels.sma_20, levels.sma_50))}`,
     )}
     ${card(
       "Pullback Depth",
