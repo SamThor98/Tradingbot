@@ -29,6 +29,7 @@ Live 8182 Python identity is not claimed on this page. Disk routes and the runni
 - SEC companyfacts DCF as a separate column, not blended into Sharadar multiples
 - Theme Stage 2 view for the measured map. Local list path reads the theme cache only. Tenant map currently returns empty theme rows.
 - Stored edge-discovery dossier at `schwab_skill/research/out/edge_discovery_dossier.json`. The desk reads that file. It does not rerun the study.
+- Prospective E1/M1 evidence from `GET /api/research-desk/prospective-evidence`. The local operator desk may read stored `research/out/prospective` artifacts. The tenant desk returns an unavailable gap and does not read the operator ledger.
 
 ## Cache contract
 
@@ -61,12 +62,18 @@ Map also returns `theme_cache` with the same fields. The UI helper `cacheStatusH
 | Notes | `research-notes` | `GET/POST /api/research-desk/notes` |
 | Library | `research-library` | `GET/POST /api/research-desk/library` |
 | Following | `following` | `GET /api/research-desk/following` |
-| Edge | `edge`, `research-edge` | `GET /api/research-desk/edge` |
+| Edge | `edge`, `research-edge` | `GET /api/research-desk/edge` and `GET /api/research-desk/prospective-evidence` |
 | Guide | `research-guide` | `GET /api/research-desk/guide` |
 
 Map ranks heatmap rows by measured vs-SPY and lists last-scan Stage 2 names. It does not use synthetic importance scores. The parked `#sectorsSection` heatmap stays hidden on the Sectors tab unless a frozen `?section=sectors` deep link asks for it.
 
-Edge sits under Tools. It shows the stored verdict, strongest candidate or `none`, blockers, invalidation criteria, and book-diagnosis highlights when those fields exist. A missing dossier returns `status=missing` and `verdict=null`. A `no_survivor` verdict stays `no_survivor`. 2020-2026 is examined evidence, not a holdout. See [[edge-discovery]].
+Edge sits under Tools. Deep links stay `?section=edge` and `?section=research-edge` (`#researchEdgeSection`). The tab has two separate stores.
+
+Historical discovery is the stored cycle-2 dossier. It shows the stored verdict, strongest candidate or `none`, blockers, invalidation criteria, book-diagnosis highlights, sample scope, and stored hypothesis scores when those fields exist. Stored coverage (`tickers_requested`, `tickers_loaded`, `panel_rows`, `weeks`) is shown when present; missing coverage stays blank. A dossier with `tickers_requested` below 2000 is labeled a partial sample, not the full S&P 1500 measurement. A 50-ticker dossier is also labeled a smoke. A missing dossier returns `status=missing` and `verdict=null`. A `no_survivor` verdict stays `no_survivor`. Cycle-4 `no_credible_alpha` is diagnostic only. 2020-2026 is examined evidence, not a holdout. The tab reads the cycle-2 dossier only. Cycle-4 diagnostic artifacts are not loaded. See [[edge-discovery]].
+
+Prospective E1/M1 evidence is a data-readiness view, not scored alpha and not a promotion. Verified receipts, provisional snapshots, candidate or eligible events, and outstanding outcomes stay distinct. A stored zero prints `0`. A missing or malformed count stays Unknown. `UNMEASURED` is not a pass. Primary endpoint and confidence stay hidden. Capture authorization is not proof a collector is running. The local operator route may read the stored prospective ledger. The tenant route returns `status=unavailable` with a `prospective_scope` gap and does not read that operator ledger. Plugin LIVE stays `regime_v2_only`. Nothing on Edge places an order.
+
+Alpha candidate dispositions sit at the bottom of the Foundations tab (`?section=foundations`) on the local dashboard. **Load evidence** calls `GET /api/research-desk/alpha-disposition-evidence` and groups candidates as rejected, data-blocked, future unmeasured, diagnostic, or unknown, with the reason, stored measurements, and cited sources for each. Groups are not a ranking. The envelope is a frozen review served only when its bytes match the pin in `core/alpha_disposition_evidence.py`. It is read from `TRADINGBOT_CIO_ALPHA_DISPOSITION_DIR`, or `data/cio_evidence/alpha_disposition/` by default, and is not stored in git. Cited source files are hashed again on each load; if one changed after the review, or could not be rechecked on this machine, the response is `partial` and each candidate citing it is marked. SaaS has no route and does not mount the view.
 
 ## Journeys
 
@@ -78,24 +85,30 @@ Edge sits under Tools. It shows the stored verdict, strongest candidate or `none
 
 **Filings.** Quick check Filings (`?section=filings`) shows the floor screen and filing-change feed. Evidence collapses to a stored excerpt of at most 220 characters, plus a SEC index URL when CIK and accession exist. Company files use the same excerpt helper.
 
-`GET /api/status?view=summary` keeps connection clocks and slims `last_scan`. The default `/api/status` payload stays full so the protected `app.js` restore path still works. `GET /api/scan/status?view=summary` keeps ticker, score, and strategy on signal rows and drops nested blobs. Tenant `GET /api/scan/status` on disk does not take `view`.
+**Guide.** `?section=research-guide` opens `#researchGuideSection` and loads `GET /api/research-desk/guide`. The payload is read-only. Disk steps cover Brief, Map, Sectors, Screener, Company, Notes, a measured-versus-unmeasured Edge step, and Decision inbox. The builder is `research_guide()` in `schwab_skill/webapp/routes/research_desk.py`. The tenant guide reuses that function. `core/research_desk.py` has no guide builder. Open Edge from its Guide link or with the frozen aliases `?section=edge` or `?section=research-edge` and read historical `no_survivor` / diagnostic results separately from prospective data-readiness. Missing counts stay Unknown. Stored zeros stay `0`. Operator and tenant evidence scope stay distinct. Guide and Edge do not promote a plugin or place an order.
+
+**Edge.** Open `?section=edge` or `?section=research-edge`. Read the historical dossier first as examined evidence: `no_survivor` stays `no_survivor`, and a diagnostic verdict is not a holdout. Then read prospective readiness as a separate clock: missing ledger or malformed counts stay Unknown, stored zeros stay `0`, and `UNMEASURED` is not a pass. Tenant historical and prospective evidence stay unavailable; operator artifacts are not shared with tenants. Do not treat either store as promotion evidence.
+
+`GET /api/status?view=summary` keeps connection clocks and slims `last_scan`. The default `/api/status` payload stays full so the protected `app.js` restore path still works. `GET /api/scan/status?view=summary` keeps ticker, score, and strategy on signal rows and drops nested blobs. Tenant `GET /api/scan/status?view=summary` now slims `last_scan` the same way.
 
 ## Contracts
 
 - Responses stay `ApiResponse(ok, data, error)`.
 - Local desk router uses `require_api_key_if_set`. Tenant routes require JWT.
 - Inbox payload `places_order` is false on the list and on each stored record.
-- Inbox GET on disk does not pass a health payload into `build_decision_inbox`, so risk text falls back to `Health probe Unknown.` unless a later change adds that feed.
+- Inbox GET on disk peeks the health-deep cache and does not start a new quote probe. Risk text uses the quote clock, not the 20s health-deep cache stale flag. An empty cache still leaves the probe Unknown.
 - Tenant filing, floor, watchlist, and inbox events stay empty and add `filing_scope` to `source_gaps` or inbox `limitations`.
 - Local `main.py` mounts `webapp/routes/research_desk.py`. SaaS mounts `webapp/routes/tenant_research_desk.py`.
 
 ## Tests on disk
 
 - `tests/test_research_desk.py` — missing feeds stay blank; option symbols drop; stale heatmap does not block; theme list path does not fetch; company `found`; sector median needs 3 peers; edge dossier honesty
-- `tests/test_decision_inbox.py` — pending/holding/candidate rows; option symbols skipped; `places_order` false; record round trip; `approve` rejected
+- `tests/test_decision_inbox.py` — pending/holding/candidate rows; option symbols skipped; `places_order` false; record round trip; `approve` rejected; quote clock ignores health-deep cache stale; HTTP GET stays authenticated and never places an order
 - `tests/test_status_summary.py` — `/api/status` summary drops diagnostics blobs
 - `tests/test_tenant_research_isolation.py` — tenant router does not import local filing loaders
 - `tests/js/cioBriefing.test.mjs`, `tests/js/decisionInbox.test.mjs`, `tests/js/researchDesk.test.mjs`
+- `tests/test_alpha_disposition_evidence.py`, `tests/js/researchAlphaDisposition.test.mjs` — pin, contract, `as_of` cutoff, changed-source flags, auth, load-on-click
+- `tests/test_research_guide_wave4.py` — offline wiki/route/guide source contract; disk guide includes Edge; live deployment is unverified
 
 This wiki pass did not rerun those tests. See [[cio-brain-evidence]].
 
@@ -113,7 +126,7 @@ SSE `scan_completed` refreshes Brief, Map, Sectors, Screener, and Following when
 
 ## Related Pages
 
-- [[frontend-route-contract]] — Frozen `?section=` aliases, including `inbox` and `decision-inbox`
+- [[frontend-route-contract]] — Frozen `?section=` aliases, including `edge`, `research-edge`, `research-guide`, `inbox`, and `decision-inbox`
 - [[webapp-dashboard]] — Local dashboard run path
 - [[sharadar-bundle]] — Sharadar snapshot used by the company file
 - [[companyfacts-pricing]] — Separate DCF column
