@@ -115,6 +115,10 @@ diag_screens/
 *.tmp
 *.lock
 schwab_skill/.*cache*.json
+schwab_skill/.capital_flow_scan_cache.json
+schwab_skill/.capital_flow_scan_cache.json.tmp
+schwab_skill/data/.capital_flow_scan_cache.json
+schwab_skill/data/.capital_flow_scan_cache.json.tmp
 schwab_skill/research/cache/paper_book_clean/
 schwab_skill/research/cache/sec_fundamentals/
 schwab_skill/.universe_cache_*.json

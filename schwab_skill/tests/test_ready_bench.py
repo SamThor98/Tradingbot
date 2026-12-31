@@ -125,7 +125,7 @@ def test_config_is_versioned_and_lists_six_bench_names() -> None:
     assert payload["add_fraction"] == 0.25
     assert payload["sizing_plan"] == "Hard floor first: 1/2 starter at the low, then +1/4 on a new breakout or retest"
     tickers = [row["ticker"] for row in payload["bench"]]
-    assert tickers == ["NTCT", "KLIC", "PLAB", "STAA", "PEGA", "USLM"]
+    assert tickers == ["NTCT", "KLIC", "PLAB", "STAA", "PEGA", "USLM", "ETON", "DCTH", "QNST", "VCEL"]
     by_ticker = {row["ticker"]: row for row in payload["bench"]}
     ntct = by_ticker["NTCT"]
     assert ntct["floor"] == 34.38
@@ -134,7 +134,7 @@ def test_config_is_versioned_and_lists_six_bench_names() -> None:
     assert ntct["stop"] is None
     assert ntct["adds"] == [40.88]
     assert ntct["earnings_approx"] == "2027-02-04"
-    assert ntct["action_label"] == "earnings ~Feb 4"
+    assert ntct["action_label"] == "earnings ~Feb 4 (est.)"
     assert ntct["tags"] == []
     klic = by_ticker["KLIC"]
     assert klic["floor_low"] == 52.99
@@ -376,7 +376,7 @@ def test_days_to_trim_calendar_trading_and_urgency() -> None:
 def test_missing_cache_fails_soft(compact: Path) -> None:
     _write_iwm(compact, 110.0)
     payload = build_ready_bench(as_of=AS_OF)
-    assert payload["count"] == 6
+    assert payload["count"] == 10
     assert all(row["zone_status"]["id"] == ZONE_UNAVAILABLE for row in payload["rows"])
     assert all(row["missing"] is True for row in payload["rows"])
     assert payload["display_only"] is True
