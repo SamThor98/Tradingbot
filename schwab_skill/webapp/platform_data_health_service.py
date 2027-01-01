@@ -32,7 +32,7 @@ STATUS_FAIL_CLOSED = "fail_closed"
 ALLOWED_STATUSES = (STATUS_LIVE, STATUS_STALE, STATUS_UNCACHED, STATUS_FAIL_CLOSED)
 
 MAX_DIR_ENTRIES = 30_000
-MAX_JSON_BYTES = 8_000_000
+MAX_JSON_BYTES = 64_000_000
 MAX_CSV_LINES = 8_000
 FORBIDDEN_NAME_TOKENS = (".env", "secret", "credential", "token", "oauth", "apikey", "api_key", "password")
 LIVE_INSTALL_MARKERS = ("d:/tradingbot", "d:\\tradingbot")
