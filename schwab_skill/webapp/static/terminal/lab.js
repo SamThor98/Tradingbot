@@ -396,7 +396,7 @@ function renderKpis() {
   const tabs = state.board.tabs || [];
   const active = tabs.filter((t) => bucketOf(agentStatus(t)) === "active").length;
   flashEl($("kpiAgents"), `${active} / ${tabs.length || TABS.length}`);
-  $("kpiAgentsSub").textContent = state.src === "live" ? "Live board + monitor" : `${state.src.toUpperCase()} roster`;
+  $("kpiAgentsSub").textContent = `${state.src.toUpperCase()} roster`;
 
   const lab = state.monitor.lab || {};
   const labStatus = lab.running ? "RUNNING" : String(lab.status || "idle").toUpperCase();
@@ -725,20 +725,20 @@ async function refreshAll({ silent } = {}) {
   };
   const results = await Promise.all(Object.values(paths).map((p) => fetchJson(p)));
   const [boardR, monR, chR, digR, iwmR] = results;
-  let live = 0;
-  let fail = 0;
-  if (boardR.ok && boardR.data) { state.board = boardR.data; live += 1; } else fail += 1;
-  if (monR.ok && monR.data) { state.monitor = monR.data; live += 1; } else fail += 1;
+  const boardLive = Boolean(boardR.ok && boardR.data);
+  const monLive = Boolean(monR.ok && monR.data);
+  if (boardLive) state.board = boardR.data;
+  if (monLive) state.monitor = monR.data;
   if (chR.ok && chR.data) {
     state.changes = Array.isArray(chR.data) ? chR.data : (chR.data.changes || []);
-    live += 1;
-  } else fail += 1;
-  if (digR.ok && digR.data) { state.digest = digR.data; live += 1; } else fail += 1;
-  if (iwmR.ok && iwmR.data) { state.iwm = iwmR.data; live += 1; } else fail += 1;
+  }
+  if (digR.ok && digR.data) state.digest = digR.data;
+  if (iwmR.ok && iwmR.data) state.iwm = iwmR.data;
 
-  if (live && !fail) setSrcBadge("live");
-  else if (live) setSrcBadge("cached");
-  else if (state.src === "cached" || readStore("/api/tab-agents")) setSrcBadge("cached");
+  // Roster/monitor 200 is enough for LIVE. Digest 404 (no file yet) must not
+  // keep the header pill, KPI subtitle, or filter/preview badges on CACHED/SEED.
+  if (boardLive || monLive) setSrcBadge("live");
+  else if (state.src === "cached" || readStore("/api/tab-agents") || readStore("/api/tab-agents/monitor")) setSrcBadge("cached");
   else setSrcBadge("offline");
   for (const tabId of Object.keys(state.detailSrc)) {
     if (state.detailSrc[tabId] === "live") state.detailSrc[tabId] = "cached";
