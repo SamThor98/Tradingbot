@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from core.capital_flow_scanner import (
+    enrich_rows_with_market_context,
     filter_snapshot,
     in_close_blackout,
     load_latest_snapshot,
@@ -52,6 +53,8 @@ def get_capital_flow_scanner(
     try:
         snapshot = load_latest_snapshot()  # TTL/mtime memo avoids re-parsing JSON on dashboard reloads
         filtered = filter_snapshot(snapshot, limit=limit, min_score=min_score, ticker=ticker)
+        if isinstance(filtered.get("rows"), list):
+            filtered["rows"] = enrich_rows_with_market_context(filtered["rows"])
         filtered["next_nightly_ct"] = next_nightly_ct()
         filtered["read_only"] = True
         return _ok(filtered)

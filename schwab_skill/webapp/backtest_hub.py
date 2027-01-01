@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -166,6 +167,99 @@ def sample_split_disclosure(result: dict[str, Any] | None = None) -> dict[str, A
     }
 
 
+
+_SPY_CLOSE_CACHE: dict[str, list[tuple[str, float]]] = {}
+
+
+def _load_spy_closes() -> list[tuple[str, float]]:
+    if "spy" in _SPY_CLOSE_CACHE:
+        return _SPY_CLOSE_CACHE["spy"]
+    rows: list[tuple[str, float]] = []
+    duckdb_path = Path("C:/TB_data/datalayer/tb.duckdb")
+    if duckdb_path.is_file():
+        try:
+            import duckdb
+
+            con = duckdb.connect(str(duckdb_path), read_only=True)
+            try:
+                for dt, c in con.execute(
+                    "SELECT CAST(session_date AS VARCHAR), close FROM v_benchmarks "
+                    "WHERE ticker = 'SPY' AND close IS NOT NULL AND close > 0 ORDER BY session_date"
+                ).fetchall():
+                    rows.append((str(dt)[:10], float(c)))
+            finally:
+                con.close()
+        except Exception:
+            rows = []
+    _SPY_CLOSE_CACHE["spy"] = rows
+    return rows
+
+
+def _compute_sharpe_from_equity_curve(result: dict[str, Any]) -> float | None:
+    for key in ("sharpe_ratio", "sharpe", "periodic_sharpe"):
+        val = result.get(key)
+        if isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(val):
+            return round(float(val), 2)
+    curve = result.get("equity_curve")
+    if not isinstance(curve, list) or len(curve) < 5:
+        return None
+    pts: list[tuple[str, float]] = []
+    for pt in curve:
+        if not isinstance(pt, dict):
+            continue
+        eq = pt.get("equity")
+        dt = str(pt.get("date") or "")[:10]
+        if isinstance(eq, (int, float)) and not isinstance(eq, bool) and math.isfinite(eq) and eq > 0:
+            pts.append((dt, float(eq)))
+    if len(pts) < 5:
+        return None
+    rets = [(pts[i][1] / pts[i - 1][1]) - 1.0 for i in range(1, len(pts)) if pts[i - 1][1] > 0]
+    if len(rets) < 4:
+        return None
+    mean_r = sum(rets) / len(rets)
+    var = sum((r - mean_r) ** 2 for r in rets) / (len(rets) - 1)
+    if var <= 0:
+        return None
+    periods_per_year = 252.0
+    try:
+        d0 = datetime.fromisoformat(pts[0][0])
+        d1 = datetime.fromisoformat(pts[-1][0])
+        years = max((d1 - d0).days / 365.25, 1.0 / 252.0)
+        periods_per_year = max(1.0, min(252.0, len(rets) / years))
+    except Exception:
+        pass
+    sharpe = round((mean_r / math.sqrt(var)) * math.sqrt(periods_per_year), 2)
+    return 0.0 if sharpe == 0 else sharpe
+
+
+def _compute_alpha_vs_spy(result: dict[str, Any]) -> float | None:
+    for key in ("alpha_vs_spy_pct", "excess_return_pct"):
+        val = result.get(key)
+        if isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(val):
+            return round(float(val), 2)
+    ret = result.get("total_return_net_pct")
+    start_s = str(result.get("start_date") or "")[:10]
+    end_s = str(result.get("end_date") or "")[:10]
+    if not isinstance(ret, (int, float)) or isinstance(ret, bool) or not math.isfinite(ret) or len(start_s) != 10 or len(end_s) != 10:
+        return None
+    spy = _load_spy_closes()
+    if not spy:
+        return None
+    c_start = None
+    c_end = None
+    for dt, c in spy:
+        if c_start is None and dt >= start_s:
+            c_start = c
+        if dt <= end_s:
+            c_end = c
+        elif c_start is not None:
+            break
+    if c_start is None or c_end is None or c_start <= 0:
+        return None
+    spy_ret_pct = ((c_end / c_start) - 1.0) * 100.0
+    return round(float(ret) - spy_ret_pct, 2)
+
+
 def result_metrics_summary(result: Any) -> dict[str, Any] | None:
     if not isinstance(result, dict) or "total_trades" not in result:
         return None
@@ -186,6 +280,8 @@ def result_metrics_summary(result: Any) -> dict[str, Any] | None:
         "total_return_net_pct": result.get("total_return_net_pct"),
         "cagr_net_pct": result.get("cagr_net_pct"),
         "max_drawdown_net_pct": result.get("max_drawdown_net_pct"),
+        "sharpe_ratio": _compute_sharpe_from_equity_curve(result),
+        "alpha_vs_spy_pct": _compute_alpha_vs_spy(result),
         "profit_factor_net": profit_factor,
         "entry_fill": result.get("entry_fill") or diag.get("entry_fill"),
         "execution_clock": result.get("execution_clock") or diag.get("execution_clock") or "unstamped",
@@ -870,6 +966,8 @@ _HUB_SUMMARY_KEEP = (
     "max_drawdown_net_pct",
     "membership_filter_mode",
     "cagr_net_pct",
+    "sharpe_ratio",
+    "alpha_vs_spy_pct",
     "execution_clock",
     "entry_fill",
 )

@@ -296,7 +296,7 @@ def _row_for_stream(
         "tone": tone,
         "last_error": last_error if last_error else (None if last_refresh else "no data yet"),
         "next_run": next_run,
-        "as_of": probe.get("as_of"),
+        "as_of": probe.get("as_of") or (last_refresh.date().isoformat() if last_refresh else None),
         "source": probe.get("source"),
         "detail": detail,
     }
@@ -339,7 +339,7 @@ def _existing_row(
         "tone": tone,
         "last_error": last_error,
         "next_run": next_run,
-        "as_of": probe.get("as_of"),
+        "as_of": probe.get("as_of") or (last_refresh.date().isoformat() if last_refresh else None),
         "source": probe.get("source"),
         "detail": detail,
     }
