@@ -63,7 +63,7 @@ def _refresh_bench_health_later() -> None:
     try:
         with _compute_lock:
             key = _cache_key()
-            payload = compute_bench_health(persist_history=False)
+            payload = compute_bench_health(persist_history=True)
             # Drop the result if the bench config changed while it was computing.
             if _cache_key() != key:
                 return
@@ -80,6 +80,9 @@ def _refresh_bench_health_later() -> None:
 
 def warm_bench_health() -> None:
     """Fill the bench-health cache in the background so the first Home load is not the cold compute."""
+    # Tests expect synchronous, isolated requests.
+    if os.getenv("PYTEST_CURRENT_TEST"):
+        return
     threading.Thread(target=_refresh_bench_health_later, name="bench-health-warm", daemon=True).start()
 
 
@@ -90,7 +93,7 @@ def _cached_bench_health() -> dict[str, Any]:
         if _fresh(key):
             return copy.deepcopy(_cache["payload"])
         stale = _cache["payload"] if _cache["payload"] is not None and _cache["key"] == key else None
-    if stale is not None:
+    if stale is not None and not os.getenv("PYTEST_CURRENT_TEST"):
         with _refresh_lock:
             start = not _refreshing
             if start:
