@@ -1,0 +1,43 @@
+{
+  "prereg_id": "forward_ledger_prereg_v1",
+  "frozen_at_utc": "2027-01-01T09:40:00Z",
+  "evaluation_clock_start": "2026-12-29T19:12:00Z",
+  "purpose": "Record and later measure candidate signals and catalyst calls. No orders, no sizing, no paper portfolio.",
+  "reference_price_rule": "Open of the first session whose 09:30 America/New_York open is strictly after generated_at. Recorded later as a new reference_price row. Never the price at logging time.",
+  "horizon_rule": "Decision session counts as session 1. Horizon h return = adjusted close of session h / adjusted open of the decision session - 1.",
+  "horizons_sessions": [
+    5,
+    20,
+    60
+  ],
+  "benchmarks": [
+    "SPY",
+    "IWM",
+    "size_matched"
+  ],
+  "size_matched": "Equal-weight mean horizon return of other names in the same quintile of trailing 60-session median dollar volume, measured on sessions before the decision session. Requires at least 20 peers.",
+  "primary_metric": "20-session excess return versus SPY",
+  "catalyst_calls": {
+    "first_read_resolved": 24,
+    "then_every": 10,
+    "note": "Matches the catalyst journal. Theme-watch rows without a ticker are mirrored but not scored. Rows generated at or before 2026-12-29T19:12:00Z are mirrored and marked not prospectively eligible."
+  },
+  "mechanical_candidates": {
+    "sources": [
+      "scanner",
+      "bench_conviction",
+      "truth_engine_candidate"
+    ],
+    "planning_sd_20d_excess_vs_spy": 0.1,
+    "planning_sd_basis": "Catalyst-journal planning SD is about 10pp. On 2012-2019 local bars, the bench-name 20-session excess SD was 9.8pp and the winsorized liquid-universe SD was 8.8pp. Raw universe SD was 18.1pp because of outliers.",
+    "effect_to_detect": 0.05,
+    "alpha": 0.05,
+    "sided": "one-sided",
+    "power": 0.8,
+    "first_read_resolved": 25,
+    "formula": "ceil(((z_0.95 + z_0.80) * 0.10 / 0.05)^2) = ceil(24.73) = 25",
+    "two_sided_sensitivity": 32,
+    "dependence_note": "25 assumes independent resolved signals. Signals that share a decision session are dependent, so 25 is a lower bound on the count needed."
+  },
+  "places_order": false
+}
