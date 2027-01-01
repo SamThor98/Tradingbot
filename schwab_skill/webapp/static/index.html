@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="/static/styles.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/overhaul.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/readability.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/css/terminal.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/iwmGate.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/platformNav.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/driverStudies.css?v=__APP_VERSION__" />
@@ -1446,7 +1447,7 @@
         <h2 class="visually-hidden">Research foundations</h2>
         <div id="researchFoundationsBody" aria-live="polite"><p class="muted">Open Foundations to load annotated study cards. Missing sources stay missing.</p></div>
       </section>
-      <section id="researchSourceCoverageSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Research data sources">
+      <section id="researchSourceCoverageSection" class="card research-surface research-desk-panel research-tab-hidden data-intel-terminal" data-async-state="idle" aria-label="Research data sources">
         <h2 class="visually-hidden">Research data sources</h2>
         <div id="researchSourceCoverageBody" aria-live="polite"><p class="muted">Open Data Sources to measure cached research inputs. Source health is not proof of alpha.</p></div>
       </section>
@@ -1598,7 +1599,7 @@
           </div>
         </details>
 
-        <details id="liquidPositioningSection" class="card section-advanced panel-disclosure research-surface">
+        <details id="liquidPositioningSection" class="card section-advanced panel-disclosure research-surface data-intel-terminal">
           <summary class="panel-disclosure-summary">
             <span class="ops-disclosure-title">Liquid positioning</span>
             <span class="disclosure-hint muted">Funding &amp; open interest from Liquid's xyz perp markets — shadow research, no rank influence</span>
@@ -1622,7 +1623,7 @@
           </div>
         </details>
 
-        <details id="sharadarBundleSection" class="card section-advanced panel-disclosure research-surface">
+        <details id="sharadarBundleSection" class="card section-advanced panel-disclosure research-surface data-intel-terminal">
           <summary class="panel-disclosure-summary">
             <span class="ops-disclosure-title">Sharadar Bundle</span>
             <span class="disclosure-hint muted">PIT fundamentals, daily multiples, 13F, insiders — research only</span>
@@ -2222,7 +2223,7 @@
         </div>
       </section>
 
-      <section id="dataStreamsHealth" class="card diagnostics-surface dsh-panel" aria-label="Data streams and freshness">
+      <section id="dataStreamsHealth" class="card diagnostics-surface dsh-panel data-intel-terminal" aria-label="Data streams and freshness">
         <h2>Data streams and freshness</h2>
         <p class="dsh-lead">Local cache completeness, as-of stamps, coverage, and which research screens depend on each stream. This panel does not fetch vendor data.</p>
       </section>
@@ -3333,7 +3334,7 @@
           </div>
         </article>
 
-        <article id="filingIntelSection" class="card">
+        <article id="filingIntelSection" class="card data-intel-terminal">
           <div class="section-title">
             <h3>Filings</h3>
             <small class="muted">SEC EDGAR floor screen, filing changes, and cited questions. Research only.</small>
@@ -3364,7 +3365,7 @@
           <div id="secDataBody"></div>
         </article>
 
-        <article id="secCompareSection" class="card section-advanced">
+        <article id="secCompareSection" class="card section-advanced data-intel-terminal">
           <div class="section-title">
             <h3>SEC Filing Compare</h3>
             <small class="muted">Filing-language diff for thesis validation — guidance tone, risk deltas, and evidence snippets</small>
@@ -3780,6 +3781,7 @@
     <script src="/static/panels/catalystJournalEntry.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/researchCompanyEvidence.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/decisionInbox.js?v=__APP_VERSION__" type="module"></script>
+    <script src="/static/js/terminal-shell.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/app.js?v=__APP_VERSION__" type="module"></script>
   </body>
 </html>

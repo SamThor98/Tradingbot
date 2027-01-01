@@ -337,16 +337,14 @@ export function researchSourceCoverageHtml(payload, uiState = {}) {
   const staleHint = calendarVerified
     ? "source-specific age policies"
     : "Older than calendar as-of";
-  const banner =
+  const statusNote =
     status === "unavailable"
       ? html(data.reason || data.error || "Source coverage is unavailable.")
-      : data.calendar_clarification
-        ? html(data.calendar_clarification)
-        : status === "stale"
-          ? calendarVerified
-            ? "One or more cached sources are stale versus the expected completed session."
-            : "Older than calendar as-of. Session calendar is unverified; daily bars, SEC filings, and earnings keep separate source policies."
-          : "Cached coverage only. This is not a live dashboard check and not predictive validity.";
+      : status === "stale"
+        ? calendarVerified
+          ? "One or more cached sources are stale versus the expected completed session."
+          : "Older than calendar as-of; session calendar is unverified."
+        : "";
   const sectionBlocks = RESEARCH_SOURCE_SECTIONS.map((section) => {
     const rows = visible.filter((row) => row.section === section.id);
     if ((uiState.section && uiState.section !== "all" && uiState.section !== section.id) || (!rows.length && uiState.section && uiState.section !== "all")) {
@@ -359,12 +357,13 @@ export function researchSourceCoverageHtml(payload, uiState = {}) {
     </section>`;
   }).join("");
 
-  return `<div class="research-source-coverage" data-rsc-status="${escapeHtml(status)}">
+  return `<div class="research-source-coverage data-intel-terminal" data-rsc-status="${escapeHtml(status)}">
     <header class="rsc-hero">
       <p class="rsc-kicker">APEX Data Sources</p>
       <h2>${html(RESEARCH_SOURCE_COVERAGE_HEADING)}</h2>
-      <p class="rsc-lead">Cached input coverage, freshness, and missing PIT, filing, earnings, driver, and benchmark sources.</p>
-      <p class="rsc-banner" data-rsc-banner="${escapeHtml(status)}">${banner}</p>
+      <p class="rsc-lead">Cached input coverage, freshness, and missing PIT, filing, earnings, driver, and benchmark sources. This is not a live dashboard check and not predictive validity.</p>
+      ${statusNote ? `<p class="rsc-status-note" data-rsc-status-note="${escapeHtml(status)}">${statusNote}</p>` : ""}
+      ${data.calendar_clarification ? `<p class="rsc-muted-inline">${html(data.calendar_clarification)}</p>` : ""}
       <p class="rsc-asof">As of ${clockHtml(data.as_of)} · checked ${clockHtml(data.checked_at)} · expected completed session ${expectedSession ? clockHtml(expectedSession) : `<span class="rsc-unknown">calendar unverified</span>`} · calendar ${html(data.calendar_source, "unverified")} ${html(data.calendar_version, "")}</p>
     </header>
     <div class="rsc-kpis">

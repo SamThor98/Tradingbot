@@ -1,7 +1,14 @@
 /** Loads the Filings research panel. */
 
 import { api } from "../modules/api.js";
-import { escapeHtml, filingIntelHtml, filingIntelView, filingsBlockHtml } from "../modules/filingIntel.js";
+import {
+  bindFilingIntelFilters,
+  escapeHtml,
+  filingIntelHtml,
+  filingIntelView,
+  filingIntelWorkspaceChromeHtml,
+  filingsBlockHtml,
+} from "../modules/filingIntel.js";
 
 export async function refreshFilingIntel() {
   const host = document.getElementById("filingIntelBody");
@@ -13,7 +20,10 @@ export async function refreshFilingIntel() {
     api.get("/api/filing-intel/events?min_severity=1", { timeoutMs: 20000 }),
   ]);
   const view = filingIntelView(statusEnv, screenEnv, eventsEnv);
-  host.innerHTML = filingIntelHtml(view);
+  const section = document.getElementById("filingIntelSection");
+  section?.classList.add("data-intel-terminal");
+  host.innerHTML = `<div class="filing-intel-workspace filing-intel-split">${filingIntelWorkspaceChromeHtml()}<div class="filing-intel-main">${filingIntelHtml(view)}</div></div>`;
+  bindFilingIntelFilters(host);
   if (status) status.setAttribute("data-state", view.state);
   const form = document.getElementById("filingIntelAskForm");
   form?.addEventListener("submit", async (event) => {
