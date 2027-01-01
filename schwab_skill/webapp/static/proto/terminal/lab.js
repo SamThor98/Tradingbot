@@ -386,8 +386,8 @@ function renderLabNote(boardR, monR, boardLive, monLive) {
   }
   note.hidden = false;
   const parts = [];
-  if (!boardLive) parts.push("/api/tab-agents " + why(boardR));
-  if (!monLive) parts.push("/api/tab-agents/monitor " + why(monR));
+  if (!boardLive) parts.push("Agent roster unavailable");
+  if (!monLive) parts.push("Monitor offline");
   const shown = boardLive || monLive ? "Showing the part that answered." : (state.src === "cached" ? "Showing the last saved lab snapshot." : "Showing the roster layout only; no lab results are loaded.");
   note.textContent = "Lab data incomplete: " + parts.join("; ") + ". " + shown +
     " The tab-agent lab runner (tab_agent_lab.py) is not started by this page, and nothing here approves or changes prompts.";
@@ -477,7 +477,7 @@ function rowHtml(row, idx) {
     return `<tr class="${sel}" data-idx="${idx}">
       <td class="mono">${escapeHtml(row.ts || "—")}</td>
       <td class="mono">${escapeHtml(row.tab_id || "—")}</td>
-      <td><strong>${escapeHtml(row.title)}</strong><span class="lab-muted">${escapeHtml(row.raw.prompt_key || "")} ${escapeHtml(row.raw.version_id || "")}</span></td>
+      <td><strong>${escapeHtml(row.title)}</strong></td>
       <td>${statusPill(row.status)}</td>
       <td><span class="lab-clip">${escapeHtml(clip(row.summary, 90))}</span></td>
     </tr>`;
@@ -668,7 +668,7 @@ function previewHtml(row) {
       <div class="prev-stat"><span>AUTO PROMOTE</span><strong>${detail ? (detail.auto_promote ? "on" : "off") : "off"}</strong></div>
     </div>
     <div class="prev-block"><h4>OBJECTIVE</h4><p class="prev-note">${escapeHtml(clip(detail?.objective?.statement || boardTab.objective?.statement || "Shared risk-adjusted objective.", 220))}</p></div>
-    <div class="prev-block"><h4>PROMPTS</h4>${prompts}</div>
+    <details class="ol-details"><summary><span>Prompt configuration details</span></summary><div class="ol-details-body">${prompts}</div></details>
     <div class="prev-block"><h4>PENDING REVIEW</h4>${pending}</div>
     ${versions.length ? `<div class="prev-block"><h4>LIVE SCORE</h4>${versions.map((v) => `<p class="excerpt">${escapeHtml(v.prompt_key || "")} ${escapeHtml(v.version_id || "")} · ${escapeHtml(v.primary_metric || "")}=${escapeHtml(fmtNum(v.primary_score))} · n=${escapeHtml(v.n ?? "—")}</p>`).join("")}</div>` : ""}
     ${workers.length ? `<div class="prev-block"><h4>MONITOR</h4>${workers.slice(0, 4).map((w) => `<p class="excerpt">${escapeHtml(w.id)} · ${escapeHtml(w.status)} · ${escapeHtml(clip(w.task || "", 90))}</p>`).join("")}</div>` : ""}

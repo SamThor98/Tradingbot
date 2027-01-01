@@ -57,14 +57,13 @@
     <!-- HOME VIEW: READY BENCH MATRIX + INSTANT PREVIEW -->
     <section class="view view-home active" id="viewHome">
       <div class="kpi-strip" id="kpiStrip">
-        <div class="kpi-card"><span class="kpi-lbl">READY BENCH</span><strong class="kpi-val mono" id="kpiTotal">10</strong><span class="kpi-sub">B0_IWM 4–6 slots</span></div>
+        <div class="kpi-card"><span class="kpi-lbl">READY BENCH</span><strong class="kpi-val mono" id="kpiTotal">10</strong><span class="kpi-sub">4–6 active slots</span></div>
         <div class="kpi-card kpi-emerald"><span class="kpi-lbl">IN BUY ZONE</span><strong class="kpi-val mono" id="kpiBuy">—</strong><span class="kpi-sub">Starter entry ready</span></div>
         <div class="kpi-card kpi-amber"><span class="kpi-lbl">NEXT CATALYST</span><strong class="kpi-val mono" id="kpiCat">—</strong><span class="kpi-sub" id="kpiCatSub">Scanning calendar</span></div>
         <div class="kpi-card kpi-crimson"><span class="kpi-lbl">IWM vs 200D SMA</span><strong class="kpi-val mono" id="kpiGap">—</strong><span class="kpi-sub" id="kpiGateSub">Regime gate</span></div>
         <div class="kpi-card kpi-cyan"><span class="kpi-lbl">DATA STREAMS</span><strong class="kpi-val mono" id="kpiLive">LOADING</strong><span class="kpi-sub" id="kpiSyncSub">Syncing APIs…</span></div>
       </div>
 
-      <section class="cd-next-strip" id="nextUpStrip" aria-label="Next up catalyst countdown" hidden></section>
 
       <div class="toolbar">
         <div class="filter-group" id="zoneFilters">
@@ -110,6 +109,10 @@
           <div id="previewBody" class="preview-body"></div>
         </aside>
       </div>
+      <details class="ol-details" id="homeCatalystDetails">
+        <summary><span>Upcoming Catalyst Countdown</span><span class="ol-verdict-meta">Expand for dated milestones</span></summary>
+        <div class="ol-details-body"><section class="cd-next-strip" id="nextUpStrip" aria-label="Next up catalyst countdown"></section></div>
+      </details>
     </section>
 
     <!-- CONVICTION CARD VIEW (Direction B dossier) -->

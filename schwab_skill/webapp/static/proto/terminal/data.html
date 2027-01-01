@@ -13,6 +13,14 @@
   <div id="headerMount"></div>
 
   <main class="workspace" id="workspace">
+    <section class="ol-verdict-bar" id="dataVerdictBar" aria-label="Data health verdict">
+      <div class="ol-verdict-left">
+        <span class="ol-verdict-pill ok" id="dataVerdictPill">CHECKING</span>
+        <span class="ol-verdict-reason" id="dataVerdictReason">Checking local data streams…</span>
+      </div>
+      <span class="ol-verdict-meta mono" id="dataVerdictMeta"></span>
+    </section>
+
     <div class="kpi-strip" id="kpiStrip">
       <div class="kpi-card kpi-emerald">
         <span class="kpi-lbl">STREAMS HEALTHY</span>
@@ -44,6 +52,9 @@
     <div class="streams-grid" id="streamsGrid"></div>
     <div class="detail-bar" id="detailBar"></div>
 
+    <details class="ol-details" id="dataDetailsWrap">
+      <summary><span>Filing Intelligence, Floor Screen &amp; Provider Details</span><span class="ol-verdict-meta">Click to load</span></summary>
+      <div class="ol-details-body">
     <section class="fi-split">
       <div class="panel">
         <div class="panel-head">
@@ -93,6 +104,8 @@
         <div class="hb-list" id="providerRows"></div>
       </aside>
     </section>
+      </div>
+    </details>
   </main>
 
   <script type="module" src="/static/proto/terminal/data.js"></script>

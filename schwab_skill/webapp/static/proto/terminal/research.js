@@ -103,7 +103,7 @@ const SEED = {
     queue: { queued: 1, running: 0, failed: 0, total: 2 },
     runs: [
       {
-        id: "seed-queue-1",
+        id: "Study 1",
         status: "queued",
         display_label: "Stage2 + VCP · SP1500",
         display_subtitle: "Dev sample 2012–2019",
@@ -112,7 +112,7 @@ const SEED = {
         result_summary: null,
       },
       {
-        id: "seed-done-1",
+        id: "Study 2",
         status: "success",
         display_label: "Momentum sleeve · NASDAQ100",
         display_subtitle: "Completed dev replay",
@@ -131,7 +131,7 @@ const SEED = {
     leaderboard: {
       qualified: [
         {
-          id: "seed-done-1",
+          id: "Study 2",
           display_label: "Momentum sleeve · NASDAQ100",
           window_label: "2012–2019 dev",
           profit_factor_net: 1.31,
