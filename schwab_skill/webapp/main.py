@@ -73,6 +73,7 @@ from ._shared import (
 from ._shared import (
     trade_to_dict as _trade_to_dict,
 )
+from .api_ttl_cache import ApiTTLCacheMiddleware
 from .backtest_hub import (
     annotate_run_list_item,
     artifact_detail,
@@ -187,6 +188,7 @@ from .routes.theme_stage2 import router as theme_stage2_router
 from .routes.three_minds_paper import router as three_minds_paper_router
 from .routes.ticker_hub import router as ticker_hub_router
 from .routes.trading_os import router as trading_os_router
+from .routes.verdict import router as verdict_router
 from .routes.weekly_holdings import router as weekly_holdings_router
 from .runtime_identity import (
     METHODOLOGY_KEY,
