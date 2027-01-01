@@ -206,7 +206,7 @@ from .schemas import (
     QueueUserBacktestRequest,
 )
 from .security_headers import SecurityHeadersMiddleware
-from .static_assets import NoCacheStaticFiles, asset_manifest, render_dashboard_html
+from .static_assets import NoCacheStaticFiles, asset_manifest, render_dashboard_html, render_versioned_html
 
 LOCAL_DASHBOARD_USER_ID = (os.getenv("WEB_LOCAL_USER_ID", "local") or "local").strip() or "local"
 
@@ -2167,6 +2167,23 @@ def index(
             state=state,
             error=error or error_description,
         )
+    # Deep links into the classic dashboard (?screen=, ?section=, #...) keep opening it.
+    if _wants_classic_dashboard(request):
+        return render_dashboard_html(STATIC_DIR / "index.html")
+    return render_versioned_html(STATIC_DIR / "terminal" / "index.html")
+
+
+def _wants_classic_dashboard(request: Request) -> bool:
+    qp = request.query_params
+    if str(qp.get("classic", "")).strip() not in ("", "0", "false"):
+        return True
+    return any(str(qp.get(k, "")).strip() for k in ("screen", "section", "display", "symbol"))
+
+
+@app.get("/classic", response_model=None)
+@app.get("/classic/", response_model=None)
+def classic_home():
+    """Previous Home dashboard (decision inbox and the grouped screens)."""
     return render_dashboard_html(STATIC_DIR / "index.html")
 
 

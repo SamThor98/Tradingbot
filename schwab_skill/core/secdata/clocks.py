@@ -86,3 +86,22 @@ def stamp_block(*, source: str, as_of: str | None, accepted_at: str | None = Non
         "accepted_at": accepted_at or as_of,
         "clock": "acceptance_datetime",
     }
+
+
+def stores_current_summary(as_of: str | None, *, today: date | None = None) -> bool:
+    """Whether a build should write the per-ticker summary cache.
+
+    A missing as_of is a live build. A scheduled refresh passes today's date
+    (dataops hands the adapters "now"), which is also a live build and must
+    store. Only a genuine historical point-in-time request, dated before
+    today, skips the write so it cannot overwrite the current summary.
+    An unreadable as_of never stores.
+    """
+    text = str(as_of or "").strip()
+    if not text:
+        return True
+    cutoff = parse_as_of(text)
+    if cutoff is None:
+        return False
+    current = today or datetime.now(NEW_YORK).date()
+    return cutoff.astimezone(NEW_YORK).date() >= current
