@@ -581,3 +581,45 @@ body[data-color-theme="dark"] .mt-kpi {
   background: var(--ol-surface, #191c1a);
   border-color: var(--ol-border, #343a35);
 }
+
+/* Terminal Pro default on Market Terrain / Macro, including editorial light chrome. */
+html body[data-theme="editorial"] #researchMarketTerrainSection .market-terrain,
+html body.ui-screen-research #researchMarketTerrainSection .market-terrain {
+  --ol-text: #E6EDF7;
+  --ol-muted: #8B9BB4;
+  --ol-gold: #FFB020;
+  --ol-surface: #0E131D;
+  --ol-border: rgba(148, 163, 184, 0.13);
+  --mt-muted: #8B9BB4;
+  --mt-gold: #FFB020;
+  color: var(--text, #E6EDF7);
+  background: var(--surface, #0E131D);
+}
+
+html body[data-theme="editorial"] #researchMarketTerrainSection .mt-hero h2 {
+  font-size: 1.05rem;
+  color: var(--text, #E6EDF7);
+}
+
+html body[data-theme="editorial"] #researchMarketTerrainSection :is(.mt-controls, .mt-sandbox, .mt-detail, .mt-compare, .mt-table-section, .mt-macro, .mt-limits, .mt-chart, .mt-kpi) {
+  background: var(--surface-2, #141B29);
+  border-color: var(--border, rgba(148, 163, 184, 0.13));
+  color: var(--text, #E6EDF7);
+}
+
+html body[data-theme="editorial"] #researchMarketTerrainSection .mt-prism-label {
+  fill: #E6EDF7;
+}
+
+@media (max-width: 768px) {
+  #researchMarketTerrainSection,
+  #researchMarketTerrainSection .market-terrain {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  #researchMarketTerrainSection .mt-chart,
+  #researchMarketTerrainSection svg {
+    max-width: 100%;
+  }
+}

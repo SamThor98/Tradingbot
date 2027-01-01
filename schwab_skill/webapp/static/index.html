@@ -20,7 +20,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <script type="importmap">__ASSET_IMPORT_MAP__</script>
@@ -57,6 +57,7 @@
     <link rel="stylesheet" href="/static/helpContent.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/synapses.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/platformA11yTokens.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/css/terminal.css?v=__APP_VERSION__" />
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
             integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"
             crossorigin="anonymous"
@@ -1080,11 +1081,11 @@
       </section>
       </section>
 
-      <section id="researchBriefsSection" class="card research-surface" aria-label="One-page research briefs" data-async-state="idle">
+      <section id="researchBriefsSection" class="card research-surface research-desk-panel research-tab-hidden research-lab-surface" aria-label="One-page research briefs" data-async-state="idle">
         <p class="muted">One-page research briefs load from cached evidence. Missing inputs stay unmeasured.</p>
       </section>
 
-      <section id="catalystJournalEntrySection" class="card research-surface" aria-label="Catalyst journal entry" data-async-state="idle">
+      <section id="catalystJournalEntrySection" class="card research-surface research-tab-hidden" aria-label="Catalyst journal entry" data-async-state="idle">
         <p class="muted">Log a catalyst call from the cached research brief. Pillar 4 uses the config-driven inflection label and evidence. Display and research only.</p>
       </section>
 
@@ -1212,15 +1213,24 @@
         </div>
       </div>
 
-      <section id="researchBriefSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Daily brief">
+      <nav id="researchLabSubNav" class="research-lab-subnav term-cmd-bar research-surface" aria-label="Research Desk Signal Lab">
+        <button type="button" class="research-lab-subnav-btn term-pill" data-research-lab-pane="briefs" aria-selected="false">Briefs <kbd>1</kbd></button>
+        <button type="button" class="research-lab-subnav-btn term-pill" data-research-lab-pane="signal" aria-selected="false">Signal Lab <kbd>2</kbd></button>
+        <button type="button" class="research-lab-subnav-btn term-pill" data-research-lab-pane="terrain" aria-selected="false">Market Terrain / Macro <kbd>3</kbd></button>
+        <button type="button" class="research-lab-subnav-btn term-pill" data-research-lab-pane="evidence" aria-selected="false">Prospective Evidence <kbd>4</kbd></button>
+        <button type="button" class="research-lab-subnav-btn term-pill" data-research-lab-pane="map" aria-selected="false">Sectors &amp; Map <kbd>5</kbd></button>
+        <button type="button" class="research-lab-subnav-btn term-pill" data-research-lab-pane="foundations" aria-selected="false">Foundations &amp; Library <kbd>6</kbd></button>
+      </nav>
+
+      <section id="researchBriefSection" class="card research-surface research-desk-panel research-tab-hidden research-lab-surface" data-async-state="idle" aria-label="Daily brief">
         <h2 class="visually-hidden">Daily brief</h2>
         <div id="researchBriefBody" aria-live="polite"><p class="muted">Open Brief to load measured sector, scan, and book facts.</p></div>
       </section>
-      <section id="researchMapSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Measured market map">
+      <section id="researchMapSection" class="card research-surface research-desk-panel research-tab-hidden research-lab-surface" data-async-state="idle" aria-label="Measured market map">
         <h2 class="visually-hidden">Measured market map</h2>
         <div id="researchMapBody" aria-live="polite"><p class="muted">Open Map to load the sector heatmap. Missing rows stay empty.</p></div>
       </section>
-      <section id="researchSectorsSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Sector board">
+      <section id="researchSectorsSection" class="card research-surface research-desk-panel research-tab-hidden research-lab-surface" data-async-state="idle" aria-label="Sector board">
         <h2 class="visually-hidden">Sector board</h2>
         <div id="researchSectorsBody" aria-live="polite"><p class="muted">Open Sectors to load 21-session leadership versus SPY.</p></div>
       </section>
@@ -1417,7 +1427,7 @@
         </form>
         <div id="researchNotesBody" aria-live="polite"><p class="muted">Open Notes to load the local research book.</p></div>
       </section>
-      <section id="researchLibrarySection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Research library">
+      <section id="researchLibrarySection" class="card research-surface research-desk-panel research-tab-hidden research-lab-surface" data-async-state="idle" aria-label="Research library">
         <p class="research-desk-kicker">Library</p>
         <h2 class="research-desk-headline">A local vault for the files you actually have.</h2>
         <form id="researchLibraryForm" class="inline-form compact">
@@ -1434,7 +1444,7 @@
         <h2 class="visually-hidden">Following</h2>
         <div id="researchFollowingBody" aria-live="polite"><p class="muted">Open Following to unify the local lists.</p></div>
       </section>
-      <section id="researchEdgeSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Historical discovery dossier and prospective evidence">
+      <section id="researchEdgeSection" class="card research-surface research-desk-panel research-tab-hidden research-lab-surface" data-async-state="idle" aria-label="Historical discovery dossier and prospective evidence">
         <h2 class="visually-hidden">Historical discovery dossier and prospective evidence</h2>
         <div id="researchEdgeBody" aria-live="polite"><p class="muted">Open Edge to read the historical discovery dossier and prospective evidence. Missing files stay missing.</p></div>
       </section>
@@ -1442,7 +1452,7 @@
         <h2 class="visually-hidden">Driver studies</h2>
         <div id="researchDriverStudiesBody" aria-live="polite"><p class="muted">Open Drivers to load stored driver studies. Missing files stay missing.</p></div>
       </section>
-      <section id="researchFoundationsSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Research foundations">
+      <section id="researchFoundationsSection" class="card research-surface research-desk-panel research-tab-hidden research-lab-surface" data-async-state="idle" aria-label="Research foundations">
         <h2 class="visually-hidden">Research foundations</h2>
         <div id="researchFoundationsBody" aria-live="polite"><p class="muted">Open Foundations to load annotated study cards. Missing sources stay missing.</p></div>
       </section>
@@ -1455,7 +1465,7 @@
         <h2 class="research-desk-headline">See what changed, open a sector, screen names, then record a view.</h2>
         <div id="researchGuideBody" aria-live="polite"><p class="muted">Open Guide for the research loop.</p></div>
       </section>
-      <section id="researchMarketTerrainSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Market terrain">
+      <section id="researchMarketTerrainSection" class="card research-surface research-desk-panel research-tab-hidden research-lab-surface" data-async-state="idle" aria-label="Market terrain">
         <h2 class="visually-hidden">Market terrain</h2>
         <div id="researchMarketTerrainBody" aria-live="polite"><p class="muted">Open Market Terrain to load cached sector ETF moves versus SPY. Missing files stay missing.</p></div>
       </section>
@@ -2820,12 +2830,21 @@
       </section>
 
       <div class="platform-help-purpose-host backtest-surface" data-purpose-screen="signal-lab"></div>
-      <section id="signalLabSection" class="card backtest-surface" aria-label="Signal Lab" data-state="idle">
+      <nav id="signalLabSubNav" class="research-lab-subnav term-cmd-bar backtest-surface" aria-label="Research Desk Signal Lab">
+        <button type="button" class="research-lab-subnav-btn term-pill" data-research-lab-pane="briefs" aria-selected="false">Briefs <kbd>1</kbd></button>
+        <button type="button" class="research-lab-subnav-btn term-pill active" data-research-lab-pane="signal" aria-selected="true">Signal Lab <kbd>2</kbd></button>
+        <button type="button" class="research-lab-subnav-btn term-pill" data-research-lab-pane="terrain" aria-selected="false">Market Terrain / Macro <kbd>3</kbd></button>
+        <button type="button" class="research-lab-subnav-btn term-pill" data-research-lab-pane="evidence" aria-selected="false">Prospective Evidence <kbd>4</kbd></button>
+        <button type="button" class="research-lab-subnav-btn term-pill" data-research-lab-pane="map" aria-selected="false">Sectors &amp; Map <kbd>5</kbd></button>
+        <button type="button" class="research-lab-subnav-btn term-pill" data-research-lab-pane="foundations" aria-selected="false">Foundations &amp; Library <kbd>6</kbd></button>
+      </nav>
+      <section id="signalLabSection" class="card backtest-surface research-lab-surface" aria-label="Signal Lab" data-state="idle">
         <div class="section-title">
           <h2>Signal Lab</h2>
           <small class="muted">Research-only event study. Default window is 2012-2019. 2020+ is holdout. No orders.</small>
         </div>
         <p class="muted small">Pick a signal, or AND two or more. Forward returns use the next open after the event close. Excess is vs SPY, IWM, and RSP. Nothing is labeled edge.</p>
+        <div id="signalLabKpiStrip" class="signal-lab-kpi-strip" aria-live="polite"></div>
         <div id="signalLabRegistry" class="signal-lab-registry">
           <p class="muted">Loading signals…</p>
         </div>
@@ -3780,6 +3799,7 @@
     <script src="/static/panels/catalystJournalEntry.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/researchCompanyEvidence.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/decisionInbox.js?v=__APP_VERSION__" type="module"></script>
+    <script src="/static/js/terminal-shell.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/app.js?v=__APP_VERSION__" type="module"></script>
   </body>
 </html>

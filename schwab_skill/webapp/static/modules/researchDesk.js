@@ -187,7 +187,7 @@ function evidenceFooter(payload, includeCache = false) {
 
 /** `numeric` lists the column indexes whose header lines up with right-aligned figures. */
 function deskTable(label, headers, body, numeric = []) {
-  return `<div class="research-desk-table-wrap" role="region" aria-label="${escapeHtml(label)}" tabindex="0"><table class="research-desk-table" aria-label="${escapeHtml(label)}"><thead><tr>${headers.map((h, i) => `<th scope="col"${numeric.includes(i) ? ' class="num"' : ""}>${htmlText(h)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+  return `<div class="research-desk-table-wrap term-card" role="region" aria-label="${escapeHtml(label)}" tabindex="0"><table class="research-desk-table term-table" aria-label="${escapeHtml(label)}"><thead><tr>${headers.map((h, i) => `<th scope="col"${numeric.includes(i) ? ' class="num"' : ""}>${htmlText(h)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 /** A citation chip repeats a stored receipt field. It never implies verification. */
@@ -341,7 +341,7 @@ export function sourceGapHtml(gaps) {
 
 export function kpiStripHtml(kpis) {
   const rows = listRows(kpis);
-  return `<div class="research-desk-kpis">${rows.map((kpi) => {
+  return `<div class="research-desk-kpis kpi-strip">${rows.map((kpi) => {
       const unit = kpi.unit === "pct" ? fmtMaybePct(kpi.value)
         : kpi.unit === "pp" ? (measuredNumber(kpi.value) == null ? "—" : fmtMaybePp(kpi.value))
         : kpi.unit === "price" ? fmtMaybeUsd(kpi.value)
@@ -350,8 +350,8 @@ export function kpiStripHtml(kpis) {
       const signed = ["pct", "pp"].includes(kpi.unit);
       const klass = signed ? "mono-nums research-desk-metric" : "mono-nums";
       const attrs = signed ? ` data-sign="${signOf(kpi.value)}"` : "";
-      return `<div class="research-desk-kpi"><span>${htmlText(kpi.label)}</span>
-        <strong class="${klass}"${attrs}>${escapeHtml(unit)}</strong><small class="muted">${htmlText(kpi.hint || "")}</small></div>`;
+      return `<div class="research-desk-kpi term-kpi"><span class="term-kpi-lbl">${htmlText(kpi.label)}</span>
+        <strong class="${klass} term-kpi-val"${attrs}>${escapeHtml(unit)}</strong><small class="muted term-kpi-sub">${htmlText(kpi.hint || "")}</small></div>`;
     }).join("")}</div>`;
 }
 

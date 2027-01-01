@@ -462,3 +462,40 @@ body[data-color-theme="dark"] .driver-studies {
   max-width: 100%;
   min-width: 0;
 }
+
+html body[data-theme="editorial"] #researchDriverStudiesSection .driver-studies,
+html body[data-theme="editorial"] #researchEdgeSection {
+  color: var(--text, #E6EDF7);
+  background: var(--surface, #0E131D);
+}
+
+html body[data-theme="editorial"] #researchEdgeSection .research-desk-headline,
+html body[data-theme="editorial"] #researchEdgeSection h2,
+html body[data-theme="editorial"] #researchEdgeSection h3 {
+  color: var(--text, #E6EDF7);
+}
+
+html body[data-theme="editorial"] #researchEdgeSection .research-desk-kpi,
+html body[data-theme="editorial"] #researchEdgeSection .research-desk-kpis {
+  background: transparent;
+}
+
+html body[data-theme="editorial"] #researchEdgeSection .research-desk-kpi {
+  background: var(--surface-2, #141B29);
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.13));
+  color: var(--text, #E6EDF7);
+}
+
+html body[data-theme="editorial"] #researchEdgeSection .mono-nums,
+html body[data-theme="editorial"] #researchEdgeSection .research-desk-table {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--mono, ui-monospace, monospace);
+  color: var(--text, #E6EDF7);
+}
+
+@media (max-width: 768px) {
+  #researchEdgeSection {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+}

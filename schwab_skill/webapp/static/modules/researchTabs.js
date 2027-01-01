@@ -111,6 +111,7 @@ const SECTION_TO_TAB = Object.freeze({
   sectorsSection: "sectors",
   moversSection: "check",
   catalystJournalEntrySection: "brief",
+  researchBriefsSection: "brief",
   // Portfolio sub-tab panels live inside portfolioSection.
   portfolioPanelRisk: "portfolio",
   portfolioPanelPositions: "portfolio",
@@ -278,6 +279,21 @@ function setResearchTab(tab, { checkMode, syncUrl = true } = {}) {
   });
   hideParkedSections();
   revealParkedFromUrl();
+  const briefsHost = document.getElementById("researchBriefsSection");
+  if (briefsHost) briefsHost.classList.toggle("research-tab-hidden", key !== "brief");
+  const journalHost = document.getElementById("catalystJournalEntrySection");
+  if (journalHost) journalHost.classList.toggle("research-tab-hidden", key !== "brief");
+  document.querySelectorAll("[data-research-lab-pane]").forEach((btn) => {
+    const pane = btn.getAttribute("data-research-lab-pane");
+    const active =
+      (pane === "briefs" && key === "brief") ||
+      (pane === "terrain" && key === "terrain") ||
+      (pane === "evidence" && key === "edge") ||
+      (pane === "map" && (key === "map" || key === "sectors")) ||
+      (pane === "foundations" && (key === "foundations" || key === "library"));
+    btn.classList.toggle("active", Boolean(active));
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  });
   const mode = checkMode != null ? normalizeCheckMode(checkMode) : readStoredCheckMode();
   applyCheckModeVisibility(key, mode);
   const sectionId = (TAB_SECTIONS[key] || [])[0];

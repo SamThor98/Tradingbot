@@ -1286,7 +1286,7 @@ export function marketTerrainHtml(payload, uiState = {}) {
           uiState,
           "mt-bars-fallback",
         )}`;
-  return `<div class="market-terrain" data-mt-status="${escapeHtml(model.status)}" data-mt-mode="${escapeHtml(
+  return `<div class="market-terrain term-card" data-mt-status="${escapeHtml(model.status)}" data-mt-mode="${escapeHtml(
     mode,
   )}" data-mt-view="${escapeHtml(view)}" data-mt-horizon="${escapeHtml(String(model.horizon))}">
     <header class="mt-hero">

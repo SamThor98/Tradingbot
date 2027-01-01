@@ -260,7 +260,7 @@ export function researchFoundationsHtml(payload, uiState = {}) {
   const state = isPlainObject(uiState) ? uiState : {};
   const status = classifyFoundationsStatus(payload);
   if (!isPlainObject(payload) || status === "unavailable" || status === "unknown" || status === "error") {
-    return `<section class="research-foundations" data-rf-root="1">
+    return `<section class="research-foundations term-card" data-rf-root="1">
       <header class="rf-hero">
         <p class="rf-kicker">Research foundations</p>
         <h2>${escapeHtml(RESEARCH_FOUNDATIONS_HEADING)}</h2>
@@ -285,7 +285,7 @@ export function researchFoundationsHtml(payload, uiState = {}) {
   const audit = isPlainObject(payload.quarantined_alpha_audit) ? payload.quarantined_alpha_audit : null;
   const evidence = isPlainObject(payload.evidence_ledger) ? payload.evidence_ledger : null;
 
-  return `<section class="research-foundations" data-rf-root="1">
+  return `<section class="research-foundations term-card" data-rf-root="1">
     <header class="rf-hero">
       <p class="rf-kicker">Research foundations</p>
       <h2>${escapeHtml(RESEARCH_FOUNDATIONS_HEADING)}</h2>

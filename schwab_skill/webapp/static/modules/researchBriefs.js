@@ -545,10 +545,40 @@ export function researchBriefMarkdown(brief, samConfidence = brief?.sam_confiden
   return lines.join("\n");
 }
 
+function briefThesis(row) {
+  if (row?.thesis) return String(row.thesis);
+  if (row?.headline) return String(row.headline);
+  if (row?.verdict === "INSTANT_PASS") return "Instant-pass rule triggered";
+  if (row?.verdict === "ALL_FOUR_PASS_HIGH_CONFIDENCE") return "All four pass with high confidence";
+  if (row?.verdict === "NOT_ALL_FOUR_HIGH") return "Not all four pass with high confidence";
+  return row?.verdict ? String(row.verdict) : "Unmeasured";
+}
+
+function briefCatalyst(row) {
+  if (row?.next_catalyst) return String(row.next_catalyst);
+  if (row?.catalyst) return String(row.catalyst);
+  const pillars = Array.isArray(row?.pillars) ? row.pillars : [];
+  const catalyst = findPillarRow(pillars, "catalyst_significance");
+  if (catalyst?.catalyst_tier_label) return String(catalyst.catalyst_tier_label);
+  if (row?.as_of) return `As of ${row.as_of}`;
+  return "Unmeasured";
+}
+
+function briefPillarBadges(row) {
+  const pillars = Array.isArray(row?.pillars) ? row.pillars : [];
+  return PILLAR_ORDER.map((id, index) => {
+    const found = findPillarRow(pillars, id);
+    const passed = found && (found.passed === true || (typeof found.score === "number" && found.score >= 4));
+    const state = !found || found.score == null ? "unmeasured" : passed ? "pass" : "fail";
+    const label = typeof found?.score === "number" ? String(found.score) : "—";
+    return `<span class="term-badge pled ${state}" data-pillar="${escapeHtml(id)}" title="${escapeHtml(pillarTitle(id, row))}">P${index + 1} ${escapeHtml(label)}</span>`;
+  }).join("");
+}
+
 export function researchBriefsShellHtml() {
   const chips = BENCH_TICKERS.map(
     (ticker) =>
-      `<button type="button" class="rb-chip" data-brief-ticker="${ticker}">${ticker}</button>`,
+      `<button type="button" class="rb-chip term-pill" data-brief-ticker="${ticker}">${ticker}</button>`,
   ).join("");
   return `<div class="rb-shell">
     <p class="rb-kicker">Research briefs</p>
@@ -563,8 +593,13 @@ export function researchBriefsShellHtml() {
       <button type="button" class="btn secondary" id="researchBriefsExport">Print / Copy Markdown</button>
     </form>
     <div class="rb-chips" role="group" aria-label="Bench names">${chips}</div>
+    <div class="rb-filter-pills" role="group" aria-label="Brief filters">
+      <button type="button" class="term-pill active" data-brief-filter="all" aria-pressed="true">All</button>
+      <button type="button" class="term-pill" data-brief-filter="instant" aria-pressed="false">Instant pass</button>
+      <button type="button" class="term-pill" data-brief-filter="bench" aria-pressed="false">Bench</button>
+    </div>
     <div id="researchBriefsList" class="rb-list" aria-live="polite"></div>
-    <div id="researchBriefsResult" class="rb-result" aria-live="polite">
+    <div id="researchBriefsResult" class="rb-result term-card" aria-live="polite">
       <p class="muted">Pick a bench name or enter a ticker, then generate the brief.</p>
     </div>
   </div>`;
@@ -573,7 +608,57 @@ export function researchBriefsShellHtml() {
 export function researchBriefListHtml(payload) {
   const rows = Array.isArray(payload?.rows) ? payload.rows : [];
   if (!rows.length) return `<p class="muted">No bench or scanner names available.</p>`;
-  return `<ul class="rb-badge-list">${rows
+  const cards = rows
+    .map((row) => {
+      const reasons = Array.isArray(row.instant_pass_reasons) ? row.instant_pass_reasons.filter(Boolean) : [];
+      const instant = row.verdict === "INSTANT_PASS" || reasons.length > 0;
+      const badge = instant ? `INSTANT PASS${reasons.length ? `: ${reasons.join(", ")}` : ""}` : "0 instant-pass flags";
+      const tone = instant ? "pass" : "clear";
+      const ticker = htmlText(row.ticker);
+      return `<article class="term-card rb-conv-card conv-card" data-lab-row="brief" data-brief-ticker="${ticker}" data-source="${htmlText(row.source || "")}" data-instant="${instant ? "1" : "0"}">
+        <div class="rb-conv-top">
+          <button type="button" class="rb-chip" data-brief-ticker="${ticker}">${ticker}</button>
+          ${tickerHubAnchor(row.ticker, "Hub")}
+          <span class="rb-badge rb-badge--${tone}">${htmlText(badge)}</span>
+        </div>
+        <p class="rb-conv-thesis">${htmlText(briefThesis(row))}</p>
+        <div class="pillar-leds rb-conv-pillars">${briefPillarBadges(row)}</div>
+        <p class="rb-conv-cat"><span class="cat-days">${htmlText(briefCatalyst(row))}</span></p>
+      </article>`;
+    })
+    .join("");
+  const tableRows = rows
+    .map((row) => {
+      const reasons = Array.isArray(row.instant_pass_reasons) ? row.instant_pass_reasons.filter(Boolean) : [];
+      const instant = row.verdict === "INSTANT_PASS" || reasons.length > 0;
+      const badge = instant ? `INSTANT PASS${reasons.length ? `: ${reasons.join(", ")}` : ""}` : "0 instant-pass flags";
+      const tone = instant ? "pass" : "clear";
+      const ticker = htmlText(row.ticker);
+      return `<tr data-lab-row="brief" data-brief-ticker="${ticker}" data-source="${htmlText(row.source || "")}" data-instant="${instant ? "1" : "0"}">
+        <td><button type="button" class="rb-chip" data-brief-ticker="${ticker}">${ticker}</button></td>
+        <td>${htmlText(briefThesis(row))}</td>
+        <td><div class="pillar-leds">${briefPillarBadges(row)}</div></td>
+        <td>${htmlText(briefCatalyst(row))}</td>
+        <td>${tickerHubAnchor(row.ticker, "Hub")}</td>
+        <td><span class="rb-badge rb-badge--${tone}">${htmlText(badge)}</span></td>
+      </tr>`;
+    })
+    .join("");
+  return `<div class="rb-conv-grid">${cards}</div>
+    <div class="rb-table-wrap term-card">
+      <table class="term-table rb-sort-table" id="researchBriefsTable">
+        <thead><tr>
+          <th data-sort="ticker">Ticker</th>
+          <th data-sort="thesis">Thesis</th>
+          <th>4 pillars</th>
+          <th data-sort="catalyst">Next catalyst</th>
+          <th>Ticker Hub</th>
+          <th>Flags</th>
+        </tr></thead>
+        <tbody>${tableRows}</tbody>
+      </table>
+    </div>
+    <ul class="rb-badge-list">${rows
     .map((row) => {
       const reasons = Array.isArray(row.instant_pass_reasons) ? row.instant_pass_reasons.filter(Boolean) : [];
       const instant = row.verdict === "INSTANT_PASS" || reasons.length > 0;

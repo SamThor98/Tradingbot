@@ -206,3 +206,43 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+html body[data-theme="editorial"] #researchFoundationsSection .research-foundations,
+html body[data-theme="editorial"] #researchLibrarySection {
+  color: var(--text, #E6EDF7);
+  background: var(--surface, #0E131D);
+}
+
+html body[data-theme="editorial"] #researchFoundationsSection h2,
+html body[data-theme="editorial"] #researchLibrarySection .research-desk-headline {
+  font-size: 1.05rem;
+  color: var(--text, #E6EDF7);
+}
+
+html body[data-theme="editorial"] #researchFoundationsSection :is(.rf-kicker, .rf-lead, .rf-meta, .rf-muted, .rf-match, .rf-fields dt),
+html body[data-theme="editorial"] #researchLibrarySection .muted {
+  color: var(--muted, #8B9BB4);
+}
+
+html body[data-theme="editorial"] #researchFoundationsSection .rf-table th,
+html body[data-theme="editorial"] #researchFoundationsSection .rf-table td {
+  border-bottom-color: var(--border, rgba(148, 163, 184, 0.13));
+  color: var(--text, #E6EDF7);
+  font-variant-numeric: tabular-nums;
+}
+
+html body[data-theme="editorial"] #researchLibrarySection input,
+html body[data-theme="editorial"] #researchFoundationsSection input,
+html body[data-theme="editorial"] #researchFoundationsSection select {
+  background: var(--surface-2, #141B29);
+  color: var(--text, #E6EDF7);
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.13));
+}
+
+@media (max-width: 768px) {
+  #researchFoundationsSection,
+  #researchLibrarySection {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+}

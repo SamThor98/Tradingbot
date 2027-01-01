@@ -63,8 +63,26 @@ export async function runSignalLab() {
   const view = signalLabView(envelope);
   body.innerHTML = signalLabHtml(view);
   if (section) section.setAttribute("data-state", view.state);
+  const kpiHost = document.getElementById("signalLabKpiStrip");
+  if (kpiHost) {
+    const strip = body.querySelector(".signal-lab-kpis");
+    kpiHost.innerHTML = strip ? strip.outerHTML : "";
+  }
   body.querySelector("[data-signal-lab-retry]")?.addEventListener("click", () => {
     void runSignalLab();
+  });
+  body.querySelectorAll("[data-signal-lab-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const filter = btn.getAttribute("data-signal-lab-filter") || "all";
+      body.querySelectorAll("[data-signal-lab-filter]").forEach((el) => {
+        const active = el === btn;
+        el.classList.toggle("active", active);
+        el.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      body.querySelectorAll("[data-horizon]").forEach((row) => {
+        row.hidden = filter !== "all" && row.getAttribute("data-horizon") !== filter;
+      });
+    });
   });
 }
 

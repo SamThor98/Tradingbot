@@ -6,6 +6,7 @@
 }
 #signalLabSection .signal-lab-registry {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 0.35rem;
   margin: 0.5rem 0 1rem;
 }
@@ -23,18 +24,105 @@
 #signalLabSection .signal-lab-table td {
   text-align: left;
   padding: 0.35rem 0.5rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--ol-muted, #5a5a5a) 35%, transparent);
+  border-bottom: 1px solid var(--border, rgba(148, 163, 184, 0.13));
   font-variant-numeric: tabular-nums;
+  font-family: var(--mono, ui-monospace, monospace);
 }
 #signalLabSection .signal-lab-warnings {
   margin: 0.5rem 0 1rem;
   padding-left: 1.2rem;
 }
 #signalLabSection .signal-lab-verdict[data-verdict="candidate"] {
-  color: var(--ol-ok, #2d5a4a);
+  color: var(--emerald, #00D09C);
   font-weight: 600;
 }
 #signalLabSection .signal-lab-verdict[data-verdict="inconclusive"] {
-  color: var(--ol-warn, #8a5c1f);
+  color: var(--amber, #FFB020);
   font-weight: 600;
+}
+
+html body[data-theme="editorial"].ui-screen-backtest #signalLabSubNav,
+html body[data-theme="editorial"].ui-screen-backtest #signalLabSection {
+  background: var(--surface, #0E131D);
+  color: var(--text, #E6EDF7);
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.13));
+  box-shadow: none;
+}
+
+html body[data-theme="editorial"].ui-screen-backtest #signalLabSection .section-title h2,
+html body[data-theme="editorial"].ui-screen-backtest #signalLabSection .muted,
+html body[data-theme="editorial"].ui-screen-backtest #signalLabSection label {
+  color: var(--muted, #8B9BB4);
+}
+
+html body[data-theme="editorial"].ui-screen-backtest #signalLabSection .section-title h2 {
+  color: var(--text, #E6EDF7);
+  font-size: 1.05rem;
+}
+
+#signalLabSection .signal-lab-kpis,
+#signalLabKpiStrip .signal-lab-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0.75rem 0;
+}
+
+#signalLabBody .signal-lab-kpis {
+  display: none;
+}
+
+#signalLabSection .signal-lab-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0.5rem 0;
+}
+
+#signalLabSection .signal-lab-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  background: var(--surface, #0E131D);
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.13));
+  border-radius: 10px;
+}
+
+#signalLabSection .signal-lab-chart {
+  background: #0B0F17;
+  border-color: var(--border, rgba(148, 163, 184, 0.13));
+}
+
+#signalLabSection input,
+#signalLabSection select {
+  background: var(--surface-2, #141B29);
+  color: var(--text, #E6EDF7);
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.13));
+}
+
+#signalLabSection .signal-lab-signal.selected,
+#signalLabSection .signal-lab-table tbody tr.selected {
+  box-shadow: inset 3px 0 0 var(--cyan, #38BDF8);
+  background: rgba(56, 189, 248, 0.09);
+}
+
+@media (max-width: 768px) {
+  #signalLabSection .signal-lab-kpis,
+  #signalLabKpiStrip .signal-lab-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #signalLabSection .signal-lab-registry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #signalLabSection,
+  #signalLabSubNav {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  #signalLabSection .signal-lab-table-wrap,
+  #signalLabSection .signal-lab-chart svg {
+    max-width: 100%;
+  }
 }
