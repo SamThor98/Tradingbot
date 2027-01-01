@@ -599,3 +599,15 @@ table .cat-cell .cat-sub { display: block; overflow: hidden; text-overflow: elli
   gap: 3px 8px;
 }
 #benchTbody .zone-meta-row > * { white-space: nowrap; flex-shrink: 0; }
+
+@media (min-width: 761px) {
+  #benchTbody td:nth-child(2) { padding-right: 16px; width: 1%; }
+  #benchTbody .cat-cell { min-width: 180px; }
+  #benchTbody .cat-cell .cat-sub {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
