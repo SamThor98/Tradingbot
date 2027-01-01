@@ -580,11 +580,11 @@ function previewHtml(item) {
   add("Kind", item.kind);
   add("Status", humanize(item.status || item.freshness));
   add("Cadence", item.expected);
-  add("Last", item.last || item.as_of);
-  add("Last CT", item.last ? fmtCt(item.last) : null);
+  add("Last", (item.last || item.as_of) ? fmtCt(item.last || item.as_of) : null);
+
   add("Age", fmtAge(item.last || item.as_of));
   add("Duration", item.duration != null ? item.duration : null);
-  add("Window start", item.window_start);
+  add("Window start", item.window_start ? fmtCt(item.window_start) : null);
   add("Rows", item.coverage);
   add("Provider", item.provider);
   add("Value", item.value);

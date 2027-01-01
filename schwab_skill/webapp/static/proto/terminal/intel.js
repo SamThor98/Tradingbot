@@ -173,6 +173,19 @@ function fmtShares(value) {
   return `${sign}${n.toFixed(0)} sh`;
 }
 
+function displayTime(value) {
+ if (isBlank(value)) return "";
+ const raw = String(value);
+ if (raw.length <= 10) return raw;
+ if (!/(Z|[+-]\d{2}:?\d{2})$/i.test(raw)) return raw.replace("T", " ").slice(0, 16);
+ const d = new Date(raw);
+ if (!Number.isFinite(d.getTime())) return "";
+ return new Intl.DateTimeFormat("en-US", {
+   timeZone: "America/Chicago", month: "short", day: "numeric",
+   hour: "numeric", minute: "2-digit"
+ }).format(d) + " CT";
+}
+
 function ageLabel(iso) {
   if (!iso) return "";
   const t = Date.parse(iso.length <= 10 ? `${iso}T00:00:00` : iso);
@@ -479,7 +492,7 @@ function renderTape() {
   const pageRows = rows.slice(0, INTEL_PAGE_SIZE);
   tbody.innerHTML = pageRows.map((row, i) => `
     <tr class="${i === state.selectedIdx ? "selected" : ""}" data-idx="${i}">
-      <td class="tape-time mono">${escapeHtml(ageLabel(row.ts))}${row.ts ? `<span class="sector-sub">${escapeHtml(String(row.ts).slice(0, 16))}</span>` : ""}</td>
+      <td class="tape-time mono">${escapeHtml(ageLabel(row.ts))}${row.ts ? `<span class="sector-sub">${escapeHtml(displayTime(row.ts))}</span>` : ""}</td>
       <td><span class="stream-badge ${escapeHtml(row.stream)}">${escapeHtml(row.badge)}</span></td>
       <td>${tickerHtml(row.ticker)}</td>
       <td class="tape-head">${escapeHtml(row.headline)}</td>
@@ -551,13 +564,13 @@ function previewHtml(row) {
   const impact = raw.impact || {};
   const stats = [
     previewStat("Stream", row.badge),
-    previewStat("When", row.ts),
+    previewStat("When", displayTime(row.ts)),
     previewStat("Materiality", row.materiality || row.chip),
     previewStat("Direction", row.direction),
   ].join("");
   let extra = "";
   if (row.stream === "filings") {
-    const bits = [raw.source, raw.change_type, raw.severity != null ? "sev " + raw.severity : "", raw.catalyst_tier_label].filter((x) => !isBlank(x));
+    const bits = [raw.change_type, raw.catalyst_tier_label].filter((x) => !isBlank(x));
     extra = `<div class="prev-block"><h4>Filing</h4>${raw.summary ? `<p class="stream-txt">${escapeHtml(raw.summary)}</p>` : ""}${bits.length ? `<p class="stream-txt">${escapeHtml(bits.join(" "))}</p>` : ""}${raw.amount_usd != null ? `<p class="stream-txt">${escapeHtml(fmtUsd(raw.amount_usd))}</p>` : ""}</div>`;
   } else if (row.stream === "insiders") {
     const owners = (raw.owners || []).join(", ");
@@ -576,7 +589,7 @@ function previewHtml(row) {
     ${extra}
     ${row.ticker ? instBlock(row.ticker) : ""}
     <div class="prev-block">
-      ${href ? `<a class="preview-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Source</a> ` : ""}
+      ${href ? `<a class="preview-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Open article</a> ` : ""}
       <a class="preview-link" href="${escapeHtml(hub)}">Ticker Hub ${escapeHtml(row.ticker || "")}</a>
     </div>`;
 }

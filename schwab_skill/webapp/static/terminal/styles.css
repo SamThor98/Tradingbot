@@ -611,3 +611,5 @@ table .cat-cell .cat-sub { display: block; overflow: hidden; text-overflow: elli
     overflow: hidden;
   }
 }
+
+[hidden] { display: none !important; }
