@@ -83,7 +83,9 @@ def operator_desk_run(body: OperatorDeskRunRequest, request: Request) -> ApiResp
     configured = get_operator_desk_base_url(SKILL_DIR).strip()
     if configured:
         base_url = configured.rstrip("/")
-    api_key = (request.headers.get("x-api-key") or os.environ.get("WEB_API_KEY") or "").strip()
+    from core.dashboard_auth import dashboard_operator_key
+
+    api_key = (request.headers.get("x-api-key") or "").strip() or dashboard_operator_key(base_url, SKILL_DIR)
     row = {
         "job_id": job_id,
         "status": "running",

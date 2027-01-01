@@ -296,9 +296,12 @@ def _dashboard_tools(skill_dir: Path):
     from config import get_operator_desk_base_url
     from operator_desk import DashboardTools
 
+    from core.dashboard_auth import dashboard_operator_key
+
+    base_url = get_operator_desk_base_url(skill_dir)
     return DashboardTools(
-        get_operator_desk_base_url(skill_dir),
-        api_key=os.environ.get("WEB_API_KEY", "").strip(),
+        base_url,
+        api_key=dashboard_operator_key(base_url, skill_dir),
     )
 
 

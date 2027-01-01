@@ -26,14 +26,9 @@ SCOREBOARD_PATH = "/api/cockpit/shadow-scoreboard"
 
 def _operator_key(skill_dir: Path) -> str:
     """Resolve the local operator key without creating one."""
-    from webapp.local_auth import configured_operator_secret
+    from core.dashboard_auth import dashboard_operator_key
 
-    file_env = read_env_file(skill_dir / ".env")
-    for name in ("WEB_API_KEY", "WEB_LOCAL_OPERATOR_KEY"):
-        value = (os.environ.get(name) or file_env.get(name) or "").strip()
-        if value:
-            return value
-    return configured_operator_secret(create_local_file=False)
+    return dashboard_operator_key(DASHBOARD_URL, skill_dir)
 
 
 def fetch_dashboard_modes(skill_dir: Path, timeout: float = 30.0) -> dict[str, Any]:

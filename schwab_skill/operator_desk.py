@@ -1539,9 +1539,12 @@ def run_scheduled_desk(skill_dir: Path) -> dict[str, Any]:
     mode = get_operator_desk_mode(skill_dir)
     if mode == "off":
         return {"skipped": True, "reason": "OPERATOR_DESK_MODE=off"}
+    from core.dashboard_auth import dashboard_operator_key
+
+    base_url = get_operator_desk_base_url(skill_dir)
     tools = DashboardTools(
-        get_operator_desk_base_url(skill_dir),
-        api_key=os.environ.get("WEB_API_KEY", "").strip(),
+        base_url,
+        api_key=dashboard_operator_key(base_url, skill_dir),
     )
     LOG.info("Operator desk starting: mode=%s", mode)
     return run_operator_desk(
