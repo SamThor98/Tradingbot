@@ -1212,14 +1212,27 @@ def _scan_json_dir_uncached(folder: Path, *, cik_names: bool = False) -> dict[st
     return {"count": count, "as_of": as_of, "damaged": damaged}
 
 
+_ZIP_SCAN_MEMO: dict[str, tuple[int, int, dict[str, Any]]] = {}
+
+
 def _scan_companyfacts_zip(path: Path) -> dict[str, Any]:
     if not _path_allowed(path) or not path.is_file():
         return {"count": 0, "as_of": None, "damaged": False}
     try:
+        stat = path.stat()
+        memo = _ZIP_SCAN_MEMO.get(str(path))
+        if memo is not None and memo[0] == stat.st_mtime_ns and memo[1] == stat.st_size:
+            return dict(memo[2])
+    except OSError:
+        stat = None
+    try:
         with zipfile.ZipFile(path) as archive:
             names = [name for name in archive.namelist() if name.lower().endswith(".json")]
             stamp = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).date()
-            return {"count": len(names), "as_of": stamp, "damaged": False}
+            result = {"count": len(names), "as_of": stamp, "damaged": False}
+            if stat is not None:
+                _ZIP_SCAN_MEMO[str(path)] = (stat.st_mtime_ns, stat.st_size, dict(result))
+            return result
     except (OSError, zipfile.BadZipFile) as exc:
         LOG.warning("companyfacts zip unreadable: %s", exc)
         return {"count": 0, "as_of": None, "damaged": True}
@@ -1260,9 +1273,19 @@ def _sqlite_stats(db_path: Path, queries: Mapping[str, str]) -> dict[str, Any]:
         conn.close()
 
 
+_JSON_FILE_MEMO: dict[str, tuple[int, int, dict[str, Any]]] = {}
+
+
 def _read_json(path: Path) -> dict[str, Any]:
     if not _path_allowed(path) or not path.is_file():
         return {"missing": True, "damaged": False, "payload": None}
+    try:
+        stat = path.stat()
+        memo = _JSON_FILE_MEMO.get(str(path))
+        if memo is not None and memo[0] == stat.st_mtime_ns and memo[1] == stat.st_size:
+            return memo[2]
+    except OSError:
+        stat = None
     try:
         size = path.stat().st_size
         if size > MAX_JSON_BYTES:
@@ -1270,7 +1293,10 @@ def _read_json(path: Path) -> dict[str, Any]:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError, UnicodeError):
         return {"missing": False, "damaged": True, "payload": None}
-    return {"missing": False, "damaged": False, "payload": payload}
+    result = {"missing": False, "damaged": False, "payload": payload}
+    if stat is not None:
+        _JSON_FILE_MEMO[str(path)] = (stat.st_mtime_ns, stat.st_size, result)
+    return result
 
 
 def _count_csv_rows(path: Path, *, max_lines: int = MAX_CSV_LINES) -> dict[str, Any]:
