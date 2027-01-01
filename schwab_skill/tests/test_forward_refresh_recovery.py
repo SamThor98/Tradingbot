@@ -87,7 +87,7 @@ def test_deadline_failure_returns_retryable_exit(rb: Any, monkeypatch: pytest.Mo
 
     class Clock(datetime):
         @classmethod
-        def now(cls, tz: Any = None) -> datetime:  # noqa: ANN401
+        def now(cls, tz: Any = None) -> datetime:  # type: ignore[override]  # noqa: ANN401
             value = datetime(2026, 12, 31, 18, 21, tzinfo=rb.CT)
             return value.astimezone(tz) if tz else value
 
