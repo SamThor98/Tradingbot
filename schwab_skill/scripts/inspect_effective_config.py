@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import ssl
 import sys
 from datetime import datetime, timezone
@@ -18,7 +17,7 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 if str(SKILL_DIR) not in sys.path:
     sys.path.insert(0, str(SKILL_DIR))
 
-from core.effective_config import ALLOWLIST, SPEC_BY_KEY, inspect_effective_config, read_env_file  # noqa: E402
+from core.effective_config import ALLOWLIST, SPEC_BY_KEY, inspect_effective_config  # noqa: E402
 
 DASHBOARD_URL = "https://127.0.0.1:8182"
 SCOREBOARD_PATH = "/api/cockpit/shadow-scoreboard"

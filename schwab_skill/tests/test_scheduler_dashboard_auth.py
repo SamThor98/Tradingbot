@@ -97,7 +97,6 @@ def test_other_scheduled_clients_share_local_key(local_secret, monkeypatch, tmp_
     assert captured[0].api_key == MOCK
 
     inspect = _script("inspect_effective_config")
-    monkeypatch.setattr(inspect, "read_env_file", lambda path: {})
     assert inspect._operator_key(tmp_path) == MOCK
 
     weekend = _script("run_weekend_backtest_campaign")

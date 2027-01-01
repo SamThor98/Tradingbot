@@ -1525,7 +1525,6 @@ def tick_operator_desk(skill_dir: Path, now: datetime | None = None) -> bool:
 
 def run_scheduled_desk(skill_dir: Path) -> dict[str, Any]:
     """Weekday entry used by the bot clock. No-op when the desk mode is off."""
-    import os
 
     from config import (
         get_operator_desk_base_url,

@@ -294,9 +294,8 @@ def backup_local_state(
 
 def _dashboard_tools(skill_dir: Path):
     from config import get_operator_desk_base_url
-    from operator_desk import DashboardTools
-
     from core.dashboard_auth import dashboard_operator_key
+    from operator_desk import DashboardTools
 
     base_url = get_operator_desk_base_url(skill_dir)
     return DashboardTools(
