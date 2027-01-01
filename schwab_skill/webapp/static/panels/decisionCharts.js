@@ -12,7 +12,7 @@ const HEADLINE_SCENARIO_KEY = "exit_grace_breakout_buffer_0.010";
 const BOOK_WIDTH_SOURCE = "validation_artifacts/cap37_unsorted_vs_live.json";
 
 export function methodologyLabel(method) {
-  if (!method || typeof method !== "object" || !method.class) return "methodology unknown";
+  if (!method || typeof method !== "object" || !method.class) return "";
   const cls = String(method.class).replace(/_/g, " ");
   const clock = method.clock_class && method.clock_class !== method.class ? String(method.clock_class).replace(/_/g, " ") : "";
   return clock ? `${cls} · ${clock}` : cls;
@@ -38,7 +38,7 @@ export function stackPfProvenance(signalEdge = {}) {
   const generatedDay = generated ? generated.slice(0, 10) : "";
   const stackMean = finitePf(stack.pf_mean);
   if (Number.isFinite(stackMean)) {
-    const when = generatedDay ? ` · ${generatedDay}` : " · artifact date missing";
+    const when = generatedDay ? ` · ${generatedDay}` : "";
     return {
       pfMean: stackMean,
       fallback: false,
@@ -58,7 +58,7 @@ export function stackPfProvenance(signalEdge = {}) {
   return {
     pfMean: NaN,
     fallback: false,
-    label: `${scenarioKey} · ${runId} · scenario PF missing`,
+    label: `${scenarioKey} · ${runId}`,
     artifact,
   };
 }
@@ -111,7 +111,7 @@ export function summarizeDecisionGates(signalEdge = {}, readiness = {}, opts = {
   if (opts.state === "empty") {
     return {
       state: "empty",
-      text: "Run signal-stack counterfactual or validation to populate PF gates.",
+      text: "No PF gates yet.",
     };
   }
   const allStates = buildGateTileStates(signalEdge, readiness);
@@ -136,8 +136,8 @@ export function summarizeDecisionGates(signalEdge = {}, readiness = {}, opts = {
   const pfMean = provenance.pfMean;
   const worstEra = provenance.fallback ? NaN : finitePf(stack.worst_era_pf);
   const pfLine = Number.isFinite(pfMean)
-    ? `PF ${pfMean.toFixed(2)}${Number.isFinite(worstEra) ? ` / worst ${worstEra.toFixed(2)}` : ""} · ${provenance.label}`
-    : `PF evidence pending · ${provenance.label}`;
+    ? `PF ${pfMean.toFixed(2)}${Number.isFinite(worstEra) ? ` / worst ${worstEra.toFixed(2)}` : ""}`
+    : "PF evidence pending";
   if (fail > 0) {
     return {
       state: "partial",
@@ -147,7 +147,7 @@ export function summarizeDecisionGates(signalEdge = {}, readiness = {}, opts = {
   if (unknown > 0) {
     return {
       state: "partial",
-      text: `${pass} gates pass · ${unknown} awaiting evidence · ${pfLine}${scopeNote}`,
+      text: `${pass} gates pass · ${pfLine}${scopeNote}`,
     };
   }
   if (excluded.size) return { state: "partial", text: `${pass} of ${total} gates pass · ${pfLine}${scopeNote}` };
@@ -252,7 +252,7 @@ export function renderDecisionGateTiles(container, signalEdge = {}, readiness = 
     {
       label: "Mean PF",
       value: fmtPf(pfMean),
-      sub: `${stackPfProvenance(signalEdge).label} · gate ≥ ${pfMeanGate.toFixed(2)}`,
+      sub: `gate ≥ ${pfMeanGate.toFixed(2)}`,
       state: tileStates[0],
     },
     {
@@ -307,7 +307,7 @@ export function renderDecisionPfChart(container, signalEdge = {}) {
         ? opts.message || "Decision PF evidence is unavailable."
         : opts.state === "loading"
           ? "Loading PF vs the 1.20 mean / 1.00 worst-era gates…"
-          : "Run signal-stack counterfactual to populate multi-scenario PF evidence.";
+          : "No multi-scenario PF yet.";
     container.innerHTML = `
       <div class="decision-pf-chart decision-pf-chart--placeholder" data-state="${escapeHtml(opts.state)}">
         <div class="decision-pf-row">
@@ -344,9 +344,9 @@ export function renderDecisionPfChart(container, signalEdge = {}) {
     const stackMean = finitePf(stack.pf_mean);
     const pfMean = Number.isFinite(stackMean) ? stackMean : (provenance.fallback ? provenance.pfMean : NaN);
     const worstEra = provenance.fallback ? NaN : finitePf(stack.worst_era_pf);
-    const meanLabel = provenance.fallback ? "hold_21_40d_pf fallback" : "Stack PF mean";
+    const meanLabel = provenance.fallback ? "Hold 21-40d PF fallback" : "Stack PF mean";
     if (!Number.isFinite(pfMean) && !Number.isFinite(worstEra)) {
-      container.innerHTML = `<p class="muted">${escapeHtml(provenance.label)}. Run signal-stack counterfactual to populate multi-scenario PF evidence.</p>`;
+      container.innerHTML = `<p class="muted">PF evidence pending</p>`;
       return;
     }
     const maxPf = pfScaleMax([pfMean, worstEra], [pfMeanGate, worstEraGate]);
@@ -354,7 +354,7 @@ export function renderDecisionPfChart(container, signalEdge = {}) {
     const worstW = pfWidthPct(worstEra, maxPf);
     container.innerHTML = `
       <div class="decision-pf-chart">
-        <p class="decision-pf-axis muted">Scale 0–${maxPf.toFixed(2)} PF · gates at ${pfMeanGate.toFixed(2)} / ${worstEraGate.toFixed(2)} · ${escapeHtml(provenance.label)}</p>
+        <p class="decision-pf-axis muted">Scale 0–${maxPf.toFixed(2)} PF · gates at ${pfMeanGate.toFixed(2)} / ${worstEraGate.toFixed(2)}</p>
         <div class="decision-pf-row">
           <span class="decision-pf-label">${escapeHtml(meanLabel)}</span>
           <div class="decision-pf-bar-track">
@@ -374,7 +374,7 @@ export function renderDecisionPfChart(container, signalEdge = {}) {
           <span class="decision-pf-value mono-nums">${fmtPf(worstEra)}</span>
         </div>
       </div>
-      <p class="muted decision-pf-gates-note">${escapeHtml(provenance.label)}. Promotion gates: mean PF ≥ ${pfMeanGate.toFixed(2)}, worst-era PF ≥ ${worstEraGate.toFixed(2)}. Not phase-1 control_legacy. Not bare_pts52w_cap37.</p>
+      <p class="muted decision-pf-gates-note">Gates: mean PF ≥ ${pfMeanGate.toFixed(2)}, worst-era PF ≥ ${worstEraGate.toFixed(2)}.</p>
     `;
     return;
   }
@@ -426,7 +426,7 @@ export function renderDecisionPfChart(container, signalEdge = {}) {
   const reason = safeText(stack.reason || "");
   container.innerHTML = `
     <div class="decision-pf-chart decision-pf-chart--scenarios">
-      <p class="decision-pf-axis muted">Scale 0–${maxPf.toFixed(2)} PF · gates at ${pfMeanGate.toFixed(2)} / ${worstEraGate.toFixed(2)} · ${escapeHtml(stackPfProvenance(signalEdge).label)}</p>
+      <p class="decision-pf-axis muted">Scale 0–${maxPf.toFixed(2)} PF · gates at ${pfMeanGate.toFixed(2)} / ${worstEraGate.toFixed(2)}</p>
       ${rows}
     </div>
     <p class="muted decision-pf-gates-note">
@@ -443,7 +443,7 @@ function bookWidthCopy(book = {}) {
   if (!book.present) {
     return {
       state: "empty",
-      text: "No book-width shadow yet. Run the cap-37 compare to see top 5, top 10, and the full p76 book.",
+      text: "No book-width shadow yet.",
     };
   }
   if (verdict === "top10_ready_not_applied") {
@@ -500,7 +500,7 @@ function bookWidthCopy(book = {}) {
   }
   return {
     state: "partial",
-    text: book.note || "Book-width shadow is missing a capacity verdict. Re-run the compare.",
+    text: book.note || "Re-run the book-width compare.",
   };
 }
 
@@ -510,7 +510,7 @@ function bookWidthPlaceholder(container, state, message) {
       ? message || "Book-width evidence is unavailable."
       : state === "loading"
         ? "Loading the live top 5 against the wider p76 books…"
-        : "No book-width shadow yet. Run the cap-37 compare to see top 5, top 10, and the full p76 book.";
+        : "No book-width shadow yet.";
   container.dataset.state = state;
   container.innerHTML = `
     <h4 class="decision-board-title">Book width</h4>
@@ -622,7 +622,7 @@ export function renderDecisionBookWidth(container, bookWidth = {}, opts = {}) {
         : "Same p76 rank trim as live. Only the daily name count changes."
     } Source: ${escapeHtml(safeText(book.source || BOOK_WIDTH_SOURCE))}. Separate from the signal-stack scenario.${
       Number(book.withheld_arms) > 0 ? ` ${Number(book.withheld_arms)} book(s) with another methodology withheld.` : ""
-    } ${generated ? `Shadow dated ${escapeHtml(generated)}.` : "Artifact date missing."}</p>
+    } ${generated ? `Shadow dated ${escapeHtml(generated)}.` : ""}</p>
   `;
 }
 
@@ -657,7 +657,6 @@ export function renderDecisionSummaryStrip(container, payload = {}) {
     <span class="decision-summary-pill ${release === "ready" ? "good" : "bad"}">Release ${release}</span>
     <span class="decision-summary-pill ${rel === "healthy" ? "good" : "warn"}">${rel}</span>
     <span class="decision-summary-pill neutral">PF ${pfMean} / worst ${worstEra}</span>
-    <span class="decision-summary-pill neutral">${escapeHtml(provenance.label)}</span>
     <span class="decision-summary-pill neutral">${escapeHtml(edgeState)}</span>
   `;
 }

@@ -24,15 +24,11 @@ function finite(value) {
  */
 export function buildCanActPills(diag = {}, decision = null) {
   const pills = [];
-  const dq = safeText(diag.data_quality || "").trim();
   const dqChip = dataQualityChip(diag);
   if (dqChip) {
     pills.push(dqChip);
-  } else if (dq && dq !== "—") {
-    const ok = ["ok", "fresh", "healthy", "good"].includes(dq.toLowerCase());
-    pills.push({ label: `Data ${dq}`, tone: ok ? "good" : "bad" });
   }
-  if (dq || diag.scan_blocked != null) {
+  if (diag.scan_blocked != null) {
     const blocked = safeNum(diag.scan_blocked, 0) > 0;
     pills.push({ label: blocked ? "Regime blocked" : "Regime open", tone: blocked ? "bad" : "good" });
   }
@@ -107,10 +103,10 @@ export function renderCanActStrips() {
     : {};
   const decision = state.lastDecisionDashboard || null;
   const pills = buildCanActPills(diag, decision);
-  paint("todayCanActStrip", pills, "Run a scan to see data quality, regime, and the promotion gap.");
+  paint("todayCanActStrip", pills, "Run a scan.");
   paint(
     "systemCanActStrip",
     pills,
-    "Open Decide or run a scan to see the promotion gap.",
+    "Run a scan.",
   );
 }

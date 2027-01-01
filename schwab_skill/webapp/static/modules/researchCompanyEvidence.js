@@ -28,31 +28,31 @@ const SESSION_LABELS = {
 
 const REASONS = {
   submissions_missing: "The SEC filing index is not on this machine.",
-  submissions_pin_mismatch: "The SEC filing index does not match the reviewed copy.",
-  submissions_ticker_mismatch: "The SEC filing index belongs to a different ticker.",
+  submissions_pin_mismatch: "The SEC filing index does not match the stored pin.",
+  submissions_ticker_mismatch: "The SEC filing index does not match this ticker.",
   companyfacts_missing: "The SEC companyfacts file is not on this machine.",
-  companyfacts_pin_mismatch: "SEC companyfacts changed since it was reviewed.",
-  companyfacts_member_missing: "SEC companyfacts has no entry for this company.",
-  tenant_local_reads_forbidden: "Only available on the local operator dashboard.",
-  ticker_not_covered: "This company is not covered yet.",
-  as_of_after_source_cutoff: "The stored filings end before that date.",
+  companyfacts_pin_mismatch: "The SEC companyfacts file does not match the stored pin.",
+  companyfacts_member_missing: "This company is not in the stored companyfacts file.",
+  tenant_local_reads_forbidden: "Local dashboard only.",
+  ticker_not_covered: "",
+  as_of_after_source_cutoff: "",
   as_of_in_future: "The date is in the future.",
   invalid_as_of: "The date is not valid.",
-  some_companies_unavailable: "Some companies could not be loaded.",
-  some_sources_behind_as_of: "Some stored filing indexes end before this date.",
-  source_behind_as_of: "The stored filings end before this date.",
-  some_periods_unknown: "Some values are unknown. The reasons are in the table.",
-  no_earnings_releases_found: "No earnings releases found in the filing index.",
-  no_periodic_filings_found: "No quarterly or annual reports found by this date.",
-  no_annual_reports_found: "No annual reports found by this date.",
-  newer_release_awaiting_periodic_report: "Results are out, but the 10-Q or 10-K is not filed yet.",
-  insufficient_release_history: "Not enough past releases to estimate a date.",
-  release_history_incomplete: "A past earnings release is missing.",
-  reporting_periods_not_consecutive: "The company changed its reporting calendar.",
-  release_dates_too_irregular: "Past release dates vary too much.",
-  source_too_old_for_window: "The stored filings are too old to say.",
-  expected_window_passed_without_release: "The estimated window passed with no release on file.",
-  not_reported_in_filing: "Not reported in the filing.",
+  some_companies_unavailable: "",
+  some_sources_behind_as_of: "",
+  source_behind_as_of: "",
+  some_periods_unknown: "",
+  no_earnings_releases_found: "",
+  no_periodic_filings_found: "",
+  no_annual_reports_found: "",
+  newer_release_awaiting_periodic_report: "10-Q or 10-K not filed yet.",
+  insufficient_release_history: "",
+  release_history_incomplete: "",
+  reporting_periods_not_consecutive: "Reporting calendar changed.",
+  release_dates_too_irregular: "",
+  source_too_old_for_window: "",
+  expected_window_passed_without_release: "",
+  not_reported_in_filing: "",
   conflicting_facts_in_filing: "The filing reports more than one value.",
   related_tags_disagree: "The filing's related tags disagree.",
   debt_parts_do_not_add_up: "The reported debt parts do not add up.",
@@ -60,15 +60,15 @@ const REASONS = {
   debt_total_not_identifiable: "Total debt cannot be identified.",
   restated_in_later_filing: "A later filing reports a different value.",
   denominator_not_positive: "Not meaningful when the base is zero or negative.",
-  prior_year_report_missing: "No matching report from a year earlier.",
-  cash_flow_period_not_reported: "No cash flow for this period.",
+  prior_year_report_missing: "",
+  cash_flow_period_not_reported: "",
   unexpected_negative_amount: "The filing reports a negative amount.",
   fiscal_year_start_mismatch: "The values cover different fiscal years.",
 };
 
 /** Plain sentence for a reason code. Unmapped codes stay readable and visible. */
 export function reasonText(code) {
-  if (!code) return "Unknown.";
+  if (!code) return "";
   const key = String(code);
   if (REASONS[key]) return REASONS[key];
   for (const [prefix, label] of [
@@ -78,13 +78,14 @@ export function reasonText(code) {
     const rest = key.slice(prefix.length);
     if (key.startsWith(prefix) && REASONS[rest]) return `${label}: ${REASONS[rest]}`;
   }
+  if (/missing|unknown|unavailable|incomplete|stale|unmeasured/.test(key)) return "";
   const words = key.replace(/_/g, " ");
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
 }
 
 /** Compact dollars: $1.23B, -$45.6M, $0. */
 export function usdCompact(value) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return "—";
+  if (typeof value !== "number" || !Number.isFinite(value)) return "";
   const size = Math.abs(value);
   const sign = value < 0 ? "-" : "";
   const [scale, suffix] = size >= 1e9 ? [1e9, "B"] : size >= 1e6 ? [1e6, "M"] : size >= 1e3 ? [1e3, "K"] : [1, ""];
@@ -98,18 +99,19 @@ function signedUsd(value) {
 }
 
 function unknownCell(reason) {
-  const text = htmlText(reasonText(reason));
-  return `<td class="rce-num rce-unknown"><span title="${text}">Unknown</span><span class="visually-hidden">. ${text}</span></td>`;
+  const text = reasonText(reason);
+  return text
+    ? `<td class="rce-num rce-unknown">${htmlText(text)}</td>`
+    : `<td class="rce-num rce-unknown"></td>`;
 }
 
 function factCell(fact, format = usdCompact) {
   if (!fact || fact.status !== "measured") return unknownCell(fact?.reason);
-  const title = fact.concept ? ` title="${htmlText(fact.concept)}"` : "";
-  return `<td class="rce-num"${title}>${htmlText(format(fact.value))}</td>`;
+  return `<td class="rce-num">${htmlText(format(fact.value))}</td>`;
 }
 
 function numberCell(value, format) {
-  return typeof value === "number" ? `<td class="rce-num">${htmlText(format(value))}</td>` : unknownCell(null);
+  return typeof value === "number" ? `<td class="rce-num">${htmlText(format(value))}</td>` : unknownCell();
 }
 
 function table(caption, headers, rows) {
@@ -121,19 +123,13 @@ function table(caption, headers, rows) {
     <thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
 }
 
-function notes(payload) {
-  const items = (Array.isArray(payload?.caveats) ? payload.caveats : []).map((item) => `<li>${htmlText(item)}</li>`);
-  return items.length ? `<details class="rce-notes"><summary>How to read this</summary><ul>${items.join("")}</ul></details>` : "";
+function notes() {
+  return "";
 }
 
 function sourceLine(payload) {
-  const through = payload?.source?.through;
-  const kind = payload?.source?.submissions?.kind === "filing_intel_cache" ? "Filing Intelligence cache" : "reviewed SEC files";
-  const tail = through ? `, from ${kind} through ${through}` : "";
-  // The company picker can move on without a reload, so the figures name their own company.
-  const company = [payload?.ticker, payload?.name].filter(Boolean).join(" · ");
-  const head = company ? `<strong>${htmlText(company)}</strong>. ` : "";
-  return payload?.as_of ? `<p class="rce-meta">${head}As of ${htmlText(payload.as_of)}${htmlText(tail)}.</p>` : "";
+  const company = [payload?.ticker, payload?.name].filter(Boolean).join(" | ");
+  return company ? `<p class="rce-meta"><strong>${htmlText(company)}</strong></p>` : "";
 }
 
 export function noticeHtml(message, tone = "unavailable") {
@@ -141,7 +137,10 @@ export function noticeHtml(message, tone = "unavailable") {
 }
 
 function closedHtml(payload) {
-  return noticeHtml(`${payload?.ticker ? `${payload.ticker}: unavailable` : "Unavailable"}. ${reasonText(payload?.reason)}`);
+  const reason = reasonText(payload?.reason);
+  const ticker = payload?.ticker ? String(payload.ticker) : "";
+  const message = [ticker, reason || "Unavailable."].filter(Boolean).join(". ");
+  return noticeHtml(message);
 }
 
 function isClosed(payload) {
@@ -164,15 +163,12 @@ function filingLink(cik, receipt) {
 function windowText(row) {
   const next = row.next_window;
   if (row.status !== "ok" && row.status !== "partial") return reasonText(row.reason);
-  if (next?.status !== "estimated") return `Unknown. ${reasonText(next?.reason)}`;
+  if (next?.status !== "estimated") return "";
   return `${next.start} to ${next.end}`;
 }
 
-/** Says when a row's stored filings stop more than a day before the as-of date. */
-function staleText(row, asOf) {
-  const through = row.source?.through;
-  const days = (Date.parse(asOf) - Date.parse(through)) / 86_400_000;
-  return days > 1 ? ` (stored filings end ${through})` : "";
+function staleText() {
+  return "";
 }
 
 export function calendarHtml(payload) {
@@ -185,11 +181,10 @@ export function calendarHtml(payload) {
     const estimated = row.next_window?.status === "estimated";
     return `<tr><th scope="row"><strong>${htmlText(row.ticker)}</strong> <span class="rce-soft">${htmlText(row.name)}</span></th>
       <td class="${estimated ? "" : "rce-unknown"}">${htmlText(windowText(row))}</td>
-      <td>${last ? htmlText(`${last.released_on}${session ? `, ${session}` : ""}${staleText(row, payload.as_of)}`) : "—"}</td></tr>`;
+      <td>${last ? htmlText(`${last.released_on}${session ? `, ${session}` : ""}`) : ""}</td></tr>`;
   });
-  const partial = payload.status === "partial" ? noticeHtml(reasonText(payload.reason), "partial") : "";
-  return `<p class="rce-meta">As of ${htmlText(payload.as_of)}. Windows are estimates, not dates confirmed by the company.</p>
-    ${partial}
+  const partial = payload.status === "partial" && reasonText(payload.reason) ? noticeHtml(reasonText(payload.reason), "partial") : "";
+  return `${partial}
     <div class="rce-table-wrap" tabindex="0" role="region" aria-label="Earnings calendar">
       <table class="rce-table"><caption class="visually-hidden">Earnings calendar</caption>
       <thead><tr><th scope="col">Company</th><th scope="col">Next release (estimated)</th><th scope="col">Last release</th></tr></thead>
@@ -211,15 +206,14 @@ function offeringsHtml(payload) {
   if (!offerings) return "";
   const rows = (offerings.rows || []).map(
     (row) => `<li>${filingLink(payload.cik, row)} <span class="rce-soft">${htmlText(
-      (row.kinds || []).map((kind) => OFFERING_LABELS[kind] || kind).join(", "),
+      (row.kinds || []).map((kind) => OFFERING_LABELS[kind] || String(kind || "").replace(/_/g, " ")).join(", "),
     )}</span></li>`,
   );
-  const partial = offerings.history_complete ? "" : " The stored filing index does not reach back three years.";
   const list = rows.length
     ? `<details class="rce-notes"><summary>Show ${rows.length} filings</summary><ul>${rows.join("")}</ul></details>`
     : "";
   return `<h4>Offering and debt filings</h4>
-    <p class="rce-meta">${htmlText(`${offerings.count} since ${offerings.since}.${partial}`)}</p>${list}`;
+    <p class="rce-meta">${htmlText(`${offerings.count} since ${offerings.since}.`)}</p>${list}`;
 }
 
 export function financingHtml(payload) {
@@ -252,9 +246,8 @@ export function bridgeHtml(payload) {
   const rows = payload.rows.map((row) => {
     const label = `${row.period_end}${row.fourth_quarter_derived ? " (Q4, derived)" : ""}`;
     if (row.status !== "measured") {
-      return `<tr><th scope="row" class="rce-period">${htmlText(label)}</th><td colspan="6" class="rce-unknown">Unknown. ${htmlText(
-        reasonText(row.reason),
-      )}</td></tr>`;
+      const reason = reasonText(row.reason);
+      return `<tr><th scope="row" class="rce-period">${htmlText(label)}</th><td colspan="6" class="rce-unknown">${reason ? htmlText(reason) : ""}</td></tr>`;
     }
     const points = (value) => `${value > 0 ? "+" : ""}${(value / 100).toFixed(1)} pts`;
     return `<tr><th scope="row" class="rce-period">${htmlText(label)}</th>${factCell(row.prior_operating_income)}${numberCell(
@@ -307,7 +300,7 @@ const RENDERERS = { financing: financingHtml, bridge: bridgeHtml, cash: annualCa
 
 export function companyViewHtml(viewId, payload) {
   const render = RENDERERS[viewId];
-  return render ? render(payload) : noticeHtml("Unavailable. Unknown view.");
+  return render ? render(payload) : noticeHtml("");
 }
 
 export function companyOptionsHtml(companies) {
@@ -319,7 +312,7 @@ export function companyOptionsHtml(companies) {
   return [...groups]
     .map(
       ([group, items]) => `<optgroup label="${htmlText(GROUP_LABELS[group] || group)}">${items
-        .map((item) => `<option value="${htmlText(item.ticker)}">${htmlText(`${item.ticker} · ${item.name}`)}</option>`)
+        .map((item) => `<option value="${htmlText(item.ticker)}">${htmlText(`${item.ticker} ${item.name}`)}</option>`)
         .join("")}</optgroup>`,
     )
     .join("");

@@ -137,30 +137,30 @@ test("heading, counts, native filters, and stored zero render", () => {
   assert.match(html, /Evidence events/);
   assert.match(html, />0</);
   assert.match(html, /Promotion blocked/);
-  assert.match(html, /regime_v2_only/);
+  assert.match(html, /Regime V2 Only/);
   assert.match(html, /role="region"/);
   assert.match(html, /tabindex="0"/);
   assert.match(html, /aria-label="Baseline runs, including failures"/);
   assert.match(html, /aria-label="Failed tests"/);
-  assert.match(html, /Scroll sideways to see all columns\./);
+  assert.doesNotMatch(html, /Scroll sideways to see all columns\./);
   assert.match(CSS, /research-foundations/);
   assert.match(CSS, /\.rf-field input,\s*\.rf-field select\s*\{[^}]*margin:\s*0/s);
   assert.match(CSS, /overflow-x:\s*clip/);
   assert.doesNotMatch(SRC, /fetch\(/);
 });
 
-test("null stays Unknown and stored zero stays zero", () => {
+test("null stays blank and stored zero stays zero", () => {
   assert.equal(measuredNumber(null), null);
   assert.equal(measuredNumber(0), 0);
-  assert.equal(formatCount(null), "Unknown");
+  assert.equal(formatCount(null), "—");
   assert.equal(formatCount(0), "0");
-  assert.equal(formatMetric(null), "Unknown");
+  assert.equal(formatMetric(null), "—");
   assert.equal(formatMetric(0), "0.0000");
   const html = researchFoundationsHtml({
     ...MEASURED,
     counts: { ...MEASURED.counts, planned_experiments: null, evidence_events: 0 },
   });
-  assert.match(html, /Planned experiments<\/dt><dd class="mono-nums">Unknown/);
+  assert.match(html, /Planned experiments<\/dt><dd class="mono-nums">—/);
   assert.match(html, /Evidence events<\/dt><dd class="mono-nums">0/);
 });
 
@@ -170,8 +170,8 @@ test("unavailable unknown and error stay distinct from empty", () => {
   assert.equal(classifyFoundationsStatus({ status: "unknown" }), "unknown");
   const unavailable = researchFoundationsHtml({ status: "unavailable", reason: "tenant_scope_required" });
   assert.match(unavailable, /Unavailable/);
-  assert.match(unavailable, /tenant_scope_required/);
-  assert.match(unavailable, /Annotated sources Unknown/);
+  assert.match(unavailable, /Tenant Scope Required/);
+  assert.doesNotMatch(unavailable, /Annotated sources/);
   assert.doesNotMatch(unavailable, /Annotated sources 0/);
 });
 
@@ -197,7 +197,7 @@ test("malicious text is escaped and unsafe links are dropped", () => {
   assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
   assert.doesNotMatch(html, /<img src=x/);
   assert.doesNotMatch(html, /javascript:alert/);
-  assert.match(html, /Primary link Unknown/);
+  assert.doesNotMatch(html, /javascript:alert/);
   assert.equal(safePrimaryUrl("http://example.com/paper"), "");
   assert.equal(safePrimaryUrl("https://doi.org/10.1111/j.1540-6261.1990.tb05110.x").startsWith("https://"), true);
 });
@@ -225,11 +225,11 @@ test("binder emits native filter values and does not invent results", () => {
   unbind();
 });
 
-test("failed insufficient PF stays Unknown not zero", () => {
+test("failed insufficient PF stays blank not zero", () => {
   const html = researchFoundationsHtml(MEASURED);
-  assert.match(html, /phase1:breakout_vol_120/);
-  assert.match(html, /Unknown/);
-  assert.match(html, /zero_pf_fixture/);
+  assert.match(html, /Phase1:Breakout Vol 120/);
+  assert.match(html, /—/);
+  assert.match(html, /Zero Pf Fixture/);
   assert.match(html, />0\.0000</);
 });
 

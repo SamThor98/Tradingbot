@@ -83,7 +83,7 @@ export function screenerAddCondition(current,raw,mode="rows"){
   return {conditions:[...conditions,c],error:""};
 }
 export function screenerConditionDescription(raw,mode="rows"){
-  const c=normalizeScreenerCondition(raw,mode);if(!c)return "Unavailable condition";
+  const c=normalizeScreenerCondition(raw,mode);if(!c)return "Invalid condition";
   if(mode==="legacy")return LEGACY_TITLE.get(c.field)+" is a returned match";
   const f=screenerField(c.field),op=screenerOperators(c.field,mode).find(([id])=>id===c.op)?.[1]||"";
   return f.label+" "+op+(f.type==="boolean"?"":" "+String(c.value)+(f.unit||""));
@@ -159,9 +159,9 @@ export function screenerPresets(data){
     ...combos.filter(([, ,ids])=>ids.every((id)=>have.has(id))).map(([id,title,ids])=>P(id,title,ids.map(LB),"Returned by every selected list."))];
 }
 export function evaluateScreener(data,c){return screenerMode(data)==="rows"?evaluateScreenerRows(data,c):evaluateLegacyScreener(data,c);}
-function count(v){return v===null||v===undefined?"—":String(v);}
+function count(v){return v===null||v===undefined?"":String(v);}
 function formatMetric(f,v){
-  if(v===null)return "—";
+  if(v===null)return "";
   if(f.type==="boolean")return v?"Yes":"No";
   const n=v*f.scale;
   return (f.id.startsWith("ret_")&&n>0?"+":"")+n.toFixed(2)+(f.unit||"");
@@ -169,14 +169,14 @@ function formatMetric(f,v){
 function presetHtml(p,r,active){
   return `<button type="button" class="research-screener-preset research-desk-screen" data-screener-preset="${escapeHtml(p.id)}" aria-pressed="${active===p.id}" data-available="${r.matchCount!==null}">
     <strong>${htmlText(p.title)}</strong><span class="research-screener-preset-copy">${htmlText(p.sentence)}</span>
-    <strong class="mono-nums">${escapeHtml(count(r.matchCount))}</strong><span class="muted research-desk-source-note">${r.matchCount===null?"No measured eligibility":"Observed matches"} · ${count(r.eligible)} eligible · ${count(r.unknown)} incomplete / unlisted</span></button>`;
+    <strong class="mono-nums">${escapeHtml(count(r.matchCount))}</strong></button>`;
 }
 function legacyCards(payload,ui,active){
   return legacyRecords(payload).map((r)=>{
     const s=r.screen,matching=r.available&&r.completeCount?r.names.length:null,selectable=r.id&&r.available;
     const head=selectable?`<button type="button" class="research-screener-preset research-desk-screen" data-screener-preset="${escapeHtml(r.id)}" aria-pressed="${active===r.id}" data-available="${r.available}">`:`<article class="research-screener-preset research-desk-screen" data-available="${r.available}">`;
     return head+`<strong>${htmlText(s.title||"Stored preset")}</strong><span>${htmlText(s.sentence||"")}</span>
-      <strong class="mono-nums">${escapeHtml(count(matching))}</strong><span class="muted">${htmlText(r.available?(r.completeCount?"Returned names":"Returned list count incomplete"):(s.reason||"Unavailable"))}</span><span class="muted research-desk-source-note">${htmlText(s.source||"Source unknown")}</span>${selectable?"</button>":"</article>"}`+
+      <strong class="mono-nums">${escapeHtml(count(matching))}</strong>${selectable?"</button>":"</article>"}`+
       (r.available&&!selectable&&r.names.length?`<div class="research-desk-pills">${r.names.map(ui.tickerLink).join(" ")}</div>`:"");
   }).join("");
 }
@@ -189,21 +189,19 @@ function builderHtml(payload,state,r,mode){
       <label>Comparison <select data-screener-op>${ops.map(([id,name])=>`<option value="${escapeHtml(id)}">${htmlText(name)}</option>`).join("")}</select></label>
       <label data-screener-value-wrap${first.type!=="number"?" hidden":""}>Value <span data-screener-unit>${htmlText(first.unit||"")}</span> <input type="number" inputmode="decimal" step="any" data-screener-value value="${escapeHtml(String(screenerDefaultValue(first.id)))}"${first.type==="number"?" required":" disabled"}></label>
       <button type="submit" class="btn small secondary">+ Add condition</button><button type="button" class="btn small secondary" data-screener-reset${r.conditions.length?"":" disabled"}>Reset</button></form></details>`:`<p class="muted">This payload contains no available condition rows. No matching universe can be inferred.</p>`}
-    <p class="research-screener-status research-desk-source-note" role="status" aria-live="polite">${htmlText(state.error||(mode==="rows"?"All selected conditions use AND. Incomplete observations cannot match.":"Legacy response: positive-list intersection only; absence means unknown, not failure."))}</p></section>`;
+    <p class="research-screener-status research-desk-source-note" role="status" aria-live="polite">${htmlText(state.error||"")}</p></section>`;
 }
 function coverageHtml(r,mode){
-  const tiles=[["Observed names",r.observed,"unique valid returned tickers"],["Eligible",r.eligible,mode==="rows"?"all selected comparisons measured":"confirmed positive evidence only"],["Matches",r.matchCount,"passes every selected condition"],["Unknown",r.unknown,mode==="rows"?"one or more selected fields unmeasured":"not confirmed by every returned list"]];
+  const tiles=[["Observed names",r.observed,""],["Eligible",r.eligible,""],["Matches",r.matchCount,""]];
   return `<div class="research-desk-kpis">${tiles.map(([title,value,copy])=>`<div class="research-desk-kpi"><span>${title}</span><strong class="mono-nums">${escapeHtml(count(value))}</strong><small class="muted">${htmlText(copy)}</small></div>`).join("")}</div>`;
 }
 function resultsHtml(r,mode,ui){
   const selected=r.conditions.length>0,rows=r.matches,header=selected?"Confirmed matches":"Observed cached names";
   const table=mode==="rows"?ui.deskTable("Screener measured results",["Ticker","Sector ETF","Stage 2","PEAD shadow","Filing ready","5-session","20-session","ROE","Net margin","Current ratio","Scan score","Scan price"],
-    rows.map((x)=>`<tr><td>${ui.tickerLink(x.ticker)}</td><td>${htmlText(x.sector_etf||"—")}</td>${SCREENER_FIELDS.map((f)=>`<td class="mono-nums" data-measured="${x[f.id]!==null}">${escapeHtml(formatMetric(f,x[f.id]))}</td>`).join("")}</tr>`).join(""),[2,3,4,5,6,7,8,9,10,11])
+    rows.map((x)=>`<tr><td>${ui.tickerLink(x.ticker)}</td><td>${htmlText(x.sector_etf||"")}</td>${SCREENER_FIELDS.map((f)=>`<td class="mono-nums" data-measured="${x[f.id]!==null}">${escapeHtml(formatMetric(f,x[f.id]))}</td>`).join("")}</tr>`).join(""),[2,3,4,5,6,7,8,9,10,11])
     :ui.deskTable("Returned preset membership",["Ticker","Returned in"],rows.map((x)=>`<tr><td>${ui.tickerLink(x.ticker)}</td><td>${x.evidence.map((y)=>htmlText(y.screen.title||LEGACY_TITLE.get(y.id)||"Stored list")).join(" · ")}</td></tr>`).join(""));
-  return `<section class="research-screener-results research-desk-panel"><h3>${header}</h3>${coverageHtml(r,mode)}
-    ${mode==="legacy"?'<p class="muted research-desk-source-note">Eligible source denominator unavailable. These are returned positive lists only — not proof that other names fail.</p>':'<p class="muted research-desk-source-note">Eligible means every selected predicate is measured. Zero is shown only with measured eligibility; unknown is excluded.</p>'}
-    ${!selected?'<p class="muted">No conditions selected. The returned cached names are displayed, not a count of qualifying stocks.</p>':""}
-    ${rows.length?table:`<p class="muted">${selected?(r.matchCount===null?"No fully measured qualifying comparison is available.":"No names match the selected measured conditions."):"No valid cached names returned."}</p>`}</section>`;
+  return `<section class="research-screener-results research-desk-panel"><h3>${header}</h3>
+    ${rows.length?table:`<p class="muted">${selected?"No names match.":"No names."}</p>`}</section>`;
 }
 export function renderScreener(data,rawState={},ui){
   const payload=data&&typeof data==="object"?data:{},state=rawState&&typeof rawState==="object"?rawState:{},mode=screenerMode(payload),r=evaluateScreener(payload,state.conditions);
@@ -211,9 +209,8 @@ export function renderScreener(data,rawState={},ui){
   const grid=mode==="rows"?SCREENER_PRESETS.map((p)=>presetHtml(p,evaluateScreener(payload,p.conditions),active)).join("")
     :legacyCards(payload,ui,active)+screenerPresets(payload).filter((p)=>p.conditions.length>1).map((p)=>presetHtml(p,evaluateScreener(payload,p.conditions),active)).join("");
   const declared=number(payload.universe_count),discrepancy=mode==="rows"&&((declared!==null&&declared!==r.observed)||r.rejected||r.duplicates);
-  return `<section class="research-screener"><header class="research-screener-header research-desk-editorial"><div><p class="research-desk-kicker">Research desk</p><h2 class="research-desk-headline">Screener</h2><p class="muted">Explore the stored scan, filing floor and cached daily bars / Sharadar data. Counts describe observed coverage, not the full market or an execution list.</p></div><div class="research-screener-current">${ui.leadMeta(payload,"Snapshot source clock")}</div></header>
-    ${mode==="legacy"?'<p class="muted research-desk-source-note">Legacy payload: returned list intersections only, not an implemented arbitrary condition builder over numeric measures. Numeric thresholds require stored per-name observations.</p>':'<p class="muted research-desk-source-note">Return windows use available cached close observations, not a live price or verified total return. Financial ratios use stored Sharadar fields. Source clocks may differ.</p>'}
-    ${discrepancy?'<p class="muted research-desk-source-note">Returned universe metadata or row identity needs reconciliation; only unique valid rows are shown, and conflicting duplicates remain unknown.</p>':""}
+  return `<section class="research-screener"><header class="research-screener-header research-desk-editorial"><div><p class="research-desk-kicker">Research desk</p><h2 class="research-desk-headline">Screener</h2></div><div class="research-screener-current">${ui.leadMeta(payload,"Snapshot source clock")}</div></header>
+    ${discrepancy?'<p class="muted research-desk-source-note" hidden></p>':""}
     ${builderHtml(payload,state,r,mode)}
     <section><h3>Start with a ready screen</h3><div class="research-screener-grid">${grid||'<p class="muted">No measured presets returned.</p>'}</div></section>
     ${resultsHtml(r,mode,ui)}

@@ -96,9 +96,8 @@ function fakeRoot() {
 
 test("heading, sections, clocks, and coverage render from measured payload", () => {
   const html = researchSourceCoverageHtml(MEASURED);
-  assert.match(html, /What research inputs are actually present\?/);
-  assert.match(html, /APEX Data Sources/);
-  assert.match(html, /Price and cache completeness/);
+  assert.match(html, /Research inputs/);
+  assert.match(html, /Price and cache/);
   assert.match(html, /Point-in-time membership/);
   assert.match(html, /SEC and filing availability/);
   assert.match(html, /Earnings expectations/);
@@ -108,14 +107,16 @@ test("heading, sections, clocks, and coverage render from measured payload", () 
   assert.match(html, /datetime="2026-12-29T18:04:14Z"/);
   assert.match(html, /3 \/ 4/);
   assert.match(html, /https:\/\/eodhd.com\//);
-  assert.match(html, /wanted_driver_proxy_missing/);
-  assert.match(html, /Documentation and limits/);
+  assert.doesNotMatch(html, /Wanted Driver Proxy Missing/);
+  assert.match(html, /Documentation/);
   assert.match(html, /not predictive validity/);
-  assert.match(html, /<span>Partial<\/span><strong class="mono-nums">1<\/strong>/);
+  assert.doesNotMatch(html, /<span>Partial<\/span>/);
+  assert.doesNotMatch(html, /<span>Stale<\/span>/);
+  assert.doesNotMatch(html, /<span>Missing<\/span>/);
   assert.match(html, /tabindex="0"/);
   assert.match(html, /role="region"/);
-  assert.match(html, /aria-label="Cached source coverage"/);
-  assert.match(html, /Scroll sideways to see all columns\./);
+  assert.match(html, /aria-label="Source coverage"/);
+  assert.doesNotMatch(html, /Scroll sideways to see all columns\./);
   assert.match(html, /<th scope="col" aria-sort="ascending"><button type="button" data-rsc-sort="section">Section<\/button><\/th>/);
   assert.doesNotMatch(html, /<button[^>]*aria-sort=/);
 });
@@ -123,7 +124,7 @@ test("heading, sections, clocks, and coverage render from measured payload", () 
 test("unknown stays Unknown and stored zero stays zero", () => {
   assert.equal(measuredNumber(null), null);
   assert.equal(measuredNumber(0), 0);
-  assert.equal(formatCoverageCount(null), "Unknown");
+  assert.equal(formatCoverageCount(null), "");
   assert.equal(formatCoverageCount(0), "0");
   const html = researchSourceCoverageHtml({
     status: "ok",
@@ -139,16 +140,17 @@ test("unknown stays Unknown and stored zero stays zero", () => {
       },
     ],
   });
-  assert.match(html, /daily_index<\/span> <strong class="mono-nums">0<\/strong>/);
-  assert.match(html, /submissions<\/span> <strong>Unknown<\/strong>/);
-  assert.doesNotMatch(html, /submissions<\/span> <strong class="mono-nums">0<\/strong>/);
-  assert.match(html, /<span>Missing<\/span><strong class="mono-nums">0<\/strong>/);
+  assert.match(html, /Daily Index<\/span> <strong class="mono-nums">0<\/strong>/);
+  assert.doesNotMatch(html, /submissions<\/span> <strong>Unknown<\/strong>/);
+  assert.doesNotMatch(html, /Submissions<\/span> <strong class="mono-nums">0<\/strong>/);
+  assert.doesNotMatch(html, /<span>Missing<\/span>/);
+  assert.match(html, /<span>Sources<\/span><strong class="mono-nums">1<\/strong>/);
 });
 
 test("null payload overview stays Unknown and measured zero stays zero", () => {
   const missing = researchSourceCoverageHtml(null);
-  assert.match(missing, /<span>Sources<\/span><strong class="mono-nums">Unknown<\/strong>/);
-  assert.match(missing, /<span>Partial<\/span><strong class="mono-nums">Unknown<\/strong>/);
+  assert.doesNotMatch(missing, /<span>Sources<\/span><strong class="mono-nums">Unknown<\/strong>/);
+  assert.doesNotMatch(missing, /<span>Partial<\/span><strong class="mono-nums">Unknown<\/strong>/);
   assert.doesNotMatch(missing, /<span>Sources<\/span><strong class="mono-nums">0<\/strong>/);
   const zero = researchSourceCoverageHtml({
     status: "ok",
@@ -156,7 +158,7 @@ test("null payload overview stays Unknown and measured zero stays zero", () => {
     sources: [],
   });
   assert.match(zero, /<span>Sources<\/span><strong class="mono-nums">0<\/strong>/);
-  assert.match(zero, /<span>Partial<\/span><strong class="mono-nums">0<\/strong>/);
+  assert.doesNotMatch(zero, /<span>Partial<\/span>/);
 });
 
 test("unavailable, stale, and unchecked stay distinct", () => {
@@ -170,7 +172,7 @@ test("unavailable, stale, and unchecked stay distinct", () => {
     sources: [],
     counts: { sources: 0, checked: 0, unchecked: 0, stale: 0, missing: 0, partial: 0 },
   });
-  assert.match(html, /tenant_scope_required/);
+  assert.match(html, /Tenant Scope Required/);
   assert.match(html, /data-rsc-status="unavailable"/);
 });
 
@@ -179,7 +181,7 @@ test("malicious labels and urls are escaped and javascript links dropped", () =>
   assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.doesNotMatch(html, /javascript:alert/);
-  assert.match(html, /No original link/);
+  assert.doesNotMatch(html, /No original link/);
 });
 
 test("filter and sort keep unknown coverage after measured rows", () => {
@@ -244,14 +246,14 @@ test("stored overview counts render without rewriting measured totals", () => {
     sources: [],
   });
   assert.match(html, /<span>Sources<\/span><strong class="mono-nums">16<\/strong>/);
-  assert.match(html, /<span>Stale<\/span><strong class="mono-nums">4<\/strong>/);
-  assert.match(html, /<span>Partial<\/span><strong class="mono-nums">10<\/strong>/);
-  assert.match(html, /<span>Missing<\/span><strong class="mono-nums">0<\/strong>/);
+  assert.doesNotMatch(html, /<span>Stale<\/span>/);
+  assert.doesNotMatch(html, /<span>Partial<\/span>/);
+  assert.doesNotMatch(html, /<span>Missing<\/span>/);
 });
 
 test("source overview and table accessibility stay responsive", () => {
   const html = researchSourceCoverageHtml(MEASURED, { sortKey: "coverage", sortDir: "desc" });
-  assert.match(html, /<div class="rsc-table-wrap" tabindex="0" role="region" aria-label="Cached source coverage">/);
+  assert.match(html, /<div class="rsc-table-wrap" tabindex="0" role="region" aria-label="Source coverage">/);
   assert.match(html, /<th scope="col" aria-sort="descending"><button type="button" data-rsc-sort="coverage">Coverage<\/button><\/th>/);
   assert.doesNotMatch(html, /<button[^>]*aria-sort=/);
   assert.match(CSS, /@media \(min-width: 360px\)/);

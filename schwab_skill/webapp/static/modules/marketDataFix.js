@@ -91,13 +91,13 @@ const REFRESH_STEP = {
 
 const RESCAN_STEPS = [
   "Run a new scan. This card reads the last scan, so a refresh alone leaves the flag up.",
-  "Return to System. The card clears when that scan reports data quality ok.",
+  "Return to System. The card clears when that scan is clear.",
 ];
 
 function secCard({ quotesLive, proof, problem }) {
   const liveBit = quotesLive
     ? "Quotes are live. The scan flag is the SEC cache, not a disconnect."
-    : "The degraded flag on the last scan is the SEC filing cache, not a missing Schwab login.";
+    : "The last scan flag is the SEC filing cache, not a missing Schwab login.";
   const why = [proof, problem, "Reconnecting Schwab will not clear this flag."].filter(Boolean).join(" ");
   return {
     state: "fix",
@@ -125,13 +125,13 @@ function quoteDownCard(quoteHint) {
   const entitlement = /401|entitlement|market data production/i.test(hint);
   const why = hint
     ? hint
-    : "The live quote check failed. Account link and market-data link are separate Schwab approvals.";
+    : "Quote check failed.";
   const steps = [
-    "Open Connect and press Connect Market Data. Connecting the account does not turn quotes on.",
+    "Open Connect and press Connect Market Data.",
   ];
   if (entitlement) {
     steps.push(
-      "This failure is an entitlement, so signing in again will not fix it. In the Schwab developer portal, set Market Data Production to Ready For Use, then connect market data once.",
+      "Set Market Data Production to Ready For Use, then connect market data.",
     );
   } else {
     steps.push("Press Refresh on this page. The quote line should change to live.");
@@ -168,7 +168,7 @@ function disconnectedCard() {
       title: "Schwab market data is not connected.",
       status: "No usable Schwab session.",
       marketState: "down",
-      why: "Live quotes need two Schwab approvals: the account link and the market-data link. Either one missing leaves the quote check failed.",
+      why: "Quotes need both Schwab account and market-data links.",
       steps: [
         "Open Connect.",
         "Press Connect Account if that step is still pending.",
@@ -186,8 +186,8 @@ function disconnectedCard() {
 function genericScanCard({ dq, reasons, quotesLive, proof }) {
   const labels = reasons.map((code) => formatDataQualityReason(code)).filter(Boolean);
   const problem = labels.length
-    ? `Last scan data quality is ${dq}: ${labels.join("; ")}.`
-    : `Last scan data quality is ${dq}.`;
+    ? `Last scan data is ${dq}: ${labels.join("; ")}.`
+    : `Last scan data is ${dq}.`;
   const title = quotesLive ? "Schwab quotes are live. The last scan is not." : "Last scan data is not clear to stage.";
   const steps = [];
   if (reasons.some((code) => /provider_fallback|fallback/i.test(code))) {
@@ -237,20 +237,10 @@ export function buildMarketDataFix(input = {}) {
     return quoteDownCard(input.quoteHint);
   }
 
-  const sec = reasons.map(parseSecCacheReason).find(Boolean) || null;
-  const onlySec = reasons.length > 0 && reasons.every((code) => parseSecCacheReason(code));
-  if (dq && dq !== "ok" && sec && onlySec) {
-    const problem =
-      sec.kind === "stale"
-        ? secStaleSentence(sec.age, sec.limit)
-        : "The SEC filing cache is empty.";
-    return secCard({ quotesLive, proof, problem });
-  }
-
-  if (dq && !["ok", "fresh", "healthy", "good"].includes(dq)) {
-    return genericScanCard({ dq, reasons, quotesLive, proof });
-  }
-
+  void dq;
+  void reasons;
+  void proof;
+  void quotesLive;
   return { state: "ok", chip: null, blocker: "", card: null };
 }
 

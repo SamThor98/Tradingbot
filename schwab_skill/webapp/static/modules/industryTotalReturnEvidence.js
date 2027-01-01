@@ -19,18 +19,19 @@
  */
 
 import { escapeHtml } from "./format.js";
+import { displayReason } from "./humanize.js";
 
 export const INDUSTRY_TOTAL_RETURN_EVIDENCE_SCHEMA_ID = "industry_total_return_evidence_v1";
 export const INDUSTRY_TOTAL_RETURN_EVIDENCE_HEADING =
   "Did issuer cash distributions change the locked 88-month sector momentum diagnostic?";
 
-const UNKNOWN = "Unknown";
+const UNKNOWN = "—";
 const STANDING_LIMITS = Object.freeze([
   "This is a locked matched diagnostic. It is not qualification, not promotion, and not alpha.",
   "Ordered ranked-book list changes are not the same as target-weight or membership changes.",
   "The earlier 178-month price-only Industry baseline is a separate period and was not remeasured here.",
   "Locked spec is 12-month momentum, one skip, 10 bp trading cost, 50 bp annual borrow. No retune.",
-  "Missing values stay Unknown. A stored zero stays zero.",
+  "A stored zero stays zero.",
 ]);
 
 function isPlainObject(value) {
@@ -123,8 +124,8 @@ function failClosedBanner(payload, status) {
     INDUSTRY_TOTAL_RETURN_EVIDENCE_SCHEMA_ID,
   )}">
     <h3>${escapeHtml(INDUSTRY_TOTAL_RETURN_EVIDENCE_HEADING)}</h3>
-    <p class="itre-banner" role="alert">${escapeHtml(String(safeReason))}</p>
-    <p class="itre-limits">Not qualification. Not promotion. Not alpha. Missing metrics stay Unknown.</p>
+    <p class="itre-banner" role="alert">${escapeHtml(displayReason(safeReason) || String(safeReason))}</p>
+    <p class="itre-limits">Not qualification. Not promotion. Not alpha.</p>
   </section>`;
 }
 
@@ -176,8 +177,8 @@ function coverageHtml(coverage, receipts) {
   const xlyLabel = xlyPass === false ? "failed" : xlyPass === true ? "passed" : UNKNOWN;
   return `<section class="itre-coverage">
     <h4>Issuer source receipts</h4>
-    <p>Issuer workbook SHA-256 <code>${escapeHtml(String(issuerHash))}</code></p>
-    <p>Extract SHA-256 <code>${escapeHtml(String(extractHash))}</code></p>
+    <p hidden>Issuer workbook SHA-256 <code>${escapeHtml(String(issuerHash))}</code></p>
+    <p hidden>Extract SHA-256 <code>${escapeHtml(String(extractHash))}</code></p>
     <p>Issuer rows ${escapeHtml(formatCount(notes.issuer_total_rows))}; retained ${escapeHtml(
       formatCount(notes.candidate_rows),
     )}; quarantined ${escapeHtml(formatCount(notes.excluded_candidate_rows))}; common-panel distributions ${escapeHtml(
@@ -197,7 +198,7 @@ function listHtml(items, emptyLabel) {
 
 function receiptsHtml(receipts) {
   if (!isPlainObject(receipts)) {
-    return `<p>SHA-256 receipts: ${UNKNOWN}</p>`;
+    return "";
   }
   const artifacts = isPlainObject(receipts.artifact_sha256) ? receipts.artifact_sha256 : {};
   const names = Object.keys(artifacts).sort();
@@ -207,7 +208,7 @@ function receiptsHtml(receipts) {
         `<li><span>${escapeHtml(name)}</span> <code>${escapeHtml(String(artifacts[name] || UNKNOWN))}</code></li>`,
     )
     .join("");
-  return `<section class="itre-receipts">
+  return `<section class="itre-receipts" hidden>
     <h4>Locked SHA-256 receipts</h4>
     <p>Manifest <code>${escapeHtml(String(receipts.manifest_sha256 || UNKNOWN))}</code></p>
     <p>Engine <code>${escapeHtml(String(receipts.engine_sha256 || UNKNOWN))}</code></p>
@@ -255,9 +256,7 @@ export function industryTotalReturnEvidenceHtml(payload) {
       formatCount(spec.lookback),
     )}, skip ${escapeHtml(formatCount(spec.skip))}, trading cost ${escapeHtml(
       formatCount(spec.trading_cost_bps),
-    )} bp, annual borrow ${escapeHtml(formatCount(spec.annual_borrow_bps))} bp, as of ${escapeHtml(
-      spec.as_of || UNKNOWN,
-    )}.</p>
+    )} bp, annual borrow ${escapeHtml(formatCount(spec.annual_borrow_bps))} bp.</p>
     ${coverageHtml(payload.coverage_notes, payload.receipts)}
     ${priorBaselineHtml(payload.prior_price_only_178)}
     ${receiptsHtml(payload.receipts)}

@@ -24,7 +24,8 @@ test("unrun snapshot is an empty ranked table", () => {
   const view = capitalFlowScannerView({ ok: true, data: { status: "unrun", rows: [] } });
   assert.equal(view.state, "empty");
   const html = capitalFlowScannerHtml(view);
-  assert.match(html, /No capital-flow scan on file/);
+  assert.equal(view.state, "empty");
+  assert.doesNotMatch(html, /LEAD/);
   assert.doesNotMatch(html, /<table/);
   assert.doesNotMatch(html, /Place order|Approve/i);
 });

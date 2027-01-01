@@ -220,12 +220,12 @@ test("rank tooltip shows a forensic ceiling and splits volume from the session r
   );
   assert.match(html, /list place 1 by signal points 32\.5/);
   assert.match(html, /trust 45\/100, capped from 50 \(forensic\)/);
-  assert.match(html, /coverage × agreement × freshness/);
+  assert.doesNotMatch(html, /coverage × agreement × freshness/);
   assert.match(html, /cap inputs 3\/3/);
   assert.match(html, /historical blend 45\.0 \(capped from 62\.0\) \(shadow\)/);
   assert.match(html, /composite 45\.0 \(capped from 81\.5\)/);
   assert.match(html, /vol dry-up 10\.0/);
-  assert.match(html, /session volume 0\.09×/);
+  assert.match(html, /session volume 0\.09x/);
   assert.match(html, /advisory p\(up\) 18\.4% \(weight 0 on the live score\)/);
   assert.doesNotMatch(html, /by the live score/);
   assert.doesNotMatch(html, /vol pts/);
@@ -246,7 +246,7 @@ test("rank tooltip does not call an under-ceiling trust score capped", () => {
   );
   assert.match(html, /safety flag: forensic \(trust already under the ceiling\)/);
   assert.match(html, /composite 45\.0 \(forensic ceiling\)/);
-  assert.match(html, /cap inputs 3\/3/);
+  assert.match(html, /caps 3\/3/);
   assert.doesNotMatch(html, /trust capped/);
   assert.doesNotMatch(html, /caps risk/);
 });

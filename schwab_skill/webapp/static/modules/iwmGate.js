@@ -12,19 +12,19 @@ function finiteNumber(value) {
 
 function money(value) {
   const number = finiteNumber(value);
-  return number == null ? "Unknown" : number.toFixed(2);
+  return number == null ? "" : number.toFixed(2);
 }
 
 function signedPct(value) {
   const number = finiteNumber(value);
-  if (number == null) return "Unknown";
+  if (number == null) return "";
   const sign = number > 0 ? "+" : "";
   return `${sign}${number.toFixed(2)}%`;
 }
 
 function signedMoney(value) {
   const number = finiteNumber(value);
-  if (number == null) return "Unknown";
+  if (number == null) return "";
   const sign = number > 0 ? "+" : "";
   return `${sign}${number.toFixed(2)}`;
 }
@@ -35,7 +35,7 @@ export function iwmGateView(envelope) {
       state: "error",
       badge: "UNAVAILABLE",
       headline: "IWM gate unavailable.",
-      detail: safeText(envelope?.error || envelope?.user_message || "Could not read the IWM cache."),
+      detail: "",
       retry: true,
       payload: null,
     };
@@ -47,7 +47,7 @@ export function iwmGateView(envelope) {
       state: "empty",
       badge: "UNAVAILABLE",
       headline: "IWM cache unavailable.",
-      detail: "No local IWM parquet or CSV was readable. Missing stays unknown.",
+      detail: "",
       retry: true,
       payload: data,
     };
@@ -57,7 +57,7 @@ export function iwmGateView(envelope) {
       state: "partial",
       badge: "INSUFFICIENT HISTORY",
       headline: "Need 200 IWM sessions for the 200-day SMA.",
-      detail: `Bars on file: ${finiteNumber(data.bars) == null ? "Unknown" : String(data.bars)}.`,
+      detail: finiteNumber(data.bars) == null ? "" : `Bars on file: ${String(data.bars)}.`,
       retry: false,
       payload: data,
     };
@@ -66,8 +66,8 @@ export function iwmGateView(envelope) {
     return {
       state: "error",
       badge: "UNAVAILABLE",
-      headline: "IWM gate status is unknown.",
-      detail: safeText(data.reason || "Unexpected IWM gate payload."),
+      headline: "IWM gate unavailable.",
+      detail: "",
       retry: true,
       payload: data,
     };
@@ -115,19 +115,21 @@ export function iwmGateHtml(view) {
   const retry = view?.retry
     ? `<button type="button" class="btn small secondary" data-iwm-gate-retry>Retry</button>`
     : "";
-  const asOf = payload.as_of ? escapeHtml(payload.as_of) : "Unknown";
   const days = finiteNumber(payload.days_in_current_state);
-  const daysText = days == null ? "Unknown" : String(days);
   const spark = iwmSparklineSvg(payload.history);
+  const gap = signedMoney(payload.gap_dollars);
+  const asOf = safeText(payload.as_of);
   const metrics =
     payload.status === "ok"
       ? `<dl class="iwm-gate-metrics">` +
         `<div><dt>Close vs SMA200</dt><dd>${escapeHtml(view.headline)}</dd></div>` +
-        `<div><dt>Dollar gap</dt><dd>${escapeHtml(signedMoney(payload.gap_dollars))}</dd></div>` +
-        `<div><dt>As of</dt><dd>${asOf}</dd></div>` +
-        `<div><dt>Days in state</dt><dd>${escapeHtml(daysText)}</dd></div>` +
+        (gap ? `<div><dt>Dollar gap</dt><dd>${escapeHtml(gap)}</dd></div>` : "") +
+        (days == null ? "" : `<div><dt>Days in state</dt><dd>${escapeHtml(String(days))}</dd></div>`) +
+        (asOf ? `<div><dt>As of</dt><dd>${escapeHtml(asOf)}</dd></div>` : "") +
         `</dl>`
-      : `<p class="muted">${escapeHtml(view.detail)}</p>`;
+      : view.detail
+        ? `<p class="muted">${escapeHtml(view.detail)}</p>`
+        : "";
   return (
     `<div class="iwm-gate-head">` +
     `<p class="iwm-gate-kicker">IWM gate</p>` +
@@ -137,11 +139,10 @@ export function iwmGateHtml(view) {
     metrics +
     (spark ? `<div class="iwm-gate-spark-wrap">${spark}</div>` : "") +
     `<p class="muted iwm-gate-rule">${escapeHtml(payload.rule_label || IWM_GATE_RULE)}</p>` +
-    `<p class="muted">Display only. This tile does not place or prepare an order.</p>` +
     retry
   );
 }
 
 export function iwmGateLoadingHtml() {
-  return `<p class="muted">Reading cached IWM closes versus the 200-day SMA.</p>`;
+  return `<p class="muted">Loading.</p>`;
 }

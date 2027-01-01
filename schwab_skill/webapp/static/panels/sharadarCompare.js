@@ -1,13 +1,12 @@
 /**
- * Sharadar Bundle ticker-vs-ticker compare — Research → Quick check → Deep.
+ * Sharadar Bundle ticker-vs-ticker compare - Research -> Quick check -> Deep.
  *
  * Sibling of SEC Filing Compare. Additive ?section= aliases only.
  * Research only: does not change scan scores, ranking, sizing, or advisory.
  */
 
 import { api } from "../modules/api.js";
-import { escapeHtml, pct } from "../modules/format.js";
-import { humanizeDataQualityLabel } from "../modules/humanize.js";
+import { escapeHtml } from "../modules/format.js";
 import { logEvent } from "../modules/logger.js";
 import { setAsyncState, ASYNC_ERROR, ASYNC_LOADING, ASYNC_EMPTY, ASYNC_SUCCESS } from "../modules/asyncState.js";
 import { syncResearchTickerRail } from "../modules/researchTickerFlow.js";
@@ -29,7 +28,7 @@ function finiteNum(value) {
 
 function fmtMoney(value) {
   const n = finiteNum(value);
-  if (!Number.isFinite(n)) return "—";
+  if (!Number.isFinite(n)) return "";
   const abs = Math.abs(n);
   const sign = n < 0 ? "-" : "";
   if (abs >= 1e12) return `${sign}$${(abs / 1e12).toFixed(2)}T`;
@@ -40,12 +39,12 @@ function fmtMoney(value) {
 
 function fmtNum(value, digits = 2) {
   const n = finiteNum(value);
-  if (!Number.isFinite(n)) return "—";
+  if (!Number.isFinite(n)) return "";
   return n.toFixed(digits);
 }
 
 function formatField(id, value) {
-  if (id === "roe") return Number.isFinite(finiteNum(value)) ? pct(value, 1) : "—"; // ratio from sharadar_data.map_fundamentals_row
+  if (id === "roe") return Number.isFinite(finiteNum(value)) ? `${(finiteNum(value) * 100).toFixed(1)}%` : ""; // ratio from sharadar_data.map_fundamentals_row
   if (id === "revenue" || id === "fcf" || id === "marketcap") return fmtMoney(value);
   return fmtNum(value);
 }
@@ -59,16 +58,14 @@ export function sharadarCompareHtml(payload) {
   if (leftOff && rightOff) {
     return `<div class="sharadar-notice">
       <strong>Sharadar Bundle is off.</strong>
-      <span class="muted">Add the Sharadar API key in System → Connect. Live scan ranking is unchanged.</span>
+      <span class="muted"></span>
     </div>`;
   }
   const header = (side) => {
-    const name = side.name || side.ticker || "—";
-    const asOf = side.as_of || "n/a";
-    const dq = side.data_quality || side.status || "n/a";
+    const name = side.name || side.ticker || "";
     return `<div>
       <strong>${escapeHtml(name)}</strong>
-      <p class="muted small">${escapeHtml(side.ticker || "")} · as-of ${escapeHtml(asOf)} · Data quality: ${escapeHtml(humanizeDataQualityLabel(dq))}</p>
+      <p class="muted small">${escapeHtml(side.ticker || "")}</p>
     </div>`;
   };
   const rows = fields
@@ -90,7 +87,7 @@ export function sharadarCompareHtml(payload) {
       <thead><tr><th>Metric</th><th>${escapeHtml(left.ticker || "A")}</th><th>${escapeHtml(right.ticker || "B")}</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <p class="muted sharadar-footnote">Sharadar daily + latest ART. Research only — does not change scan scores.</p>
+    <p class="muted sharadar-footnote" hidden></p>
   `;
 }
 
@@ -102,18 +99,18 @@ export async function runSharadarCompare({ refresh = false } = {}) {
   if (!a || !b) {
     setAsyncState(host, ASYNC_EMPTY, {
       headline: "Enter two tickers.",
-      message: "Compare daily multiples and latest ART for two names.",
+      message: "",
     });
     return;
   }
   const gen = ++_gen;
-  setAsyncState(host, ASYNC_LOADING, { message: `Comparing ${a} vs ${b}…` });
+  setAsyncState(host, ASYNC_LOADING, { message: `Comparing ${a} vs ${b}...` });
   const out = await api.getResearchSharadarCompare(a, b, { refresh });
   if (gen !== _gen) return;
   if (!out?.ok) {
     const reason = out?.error || "Request failed.";
     setAsyncState(host, ASYNC_ERROR, {
-      headline: "Sharadar compare unavailable.",
+      headline: "Sharadar compare failed.",
       message: String(reason),
       onRetry: () => void runSharadarCompare({ refresh }),
     });

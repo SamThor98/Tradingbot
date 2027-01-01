@@ -13,7 +13,8 @@ test("wrong schema and promotion flag stay unavailable", () => {
     as_of: "2026-12-29",
     quarters: [{ revenue: { status: "measured", usd_millions: "1" } }],
   });
-  assert.match(wrong, /invalid_schema/);
+  assert.match(wrong, /Invalid Schema/);
+  assert.doesNotMatch(wrong, /invalid_schema/);
   assert.doesNotMatch(wrong, />1m</);
 
   const promoted = researchCompanyOperatingHistoryHtml({
@@ -25,10 +26,11 @@ test("wrong schema and promotion flag stay unavailable", () => {
     as_of: "2026-12-29",
     quarters: [],
   });
-  assert.match(promoted, /promotion_forbidden/);
+  assert.match(promoted, /Promotion Forbidden/);
+  assert.doesNotMatch(promoted, /promotion_forbidden/);
 });
 
-test("conflict and missing drivers stay Unknown", () => {
+test("conflict and missing drivers stay blank", () => {
   const payload = {
     schema_id: "research_company_operating_history_v1",
     ok: true,
@@ -94,8 +96,8 @@ test("conflict and missing drivers stay Unknown", () => {
     return row;
   });
   const html = researchCompanyOperatingHistoryHtml(payload);
-  assert.match(html, /Unknown/);
-  assert.match(html, /alias_same_period_conflict/);
+  assert.match(html, /—/);
+  assert.match(html, /Alias Same Period Conflict/);
   assert.match(html, /9924m/);
   assert.doesNotMatch(html, /65237/);
 });
@@ -177,24 +179,24 @@ test("renderer requires ok/partial, explicit non-PIT, and hides postcutoff or ma
   const html = researchCompanyOperatingHistoryHtml(base);
   assert.match(html, /0000320193-23-000006/);
   assert.doesNotMatch(html, />9m</);
-  assert.match(html, /Unknown/);
+  assert.match(html, /—/);
 
   const postcutoff = structuredClone(base);
   postcutoff.quarters[0].end = "2027-03-31";
   postcutoff.quarters[0].start = "2027-01-01";
   const blocked = researchCompanyOperatingHistoryHtml(postcutoff);
-  assert.match(blocked, /fiscal_date_after_cutoff/);
+  assert.match(blocked, /Fiscal Date After Cutoff/);
   assert.doesNotMatch(blocked, /0000320193-23-000006/);
 
   const missingOk = researchCompanyOperatingHistoryHtml({ ...base, ok: false });
-  assert.match(missingOk, /ok_or_partial_required/);
+  assert.match(missingOk, /Ok Or Partial Required/);
   assert.doesNotMatch(missingOk, /0000320193-23-000006/);
 
   const pit = researchCompanyOperatingHistoryHtml({ ...base, pit_certified: true });
-  assert.match(pit, /pit_or_backtest_eligibility_forbidden|pit_certification_forbidden/);
+  assert.match(pit, /Pit Or Backtest Eligibility Forbidden|Pit Certification Forbidden/);
 
   const eligible = researchCompanyOperatingHistoryHtml({ ...base, pit_eligible: true });
-  assert.match(eligible, /pit_or_backtest_eligibility_forbidden/);
+  assert.match(eligible, /Pit Or Backtest Eligibility Forbidden/);
 });
 
 test("malicious unit, millions, duplicate, clock, and alias mismatches fail closed", () => {
@@ -292,31 +294,31 @@ test("malicious unit, millions, duplicate, clock, and alias mismatches fail clos
 
   const badUnit = structuredClone(base);
   badUnit.quarters[0].revenue.raw_unit = "EUR";
-  assert.match(researchCompanyOperatingHistoryHtml(badUnit), /Unknown/);
+  assert.match(researchCompanyOperatingHistoryHtml(badUnit), /—/);
   assert.doesNotMatch(researchCompanyOperatingHistoryHtml(badUnit).split("Latest quarter")[0], /1m/);
 
   const badMillions = structuredClone(base);
   badMillions.quarters[0].revenue.usd_millions = "9";
   const millionsHtml = researchCompanyOperatingHistoryHtml(badMillions);
-  assert.match(millionsHtml, /Unknown/);
+  assert.match(millionsHtml, /—/);
 
   const stringRaw = structuredClone(base);
   stringRaw.quarters[0].revenue.raw = "1000000";
-  assert.match(researchCompanyOperatingHistoryHtml(stringRaw), /Unknown/);
+  assert.match(researchCompanyOperatingHistoryHtml(stringRaw), /—/);
 
   const duplicate = structuredClone(base);
   duplicate.quarters[1].fiscal_period = duplicate.quarters[0].fiscal_period;
   duplicate.quarters[1].fiscal_year = duplicate.quarters[0].fiscal_year;
   duplicate.quarters[1].end = duplicate.quarters[0].end;
   duplicate.quarters[1].start = duplicate.quarters[0].start;
-  assert.match(researchCompanyOperatingHistoryHtml(duplicate), /duplicate_quarters/);
+  assert.match(researchCompanyOperatingHistoryHtml(duplicate), /Duplicate Quarters/);
 
   const badClock = structuredClone(base);
   badClock.receipts[0].accepted_at = "2024-02-01T25:03:38.000Z";
   badClock.receipts[0].availability_intraday = "2024-02-01T25:03:38.000Z";
-  assert.match(researchCompanyOperatingHistoryHtml(badClock), /invalid_receipt_dates/);
+  assert.match(researchCompanyOperatingHistoryHtml(badClock), /Invalid Receipt Dates/);
 
   const alias = structuredClone(base);
   alias.receipts[0].availability_date_only = "2024-02-01";
-  assert.match(researchCompanyOperatingHistoryHtml(alias), /availability_alias_mismatch/);
+  assert.match(researchCompanyOperatingHistoryHtml(alias), /Availability Alias Mismatch/);
 });

@@ -265,7 +265,7 @@ function normalizePortfolioFit(rawPortfolioFit, context, icSnapshot, appendix) {
   const explicit = asObject(rawPortfolioFit);
   const risk = asObject(context?.portfolioRisk);
   const technical = asObject(appendix.technical);
-  const sectorTag = firstDefined(explicit.sector, technical.sector, technical.sector_etf, "Unknown");
+  const sectorTag = firstDefined(explicit.sector, technical.sector, technical.sector_etf, "—");
   const sectorRows = asArray(risk.sector_allocation);
   const positions = asArray(risk.positions_weighted);
 

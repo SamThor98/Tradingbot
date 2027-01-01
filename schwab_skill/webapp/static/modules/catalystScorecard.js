@@ -121,8 +121,7 @@ export function scorecardView(envelope) {
     return {
       state: "empty",
       headline: "No catalyst journal on file.",
-      detail:
-        "This panel stays empty until a scorecard or journal file is available. It is read only and does not place trades.",
+      detail: "",
       retry: false,
       mean: null,
       calls: [],
@@ -156,8 +155,7 @@ export function scorecardView(envelope) {
       ...shared,
       state: "partial",
       headline: `${resolved} of ${firstReadAt} resolved calls.`,
-      detail:
-        "The first read of excess return over SPY waits for 24 resolved calls. A call resolves after the 20 sessions that follow the event. Sample is pre-first-read.",
+      detail: "First read waits for 24 resolved calls.",
       mean: null,
     };
   }
@@ -165,7 +163,7 @@ export function scorecardView(envelope) {
     ...shared,
     state: "success",
     headline: formatExcess(data.mean_excess_return_20d),
-    detail: `Mean excess return over SPY across the 20 sessions after each event. ${resolved} resolved calls.`,
+    detail: `Mean excess return over SPY. ${resolved} resolved calls.`,
     mean: Number(data.mean_excess_return_20d),
   };
 }

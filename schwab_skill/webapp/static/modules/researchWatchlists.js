@@ -48,7 +48,7 @@ import { escapeHtml } from "./format.js";
 
 export const RESEARCH_WATCHLISTS_CSS_HREF = "/static/researchWatchlists.css";
 export const RESEARCH_WATCHLISTS_KIND = "research_watchlist_collection";
-export const RESEARCH_WATCHLISTS_HEADING = "Group the names you are actually following.";
+export const RESEARCH_WATCHLISTS_HEADING = "Watchlists";
 export const SCHEMA_VERSION = 1;
 export const MAX_GROUPS = 8;
 export const MAX_MEMBERS_PER_GROUP = 24;
@@ -63,7 +63,7 @@ export const MAX_MARKET_TICKERS = 24;
 export const MARKET_SCHEMA_ID = "research_watchlist_market_data_v1";
 export const MARKET_AUDIENCE = "operator";
 export const MARKET_PRICE_BASIS = "split_adjusted_close";
-export const UNKNOWN = "Unknown";
+export const UNKNOWN = "";
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const TICKER_RE = /^[A-Z][A-Z0-9.-]{0,9}$/;
@@ -120,7 +120,7 @@ function isRealDate(ymd) {
 export function normalizeEvidenceClock(value) {
   if (value == null) return { ok: true, value: null };
   if (typeof value !== "string" && typeof value !== "number") {
-    return { ok: false, error: "Evidence clock must be text." };
+    return { ok: false, error: "Date must be text." };
   }
   const raw = String(value).trim();
   if (!raw) return { ok: true, value: null };
@@ -315,43 +315,43 @@ function sameTickerList(left, right) {
 }
 
 export function verifyWatchlistMarketPayload(payload, request) {
-  if (!isPlainObject(payload)) return { ok: false, error: "Host returned an unrecognized cache payload." };
-  if (payload.schema_id !== MARKET_SCHEMA_ID) return { ok: false, error: "Host returned an unrecognized cache payload." };
-  if (payload.audience !== MARKET_AUDIENCE) return { ok: false, error: "Cache payload audience is not operator." };
-  if (payload.authorized !== true) return { ok: false, error: "Cache payload is not authorized." };
+  if (!isPlainObject(payload)) return { ok: false, error: "Closes response is not usable." };
+  if (payload.schema_id !== MARKET_SCHEMA_ID) return { ok: false, error: "Closes response is not usable." };
+  if (payload.audience !== MARKET_AUDIENCE) return { ok: false, error: "Closes request was not authorized." };
+  if (payload.authorized !== true) return { ok: false, error: "Closes request was not authorized." };
   if (!["ok", "partial", "unavailable"].includes(payload.status)) {
-    return { ok: false, error: "Cache payload status is not usable." };
+    return { ok: false, error: "Closes are not usable." };
   }
-  if (payload.as_of !== request.asOf) return { ok: false, error: "Cache payload cutoff does not match the request." };
-  if (!Array.isArray(payload.rows)) return { ok: false, error: "Cache payload rows must be an array." };
+  if (payload.as_of !== request.asOf) return { ok: false, error: "Cutoff does not match." };
+  if (!Array.isArray(payload.rows)) return { ok: false, error: "Closes response is not usable." };
   if (payload.rows.length !== request.tickers.length) {
-    return { ok: false, error: "Cache payload row set does not match the requested tickers." };
+    return { ok: false, error: "Closes do not match the requested tickers." };
   }
   if (Array.isArray(payload.tickers) && !sameTickerList(payload.tickers, request.tickers)) {
-    return { ok: false, error: "Cache payload ticker list does not match the requested tickers." };
+    return { ok: false, error: "Closes do not match the requested tickers." };
   }
   const seenTickers = new Set();
   const seenDates = new Set();
   for (let index = 0; index < request.tickers.length; index += 1) {
     const expected = request.tickers[index];
     const row = payload.rows[index];
-    if (!isPlainObject(row)) return { ok: false, error: "Cache payload row is not an object." };
+    if (!isPlainObject(row)) return { ok: false, error: "Closes response is not usable." };
     const ticker = normalizeTicker(row.ticker);
-    if (ticker !== expected) return { ok: false, error: "Cache payload row order does not match the request." };
-    if (seenTickers.has(ticker)) return { ok: false, error: "Cache payload contains a duplicate ticker." };
+    if (ticker !== expected) return { ok: false, error: "Closes do not match the requested tickers." };
+    if (seenTickers.has(ticker)) return { ok: false, error: "Closes contain a duplicate ticker." };
     seenTickers.add(ticker);
     if (row.cutoff != null && row.cutoff !== request.asOf) {
-      return { ok: false, error: "Cache payload mixes cutoffs." };
+      return { ok: false, error: "Closes mix cutoffs." };
     }
     const basis = row.price_basis || row.provenance?.price_basis;
-    if (basis !== MARKET_PRICE_BASIS) return { ok: false, error: "Cache payload price basis is not split-adjusted close." };
+    if (basis !== MARKET_PRICE_BASIS) return { ok: false, error: "Closes are not split-adjusted." };
     if (row.close_date != null) {
       if (typeof row.close_date !== "string" || !DATE_RE.test(row.close_date) || !isRealDate(row.close_date)) {
-        return { ok: false, error: "Cache payload close date is invalid." };
+        return { ok: false, error: "Close date is not valid." };
       }
-      if (row.close_date > request.asOf) return { ok: false, error: "Cache payload contains a future close date." };
+      if (row.close_date > request.asOf) return { ok: false, error: "Close date is after the cutoff." };
       const dateKey = `${ticker}:${row.close_date}`;
-      if (seenDates.has(dateKey)) return { ok: false, error: "Cache payload contains a duplicate close date." };
+      if (seenDates.has(dateKey)) return { ok: false, error: "Closes contain a duplicate close date." };
       seenDates.add(dateKey);
     }
   }
@@ -432,7 +432,7 @@ function normalizeEvidenceItem(raw, existingIds, { requireId = false } = {}) {
   if (keyError) return { ok: false, error: keyError };
   if (raw.label != null && typeof raw.label !== "string") return { ok: false, error: "Evidence label must be text." };
   if (raw.note != null && typeof raw.note !== "string") return { ok: false, error: "Evidence note must be text." };
-  if (raw.asOf != null && typeof raw.asOf !== "string") return { ok: false, error: "Evidence clock must be text." };
+  if (raw.asOf != null && typeof raw.asOf !== "string") return { ok: false, error: "Date must be text." };
   const clock = normalizeEvidenceClock(raw.asOf);
   if (!clock.ok) return clock;
   let id = typeof raw.id === "string" && ID_RE.test(raw.id) ? raw.id : "";
@@ -563,7 +563,7 @@ export function validateWatchlistCollection(parsed) {
 }
 
 export function parseWatchlistCollectionText(text) {
-  if (typeof text !== "string") return { ok: false, error: "Import text is missing.", preview: null };
+  if (typeof text !== "string") return { ok: false, error: "Import text is empty.", preview: null };
   if (text.length > MAX_IMPORT_CHARS) return { ok: false, error: "Import file exceeds the local size cap.", preview: null };
   const trimmed = text.trim();
   if (!trimmed) return { ok: false, error: "Import text is empty.", preview: null };
@@ -764,7 +764,7 @@ export function applyWatchlistEvent(state, event) {
     if (!checked.ok) return fail(current, checked.error);
     return succeed(checked.preview);
   }
-  return fail(current, "Unknown watchlist action.");
+  return fail(current, "Action failed.");
 }
 
 function companyHref(ticker) {
@@ -778,7 +778,7 @@ function field(id, label, value, extra = "") {
 
 function groupNavHtml(state) {
   if (!state.groups.length) {
-    return `<p class="rw-muted">No groups yet. Create a named group, then add tickers you type yourself.</p>`;
+    return `<p class="rw-muted"></p>`;
   }
   return `<div class="rw-group-nav" role="group" aria-label="Watchlist groups">${state.groups
     .map((group) => {
@@ -804,8 +804,7 @@ function cachedCloseLabel(ui, ticker) {
   const close = measuredClose(row.close);
   if (close == null) return UNKNOWN;
   const stamp = typeof row.close_date === "string" && row.close_date ? row.close_date : UNKNOWN;
-  const stale = row.stale === true ? " stale vs cached SPY" : "";
-  return `${close} · ${stamp}${stale}`;
+  return stamp ? `${close} ${stamp}` : close;
 }
 
 function membersTableHtml(state, ui) {
@@ -818,10 +817,10 @@ function membersTableHtml(state, ui) {
     return hay.includes(needle);
   });
   if (!group.members.length) {
-    return `<p class="rw-muted">This group has no names yet.</p>`;
+    return `<p class="rw-muted"></p>`;
   }
   if (!rows.length) {
-    return `<p class="rw-muted">No names in this group match the filter.</p>`;
+    return `<p class="rw-muted"></p>`;
   }
   const body = rows
     .map((member) => {
@@ -842,20 +841,20 @@ function membersTableHtml(state, ui) {
     .join("");
   return `<div class="rw-table-wrap" tabindex="0" role="region" aria-label="Names in the selected group">
     <table class="rw-table">
-      <caption>User-entered names in ${escapeHtml(group.name)}</caption>
+      <caption>${escapeHtml(group.name)}</caption>
       <thead><tr>
         <th scope="col">Ticker</th>
         <th scope="col">Company</th>
         <th scope="col">Sector</th>
-        <th scope="col">Latest evidence clock</th>
+        <th scope="col">Latest evidence</th>
         <th scope="col">Evidence rows</th>
-        <th scope="col">Cached close</th>
+        <th scope="col">Close</th>
         <th scope="col">Compare</th>
       </tr></thead>
       <tbody>${body}</tbody>
     </table>
   </div>
-  <p class="rw-scroll-hint">Scroll sideways to read every column. Missing identity and clocks stay ${UNKNOWN}.</p>`;
+  <p class="rw-scroll-hint"></p>`;
 }
 
 function memberEditorHtml(state) {
@@ -863,23 +862,23 @@ function memberEditorHtml(state) {
   const group = selected ? findGroup(state, selected.groupId) : null;
   const member = selected ? findMember(group, selected.ticker) : null;
   if (!member || !group) {
-    return `<section class="rw-panel"><h3>Selected name</h3><p class="rw-muted">Select a ticker to enter identity, a research note, and evidence clocks.</p></section>`;
+    return `<section class="rw-panel"><h3>Selected name</h3><p class="rw-muted"></p></section>`;
   }
   const evidence = member.evidence
     .map(
       (item) => `<li class="rw-evidence-card">
         <p><strong>${escapeHtml(displayOrUnknown(item.label))}</strong>
-          <span class="rw-muted"> · clock ${escapeHtml(item.asOf || UNKNOWN)}</span></p>
-        <p>${escapeHtml(item.note || "No user-entered evidence note.")}</p>
+          ${item.asOf ? `<span class="rw-muted"> ${escapeHtml(item.asOf)}</span>` : ""}</p>
+        <p>${escapeHtml(item.note || "")}</p>
         <button type="button" class="rw-btn secondary" data-rw-remove-evidence="${escapeHtml(item.id)}">Remove evidence row</button>
       </li>`,
     )
     .join("");
   return `<section class="rw-panel" aria-labelledby="rwMemberHeading">
     <h3 id="rwMemberHeading">${escapeHtml(member.ticker)} in ${escapeHtml(group.name)}</h3>
-    <p class="rw-muted">Identity, notes, and clocks are user-entered. This panel does not fetch filings, quotes, or holdings.
+    <p class="rw-muted">
       <a href="${escapeHtml(companyHref(member.ticker))}" target="_blank" rel="noopener noreferrer">Open company file</a>
-      · <a class="ticker-hub-link" href="/?screen=ticker&amp;symbol=${encodeURIComponent(member.ticker)}" data-ticker="${escapeHtml(member.ticker)}">Open ticker hub</a></p>
+      <a class="ticker-hub-link" href="/?screen=ticker&amp;symbol=${encodeURIComponent(member.ticker)}" data-ticker="${escapeHtml(member.ticker)}">Open ticker hub</a></p>
     <form class="rw-form" data-rw-member-form data-rw-group="${escapeHtml(group.id)}" data-rw-ticker="${escapeHtml(member.ticker)}">
       ${field("rwIdentityName", "Company name", member.identity.name, `maxlength="${MAX_NAME_CHARS}" autocomplete="off"`)}
       ${field("rwIdentitySector", "Sector", member.identity.sector, `maxlength="${MAX_NAME_CHARS}" autocomplete="off"`)}
@@ -891,15 +890,15 @@ function memberEditorHtml(state) {
       <button type="button" class="rw-btn secondary" data-rw-remove-member="${escapeHtml(member.ticker)}" data-rw-group="${escapeHtml(group.id)}">Remove name</button>
     </form>
     <h4>Evidence-linked notes</h4>
-    <p class="rw-muted">Attach a label, the as-of clock you actually have, and a note. A missing clock stays ${UNKNOWN}. These rows are not verified filings.</p>
+    <p class="rw-muted"></p>
     <form class="rw-form" data-rw-evidence-form data-rw-group="${escapeHtml(group.id)}" data-rw-ticker="${escapeHtml(member.ticker)}">
       ${field("rwEvidenceLabel", "Evidence label", "", `maxlength="${MAX_LABEL_CHARS}" autocomplete="off"`)}
-      ${field("rwEvidenceAsOf", "Evidence clock", "", `maxlength="40" autocomplete="off" placeholder="YYYY-MM-DD"`)}
+      ${field("rwEvidenceAsOf", "Date", "", `maxlength="40" autocomplete="off" placeholder="YYYY-MM-DD"`)}
       <label class="rw-field rw-field-wide" for="rwEvidenceNote">Evidence note
         <textarea id="rwEvidenceNote" maxlength="${MAX_NOTE_CHARS}" rows="2"></textarea></label>
       <button type="submit" class="rw-btn">Add evidence row</button>
     </form>
-    ${member.evidence.length ? `<ul class="rw-evidence-list">${evidence}</ul>` : `<p class="rw-muted">No evidence rows on this name yet.</p>`}
+    ${member.evidence.length ? `<ul class="rw-evidence-list">${evidence}</ul>` : `<p class="rw-muted"></p>`}
   </section>`;
 }
 
@@ -914,19 +913,19 @@ function comparisonHtml(state) {
     .filter(Boolean);
   if (columns.length < 2) {
     return `<section class="rw-panel"><h3>Cross-company comparison</h3>
-      <p class="rw-muted">Select two to ${MAX_COMPARE} names to compare user-entered identity, notes, and evidence clocks. This table does not load prices, peer medians, or consensus.</p></section>`;
+      <p class="rw-muted"></p></section>`;
   }
   const head = columns
-    .map(({ group, member }) => `<th scope="col">${escapeHtml(member.ticker)}<span class="rw-muted"> · ${escapeHtml(group.name)}</span></th>`)
+    .map(({ group, member }) => `<th scope="col">${escapeHtml(member.ticker)}<span class="rw-muted"> ${escapeHtml(group.name)}</span></th>`)
     .join("");
   const row = (label, getter) =>
     `<tr><th scope="row">${escapeHtml(label)}</th>${columns.map(({ member }) => `<td>${escapeHtml(getter(member))}</td>`).join("")}</tr>`;
   return `<section class="rw-panel">
     <h3>Cross-company comparison</h3>
-    <p class="rw-muted">Side-by-side view of fields typed in this collection. Valuation workbook multiples and Company sector medians stay on their own surfaces.</p>
+    <p class="rw-muted"></p>
     <div class="rw-table-wrap" tabindex="0" role="region" aria-label="Cross-company comparison">
       <table class="rw-table">
-        <caption>User-entered comparison, not a market snapshot</caption>
+        <caption>Comparison</caption>
         <thead><tr><th scope="col">Field</th>${head}</tr></thead>
         <tbody>
           ${row("Company", (member) => displayOrUnknown(member.identity.name))}
@@ -935,7 +934,7 @@ function comparisonHtml(state) {
           ${row("Exchange", (member) => displayOrUnknown(member.identity.exchange))}
           ${row("Research note", (member) => member.note || UNKNOWN)}
           ${row("Evidence rows", (member) => String(member.evidence.length))}
-          ${row("Latest evidence clock", (member) => latestEvidenceClock(member.evidence) || UNKNOWN)}
+          ${row("Latest evidence", (member) => latestEvidenceClock(member.evidence) || UNKNOWN)}
         </tbody>
       </table>
     </div>
@@ -955,10 +954,8 @@ function horizonLabel(row, horizon) {
   return `${sample.vs_spy_pp.toFixed(2)} pp`;
 }
 
-function staleLabel(row) {
-  if (row?.stale === true) return "stale vs cached SPY";
-  if (row?.stale === false) return "aligned to cached SPY";
-  return UNKNOWN;
+function staleLabel() {
+  return "";
 }
 
 function marketDataHtml(state, ui) {
@@ -966,67 +963,61 @@ function marketDataHtml(state, ui) {
   const tickers = request.tickers;
   const payload = payloadMatchesUi(ui, ui.marketPayload) ? ui.marketPayload : null;
   const rows = payload ? marketRowMap(payload) : new Map();
-  const omittedNote =
-    request.omitted > 0
-      ? `Requested ${request.requested} of ${request.total} collection names from selected group ${request.groupName || UNKNOWN}. ${request.omitted} omitted name${request.omitted === 1 ? "" : "s"} ${request.omitted === 1 ? "is" : "are"} not missing cache rows.`
-      : `Requested ${request.requested} of ${request.total} collection names from selected group ${request.groupName || UNKNOWN}.`;
+  const omittedNote = "";
   const body = tickers
     .map((ticker) => {
       const row = rows.get(ticker);
-      const provenance = row?.provenance && typeof row.provenance === "object" ? row.provenance : null;
       const showClose = Boolean(row && row.missing !== true && payload);
       return `<tr>
         <td>${escapeHtml(ticker)}</td>
-        <td class="mono-nums">${escapeHtml(showClose ? formatMeasured(row.close) : UNKNOWN)}</td>
-        <td>${escapeHtml(showClose ? row?.close_date || UNKNOWN : UNKNOWN)}</td>
-        <td>${row?.missing === true ? "missing" : row?.missing === false ? "present" : UNKNOWN}</td>
-        <td>${escapeHtml(staleLabel(row))}</td>
+        <td class="mono-nums">${escapeHtml(showClose ? formatMeasured(row.close) : "")}</td>
+        <td>${escapeHtml(showClose ? row?.close_date || "" : "")}</td>
+        <td></td>
+        <td></td>
         <td class="mono-nums">${escapeHtml(horizonLabel(row, 1))}</td>
         <td class="mono-nums">${escapeHtml(horizonLabel(row, 5))}</td>
         <td class="mono-nums">${escapeHtml(horizonLabel(row, 20))}</td>
-        <td>${escapeHtml(provenance?.relpath || UNKNOWN)}</td>
-        <td class="rw-hash">${escapeHtml(provenance?.sha256 || UNKNOWN)}</td>
+        <td></td>
+        <td class="rw-hash"></td>
       </tr>`;
     })
     .join("");
   const spy = payload?.benchmark && typeof payload.benchmark === "object" ? payload.benchmark : null;
-  const spyLine = spy
-    ? `Benchmark SPY cached session ${spy.close_date || UNKNOWN}; stale versus cutoff: ${spy.stale === true ? "yes" : spy.stale === false ? "no" : UNKNOWN}. Aligned to cached SPY, not a live quote.`
-    : "Benchmark SPY stays Unknown until a verified host payload arrives.";
+  const spyLine = spy && spy.close_date ? `SPY ${spy.close_date}` : "";
   return `<section class="rw-panel rw-market" aria-labelledby="rwMarketHeading">
-    <h3 id="rwMarketHeading">Cached market fields</h3>
-    <p class="rw-muted">Measured compact closes and matched SPY-relative samples for names you typed. Price-only. Not a trade recommendation. User-entered notes stay in the panel above.</p>
+    <h3 id="rwMarketHeading">Market fields</h3>
+    <p class="rw-muted"></p>
     <p class="rw-muted">${escapeHtml(omittedNote)}</p>
     <form class="rw-form" data-rw-market-form>
-      <label class="rw-field" for="rwMarketCutoff">Cache cutoff
+      <label class="rw-field" for="rwMarketCutoff">Cutoff
         <input id="rwMarketCutoff" maxlength="10" autocomplete="off" placeholder="YYYY-MM-DD" value="${escapeHtml(ui.marketCutoff || "")}" /></label>
-      <button type="submit" class="rw-btn" ${tickers.length ? "" : "disabled"}>Load cached closes</button>
+      <button type="submit" class="rw-btn" ${tickers.length ? "" : "disabled"}>Load closes</button>
     </form>
     ${ui.marketError ? `<p class="rw-error" role="alert">${escapeHtml(ui.marketError)}</p>` : ""}
     <p class="rw-muted">${escapeHtml(spyLine)}</p>
     ${
       tickers.length
-        ? `<div class="rw-table-wrap" tabindex="0" role="region" aria-label="Cached watchlist market fields">
+        ? `<div class="rw-table-wrap" tabindex="0" role="region" aria-label="Watchlist market fields">
             <table class="rw-table">
-              <caption>Host-injected cache payload for the selected group. Missing values stay ${UNKNOWN}. Omitted names are not listed as missing.</caption>
+              <caption>Closes</caption>
               <thead><tr>
                 <th scope="col">Ticker</th>
                 <th scope="col">Close</th>
                 <th scope="col">Close date</th>
-                <th scope="col">Missing</th>
-                <th scope="col">Stale vs cached SPY</th>
+                <th scope="col"></th>
+                <th scope="col"></th>
                 <th scope="col">1-session vs SPY</th>
                 <th scope="col">5-session vs SPY</th>
                 <th scope="col">20-session vs SPY</th>
-                <th scope="col">Cache file</th>
-                <th scope="col">SHA-256</th>
+                <th scope="col"></th>
+                <th scope="col"></th>
               </tr></thead>
               <tbody>${body}</tbody>
             </table>
           </div>`
-        : `<p class="rw-muted">Add a user-entered ticker before requesting cached closes.</p>`
+        : `<p class="rw-muted"></p>`
     }
-    <p class="rw-muted">This module does not fetch, sync holdings or scan names, or invent consensus. At most ${MAX_MARKET_TICKERS} tickers from the selected group are requested.</p>
+    <p class="rw-muted"></p>
   </section>`;
 }
 
@@ -1034,14 +1025,14 @@ function importExportHtml(ui) {
   const preview = ui.importPreview;
   const previewHtml = preview
     ? `<div class="rw-preview" role="status">
-        <p>Import preview: ${preview.groups.length} group${preview.groups.length === 1 ? "" : "s"}, ${totalMembers(preview.groups)} name${totalMembers(preview.groups) === 1 ? "" : "s"}. Confirm to replace the in-memory collection.</p>
+        <p>Import preview: ${preview.groups.length} group${preview.groups.length === 1 ? "" : "s"}, ${totalMembers(preview.groups)} name${totalMembers(preview.groups) === 1 ? "" : "s"}.</p>
         <button type="button" class="rw-btn" data-rw-import-confirm>Confirm import</button>
         <button type="button" class="rw-btn secondary" data-rw-import-cancel>Cancel import</button>
       </div>`
     : "";
   return `<section class="rw-panel">
-    <h3>Explicit JSON import and export</h3>
-    <p class="rw-muted">Nothing is saved unless you export. Import replaces memory only after you confirm the preview. This collection is not shared.</p>
+    <h3>Import and export</h3>
+    <p class="rw-muted"></p>
     <div class="rw-actions">
       <button type="button" class="rw-btn" data-rw-export>Export JSON</button>
     </div>
@@ -1065,9 +1056,9 @@ export function researchWatchlistsHtml(state, uiState = {}) {
     <header class="rw-header">
       <p class="rw-kicker">Local watchlists</p>
       <h2>${escapeHtml(RESEARCH_WATCHLISTS_HEADING)}</h2>
-      <p class="rw-lead">User-defined groups, company identity, research notes, and evidence clocks stay in this browser tab until you export JSON. Following still shows the desk bench, watch, book, and scan union. This module does not replace the US scanner.</p>
+      <p class="rw-lead"></p>
     </header>
-    <p class="rw-status" aria-live="polite">${escapeHtml(ui.error || ui.status || "In-memory collection. No auto persistence.")}</p>
+    <p class="rw-status" aria-live="polite">${escapeHtml(ui.error || ui.status || "")}</p>
     <section class="rw-panel">
       <h3>Groups</h3>
       <form class="rw-form" data-rw-group-form>
@@ -1096,13 +1087,10 @@ export function researchWatchlistsHtml(state, uiState = {}) {
     ${marketDataHtml(current, ui)}
     ${comparisonHtml(current)}
     ${importExportHtml(ui)}
-    <section class="rw-panel">
+    <section class="rw-panel" hidden>
       <h3>Limits</h3>
       <ul class="rw-list">
-        <li>At most ${MAX_GROUPS} groups, ${MAX_MEMBERS_PER_GROUP} names per group, ${MAX_TOTAL_MEMBERS} names in the collection, ${MAX_EVIDENCE_PER_MEMBER} evidence rows per name, and ${MAX_COMPARE} names in comparison.</li>
-        <li>Notes and clocks are private user entries. They are not published research, expert feeds, or trade instructions.</li>
-        <li>Cached closes appear only after the host injects a measured payload for an exact YYYY-MM-DD cutoff.</li>
-        <li>Existing Notes, Library, Company, Screener, and Following tabs keep their current contracts until a later integration pass.</li>
+        <li></li>
       </ul>
     </section>
   </section>`;
@@ -1425,7 +1413,7 @@ export function createWatchlistSession(options = {}) {
               ui = { ...ui, marketError: verified.error, marketPayload: null };
               return { ok: false, error: ui.marketError };
             }
-            ui = { ...ui, marketPayload: payload, marketError: "", status: "Cached closes loaded from the host payload." };
+            ui = { ...ui, marketPayload: payload, marketError: "", status: "" };
             return { ok: true, payload };
           } catch {
             if (request.generation !== marketGeneration) {

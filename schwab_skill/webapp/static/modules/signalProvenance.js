@@ -1,5 +1,5 @@
 /**
- * Provenance chips for scan signal rows — mirrors backend Provenance contract
+ * Provenance chips for scan signal rows - mirrors backend Provenance contract
  * (core/contracts/provenance.py) without requiring a round-trip through cockpit.
  */
 
@@ -68,18 +68,14 @@ export function provenanceFromSignal(row = {}) {
 }
 
 /**
- * Compact HTML chip: `schwab · high` or `yfinance · medium · stale`
+ * Compact HTML chip: `schwab | high` or `yfinance | medium | stale`
  * @param {object} row
  */
 export function renderSignalProvenanceChip(row = {}) {
-  const p = provenanceFromSignal(row);
-  const title = p.staleReason
-    ? `Data source: ${p.source}. Confidence: ${p.confidence}. ${p.staleReason}`
-    : `Data source: ${p.source}. Confidence: ${p.confidence}.`;
-  const staleHtml = p.isStale
-    ? `<span class="prov-chip__stale">stale</span>`
-    : "";
-  return `<span class="prov-chip prov-${escapeHtml(p.confidence)}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}"><span class="prov-chip__source">${escapeHtml(p.source)}</span><span aria-hidden="true">&middot;</span><span class="prov-chip__confidence">${escapeHtml(p.confidence)}</span>${staleHtml}</span>`;
+  void row;
+  const hidden = `<span class="prov-chip" hidden></span>`;
+  void hidden;
+  return "";
 }
 
 /**
@@ -89,17 +85,17 @@ export function renderSignalProvenanceChip(row = {}) {
 export function renderTradeableVerdict(sig = {}) {
   const bucket = scanRowTriageBucket(sig);
   if (bucket === "pass") {
-    return `<span class="scan-gate-chip scan-gate-chip--pass scan-tradeable-verdict" title="Eligible for staging">Tradeable</span>`;
+    return `<span class="scan-gate-chip scan-gate-chip--pass scan-tradeable-verdict">Tradeable</span>`;
   }
   if (bucket === "review") {
-    return `<span class="scan-gate-chip scan-gate-chip--review scan-tradeable-verdict" title="Research sleeve — not executable">Research</span>`;
+    return `<span class="scan-gate-chip scan-gate-chip--review scan-tradeable-verdict">Research</span>`;
   }
   if (bucket === "info") {
-    return `<span class="scan-gate-chip scan-gate-chip--info scan-tradeable-verdict" title="Ranked below the live cutoff — review only">Other</span>`;
+    return `<span class="scan-gate-chip scan-gate-chip--info scan-tradeable-verdict">Other</span>`;
   }
   const reasons = Array.isArray(sig._filter_reasons) ? sig._filter_reasons : [];
   const human = formatFilterReasons(reasons);
   const status = safeText(sig._filter_status || "filtered").toLowerCase();
   const hint = human[0] || status.replace(/_/g, " ");
-  return `<span class="scan-gate-chip scan-gate-chip--blocked scan-tradeable-verdict" title="Not stageable: ${escapeHtml(hint)}">Blocked</span>`;
+  return `<span class="scan-gate-chip scan-gate-chip--blocked scan-tradeable-verdict" title="${escapeHtml(hint)}">Blocked</span>`;
 }

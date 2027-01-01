@@ -4,9 +4,17 @@
 
 import { escapeHtml, formatDecimal, safeText } from "./format.js";
 
+function shown(value) {
+  if (value === null || value === undefined) return "";
+  const text = String(value).trim();
+  if (!text || text === "-" || text === "\u2014") return "";
+  if (/\bunknown\b/i.test(text)) return "";
+  return text;
+}
+
 function level(value) {
   const number = Number(value);
-  if (!Number.isFinite(number) || number <= 0) return "—";
+  if (!Number.isFinite(number) || number <= 0) return "";
   return formatDecimal(number, 2);
 }
 
@@ -16,12 +24,25 @@ function tone(status) {
   return "neutral";
 }
 
+function sourceLabel(row) {
+  const sources = Array.isArray(row?.sources) ? row.sources : [];
+  const labels = sources
+    .map((item) => {
+      const raw = safeText(item).toLowerCase();
+      if (raw === "scan") return "Scan";
+      if (raw === "holding" || raw === "holdings") return "Holding";
+      return raw ? raw.replace(/_/g, " ") : "";
+    })
+    .filter(Boolean);
+  return labels.join(", ");
+}
+
 export function retestStatusView(envelope) {
   if (!envelope || envelope.ok === false) {
     return {
       state: "error",
       headline: "Retest status unavailable.",
-      detail: safeText(envelope?.error || "Could not read retest status."),
+      detail: safeText(envelope?.error || ""),
       retry: true,
       rows: [],
       bandPct: null,
@@ -33,8 +54,8 @@ export function retestStatusView(envelope) {
   if (data.freshness === "pending") {
     return {
       state: "loading",
-      headline: "Retest compute is running.",
-      detail: "The last snapshot will appear here when the background check finishes. This panel does not trade.",
+      headline: "Retest check running.",
+      detail: "",
       retry: false,
       rows: [],
       bandPct: Number.isFinite(bandPct) ? bandPct : 0.03,
@@ -44,7 +65,7 @@ export function retestStatusView(envelope) {
     return {
       state: "error",
       headline: "Retest refresh failed.",
-      detail: safeText(data.error || "The background retest compute did not finish."),
+      detail: safeText(data.error || ""),
       retry: true,
       rows: [],
       bandPct: Number.isFinite(bandPct) ? bandPct : 0.03,
@@ -53,23 +74,17 @@ export function retestStatusView(envelope) {
   if (!rows.length) {
     return {
       state: "empty",
-      headline: "No holdings or scan candidates to check.",
-      detail: "This panel stays empty until the account, the manual book, or a scan has a name. It does not trade.",
+      headline: "No names to check.",
+      detail: "",
       retry: false,
       rows: [],
       bandPct: Number.isFinite(bandPct) ? bandPct : null,
     };
   }
-  const freshnessDetail =
-    data.freshness === "stale"
-      ? " Showing a stale snapshot while a refresh runs."
-      : data.freshness === "cached"
-        ? " Showing a cached snapshot."
-        : "";
   return {
     state: data.freshness === "stale" || data.freshness === "cached" ? "partial" : "success",
-    headline: "Retest status, read only.",
-    detail: `A pullback within 3% of the breakout level that closes back above it is a bounce. A close below the level is a failed retest. Otherwise there is no retest yet.${freshnessDetail}`,
+    headline: "Retest",
+    detail: "Within 3% of breakout: bounce if close back above, failed retest if close below.",
     retry: false,
     rows,
     bandPct: Number.isFinite(bandPct) ? bandPct : 0.03,
@@ -83,25 +98,30 @@ export function retestStatusHtml(view) {
     : "";
   const table = view.rows?.length
     ? `<table class="retest-status-table">
-        <caption class="visually-hidden">Retest status, read only</caption>
-        <thead><tr><th>Symbol</th><th>Source</th><th>Breakout level</th><th>Status</th></tr></thead>
+        <caption class="visually-hidden">Retest status</caption>
+        <thead><tr><th>Symbol</th><th>Book</th><th>Breakout</th><th>Status</th></tr></thead>
         <tbody>${view.rows
           .map((row) => {
-            const sources = Array.isArray(row?.sources) ? row.sources.join(", ") : "—";
+            const sources = sourceLabel(row);
+            const px = level(row?.breakout_level);
+            const label = shown(row?.label || "");
             return `<tr>
-              <td>${escapeHtml(safeText(row?.symbol || "—"))}</td>
-              <td>${escapeHtml(safeText(sources))}</td>
-              <td class="mono-nums">${escapeHtml(level(row?.breakout_level))}</td>
-              <td><span class="pill ${tone(row?.status)}">${escapeHtml(safeText(row?.label || "—"))}</span></td>
+              <td>${escapeHtml(shown(row?.symbol || ""))}</td>
+              <td>${escapeHtml(sources)}</td>
+              <td class="mono-nums">${escapeHtml(px)}</td>
+              <td>${label ? `<span class="pill ${tone(row?.status)}">${escapeHtml(label)}</span>` : ""}</td>
             </tr>`;
           })
           .join("")}</tbody>
       </table>`
     : "";
+  const detail = view.detail
+    ? `<p class="operator-alert__detail">${escapeHtml(view.detail)}</p>`
+    : `<p class="operator-alert__detail"></p>`;
   return `<div class="operator-alert operator-alert--${alertTone}" data-state="${escapeHtml(view.state)}" role="status">
     <div class="operator-alert__body">
       <strong class="operator-alert__headline">${escapeHtml(view.headline)}</strong>
-      <p class="operator-alert__detail">${escapeHtml(view.detail)}</p>
+      ${detail}
     </div>
     ${retry}
   </div>${table}`;

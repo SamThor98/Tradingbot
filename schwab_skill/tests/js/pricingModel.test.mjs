@@ -75,7 +75,7 @@ describe("pricingModelHtml status branches", () => {
       },
     });
     assert.match(html, /Enterprise value/);
-    assert.match(html, /not mixed into the companyfacts DCF/);
+    assert.match(html, /Not mixed into the companyfacts DCF/);
     assert.doesNotMatch(html, /fall back to Yahoo/);
   });
 });

@@ -32,8 +32,8 @@ test("unrun snapshot is an empty ranked table", () => {
   const view = fourPillarScreenerView({ ok: true, data: { status: "unrun", rows: [] } });
   assert.equal(view.state, "empty");
   const html = fourPillarScreenerHtml(view);
-  assert.match(html, /No four-pillar screen on file/);
-  assert.match(html, /Discord hook: disabled/);
+  assert.match(html, /Discord off/);
+  assert.doesNotMatch(html, /<table/);
   assert.doesNotMatch(html, /<table/);
   assert.doesNotMatch(html, /Place order|Approve/i);
 });
@@ -61,13 +61,13 @@ test("ranked table renders required columns, chips, and tier badges", () => {
   assert.match(catalystTierBadgeHtml(ROW), /T1 Binary/);
   const html = fourPillarScreenerHtml(view);
   assert.match(html, /81\.2/);
-  assert.match(html, /Discord hook: disabled/);
+  assert.match(html, /Discord off/);
 });
 
 test("empty ranked list after a finished screen stays empty", () => {
   const view = fourPillarScreenerView({ ok: true, data: { status: "empty", rows: [] } });
   assert.equal(view.state, "empty");
-  assert.match(fourPillarScreenerHtml(view), /no ranked rows/);
+  assert.doesNotMatch(fourPillarScreenerHtml(view), /<table/);
 });
 
 test("hostile ticker, reasons, and error text are escaped", () => {

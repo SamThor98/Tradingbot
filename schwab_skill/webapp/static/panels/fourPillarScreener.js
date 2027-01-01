@@ -37,7 +37,7 @@ export async function refreshFourPillarScreener() {
   const host = document.getElementById("fourPillarScreenerBody");
   const section = document.getElementById("fourPillarScreenerSection");
   if (!host) return;
-  host.innerHTML = `<p class="muted">Checking for a four-pillar screen.</p>`;
+  host.innerHTML = `<p class="muted">Loading...</p>`;
   if (section) section.setAttribute("data-state", "loading");
   const envelope = await api.get(`/api/four-pillar-screener${currentFilters()}`, { timeoutMs: 20000 });
   paint(host, section, envelope);
@@ -49,7 +49,7 @@ export async function runFourPillarScreener() {
   const button = document.getElementById("fourPillarScreenRunBtn");
   if (!host) return;
   if (button) button.disabled = true;
-  host.innerHTML = `<p class="muted">Running a read-only four-pillar screen of local evidence.</p>`;
+  host.innerHTML = `<p class="muted">Running screen...</p>`;
   if (section) section.setAttribute("data-state", "loading");
   const envelope = await api.post("/api/four-pillar-screener/run", {}, { timeoutMs: 120000 });
   if (envelope && envelope.ok !== false) {

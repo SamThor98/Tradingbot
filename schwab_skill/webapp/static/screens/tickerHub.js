@@ -79,7 +79,7 @@ export function createTickerHubController() {
     box.innerHTML = rows
       .map((row, idx) => {
         const ticker = escapeHtml(row.ticker);
-        const name = row.name ? ` · ${escapeHtml(row.name)}` : "";
+        const name = row.name ? ` ${escapeHtml(row.name)}` : "";
         return `<li role="option" id="${escapeHtml(prefix)}Option${idx}" data-ticker="${ticker}" aria-selected="${idx === activeIndex ? "true" : "false"}">${ticker}${name}</li>`;
       })
       .join("");
@@ -99,10 +99,10 @@ export function createTickerHubController() {
     if (!body) return;
     if (!ticker) {
       body.innerHTML = renderTickerHub(null);
-      setStatus("Enter a ticker to open its hub.");
+      setStatus("");
       return;
     }
-    setStatus(`Loading ${ticker}…`);
+    setStatus(`Loading ${ticker}...`);
     body.setAttribute("aria-busy", "true");
     body.innerHTML = renderTickerHubSkeleton(ticker);
     const loaded = {};
@@ -116,12 +116,12 @@ export function createTickerHubController() {
           ? envelope.data
           : {
               id: sectionId,
-              title: sectionId,
+              title: "",
               why: "",
               status: "no_data",
               as_of: null,
               source: null,
-              message: envelope?.error || "No data yet",
+              message: envelope?.error || "",
               data: null,
             };
         loaded[sectionId] = section;
@@ -133,14 +133,11 @@ export function createTickerHubController() {
       }),
     );
     body.setAttribute("aria-busy", "false");
-    const measured = TICKER_HUB_SECTION_ORDER.filter((id) => ["ok", "partial"].includes(loaded[id]?.status)).length;
     const summary = body.querySelector(".ticker-hub-hero .muted");
-    if (summary) {
-      summary.textContent = `Read-only research hub. ${measured} of ${TICKER_HUB_SECTION_ORDER.length} streams have stored data.`;
-    }
+    if (summary) summary.textContent = "";
     attachTickerDeepLinks(body);
     installHelpPopovers(body);
-    setStatus(`${ticker} hub loaded.`);
+    setStatus("");
     const field = input();
     if (field) field.value = ticker;
     if (updateUrl) {
@@ -235,7 +232,7 @@ export function createTickerHubController() {
     else {
       const body = host();
       if (body) body.innerHTML = renderTickerHub(null);
-      setStatus("Enter a ticker to open its hub.");
+      setStatus("");
     }
   }
 

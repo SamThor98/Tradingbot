@@ -157,7 +157,7 @@ export function renderCalibrationReliabilityDiagram(container, calibration = {})
   if (!container) return;
   const bySource = calibration?.by_source;
   if (!bySource || typeof bySource !== "object" || !Object.keys(bySource).length) {
-    container.innerHTML = `<p class="muted">Run hypothesis outcome scoring to populate reliability buckets.</p>`;
+    container.innerHTML = `<p class="muted">No reliability buckets yet.</p>`;
     return;
   }
 
@@ -211,7 +211,7 @@ export function renderCalibrationReliabilityDiagram(container, calibration = {})
 
   container.innerHTML = `
     <div class="calibration-reliability-chart">${body}</div>
-    <p class="muted calibration-reliability-note">Reference line at 50% hit rate · ${rows.length} source bucket(s)</p>
+    <p class="muted calibration-reliability-note">50% hit-rate gate · ${rows.length} source(s)</p>
   `;
 }
 
@@ -221,16 +221,11 @@ export function renderCalibrationReliabilityDiagram(container, calibration = {})
  */
 export function updateCalibrationFreshness(el, data = {}) {
   if (!el) return;
-  const ss = data.self_study || {};
-  const stamp = ss.last_run || ss.updated_at || "";
-  if (stamp) {
-    el.textContent = `Updated ${timeAgo(stamp)}`;
-    el.setAttribute("data-freshness", "fresh");
-  } else if (data.empty) {
-    el.textContent = "No snapshot yet";
+  el.textContent = "";
+  el.hidden = true;
+  if (data.empty) {
     el.setAttribute("data-freshness", "empty");
   } else {
-    el.textContent = "Snapshot loaded";
-    el.setAttribute("data-freshness", "unknown");
+    el.setAttribute("data-freshness", "fresh");
   }
 }

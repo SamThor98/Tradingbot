@@ -37,7 +37,7 @@ describe("sharadarCompareHtml", () => {
     });
     assert.match(html, /AAPL/);
     assert.match(html, /MSFT/);
-    assert.match(html, /—/);
-    assert.match(html, /does not change scan scores/);
+    assert.doesNotMatch(html, /—/);
+    assert.match(html, /Free cash flow/);
   });
 });

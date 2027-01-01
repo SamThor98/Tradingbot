@@ -66,9 +66,30 @@ function missingInputsLabel(readiness) {
 function filingAvailabilityHtml(item, asOf) {
   const clock = awareClockLabel(item.filing_available_at);
   if (clock === "Unknown" || asOf === "Unknown" || Date.parse(clock) > Date.parse(asOf)) {
-    return `<p class="muted decision-inbox-clock">Filing availability unavailable. Stored filing date is not a verified release clock.</p>`;
+    return "";
   }
-  return `<p class="muted decision-inbox-clock">Verified filing availability ${htmlText(clock)}.</p>`;
+  return `<p class="muted decision-inbox-clock">Filing available ${htmlText(clock)}.</p>`;
+}
+
+function visibleFact(value) {
+  const raw = safeText(value);
+  if (!raw || raw === "Unknown" || raw === "—") return "";
+  return raw
+    .replace(/Filing availability is Unknown\.\s*/gi, "")
+    .replace(/Stored filing date is not a verified release clock\.\s*/gi, "")
+    .trim();
+}
+
+function factHtml(label, value) {
+  const shown = visibleFact(value);
+  if (!shown) return "";
+  return `<p class="decision-inbox-fact"><strong>${label}.</strong> ${htmlText(shown)}</p>`;
+}
+
+function clockLine(parts) {
+  const shown = parts.filter(Boolean);
+  if (!shown.length) return "";
+  return `<p class="muted decision-inbox-clock">${shown.join(". ")}.</p>`;
 }
 
 function evidenceReadinessHtml(item) {
@@ -79,9 +100,13 @@ function evidenceReadinessHtml(item) {
   const catalyst = storedInstruction(readiness ? readiness.catalyst : null);
   const conviction = storedInstruction(readiness ? readiness.conviction : null);
   const trade = storedInstruction(readiness ? readiness.trade_instruction : null);
+  const bits = [];
+  if (catalyst && catalyst !== "Unknown" && catalyst !== "none stored") bits.push(`Catalyst: ${htmlText(catalyst)}`);
+  if (conviction && conviction !== "Unknown" && conviction !== "none stored") bits.push(`Conviction: ${htmlText(conviction)}`);
+  if (trade && trade !== "Unknown" && trade !== "none stored") bits.push(`Trade: ${htmlText(trade)}`);
+  if (!bits.length) return "";
   return `<div class="decision-inbox-readiness" data-inbox-readiness="1">
-        <p class="muted">Evidence readiness ${htmlText(status)}. Thesis ${htmlText(thesis)}. Missing inputs: ${htmlText(missing)}.</p>
-        <p class="muted">Catalyst: ${htmlText(catalyst)}. Conviction: ${htmlText(conviction)}. Trade instruction: ${htmlText(trade)}.</p>
+        <p class="muted">${bits.join(". ")}.</p>
       </div>`;
 }
 
@@ -94,16 +119,22 @@ function inboxLink(href, kind, ticker) {
   if (kind === "pending" && href === pendingRoute) {
     return `<a href="${escapeHtml(pendingRoute)}">Open pending queue</a>`;
   }
-  return `<span class="muted">${kind === "company" ? "Company file unavailable" : "Pending queue unavailable"}</span>`;
+  return "";
 }
 
 function countsHtml(data) {
-  const total = countLabel(data.item_count);
-  const shown = countLabel(data.items_shown);
-  const capped = cappedLabel(data.items_capped);
-  const due = countLabel(data.review_due_count);
-  const dueShown = countLabel(data.review_due_count_shown);
-  return `<p class="muted decision-inbox-counts">Items: ${htmlText(total)} total, ${htmlText(shown)} shown, capped ${htmlText(capped)}. Review due: ${htmlText(due)} total, ${htmlText(dueShown)} shown.</p>`;
+  const total = measuredCount(data.item_count);
+  const shown = measuredCount(data.items_shown);
+  const due = measuredCount(data.review_due_count);
+  const dueShown = measuredCount(data.review_due_count_shown);
+  const bits = [];
+  if (total != null) bits.push(`${total} total`);
+  if (shown != null) bits.push(`${shown} shown`);
+  if (data.items_capped === true) bits.push("capped");
+  if (due != null) bits.push(`${due} review due`);
+  if (dueShown != null && dueShown !== due) bits.push(`${dueShown} due shown`);
+  if (!bits.length) return "";
+  return `<p class="muted decision-inbox-counts">${htmlText(bits.join(", "))}.</p>`;
 }
 
 export function decisionInboxHtml(payload = {}, selectedId = "") {
@@ -114,31 +145,31 @@ export function decisionInboxHtml(payload = {}, selectedId = "") {
   const list = items.length
     ? `<ol class="decision-inbox-list">${items
         .map((item) => {
-          const due = item.review_due === true ? "review due" : item.review_due === false ? "recorded" : "review status unknown";
+          const due = item.review_due === true ? "review due" : item.review_due === false ? "recorded" : "";
+          const kindDue = [item.kind, due].filter(Boolean).join(" · ");
           return `<li>
             <button type="button" class="decision-inbox-item${selected && selected.id === item.id ? " active" : ""}" data-inbox-id="${escapeHtml(item.id)}"${selected && selected.id === item.id ? ' aria-current="true"' : ""}>
               <strong>${htmlText(item.ticker)}</strong>
-              <span class="muted" data-inbox-due="${item.review_due === true ? "due" : item.review_due === false ? "recorded" : "unknown"}">${htmlText(item.kind)} · ${htmlText(due)}</span>
+              <span class="muted" data-inbox-due="${item.review_due === true ? "due" : item.review_due === false ? "recorded" : "unknown"}">${htmlText(kindDue)}</span>
             </button>
           </li>`;
         })
         .join("")}</ol>`
-    : `<div class="research-desk-empty-state"><p class="muted">No measured inbox items are stored.</p>
-        <p class="research-desk-source-note">Items come from stored scans, holdings, filings and the pending queue. An empty inbox is not a clean bill of health.</p></div>`;
+    : `<div class="research-desk-empty-state"><p class="muted">No inbox items.</p></div>`;
   const detail = selected
     ? `<article class="decision-inbox-detail" data-inbox-detail="${escapeHtml(selected.id)}">
         <p class="cio-briefing-kicker">${htmlText(selected.kind)}</p>
         <h3>${htmlText(selected.ticker)}</h3>
-        <p class="decision-inbox-fact"><strong>Market change.</strong> ${htmlText(selected.market_change)}</p>
-        <p class="decision-inbox-fact"><strong>Thesis.</strong> ${htmlText(selected.thesis)}</p>
-        <p class="decision-inbox-fact"><strong>Evidence.</strong> ${htmlText(selected.evidence)}</p>
-        <p class="decision-inbox-fact"><strong>Risk challenge.</strong> ${htmlText(selected.risk_challenge)}</p>
-        <p class="muted decision-inbox-clock">Scan clock ${htmlText(awareClockLabel(selected.scan_at))}. Filing date ${htmlText(text(selected.event_date))}.</p>
-        ${filingAvailabilityHtml(selected, asOf)}
+        ${factHtml("Market change", selected.market_change)}
+        ${factHtml("Thesis", selected.thesis)}
+        ${factHtml("Evidence", selected.evidence)}
+        ${factHtml("Risk challenge", selected.risk_challenge)}
+        ${clockLine([
+          visibleFact(selected.event_date) ? `Filing date ${htmlText(visibleFact(selected.event_date))}` : "",
+        ])}
         ${evidenceReadinessHtml(selected)}
         <p class="decision-inbox-links">
-          ${inboxLink(selected.company_href, "company", selected.ticker)}
-          · ${inboxLink(selected.pending_href, "pending", selected.ticker)}
+          ${[inboxLink(selected.company_href, "company", selected.ticker), inboxLink(selected.pending_href, "pending", selected.ticker)].filter(Boolean).join(" · ")}
         </p>
         <p class="muted decision-inbox-last">Last decision: ${
           selected.last_decision
@@ -162,14 +193,13 @@ export function decisionInboxHtml(payload = {}, selectedId = "") {
             <input name="challenge" maxlength="400" />
           </label>
           <button type="submit" class="btn small">Record decision</button>
-          <p class="muted">This stores a human record. It does not approve or place an order.</p>
+          <p class="muted">Does not place an order.</p>
         </form>
       </article>`
     : "";
   const limits = Array.isArray(data.limitations) ? data.limitations : [];
   return `<p class="cio-briefing-kicker">Decision inbox</p>
-    <h2 class="cio-briefing-headline">${htmlText(data.headline || "Loading the decision inbox.")}</h2>
-    <p class="muted decision-inbox-clock">Scan clock ${htmlText(awareClockLabel(data.scan_at))}. As-of ${htmlText(asOf)}.</p>
+    <h2 class="cio-briefing-headline">${htmlText(data.headline || "Decision inbox")}</h2>
     ${countsHtml(data)}
     <div class="decision-inbox-grid${selected ? "" : " decision-inbox-grid--empty"}">${list}${detail}</div>
     ${limits.length ? `<ul class="muted decision-inbox-limits">${limits.map((item) => `<li>${htmlText(item)}</li>`).join("")}</ul>` : ""}`;

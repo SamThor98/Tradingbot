@@ -1,6 +1,6 @@
 /**
  * Ticker Hub client helpers: deep links, HTML rendering, and list enhancers.
- * Read-only research display. Missing streams stay "No data yet".
+ * Read-only research display.
  */
 
 export const TICKER_HUB_SECTION_ORDER = Object.freeze([
@@ -23,6 +23,32 @@ export const TICKER_HUB_SECTION_ORDER = Object.freeze([
 ]);
 
 const TICKER_RE = /^[A-Z][A-Z0-9.\-]{0,9}$/;
+
+const SECTION_TITLES = Object.freeze({
+  price_action: "Price action",
+  capital_flow: "Capital flow",
+  four_pillar_brief: "Four-pillar brief",
+  catalysts: "Catalysts",
+  filing_intel: "Filing intel",
+  xbrl_inflection: "XBRL inflection",
+  insiders: "Insiders",
+  institutions: "Institutions",
+  short_interest: "Short interest",
+  earnings: "Earnings",
+  sic_profile: "SIC profile",
+  company_history: "Company history",
+  journal: "Journal",
+  bench: "Bench",
+  peers: "Peers",
+  synapses: "Synapses",
+});
+
+function sectionTitle(section) {
+  const id = section?.id || "";
+  const title = String(section?.title || "").trim();
+  if (title && title !== id && !title.includes("_")) return title;
+  return SECTION_TITLES[id] || title.replace(/_/g, " ") || "";
+}
 
 export function escapeHtml(value) {
   return String(value ?? "")
@@ -61,55 +87,75 @@ export function attachTickerDeepLinks(rootEl) {
 }
 
 function stampLine(section) {
-  const asOf = section?.as_of ? escapeHtml(section.as_of) : "Unknown";
-  const source = section?.source ? escapeHtml(section.source) : "Unknown";
-  return `<p class="ticker-hub-stamp">As of ${asOf} · Source ${source}</p>`;
+  const asOf = shown(section?.as_of);
+  if (!asOf) return `<p class="ticker-hub-stamp" hidden></p>`;
+  return `<p class="ticker-hub-stamp">As of ${escapeHtml(asOf)}</p>`;
 }
 
-function emptyState(section) {
-  const detail = String(section?.message || "").trim();
-  const text = !detail || detail === "No data yet" ? "No data yet" : `No data yet. ${detail}`;
-  return `<p class="ticker-hub-empty" role="status">${escapeHtml(text)}</p>`;
+function emptyState() {
+  return `<p class="ticker-hub-empty" role="status"></p>`;
+}
+
+function kpi(label, value) {
+  const text = value == null ? "" : String(value).trim();
+  if (!text || text === "-" || text === "Unknown") return "";
+  return `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(text)}</dd></div>`;
+}
+
+function shown(value) {
+  const text = value == null ? "" : String(value).trim();
+  if (!text || text === "-" || text === "Unknown" || text === "Unknown date") return "";
+  return text;
 }
 
 function fmtNum(value, digits = 2) {
   const number = Number(value);
-  if (!Number.isFinite(number)) return "—";
+  if (!Number.isFinite(number)) return "";
   return number.toFixed(digits);
 }
 
 function fmtPct(value) {
   const number = Number(value);
-  if (!Number.isFinite(number)) return "—";
+  if (!Number.isFinite(number)) return "";
   return `${(number * 100).toFixed(1)}%`;
 }
 
 function renderPrice(section) {
   const data = section.data || {};
   const levels = data.levels || {};
+  const last = fmtNum(data.last_close);
+  const sma50 = fmtNum(data.sma50);
+  const sma200 = fmtNum(data.sma200);
+  const ret = fmtPct(data.return_1m);
+  const high20 = fmtNum(levels.high_20d);
+  const low20 = fmtNum(levels.low_20d);
+  const high52 = fmtNum(levels.high_52w);
+  const low52 = fmtNum(levels.low_52w);
   return `
     <dl class="ticker-hub-kpis">
-      <div><dt>Last close</dt><dd>${escapeHtml(fmtNum(data.last_close))}</dd></div>
-      <div><dt>50-day</dt><dd>${escapeHtml(fmtNum(data.sma50))}</dd></div>
-      <div><dt>200-day</dt><dd>${escapeHtml(fmtNum(data.sma200))}</dd></div>
-      <div><dt>1 month</dt><dd>${escapeHtml(fmtPct(data.return_1m))}</dd></div>
+      ${kpi("Last close", last)}
+      ${kpi("50-day", sma50)}
+      ${kpi("200-day", sma200)}
+      ${kpi("1 month", ret)}
     </dl>
     <div id="tickerHubChart" class="ticker-hub-chart" role="img" aria-label="Price chart with 50-day and 200-day lines"></div>
     <ul class="ticker-hub-levels">
-      <li>20-day high ${escapeHtml(fmtNum(levels.high_20d))} · low ${escapeHtml(fmtNum(levels.low_20d))}</li>
-      <li>52-week high ${escapeHtml(fmtNum(levels.high_52w))} · low ${escapeHtml(fmtNum(levels.low_52w))}</li>
+      ${high20 || low20 ? `<li>20-day high ${escapeHtml(high20)} low ${escapeHtml(low20)}</li>` : ""}
+      ${high52 || low52 ? `<li>52-week high ${escapeHtml(high52)} low ${escapeHtml(low52)}</li>` : ""}
     </ul>`;
 }
 
 function renderFlow(section) {
   const data = section.data || {};
   const personality = data.personality || {};
+  const ratio = fmtNum(data.up_down_volume_ratio, 2);
+  const summary = personality.summary || personality.personality_summary || "";
   return `
     <dl class="ticker-hub-kpis">
-      <div><dt>Up/down volume</dt><dd>${escapeHtml(fmtNum(data.up_down_volume_ratio, 2))}</dd></div>
-      <div><dt>Accumulation days</dt><dd>${escapeHtml(data.accumulation_days ?? "—")}</dd></div>
+      ${kpi("Up/down volume", ratio)}
+      ${kpi("Accumulation days", data.accumulation_days == null ? "" : data.accumulation_days)}
     </dl>
-    <p>${escapeHtml(personality.summary || personality.personality_summary || "Personality is unmeasured.")}</p>`;
+    ${summary ? `<p>${escapeHtml(summary)}</p>` : ""}`;
 }
 
 function renderPillars(section) {
@@ -117,13 +163,13 @@ function renderPillars(section) {
   const pillars = Array.isArray(data.pillars) ? data.pillars : [];
   const rows = pillars
     .map((pillar) => {
-      const name = pillar.label || pillar.id || pillar.name || "Pillar";
-      const score = pillar.score ?? "—";
+      const name = pillar.label || pillar.name || String(pillar.id || "Pillar").replace(/_/g, " ");
+      const score = pillar.score == null ? "" : String(pillar.score);
       const evidence = pillar.evidence || pillar.summary || "";
-      return `<li><strong>${escapeHtml(name)}</strong> · score ${escapeHtml(score)}<div class="muted">${escapeHtml(evidence)}</div></li>`;
+      return `<li><strong>${escapeHtml(name)}</strong>${score ? ` score ${escapeHtml(score)}` : ""}${evidence ? `<div class="muted">${escapeHtml(evidence)}</div>` : ""}</li>`;
     })
     .join("");
-  return `<p>Composite score ${escapeHtml(data.score ?? "—")}</p><ul class="ticker-hub-list">${rows}</ul>`;
+  return `${data.score == null ? "" : `<p>Composite score ${escapeHtml(data.score)}</p>`}<ul class="ticker-hub-list">${rows}</ul>`;
 }
 
 function countdownBadge(item) {
@@ -131,7 +177,7 @@ function countdownBadge(item) {
   if (item.days_until == null || !Number.isFinite(days)) return "";
   const urgency = days < 0 ? "past" : days <= 7 ? "red" : days <= 30 ? "amber" : "normal";
   const label = days < 0 ? `${Math.abs(days)}d ago` : days === 0 ? "TODAY" : `T-${days}d`;
-  return `<span class="cd-chip cd-${urgency}" title="${escapeHtml(days + " days to event")}">${escapeHtml(label)}</span> `;
+  return `<span class="cd-chip cd-${urgency}">${escapeHtml(label)}</span> `;
 }
 
 function renderCatalysts(section) {
@@ -142,7 +188,7 @@ function renderCatalysts(section) {
   const rows = history
     .map(
       (item) =>
-        `<li><span class="ticker-hub-tier">${escapeHtml(item.tier_label || "Unclassified")}</span> ${escapeHtml(item.date || "Unknown date")} · ${escapeHtml(item.title || "")}</li>`,
+        `<li><span class="ticker-hub-tier">${escapeHtml(item.tier_label || "")}</span> ${escapeHtml(shown(item.date))} ${escapeHtml(item.title || "")}</li>`,
     )
     .join("");
   let timeline = "";
@@ -154,12 +200,12 @@ function renderCatalysts(section) {
         const unverified = item.verified === false && !item.estimated;
         const type = String(item.event_type || "catalyst").toUpperCase();
         const src = item.source_url
-          ? ` · <a class="cd-src" href="${escapeHtml(item.source_url)}" target="_blank" rel="noopener noreferrer">source</a>`
+          ? ` <a class="cd-src" href="${escapeHtml(item.source_url)}" target="_blank" rel="noopener noreferrer">filing</a>`
           : "";
-        return `<li class="cd-tl-item cd-${urgency}${unverified ? " cd-is-unverified" : ""}">${countdownBadge(item)}<span class="ticker-hub-tier">${escapeHtml(item.tier_label || "")}</span> <strong>${escapeHtml(type)}</strong> · ${escapeHtml(item.date || "")} · ${escapeHtml(item.title || "")}${unverified ? ' <span class="cd-flag cd-unverified">UNVERIFIED</span>' : ""}${src}${item.note ? `<div class="muted cd-note">${escapeHtml(item.note)}</div>` : ""}</li>`;
+        return `<li class="cd-tl-item cd-${urgency}${unverified ? " cd-is-unverified" : ""}">${countdownBadge(item)}<span class="ticker-hub-tier">${escapeHtml(item.tier_label || "")}</span> <strong>${escapeHtml(type)}</strong> ${escapeHtml(item.date || "")} ${escapeHtml(item.title || "")}${unverified ? ' <span class="cd-flag cd-unverified">UNVERIFIED</span>' : ""}${src}${item.note ? `<div class="muted cd-note">${escapeHtml(item.note)}</div>` : ""}</li>`;
       })
       .join("");
-    timeline = `<div class="cd-ticker-timeline"><div class="cd-next-head"><span class="kicker">CATALYST COUNTDOWN</span><span class="muted">red ≤7d · amber ≤30d</span></div><ol class="ticker-hub-list cd-timeline">${nodes}</ol></div>`;
+    timeline = `<div class="cd-ticker-timeline"><div class="cd-next-head"><span class="kicker">CATALYST COUNTDOWN</span></div><ol class="ticker-hub-list cd-timeline">${nodes}</ol></div>`;
   }
   const hist = rows ? `<ul class="ticker-hub-list">${rows}</ul>` : "";
   return timeline + hist;
@@ -170,8 +216,7 @@ function renderFilings(section) {
   if (!events.length) return emptyState(section);
   const rows = events
     .map((event) => {
-      const ai = event.llm_used ? "AI summary" : "Stored excerpt";
-      return `<li>${escapeHtml(event.event_date || "Unknown date")} · ${escapeHtml(ai)} · ${escapeHtml(event.summary || "")}</li>`;
+      return `<li>${escapeHtml(shown(event.event_date))} ${escapeHtml(event.summary || "")}</li>`;
     })
     .join("");
   return `<ul class="ticker-hub-list">${rows}</ul>`;
@@ -185,16 +230,26 @@ function renderXbrl(section) {
   const qRows = quarters
     .map(
       (row) =>
-        `<tr><td>${escapeHtml(row.period_end || "—")}</td><td>${escapeHtml(fmtNum(row.revenue, 0))}</td><td>${escapeHtml(fmtNum(row.gross_margin))}</td><td>${escapeHtml(fmtNum(row.net_income, 0))}</td></tr>`,
+        `<tr><td>${escapeHtml(shown(row.period_end))}</td><td>${escapeHtml(fmtNum(row.revenue, 0))}</td><td>${escapeHtml(fmtNum(row.gross_margin))}</td><td>${escapeHtml(fmtNum(row.net_income, 0))}</td></tr>`,
     )
     .join("");
+  const ttm = fmtNum(snap.ttm_revenue, 0);
+  const yoy = snap.revenue_yoy_pct == null ? "" : `${fmtNum(snap.revenue_yoy_pct, 1)}%`;
+  const gm = snap.gross_margin_pct == null ? "" : `${fmtNum(snap.gross_margin_pct, 1)}%`;
+  const trendBits = [];
+  if (trend.revenue_accelerating === true || trend.revenue_accelerating === false) {
+    trendBits.push(`Revenue accelerating: ${trend.revenue_accelerating}`);
+  }
+  if (trend.margins_turning_up === true || trend.margins_turning_up === false) {
+    trendBits.push(`Margins turning up: ${trend.margins_turning_up}`);
+  }
   return `
     <dl class="ticker-hub-kpis">
-      <div><dt>TTM revenue</dt><dd>${escapeHtml(fmtNum(snap.ttm_revenue, 0))}</dd></div>
-      <div><dt>Revenue YoY</dt><dd>${escapeHtml(snap.revenue_yoy_pct == null ? "—" : `${fmtNum(snap.revenue_yoy_pct, 1)}%`)}</dd></div>
-      <div><dt>Gross margin</dt><dd>${escapeHtml(snap.gross_margin_pct == null ? "—" : `${fmtNum(snap.gross_margin_pct, 1)}%`)}</dd></div>
+      ${kpi("TTM revenue", ttm)}
+      ${kpi("Revenue YoY", yoy)}
+      ${kpi("Gross margin", gm)}
     </dl>
-    <p>Revenue accelerating: ${escapeHtml(String(trend.revenue_accelerating ?? "Unknown"))}. Margins turning up: ${escapeHtml(String(trend.margins_turning_up ?? "Unknown"))}.</p>
+    ${trendBits.length ? `<p>${escapeHtml(trendBits.join(". "))}.</p>` : ""}
     ${qRows ? `<table class="ticker-hub-table"><caption class="visually-hidden">Quarterly XBRL trend</caption><thead><tr><th>Period</th><th>Revenue</th><th>Gross margin</th><th>Net income</th></tr></thead><tbody>${qRows}</tbody></table>` : ""}`;
 }
 
@@ -202,10 +257,10 @@ function renderInsiders(section) {
   const rows = Array.isArray(section.data?.transactions) ? section.data.transactions : [];
   if (!rows.length) return emptyState(section);
   const cluster = section.data?.cluster_buy
-    ? `<p>Cluster buy detected in the stored Form 4 window.</p>`
-    : `<p class="muted">No cluster buy is stored for this window.</p>`;
+    ? `<p>Cluster buy detected.</p>`
+    : "";
   return `${cluster}<ul class="ticker-hub-list">${rows
-    .map((row) => `<li>${escapeHtml(row.filing_date || row.date || "Unknown date")} · ${escapeHtml(row.code || row.transaction_code || "")} · ${escapeHtml(row.insider || row.owner || row.reporting_owner || "")}</li>`)
+    .map((row) => `<li>${escapeHtml(shown(row.filing_date || row.date))} ${escapeHtml(row.code || row.transaction_code || "")} ${escapeHtml(row.insider || row.owner || row.reporting_owner || "")}</li>`)
     .join("")}</ul>`;
 }
 
@@ -213,26 +268,33 @@ function renderInstitutions(section) {
   const data = section.data || {};
   const holders = Array.isArray(data.holders) ? data.holders : [];
   const holderRows = holders
-    .map((row) => `<li>${escapeHtml(row.manager || row.name || "Unknown holder")} · ${escapeHtml(fmtNum(row.shares, 0))} shares</li>`)
+    .map((row) => {
+      const name = row.manager || row.name || "";
+      const shares = fmtNum(row.shares, 0);
+      return `<li>${escapeHtml(name)}${shares ? ` ${escapeHtml(shares)} shares` : ""}</li>`;
+    })
     .join("");
+  const sharesChange = fmtNum(data.shares_change, 0);
   return `
     <dl class="ticker-hub-kpis">
-      <div><dt>Period</dt><dd>${escapeHtml(data.period || "Unknown")}</dd></div>
-      <div><dt>Holders</dt><dd>${escapeHtml(data.holder_count ?? "—")}</dd></div>
-      <div><dt>Holder change</dt><dd>${escapeHtml(data.holder_count_change ?? "—")}</dd></div>
-      <div><dt>Share change</dt><dd>${escapeHtml(fmtNum(data.shares_change, 0))}</dd></div>
+      ${kpi("Period", data.period)}
+      ${kpi("Holders", data.holder_count)}
+      ${kpi("Holder change", data.holder_count_change)}
+      ${kpi("Share change", sharesChange)}
     </dl>
     ${holderRows ? `<ul class="ticker-hub-list">${holderRows}</ul>` : emptyState(section)}`;
 }
 
 function renderShortInterest(section) {
   const data = section.data || {};
+  const shares = fmtNum(data.shares_short, 0);
+  const dtc = fmtNum(data.days_to_cover, 2);
   return `
     <dl class="ticker-hub-kpis">
-      <div><dt>Settlement</dt><dd>${escapeHtml(data.settlement_date || "Unknown")}</dd></div>
-      <div><dt>Shares short</dt><dd>${escapeHtml(fmtNum(data.shares_short, 0))}</dd></div>
-      <div><dt>Days to cover</dt><dd>${escapeHtml(fmtNum(data.days_to_cover, 2))}</dd></div>
-      <div><dt>Change</dt><dd>${escapeHtml(data.change_pct == null ? "—" : `${fmtNum(data.change_pct, 1)}%`)}</dd></div>
+      ${kpi("Settlement", data.settlement_date)}
+      ${kpi("Shares short", shares)}
+      ${kpi("Days to cover", dtc)}
+      ${kpi("Change", data.change_pct == null ? "" : `${fmtNum(data.change_pct, 1)}%`)}
     </dl>`;
 }
 
@@ -240,10 +302,11 @@ function renderEarnings(section) {
   const data = section.data || {};
   const history = Array.isArray(data.history) ? data.history : [];
   const rows = history
-    .map((row) => `<li>${escapeHtml(row.date || "Unknown date")} · ${escapeHtml(row.status || "confirmed")} · ${escapeHtml(row.form || "8-K")}</li>`)
+    .map((row) => `<li>${escapeHtml(shown(row.date))} ${escapeHtml(row.status || "")} ${escapeHtml(row.form || "")}</li>`)
     .join("");
+  const next = data.next_earnings_label || data.next_earnings_date || "";
   return `
-    <p>Next earnings: ${escapeHtml(data.next_earnings_label || data.next_earnings_date || "Unknown")} (${escapeHtml(data.next_earnings_status || "unmeasured")}).</p>
+    ${next ? `<p>Next earnings: ${escapeHtml(next)}</p>` : ""}
     ${rows ? `<ul class="ticker-hub-list">${rows}</ul>` : emptyState(section)}`;
 }
 
@@ -251,23 +314,20 @@ function renderSicProfile(section) {
   const data = section.data || {};
   return `
     <dl class="ticker-hub-kpis">
-      <div><dt>SIC</dt><dd>${escapeHtml(data.sic || "Unknown")}</dd></div>
-      <div><dt>Industry</dt><dd>${escapeHtml(data.sic_description || "Unknown")}</dd></div>
-      <div><dt>Division</dt><dd>${escapeHtml(data.sic_division || "Unknown")}</dd></div>
-      <div><dt>Name</dt><dd>${escapeHtml(data.name || "Unknown")}</dd></div>
+      ${kpi("SIC", data.sic)}
+      ${kpi("Industry", data.sic_description)}
+      ${kpi("Division", data.sic_division)}
+      ${kpi("Name", data.name)}
     </dl>`;
 }
 
 function renderSynapses(section) {
   const findings = Array.isArray(section.data?.findings) ? section.data.findings : [];
   if (!findings.length) return emptyState(section);
-  const honesty = section.data?.honesty_notice
-    ? `<p class="muted">${escapeHtml(section.data.honesty_notice)}</p>`
-    : "";
   const rows = findings
-    .map((row) => `<li><strong>${escapeHtml(row.kind || "finding")}</strong> · ${escapeHtml(row.title || row.rule || row.summary || "")}</li>`)
+    .map((row) => `<li><strong>${escapeHtml(row.kind || "")}</strong> ${escapeHtml(row.title || row.rule || row.summary || "")}</li>`)
     .join("");
-  return `${honesty}<ul class="ticker-hub-list">${rows}</ul>`;
+  return `<ul class="ticker-hub-list">${rows}</ul>`;
 }
 
 function renderHistory(section) {
@@ -275,37 +335,43 @@ function renderHistory(section) {
   const theses = Array.isArray(data.theses) ? data.theses : [];
   const thesisHtml = theses.length
     ? `<ul class="ticker-hub-list">${theses.map((row) => `<li>${escapeHtml(row.body || "")}</li>`).join("")}</ul>`
-    : `<p class="muted">No recorded thesis for this ticker.</p>`;
-  return `<p>${escapeHtml(data.name || "Name unknown")} · SIC ${escapeHtml(data.sic || "Unknown")}</p>${thesisHtml}`;
+    : "";
+  const bits = [data.name, data.sic ? `SIC ${data.sic}` : ""].filter(Boolean);
+  return `${bits.length ? `<p>${escapeHtml(bits.join(" | "))}</p>` : ""}${thesisHtml}`;
 }
 
 function renderJournal(section) {
   const entries = Array.isArray(section.data?.entries) ? section.data.entries : [];
   if (!entries.length) return emptyState(section);
   return `<ul class="ticker-hub-list">${entries
-    .map((row) => `<li>${escapeHtml(row.decision_date || "")} · ${escapeHtml(row.decision || "")} · ${escapeHtml(row.reason || "")}</li>`)
+    .map((row) => `<li>${escapeHtml(row.decision_date || "")} ${escapeHtml(row.decision || "")} ${escapeHtml(row.reason || "")}</li>`)
     .join("")}</ul>`;
 }
 
 function renderBench(section) {
   const data = section.data || {};
+  const starterLow = fmtNum(data.starter_low);
+  const starterHigh = fmtNum(data.starter_high);
+  const stop = fmtNum(data.stop_price);
+  const add = fmtNum(data.add_trigger);
+  const starter = !starterLow && !starterHigh ? "" : `${starterLow} - ${starterHigh}`;
   return `
     <dl class="ticker-hub-kpis">
-      <div><dt>Role</dt><dd>${escapeHtml(data.role || "none")}</dd></div>
-      <div><dt>Screen tier</dt><dd>${escapeHtml(data.tier || "—")}</dd></div>
-      <div><dt>Starter</dt><dd>${escapeHtml(fmtNum(data.starter_low))} – ${escapeHtml(fmtNum(data.starter_high))}</dd></div>
-      <div><dt>Stop</dt><dd>${escapeHtml(fmtNum(data.stop_price))}</dd></div>
+      ${kpi("Role", data.role)}
+      ${kpi("Screen tier", data.tier)}
+      ${kpi("Starter", starter)}
+      ${kpi("Stop", stop)}
     </dl>
-    <p>Add trigger ${escapeHtml(fmtNum(data.add_trigger))}. Trim date ${escapeHtml(data.pre_earnings_trim_date || "Unknown")}.</p>`;
+    ${!add && !data.pre_earnings_trim_date ? "" : `<p>${add ? `Add trigger ${escapeHtml(add)}. ` : ""}${data.pre_earnings_trim_date ? `Trim date ${escapeHtml(data.pre_earnings_trim_date)}.` : ""}</p>`}`;
 }
 
 function renderPeers(section) {
   const peers = Array.isArray(section.data?.peers) ? section.data.peers : [];
-  const sic = section.data?.sic || "Unknown";
+  const sic = section.data?.sic || "";
   if (!peers.length) {
-    return `<p>SIC ${escapeHtml(sic)}</p>${emptyState(section)}`;
+    return `${sic ? `<p>SIC ${escapeHtml(sic)}</p>` : ""}${emptyState(section)}`;
   }
-  return `<p>SIC ${escapeHtml(sic)}</p><ul class="ticker-hub-peers">${peers
+  return `${sic ? `<p>SIC ${escapeHtml(sic)}</p>` : ""}<ul class="ticker-hub-peers">${peers
     .map((row) => `<li>${tickerHubAnchor(row.ticker, `${row.ticker} ${row.name || ""}`.trim())}</li>`)
     .join("")}</ul>`;
 }
@@ -333,14 +399,14 @@ export function renderTickerHubSection(section) {
   if (!section) return "";
   const body =
     section.status === "loading"
-      ? `<p class="ticker-hub-empty" role="status">Loading…</p>`
+      ? `<p class="ticker-hub-empty" role="status">Loading...</p>`
       : section.status === "no_data" || !section.data
         ? emptyState(section)
         : (RENDERERS[section.id] || (() => emptyState(section)))(section);
   return `<article class="ticker-hub-card" id="tickerHub-${escapeHtml(section.id)}" data-ticker-hub-section="${escapeHtml(section.id)}" data-state="${escapeHtml(section.status || "no_data")}">
     <header>
-      <h3>${escapeHtml(section.title || section.id)}</h3>
-      <p class="ticker-hub-why">${escapeHtml(section.why || "")}</p>
+      <h3>${escapeHtml(sectionTitle(section))}</h3>
+      <p class="ticker-hub-why" hidden></p>
       ${stampLine(section)}
     </header>
     <div class="ticker-hub-card-body">${body}</div>
@@ -352,12 +418,12 @@ export function renderTickerHubSkeleton(ticker) {
   for (const id of TICKER_HUB_SECTION_ORDER) {
     sections[id] = {
       id,
-      title: id,
-      why: "Loading this stream.",
+      title: SECTION_TITLES[id] || id.replace(/_/g, " "),
+      why: "",
       status: "loading",
       as_of: null,
       source: null,
-      message: "Loading…",
+      message: "Loading...",
       data: null,
     };
   }
@@ -371,27 +437,22 @@ export function renderTickerHubSkeleton(ticker) {
 
 export function renderTickerHub(payload) {
   if (!payload || !payload.ticker) {
-    return `<p class="ticker-hub-empty" role="status">Search a ticker to open its hub.</p>`;
+    return `<p class="ticker-hub-empty" role="status"></p>`;
   }
-  const completeness = payload.completeness || {};
   const nav = TICKER_HUB_SECTION_ORDER.map((id) => {
     const section = payload.sections?.[id];
-    return `<a href="#tickerHub-${escapeHtml(id)}">${escapeHtml(section?.title || id)}</a>`;
-  }).join("");
-  const freshness = TICKER_HUB_SECTION_ORDER.map((id) => {
-    const section = payload.sections?.[id] || {};
-    return `<li><span>${escapeHtml(section.title || id)}</span> <strong>${escapeHtml(section.as_of || "No data yet")}</strong></li>`;
+    return `<a href="#tickerHub-${escapeHtml(id)}">${escapeHtml(sectionTitle(section || { id }))}</a>`;
   }).join("");
   const cards = TICKER_HUB_SECTION_ORDER.map((id) => renderTickerHubSection(payload.sections?.[id])).join("");
   return `
     <div class="ticker-hub-hero">
       <h2 id="tickerHubHeading">${escapeHtml(payload.ticker)}</h2>
-      <p class="muted">Read-only research hub. As of ${escapeHtml(payload.as_of || "Unknown")}. ${escapeHtml(String(completeness.measured ?? 0))} of ${escapeHtml(String(completeness.total ?? TICKER_HUB_SECTION_ORDER.length))} streams have stored data.</p>
+      <p class="muted" hidden></p>
     </div>
     <nav class="ticker-hub-jump" aria-label="Ticker hub sections">${nav}</nav>
-    <section class="ticker-hub-freshness" aria-label="Stream freshness">
-      <h3>Stream completeness</h3>
-      <ul>${freshness}</ul>
+    <section class="ticker-hub-freshness" aria-label="" hidden>
+      <h3></h3>
+      <ul></ul>
     </section>
     <div class="ticker-hub-grid">${cards}</div>`;
 }
@@ -402,7 +463,7 @@ export function drawTickerHubChart(payload) {
   if (!host || !Array.isArray(bars) || !bars.length) return;
   const lib = window.LightweightCharts;
   if (!lib?.createChart) {
-    host.innerHTML = `<p class="muted">Chart library unavailable. Last close ${escapeHtml(fmtNum(payload.sections.price_action.data.last_close))}.</p>`;
+    host.innerHTML = `<p class="muted">Last close ${escapeHtml(fmtNum(payload.sections.price_action.data.last_close))}.</p>`;
     return;
   }
   host.innerHTML = "";

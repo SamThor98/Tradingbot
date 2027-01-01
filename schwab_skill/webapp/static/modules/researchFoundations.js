@@ -10,6 +10,7 @@
  */
 
 import { escapeHtml, safeHttpUrl } from "./format.js";
+import { displayReason, humanizeKey } from "./humanize.js";
 
 export const RESEARCH_FOUNDATIONS_CSS_HREF = "/static/researchFoundations.css";
 export const RESEARCH_FOUNDATIONS_HEADING = "What the literature claims, and what this desk measured.";
@@ -19,7 +20,7 @@ export const RESEARCH_FOUNDATIONS_READ_DEPTHS = Object.freeze([
   "citation_only",
 ]);
 
-const UNKNOWN = "Unknown";
+const UNKNOWN = "—";
 
 function isPlainObject(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -112,15 +113,15 @@ function kpi(label, value) {
 
 function sourceLink(url) {
   const href = safePrimaryUrl(url);
-  if (!href) return `<span class="rf-muted">Primary link ${UNKNOWN}</span>`;
+  if (!href) return "";
   return `<a class="rf-source-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Primary source</a>`;
 }
 
 function localResultHtml(local) {
   if (!isPlainObject(local)) {
-    return `<p class="rf-muted">Local result ${UNKNOWN}</p>`;
+    return "";
   }
-  const status = text(local.status);
+  const status = text(displayReason(local.status) || local.status);
   const runs = listRows(local.runs);
   if (!runs.length) {
     return `<p>Local result: <strong>${status}</strong>. PF ${escapeHtml(formatMetric(local.pf))}.</p>`;
@@ -130,7 +131,7 @@ function localResultHtml(local) {
       const pf = formatMetric(run.pf);
       const n = formatCount(run.n);
       const failed = run.failed === true ? "failed" : run.failed === false ? "not marked failed" : UNKNOWN;
-      return `<li><span class="mono-nums">${text(run.id)}</span> · n ${escapeHtml(n)} · PF ${escapeHtml(pf)} · ${escapeHtml(failed)}</li>`;
+      return `<li><span class="mono-nums">${text(humanizeKey(run.id) || run.id)}</span> · n ${escapeHtml(n)} · PF ${escapeHtml(pf)} · ${escapeHtml(failed)}</li>`;
     })
     .join("");
   return `<div class="rf-local"><p>Local result: <strong>${status}</strong></p><ul>${items}</ul></div>`;
@@ -141,7 +142,7 @@ function cardHtml(card) {
   const published = card.published == null || card.published === "" ? UNKNOWN : String(card.published);
   return `<article class="rf-card" data-rf-card="${escapeHtml(String(card.id || ""))}" data-rf-category="${escapeHtml(String(card.category || ""))}" data-rf-depth="${escapeHtml(String(card.read_depth || ""))}">
     <header class="rf-card-head">
-      <p class="rf-kicker">${text(card.category)}</p>
+      <p class="rf-kicker">${text(humanizeKey(card.category) || card.category)}</p>
       <h3>${text(card.title)}</h3>
       <p class="rf-meta">${authors.length ? escapeHtml(authors.join(", ")) : UNKNOWN} · ${escapeHtml(published)}</p>
     </header>
@@ -162,19 +163,18 @@ function runTable(rows, emptyLabel, regionLabel) {
     .map((row) => {
       const failed = row.failed === true ? "yes" : row.failed === false ? "no" : UNKNOWN;
       return `<tr>
-        <td>${text(row.id)}</td>
-        <td>${text(row.window || row.kind)}</td>
+        <td>${text(humanizeKey(row.id) || row.id)}</td>
+        <td>${text(displayReason(row.window || row.kind) || row.window || row.kind)}</td>
         <td class="mono-nums">${escapeHtml(formatCount(row.n))}</td>
         <td class="mono-nums">${escapeHtml(formatMetric(row.pf))}</td>
         <td class="mono-nums">${escapeHtml(formatMetric(row.worst_era_pf))}</td>
         <td>${escapeHtml(failed)}</td>
-        <td>${text(row.fail_reason || row.cost_note)}</td>
+        <td>${text(displayReason(row.fail_reason) || row.fail_reason || row.cost_note)}</td>
       </tr>`;
     })
     .join("");
   const label = escapeHtml(regionLabel || emptyLabel);
-  return `<p class="rf-scroll-hint">Scroll sideways to see all columns.</p>
-  <div class="rf-table-wrap" tabindex="0" role="region" aria-label="${label}"><table class="rf-table" aria-label="${label}">
+  return `<div class="rf-table-wrap" tabindex="0" role="region" aria-label="${label}"><table class="rf-table" aria-label="${label}">
     <thead><tr><th scope="col">Run</th><th scope="col">Window</th><th scope="col">n</th><th scope="col">PF</th><th scope="col">Worst era</th><th scope="col">Failed</th><th scope="col">Notes</th></tr></thead>
     <tbody>${body}</tbody>
   </table></div>`;
@@ -217,7 +217,7 @@ function controlsHtml(payload, uiState) {
   const category = String(uiState.category || "all");
   const depth = String(uiState.readDepth || "all");
   const catOpts = categories
-    .map((item) => `<option value="${escapeHtml(item)}"${item === category ? " selected" : ""}>${escapeHtml(item)}</option>`)
+    .map((item) => `<option value="${escapeHtml(item)}"${item === category ? " selected" : ""}>${escapeHtml(item === "all" ? "all" : humanizeKey(item) || item)}</option>`)
     .join("");
   const depthOpts = depths
     .map((item) => `<option value="${escapeHtml(item)}"${item === depth ? " selected" : ""}>${escapeHtml(item === "all" ? "all" : readDepthLabel(item))}</option>`)
@@ -245,10 +245,10 @@ function statusBanner(status, payload) {
     unknown: UNKNOWN,
     partial: "Partial sources",
     error: "Error",
-    stale: "Stale",
+    stale: "",
     empty: "Empty",
   }[status] || status;
-  const detail = reason ? ` ${escapeHtml(String(reason))}` : "";
+  const detail = reason ? ` ${escapeHtml(displayReason(reason) || String(reason))}` : "";
   return `<p class="rf-banner" data-rf-status="${escapeHtml(status)}" role="status">${escapeHtml(label)}.${detail} Promotion blocked.</p>`;
 }
 
@@ -265,14 +265,13 @@ export function researchFoundationsHtml(payload, uiState = {}) {
         <p class="rf-kicker">Research foundations</p>
         <h2>${escapeHtml(RESEARCH_FOUNDATIONS_HEADING)}</h2>
       </header>
-      ${statusBanner(status, isPlainObject(payload) ? payload : { reason: "payload missing" })}
-      <p class="rf-muted">Annotated sources ${UNKNOWN}. Planned experiments ${UNKNOWN}. Baseline runs ${UNKNOWN}.</p>
+      ${statusBanner(status, isPlainObject(payload) ? payload : { reason: "" })}
     </section>`;
   }
 
   const counts = isPlainObject(payload.counts) ? payload.counts : {};
   const visible = filterSources(payload, state);
-  const plugin = payload.plugin_live == null || payload.plugin_live === "" ? UNKNOWN : String(payload.plugin_live);
+  const plugin = payload.plugin_live == null || payload.plugin_live === "" ? UNKNOWN : (humanizeKey(payload.plugin_live) || String(payload.plugin_live));
   const cards = visible.length
     ? visible.map(cardHtml).join("")
     : `<p class="rf-muted">No study cards match this search.</p>`;
@@ -307,11 +306,11 @@ export function researchFoundationsHtml(payload, uiState = {}) {
     <div class="rf-cards">${cards}</div>
     <section class="rf-block" aria-labelledby="rfHypothesesHeading">
       <h3 id="rfHypothesesHeading">Examined hypotheses</h3>
-      ${simpleList(hypotheses, `Examined hypotheses ${UNKNOWN}`, (row) => `<li><strong>${text(row.id)}</strong> · ${text(row.result)} · development excess ${escapeHtml(formatMetric(row.development_mean_excess_spy))} · examined excess ${escapeHtml(formatMetric(row.examined_mean_excess_spy))}</li>`)}
+      ${simpleList(hypotheses, `Examined hypotheses ${UNKNOWN}`, (row) => `<li><strong>${text(humanizeKey(row.id) || row.id)}</strong> · ${text(displayReason(row.result) || row.result)} · development excess ${escapeHtml(formatMetric(row.development_mean_excess_spy))} · examined excess ${escapeHtml(formatMetric(row.examined_mean_excess_spy))}</li>`)}
     </section>
     <section class="rf-block" aria-labelledby="rfPlannedHeading">
       <h3 id="rfPlannedHeading">Planned experiments</h3>
-      ${simpleList(planned, `Planned experiments ${UNKNOWN}`, (row) => `<li><strong>${text(row.id)}</strong> · ${text(row.historical_status)} · PF ${escapeHtml(formatMetric(row.measured_pf))}<br />${text(row.mechanism)}</li>`)}
+      ${simpleList(planned, `Planned experiments ${UNKNOWN}`, (row) => `<li><strong>${text(humanizeKey(row.id) || row.id)}</strong> · ${text(displayReason(row.historical_status) || row.historical_status)} · PF ${escapeHtml(formatMetric(row.measured_pf))}<br />${text(row.mechanism)}</li>`)}
     </section>
     <section class="rf-block">
       <h3>Baseline runs, including failures</h3>
@@ -323,7 +322,7 @@ export function researchFoundationsHtml(payload, uiState = {}) {
     </section>
     <section class="rf-block" aria-labelledby="rfBlockHeading">
       <h3 id="rfBlockHeading">Data blockers</h3>
-      ${simpleList(blockers, `Data blockers ${UNKNOWN}`, (row) => `<li><strong>${text(row.id)}</strong> · ${text(row.status)} · ${text(row.reason || row.source)}</li>`)}
+      ${simpleList(blockers, `Data blockers ${UNKNOWN}`, (row) => `<li><strong>${text(humanizeKey(row.id) || row.id)}</strong> · ${text(displayReason(row.status) || row.status)} · ${text(displayReason(row.reason || row.source) || row.reason || row.source)}</li>`)}
     </section>
     <section class="rf-block" aria-labelledby="rfFalsifyHeading">
       <h3 id="rfFalsifyHeading">Falsification conditions</h3>
@@ -331,7 +330,7 @@ export function researchFoundationsHtml(payload, uiState = {}) {
     </section>
     <section class="rf-block" aria-labelledby="rfUnmeasuredHeading">
       <h3 id="rfUnmeasuredHeading">Unmeasured</h3>
-      ${simpleList(unmeasured, "No unmeasured rows stored.", (row) => `<li><strong>${text(row.id)}</strong> · ${text(row.status)} · ${text(row.reason)}</li>`)}
+      ${simpleList(unmeasured, "No unmeasured rows stored.", (row) => `<li><strong>${text(humanizeKey(row.id) || row.id)}</strong> · ${text(displayReason(row.status) || row.status)} · ${text(displayReason(row.reason) || row.reason)}</li>`)}
     </section>
     <section class="rf-block" aria-labelledby="rfAuditHeading">
       <h3 id="rfAuditHeading">Quarantined alpha audit</h3>

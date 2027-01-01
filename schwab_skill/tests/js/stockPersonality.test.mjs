@@ -65,8 +65,8 @@ test("success cards show the four personality dimensions and the daily fallback 
   assert.match(html, /Gap Behavior/);
   assert.match(html, /Close Location in Range/);
   assert.match(html, /Tight pullbacks/);
-  assert.match(html, /TODO: wire read-only intraday\/minute bar history when available/);
   assert.match(html, /data-intraday-todo="true"/);
+  assert.doesNotMatch(html, /TODO: wire read-only intraday/);
   assert.doesNotMatch(html, /Place order|Approve|Sell/i);
 });
 
@@ -136,13 +136,13 @@ test("null metrics stay blank and measured zeros still print", () => {
     },
   });
   const html = stockPersonalityHtml(view);
-  assert.match(html, /20d follow-through<\/span><strong class="mono-nums">—<\/strong>/);
+  assert.doesNotMatch(html, /20d follow-through/);
   assert.match(html, /20d rejection<\/span><strong class="mono-nums">0\.0%<\/strong>/);
-  assert.match(html, /SMA 20 \/ 50<\/span><strong class="mono-nums">— \/ —<\/strong>/);
+  assert.doesNotMatch(html, /SMA 20 \/ 50/);
   assert.match(html, /Typical range<\/span><strong class="mono-nums">0\.00%<\/strong>/);
-  assert.match(html, /Gap-and-go<\/span><strong class="mono-nums">—<\/strong>/);
+  assert.doesNotMatch(html, /Gap-and-go/);
   assert.match(html, /Mean CLV 20d<\/span><strong class="mono-nums">0\.500<\/strong>/);
-  assert.match(html, /Up-day vs down-day CLV<\/span><strong class="mono-nums">— \/ —<\/strong>/);
+  assert.doesNotMatch(html, /Up-day vs down-day CLV/);
   assert.doesNotMatch(html, /SMA 20 \/ 50<\/span><strong class="mono-nums">0\.00 \/ 0\.00<\/strong>/);
 });
 

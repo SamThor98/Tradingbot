@@ -290,7 +290,8 @@ def test_panel_assets_include_filters_progress_and_badges() -> None:
     assert "/api/platform/data-health" in js
     assert 'data-dsh-filter="all"' in js or "data-dsh-filter" in js
     assert "Live" in js and "Stale" in js and "Uncached" in js
-    assert "progress" in js
+    assert "Completeness" not in js
+    assert "dataStreamsHealthProgress" not in js
     assert "PIT safe" in js
     assert "$0" in js
     assert "aria-pressed" in js

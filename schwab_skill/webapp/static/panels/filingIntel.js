@@ -29,7 +29,7 @@ export async function refreshFilingIntel() {
     const citations = (result.data?.citations || [])
       .map((cite) => `<li>[${escapeHtml(cite.accession)}] ${escapeHtml(cite.quote || "")}</li>`)
       .join("");
-    box.innerHTML = `<p>${escapeHtml(result.data?.answer || "LLM unavailable. Showing stored passages.")}</p><ul>${citations}</ul>`;
+    box.innerHTML = `<p>${escapeHtml(result.data?.answer || "")}</p><ul>${citations}</ul>`;
   });
 }
 

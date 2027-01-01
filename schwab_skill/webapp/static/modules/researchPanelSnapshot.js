@@ -15,31 +15,31 @@ const VALID = new Set(["success", "partial", "empty", "loading", "error"]);
 export const RESEARCH_SNAPSHOT_DEFAULTS = Object.freeze({
   success: {
     output: { label: "OUTPUT", value: "Ready", sub: "panel status", tone: "success" },
-    data: { label: "DATA", value: "Fresh", sub: "provenance", tone: "success" },
+    data: { label: "DATA", value: "Ready", sub: "panel data", tone: "success" },
     action: { label: "ACTION", value: "Pass", sub: "next step", tone: "success" },
     confidence: null,
   },
   partial: {
     output: { label: "OUTPUT", value: "Partial", sub: "panel status", tone: "warn" },
-    data: { label: "DATA", value: "Limited", sub: "provenance", tone: "warn" },
+    data: { label: "DATA", value: "Limited", sub: "panel data", tone: "warn" },
     action: { label: "ACTION", value: "Review", sub: "next step", tone: "warn" },
     confidence: null,
   },
   empty: {
     output: { label: "OUTPUT", value: "None", sub: "panel status", tone: "neutral" },
-    data: { label: "DATA", value: "—", sub: "provenance", tone: "neutral" },
+    data: { label: "DATA", value: "—", sub: "panel data", tone: "neutral" },
     action: { label: "ACTION", value: "Wait", sub: "next step", tone: "neutral" },
     confidence: null,
   },
   loading: {
     output: { label: "OUTPUT", value: "…", sub: "panel status", tone: "loading" },
-    data: { label: "DATA", value: "…", sub: "provenance", tone: "loading" },
+    data: { label: "DATA", value: "…", sub: "panel data", tone: "loading" },
     action: { label: "ACTION", value: "Wait", sub: "next step", tone: "loading" },
     confidence: null,
   },
   error: {
     output: { label: "OUTPUT", value: "—", sub: "panel status", tone: "bad" },
-    data: { label: "DATA", value: "—", sub: "provenance", tone: "bad" },
+    data: { label: "DATA", value: "—", sub: "panel data", tone: "bad" },
     action: { label: "ACTION", value: "Retry", sub: "next step", tone: "bad" },
     confidence: null,
   },

@@ -1,5 +1,5 @@
 /**
- * Quick-check panel — fast `/api/check/<ticker>` lookup that renders a
+ * Quick-check panel - fast `/api/check/<ticker>` lookup that renders a
  * summary card and (when LightweightCharts is loaded) a small candle
  * chart underneath. The chart lifecycle is tracked locally in
  * `_activeChart` so re-runs replace the existing instance cleanly.
@@ -9,7 +9,6 @@
  */
 
 import { api } from "../modules/api.js";
-import { applyProvenance } from "../modules/freshness.js";
 import { getLightweightChartsProps } from "../modules/chartThemeAdapters.js";
 import { humanizeFieldLabel } from "../modules/humanize.js";
 import { YourThemeConfig } from "../modules/YourThemeConfig.js";
@@ -22,7 +21,6 @@ import { state } from "../modules/state.js";
 import {
   formatAsOf,
   payloadTicker,
-  providerLabel,
   syncResearchTickerRail,
 } from "../modules/researchTickerFlow.js";
 
@@ -93,7 +91,7 @@ function renderDebateGradeCard(grade) {
     card.innerHTML = "";
     return;
   }
-  const letter = grade.qual_letter ? htmlText(grade.qual_letter) : "—";
+  const letter = grade.qual_letter ? htmlText(grade.qual_letter) : "";
   const pillars = [
     ["Trend", grade.qual_trend, grade.qual_coverage_trend],
     ["Setup", grade.qual_setup, grade.qual_coverage_setup],
@@ -102,12 +100,11 @@ function renderDebateGradeCard(grade) {
   ];
   const bars = pillars.map(([name, score, coverage]) => {
     if (score == null || Number.isNaN(Number(score))) {
-      return `<div class="debate-grade-pillar"><span>${htmlText(name)}</span><span class="muted">Abstained</span></div>`;
+      return `<div class="debate-grade-pillar"><span>${htmlText(name)}</span><span class="muted"></span></div>`;
     }
     const width = Math.max(0, Math.min(100, Number(score)));
-    const cov = coverage == null ? "" : ` <span class="muted">coverage ${Math.round(Number(coverage) * 100)}%</span>`;
     return `<div class="debate-grade-pillar">
-      <span>${htmlText(name)}${cov}</span>
+      <span>${htmlText(name)}</span>
       <span class="debate-grade-bar" style="--debate-fill:${width}%"><b>${width.toFixed(0)}</b></span>
     </div>`;
   }).join("");
@@ -115,26 +112,26 @@ function renderDebateGradeCard(grade) {
   const seatHtml = seats.map((seat) => (
     `<li><strong>${htmlText(seat.seat)}:</strong> ${htmlText(seat.line)}</li>`
   )).join("");
-  let disagree = "No committee votes on this bar.";
+  let disagree = "";
   if (grade.disagreement_source === "votes" && grade.qual_disagreement != null) {
     disagree = `Disagreement ${Number(grade.qual_disagreement).toFixed(2)}`;
   }
   const business = grade.qual_business == null
-    ? "Abstained"
+    ? ""
     : String(Math.round(Number(grade.qual_business)));
   const committee = grade.committee && grade.committee.chair
     ? `<p class="debate-grade-chair">Committee: ${htmlText(grade.committee.chair)}</p>`
     : "";
   const debateScore = grade.debate_score == null
     ? ""
-    : `<p class="debate-grade-disagree">Committee score ${Number(grade.debate_score).toFixed(0)} (beside the checklist, does not change rank)</p>`;
+    : `<p class="debate-grade-disagree">Committee score ${Number(grade.debate_score).toFixed(0)}</p>`;
   card.classList.remove("hidden");
   card.innerHTML = `
-    <p class="debate-grade-label">${htmlText(grade.label || "Uncalibrated shadow. Does not change rank.")}</p>
+    <p class="debate-grade-label">${htmlText(grade.label || "Shadow grade")}</p>
     <p class="debate-grade-letter" data-letter="${htmlText(letter)}">${htmlText(letter)}</p>
     <p class="debate-grade-chair">${htmlText(grade.chair || "")}</p>
     <div class="debate-grade-pillars">${bars}</div>
-    <p class="debate-grade-business muted">Business: ${htmlText(business)}</p>
+    ${business ? `<p class="debate-grade-business muted">Business: ${htmlText(business)}</p>` : ""}
     ${committee}
     ${debateScore}
     <p class="debate-grade-disagree">${htmlText(disagree)}</p>
@@ -165,20 +162,18 @@ export async function renderTickerChart(ticker, gen = _quickCheckGen) {
     const reason = out?.error || out?.data?.recovery?.summary || "";
     const reasonLine = reason ? `<div class="muted" style="padding:0 12px 12px; font-size:0.82rem;">${htmlText(reason)}</div>` : "";
     container.innerHTML = `
-      <div class="muted" style="padding:12px 12px 4px;">No chart data available for ${htmlText(requested)}.</div>
+      <div class="muted" style="padding:12px 12px 4px;"></div>
       ${reasonLine}
     `;
     return;
   }
 
-  let chartProvenance = document.getElementById("tickerChartProvenance");
-  if (!chartProvenance && container.parentElement) {
-    chartProvenance = document.createElement("div");
-    chartProvenance.id = "tickerChartProvenance";
-    chartProvenance.className = "provenance-host";
-    container.insertAdjacentElement("beforebegin", chartProvenance);
+  const chartProvenance = document.getElementById("tickerChartProvenance");
+  if (chartProvenance) {
+    chartProvenance.hidden = true;
+    chartProvenance.textContent = "";
+    chartProvenance.removeAttribute("title");
   }
-  applyProvenance(chartProvenance, out.data?.provenance);
 
   const chartTheme = getLightweightChartsProps();
   const chart = LightweightCharts.createChart(container, {
@@ -222,7 +217,7 @@ function paintQuickCheckSurface(stateName, title, detail, extras = {}) {
     stateName,
     title,
     detail,
-    hint: extras.hint || "chart · score · evidence",
+    hint: extras.hint || "",
     output: extras.output,
     data: extras.data,
     action: extras.action,
@@ -234,10 +229,9 @@ function paintQuickCheckSurface(stateName, title, detail, extras = {}) {
 function dataTileFromPayload(data) {
   const asOf = formatAsOf(data?.as_of);
   const usedFallback = Boolean(data?.used_fallback);
-  const label = providerLabel(data?.provider, usedFallback);
   return {
-    value: label,
-    sub: asOf ? `as of ${asOf}` : "last daily bar",
+    value: "",
+    sub: asOf ? `as of ${asOf}` : "",
     tone: usedFallback ? "warn" : "success",
   };
 }
@@ -250,10 +244,10 @@ export function applyQuickCheckTickerStale(inputTicker) {
   paintQuickCheckSurface(
     "partial",
     `Showing ${shown}. Press Check for ${input || "the new ticker"}.`,
-    `Quick check still displays ${shown}. Chart and score are not ${input || "the current input"}.`,
+    "",
     {
-      output: { value: "Stale", sub: "check", tone: "warn" },
-      data: { value: "Stale", sub: `showing ${shown}`, tone: "warn" },
+      output: { value: "", sub: "", tone: "warn" },
+      data: { value: "", sub: "", tone: "warn" },
       action: { value: "Check", sub: input || "new ticker", tone: "warn" },
     },
   );
@@ -264,12 +258,12 @@ export async function quickCheck() {
   if (!ticker) {
     paintQuickCheckSurface(
       "empty",
-      "No ticker entered.",
-      "Enter a ticker to load chart, score, and a brief card.",
+      "",
+      "",
       {
-        output: { value: "None", sub: "check" },
-        data: { value: "—", sub: "ticker" },
-        action: { value: "Wait", sub: "enter symbol" },
+        output: { value: "", sub: "" },
+        data: { value: "", sub: "" },
+        action: { value: "", sub: "" },
       },
     );
     return;
@@ -281,10 +275,10 @@ export async function quickCheck() {
   paintQuickCheckSurface(
     "loading",
     `Checking ${ticker}.`,
-    "Loading quick score and chart context.",
+    "",
     {
-      output: { value: "…", sub: "check" },
-      data: { value: "…", sub: "market" },
+      output: { value: "...", sub: "check" },
+      data: { value: "...", sub: "market" },
       action: { value: "Wait", sub: "hold" },
     },
   );
@@ -292,7 +286,7 @@ export async function quickCheck() {
     ph.setAttribute("data-async-state", "loading");
     ph.innerHTML = `<span class="async-state async-state--loading" role="status">
       <span class="async-spinner" aria-hidden="true"></span>
-      <span>Checking ${htmlText(ticker)}…</span>
+      <span>Checking ${htmlText(ticker)}...</span>
     </span>`;
   }
   const out = await api.get(`/api/check/${ticker}`);
@@ -305,7 +299,7 @@ export async function quickCheck() {
       ph.setAttribute("data-async-state", "error");
       ph.innerHTML = buildOperatorAlertHtml({
         tone: "bad",
-        headline: "Data unavailable",
+        headline: "Check failed",
         detail: `Check failed: ${safeText(String(msg))}`,
         retry: true,
         retryAttr: "data-check-retry",
@@ -317,8 +311,8 @@ export async function quickCheck() {
       `Check failed for ${ticker}.`,
       safeText(String(msg)),
       {
-        output: { value: "—", sub: "check" },
-        data: { value: "—", sub: "market" },
+        output: { value: "", sub: "check" },
+        data: { value: "", sub: "market" },
         action: { value: "Retry", sub: "reload", tone: "bad" },
       },
     );
@@ -336,38 +330,33 @@ export async function quickCheck() {
   state.lastQuickCheckAt = out.data?.as_of || new Date().toISOString();
   state.lastQuickCheckProvider = out.data?.provider || "";
   renderQuickCheckCard(out.data, null);
-  // Surface data_quality verbatim: a payload with no real market data must
-  // never be presented as a fresh, high-confidence result.
   if (dataQuality) {
     if (ph) ph.setAttribute("data-async-state", "success");
     paintQuickCheckSurface(
       "partial",
       `${shownTicker}: no market data found.`,
-      `Symbol may be invalid or unsupported. Data quality: ${safeText(String(dataQuality))}`,
+      "",
       {
-        output: { value: "Degraded", sub: "check" },
-        data: { value: "Missing", sub: safeText(String(dataQuality)), tone: "bad" },
-        action: { value: "Verify", sub: "symbol" },
+        output: { value: "", sub: "" },
+        data: { value: "", sub: "", tone: "bad" },
+        action: { value: "", sub: "" },
         meter: null,
       },
     );
     logEvent({
       kind: "system",
       severity: "warn",
-      message: `Check ${shownTicker}: Data quality: ${safeText(String(dataQuality))}`,
+      message: `Check ${shownTicker}: no market data`,
     });
   } else {
     if (ph) ph.setAttribute("data-async-state", "success");
     const scoreRaw = out.data?.signal_score ?? out.data?.score;
     const scoreNum = Number(scoreRaw);
     const dataTile = dataTileFromPayload(out.data);
-    const asOf = formatAsOf(out.data?.as_of);
     paintQuickCheckSurface(
       "success",
-      `${shownTicker} quick check ready.`,
-      asOf
-        ? `Last daily bar ${asOf} — review the brief card and chart before deeper research.`
-        : "Review the brief card and chart before deeper research.",
+      `${shownTicker}`,
+      "",
       {
         output: { value: "Ready", sub: "check" },
         data: dataTile,

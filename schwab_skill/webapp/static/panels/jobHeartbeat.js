@@ -51,7 +51,7 @@ export function renderJobHeartbeatHtml(payload) {
     return buildOperatorAlertHtml({
       tone: "neutral",
       headline: "No scheduled jobs to show.",
-      detail: "The heartbeat list was empty.",
+      detail: "",
     });
   }
   const rows = jobs
@@ -78,8 +78,8 @@ function paintSummary(data) {
   if (!el) return;
   const missed = Number(data.missed_count) || 0;
   const labels = Array.isArray(data.missed_labels) ? data.missed_labels.join(", ") : "";
-  const head = missed ? `${missed} missed: ${labels}.` : "No missed windows in the jobs this machine can see.";
-  el.textContent = [head, data.clock_note].filter(Boolean).join(" ");
+  const head = missed ? `${missed} missed: ${labels}.` : "No missed windows.";
+  el.textContent = head;
 }
 
 export async function refreshJobHeartbeat() {
@@ -90,7 +90,7 @@ export async function refreshJobHeartbeat() {
     body.setAttribute("data-refreshing", "true");
   } else {
     body.setAttribute("data-state", "loading");
-    body.innerHTML = "<p class=\"muted\">Reading job logs…</p>";
+    body.innerHTML = "<p class=\"muted\">Loading jobs.</p>";
   }
   const { api } = await import("../modules/api.js");
   const out = await api.get("/api/job-heartbeat");

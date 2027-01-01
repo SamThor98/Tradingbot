@@ -39,9 +39,9 @@ const RESEARCH_HEADINGS = [
   ["researchScreenerSection", "Screener"],
   ["researchFollowingSection", "Following"],
   ["researchEdgeSection", "Historical discovery dossier and prospective evidence"],
-  ["researchGuideSection", "See what changed, open a sector, screen names, then record a view."],
-  ["researchNotesSection", "Published view, filing observation, and inside view."],
-  ["researchLibrarySection", "A local vault for the files you actually have."],
+  ["researchGuideSection", "Research loop"],
+  ["researchNotesSection", "Notes"],
+  ["researchLibrarySection", "Local vault"],
 ];
 
 function sectionSlice(sectionId) {
@@ -61,7 +61,7 @@ function media860Block() {
 }
 
 test("UX-16 Edge rail hint, idle copy, heading, and label name historical and prospective evidence", () => {
-  assert.match(INDEX_SRC, /data-research-tab-btn="edge"[\s\S]*?Historical dossier and prospective evidence/);
+  assert.match(INDEX_SRC, /data-research-tab-btn="edge"[\s\S]*?Edge/);
   assert.match(
     INDEX_SRC,
     /id="researchEdgeSection"[^>]*aria-label="Historical discovery dossier and prospective evidence"/,
@@ -69,7 +69,7 @@ test("UX-16 Edge rail hint, idle copy, heading, and label name historical and pr
   assert.match(INDEX_SRC, /<h2 class="visually-hidden">Historical discovery dossier and prospective evidence<\/h2>/);
   assert.match(
     INDEX_SRC,
-    /Open Edge to read the historical discovery dossier and prospective evidence\. Missing files stay missing\./,
+    /id="researchEdgeBody"/,
   );
   assert.doesNotMatch(INDEX_SRC, /Stored discovery dossier/);
   assert.doesNotMatch(INDEX_SRC, /aria-label="Edge discovery dossier"/);

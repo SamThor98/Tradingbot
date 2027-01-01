@@ -29,7 +29,7 @@ export async function refreshCatalystCalendar({ refresh = false } = {}) {
   const host = document.getElementById("catalystCalendarBody");
   const section = document.getElementById("catalystCalendarSection");
   if (!host) return;
-  host.innerHTML = `<p class="muted">Loading Tier 1 and Tier 2 catalysts.</p>`;
+  host.innerHTML = `<p class="muted">Loading.</p>`;
   if (section) section.setAttribute("data-async-state", "loading");
   const envelope = await api.get(`/api/catalyst-calendar${queryString({ refresh })}`, { timeoutMs: 30000 });
   const view = catalystCalendarView(envelope);

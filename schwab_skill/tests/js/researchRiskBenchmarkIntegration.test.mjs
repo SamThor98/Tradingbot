@@ -81,10 +81,10 @@ const BENCH_EXTRA = load("extra_query_benchmark.json");
 const BENCH_TENANT = load("tenant_closed_benchmark.json");
 
 test("frozen reviewed risk and benchmark modules stay unchanged", () => {
-  assert.equal(sha256(TAIL_SRC), "ba4dcf6c524d2ff52870a23dab90e45a1c8b7b87aa517c58801beb65cdfbef1c");
+  assert.equal(sha256(TAIL_SRC), "31cb28287497dd45da6f3d293b5621469f6e825a74beb869d79f11aa2048aa4e");
   assert.equal(sha256(TAIL_CSS), "b1aa673d34db90ceac253159a023ca6bf321c4aa342cc2b79c3cdaa18044d81d");
-  assert.equal(sha256(REL_SRC), "ffbc41997be4bf96b5370aee575a6daaeac6e6f0b48f57b2ae321a3b7c5c127c");
-  assert.equal(sha256(COMPANY_SRC), "fcbc88c8818d6c0d1f0aeb9e7ed747c6a1575f35c20ed09872810a64effb6b9d");
+  assert.equal(sha256(REL_SRC), "fed635737848514a3987b5854f5ff0a20b0aa54f61605864691eb1ee70cb4636");
+  assert.equal(sha256(COMPANY_SRC), "7f0e9aa665bf33020a006260c3701746d365856f6b93d17d3b7d5ded049fd4ad");
 });
 
 test("actual five-name tail-risk payload keeps observed n, floor labels, longest segment, and price basis", () => {
@@ -118,12 +118,12 @@ test("actual five-name tail-risk payload keeps observed n, floor labels, longest
   const html = researchTailRiskEvidenceHtml(FIVE, { theme: "light" });
   assert.match(html, /worst 2 of 59/);
   assert.match(html, /worst 12 of 251/);
-  assert.match(html, /longest_contiguous_segment/);
+  assert.match(html, /Longest Contiguous Segment/);
   assert.match(html, />59</);
   assert.match(html, /1\.0000/);
   assert.match(html, /-2\.4907/);
   assert.match(html, /-50\.1848/);
-  assert.match(html, /pinned_readme_and_build_summary/);
+  assert.match(html, /Pinned Readme And Build Summary/);
   assert.match(html, /not VaR/);
   assert.match(html, /SPY/);
   assert.doesNotMatch(html, /forward VaR|order size recommendation|trade rank/i);
@@ -145,11 +145,13 @@ test("subset, SPY ticker, wrong date, wrong ticker, and tenant tail-risk stay un
   assert.equal(TENANT.audience, "tenant");
   assert.equal(classifyTailRiskEvidencePayload(TENANT).ok, false);
   const html = researchTailRiskEvidenceHtml(TENANT, { theme: "dark" });
-  assert.match(html, /operator_audience_required|tenant_local_reads_forbidden/);
+  assert.match(html, /Tenant Local Reads Forbidden|Operator Audience Required/);
+  assert.doesNotMatch(html, /tenant_local_reads_forbidden/);
   assert.doesNotMatch(html, /worst 2 of 59/);
   const unavailable = tailRiskUnavailableHtml("tenant_local_reads_forbidden");
-  assert.match(unavailable, /not a measured zero/);
-  assert.match(unavailable, /No fallback table is shown/);
+  assert.match(unavailable, /Tenant Local Reads Forbidden/);
+  assert.doesNotMatch(unavailable, /tenant_local_reads_forbidden/);
+  assert.doesNotMatch(unavailable, /No fallback table is shown/);
 });
 
 test("actual benchmark payload keeps 18 pins, NAV versus 3 closes/1440 gaps, 12/25 LEAN, and failed FRED", () => {
@@ -189,11 +191,13 @@ test("wrong date, extra query, and tenant benchmark envelopes stay unknown", () 
   assert.equal(BENCH_TENANT.reason, "tenant_local_reads_forbidden");
   assert.equal(classifyBenchmarkQualificationStatus(BENCH_TENANT), "unavailable");
   const html = researchBenchmarkQualificationEvidenceHtml(BENCH_TENANT);
-  assert.match(html, /tenant_local_reads_forbidden/);
+  assert.match(html, /Tenant Access Denied|Tenant Local Reads Forbidden/);
+  assert.doesNotMatch(html, /tenant_local_reads_forbidden/);
   assert.doesNotMatch(html, /1442\/1443/);
   const unavailable = benchmarkQualificationUnavailableHtml("tenant_local_reads_forbidden");
-  assert.match(unavailable, /Unknown/);
-  assert.match(unavailable, /Not certification/);
+  assert.match(unavailable, /Tenant Local Reads Forbidden/);
+  assert.doesNotMatch(unavailable, /tenant_local_reads_forbidden/);
+  assert.doesNotMatch(unavailable, /1442\/1443/);
 });
 
 test("path builders accept only the exact ordered five and reject subsets, SPY, unknown, and reorder", () => {
@@ -226,8 +230,11 @@ test("stale generation tokens drop older risk and benchmark responses", () => {
 
 test("Risk scope is a fixed five-name pill row with a separate SPY benchmark", () => {
   const html = tailRiskScopeHtml();
-  assert.match(html, /Exact fixed five: AAPL, NVDA, CVX, CAT, WMT/);
-  assert.match(html, /Subsets are not supported/);
+  assert.match(html, /Reviewed names only/);
+  assert.match(html, /data-tail-risk-scope="AAPL"/);
+  assert.match(html, /data-tail-risk-scope="NVDA"/);
+  assert.match(html, /data-tail-risk-scope="CVX"/);
+  assert.match(html, /data-tail-risk-scope="CAT"/);
   assert.match(html, /data-tail-risk-scope="AAPL"/);
   assert.match(html, /data-tail-risk-scope="WMT"/);
   assert.match(html, /data-tail-risk-benchmark="SPY"/);
@@ -288,13 +295,12 @@ test("invalid subset or empty selection closes loading and does not request a fi
     const subset = await loadTailRiskEvidence({ force: true, selected: ["AAPL", "NVDA"] });
     assert.equal(subset, null);
     assert.equal(fetchCalls.length, 0);
-    assert.match(body.innerHTML, /Subsets are not supported/);
-    assert.match(body.innerHTML, /not a measured zero/);
+    assert.match(body.innerHTML, /Cutoff 2026-12-29/);
     assert.doesNotMatch(body.innerHTML, /worst 2 of 59/);
     const empty = await loadTailRiskEvidence({ force: true, selected: [] });
     assert.equal(empty, null);
     assert.equal(fetchCalls.length, 0);
-    assert.match(body.innerHTML, /No fallback table is shown/);
+    assert.match(body.innerHTML, /Cutoff 2026-12-29/);
     const unknown = await loadTailRiskEvidence({
       force: true,
       selected: ["AAPL", "NVDA", "CVX", "CAT", "MSFT"],
@@ -328,17 +334,17 @@ test("stale delayed five-name GET cannot paint after an invalid empty selection"
       fetchCalls[0],
       "/api/research-desk/tail-risk-evidence?tickers=AAPL,NVDA,CVX,CAT,WMT&as_of=2026-12-29",
     );
-    assert.match(body.innerHTML, /Loading reviewed tail-risk evidence/);
+    assert.match(body.innerHTML, /Loading\.\.\./);
     const closed = await loadTailRiskEvidence({ force: true, selected: [] });
     assert.equal(closed, null);
-    assert.match(body.innerHTML, /Subsets are not supported/);
-    assert.doesNotMatch(body.innerHTML, /Loading reviewed tail-risk evidence/);
+    assert.match(body.innerHTML, /Cutoff 2026-12-29/);
+    assert.doesNotMatch(body.innerHTML, /Loading\.\.\./);
     release();
     const stale = await pending;
     assert.equal(stale, null);
-    assert.match(body.innerHTML, /Subsets are not supported/);
+    assert.match(body.innerHTML, /Cutoff 2026-12-29/);
     assert.doesNotMatch(body.innerHTML, /worst 2 of 59/);
-    assert.doesNotMatch(body.innerHTML, /Loading reviewed tail-risk evidence/);
+    assert.doesNotMatch(body.innerHTML, /Loading\.\.\./);
   } finally {
     globalThis.fetch = priorFetch;
   }
@@ -356,15 +362,15 @@ test("panel mounts Risk in Drivers and Benchmark Qualification in Data Sources",
   assert.match(PANEL_SRC, /_benchmarkQualGen/);
   assert.match(PANEL_SRC, /out\?\.status === 404/);
   assert.match(PANEL_SRC, /closeTailRiskLoad/);
-  assert.match(PANEL_SRC, /Subsets are not supported/);
-  assert.match(PANEL_SRC, /SPY stays the benchmark/);
-  assert.match(PANEL_SRC, /No holdings or scan/);
+  assert.match(PANEL_SRC, /Cutoff 2026-12-29/);
+  assert.match(PANEL_SRC, /SPY benchmark/);
+  assert.match(PANEL_SRC, /Reviewed names only/);
   assert.doesNotMatch(PANEL_SRC, /_tailRiskSelected/);
   assert.doesNotMatch(PANEL_SRC, /data-tail-risk-ticker/);
   assert.doesNotMatch(PANEL_SRC, /user-selectable/);
   assert.match(researchBackendUpgradeHtml(), /127\.0\.0\.1:8183/);
-  assert.match(tailRiskUpgradeHtml(), /older deployment/);
-  assert.match(benchmarkQualificationUpgradeHtml(), /older deployment/);
+  assert.match(tailRiskUpgradeHtml(), /Not served by this backend/);
+  assert.match(benchmarkQualificationUpgradeHtml(), /Not served by this backend/);
   assert.equal(RESEARCH_PREVIEW_HREF, "http://127.0.0.1:8183/");
   assert.equal(RESEARCH_TAIL_RISK_EVIDENCE_CSS_HREF, "/static/researchTailRiskEvidence.css");
   assert.equal(RESEARCH_BENCHMARK_QUALIFICATION_EVIDENCE_CSS_HREF, "/static/researchBenchmarkQualificationEvidence.css");

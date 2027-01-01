@@ -130,33 +130,33 @@ test("rendered pins keep unknown metrics honest", () => {
   assert.match(metaHtml, /64,601m/);
   assert.match(msftHtml, /not a backtest/);
   assert.match(msftHtml, /tabindex="0"/);
-  assert.match(msftHtml, /Reviewed quarter digest/);
+  assert.doesNotMatch(msftHtml, /Reviewed quarter digest/);
 
   const catNi = [...catHtml.matchAll(/data-rcch-driver="net_income">([^<]*)/g)].map((row) => row[1]);
   const avgoNi = [...avgoHtml.matchAll(/data-rcch-driver="net_income">([^<]*)/g)].map((row) => row[1]);
   assert.equal(catNi.length, 12);
   assert.equal(avgoNi.length, 12);
-  assert.equal(catNi.every((value) => value.startsWith("Unknown")), true);
-  assert.equal(avgoNi.every((value) => value.startsWith("Unknown")), true);
+  assert.equal(catNi.every((value) => value.startsWith("—")), true);
+  assert.equal(avgoNi.every((value) => value.startsWith("—")), true);
 
   for (const end of ["2025-12-27", "2025-09-27", "2025-06-28"]) {
     const rowHtml = amdHtml.split(`data-period-end="${end}"`)[1].split("</tr>")[0];
-    assert.match(rowHtml, /data-rcch-driver="operating_cash_flow">Unknown/);
-    assert.match(rowHtml, /alias_same_period_conflict/);
+    assert.match(rowHtml, /data-rcch-driver="operating_cash_flow">—/);
+    assert.match(rowHtml, /Alias Same Period Conflict/);
   }
 
   const googlQ4 = googlHtml.split('data-period-end="2025-12-31"')[1].split("</tr>")[0];
-  assert.match(googlQ4, /data-rcch-driver="revenue">Unknown/);
-  assert.match(googlQ4, /data-rcch-driver="operating_margin">Unknown/);
-  assert.match(googlQ4, /q4_derivation_unavailable/);
+  assert.match(googlQ4, /data-rcch-driver="revenue">—/);
+  assert.match(googlQ4, /data-rcch-driver="operating_margin">—/);
+  assert.match(googlQ4, /Q4 Derivation Unavailable/);
 
   const wmtRev = [...wmtHtml.matchAll(/data-rcch-driver="revenue">([^<]*)/g)].map((row) => row[1]);
   const wmtMargin = [...wmtHtml.matchAll(/data-rcch-driver="operating_margin">([^<]*)/g)].map((row) => row[1]);
   assert.equal(wmtRev.length, 12);
   assert.equal(wmtMargin.length, 12);
-  assert.equal(wmtRev.every((value) => value.startsWith("Unknown")), true);
-  assert.equal(wmtMargin.every((value) => value.startsWith("Unknown")), true);
-  assert.match(wmtHtml, /alias_same_period_conflict/);
+  assert.equal(wmtRev.every((value) => value.startsWith("—")), true);
+  assert.equal(wmtMargin.every((value) => value.startsWith("—")), true);
+  assert.match(wmtHtml, /Alias Same Period Conflict/);
 });
 
 test("fail-closed envelopes and adversarial mutations do not render quarters", () => {
@@ -238,5 +238,5 @@ test("text escaping and unsupported ticker stay fail-closed", () => {
   assert.equal(unsupported.includes("<script>"), false);
   assert.match(unsupported, /&lt;script&gt;/);
   assert.match(unsupported, /META, GOOGL, and WMT/);
-  assert.match(unsupported, /No fallback quarters are shown/);
+  assert.doesNotMatch(unsupported, /<script>/);
 });

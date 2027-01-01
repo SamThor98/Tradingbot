@@ -60,8 +60,8 @@ test("ready calendar renders tier badges, dates, and provenance", () => {
   });
   assert.equal(view.state, "ready");
   const html = catalystCalendarHtml(view);
-  assert.match(html, /Tier 1 &amp; 2 only · \$0 public sources · Read-only/);
-  assert.equal(CALENDAR_HEADER, "Tier 1 & 2 only · $0 public sources · Read-only");
+  assert.match(html, /Tier 1 and 2/);
+  assert.equal(CALENDAR_HEADER, "Tier 1 and 2");
   assert.match(html, /catalyst-pillar4-badge/);
   assert.match(html, /Desk Pillar Four/);
   assert.equal(view.pillar4Label, "Desk Pillar Four");
@@ -73,8 +73,8 @@ test("ready calendar renders tier badges, dates, and provenance", () => {
   assert.match(html, /41d/);
   assert.match(html, /KLIC/);
   assert.match(html, /bench/);
-  assert.match(html, /sec_edgar/);
-  assert.match(html, /as of 2026-12-31T16:00:00Z/);
+  assert.match(html, /SEC EDGAR/);
+  assert.doesNotMatch(html, /as of /);
   assert.match(catalystTierBadgeHtml({ tier: 1 }), /T1 Binary/);
 });
 
@@ -82,7 +82,7 @@ test("empty calendar is an empty state", () => {
   const view = catalystCalendarView({ ok: true, data: { events: [], dropped_low_tier_count: 0 } });
   assert.equal(view.state, "empty");
   const html = catalystCalendarHtml(view);
-  assert.match(html, /No Tier 1 or Tier 2 upcoming catalysts/);
+  assert.match(html, /No upcoming catalysts/);
   assert.doesNotMatch(html, /<table/);
 });
 

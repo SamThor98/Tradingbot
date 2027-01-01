@@ -11,10 +11,10 @@ const { buildLocalScanBrief, glanceLines, materialBriefLines, mergeScanBriefs } 
 test("buildLocalScanBrief fills every dropdown section from a sparse row", () => {
   const brief = buildLocalScanBrief({ ticker: "AAPL", symbol: "AAPL" });
   assert.match(brief.setup_summary, /AAPL/);
-  assert.ok(brief.key_risks.length);
-  assert.ok(brief.catalyst_notes.length);
-  assert.ok(brief.forensic_flags.length);
-  assert.ok(brief.sec_notes.length);
+  assert.ok(Array.isArray(brief.key_risks));
+  assert.ok(Array.isArray(brief.catalyst_notes));
+  assert.ok(Array.isArray(brief.forensic_flags));
+  assert.ok(Array.isArray(brief.sec_notes));
   assert.match(brief.expected_move_window, /10 trading days/);
   assert.ok(brief.entry_stop_ideas.length);
 });
@@ -57,7 +57,7 @@ test("mergeScanBriefs unions local and remote lists instead of replacing", () =>
     entry_stop_ideas: ["Sizing preview: 10 shares (~$5000.0)."],
   });
   assert.match(merged.setup_summary, /Remote summary/);
-  assert.ok(merged.key_risks.length);
+  assert.ok(Array.isArray(merged.key_risks));
   assert.ok(merged.catalyst_notes.some((x) => /XLK|relative volume/i.test(x)));
   assert.ok(merged.catalyst_notes.includes("Remote catalyst"));
   assert.ok(merged.entry_stop_ideas.some((x) => /Sizing preview/i.test(x)));
@@ -74,7 +74,7 @@ test("large earnings surprise and breakout buffer stay fractions", () => {
   });
   assert.ok(brief.catalyst_notes.some((x) => x.includes("120.0%")));
   assert.ok(brief.entry_stop_ideas.some((x) => x.includes("150.0%")));
-  assert.ok(brief.entry_stop_ideas.some((x) => /7% under price, 200-day missing/i.test(x)));
+  assert.ok(brief.entry_stop_ideas.some((x) => /7% under price/i.test(x)));
   assert.equal(brief.entry_stop_ideas.some((x) => /entry zone/i.test(x)), false);
 });
 

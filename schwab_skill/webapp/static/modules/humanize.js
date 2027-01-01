@@ -48,6 +48,7 @@ const KEY_LABELS = {
   cyclical: "Cyclical",
   tech: "Technical analysis",
   dcf: "Valuation (DCF)",
+  sec_edgar: "SEC EDGAR",
   comps: "Peer comparison",
   health: "Financial health",
   edgar: "SEC filings",
@@ -111,6 +112,15 @@ export function humanizeKey(key) {
     .replace(/\bEtf\b/g, "ETF")
     .replace(/\bSec\b/g, "SEC")
     .replace(/\bDcf\b/g, "DCF");
+}
+
+/** Humanize snake_case reasons; leave already-written sentences unchanged. */
+export function displayReason(reason) {
+  const raw = safeText(reason).trim();
+  if (!raw) return "";
+  if (KEY_LABELS[raw]) return KEY_LABELS[raw];
+  if (/^[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+$/.test(raw)) return humanizeKey(raw);
+  return raw;
 }
 
 /**
@@ -217,5 +227,9 @@ export function humanizeDataQualityLabel(value) {
 export function humanizeProvenanceLine(line) {
   const raw = safeText(line).trim();
   if (!raw) return "";
-  return raw.replace(/data_quality\s*=\s*/gi, "Data quality: ");
+  return raw
+    .replace(/\s*[·|]\s*data_quality\s*=\s*\S+/gi, "")
+    .replace(/data_quality\s*=\s*\S+/gi, "")
+    .replace(/\s*[·|]\s*$/g, "")
+    .trim();
 }

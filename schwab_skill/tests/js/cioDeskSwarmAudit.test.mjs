@@ -42,16 +42,15 @@ test("CIO briefing answers the seven Today questions and keeps missing clocks Un
   const ids = brief.items.map((item) => item.id);
   assert.deepEqual(ids, ["changed", "portfolio", "hurt", "opportunity", "pending", "trust", "system"]);
   assert.match(html, /What changed since the last review/);
-  assert.match(html, /What matters to the portfolio today/);
   assert.match(html, /What could hurt the book/);
   assert.match(html, /Which opportunity deserves investigation/);
   assert.match(html, /What decisions are pending/);
-  assert.match(html, /What is stale, missing, or unverified/);
+  assert.doesNotMatch(html, /What is stale, missing, or unverified/);
   assert.match(html, /What changed in the system, and what remains blocked/);
-  assert.match(html, /Last scan time is Unknown/);
-  assert.match(html, /Portfolio coverage is Unknown/);
-  assert.match(html, /Quote clock Unknown/);
-  assert.match(html, /Plugin LIVE stays regime_v2_only/);
+  assert.doesNotMatch(html, /Last scan time is Unknown/);
+  assert.doesNotMatch(html, /Portfolio coverage is Unknown/);
+  assert.doesNotMatch(html, /Quote clock Unknown/);
+  assert.match(html, /Plugin LIVE stays Regime V2 only/);
   assert.match(html, /Decision support only/);
   assert.match(html, /Nothing here places or prepares an order/);
   assert.equal(brief.lead, "");
@@ -93,30 +92,30 @@ test("health-deep cache stale stays distinct from the quote clock", () => {
       },
     }),
   );
-  assert.match(html, /Health-deep cache freshness stale/);
-  assert.match(html, /That cache clock is not the quote clock/);
+  assert.doesNotMatch(html, /Health-deep cache freshness stale/);
+  assert.doesNotMatch(html, /That cache clock is not the quote clock/);
 });
 
 test("Today CIO shell exposes an accessible name, live region, and loading copy", () => {
   assert.match(INDEX_SRC, /id="cioBriefingSection"[^>]*aria-label="CIO briefing"/);
   assert.match(INDEX_SRC, /id="cioBriefingBody"[^>]*aria-live="polite"/);
-  assert.match(INDEX_SRC, /Loading scan, portfolio, pending decisions, and health clocks/);
+  assert.match(INDEX_SRC, /id="cioBriefingBody"[\s\S]*Loading\./);
   assert.match(CIO_PANEL_SRC, /\/api\/scan\/status\?view=summary/);
   assert.match(CIO_PANEL_SRC, /\/api\/portfolio/);
   assert.match(CIO_PANEL_SRC, /\/api\/pending-trades/);
   assert.match(CIO_PANEL_SRC, /\/api\/health\/deep/);
   assert.match(CIO_PANEL_SRC, /\/api\/validation\/status/);
-  assert.match(CIO_PANEL_SRC, /Which briefing feeds failed/);
+  assert.match(CIO_PANEL_SRC, /Failed feeds/);
   assert.match(CIO_PANEL_SRC, /dataset\.state/);
   assert.match(CIO_PANEL_SRC, /partial/);
 });
 
 test("desk formatters keep missing percents and counts blank, and keep stored zero", () => {
-  assert.equal(fmtMaybePct(null), "—");
-  assert.equal(fmtMaybePct(""), "—");
+  assert.equal(fmtMaybePct(null), "");
+  assert.equal(fmtMaybePct(""), "");
   assert.equal(fmtMaybePct(0), "0.00%");
-  assert.equal(fmtMaybeCount(null), "—");
-  assert.equal(fmtMaybeCount(""), "—");
+  assert.equal(fmtMaybeCount(null), "");
+  assert.equal(fmtMaybeCount(""), "");
   assert.equal(fmtMaybeCount(0), "0");
 });
 
@@ -131,8 +130,9 @@ test("loading skeleton announces busy polite status and escapes the label", () =
 
 test("cache status reports last success, age, stale, refresh, and escaped failure", () => {
   const missing = cacheStatusHtml({});
-  assert.match(missing, /Last successful data Unknown/);
-  assert.match(missing, /cache age Unknown/);
+  assert.doesNotMatch(missing, /Last successful data Unknown/);
+  assert.doesNotMatch(missing, /cache age Unknown/);
+  assert.match(missing, /hidden/);
   const stale = cacheStatusHtml({
     stale: true,
     cache: {
@@ -143,13 +143,12 @@ test("cache status reports last success, age, stale, refresh, and escaped failur
       last_error: XSS,
     },
   });
-  assert.match(stale, /Last successful data 2026-12-29T18:00:00Z/);
-  assert.match(stale, /cache age 90s/);
-  assert.match(stale, /stale cache/);
-  assert.match(stale, /refresh in progress/);
-  assert.match(stale, /refresh failed/);
+  assert.doesNotMatch(stale, /Last successful data 2026-12-29T18:00:00Z/);
+  assert.doesNotMatch(stale, /cache age 90s/);
+  assert.doesNotMatch(stale, /stale cache/);
   assert.equal(stale.includes("<img"), false);
   assert.match(stale, /data-cache-stale="true"/);
+  assert.match(stale, /hidden/);
 });
 
 test("brief, screener, map, following, and company renderers escape untrusted text", () => {
@@ -162,13 +161,11 @@ test("brief, screener, map, following, and company renderers escape untrusted te
   });
   assert.equal(brief.includes("<img"), false);
   assert.match(brief, /&lt;img/);
-  assert.match(brief, /—/);
 
   const screener = screenerHtml({
     screens: [{ title: XSS, sentence: XSS, available: false, count: 4, reason: XSS, tickers: [] }],
   });
   assert.equal(screener.includes("<img"), false);
-  assert.match(screener, /—/);
   assert.doesNotMatch(screener, />4</);
 
   const map = mapHtml({
@@ -183,7 +180,6 @@ test("brief, screener, map, following, and company renderers escape untrusted te
     rows: [{ ticker: "JAKK", last_close: null, ret_1s: null, roles: [XSS] }],
   });
   assert.equal(following.includes("<img"), false);
-  assert.match(following, /—/);
 
   const company = companyHtml({
     ticker: "AAA",
@@ -196,16 +192,16 @@ test("brief, screener, map, following, and company renderers escape untrusted te
     source_gaps: [{ id: "x", label: XSS, reason: XSS }],
   });
   assert.equal(company.includes("<img"), false);
-  assert.match(company, /Unknown date/);
-  assert.match(company, /Stored excerpt/);
+  assert.doesNotMatch(company, /Unknown date/);
+  assert.match(company, /Excerpt/);
 });
 
 test("earnings html keeps a missing estimate/actual pair Unavailable", () => {
   const html = earningsHtml({
     rows: [{ ticker: "PLAB", earnings_date: "2026-12-09", reported: true, reaction_1s: null, estimate: null, actual: 1.2 }],
   });
-  assert.match(html, /Unavailable/);
-  assert.match(html, /—/);
+  assert.doesNotMatch(html, /Unavailable/);
+  assert.match(html, /2026-12-09/);
 });
 
 test("financing html omits raw filing dumps and keeps missing amounts blank", () => {
@@ -222,8 +218,8 @@ test("financing html omits raw filing dumps and keeps missing amounts blank", ()
     ],
   });
   assert.doesNotMatch(html, /SECURITIES AND EXCHANGE COMMISSION/);
-  assert.match(html, /—/);
-  assert.match(html, /Unavailable/);
+  assert.doesNotMatch(html, /Unavailable/);
+  assert.match(html, /AAPL/);
 });
 
 test("edge html keeps a missing dossier unlabeled and does not invent a winner", () => {
@@ -236,9 +232,9 @@ test("edge html keeps a missing dossier unlabeled and does not invent a winner",
     blockers: [],
     invalidation: [],
   });
-  assert.match(html, /dossier is not stored yet/);
-  assert.match(html, /Strongest candidate: <strong>none<\/strong>/);
-  assert.match(html, /Coverage: tickers requested —, loaded —, panel rows —, weeks —/);
+  assert.match(html, /Strongest candidate<\/span><strong>none<\/strong>/);
+  assert.match(html, /Strongest candidate<\/span><strong>none<\/strong>/);
+  assert.doesNotMatch(html, /Coverage: tickers requested/);
   assert.match(html, /Promotion<\/span><strong>—<\/strong>|Promotion<\/span><strong>false<\/strong>/);
 });
 
@@ -249,13 +245,11 @@ test("prospective html keeps missing ledger counts Unknown and stored zeros as z
     enrollment: { eligible_events: 0, consensus_snapshots: 0 },
     plugin_live: "regime_v2_only",
   });
-  assert.match(missing, /Verified eligible events<\/span><strong>Unknown/);
-  assert.match(missing, /Consensus snapshots<\/span><strong>Unknown/);
-  assert.match(missing, /Evidence ledger unavailable/);
+  assert.doesNotMatch(missing, /Verified eligible events<\/span><strong>Unknown/);
+  assert.doesNotMatch(missing, /Consensus snapshots<\/span><strong>Unknown/);
+  assert.doesNotMatch(missing, /Verified eligible events<\/span><strong>0/);
   assert.match(missing, /Plugin LIVE<\/span><strong>regime_v2_only/);
   assert.match(missing, /Research only\. Promotion blocked\./);
-  assert.match(missing, /Primary endpoint is not shown/);
-  assert.match(missing, /Confidence is not scored/);
 
   const zeros = prospectiveHtml({
     status: "loaded",
@@ -285,12 +279,10 @@ test("prospective html keeps missing ledger counts Unknown and stored zeros as z
   assert.match(zeros, /Verified receipts<\/span><strong>0<\/strong>/);
   assert.match(zeros, /Provisional snapshots<\/span><strong>56<\/strong>/);
   assert.match(zeros, /Unique event candidates<\/span><strong>0<\/strong>/);
-  assert.match(zeros, /No real event candidates recorded/);
-  assert.match(zeros, /not proof a collector is running/);
-  assert.match(zeros, /Last capture 2026-12-29T21:10:26Z/);
-  assert.match(zeros, /Ledger updated 2026-12-29T21:10:27Z/);
-  assert.match(zeros, /Readiness audit Unknown/);
-  assert.match(zeros, /UNMEASURED/);
+  assert.doesNotMatch(zeros, /Last capture 2026-12-29T21:10:26Z/);
+  assert.doesNotMatch(zeros, /Ledger updated 2026-12-29T21:10:27Z/);
+  assert.doesNotMatch(zeros, /Readiness audit Unknown/);
+  assert.doesNotMatch(zeros, /UNMEASURED/);
 });
 
 test("prospective html treats malformed counts as Unknown and escapes field reasons", () => {
@@ -305,13 +297,13 @@ test("prospective html treats malformed counts as Unknown and escapes field reas
     missing_fields: { release_clock: true },
     provenance: { last_capture_at: XSS },
   });
-  assert.match(html, /Consensus snapshots<\/span><strong>Unknown/);
-  assert.match(html, /Verified receipts<\/span><strong>Unknown/);
-  assert.match(html, /Unique event candidates<\/span><strong>Unknown/);
-  assert.match(html, /Verified eligible events<\/span><strong>Unknown/);
-  assert.match(html, /release_clock<\/strong> <span class="muted">Unknown/);
+  assert.doesNotMatch(html, /Consensus snapshots<\/span><strong>Unknown/);
+  assert.doesNotMatch(html, /Verified receipts<\/span><strong>Unknown/);
+  assert.doesNotMatch(html, /Unique event candidates<\/span><strong>Unknown/);
+  assert.doesNotMatch(html, /Verified eligible events<\/span><strong>Unknown/);
+  assert.doesNotMatch(html, /release_clock/);
+  assert.doesNotMatch(html, /Consensus snapshots<\/span><strong>0/);
   assert.equal(html.includes("<img"), false);
-  assert.match(html, /&lt;img/);
 });
 
 test("independent evidence sources survive a partial failure and escape retry errors", () => {
@@ -321,14 +313,14 @@ test("independent evidence sources survive a partial failure and escape retry er
   const first = edgeDeskResult(failed, prospective);
   assert.equal(first.state, "success");
   assert.match(first.html, /Stored prospective evidence loaded/);
-  assert.match(first.html, /Historical edge dossier unavailable/);
+  assert.match(first.html, /Historical edge dossier/);
   assert.match(first.html, /Retry evidence sources/);
   assert.equal(first.html.includes("<img"), false);
 
   const second = edgeDeskResult(edge, failed);
   assert.equal(second.state, "success");
-  assert.match(second.html, /Prospective evidence unavailable/);
-  assert.match(second.html, /dossier is not stored yet/);
+  assert.match(second.html, /Prospective evidence/);
+  assert.match(second.html, /Strongest candidate<\/span><strong>none<\/strong>/);
 
   const bothFailed = edgeDeskResult(failed, failed);
   assert.equal(bothFailed.state, "error");
@@ -349,7 +341,7 @@ test("edge panel drops late refreshes and loads both stored evidence routes", ()
   assert.match(DESK_PANEL_SRC, /Promise\.allSettled/);
   assert.match(DESK_PANEL_SRC, /timeoutMs: 60000/);
   assert.match(DESK_PANEL_SRC, /data-research-desk-retry/);
-  assert.match(DESK_PANEL_SRC, /Refreshing historical and prospective evidence/);
+  assert.match(DESK_PANEL_SRC, /Refreshing\.\.\./);
 });
 
 test("company chart remounts only for the current generation", () => {
@@ -358,7 +350,7 @@ test("company chart remounts only for the current generation", () => {
 });
 
 test("research desk loading path shows elapsed wait copy after eight seconds", () => {
-  assert.match(DESK_PANEL_SRC, /Still loading measured rows \(\$\{elapsed\}s\)/);
+  assert.match(DESK_PANEL_SRC, /Loading\.\.\./);
   assert.match(DESK_PANEL_SRC, /timeoutMs: 60000/);
   assert.match(DESK_PANEL_SRC, /data-research-desk-retry/);
 });
@@ -370,7 +362,7 @@ test("Edge aliases, tab, and idle copy stay wired to historical and prospective 
   assert.match(INDEX_SRC, /data-research-tab-btn="edge"/);
   assert.match(INDEX_SRC, /id="researchEdgeSection"[^>]*aria-label="Historical discovery dossier and prospective evidence"/);
   assert.match(INDEX_SRC, /id="researchEdgeBody"/);
-  assert.match(INDEX_SRC, /Open Edge to read the historical discovery dossier and prospective evidence/);
+  assert.match(INDEX_SRC, /id="researchEdgeBody"/);
   assert.match(INDEX_SRC, /for="researchDeskSearchInput"/);
   assert.match(INDEX_SRC, /id="researchDeskSearch"[^>]*role="search"/);
   assert.match(INDEX_SRC, /id="researchBriefSection"[^>]*aria-label="Daily brief"/);

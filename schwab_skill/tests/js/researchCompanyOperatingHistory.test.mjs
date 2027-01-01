@@ -171,18 +171,18 @@ test("heading, receipts, derived labels, and unknown render from measured payloa
   assert.match(html, /32.62%/);
   assert.match(html, /Latest quarter and filing proof/);
   assert.match(html, /Twelve-quarter revenue and net income/);
-  assert.match(html, /derived_ytd_minus_prior_same_fiscal_year/);
+  assert.match(html, /Derived Ytd Minus Prior Same Fiscal Year/);
   assert.match(html, /0000320193-26-000020/);
   assert.match(html, /datetime="2026-07-31"/);
   assert.match(html, /2026-07-31T10:01:02.000Z/);
-  assert.match(html, /intraday_acceptance/);
+  assert.match(html, /Intraday Acceptance/);
   assert.match(html, /not PIT\/backtest eligible/);
-  assert.match(html, /Unknown/);
+  assert.match(html, /—/);
   assert.match(html, /tabindex="0"/);
-  assert.match(html, /PIT certified<\/span><strong>no<\/strong>/);
+  assert.doesNotMatch(html, /PIT certified/);
 });
 
-test("unknown stays Unknown and stored zero stays zero", () => {
+test("unknown stays blank and stored zero stays zero", () => {
   assert.equal(measuredNumber(null), null);
   assert.equal(measuredNumber(0), 0);
   assert.equal(formatMeasured(null), UNKNOWN);
@@ -204,7 +204,8 @@ test("unavailable payload stays blocked and does not invent filings", () => {
     reason: "tenant_local_reads_forbidden",
     quarters: [],
   });
-  assert.match(html, /tenant_local_reads_forbidden/);
+  assert.match(html, /Tenant Local Reads Forbidden/);
+  assert.doesNotMatch(html, /tenant_local_reads_forbidden/);
   assert.match(html, /data-rcoh-status="unavailable"/);
   assert.doesNotMatch(html, /109417/);
 });

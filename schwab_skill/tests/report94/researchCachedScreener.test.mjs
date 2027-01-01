@@ -71,7 +71,7 @@ test("invalid conditions are dropped and renderer stays free of live quotes", ()
   const html = renderCachedScreener(data, { conditions: [c("ret_5", "gt", 0)], combinator: "and" });
   assert.match(html, /Cached S&amp;P 1500 screener/);
   assert.match(html, /ZZZ/);
-  assert.match(html, /flagged_price_jump/);
+  assert.match(html, /Flagged Price Jump/);
   assert.match(html, /data-cached-screener-combinator/);
   assert.match(html, /data-cached-screener-field/);
   assert.match(html, /Last completed-week close vs 30-week SMA/);

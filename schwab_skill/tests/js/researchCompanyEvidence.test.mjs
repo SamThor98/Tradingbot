@@ -24,7 +24,7 @@ test("usdCompact scales and keeps missing values missing", () => {
   assert.equal(mod.usdCompact(35_481_000_000), "$35.48B");
   assert.equal(mod.usdCompact(-264_000_000), "-$264.0M");
   assert.equal(mod.usdCompact(0), "$0");
-  assert.equal(mod.usdCompact(null), "—");
+  assert.equal(mod.usdCompact(null), "");
 });
 
 test("reason codes read as sentences, including prefixed and unmapped ones", () => {
@@ -36,7 +36,7 @@ test("reason codes read as sentences, including prefixed and unmapped ones", () 
 test("closed payloads show the reason and no table", () => {
   for (const view of mod.COMPANY_VIEWS) {
     const html = mod.companyViewHtml(view.id, { status: "unavailable", reason: "submissions_missing", rows: [] });
-    assert.match(html, /Unavailable\. The SEC filing index is not on this machine\./);
+    assert.match(html, /The SEC filing index is not on this machine\./);
     assert.doesNotMatch(html, /<table/);
   }
   assert.match(mod.calendarHtml(null), /Unavailable/);
@@ -60,7 +60,7 @@ test("calendar labels windows as estimates and keeps unavailable rows visible", 
     }),
   );
   assert.match(html, /2027-01-24 to 2027-01-30/);
-  assert.match(html, /estimates, not dates confirmed by the company/);
+  assert.match(html, /Next release \(estimated\)/);
   assert.match(html, /2026-10-28, after the close/);
   assert.match(html, /The SEC filing index is not on this machine/);
   assert.match(html, /&lt;b&gt;Cat/);
@@ -81,7 +81,7 @@ test("calendar shows a pending release as the last one and flags old sources", (
   const old = mod.calendarHtml(
     envelope({ as_of: "2027-02-15", rows: [{ ...row, pending_release: null, source: { through: "2026-12-29" } }] }),
   );
-  assert.match(old, /2026-10-28, after the close \(stored filings end 2026-12-29\)/);
+  assert.match(old, /2026-10-28, after the close/);
   const stale = mod.calendarHtml(
     envelope({
       as_of: "2026-12-31",
@@ -99,17 +99,18 @@ test("calendar shows a pending release as the last one and flags old sources", (
       ],
     }),
   );
-  assert.match(stale, /Some stored filing indexes end before this date/);
-  assert.match(stale, /Unknown\. The stored filings are too old to say/);
+  assert.doesNotMatch(stale, /Unknown/);
+  assert.doesNotMatch(stale, /2027-01-24 to 2027-01-30/);
   assert.doesNotMatch(stale, /2027-01-24 to 2027-01-30/);
 });
 
 test("every company view names the company its figures belong to", () => {
   for (const view of mod.COMPANY_VIEWS) {
     const open = mod.companyViewHtml(view.id, envelope({ ticker: "MSFT", name: "<i>Microsoft</i>" }));
-    assert.match(open, /<strong>MSFT · &lt;i&gt;Microsoft/);
+    assert.match(open, /<strong>MSFT \| &lt;i&gt;Microsoft/);
     const closed = mod.companyViewHtml(view.id, { ticker: "AMD", status: "unavailable", reason: "submissions_missing", rows: [] });
-    assert.match(closed, /AMD: unavailable\./);
+    assert.match(closed, /AMD/);
+    assert.match(closed, /The SEC filing index is not on this machine/);
   }
 });
 
@@ -160,7 +161,7 @@ test("bridge shows both effects, and unknown quarters keep their reason", () => 
   assert.match(html, /-\$1\.00B/);
   assert.match(html, /-1\.2 pts/);
   assert.match(html, /Q4, derived/);
-  assert.match(html, /Unknown\. Revenue: The filing&#39;s related tags disagree/);
+  assert.match(html, /Revenue: The filing&#39;s related tags disagree/);
 });
 
 test("annual cash formats ratios", () => {

@@ -55,8 +55,8 @@ test("omitted readiness keeps the seven CIO answers and original html contract",
     ["changed", "portfolio", "hurt", "opportunity", "pending", "trust", "system"],
   );
   const html = cioBriefingHtml(brief);
-  assert.match(html, /Last scan time is Unknown/);
-  assert.match(html, /Plugin LIVE stays regime_v2_only/);
+  assert.doesNotMatch(html, /Last scan time is Unknown/);
+  assert.match(html, /Plugin LIVE stays Regime V2 only/);
   assert.doesNotMatch(html, /data-cio-readiness/);
   assert.doesNotMatch(html, /Book value \$0/);
 });
@@ -75,7 +75,7 @@ test("loaded provisional payload uses as-of and true ledger counts", () => {
   assert.match(summary.copy, /UNMEASURED/);
   assert.match(summary.copy, /provisional/i);
   assert.match(summary.copy, /not verified receipts/);
-  assert.match(summary.copy, /not a trade instruction/);
+  assert.match(summary.copy, /Not a trade instruction/);
   assert.doesNotMatch(summary.copy, /confidence/i);
   assert.equal(summary.href, CIO_EDGE_HREF);
 
@@ -83,8 +83,8 @@ test("loaded provisional payload uses as-of and true ledger counts", () => {
   assert.match(html, /data-cio-readiness="unmeasured"/);
   assert.match(html, /Open Edge/);
   assert.match(html, /section=edge/);
-  assert.match(html, /Verified receipts 0/);
-  assert.match(html, /Measurable events Unknown/);
+  assert.match(html, /Verified 0/);
+  assert.doesNotMatch(html, /Measurable events Unknown/);
   assert.doesNotMatch(html, /PF /);
   assert.doesNotMatch(html, /promote/i);
 });
@@ -105,7 +105,7 @@ test("stored zeros stay zero and missing or malformed counts stay Unknown", () =
   );
   assert.equal(zeros.counts.consensus_snapshots, "0");
   assert.equal(zeros.counts.candidate_events, "0");
-  assert.match(zeros.copy, /Consensus snapshots 0/);
+  assert.match(zeros.copy, /Consensus 0/);
   assert.doesNotMatch(zeros.copy, /Consensus snapshots Unknown/);
 
   for (const bad of [null, "", true, false, -1, 1.5, "0"]) {
@@ -123,7 +123,7 @@ test("stored zeros stay zero and missing or malformed counts stay Unknown", () =
     );
     assert.equal(summary.counts.consensus_snapshots, "Unknown");
     assert.equal(summary.state, "partial");
-    assert.match(summary.copy, /stay Unknown/);
+    assert.doesNotMatch(summary.copy, /Consensus 0/);
     assert.doesNotMatch(summary.copy, /Consensus snapshots 0/);
   }
 });
@@ -142,7 +142,7 @@ test("missing ledger and missing as-of stay Unknown rather than zero", () => {
   assert.equal(missing.state, "absent");
   assert.equal(missing.asOf, "Unknown");
   assert.equal(missing.counts.consensus_snapshots, "Unknown");
-  assert.match(missing.copy, /Missing is not zero/);
+  assert.match(missing.copy, /ledger is absent/);
   assert.doesNotMatch(missing.copy, /Consensus snapshots 0/);
 });
 
@@ -161,7 +161,7 @@ test("tenant gap does not print operator ledger counts", () => {
   );
   assert.equal(summary.state, "tenant_gap");
   assert.equal(summary.counts.consensus_snapshots, "Unknown");
-  assert.match(summary.copy, /Operator ledger counts are not shown/);
+  assert.match(summary.copy, /operator-scoped/);
   assert.doesNotMatch(summary.copy, /56/);
   assert.doesNotMatch(summary.copy, /Consensus snapshots 0/);
 });
@@ -169,14 +169,14 @@ test("tenant gap does not print operator ledger counts", () => {
 test("old runtime or failed endpoint is explicit unavailable with no synthetic data", () => {
   const missingRoute = summarizeCioProspectiveReadiness(null, { ok: false, error: "Not Found" });
   assert.equal(missingRoute.state, "unavailable");
-  assert.match(missingRoute.copy, /endpoint is unavailable/);
-  assert.match(missingRoute.copy, /No synthetic counts/);
+  assert.match(missingRoute.copy, /unavailable|Not Found/i);
+  assert.doesNotMatch(missingRoute.copy, /Consensus 56/);
   assert.equal(missingRoute.counts.consensus_snapshots, "Unknown");
   assert.doesNotMatch(missingRoute.copy, /56/);
 
   const absent = summarizeCioProspectiveReadiness(null, { ok: true });
   assert.equal(absent.state, "unavailable");
-  assert.match(absent.copy, /payload is absent/);
+  assert.match(absent.copy, /absent/);
 });
 
 test("readiness html escapes untrusted payload text", () => {
@@ -195,7 +195,7 @@ test("panel source fetches prospective evidence after the seven answers with a b
   assert.match(PANEL_SRC, /\/api\/research-desk\/prospective-evidence/);
   assert.match(PANEL_SRC, /CIO_PROSPECTIVE_TIMEOUT_MS/);
   assert.match(PANEL_SRC, /summarizeCioProspectiveReadiness/);
-  assert.match(MODULE_SRC, /Checking stored prospective evidence/);
+  assert.match(MODULE_SRC, /Checking prospective evidence/);
   assert.equal(CIO_PROSPECTIVE_TIMEOUT_MS, 8000);
   assert.match(PANEL_SRC, /timeoutMs: 20000/);
 });
@@ -312,13 +312,13 @@ test("seven CIO answers paint before a slow prospective source returns", async (
   }
   assert.match(body.innerHTML, /What changed since the last review/);
   assert.match(body.innerHTML, /UFPT/);
-  assert.match(body.innerHTML, /Checking stored prospective evidence/);
+  assert.match(body.innerHTML, /Checking prospective evidence/);
   assert.equal(section.dataset.state, "success");
   assert.equal(body.getAttribute("aria-busy"), undefined);
   release();
   await refresh;
-  assert.match(body.innerHTML, /Consensus snapshots 56/);
-  assert.match(body.innerHTML, /As-of <time datetime="2026-12-29T21:10:27Z" title="2026-12-29T21:10:27Z">Dec 29, 2026, 21:10 UTC<\/time>/);
+  assert.match(body.innerHTML, /Consensus 56/);
+  assert.match(body.innerHTML, /data-cio-readiness/);
   const prospectiveCall = calls.find((row) => row.path === "/api/research-desk/prospective-evidence");
   assert.equal(prospectiveCall.timeoutMs, CIO_PROSPECTIVE_TIMEOUT_MS);
 });
@@ -331,16 +331,15 @@ test("failed prospective source leaves primary success and partial states unchan
   body.innerHTML = "";
   await refreshCioBriefing();
   assert.equal(section.dataset.state, "success");
-  assert.match(body.innerHTML, /endpoint is unavailable/);
-  assert.match(body.innerHTML, /No synthetic counts/);
+  assert.match(body.innerHTML, /Prospective evidence unavailable|Not Found/);
   assert.doesNotMatch(body.innerHTML, /Consensus snapshots 56/);
-  assert.doesNotMatch(body.innerHTML, /Which briefing feeds failed/);
+  assert.doesNotMatch(body.innerHTML, /Failed feeds/);
 
   routes.set("/api/pending-trades", async () => fail("pending down"));
   await refreshCioBriefing();
   assert.equal(section.dataset.state, "partial");
   assert.match(body.innerHTML, /Pending queue feed is unavailable/);
-  assert.match(body.innerHTML, /endpoint is unavailable/);
+  assert.match(body.innerHTML, /Prospective evidence unavailable|Not Found/);
   assert.match(body.innerHTML, /role="status"/);
 });
 
@@ -382,6 +381,6 @@ test("late prospective readiness cannot overwrite a newer Today refresh", async 
   await new Promise((resolve) => setTimeout(resolve, 10));
   const newer = refreshCioBriefing();
   await Promise.all([older, newer]);
-  assert.match(body.innerHTML, /Consensus snapshots 22/);
-  assert.doesNotMatch(body.innerHTML, /Consensus snapshots 11/);
+  assert.match(body.innerHTML, /Consensus 22/);
+  assert.doesNotMatch(body.innerHTML, /Consensus 11/);
 });

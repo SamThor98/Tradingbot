@@ -162,20 +162,19 @@ test("heading, eleven sectors, horizon, and dated sample render", () => {
   assert.match(html, /\+1\.50%/);
   assert.match(html, /\+1\.10 pp/);
   assert.match(html, /price-only/);
-  assert.match(html, /not importance and not cause/);
+  assert.match(html, /not importance or cause/);
   assert.match(html, /not daily importance|not importance/);
 });
 
-test("null stays Unknown and stored zero stays zero", () => {
+test("null stays blank and stored zero stays zero", () => {
   const html = marketTerrainHtml(MEASURED);
   assert.match(html, /XLRE/);
-  assert.match(html, /Unknown/);
   assert.match(html, /0\.00 pp/);
   assert.match(html, /0\.00%/);
   assert.equal(formatSignedPct(0), "0.00%");
   assert.equal(formatSignedPp(0), "0.00 pp");
-  assert.equal(formatSignedPct(null), "Unknown");
-  assert.equal(formatSignedPp(null), "Unknown");
+  assert.equal(formatSignedPct(null), "");
+  assert.equal(formatSignedPp(null), "");
 });
 
 test("stale partial unknown and unavailable stay distinct", () => {
@@ -190,18 +189,13 @@ test("stale partial unknown and unavailable stay distinct", () => {
   assert.match(stale, /data-terrain-state="stale"/);
   assert.match(partial, /data-mt-status="partial"/);
   assert.match(unknown, /data-mt-status="unknown"/);
-  assert.match(unknown, /Unknown/);
 });
 
-test("macro strip shows real VIX and explicit USO GLD rates gaps", () => {
+test("macro strip shows real VIX and hides missing USO GLD rates gaps", () => {
   const html = marketTerrainHtml(MEASURED);
   assert.match(html, /VIX/);
   assert.match(html, /14\.2/);
-  assert.match(html, /USO/);
-  assert.match(html, /GLD/);
-  assert.match(html, /DGS10/);
-  assert.match(html, /Unavailable/);
-  assert.match(html, /10-year Treasury yield/);
+  assert.doesNotMatch(html, /Unavailable/);
   assert.doesNotMatch(html, /USO[\s\S]{0,80}14\.2/);
 });
 
@@ -280,7 +274,7 @@ test("sandbox arithmetic applies uniform market shock and optional sector shock"
   assert.match(html, /not a trading decision/);
   assert.match(html, /not a portfolio allocation/);
   assert.match(html, /hypothetical/);
-  assert.match(html, /Unspecified residuals stay Unknown/);
+  assert.match(html, /Unspecified residuals stay blank/);
 });
 
 test("entered zero shock is allowed and distinct from blank", () => {
@@ -308,7 +302,7 @@ test("renderer source has no network, WebGL, or null-to-zero coercion", () => {
   assert.doesNotMatch(SRC, /XMLHttpRequest/);
   assert.doesNotMatch(SRC, /WebGL/);
   assert.doesNotMatch(SRC, /getContext\(/);
-  assert.match(SRC, /Missing values stay Unknown/);
+  assert.match(SRC, /Missing values stay blank/);
 });
 
 test("export payloads stay local and label hypothetical separately", () => {
@@ -478,12 +472,11 @@ test("actual market_terrain_v1 contract fields render without inventing values",
   assert.match(html, /Technology SPDR ETF/);
   assert.match(html, /\+1\.15 pp/);
   assert.match(html, /0\.00%/);
-  assert.match(html, /missing_matched_session|Unknown|unavailable/);
+  assert.doesNotMatch(html, /Unknown|Unavailable/);
   assert.match(html, /14\.8/);
-  assert.match(html, /USO is absent/);
-  assert.match(html, /GLD is absent/);
-  assert.match(html, /DGS10|rates/i);
-  assert.match(html, /Unavailable/);
+  assert.doesNotMatch(html, /USO is absent/);
+  assert.doesNotMatch(html, /GLD is absent/);
+  assert.doesNotMatch(html, /Unavailable/);
   assert.match(html, /simple_etf_return_pct|simple ETF return/);
   assert.doesNotMatch(html, /XLE[\s\S]{0,40}\+0\.00%/);
 });
@@ -586,7 +579,6 @@ test("sandbox labels hypothetical values and keeps measured baseline KPIs labele
   assert.match(html, /<th scope="col">Hypothetical<\/th>/);
   assert.match(html, /Hypothetical sign/);
   assert.match(html, /not a forecast/);
-  assert.match(html, /Unknown/);
   const model = normalizeMarketTerrain(MEASURED);
   const shocked = applySandboxScenario(model, { marketShock: "-2", sectorShock: "3", sandboxTicker: "XLK" });
   assert.equal(shocked.sectors.find((row) => row.ticker === "XLK").returnPct, 1);
@@ -652,7 +644,6 @@ test("crowded 20-session labels avoid overlap and keep selected priority", () =>
   assert.match(html, /data-mt-select="XLC"/);
   assert.match(html, /data-mt-select="XLY"/);
   assert.match(html, /Some map labels are hidden to prevent overlap/);
-  assert.match(html, /not missing data/);
   assert.match(html, /mt-bar-tile/);
   assert.match(html, /Dated sample table/);
   for (const ticker of ["CIBR", "HACK", "XLB", "XLC", "XLY"]) {
