@@ -181,21 +181,43 @@ def bar_path(data_dir: Path, code: str, source: str) -> Path:
     return data_dir / "eod_extra" / f"{code}.parquet"
 
 
+TRANSIENT_MARKERS = ("ssl", "connectionerror", "connection reset", "connection aborted", "timeout", "timed out",
+                     "remotedisconnected", "unexpected_eof", "429", "502", "503", "504")
+RETRY_DELAYS = (2, 5)
+CIRCUIT_THRESHOLD = 3
+CIRCUIT_PAUSE_SEC = 60
+MAX_CIRCUIT_PAUSES = 2
+INCOMPLETE_EXIT = 4
+
+
+def is_transient(err) -> bool:
+    text = str(err or "").lower()
+    return any(marker in text for marker in TRANSIENT_MARKERS)
+
+
 def fetch(auth, code, start: date, end_dt: datetime, overrides, extended=False):
-    """Return (df, symbol_used, error_or_None)."""
+    """Retry transient network errors on the same symbol before trying another symbol."""
     from market_data import get_daily_history_with_meta
 
     last_err = None
     for sym in schwab_symbol_candidates(code, overrides):
-        df, meta = get_daily_history_with_meta(
-            sym, auth=auth, skill_dir=SKILL_DIR,
-            start_date=datetime(start.year, start.month, start.day, tzinfo=timezone.utc),
-            end_date=end_dt, extended_history=extended,
-        )
-        if meta.get("fallback_reason"):
-            last_err = str(meta["fallback_reason"])
-            continue
-        return df, sym, None
+        for attempt in range(len(RETRY_DELAYS) + 1):
+            df, meta = get_daily_history_with_meta(
+                sym, auth=auth, skill_dir=SKILL_DIR,
+                start_date=datetime(start.year, start.month, start.day, tzinfo=timezone.utc),
+                end_date=end_dt, extended_history=extended,
+            )
+            err = meta.get("fallback_reason")
+            if not err:
+                return df, sym, None
+            last_err = str(err)
+            if is_transient(last_err) and attempt < len(RETRY_DELAYS):
+                delay = RETRY_DELAYS[attempt]
+                time.sleep(delay)
+                continue
+            break
+        if is_transient(last_err):
+            break
     return pd.DataFrame(), None, last_err or "unknown"
 
 
@@ -483,6 +505,7 @@ def _run(args, data_dir, refresh_dir, started, status) -> int:
     new_bar_total, consecutive_fail, aborted, skipped_deadline, skipped_cap = 0, 0, None, 0, 0
     latest = None
     t0 = time.time()
+    circuit_pauses = 0
     for i, code in enumerate(order, 1):
         if i % 40 == 0:
             TokenReloader(auth).reload()  # pick up the bot's refreshed access token
@@ -519,6 +542,15 @@ def _run(args, data_dir, refresh_dir, started, status) -> int:
         lb = r.get("last")
         if lb is not None and (latest is None or lb > latest):
             latest = lb
+        if consecutive_fail >= CIRCUIT_THRESHOLD and is_transient(failures[-1]["reason"]) and consecutive_fail % CIRCUIT_THRESHOLD == 0:
+            if circuit_pauses >= MAX_CIRCUIT_PAUSES:
+                aborted = f"aborted after repeated transient failures (last: {failures[-1]['reason']}); scheduled task will retry"
+                LOG.error(aborted)
+                break
+            circuit_pauses += 1
+            LOG.warning("%d consecutive transient failures; pausing %ds before continuing", consecutive_fail, CIRCUIT_PAUSE_SEC)
+            time.sleep(CIRCUIT_PAUSE_SEC)
+            TokenReloader(auth).reload()
         if consecutive_fail >= 15:
             aborted = f"aborted after {consecutive_fail} consecutive failures (last: {failures[-1]['reason']}); likely stale Schwab access token or outage"
             LOG.error(aborted)
@@ -550,8 +582,10 @@ def _run(args, data_dir, refresh_dir, started, status) -> int:
         except Exception:
             LOG.exception("export failed")
     ended = datetime.now(CT)
+    transient_failures = [f for f in failures if is_transient(f.get("reason"))]
+    incomplete = bool(skipped_deadline or transient_failures or (failures and not (updated or counts["current"] or counts["no_new"])))
     status.update({
-        "result": "aborted" if aborted else ("ok" if not failures else "ok_with_failures"),
+        "result": "aborted" if aborted else ("incomplete" if incomplete else ("ok" if not failures else "ok_with_failures")),
         "abort_reason": aborted,
         "last_run_end": ended.isoformat(timespec="seconds"),
         "runtime_minutes": round((time.time() - t0) / 60, 1),
@@ -576,7 +610,14 @@ def _run(args, data_dir, refresh_dir, started, status) -> int:
     })
     (refresh_dir / _status_name(args)).write_text(json.dumps(status, indent=2), encoding="utf-8")
     LOG.info("done: %s", {k: v for k, v in status.items() if k not in ("failures", "readjust_flags", "stale_active", "splits_detected", "special_dividend_adjustments", "export")})
-    return 2 if aborted else 0
+    if aborted:
+        return 2
+    if incomplete:
+        # Nonzero lets Windows Task Scheduler restart the task (currently 2 retries, 15 minutes apart).
+        LOG.error("refresh incomplete (%d skipped by deadline, %d transient failures, %d failures); exit %d",
+                  skipped_deadline, len(transient_failures), len(failures), INCOMPLETE_EXIT)
+        return INCOMPLETE_EXIT
+    return 0
 
 
 if __name__ == "__main__":

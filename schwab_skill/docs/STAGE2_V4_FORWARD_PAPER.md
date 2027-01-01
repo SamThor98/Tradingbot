@@ -27,6 +27,25 @@ For an unlisted holiday run with `--closed YYYY-MM-DD`.
 
 EODHD calls per session: 3 (bulk bars, bulk splits, VIX), about 201 of the 100,000 daily API credits.
 
+## Mirror the ledger to the Windows dashboard
+
+The canonical tracker runs on the box. The Windows System page reads the mirror
+\`D:\TradingBot\data\stage2_forward_paper\ledger\`. Every successful daily run must be mirrored immediately afterward,
+including runs that caught up earlier sessions. A successful box run does not update the dashboard by itself.
+
+1. On the box: \`python3 /workspace/stage2_forward_sync/pack.py\`. This writes \`/workspace/stage2_forward_sync/stage2_ledger.zip\`.
+2. Copy that archive to the desktop, for example \`C:\Users\Sam Thoresen\tb_xfer\stage2_ledger.zip\`.
+3. On the desktop, from \`D:\TradingBot\schwab_skill\`:
+   \`python scripts/install_stage2_forward_ledger.py "C:\Users\Sam Thoresen\tb_xfer\stage2_ledger.zip"\`
+4. Verify \`/api/job-heartbeat\` reports \`forward_tracker\` as \`ok\` for the session.
+
+The installer verifies hashes, backs up the previous mirror, refuses to rewrite existing history, and is idempotent.
+If the desktop is offline, retry this transfer; do not rerun the tracker into a different root.
+Do not publish the research ledger to the public repository.
+
+The Schwab bar refresh (\`scripts/refresh_backtest_bars.py\`) retries transient network errors. If it is still incomplete,
+it exits nonzero so the Windows task "TradingBot Backtest Data Refresh" restarts it.
+
 ## Files (`/workspace/tb_forward_paper/`)
 
 | path | content |
