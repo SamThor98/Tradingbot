@@ -652,6 +652,11 @@ def _entry_from_csv_row(raw: dict[str, Any]) -> dict[str, Any]:
         "pillars_passed": pillars_passed or 0,
         "all_four_high_confidence": bool(_as_bool(raw.get("all_four_high_confidence"))),
         "places_order": False,
+        "date_logged": str(raw.get("date_logged") or logged_at or "")[:10],
+        "resolved": bool(_as_bool(raw.get("resolved"))) if raw.get("resolved") not in (None, "") else False,
+        "ret_20d_pct": _num("ret_20d_pct"),
+        "excess_20d_vs_spy_pct": _num("excess_20d_vs_spy_pct"),
+        "sidecar_only": bool(_as_bool(raw.get("sidecar_only"))) if raw.get("sidecar_only") not in (None, "") else False,
     }
 
 
@@ -702,9 +707,15 @@ def append_journal_entry(payload: dict[str, Any], path: Path | None = None) -> d
 
 def list_recent_entries(limit: int = 20, path: Path | None = None) -> list[dict[str, Any]]:
     target = resolve_safe_journal_path(path)
-    if not target.is_file():
-        return []
-    _fieldnames, raw_rows = _read_csv_table(target)
+    raw_rows: list[dict[str, Any]] = []
+    if target.is_file():
+        _fieldnames, raw_rows = _read_csv_table(target)
+    try:
+        from core.discretionary_calls import merged_journal_rows
+
+        raw_rows = merged_journal_rows(csv_path=target)
+    except Exception as exc:
+        LOG.warning("Discretionary sidecar merge skipped: %s", exc)
     rows = [_entry_from_csv_row(row) for row in raw_rows]
     rows.reverse()
     cap = 20 if limit is None else int(limit)

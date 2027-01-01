@@ -5,6 +5,7 @@ import {
   mountHeader, pillarInfo, readApiCache, renderCandleChart, renderPillarRadar,
   renderZoneBar, setSyncState, tickPrice, zoneMeta,
 } from "./kit.js";
+import { mountCallForm, mountScorecard } from "./callForm.js";
 
 const BENCH_SEED = [
   { ticker: "ETON", last_close: 62.43, last_date: "2026-12-30", catalyst_tier: 1, starter_low: 59.30, starter_high: 62.50, stop: 44.50, adds: [67.50, 75.37], trim_before: "2027-03-19", action_label: "Libervant PDUFA Mar 23 & Mar 29, 2027 - trim by Mar 19", tags: ["Tier 1 PDUFA"], sector: "Biotech / Pharma", name: "Eton Pharmaceuticals, Inc." },
@@ -573,7 +574,7 @@ function renderFilings(mode) {
 }
 
 function renderJournal() {
-  $("journalLink").href = "/journal?ticker=" + encodeURIComponent(state.ticker);
+  $("journalLink").href = "#discretionaryCallDetails";
   const rows = state.journal.filter((e) => String(e.ticker || e.symbol || "").toUpperCase() === state.ticker);
   if (!rows.length) {
     $("jnlBody").innerHTML = "";
@@ -806,10 +807,13 @@ async function hydrate(sym) {
   else setSyncState("live");
 }
 
+let callFormApi = null;
+
 function switchTicker(sym) {
   const next = String(sym || "").toUpperCase().replace(/[^A-Z0-9.-]/g, "");
   if (!next) return;
   state.ticker = next;
+  if (callFormApi) callFormApi.setTicker(next);
   state.hub = null;
   state.fi = null;
   state.journal = [];
@@ -841,6 +845,10 @@ function boot() {
 
   $("prevTickerBtn").addEventListener("click", () => stepTicker(-1));
   $("nextTickerBtn").addEventListener("click", () => stepTicker(1));
+  $("journalLink")?.addEventListener("click", () => {
+    const details = $("discretionaryCallDetails");
+    if (details) details.open = true;
+  });
   const go = () => {
     const v = $("tickerSearch").value.trim().toUpperCase();
     if (v) switchTicker(v);
@@ -869,11 +877,17 @@ function boot() {
   }));
   window.addEventListener("keydown", (e) => {
     const tag = (e.target && e.target.tagName) || "";
-    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
     if (e.key === "[") stepTicker(-1);
     if (e.key === "]") stepTicker(1);
   });
   hydrate(state.ticker);
+  callFormApi = mountCallForm("discretionaryCallHost", { ticker: state.ticker, formId: "tickerCallForm" });
+  $("discretionaryCallDetails")?.addEventListener("toggle", () => {
+    const details = $("discretionaryCallDetails");
+    if (details?.open && callFormApi) callFormApi.syncIfUntouched(state.ticker);
+  });
+  void mountScorecard("discretionaryScoreHost");
 }
 
 boot();

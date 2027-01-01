@@ -168,3 +168,5 @@ schwab_skill/.tab_agent_rebuild/bars.pkl
 # Runtime catalyst calendar snapshot (never commit)
 schwab_skill/state/
 schwab_skill/state/catalyst_journal.csv
+schwab_skill/data/discretionary_calls.jsonl
+schwab_skill/data/discretionary_calls.jsonl.lock

@@ -1,0 +1,121 @@
+/* Compact discretionary call form. Matches Terminal Pro tokens. */
+
+.dcf-host {
+  margin: 10px 0 0;
+  min-width: 0;
+}
+.dcf-details {
+  margin-top: 10px;
+  min-width: 0;
+}
+.dcf-details .dcf-host {
+  margin: 0;
+}
+.dcf-form {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 10px);
+  min-width: 0;
+}
+.dcf-top {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.dcf-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 700;
+  min-width: 0;
+}
+.dcf-form input,
+.dcf-form select {
+  width: 100%;
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+.dcf-tiers,
+.dcf-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.dcf-questions {
+  display: grid;
+  gap: 6px;
+}
+.dcf-q {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) 6.5rem;
+  gap: 6px;
+  align-items: center;
+}
+.dcf-q-label {
+  font-size: 12px;
+  color: var(--text);
+}
+.dcf-note { grid-column: 1 / -1; }
+.dcf-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.dcf-msg { font-size: 11px; color: var(--muted); min-height: 16px; }
+.dcf-msg.ok { color: var(--emerald); }
+.dcf-msg.err { color: var(--crimson); }
+.dcf-scorecard {
+  margin-top: 10px;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 10px);
+}
+.dcf-score-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.dcf-early {
+  color: var(--amber);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.dcf-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 6px;
+}
+.dcf-kpi {
+  background: var(--elevated, var(--surface-2, var(--surface)));
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.dcf-kpi span {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+}
+.dcf-kpi strong { font-size: 14px; }
+
+@media (max-width: 768px) {
+  .dcf-top { grid-template-columns: 1fr 1fr; }
+  .dcf-q { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+  .dcf-top { grid-template-columns: 1fr; }
+}
