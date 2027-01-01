@@ -1,8 +1,8 @@
 {
   "schema": "forward_ledger_anchor_v1",
-  "head_hash": "5b4bb665983c7622ef26408a89e9dc9b93e9f9d19d6ed4b7f3eaba380ad52ae7",
-  "rows": 18,
-  "anchored_at_utc": "2027-01-01T09:48:36Z",
+  "head_hash": "af50ffc61d18e6abafaf1756638f69f6a25569ed225ce42a3ed4d60ca37e7fa3",
+  "rows": 51,
+  "anchored_at_utc": "2027-01-01T23:30:22Z",
   "ledger_sha256_note": "head_hash is the row_hash of the last ledger row",
   "places_order": false
 }
