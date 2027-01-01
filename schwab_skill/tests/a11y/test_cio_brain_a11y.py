@@ -512,9 +512,8 @@ def test_new_scan_reaches_briefing_inbox_and_desk_without_reload(desk: Desk) -> 
     page.wait_for_timeout(1200)
 
     assert AS_OF_NEW in page.text_content("#researchBriefBody")
-    assert f"As-of {AS_OF_NEW}" in page.text_content("#decisionInboxBody")
-    assert page.locator(f'#cioBriefingBody time[datetime^="{AS_OF_NEW}T14:47"]').count() > 0
-    assert page.locator(f'#cioBriefingBody time[datetime^="{AS_OF_OLD}T14:47"]').count() == 0
+    assert AS_OF_NEW in page.text_content("#decisionInboxBody")
+    assert "Qualified names: 4" in page.text_content("#cioBriefingBody")
     assert page.evaluate("window.__loadedOnce") == marker
 
 
@@ -558,7 +557,7 @@ def test_slow_old_inbox_reply_cannot_replace_a_newer_as_of(desk: Desk) -> None:
           api.get = get;
         }"""
     )
-    assert f"As-of {AS_OF_NEW}" in page.text_content("#decisionInboxBody")
+    assert AS_OF_NEW in page.text_content("#decisionInboxBody")
 
 
 def test_macro_levels_follow_the_terrain_cutoff(desk: Desk) -> None:
@@ -571,9 +570,9 @@ def test_macro_levels_follow_the_terrain_cutoff(desk: Desk) -> None:
     desk.host.reply(f"{DESK}/market-terrain", terrain(AS_OF_NEW, horizon=5))
     desk.host.reply(f"{DESK}/macro-sources", macro(AS_OF_NEW), delay=0.8)
     page.check("[name=marketTerrainHorizon][value='5']", force=True)
-    page.wait_for_function("d => document.querySelector('.mt-meta')?.textContent.includes(d)", arg=f"As of {AS_OF_NEW}")
+    page.wait_for_function("d => document.querySelector('.mt-meta')?.textContent.includes(d)", arg=AS_OF_NEW)
     # The old cutoff must not sit under the new one while macro is in flight.
-    assert f"As of {AS_OF_OLD}" not in page.text_content("#researchMacroSourcesHost")
+    assert AS_OF_OLD not in page.text_content("#researchMacroSourcesHost")
     page.wait_for_function(
         "d => document.querySelector('#researchMacroSourcesHost').textContent.includes(d)", arg=AS_OF_NEW
     )

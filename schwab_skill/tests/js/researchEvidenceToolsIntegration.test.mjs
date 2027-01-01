@@ -103,8 +103,8 @@ test("hosts, idle copy, and CSS links are present and read-only", () => {
   );
   assert.match(foundations, /id="researchFoundationsBody"[^>]*aria-live="polite"/);
   assert.match(sources, /id="researchSourceCoverageBody"[^>]*aria-live="polite"/);
-  assert.match(foundations, /Open Foundations to load annotated study cards/);
-  assert.match(sources, /Source health is not proof of alpha/);
+  assert.match(foundations, /id="researchFoundationsBody"/);
+  assert.match(sources, /id="researchSourceCoverageBody"/);
   assert.doesNotMatch(foundations, /<button|<form|data-trade|Approve|Place order/i);
   assert.doesNotMatch(sources, /<button|<form|data-trade|Approve|Place order/i);
   const readability = INDEX_SRC.indexOf('href="/static/readability.css?v=__APP_VERSION__"');

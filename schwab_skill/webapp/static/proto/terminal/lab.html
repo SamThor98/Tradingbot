@@ -18,55 +18,49 @@
         <div class="kpi-card kpi-cyan">
           <span class="kpi-lbl">TAB AGENTS</span>
           <strong class="kpi-val mono" id="kpiAgents">0 / 5</strong>
-          <span class="kpi-sub" id="kpiAgentsSub">Roster seed · awaiting board</span>
+          <span class="kpi-sub" id="kpiAgentsSub"></span>
         </div>
         <div class="kpi-card kpi-amber">
           <span class="kpi-lbl">LAB MONITOR</span>
-          <strong class="kpi-val mono" id="kpiLab">—</strong>
-          <span class="kpi-sub" id="kpiLabSub">Heartbeat not cached yet</span>
+          <strong class="kpi-val mono" id="kpiLab">-</strong>
+          <span class="kpi-sub" id="kpiLabSub"></span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-lbl">CHANGES / PROPOSALS</span>
+          <span class="kpi-lbl">CHANGES</span>
           <strong class="kpi-val mono" id="kpiChanges">0</strong>
-          <span class="kpi-sub" id="kpiChangesSub">Pending review —</span>
+          <span class="kpi-sub" id="kpiChangesSub"></span>
         </div>
         <div class="kpi-card kpi-emerald">
-          <span class="kpi-lbl">DIGEST FRESHNESS</span>
-          <strong class="kpi-val mono" id="kpiDigest">—</strong>
-          <span class="kpi-sub" id="kpiDigestSub">No digest timestamp yet</span>
+          <span class="kpi-lbl">DIGEST</span>
+          <strong class="kpi-val mono" id="kpiDigest">-</strong>
+          <span class="kpi-sub" id="kpiDigestSub"></span>
         </div>
         <div class="kpi-card kpi-emerald">
-          <span class="kpi-lbl">GOVERNANCE MODE</span>
+          <span class="kpi-lbl">MODE</span>
           <strong class="kpi-val mono" id="kpiGov">READ-ONLY</strong>
-          <span class="kpi-sub">Display only · no govern / approve</span>
+          <span class="kpi-sub"></span>
         </div>
       </div>
 
       <div class="toolbar lab-toolbar">
         <div class="filter-group" id="viewTabs" role="tablist" aria-label="Lab views">
-          <button class="chip active" data-view="agents" role="tab" aria-selected="true">Agents Roster</button>
-          <button class="chip" data-view="changes" role="tab" aria-selected="false">Recent Changes</button>
-          <button class="chip" data-view="digest" role="tab" aria-selected="false">Lab Digest</button>
-          <button class="chip" data-view="monitor" role="tab" aria-selected="false">Monitor Telemetry</button>
+          <button class="chip active" data-view="agents" role="tab" aria-selected="true">Agents</button>
+          <button class="chip" data-view="changes" role="tab" aria-selected="false">Changes</button>
+          <button class="chip" data-view="digest" role="tab" aria-selected="false">Digest</button>
+          <button class="chip" data-view="monitor" role="tab" aria-selected="false">Monitor</button>
         </div>
         <div class="filter-group" id="statusFilters" aria-label="Status filters">
           <button class="chip active" data-filter="all">All</button>
-          <button class="chip" data-filter="active">Active / Running</button>
-          <button class="chip" data-filter="pending">Pending Review</button>
-          <button class="chip" data-filter="idle">Idle / Complete</button>
+          <button class="chip" data-filter="active">Active</button>
+          <button class="chip" data-filter="pending">Pending</button>
+          <button class="chip" data-filter="idle">Idle</button>
         </div>
         <label class="lab-search">
           <span class="sr-only">Search Lab rows</span>
-          <input type="search" id="labSearch" placeholder="Search tab, change, digest…" autocomplete="off" />
+          <input type="search" id="labSearch" placeholder="Search" autocomplete="off" />
         </label>
-        <span class="ro-pill mono" title="This page never starts, stops, or governs the lab">READ-ONLY MONITOR</span>
-        <span class="src-badge mono" id="srcBadge">SEED</span>
-        <div class="kbd-hints mono">
-          <span><kbd>j</kbd>/<kbd>k</kbd> select</span>
-          <span><kbd>Enter</kbd> inspect</span>
-          <span><kbd>1-4</kbd> views</span>
-          <span><kbd>/</kbd> palette</span>
-        </div>
+        <span class="ro-pill mono" title="Read-only">READ-ONLY</span>
+        <span class="src-badge mono" id="srcBadge" hidden></span>
       </div>
 
       <div class="terminal-split lab-split">
@@ -84,10 +78,10 @@
         <aside class="preview-rail lab-preview" id="previewRail">
           <div class="preview-head">
             <div>
-              <span class="eyebrow">INSTANT PREVIEW</span>
+              <span class="eyebrow">PREVIEW</span>
               <h2 class="preview-ticker mono" id="prevTitle">TODAY</h2>
             </div>
-            <span class="src-badge mono" id="prevBadge">SEED</span>
+            <span class="src-badge mono" id="prevBadge" hidden></span>
           </div>
           <div id="previewBody" class="preview-body"></div>
         </aside>
@@ -99,7 +93,7 @@
     <div class="lab-drawer-sheet" role="dialog" aria-label="Lab detail">
       <div class="preview-head">
         <div>
-          <span class="eyebrow">INSTANT PREVIEW</span>
+          <span class="eyebrow">PREVIEW</span>
           <h2 class="preview-ticker mono" id="drawerTitle">TODAY</h2>
         </div>
         <button type="button" class="btn-ghost" id="drawerClose">Close</button>

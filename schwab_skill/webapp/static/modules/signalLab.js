@@ -36,8 +36,8 @@ export function signalLabView(envelope) {
   if (data.status === "no data yet" || data.status === "timeout") {
     return {
       state: data.status === "timeout" ? "error" : "empty",
-      headline: data.status === "timeout" ? "Signal Lab timed out." : "No data yet.",
-      detail: safeText(data.reason || "No data yet."),
+      headline: data.status === "timeout" ? "Signal Lab timed out." : "",
+      detail: "",
       retry: true,
       data,
     };
@@ -45,8 +45,8 @@ export function signalLabView(envelope) {
   if (data.status && data.status !== "ok") {
     return {
       state: "empty",
-      headline: "No data yet.",
-      detail: safeText(data.reason || data.status),
+      headline: "",
+      detail: "",
       retry: true,
       data,
     };
@@ -119,7 +119,7 @@ function yearTable(horizons) {
 export function signalLabHtml(view) {
   if (!view || view.state === "error" || view.state === "empty") {
     const retry = view?.retry ? `<button type="button" class="btn small secondary" data-signal-lab-retry>Retry</button>` : "";
-    return `<p class="muted">${escapeHtml(view?.headline || "No data yet.")}</p>
+    return `<p class="muted">${escapeHtml(view?.headline || "")}</p>
       <p class="muted small">${escapeHtml(view?.detail || "")}</p>${retry}`;
   }
   const data = view.data || {};
@@ -131,31 +131,30 @@ export function signalLabHtml(view) {
   const holdoutStart = honesty.holdout_window?.start || "2020-01-01";
   const missingBench = Array.isArray(data.missing_benchmarks) ? data.missing_benchmarks.filter(Boolean) : [];
   const benchNote = missingBench.length
-    ? `<p class="muted small">Missing benchmarks: ${escapeHtml(missingBench.join(", "))}. Excess vs those indexes is omitted.</p>`
+    ? `<p class="muted small">Excess vs ${escapeHtml(missingBench.join(", "))} omitted.</p>`
     : "";
   return `
     <p class="signal-lab-verdict" data-verdict="${escapeHtml(verdict)}">Verdict: ${escapeHtml(verdict)}. Not labeled edge.</p>
-    <p class="muted small">${escapeHtml(view.headline)} · ${escapeHtml(data.return_basis || "price_only")} · window ${escapeHtml(honesty.window_label || "")}</p>
+    <p class="muted small">${escapeHtml(view.headline)} · window ${escapeHtml(honesty.window_label || "")}</p>
     <p class="muted small">Dev 2012-2019 · holdout starts ${escapeHtml(holdoutStart)}. Session tests ${escapeHtml(String(honesty.session_tests || 1))}. Bonferroni alpha ${escapeHtml(String(honesty.bonferroni_alpha ?? ""))}.</p>
-    <p class="muted small">${escapeHtml(honesty.bh_note || "Benjamini-Hochberg is less conservative than Bonferroni; neither test is a promotion.")}</p>
+    <p class="muted small">${escapeHtml(honesty.bh_note || "Benjamini-Hochberg is less conservative than Bonferroni.")}</p>
     <p class="muted small">${escapeHtml(data.return_basis_note || view.detail || "")}</p>
-    <p class="muted small">Source ${escapeHtml(provenance.source || "local_bar_cache")} · as-of ${escapeHtml(provenance.as_of || "unknown")} · ${escapeHtml(data.entry_rule || "next_open_after_event_close")}</p>
     ${benchNote}
     <ul class="signal-lab-warnings">${warnHtml}</ul>
     ${horizonTable(data.horizons)}
     <h3>Year by year · 20-session excess vs SPY</h3>
     ${yearTable(data.horizons)}
-    <p class="muted small">Dev split n=${num(data.splits?.dev?.n)} · Holdout split n=${num(data.splits?.holdout?.n)}. Research only. No orders.</p>
+    <p class="muted small">Dev n=${num(data.splits?.dev?.n)} · Holdout n=${num(data.splits?.holdout?.n)}. Research only.</p>
   `;
 }
 
 export function registryHtml(signals) {
   const rows = Array.isArray(signals) ? signals : [];
-  if (!rows.length) return `<p class="muted">No data yet.</p>`;
+  if (!rows.length) return "";
   return rows
     .map((row) => {
       const disabled = row.available ? "" : "disabled";
-      const reason = row.available ? "" : ` · ${escapeHtml(row.reason || "no data yet")}`;
+      const reason = "";
       return `<label class="signal-lab-signal">
         <input type="checkbox" name="signalLabSignal" value="${escapeHtml(row.id)}" ${disabled} />
         <span>${escapeHtml(row.label)}${reason}</span>

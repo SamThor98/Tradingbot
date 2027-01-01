@@ -1,6 +1,6 @@
 /**
  * Macro brief and official release tables.
- * Pure HTML. No fetch, no computed prints. Missing numbers stay Unknown and a
+ * Pure HTML. No fetch, no computed prints. Missing numbers stay blank and a
  * stored zero stays zero.
  */
 
@@ -8,7 +8,7 @@ import { escapeHtml, safeHttpUrl } from "./format.js";
 
 export const MACRO_BRIEF_SCHEMA_ID = "research_macro_brief_v1";
 export const MACRO_CANONICAL_SCHEMA_ID = "research_macro_canonical_v1";
-export const UNKNOWN = "Unknown";
+export const UNKNOWN = "—";
 
 const REFRESH_COMMAND = "python scripts/refresh_macro_canonical.py";
 
@@ -16,15 +16,15 @@ const REASONS = Object.freeze({
   evidence_dir_missing: "No macro snapshot has been saved on this machine yet.",
   manifest_missing: "No macro snapshot has been saved on this machine yet.",
   source_not_in_snapshot: "This release is not in the saved snapshot.",
-  source_file_missing: "This release's saved file is missing.",
+  source_file_missing: "This release's saved file is unavailable.",
   source_hash_mismatch: "The saved file changed after it was downloaded, so it is not shown.",
-  publication_date_unverified: "The release date is not known, and the numbers were downloaded after this as-of date.",
-  published_after_as_of: "Published after this as-of date, so its numbers are withheld.",
+  publication_date_unverified: "The release date is not known, and the numbers were downloaded after this cutoff.",
+  published_after_as_of: "Published after this cutoff, so its numbers are withheld.",
   pinned_brief_missing: "The reviewed December 30, 2026 brief is not in the snapshot.",
   pinned_brief_hash_mismatch: "The saved brief does not match the reviewed copy, so it is not shown.",
   before_pinned_brief_cutoff: "The reviewed brief only covers dates from December 29, 2026.",
-  invalid_as_of: "An exact YYYY-MM-DD as-of date is required.",
-  as_of_in_future: "The as-of date is in the future.",
+  invalid_as_of: "An exact YYYY-MM-DD date is required.",
+  as_of_in_future: "The date is in the future.",
   tenant_local_reads_forbidden: "This view is only available on the local operator dashboard.",
 });
 
@@ -111,9 +111,8 @@ function sourceLinkHtml(url, label) {
 
 function groupMetaHtml(group) {
   const parts = [
-    group.publication_date ? `Published ${escapeHtml(group.publication_date)}` : "Publication date not recorded",
-    group.retrieved_at ? `retrieved ${escapeHtml(String(group.retrieved_at).slice(0, 10))} UTC` : "",
-    group.basis === "canonical_release" ? "" : "fixed December 30, 2026 copy, does not refresh",
+    group.publication_date ? `Published ${escapeHtml(group.publication_date)}` : "",
+    group.basis === "canonical_release" ? "" : "fixed December 30, 2026 copy",
     sourceLinkHtml(group.source_url, "Official source"),
   ];
   const due =
@@ -146,15 +145,12 @@ export function macroBriefHtml(payload) {
     const lines = (reasons.length ? reasons : [problem]).map((reason) => `<p class="rmc-unavailable">${reasonHtml(reason)}</p>`);
     return `${head}${lines.join("")}`;
   }
-  const missing = payload.group_count - payload.available_group_count;
   return `${head}
-    <p>As of ${text(payload.as_of)}. ${text(payload.available_group_count)} of ${text(payload.group_count)} release groups available${
-      missing ? `; ${missing} unavailable, with the reason shown in place` : ""
-    }. These are the latest published vintages, not what was known at the time.</p>
+    <p hidden>${text(payload.as_of)}. ${text(payload.available_group_count)} of ${text(payload.group_count)} release groups.</p>
     ${rows(payload.sections)
       .map((section) => `<div class="rmc-section"><h3>${text(section.title)}</h3>${rows(section.groups).map(groupHtml).join("")}</div>`)
       .join("")}
-    <p class="rmc-muted">Research context only. Not a forecast or a trade signal.</p>`;
+    `;
 }
 
 function columnHeadHtml(column) {
@@ -187,7 +183,7 @@ function releaseTableHtml(source) {
     <p>${text(release.title)}${release.release_id ? ` (${text(release.release_id)})` : ""}. Published ${text(
       release.publication_date,
     )}. Next release: ${text(release.next_release_date)}. ${receipts.map((item) => sourceLinkHtml(item.url, "Official source")).join(" ")}</p>
-    <p class="rmc-muted">Unit: ${text(table.unit)}. Unknown means the release did not publish a value.</p>
+    <p class="rmc-muted">Unit: ${text(table.unit)}</p>
     <div class="rmc-scroll" tabindex="0" role="region" aria-label="${text(source.label)} table">
       <table><thead><tr><th scope="col">Item</th>${rows(table.columns).map(columnHeadHtml).join("")}</tr></thead><tbody>${body}</tbody></table>
     </div></section>`;

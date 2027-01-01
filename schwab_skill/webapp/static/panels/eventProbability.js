@@ -15,6 +15,7 @@
 
 import { api } from "../modules/api.js";
 import { escapeHtml, formatSignedPercentPoints, pct } from "../modules/format.js";
+import { displayReason } from "../modules/humanize.js";
 import { logEvent } from "../modules/logger.js";
 import { setAsyncState, ASYNC_ERROR, ASYNC_LOADING, ASYNC_EMPTY, ASYNC_SUCCESS } from "../modules/asyncState.js";
 
@@ -122,19 +123,19 @@ export function eventRiskHtml(payload) {
   if (status === "disabled") {
     return noticeHtml(
       "Event risk layer is off.",
-      "Set EVENT_PROB_ENABLED=true and EVENT_PROB_MODE=shadow or live to load event probabilities.",
+      "Set EVENT_PROB_ENABLED=true.",
     );
   }
   if (status === "no_exposure") {
     return noticeHtml(
       `No mapped events for ${payload?.ticker || "this ticker"}.`,
-      "Exposures are operator-authored in research/event_exposure_catalog.json.",
+      "See research/event_exposure_catalog.json.",
     );
   }
   if (status === "no_data") {
     return noticeHtml(
       "Events are mapped but have no observations yet.",
-      "Run POST /api/event-probability/ingest, or wait for the hourly ingest job.",
+      "Run POST /api/event-probability/ingest.",
     );
   }
 
@@ -147,7 +148,7 @@ export function eventRiskHtml(payload) {
     return `
       ${noticeHtml(
         "Probabilities loaded, valuation unavailable.",
-        `Sensitivities need a usable DCF for ${payload?.ticker || "this ticker"} (${reason}).`,
+        `Sensitivities need a usable DCF for ${payload?.ticker || "this ticker"}${reason && reason !== "unknown" ? ` (${displayReason(reason) || reason})` : ""}.`,
       )}
       ${eventsTableHtml(events)}
     `;
@@ -175,15 +176,15 @@ export function eventRiskHtml(payload) {
       )}
       ${kpiTile("Mispricing gap", fmtPct(summary.event_mispricing_score), emsTone, `implied vs realized, ${escapeHtml(String(payload?.config?.ems_lookback_days ?? 7))}d`)}
     </div>
-    ${warnings.length ? noticeHtml(`${warnings.length} event warning${warnings.length === 1 ? "" : "s"}.`, warnings.map((w) => `${w.event_id}: ${w.warning}`).join(" · ")) : ""}
+    ${warnings.length ? noticeHtml(`${warnings.length} event warning${warnings.length === 1 ? "" : "s"}.`, warnings.map((w) => `${w.event_id}: ${displayReason(w.warning) || w.warning}`).join(" · ")) : ""}
     <details class="event-risk-details">
-      <summary>Event detail (${events.length}) — probabilities, sensitivity, valuation impact</summary>
+      <summary>Event detail (${events.length})</summary>
       ${eventsTableHtml(events)}
       ${distributionHtml(dist)}
       ${assumptionsHtml(payload)}
     </details>
     <p class="muted event-risk-footnote">
-      Research signal for ${ticker}. Does not change scan scores, ranking, sizing, or advisory probabilities.
+      Research signal for ${ticker}. Does not change scan scores.
     </p>
   `;
 }
@@ -243,7 +244,7 @@ export function applyEventProbabilityTickerStale(ticker) {
   if (!sym || sym === _lastTicker) return;
   const host = body();
   if (host && _lastTicker) {
-    host.innerHTML = noticeHtml(`Ticker changed to ${sym}.`, "Run a quick check to reload event risk.");
+    host.innerHTML = noticeHtml(`Ticker changed to ${sym}.`, "");
   }
   _lastTicker = "";
 }
@@ -255,7 +256,7 @@ export async function loadEventProbability(ticker) {
   if (!symbol) {
     setAsyncState(host, ASYNC_EMPTY, {
       headline: "No ticker selected.",
-      message: "Enter a ticker and press Check.",
+      message: "",
     });
     return;
   }

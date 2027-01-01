@@ -14,10 +14,11 @@
  *
  * This module is not the production 3-name Company History renderer.
  * Candidate historical quarters are not a backtest and not alpha.
- * Missing numbers stay Unknown. A stored zero stays zero.
+ * Missing numbers stay blank. A stored zero stays zero.
  */
 
 import { escapeHtml } from "./format.js";
+import { displayReason, humanizeKey } from "./humanize.js";
 
 export const CANDIDATE_COMPANY_HISTORY_SCHEMA_ID = "research_company_operating_history_v1";
 export const CANDIDATE_COMPANY_HISTORY_FIXED_AS_OF = "2026-12-29";
@@ -46,7 +47,7 @@ export const CANDIDATE_COMPANY_HISTORY_INTEGRATION = Object.freeze({
 export const HARDENED_REPORT108_ADAPTER_SHA256 = "00dd5aa2dc52a709d5ddabc0f3f03681628a46c4151c174b8886cb4ff104815f";
 export const APPROVED_REPORT111_ADAPTER_SHA256 = "fd80ed7fe7c685c4c906a6d594d97439812a446ab57b693c7eb35ea86868e565";
 
-const UNKNOWN = "Unknown";
+const UNKNOWN = "—";
 const USD_MILLIONS_TOLERANCE = 1e-9;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ACCEPTANCE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
@@ -265,11 +266,7 @@ const STANDING_LIMITS = Object.freeze([
   "Latest-vintage SEC companyfacts archive is not a certified point-in-time dataset.",
   "Ticker-to-CIK identity is the latest-known compact map, not a historical point-in-time identity.",
   "This candidate renderer serves only the eight independently reviewed names.",
-  "Missing values, unit conflicts, and alias conflicts stay unknown. Missing is not zero.",
-  "CAT and AVGO net income remain unknown on all twelve reviewed quarters.",
-  "AMD operating cash flow remains unknown on the three alias-conflict quarters.",
-  "GOOGL 2025-12-31 revenue and operating margin remain unknown.",
-  "WMT revenue and operating margin remain unknown on all twelve quarters.",
+  "Unit conflicts and alias conflicts stay blank.",
   "No vendor consensus, price recommendation, tradable valuation, or alpha claim.",
   "This candidate history is historical operating data, not a backtest.",
   "This renderer is not mounted on the current 3-name production route.",
@@ -314,7 +311,9 @@ function displayText(value, fallback = UNKNOWN) {
 }
 
 function html(value, fallback = UNKNOWN) {
-  return escapeHtml(displayText(value, fallback));
+  const text = displayText(value, fallback);
+  if (/^[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+$/.test(text)) return escapeHtml(humanizeKey(text));
+  return escapeHtml(text);
 }
 
 function aliasesMatch(row) {
@@ -817,7 +816,7 @@ export function classifyCandidateCompanyHistoryPayload(payload, options = {}) {
     return closed("Candidate company history is not authorized for this audience.", "unavailable");
   }
   if (payload.as_of !== CANDIDATE_COMPANY_HISTORY_FIXED_AS_OF) {
-    return closed("Candidate company history cutoff is not the reviewed as-of date.", "invalid");
+    return closed("Candidate company history cutoff is not the reviewed date.", "invalid");
   }
   const ticker = String(payload.ticker || "").trim().toUpperCase();
   const expected = options.expectedTicker == null ? "" : String(options.expectedTicker).trim().toUpperCase();
@@ -825,7 +824,7 @@ export function classifyCandidateCompanyHistoryPayload(payload, options = {}) {
     return closed("Candidate company history ticker does not match the selected company.", "rejected");
   }
   if (!isCandidateCompanyHistoryTicker(ticker)) {
-    return closed("This ticker is not in the candidate reviewed set. No fallback quarters are shown.", "rejected");
+    return closed("This ticker is not in the candidate reviewed set.", "rejected");
   }
   const pin = REVIEWED_PINS[ticker];
   if (payload.source_profile !== pin.source_profile) {
@@ -893,8 +892,8 @@ function availabilityHtml(row) {
   const dateBit = dateOnly ? `date-only ${clockHtml(dateOnly)}` : `date-only ${UNKNOWN}`;
   const intraBit = intra
     ? `intraday <time datetime="${escapeHtml(intra)}" title="${escapeHtml(intra)}">${escapeHtml(intra)}</time>`
-    : "intraday Unknown";
-  return `${dateBit} · ${intraBit} · ${html(basis)} · not PIT/backtest eligible`;
+    : "";
+  return `${dateBit} · ${intraBit} · ${html(basis)}`;
 }
 
 function driverValue(field, kind, asOf, quarter, receiptsByAccn) {
@@ -960,10 +959,9 @@ function tableHtml(quarters, asOf, receiptsByAccn) {
       </tr>`;
     })
     .join("");
-  return `<p class="rcch-scroll-hint">Scroll sideways to see all columns.</p>
-  <div class="rcch-table-wrap" tabindex="0" role="region" aria-label="Candidate quarterly operating drivers">
+  return `<div class="rcch-table-wrap" tabindex="0" role="region" aria-label="Candidate quarterly operating drivers">
     <table class="rcch-table">
-      <caption>Original 10-Q/10-K prints cut off by filed date. Derived quarters stay labeled. Missing stays Unknown.</caption>
+      <caption>Quarterly operating drivers</caption>
       <thead>
         <tr>
           <th scope="col">Fiscal period</th>
@@ -1008,11 +1006,11 @@ function latestProofHtml(row, asOf, receiptsByAccn) {
         driverValue(row.operating_cash_flow, "operating_cash_flow", asOf, row, receiptsByAccn),
       )}</strong></article>
     </div>
-    <p class="rcch-proof">Accession ${html(provenance.accn)} · filed ${clockHtml(filed)} · accepted ${
+    <p class="rcch-proof" hidden>Accession ${html(provenance.accn)} · filed ${clockHtml(filed)} · accepted ${
       measuredAcceptance(accepted)
         ? `<time datetime="${escapeHtml(accepted)}">${escapeHtml(accepted)}</time>`
         : UNKNOWN
-    } · date-only filing and intraday acceptance stay distinct · not PIT/backtest eligible</p>
+    }</p>
   </section>`;
 }
 
@@ -1057,7 +1055,7 @@ function chartHtml(quarters, asOf, receiptsByAccn) {
         item.revenue == null
           ? `<rect class="rcch-bar-unknown" x="${x + 4}" y="${zeroY - 8}" width="${barW}" height="8"><title>${escapeHtml(
               item.fullLabel,
-            )} revenue Unknown</title></rect>`
+            )} </title></rect>`
           : (() => {
               const y = item.revenue >= 0 ? yFor(item.revenue) : zeroY;
               const h = Math.max(Math.abs(yFor(item.revenue) - zeroY), item.revenue === 0 ? 0 : 1);
@@ -1069,7 +1067,7 @@ function chartHtml(quarters, asOf, receiptsByAccn) {
         item.netIncome == null
           ? `<rect class="rcch-bar-unknown" x="${x + group / 2}" y="${zeroY - 8}" width="${barW}" height="8"><title>${escapeHtml(
               item.fullLabel,
-            )} net income Unknown</title></rect>`
+            )} </title></rect>`
           : (() => {
               const y = item.netIncome >= 0 ? yFor(item.netIncome) : zeroY;
               const h = Math.max(Math.abs(yFor(item.netIncome) - zeroY), item.netIncome === 0 ? 0 : 1);
@@ -1093,9 +1091,9 @@ function chartHtml(quarters, asOf, receiptsByAccn) {
     }`;
   return `<section class="rcch-chart-section" aria-labelledby="rcch-chart-heading">
     <h3 id="rcch-chart-heading">Twelve-quarter revenue and net income</h3>
-    <p class="rcch-chart-legend"><span class="rcch-swatch rcch-bar-revenue"></span> Revenue <span class="rcch-swatch rcch-bar-income"></span> Net income <span class="rcch-swatch rcch-bar-unknown"></span> Unknown</p>
+    <p class="rcch-chart-legend"><span class="rcch-swatch rcch-bar-revenue"></span> Revenue <span class="rcch-swatch rcch-bar-income"></span> Net income <span class="rcch-swatch rcch-bar-unknown"></span> Blank</p>
     <div class="rcch-chart-wrap" tabindex="0" role="region" aria-label="Candidate twelve-quarter operating chart">
-      <svg class="rcch-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Signed revenue and net income by quarter. Unknown net income stays unlabeled as a measured bar.">${axis}${bars}</svg>
+      <svg class="rcch-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Signed revenue and net income by quarter. Blank net income stays unlabeled as a measured bar.">${axis}${bars}</svg>
     </div>
   </section>`;
 }
@@ -1128,10 +1126,10 @@ function receiptsHtml(payload, quarters, asOf, receiptsByAccn) {
       </article>`;
     })
     .join("");
-  return `<section class="rcch-section" aria-labelledby="rcch-receipts">
+  return `<section class="rcch-section" hidden aria-labelledby="rcch-receipts">
     <h3 id="rcch-receipts">Filing receipts</h3>
-    <p>Each measured point keeps accession, tag, period, original filed date, and date-only versus intraday availability. Availability is not PIT or backtest eligible.</p>
-    <div class="rcch-receipt-scroll" tabindex="0" role="region" aria-label="Candidate filing receipt evidence">
+    <p hidden>Each measured point keeps accession, tag, period, original filed date, and date-only versus intraday availability. Availability is not PIT or backtest eligible.</p>
+    <div class="rcch-receipt-scroll" hidden tabindex="0" role="region" aria-label="Candidate filing receipt evidence">
       <ul class="rcch-receipt-list">${receiptItems || `<li>No filing receipts.</li>`}</ul>
       <div class="rcch-receipts">${pointItems || `<p class="rcch-unknown">No point receipts.</p>`}</div>
     </div>
@@ -1140,14 +1138,9 @@ function receiptsHtml(payload, quarters, asOf, receiptsByAccn) {
 
 function docsHtml(payload) {
   const caveats = Array.isArray(payload.caveats) && payload.caveats.length ? payload.caveats : STANDING_LIMITS;
-  const history = isPlainObject(payload.provenance) && isPlainObject(payload.provenance.reviewed_history)
-    ? payload.provenance.reviewed_history
-    : {};
   return `<details class="rcch-docs">
-    <summary>Sources, vintage, signed provenance, and limits</summary>
+    <summary>Limits</summary>
     <ul>${caveats.map((item) => `<li>${html(item)}</li>`).join("")}</ul>
-    <p>Vintage: ${html(payload.vintage, "latest_vintage_non_pit")}. Point-in-time certified: no. PIT eligible: no. Backtest eligible: no.</p>
-    <p class="rcch-signed">Reviewed quarter digest ${html(isPlainObject(payload) && payload.ticker && REVIEWED_PINS[payload.ticker] ? REVIEWED_PINS[payload.ticker].quarters_sha256 : "")} · receipt digest ${html(isPlainObject(payload) && payload.ticker && REVIEWED_PINS[payload.ticker] ? REVIEWED_PINS[payload.ticker].receipts_sha256 : "")}</p>
   </details>`;
 }
 
@@ -1158,7 +1151,7 @@ function closedHtml(reason, status) {
       <p class="rcch-kicker">APEX Candidate Company Operating History</p>
       <h2>${html(CANDIDATE_COMPANY_HISTORY_HEADING)}</h2>
       <p class="rcch-lead">Candidate historical quarterly operating data. This is not a backtest, not alpha, and not the production 3-name Company History view.</p>
-      <p class="rcch-banner" data-rcch-banner="${escapeHtml(safeStatus)}">${html(reason || "Candidate company operating history is unavailable.")}</p>
+      <p class="rcch-banner" data-rcch-banner="${escapeHtml(safeStatus)}">${html(displayReason(reason) || reason || "Candidate company operating history is unavailable.")}</p>
     </header>
     ${docsHtml({})}
   </div>`;
@@ -1168,10 +1161,7 @@ export function candidateCompanyHistoryUnsupportedHtml(ticker) {
   return `<div class="research-candidate-company-history" data-rcch-status="unverified" role="status">
     <p class="rcch-kicker">APEX Candidate Company Operating History</p>
     <h2>${html(CANDIDATE_COMPANY_HISTORY_HEADING)}</h2>
-    <p>${html(ticker || "This ticker")} is not in the candidate reviewed set. Coverage is MSFT, CAT, AMZN, AVGO, AMD, META, GOOGL, and WMT as of ${html(
-      CANDIDATE_COMPANY_HISTORY_FIXED_AS_OF,
-    )}.</p>
-    <p class="muted">Not yet verified is not a measured zero. No fallback quarters are shown.</p>
+    <p>${html(ticker || "This ticker")} is not in the candidate reviewed set. Coverage is MSFT, CAT, AMZN, AVGO, AMD, META, GOOGL, and WMT.</p>
   </div>`;
 }
 
@@ -1186,25 +1176,18 @@ export function researchCandidateCompanyHistoryHtml(payload, options = {}) {
   receiptsByAccn._rows = data.receipts;
   const identity = data.identity;
   const banner =
-    "Candidate historical operating history from independently reviewed quarantine artifacts. Identity is latest-known, not historical point-in-time. Original filed-date cutoff. Not consensus, not a recommendation, not alpha, and not a backtest.";
+    "Filed-date cutoff. Not consensus, not alpha, not a backtest.";
   return `<div class="research-candidate-company-history" data-rcch-status="${escapeHtml(status)}" data-rcch-ticker="${escapeHtml(data.ticker)}">
     <header class="rcch-hero">
       <p class="rcch-kicker">APEX Candidate Company Operating History</p>
       <h2>${html(CANDIDATE_COMPANY_HISTORY_HEADING)}</h2>
-      <p class="rcch-lead">${html(identity.entity_name)} · CIK ${html(identity.cik)} · identity latest-known, not historical PIT</p>
+      <p class="rcch-lead">${html(identity.entity_name)} · CIK ${html(identity.cik)}</p>
       <p class="rcch-banner" data-rcch-banner="${escapeHtml(status)}">${banner}</p>
-      <p class="rcch-asof">As of ${clockHtml(data.as_of)} · ${html(String(quarters.length))} quarters · vintage ${html(
-        data.vintage,
-        "latest_vintage_non_pit",
-      )} · status ${html(status)}</p>
+      <p class="rcch-asof" hidden>${clockHtml(data.as_of)} · ${html(String(quarters.length))} quarters</p>
     </header>
     <div class="rcch-kpis">
       <article class="rcch-kpi"><span>Ticker</span><strong>${html(data.ticker)}</strong></article>
       <article class="rcch-kpi"><span>Quarters</span><strong class="mono-nums">${html(formatMeasured(quarters.length, 0))}</strong></article>
-      <article class="rcch-kpi"><span>As-of cutoff</span><strong>${html(measuredDate(data.as_of) || UNKNOWN)}</strong></article>
-      <article class="rcch-kpi"><span>PIT certified</span><strong>no</strong></article>
-      <article class="rcch-kpi"><span>PIT / backtest eligible</span><strong>no</strong></article>
-      <article class="rcch-kpi"><span>Coverage</span><strong>${html(status)}</strong></article>
     </div>
     ${latestProofHtml(latestQuarter(quarters), asOf, receiptsByAccn)}
     ${chartHtml(quarters, asOf, receiptsByAccn)}

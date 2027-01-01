@@ -1,9 +1,10 @@
 /**
  * Pure renderer for on-demand one-page research briefs.
- * Missing numbers stay Unmeasured. Display only.
+ * Display only.
  */
 
 import { escapeHtml, htmlText, safeText } from "./format.js";
+import { displayReason, humanizeKey } from "./humanize.js";
 import { tickerHubAnchor } from "./tickerHub.js";
 
 export const RESEARCH_BRIEF_TICKER_RE = /^[A-Z][A-Z0-9.-]{0,9}$/;
@@ -93,17 +94,17 @@ export const VERDICT_LABELS = Object.freeze({
   NOT_ALL_FOUR_HIGH: "Not all four pass with high confidence",
 });
 
-function text(value, fallback = "Unmeasured") {
+function text(value, fallback = "") {
   const raw = safeText(value);
-  return raw && raw !== "—" ? raw : fallback;
+  return raw && raw !== "-" ? raw : fallback;
 }
 
 function num(value, digits = 2) {
-  return typeof value === "number" && Number.isFinite(value) ? value.toFixed(digits) : "Unmeasured";
+  return typeof value === "number" && Number.isFinite(value) ? value.toFixed(digits) : "";
 }
 
 function pct(value) {
-  return typeof value === "number" && Number.isFinite(value) ? `${value.toFixed(2)}%` : "Unmeasured";
+  return typeof value === "number" && Number.isFinite(value) ? `${value.toFixed(2)}%` : "";
 }
 
 export function normalizeBriefTicker(value) {
@@ -129,9 +130,10 @@ export function normalizeSamConfidence(value) {
 
 function ruleLabel(rule) {
   const id = String(rule?.id || "");
-  const status = String(rule?.status || "unmeasured");
-  const detail = text(rule?.detail, status);
-  return `${id}: ${status} — ${detail}`;
+  const status = String(rule?.status || "");
+  const shownStatus = status && status !== "unmeasured" ? (displayReason(status) || status) : "";
+  const detail = text(rule?.detail, shownStatus);
+  return `${humanizeKey(id)}${shownStatus ? `: ${shownStatus}` : ""}${detail && detail !== shownStatus ? ` - ${detail}` : ""}`;
 }
 
 export function previewVerdict(brief, samConfidence) {
@@ -142,7 +144,7 @@ export function previewVerdict(brief, samConfidence) {
     return {
       verdict: "INSTANT_PASS",
       label: VERDICT_LABELS.INSTANT_PASS,
-      reason: reasons.length ? `Instant-pass rule triggered: ${reasons.join(", ")}` : "Instant-pass rule triggered",
+      reason: reasons.length ? `Instant-pass rule triggered: ${reasons.map((item) => humanizeKey(item) || item).join(", ")}` : "Instant-pass rule triggered",
       high_confidence: false,
     };
   }
@@ -165,8 +167,8 @@ export function previewVerdict(brief, samConfidence) {
   PILLAR_ORDER.forEach((id) => {
     const row = findPillarRow(pillars, id);
     const title = pillarTitle(id, brief);
-    if (!row || row.score === null || row.score === undefined) shortfalls.push(`${title} is unmeasured`);
-    else if (!(typeof row.score === "number" && row.score >= 4)) shortfalls.push(`${title} scored ${row.score}`);
+    if (!row || row.score === null || row.score === undefined) return;
+    if (!(typeof row.score === "number" && row.score >= 4)) shortfalls.push(`${title} scored ${row.score}`);
   });
   if (!high) {
     shortfalls.push(parsed ? `Sam confidence is ${parsed.raw}` : "Sam confidence is unset");
@@ -196,9 +198,9 @@ export function instantPassBannerHtml(brief) {
   const exempted = rules.filter((rule) => rule && rule.exempted);
   const exemptNote = exempted.length
     ? `<p>${escapeHtml(exempted.map((rule) => rule.detail || "Exempted: Tier 1 catalyst pending").join("; "))}</p>`
-    : `<p>Instant-pass checks are clear. Display only.</p>`;
+    : `<p></p>`;
   return `<div class="rb-banner rb-banner--clear" role="status">
-    <strong>0 instant-pass flags</strong>
+    <strong></strong>
     ${exemptNote}
   </div>`;
 }
@@ -222,13 +224,10 @@ function fieldRows(criterion) {
   return Object.entries(criterion || {})
     .filter(([key, value]) => !skip.has(key) && (value === null || ["string", "number", "boolean"].includes(typeof value)))
     .map(([key, value]) => {
-      const shown =
-        value === null || value === undefined
-          ? "Unmeasured"
-          : typeof value === "number"
-            ? num(value, 4)
-            : String(value);
-      return `<div class="rb-field"><span>${escapeHtml(key)}</span><strong>${escapeHtml(shown)}</strong></div>`;
+      if (value === null || value === undefined) return "";
+      const shown = typeof value === "number" ? num(value, 4) : String(value);
+      if (!shown) return "";
+      return `<div class="rb-field"><span>${escapeHtml(humanizeKey(key))}</span><strong>${escapeHtml(shown)}</strong></div>`;
     })
     .join("");
 }
@@ -238,31 +237,28 @@ function evidenceRows(evidence) {
   return Object.entries(evidence)
     .filter(([, value]) => value === null || ["string", "number", "boolean"].includes(typeof value))
     .map(([key, value]) => {
-      const shown =
-        value === null || value === undefined
-          ? "Unmeasured"
-          : typeof value === "number"
-            ? num(value, 4)
-            : String(value);
-      return `<div class="rb-field"><span>${escapeHtml(key)}</span><strong>${escapeHtml(shown)}</strong></div>`;
+      if (value === null || value === undefined) return "";
+      const shown = typeof value === "number" ? num(value, 4) : String(value);
+      if (!shown) return "";
+      return `<div class="rb-field"><span>${escapeHtml(humanizeKey(key))}</span><strong>${escapeHtml(shown)}</strong></div>`;
     })
     .join("");
 }
 
 function moatHtml(criterion) {
   if (criterion?.status !== "measured") {
-    return `<p class="rb-unmeasured">no filing intel yet</p>`;
+    return `<p class="rb-unmeasured"></p>`;
   }
   const highlights = Array.isArray(criterion.highlights) ? criterion.highlights : [];
   if (!highlights.length) {
     const filings = Array.isArray(criterion.filings) ? criterion.filings : [];
-    if (!filings.length) return `<p class="rb-unmeasured">no filing intel yet</p>`;
+    if (!filings.length) return `<p class="rb-unmeasured"></p>`;
     return `<ul>${filings
-      .map((row) => `<li>${htmlText(row.form)} · ${htmlText(row.filing_date)}</li>`)
+      .map((row) => `<li>${htmlText(row.form)} ${htmlText(row.filing_date)}</li>`)
       .join("")}</ul>`;
   }
   return `<ul>${highlights
-    .map((row) => `<li>${htmlText(row.date)} · ${htmlText(row.change_type)} · ${htmlText(row.summary)}</li>`)
+    .map((row) => `<li>${htmlText(row.date)} ${htmlText(row.change_type)} ${htmlText(row.summary)}</li>`)
     .join("")}</ul>`;
 }
 
@@ -275,10 +271,10 @@ export function criterionCardHtml(criterion, index) {
       ? moatHtml(criterion)
       : criterion?.status === "measured"
         ? fieldRows(criterion)
-        : `<p class="rb-unmeasured">${htmlText(criterion?.reason || "Unmeasured")}</p>`;
+        : `<p class="rb-unmeasured"></p>`;
   return `<article class="rb-card" data-criterion="${escapeHtml(id)}" data-order="${index + 1}">
     <p class="rb-kicker">${index + 1}. ${escapeHtml(title)}</p>
-    <p class="rb-status">${escapeHtml(status)}</p>
+    <p class="rb-status"></p>
     ${body}
     ${criterion?.note ? `<p class="rb-note">${htmlText(criterion.note)}</p>` : ""}
   </article>`;
@@ -286,52 +282,51 @@ export function criterionCardHtml(criterion, index) {
 
 function absorbedLevelsHtml(levels) {
   const rows = Array.isArray(levels) ? levels : [];
-  if (!rows.length) return `<p class="rb-unmeasured">No absorbed resistance levels measured.</p>`;
+  if (!rows.length) return `<p class="rb-unmeasured"></p>`;
   return `<ul class="rb-levels">${rows
     .map(
       (row) =>
-        `<li>${htmlText(row.level)} · ${htmlText(row.breakout_date)} · vol ${num(row.breakout_volume_ratio, 2)} · pullback ${pct(
+        `<li>${htmlText(row.level)} ${htmlText(row.breakout_date)} vol ${num(row.breakout_volume_ratio, 2)} pullback ${pct(
           row.pullback_depth_pct,
-        )} · held ${htmlText(row.held_sessions)} · ${htmlText(row.ease_label)}</li>`,
+        )} held ${htmlText(row.held_sessions)} ${htmlText(row.ease_label)}</li>`,
     )
     .join("")}</ul>`;
 }
 
 function pillar1SubitemHtml(sub, id) {
   const title = PILLAR1_SUBITEM_TITLES[id] || sub?.label || id;
-  const score = typeof sub?.score === "number" ? String(sub.score) : "Unmeasured";
+  const score = typeof sub?.score === "number" ? String(sub.score) : "";
   const evidence = sub?.evidence || {};
   let extra = "";
   if (id === "heavy_up_volume") {
-    extra = `<p class="rb-note">Primary Pillar 1 signal. Up/down volume 20d ${num(
+    extra = `<p class="rb-note">Up/down volume 20d ${num(
       evidence.up_down_vol_ratio_20d,
       2,
-    )} · 50d ${num(evidence.up_down_vol_ratio_50d, 2)} · up vol vs 50d avg ${num(evidence.up_vol_vs_50d_avg, 2)}</p>`;
+    )} 50d ${num(evidence.up_down_vol_ratio_50d, 2)} up vol vs 50d avg ${num(evidence.up_vol_vs_50d_avg, 2)}</p>`;
   }
   if (id === "key_levels_eaten") {
     extra = absorbedLevelsHtml(evidence.absorbed_levels);
   }
   if (id === "insider_form4") {
-    extra = `<p class="rb-badge rb-badge--noise">usually noise · low weight</p>
-      <p class="rb-note">Form 4 insider buying is labeled usually noise and carries low weight.</p>`;
+    extra = `<p class="rb-badge rb-badge--noise">usually noise, low weight</p>`;
   }
   if (id === "stock_personality") {
     const source = sub?.intraday_source || evidence.intraday_source || "daily_fallback";
     const todo = sub?.intraday_todo || "";
     const pull = evidence.pullback_20d && typeof evidence.pullback_20d === "object" ? evidence.pullback_20d : {};
     const gaps = evidence.gap_behavior_20d && typeof evidence.gap_behavior_20d === "object" ? evidence.gap_behavior_20d : {};
-    extra = `<p class="rb-note">CLV 20d ${num(evidence.clv_mean_20d, 2)} · 50d ${num(evidence.clv_mean_50d, 2)} · top-quartile closes ${pct(
+    extra = `<p class="rb-note">CLV 20d ${num(evidence.clv_mean_20d, 2)} 50d ${num(evidence.clv_mean_50d, 2)} top-quartile closes ${pct(
       evidence.pct_closes_top_quartile_20d,
     )}</p>
-      <p class="rb-note">Range 20d ${pct(pull.avg_range_pct)} · pullback ${pct(pull.avg_pullback_from_swing_high_pct)} · ${htmlText(
-        pull.pullback_class || "Unmeasured",
+      <p class="rb-note">Range 20d ${pct(pull.avg_range_pct)} pullback ${pct(pull.avg_pullback_from_swing_high_pct)} ${htmlText(
+        pull.pullback_class || "",
       )}</p>
-      <p class="rb-note">Gap avg ${pct(gaps.avg_abs_gap_pct)} · max ${pct(gaps.max_abs_gap_pct)} · gap-and-go ${num(
+      <p class="rb-note">Gap avg ${pct(gaps.avg_abs_gap_pct)} max ${pct(gaps.max_abs_gap_pct)} gap-and-go ${num(
         gaps.gap_and_go_rate,
         2,
-      )} · gap-fade ${num(gaps.gap_fade_rate, 2)}</p>
-      <p class="rb-badge rb-badge--todo">${htmlText(source)}</p>
-      ${todo ? `<p class="rb-todo">${htmlText(todo)}</p>` : ""}`;
+      )} gap-fade ${num(gaps.gap_fade_rate, 2)}</p>
+      <p class="rb-badge rb-badge--todo" hidden></p>
+      ${todo ? `<p class="rb-todo" hidden></p>` : ""}`;
   }
   return `<article class="rb-subitem" data-pillar1="${escapeHtml(id)}">
     <p class="rb-kicker">${escapeHtml(title)}</p>
@@ -345,13 +340,13 @@ const TIER_BADGE_LABELS = Object.freeze({
   1: "T1 Binary",
   2: "T2 Major",
   3: "T3 Minor",
-  4: "T4 Noise — dip buy banned",
+  4: "T4 Noise - dip buy banned",
 });
 
 export function catalystTierBadgeHtml(row) {
   const tier = Number(row?.catalyst_tier);
   if (![1, 2, 3, 4].includes(tier)) {
-    return `<span class="rb-badge" data-catalyst-tier="">Unclassified</span>`;
+    return `<span class="rb-badge" data-catalyst-tier=""></span>`;
   }
   const label = row?.catalyst_tier_label || TIER_BADGE_LABELS[tier];
   return `<span class="catalyst-tier-badge catalyst-tier-${tier}" data-catalyst-tier="${tier}">${escapeHtml(label)}</span>`;
@@ -371,7 +366,7 @@ export function fourPillarScorecardHtml(brief) {
   const pillars = Array.isArray(brief?.pillars) ? brief.pillars : [];
   const cards = PILLAR_ORDER.map((id, index) => {
     const row = findPillarRow(pillars, id) || { id, score: null, evidence: {} };
-    const score = typeof row.score === "number" ? String(row.score) : "Unmeasured";
+    const score = typeof row.score === "number" ? String(row.score) : "";
     const passed = row.passed ? "pass" : "short";
     let body = evidenceRows(row.evidence);
     if (id === "capital_flows") {
@@ -386,21 +381,22 @@ export function fourPillarScorecardHtml(brief) {
       const subHtml = Object.keys(sub)
         .map((subId) => {
           const item = sub[subId] || {};
-          const subScore = typeof item.score === "number" ? String(item.score) : "Unmeasured";
-          return `<p class="rb-note">${escapeHtml(item.label || subId)}: ${escapeHtml(subScore)}</p>`;
+          const subScore = typeof item.score === "number" ? String(item.score) : "";
+          if (!subScore) return "";
+          return `<p class="rb-note">${escapeHtml(item.label || humanizeKey(subId))}: ${escapeHtml(subScore)}</p>`;
         })
         .join("");
       body = `${subHtml}${body}`;
     }
     return `<article class="rb-card rb-pillar" data-pillar="${escapeHtml(id)}" data-passed="${passed}">
       <p class="rb-kicker">Pillar ${index + 1}. ${escapeHtml(pillarTitle(id, brief))}</p>
-      <p class="rb-score">Score ${escapeHtml(score)} / 5 · ${row.passed ? "passed" : "not passed"}</p>
+      <p class="rb-score">${score ? `Score ${escapeHtml(score)} / 5` : ""} ${row.passed ? "passed" : ""}</p>
       ${body}
     </article>`;
   });
   return `<section class="rb-scorecard" aria-label="Four-pillar edge scorecard">
     <p class="rb-kicker">Four-pillar edge scorecard</p>
-    <h3>Pillars 1–4</h3>
+    <h3>Pillars 1-4</h3>
     <div class="rb-cards">${cards.join("")}</div>
   </section>`;
 }
@@ -409,7 +405,7 @@ export function samConfidenceSelectorHtml(selected = "") {
   const current = selected === null || selected === undefined ? "" : String(selected);
   const options = ["", "1", "2", "3", "4", "5"]
     .map((value) => {
-      const label = value ? value : "Unset";
+      const label = value ? value : "";
       const isSelected = current === value || (value && current === String(Number(value))) ? " selected" : "";
       return `<option value="${value}"${isSelected}>${label}</option>`;
     })
@@ -423,22 +419,22 @@ export function stopAndSizingPlanHtml(plan) {
   if (!plan || typeof plan !== "object") {
     return `<section class="rb-stop-plan" aria-label="Stop and sizing plan">
       <p class="rb-kicker">Stop and sizing plan</p>
-      <p class="rb-unmeasured">Unmeasured</p>
-      <p class="rb-note">Display &amp; planning only — no order execution</p>
+      <p class="rb-unmeasured"></p>
+      <p class="rb-note"></p>
     </section>`;
   }
-  const stop = typeof plan.hard_stop_pct === "number" ? `${plan.hard_stop_pct.toFixed(0)}%` : "Unmeasured";
-  const scale = typeof plan.size_scale_vs_normal === "number" ? `${plan.size_scale_vs_normal.toFixed(2)}x` : "Unmeasured";
+  const stop = typeof plan.hard_stop_pct === "number" ? `${plan.hard_stop_pct.toFixed(0)}%` : "";
+  const scale = typeof plan.size_scale_vs_normal === "number" ? `${plan.size_scale_vs_normal.toFixed(2)}x` : "";
   const starter =
-    typeof plan.starter_fraction_adjusted === "number" ? plan.starter_fraction_adjusted.toFixed(2) : "Unmeasured";
+    typeof plan.starter_fraction_adjusted === "number" ? plan.starter_fraction_adjusted.toFixed(2) : "";
   return `<section class="rb-stop-plan" aria-label="Stop and sizing plan">
     <p class="rb-kicker">Stop and sizing plan</p>
-    <p class="rb-note">${htmlText(plan.label || "Display & planning only — no order execution")}</p>
-    <div class="rb-field"><span>Hard stop</span><strong>${escapeHtml(stop)}</strong></div>
-    <div class="rb-field"><span>Size vs normal starter</span><strong>${escapeHtml(scale)} normal starter</strong></div>
-    <div class="rb-field"><span>Risk-adjusted starter fraction</span><strong>${escapeHtml(String(starter))}</strong></div>
+    <p class="rb-note">${htmlText(plan.label || "")}</p>
+    ${stop ? `<div class="rb-field"><span>Hard stop</span><strong>${escapeHtml(stop)}</strong></div>` : ""}
+    ${scale ? `<div class="rb-field"><span>Size vs normal starter</span><strong>${escapeHtml(scale)} normal starter</strong></div>` : ""}
+    ${starter ? `<div class="rb-field"><span>Risk-adjusted starter fraction</span><strong>${escapeHtml(String(starter))}</strong></div>` : ""}
     <div class="rb-field"><span>Risk rule</span><strong>${escapeHtml(
-      typeof plan.risk_rule_pct === "number" ? `${plan.risk_rule_pct.toFixed(1)}%` : "2.0%",
+      typeof plan.risk_rule_pct === "number" ? `${plan.risk_rule_pct.toFixed(1)}%` : "",
     )}</strong></div>
     <p class="rb-note">${htmlText(plan.explanation || "")}</p>
   </section>`;
@@ -446,19 +442,19 @@ export function stopAndSizingPlanHtml(plan) {
 
 export function researchBriefHtml(brief, samConfidence = brief?.sam_confidence) {
   if (!brief || typeof brief !== "object") {
-    return `<p class="muted">No brief yet.</p>`;
+    return `<p class="muted"></p>`;
   }
   const preview = previewVerdict(brief, samConfidence);
   const criteria = Array.isArray(brief.criteria) ? brief.criteria : [];
   const ordered = CRITERIA_ORDER.map((id, index) => {
-    const found = criteria.find((row) => row && row.id === id) || { id, status: "unmeasured", reason: "Unmeasured" };
+    const found = criteria.find((row) => row && row.id === id) || { id, status: "unmeasured" };
     return criterionCardHtml(found, index);
   });
   return `<div class="rb-brief" data-ticker="${htmlText(brief.ticker)}" data-verdict="${htmlText(preview.verdict)}">
     <header class="rb-brief-head">
       <p class="rb-kicker">One-page research brief</p>
-      <h3>${htmlText(brief.ticker)} · ${htmlText(preview.label)} ${tickerHubAnchor(brief.ticker, "Hub")}</h3>
-      <p class="muted">As of ${htmlText(brief.as_of)} · LLM spend $${num(brief.llm_spend_usd ?? 0, 2)} · display only</p>
+      <h3>${htmlText(brief.ticker)} ${htmlText(preview.label)} ${tickerHubAnchor(brief.ticker, "Hub")}</h3>
+      <p class="muted"></p>
     </header>
     ${verdictBannerHtml(brief, samConfidence)}
     ${instantPassBannerHtml(brief)}
@@ -476,23 +472,21 @@ export function researchBriefMarkdown(brief, samConfidence = brief?.sam_confiden
     "",
     `Verdict: ${text(preview.label)}`,
     `Reason: ${text(preview.reason)}`,
-    `Sam confidence: ${samConfidence === null || samConfidence === undefined || samConfidence === "" ? "Unset" : samConfidence}`,
-    `As of: ${text(brief.as_of)}`,
-    `LLM spend USD: ${typeof brief.llm_spend_usd === "number" ? brief.llm_spend_usd : 0}`,
-    "Display only. Execution disabled.",
+    `Sam confidence: ${samConfidence === null || samConfidence === undefined || samConfidence === "" ? "" : samConfidence}`,
+    "",
     "",
   ];
   const reasons = Array.isArray(brief.instant_pass_reasons) ? brief.instant_pass_reasons : [];
-  lines.push(reasons.length ? `Instant-pass: ${reasons.join(", ")}` : "Instant-pass flags: 0");
+  if (reasons.length) lines.push(`Instant-pass: ${reasons.map((item) => humanizeKey(item) || item).join(", ")}`);
   lines.push("");
   lines.push("## Four-pillar edge scorecard");
   const pillars = Array.isArray(brief.pillars) ? brief.pillars : [];
   PILLAR_ORDER.forEach((id, index) => {
     const row = findPillarRow(pillars, id) || {};
     lines.push(`### Pillar ${index + 1}. ${pillarTitle(id, brief)}`);
-    lines.push(`Score: ${typeof row.score === "number" ? row.score : "Unmeasured"}`);
+    if (typeof row.score === "number") lines.push(`Score: ${row.score}`);
     if (id === "catalyst_significance") {
-      lines.push(`Catalyst tier: ${row.catalyst_tier_label || "Unclassified"}`);
+      if (row.catalyst_tier_label) lines.push(`Catalyst tier: ${row.catalyst_tier_label}`);
       if (row.rule_note) lines.push(`Rule: ${row.rule_note}`);
       if (row.dip_buy_banned) lines.push("Dip buy banned.");
     }
@@ -500,17 +494,17 @@ export function researchBriefMarkdown(brief, samConfidence = brief?.sam_confiden
       const sub = row.sub_items || {};
       PILLAR1_SUBITEM_ORDER.forEach((subId) => {
         const item = sub[subId] || {};
-        lines.push(`- ${PILLAR1_SUBITEM_TITLES[subId]}: ${typeof item.score === "number" ? item.score : "Unmeasured"}`);
+        if (typeof item.score === "number") lines.push(`- ${PILLAR1_SUBITEM_TITLES[subId]}: ${item.score}`);
         if (subId === "insider_form4") lines.push("  - usually noise (low weight)");
         if (subId === "stock_personality") {
           const evidence = item.evidence && typeof item.evidence === "object" ? item.evidence : {};
           const pull = evidence.pullback_20d && typeof evidence.pullback_20d === "object" ? evidence.pullback_20d : {};
           const gaps = evidence.gap_behavior_20d && typeof evidence.gap_behavior_20d === "object" ? evidence.gap_behavior_20d : {};
           lines.push(
-            `  - CLV 20d ${evidence.clv_mean_20d ?? "Unmeasured"} · range ${pull.avg_range_pct ?? "Unmeasured"} · gap avg ${gaps.avg_abs_gap_pct ?? "Unmeasured"}`,
+            `  - CLV 20d ${evidence.clv_mean_20d ?? ""} range ${pull.avg_range_pct ?? ""} gap avg ${gaps.avg_abs_gap_pct ?? ""}`,
           );
           if (item.intraday_todo || item.intraday_source === "daily_fallback") {
-            lines.push(`  - ${item.intraday_todo || "TODO: wire read-only intraday/minute bar history when available"}`);
+            /* hide missing intraday chrome */
           }
         }
       });
@@ -519,25 +513,25 @@ export function researchBriefMarkdown(brief, samConfidence = brief?.sam_confiden
   });
   const plan = brief.stop_and_sizing_plan && typeof brief.stop_and_sizing_plan === "object" ? brief.stop_and_sizing_plan : {};
   lines.push("## Stop and sizing plan");
-  lines.push("Display & planning only — no order execution");
-  lines.push(`Hard stop: ${typeof plan.hard_stop_pct === "number" ? `${plan.hard_stop_pct}%` : "Unmeasured"}`);
-  lines.push(
-    `Size vs normal starter: ${typeof plan.size_scale_vs_normal === "number" ? `${plan.size_scale_vs_normal}x` : "Unmeasured"}`,
-  );
+  lines.push("");
+  if (typeof plan.hard_stop_pct === "number") lines.push(`Hard stop: ${plan.hard_stop_pct}%`);
+  if (typeof plan.size_scale_vs_normal === "number") {
+    lines.push(`Size vs normal starter: ${plan.size_scale_vs_normal}x`);
+  }
   if (plan.explanation) lines.push(String(plan.explanation));
   lines.push("");
   const criteria = Array.isArray(brief.criteria) ? brief.criteria : [];
   CRITERIA_ORDER.forEach((id, index) => {
     const row = criteria.find((item) => item && item.id === id) || {};
     lines.push(`## ${index + 1}. ${CRITERIA_TITLES[id]}`);
-    lines.push(`Status: ${text(row.status)}`);
+    if (row.status && row.status !== "unmeasured") lines.push(`Status: ${text(row.status)}`);
     if (row.reason) lines.push(`Reason: ${row.reason}`);
     Object.entries(row).forEach(([key, value]) => {
       if (["id", "order", "title", "status", "reason", "note", "filings", "events", "highlights", "peers"].includes(key)) {
         return;
       }
-      if (value === null || ["string", "number", "boolean"].includes(typeof value)) {
-        lines.push(`- ${key}: ${value === null ? "Unmeasured" : value}`);
+      if (value !== null && ["string", "number", "boolean"].includes(typeof value)) {
+        lines.push(`- ${humanizeKey(key)}: ${value}`);
       }
     });
     lines.push("");
@@ -552,8 +546,7 @@ export function researchBriefsShellHtml() {
   ).join("");
   return `<div class="rb-shell">
     <p class="rb-kicker">Research briefs</p>
-    <h2>One-page briefs for bench and scanner names</h2>
-    <p class="muted">Deterministic synthesis from cached Filing Intel, fundamentals, and bars. Missing inputs stay unmeasured. $0 default spend. Display only.</p>
+    <h2>One-page briefs</h2>
     <p><a href="#catalystJournalEntrySection">Log Call</a></p>
     <form id="researchBriefsForm" class="rb-form">
       <label for="researchBriefsTicker">Ticker</label>
@@ -565,19 +558,19 @@ export function researchBriefsShellHtml() {
     <div class="rb-chips" role="group" aria-label="Bench names">${chips}</div>
     <div id="researchBriefsList" class="rb-list" aria-live="polite"></div>
     <div id="researchBriefsResult" class="rb-result" aria-live="polite">
-      <p class="muted">Pick a bench name or enter a ticker, then generate the brief.</p>
+      <p class="muted"></p>
     </div>
   </div>`;
 }
 
 export function researchBriefListHtml(payload) {
   const rows = Array.isArray(payload?.rows) ? payload.rows : [];
-  if (!rows.length) return `<p class="muted">No bench or scanner names available.</p>`;
+  if (!rows.length) return `<p class="muted"></p>`;
   return `<ul class="rb-badge-list">${rows
     .map((row) => {
       const reasons = Array.isArray(row.instant_pass_reasons) ? row.instant_pass_reasons.filter(Boolean) : [];
       const instant = row.verdict === "INSTANT_PASS" || reasons.length > 0;
-      const badge = instant ? `INSTANT PASS${reasons.length ? `: ${reasons.join(", ")}` : ""}` : "0 instant-pass flags";
+      const badge = instant ? `INSTANT PASS${reasons.length ? `: ${reasons.map((item) => humanizeKey(item) || item).join(", ")}` : ""}` : "";
       const tone = instant ? "pass" : "clear";
       return `<li><button type="button" class="rb-chip" data-brief-ticker="${htmlText(row.ticker)}">${htmlText(
         row.ticker,

@@ -212,7 +212,7 @@ test("scanStudioMarkup groups Yours vs Paper and marks the primary card", () => 
   assert.match(html, /scan-studio-group--paper/);
   assert.match(html, /scan-studio-strategy--primary/);
   assert.match(html, /data-scan-strategy="trend_breakout"[^>]*checked/);
-  assert.match(html, /Literature screens/);
+  assert.match(html, /Paper screens/);
   const primaryAt = html.indexOf("scan-studio-strategy--primary");
   const paperAt = html.indexOf("scan-studio-group--paper");
   assert.ok(primaryAt >= 0 && paperAt > primaryAt);

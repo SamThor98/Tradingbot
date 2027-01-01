@@ -52,10 +52,7 @@ export function scorecardView(envelope) {
     return {
       state: "empty",
       headline: "Forward paper ledger is not on this machine yet.",
-      detail: safeText(
-        data.reason ||
-          "This panel stays empty until the Stage 2 v4 paper ledger is mirrored here. It is paper and display only.",
-      ),
+      detail: safeText(data.reason || "Forward paper ledger is not on this machine yet."),
       retry: false,
       data,
     };
@@ -66,7 +63,7 @@ export function scorecardView(envelope) {
     return {
       state: killed ? "killed" : "empty",
       headline: "0 / 10 closed trades.",
-      detail: "No closed paper trades yet. Kill checks stay OK until a closed-trade R curve exists.",
+      detail: "No closed paper trades yet.",
       retry: false,
       data,
     };
@@ -75,8 +72,8 @@ export function scorecardView(envelope) {
     state: killed ? "killed" : data.reached_target ? "success" : "partial",
     headline: `${closed} / ${Number(data.target_closed_trades) || TARGET_CLOSED_TRADES} closed trades.`,
     detail: killed
-      ? "A locked paper kill check has fired. This display does not approve or place live trades."
-      : "Forward paper record only. Progress toward 10 closed trades is not a live-approval switch.",
+      ? "A locked paper kill check has fired."
+      : "Forward paper record only.",
     retry: false,
     data,
   };
@@ -201,9 +198,9 @@ export function scorecardHtml(view) {
   ${progressHtml(data)}
   <div class="stage2-forward-kpis">
     ${kpiHtml("Break-even", be, closed ? `Cumulative ${formatR(data.cumulative_r)}` : "No closed trades")}
-    ${kpiHtml("Cumulative R", closed ? formatR(data.cumulative_r) : "—", closed ? `Win rate ${formatPct(data.win_rate)}` : "Waiting for the first exit")}
-    ${kpiHtml("Open / pending", `${Number(data.open_positions_count) || 0} / ${Number(data.pending_entries_count) || 0}`, "Last run " + safeText(data.last_run_date || "—"))}
-    ${kpiHtml("Signals / warnings", `${Number(data.total_signals_count) || 0} / ${Number(data.warnings_count) || 0}`, data.reached_target ? "10-trade first read reached" : "First read waits for 10 closed trades")}
+    ${kpiHtml("Cumulative R", closed ? formatR(data.cumulative_r) : "—", closed ? `Win rate ${formatPct(data.win_rate)}` : "")}
+    ${kpiHtml("Open / pending", `${Number(data.open_positions_count) || 0} / ${Number(data.pending_entries_count) || 0}`, safeText(data.last_run_date || ""))}
+    ${kpiHtml("Signals / warnings", `${Number(data.total_signals_count) || 0} / ${Number(data.warnings_count) || 0}`, data.reached_target ? "10-trade first read" : "")}
   </div>
   <div class="stage2-forward-gauges">
     ${gaugeHtml(

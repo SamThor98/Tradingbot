@@ -134,16 +134,15 @@ export function renderHelpPopoverHtml(entry) {
   if (!entry) {
     return (
       `<p class="help-content-kicker">Help</p>` +
-      `<p>No plain-language note is stored for this panel.</p>`
+      `<p></p>`
     );
   }
   return (
-    `<p class="help-content-kicker">What this tells you</p>` +
+    `<p class="help-content-kicker">Help</p>` +
     `<h3>${escapeHtml(entry.title)}</h3>` +
     `<p>${escapeHtml(entry.purpose)}</p>` +
-    `<p><strong>How to use it in a thesis.</strong> ${escapeHtml(entry.thesis_use)}</p>` +
-    `<p><strong>Colors and scores.</strong> ${escapeHtml(entry.colors_and_scores)}</p>` +
-    `<p class="help-content-muted"><strong>Source and as-of.</strong> ${escapeHtml(entry.source_as_of)}</p>`
+    `<p>${escapeHtml(entry.thesis_use)}</p>` +
+    `<p>${escapeHtml(entry.colors_and_scores)}</p>`
   );
 }
 
@@ -157,8 +156,7 @@ export function renderGlossaryHtml(content) {
       if (!entry) return "";
       return (
         `<dt id="glossary-${escapeHtml(key)}">${escapeHtml(entry.term)}</dt>` +
-        `<dd>${escapeHtml(entry.definition)} ` +
-        `<span class="help-content-muted">${escapeHtml(entry.why_it_matters || "")}</span></dd>`
+        `<dd>${escapeHtml(entry.definition)}</dd>`
       );
     })
     .join("");

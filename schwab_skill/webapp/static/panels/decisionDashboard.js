@@ -123,7 +123,7 @@ function _decisionState(payload = {}) {
     return {
       state: "empty",
       title: "No decision evidence yet.",
-      detail: "Run validation, signal-stack counterfactuals, or strategy comparison to populate this board.",
+      detail: "",
     };
   }
   const reliability = payload.reliability || {};
@@ -141,8 +141,8 @@ function _decisionState(payload = {}) {
   if (dataState === "error") {
     return {
       state: "error",
-      title: "Decision data quality is blocked.",
-      detail: `Data quality: ${safeText(strategy.data_quality)}. Resolve market-data or artifact issues before promotion.`,
+      title: "Decision evidence is blocked.",
+      detail: "Resolve blockers before promotion.",
     };
   }
   if (releaseReady && validationPassed && sloPassed && (stackPass || Number.isFinite(pfMean)) && dataState === "success") {
@@ -156,12 +156,12 @@ function _decisionState(payload = {}) {
   if (!releaseReady) blockers.push("release gate blocked");
   if (!validationPassed) blockers.push("validation not passed");
   if (!sloPassed) blockers.push("SLO at risk");
-  if (dataState === "partial") blockers.push(`data ${safeText(strategy.data_quality || "degraded")}`);
+  if (dataState === "partial") blockers.push("data degraded");
   if (stack.passes_promotion_gates === false) blockers.push(`PF gate below threshold (${methodologyLabel(stack.methodology)})`);
   return {
     state: "partial",
     title: "Promotion needs review.",
-    detail: blockers.slice(0, 3).join(" · ") || "Some evidence is incomplete; review gates before promotion.",
+    detail: blockers.slice(0, 3).join(" · ") || "Review gates before promotion.",
   };
 }
 
@@ -169,7 +169,7 @@ export function renderDecisionDashboardLoading() {
   _setStateStrip(
     "loading",
     "Loading decision summary.",
-    "Fetching signal-edge gates, validation health, and promotion readiness.",
+    "",
   );
   _syncDecisionAsyncState("loading");
   const loadingOpts = { state: "loading" };
@@ -261,7 +261,7 @@ export function renderDecisionDashboard(payload = {}) {
   renderDecisionBookWidth(document.getElementById("decisionBookWidth"), signalEdge.book_width || {});
   _renderSignalEdgeSummary(signalEdge, readiness, decisionState);
 
-  const runStatus = safeText(reliability.validation_run_status || "unknown");
+  const runStatus = safeText(reliability.validation_run_status || "");
   const validationLine = `Validation: ${runStatus}${validationPassed ? " (pass)" : ""}`;
   _setText("decisionValidationStatus", validationLine);
 
@@ -272,7 +272,7 @@ export function renderDecisionDashboard(payload = {}) {
   );
 
   const lastScanAt = safeText(strategy.last_scan_at || "");
-  _setText("decisionLastScan", lastScanAt ? `Last scan ${timeAgo(lastScanAt)}` : "Last scan unavailable");
+  _setText("decisionLastScan", lastScanAt ? `Last scan ${timeAgo(lastScanAt)}` : "");
   _setText("decisionSignalsFound", `${strategy.signals_found ?? 0} signals`);
   _setText(
     "decisionStrategyLead",
@@ -280,12 +280,11 @@ export function renderDecisionDashboard(payload = {}) {
       ? `${safeText(strategy.dominant_strategy)} (${strategy.dominant_count ?? 0})`
       : "No dominant strategy"
   );
-  _setText(
-    "decisionDataQuality",
-    safeText(strategy.data_quality) ? `Data quality: ${safeText(strategy.data_quality)}` : "Data quality: unknown"
-  );
+  _setText("decisionDataQuality", "");
+  const dqEl = document.getElementById("decisionDataQuality");
+  if (dqEl) dqEl.hidden = true;
 
-  const edgeState = safeText(signalEdge.state || "unknown");
+  const edgeState = safeText(signalEdge.state || "");
   const earlyPct = Number(signalEdge.early_stopout_pct);
   const holdPf = finitePf(signalEdge.hold_21_40d_pf);
   const edgeParts = [`Signal edge: ${edgeState.replaceAll("_", " ")}`];
@@ -309,7 +308,7 @@ export function renderDecisionDashboard(payload = {}) {
       : "Entry constraint: run early-stop cohort analysis"
   );
 
-  const rankRec = safeText(signalEdge.rank_filter_recommendation || "unknown");
+  const rankRec = safeText(signalEdge.rank_filter_recommendation || "");
   const liveDrop = Number(liveShadow.rank_filter_would_drop_any);
   const rankLine = [`Rank-filter shadow: ${rankRec.replaceAll("_", " ")}`];
   const rankNote = _methodNote(signalEdge, "shadow_counterfactual") || _methodNote(signalEdge, "rank_filter_counterfactual");
@@ -347,7 +346,7 @@ export function renderDecisionDashboard(payload = {}) {
   if (decisionAt) {
     _setText(
       "decisionLatestPromotion",
-      `${safeText(latestDecision.target || "promotion")} → ${safeText(latestDecision.decision || "unknown")} (${timeAgo(decisionAt)})`
+      `${safeText(latestDecision.target || "promotion")} → ${safeText(latestDecision.decision || "")} (${timeAgo(decisionAt)})`
     );
   } else {
     _setText("decisionLatestPromotion", "No promotion decision recorded yet");
@@ -363,7 +362,7 @@ export function renderDecisionDashboard(payload = {}) {
     _renderAblationTop([]);
     return;
   }
-  const bestId = safeText(ablationBest.variant_id || "unknown");
+  const bestId = safeText(ablationBest.variant_id || "");
   const bestPass = ablationBest.pass === true;
   const bestLift = _fmtSignedPct(ablationBest.relative_lift_vs_baseline);
   const ciLo = _fmtSignedPct(ablationBest.ci_relative_lift_lower);

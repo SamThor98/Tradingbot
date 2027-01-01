@@ -29,7 +29,8 @@ test("renders keyword tags, sector ETFs, and Stage 2 without executing markup", 
   assert.match(html, /matched tariff/);
   assert.match(html, /In Stage 2/);
   assert.match(html, /Not in Stage 2/);
-  assert.match(html, /Unavailable/);
+  assert.doesNotMatch(html, /Unavailable/);
+  assert.doesNotMatch(html, /data quality/i);
   assert.match(html, /quote feed down/);
   assert.match(html, /themes file/);
   assert.doesNotMatch(html, /<script>/);

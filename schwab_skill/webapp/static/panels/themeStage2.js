@@ -9,7 +9,7 @@ export async function refreshThemeStage2() {
   const host = document.getElementById("themeStage2Body");
   const section = document.getElementById("themeStage2Section");
   if (!host) return;
-  host.innerHTML = `<p class="muted">Checking theme and sector Stage 2.</p>`;
+  host.innerHTML = `<p class="muted">Loading...</p>`;
   if (section) section.setAttribute("data-state", "loading");
   const envelope = await api.get("/api/theme-stage2", { timeoutMs: 120000 });
   const view = themeStage2View(envelope);

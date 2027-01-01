@@ -13,7 +13,7 @@ import {
   weeklyStagePath,
 } from "../modules/researchWeeklyStage.js";
 
-const OLD_BACKEND = "This dashboard backend does not serve this view yet. Restart it on the current code to load it.";
+const OLD_BACKEND = "This view is not served by this backend.";
 
 let _stageGen = 0;
 let _stageView = null;
@@ -127,7 +127,7 @@ export async function mountAlphaDigest(body, { deskCutoff = "" } = {}) {
   if (gen !== _digestGen) return;
   const sealed = String(view.payload?.as_of || "");
   if (deskCutoff && sealed && sealed > deskCutoff) {
-    paint({ error: `Withheld: this digest is dated ${sealed}, which is not on or before the selected as-of date ${deskCutoff}.` });
+    paint({ error: `Withheld: this digest is dated ${sealed}, after the selected cutoff ${deskCutoff}.` });
     return;
   }
   paint(view);

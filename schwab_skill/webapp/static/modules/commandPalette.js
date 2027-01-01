@@ -59,7 +59,6 @@ function buildActions({ runLazyApi, applyDisplayMode, applyScreenMode, openTrade
     { id: "screener", label: "Go to Screener", icon: "search", action: lazyJump("screener", "researchScreenerSection", "research") },
     { id: "backtest", label: "Go to Backtests", icon: "clock", action: lazyJump("backtest", "backtestSummaryLanding", "backtest") },
     { id: "signal-lab", label: "Go to Signal Lab", icon: "chart", action: lazyJump("backtest", "signalLabSection", "backtest") },
-    { id: "data-health", label: "Go to Data streams health", icon: "pulse", action: lazyJump("diagnostics", "dataStreamsHealth", "diagnostics") },
     { id: "ticker-hub", label: "Go to Ticker Hub", icon: "chart", action: lazyJump("ticker", "tickerHubSection", "ticker") },
     { id: "synapses", label: "Go to Synapses", icon: "pulse", action: lazyJump("operations", "synapsesSection", "operations") },
     { id: "thesis-guide", label: "Open thesis workflow guide", icon: "doc", action: () => { import("./platformHelp.js" + new URL(import.meta.url).search).then((mod) => mod.openOnboardingGuide()); } },

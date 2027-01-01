@@ -83,7 +83,8 @@ test("Failed to fetch maps to a reload-and-accept-cert message", async () => {
   try {
     const out = await api.get("/api/portfolio");
     assert.equal(out.ok, false);
-    assert.match(String(out.user_message), /HTTPS certificate/i);
+    assert.match(String(out.user_message), /HTTPS warning/i);
+    assert.match(String(out.user_message), /8182/);
     assert.equal(out.retryable, true);
   } finally {
     globalThis.fetch = orig;

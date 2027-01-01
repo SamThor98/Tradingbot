@@ -115,7 +115,7 @@ describe("eventRiskHtml ok payload", () => {
       warnings: [{ event_id: "stub:fed-cut-2026h2", warning: "stale_event" }],
     });
     assert.match(html, /1 event warning\./);
-    assert.match(html, /stale_event/);
+    assert.match(html, /Stale Event/);
   });
 
   it("escapes event text rather than injecting it", () => {

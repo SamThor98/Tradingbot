@@ -22,7 +22,7 @@ function classifyApiError(status, rawError) {
   if (status === 401) {
     return {
       userMessage: "Authentication required. Sign in again and retry.",
-      hint: "Session may be missing or expired.",
+      hint: "Sign in again.",
       retryable: true,
     };
   }
@@ -95,8 +95,8 @@ function classifyNetworkFailure(err) {
     return {
       error: msg,
       user_message:
-        "Can't reach the dashboard. Reload this page and accept the HTTPS certificate warning, or restart the local dashboard on port 8182.",
-      hint: "A new self-signed cert after a dashboard restart makes already-open tabs fail every API call.",
+        "Can't reach the dashboard. Reload and accept the HTTPS warning, or restart on port 8182.",
+      hint: "",
       retryable: true,
     };
   }
@@ -125,8 +125,8 @@ function promptForApiKeyRefresh({ rejected = false } = {}) {
   }
   const message =
     hasExisting && rejected
-      ? "Saved WEB_API_KEY was rejected by the server.\nEnter the correct WEB_API_KEY (leave blank to skip):"
-      : "This desk requires operator authentication for private data and writes.\nEnter WEB_API_KEY, or the local operator key if WEB_API_KEY is unset:";
+      ? "WEB_API_KEY rejected. Enter the correct key (blank to skip):"
+      : "Enter WEB_API_KEY or the local operator key:";
   const entered = window.prompt(message, hasExisting && !rejected ? existing : "");
   if (entered == null) return false;
   const next = String(entered || "").trim();

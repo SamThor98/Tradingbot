@@ -60,7 +60,7 @@ test("humanizeEnvParam labels known tunables", () => {
 test("humanizeProvenanceLine never shows data_quality= assignment syntax", () => {
   assert.equal(
     humanizeProvenanceLine("Sharadar daily · as-of 2026-09-21 · live · data_quality=ok"),
-    "Sharadar daily · as-of 2026-09-21 · live · Data quality: ok",
+    "Sharadar daily · as-of 2026-09-21 · live",
   );
   assert.equal(humanizeProvenanceLine(""), "");
 });

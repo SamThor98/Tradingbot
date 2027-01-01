@@ -15,7 +15,7 @@ const TIER_BADGE_LABELS = {
   1: "T1 Binary",
   2: "T2 Major",
   3: "T3 Minor",
-  4: "T4 Noise — dip buy banned",
+  4: "T4 Noise - dip buy banned",
 };
 
 export function catalystTierBadgeHtml(event) {
@@ -42,23 +42,23 @@ export function filingIntelView(statusEnv, screenEnv, eventsEnv) {
 
 export function filingIntelHtml(view) {
   const regime = view.status?.regime || {};
-  const header = `<p class="muted">Regime ${regime.open ? "OPEN" : "CLOSED"} · IWM ${escapeHtml(regime.iwm_close ?? "—")} vs 200d ${escapeHtml(regime.iwm_sma200 ?? "—")} · LLM ${view.status?.llm_available ? "available" : "unavailable"}</p>`;
+  const regimeBit = regime.open === true ? "OPEN" : regime.open === false ? "CLOSED" : "";
+  const header = `<p class="muted">${regimeBit ? `Regime ${regimeBit}` : ""}${regime.iwm_close != null ? ` IWM ${escapeHtml(regime.iwm_close)}` : ""}${regime.iwm_sma200 != null ? ` vs 200d ${escapeHtml(regime.iwm_sma200)}` : ""}</p>`;
   if (view.state === "error") {
-    return `${header}<p class="error">Filing Intelligence could not be loaded.</p>`;
+    return `${header}<p class="error"></p>`;
   }
   if (view.state === "empty") {
-    return `${header}<p class="muted">No floor-screen rows or filing events stored.</p>${askBoxHtml()}`;
+    return `${header}<p class="muted"></p>${askBoxHtml()}`;
   }
   const tableRows = view.rows
     .map((row) => {
-      return `<tr data-ticker="${escapeHtml(row.ticker)}"><td>${escapeHtml(row.tier)}</td><td>${tickerHubAnchor(row.ticker, row.ticker)}</td><td>${escapeHtml(row.hard_floor ?? "—")}</td><td>${escapeHtml(row.chart_floor_weeks ?? "—")}</td><td>${escapeHtml(row.ttm_fcf ?? "—")}</td><td>${escapeHtml(row.through_cycle_fcf ?? "—")}</td><td>${escapeHtml(row.action ?? "—")}</td></tr>`;
+      return `<tr data-ticker="${escapeHtml(row.ticker)}"><td>${escapeHtml(row.tier)}</td><td>${tickerHubAnchor(row.ticker, row.ticker)}</td><td>${escapeHtml(row.hard_floor ?? "")}</td><td>${escapeHtml(row.chart_floor_weeks ?? "")}</td><td>${escapeHtml(row.ttm_fcf ?? "")}</td><td>${escapeHtml(row.through_cycle_fcf ?? "")}</td><td>${escapeHtml(row.action ?? "")}</td></tr>`;
     })
     .join("");
   const feed = view.events
     .map((event) => {
       const evidence = String(event.evidence || "").replace(/\s+/g, " ").trim();
-      const excerpt = evidence.length > 220 ? `${evidence.slice(0, 220)}…` : evidence;
-      const source = event.source || "filing_intel";
+      const excerpt = evidence.length > 220 ? `${evidence.slice(0, 220)}...` : evidence;
       const cik = String(event.cik || "").replace(/^0+/, "");
       const accession = String(event.accession || "");
       const secUrl =
@@ -66,21 +66,22 @@ export function filingIntelHtml(view) {
           ? `https://www.sec.gov/Archives/edgar/data/${encodeURIComponent(cik)}/${encodeURIComponent(accession.replace(/-/g, ""))}/${encodeURIComponent(accession)}-index.html`
           : "";
       const detail = evidence
-        ? `<details class="filing-intel-evidence"><summary>Stored excerpt</summary><p class="muted">${escapeHtml(excerpt)}</p></details>`
+        ? `<details class="filing-intel-evidence"><summary>Excerpt</summary><p class="muted">${escapeHtml(excerpt)}</p></details>`
         : "";
       const doc = secUrl
-        ? ` · <a href="${escapeHtml(secUrl)}" target="_blank" rel="noopener">Full document</a>`
-        : " · Full document Unknown";
+        ? ` <a href="${escapeHtml(secUrl)}" target="_blank" rel="noopener">Full document</a>`
+        : "";
       const badge = catalystTierBadgeHtml(event);
-      const badgeBit = badge ? `${badge} · ` : "";
-      return `<li>${badgeBit}<strong>${tickerHubAnchor(event.ticker, event.ticker)}</strong> · ${escapeHtml(event.event_date || "Unknown date")} · ${escapeHtml(source)} · sev ${escapeHtml(event.severity)} · ${escapeHtml(event.summary)}${accession ? ` · ${escapeHtml(accession)}` : ""}${doc}${detail}</li>`;
+      const badgeBit = badge ? `${badge} ` : "";
+      const source = event.source ? ` ${escapeHtml(event.source)}` : "";
+      return `<li>${badgeBit}<strong>${tickerHubAnchor(event.ticker, event.ticker)}</strong>${event.event_date ? ` ${escapeHtml(event.event_date)}` : ""} sev ${escapeHtml(event.severity)} ${escapeHtml(event.summary)}${source}${accession ? ` ${escapeHtml(accession)}` : ""}${doc}${detail}</li>`;
     })
     .join("");
   return `${header}
     <h4>Floor screen</h4>
     <table class="filing-intel-table"><thead><tr><th>Tier</th><th>Ticker</th><th>Hard floor</th><th>Chart weeks</th><th>TTM FCF</th><th>Through-cycle FCF</th><th>Action</th></tr></thead><tbody>${tableRows}</tbody></table>
     <h4>Filing changes</h4>
-    <ul class="filing-intel-feed">${feed || "<li class='muted'>No filing changes stored.</li>"}</ul>
+    <ul class="filing-intel-feed">${feed || "<li class='muted'></li>"}</ul>
     ${askBoxHtml()}`;
 }
 
@@ -91,16 +92,16 @@ export function askBoxHtml() {
 export function filingsBlockHtml(payload) {
   const block = payload?.filings_block;
   if (!block || !(block.events || []).length) {
-    return `<h5 class="scan-brief-note-label">What changed in filings</h5><p class="muted">No filing changes stored.</p>`;
+    return `<h5 class="scan-brief-note-label">What changed in filings</h5><p class="muted"></p>`;
   }
   const items = (block.events || [])
     .slice(0, 3)
     .map((event) => {
       const badge = catalystTierBadgeHtml(event);
-      const badgeBit = badge ? `${badge} · ` : "";
-      return `<li>${badgeBit}sev ${escapeHtml(event.severity)} · ${escapeHtml(event.event_date)} · ${escapeHtml(event.summary)}</li>`;
+      const badgeBit = badge ? `${badge} ` : "";
+      return `<li>${badgeBit}sev ${escapeHtml(event.severity)}${event.event_date ? ` ${escapeHtml(event.event_date)}` : ""} ${escapeHtml(event.summary)}</li>`;
     })
     .join("");
   const ticker = escapeHtml(payload.ticker || "");
-  return `<h5 class="scan-brief-note-label">What changed in filings</h5><p>${escapeHtml(block.tier || "—")} · ${escapeHtml(block.plan_line || "")}</p><ul>${items}</ul><a href="?screen=research&section=filings&ticker=${ticker}">Open in Filings</a> · ${tickerHubAnchor(payload.ticker, "Open ticker hub")}`;
+  return `<h5 class="scan-brief-note-label">What changed in filings</h5><p>${escapeHtml(block.tier || "")}${block.plan_line ? ` ${escapeHtml(block.plan_line)}` : ""}</p><ul>${items}</ul><a href="?screen=research&section=filings&ticker=${ticker}">Open in Filings</a> ${tickerHubAnchor(payload.ticker, "Open ticker hub")}`;
 }

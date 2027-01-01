@@ -3,7 +3,7 @@
  * Pure HTML plus an event binder. No fetch, no orders.
  *
  * Expected payload schema_id: research_weekly_stage_v1.
- * Missing numbers stay Unknown. An unrecognized payload is never rendered.
+ * Missing numbers stay blank. An unrecognized payload is never rendered.
  */
 
 import { escapeHtml, htmlText } from "./format.js";
@@ -16,7 +16,7 @@ export const WEEKLY_STAGE_LABELS = Object.freeze({
   stage2_compatible: "Stage 2-compatible",
   stage4_compatible: "Stage 4-compatible",
   indeterminate: "Indeterminate",
-  unknown: "Unknown",
+  unknown: "—",
 });
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -25,14 +25,14 @@ const TICKER_RE = /^[A-Z][A-Z0-9.-]{0,9}$/;
 const REASONS = Object.freeze({
   watchlist_empty: "The saved watchlist has no names.",
   watchlist_unavailable: "The saved watchlist could not be read.",
-  invalid_as_of: "The as-of date is not a valid YYYY-MM-DD date.",
-  as_of_in_future: "The as-of date is in the future.",
+  invalid_as_of: "The date is not a valid YYYY-MM-DD date.",
+  as_of_in_future: "The date is in the future.",
   invalid_ticker: "One of the requested tickers is not valid.",
   ticker_cap_exceeded: "Too many tickers were requested.",
-  invalid_scope: "The local bar cache folder is missing or not usable.",
+  invalid_scope: "The local bar cache folder is not usable.",
   compact_eod_missing: "The local bar cache has no daily price folder.",
-  benchmark_unavailable: "SPY is missing from the local bar cache, so week ends cannot be checked.",
-  benchmark_week_gap: "SPY is missing a completed week end in the local bar cache.",
+  benchmark_unavailable: "SPY is not in the local bar cache, so week ends cannot be checked.",
+  benchmark_week_gap: "SPY has no completed week end in the local bar cache.",
   cache_behind_as_of: "The local bar cache does not reach the last completed week for this date.",
   no_measured_names: "None of these names has 34 completed weeks in the local bar cache.",
   price_file_missing: "Not in the local bar cache",
@@ -42,7 +42,7 @@ const REASONS = Object.freeze({
   price_jump_flagged: "Held back: unexplained price jump in the cache",
   price_jump_list_unreadable: "The cache's price-jump list could not be read, so no names were scored.",
   history_too_short: "Fewer than 34 weeks of history",
-  missing_week_close: "A week-end close is missing",
+  missing_week_close: "No week-end close",
 });
 
 export function weeklyStageReason(code) {
@@ -87,8 +87,8 @@ export function validWeeklyStage(payload) {
   );
 }
 
-const signedPct = (value) => (finite(value) ? `${value >= 0 ? "+" : ""}${value.toFixed(2)}%` : "Unknown");
-const price = (value) => (finite(value) ? value.toFixed(2) : "Unknown");
+const signedPct = (value) => (finite(value) ? `${value >= 0 ? "+" : ""}${value.toFixed(2)}%` : "—");
+const price = (value) => (finite(value) ? value.toFixed(2) : "—");
 
 function rowHtml(row) {
   const note = row.reason ? `<br><small class="rsd-muted">${htmlText(weeklyStageReason(row.reason))}</small>` : "";
@@ -111,7 +111,6 @@ function controlsHtml(ui) {
     <label class="rsd-field" for="weeklyStageAsOf">As of
     <input id="weeklyStageAsOf" type="text" data-weekly-stage-as-of maxlength="10" autocomplete="off" placeholder="YYYY-MM-DD" value="${escapeHtml(ui.asOf || "")}"></label>
     <button type="submit" class="btn small secondary">Load</button>
-    <span class="rsd-muted">Leave the date blank for the latest cached session.</span>
   </form>`;
 }
 
@@ -120,16 +119,16 @@ function resultHtml(payload, filter) {
   const selected = Object.hasOwn(WEEKLY_STAGE_LABELS, filter) ? filter : "all";
   const rows = payload.rows.filter((row) => selected === "all" || row.context === selected);
   const stale = payload.newer_completed_week_missing
-    ? `<p class="rsd-warn" role="status">A newer week has finished but is not in the local bar cache yet.</p>`
+    ? `<p class="rsd-warn" role="status" hidden>A newer week has finished but is not in the local bar cache yet.</p>`
     : "";
   const jumpList =
     payload.price_jump_list === "missing"
-      ? `<p class="rsd-warn" role="status">The cache's price-jump list is missing, so suspect prices were not held back.</p>`
+      ? `<p class="rsd-warn" role="status">Price-jump list unavailable. Suspect prices were not held back.</p>`
       : "";
   const options = Object.entries(WEEKLY_STAGE_LABELS)
     .map(([key, label]) => `<option value="${key}"${selected === key ? " selected" : ""}>${label} (${Number(counts[key]) || 0})</option>`)
     .join("");
-  return `<p>As of <strong>${htmlText(payload.as_of)}</strong>. Week ending <strong>${htmlText(payload.latest_completed_week_close)}</strong>. ${htmlText(payload.measured_count)} of ${htmlText(payload.count)} names measured.</p>
+  return `<p><strong>${htmlText(payload.as_of)}</strong>. Week ending <strong>${htmlText(payload.latest_completed_week_close)}</strong>.</p>
     ${stale}${jumpList}
     <label>Show <select data-weekly-stage-filter><option value="all"${selected === "all" ? " selected" : ""}>All (${payload.rows.length})</option>${options}</select></label>
     <div class="rsd-scroll" role="region" aria-label="Weekly stage by name" tabindex="0"><table>

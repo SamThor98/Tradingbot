@@ -27,14 +27,14 @@ const ROW_STATES = Object.freeze({
 });
 
 const REASONS = Object.freeze({
-  digest_pin_missing: "The reviewed digest file is missing.",
+  digest_pin_missing: "The reviewed digest file is unavailable.",
   digest_pin_unreadable: "The reviewed digest file could not be read.",
   digest_pin_mismatch: "The digest file does not match the reviewed copy.",
-  signal_edge_ledger_missing: "The signal edge ledger is missing, so nothing here can be checked.",
+  signal_edge_ledger_missing: "The signal edge ledger is unavailable, so nothing here can be checked.",
   signal_edge_ledger_unreadable: "The signal edge ledger could not be read, so nothing here can be checked.",
   digest_outdated_versus_ledger: "The edge ledger's plugin or floor settings changed after this digest was reviewed.",
-  digest_after_as_of: "This digest was sealed after the selected as-of date.",
-  invalid_as_of: "as_of must be an exact YYYY-MM-DD date.",
+  digest_after_as_of: "This digest was sealed after the selected cutoff.",
+  invalid_as_of: "Date must be an exact YYYY-MM-DD date.",
 });
 
 /** Accept only a research-only operator payload that claims nothing. */
@@ -65,7 +65,7 @@ function tableHtml(title, head, rows) {
 function rowHtml(row) {
   const was = row.reviewed_value ? `<br><small class="rsd-muted">Reviewed as: ${htmlText(row.reviewed_value)}</small>` : "";
   return `<tr data-alpha-digest-row="${escapeHtml(row.id)}" data-state="${escapeHtml(row.state)}">
-    <th scope="row">${htmlText(row.label)}</th><td>${row.value === null ? "Unavailable" : htmlText(row.value)}${was}</td><td>${ROW_STATES[row.state]}</td></tr>`;
+    <th scope="row">${htmlText(row.label)}</th><td>${row.value === null ? "—" : htmlText(row.value)}${was}</td><td>${ROW_STATES[row.state]}</td></tr>`;
 }
 
 function bookHtml(book) {

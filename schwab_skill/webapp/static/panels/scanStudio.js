@@ -29,19 +29,19 @@ function _fb(id, display_name, timeframe, status, origin, description, extra = {
 const FALLBACK_RETURN_PROFILES = Object.freeze({
   breakout_confirm: {
     style: "Overlay confirm",
-    hold: "Same session as the daily setup — does not change the multi-week Stage 2 hold.",
+    hold: "Same session as the daily setup - does not change the multi-week Stage 2 hold.",
     payoff: "Cuts false breaks; it is a filter, not a separate P&L stream.",
     edge: "Live-quote confirmation that the breakout is trading through.",
   },
   gap_and_go: {
     style: "Gap continuation",
-    hold: "Same day to a few sessions. Daily-bar proxy — not a 1-minute book.",
-    payoff: "Held gaps can run; faded gaps give back quickly. Fill quality is unknown on daily bars.",
+    hold: "Same day to a few sessions. Daily-bar proxy - not a 1-minute book.",
+    payoff: "Held gaps can run; faded gaps give back.",
     edge: "Opening gap that holds in an uptrend, with volume confirmation.",
   },
   range_expansion: {
     style: "Range expansion",
-    hold: "Days, not minutes — this is a completed daily bar, not an opening-drive tape.",
+    hold: "Days, not minutes - this is a completed daily bar, not an opening-drive tape.",
     payoff: "Wide-range closes can continue; failed expansions reverse the next session.",
     edge: "True-range expansion through the prior high in an uptrend.",
   },
@@ -49,7 +49,7 @@ const FALLBACK_RETURN_PROFILES = Object.freeze({
     style: "High-RVOL proxy",
     hold: "The paper is same-day 5-minute ORB. This screen is a completed daily bar.",
     payoff: "Literature: trend days in 'stocks in play'. This proxy is not that book.",
-    edge: "Relative volume + strong close — not an opening-range entry.",
+    edge: "Relative volume + strong close - not an opening-range entry.",
   },
   trend_breakout: {
     style: "Momentum breakout",
@@ -61,11 +61,11 @@ const FALLBACK_RETURN_PROFILES = Object.freeze({
     style: "Trend pullback",
     hold: "Days to a few weeks if the 50-day bounce holds.",
     payoff: "Tighter than a fresh breakout; failed 50-day tags become quick losers.",
-    edge: "Buy strength on a dip in a Stage 2 trend — not a falling-knife catch.",
+    edge: "Buy strength on a dip in a Stage 2 trend - not a falling-knife catch.",
   },
   pead_primary: {
     style: "Post-event drift",
-    hold: "Days after the print. Canary only — this sleeve does not own live entries.",
+    hold: "Days after the print. Canary only - this sleeve does not own live entries.",
     payoff: "Slow drift after a surprise; the next print can gap against you.",
     edge: "PEAD literature. Stage 2 still owns executable entries here.",
   },
@@ -85,25 +85,25 @@ const FALLBACK_RETURN_PROFILES = Object.freeze({
     style: "Short-term mean reversion",
     hold: "About one week on the paper portfolios. This is a single-name screen.",
     payoff: "Small bounce vs leftover downtrend. Costs eat the microcap versions.",
-    edge: "Loser rebound after −8% in five days, with a $2M ADV floor.",
+    edge: "Loser rebound after -8% in five days, with a $2M ADV floor.",
   },
   overnight_gap_fade: {
     style: "Gap recovery label",
     hold: "The paper edge is overnight. This only labels a completed recovery.",
     payoff: "Not a tradable open fade in this implementation.",
-    edge: "Gap-down that recovered ≥50% by the close — diagnostic, not an entry.",
+    edge: "Gap-down that recovered >=50% by the close - diagnostic, not an entry.",
   },
   weekly_swing: {
     style: "Weekly momentum",
     hold: "Multi-week to a few months on Friday bars.",
     payoff: "Same right-skew idea as daily Stage 2, slower and fewer trades.",
-    edge: "Weekly 10w > 30w rising, near 52-week highs. Research — not live.",
+    edge: "Weekly 10w > 30w rising, near 52-week highs. Research - not live.",
   },
   weekly_vcp: {
     style: "Volume dry-up",
     hold: "Weeks after dryness, if the next expansion is up.",
     payoff: "Quiet volume that resolves higher can run; a breakdown after dryness fails fast.",
-    edge: "Five quiet weeks above the 30-week SMA — not Minervini range contraction.",
+    edge: "Five quiet weeks above the 30-week SMA - not Minervini range contraction.",
   },
   weekly_breakout: {
     style: "Weekly breakout",
@@ -115,11 +115,11 @@ const FALLBACK_RETURN_PROFILES = Object.freeze({
     style: "Weekly mean reversion",
     hold: "About one to two weeks on completed Friday bars.",
     payoff: "Short bounce after a down week; strong downtrends keep falling.",
-    edge: "Prior week ≤ −6%, this week turns up. Single-name screen, not a loser portfolio.",
+    edge: "Prior week <= -6%, this week turns up. Single-name screen, not a loser portfolio.",
   },
   monthly_position: {
     style: "Trend timing",
-    hold: "Months — in above a rising 10-month SMA, out below it.",
+    hold: "Months - in above a rising 10-month SMA, out below it.",
     payoff: "Captures long bull legs and sits out deep bears; lags at turns.",
     edge: "Faber-style month-end close above a rising 10-month SMA. Single-name analog, not the ETF GTAA book.",
   },
@@ -139,7 +139,7 @@ const FALLBACK_RETURN_PROFILES = Object.freeze({
     style: "12-1 momentum",
     hold: "Paper WML holds ~1 month. This is a single-name strength screen, then top-10 of hits.",
     payoff: "Literature: winners keep winning after skipping last month. Not a WML book here.",
-    edge: "12-month return ≥20% skipping last month, above the 200-day SMA.",
+    edge: "12-month return >=20% skipping last month, above the 200-day SMA.",
   },
   tsmom_12m: {
     style: "Time-series trend",
@@ -159,7 +159,7 @@ const FALLBACK_CATALOG = Object.freeze({
     _fb("breakout_confirm", "Intraday breakout confirm", "intraday", "live_overlay", "iterated", "Live-quote overlay on the daily Stage 2 name.", { primary_for_timeframe: true }),
     _fb("gap_and_go", "Gap and go", "intraday", "shadow", "iterated", "Session-structure gap-and-hold on the last completed daily bar."),
     _fb("range_expansion", "Range expansion", "intraday", "shadow", "iterated", "Opening-drive proxy: close through the prior high with expanded range."),
-    _fb("opening_range_breakout", "RVOL strong-close (ORB proxy)", "intraday", "research", "literature", "Completed-daily RVOL strong-close screen — not a 5-minute ORB engine."),
+    _fb("opening_range_breakout", "RVOL strong-close (ORB proxy)", "intraday", "research", "literature", "Completed-daily RVOL strong-close screen - not a 5-minute ORB engine."),
     _fb("trend_breakout", "Stage 2 / VCP breakout", "daily", "live", "iterated", "Weinstein Stage 2 uptrend plus volume contraction. This is the live book.", { primary_for_timeframe: true }),
     _fb("pullback", "Trend pullback", "daily", "shadow", "iterated", "Uptrend names pulling back toward the 50-day SMA."),
     _fb("pead_primary", "PEAD earnings drift", "daily", "shadow", "iterated", "Post-earnings announcement drift. Paper / canary only."),
@@ -186,7 +186,7 @@ const FALLBACK_CATALOG = Object.freeze({
     { id: "custom", display_name: "Custom tickers", description: "Paste your own symbols.", available: true },
   ],
   defaults: { timeframe: "daily", universe_preset: "sp1500", strategy_ids: ["trend_breakout"] },
-  notes: { weekly_monthly: "Weekly/monthly resample daily bars (Friday week / month-end). Research only — not a live book." },
+  notes: { weekly_monthly: "Weekly/monthly resample daily bars (Friday week / month-end). Research only - not a live book." },
 });
 
 function catalogFromBootstrap() {
@@ -316,9 +316,9 @@ export function scanStudioProgressLabel(prefs = state.scanStudioPrefs) {
   const tfLabel = tf?.display_name || "Daily";
   if (p.universe_preset === "custom") {
     const n = parseTickerText(p.tickersText).length;
-    return `Scanning ${n} custom ticker${n === 1 ? "" : "s"} · ${tfLabel}…`;
+    return `Scanning ${n} custom ticker${n === 1 ? "" : "s"} | ${tfLabel}`;
   }
-  return `Scanning ${uniLabel} · ${tfLabel}…`;
+  return `Scanning ${uniLabel} | ${tfLabel}`;
 }
 
 function countSelectedInTimeframe(prefs, timeframe) {
@@ -423,14 +423,8 @@ function originChip(origin) {
 }
 
 function evidenceLine(ev) {
-  if (!ev || typeof ev !== "object") return "";
-  const cites = Array.isArray(ev.citations) ? ev.citations.map((c) => String(c || "").trim()).filter(Boolean) : [];
-  const caveat = safeText(ev.caveat || "");
-  const strength = safeText(ev.strength || "");
-  if (!cites.length && !caveat) return "";
-  const head = strength ? `Evidence (${strength})` : "Evidence";
-  const citeText = cites.length ? `${cites.join("; ")}.` : "";
-  return `<span class="scan-studio-evidence">${escapeHtml(head)}: ${escapeHtml(citeText)}${caveat ? ` ${escapeHtml(caveat)}` : ""}</span>`;
+  void ev;
+  return "";
 }
 
 function returnProfileBlock(row) {
@@ -477,15 +471,7 @@ function renderStrategyCard(row, prefs, primaryId) {
     .filter(Boolean)
     .join(" ");
   const primaryChip =
-    id === primaryId ? `<span class="scan-studio-primary-chip">Primary for this horizon</span>` : "";
-  const how =
-    status === "live"
-      ? "Included in live order routing."
-      : status === "live_overlay"
-        ? "Confirms the live book with a quote overlay."
-        : status === "shadow"
-          ? "Runs in this scan as a filter. Does not go live."
-          : "Paper / research screen. Opt-in filter only.";
+    id === primaryId ? `<span class="scan-studio-primary-chip">Primary</span>` : "";
   return `<label class="scan-studio-strategy ${mods}">
       <input class="scan-studio-strategy-input" type="checkbox" data-scan-strategy="${escapeHtml(id)}" ${checked ? "checked" : ""} ${disabled ? "disabled" : ""} />
       <span class="scan-studio-strategy-copy">
@@ -497,8 +483,8 @@ function renderStrategyCard(row, prefs, primaryId) {
           ${statusChip(row.status)}
           ${originChip(row.origin)}
         </span>
-        <span class="scan-studio-strategy-desc">${escapeHtml(row.description || "")}</span>
-        <span class="muted small scan-studio-strategy-how">${escapeHtml(how)}${disabled ? " Unavailable right now." : ""}</span>
+        <span class="scan-studio-strategy-desc"></span>
+        <span class="muted small scan-studio-strategy-how">${disabled ? "Off." : ""}</span>
         ${returnProfileBlock(row)}
         ${evidenceLine(row.evidence)}
       </span>
@@ -531,23 +517,23 @@ function renderHorizonBoard(tf, prefs) {
   const active = tfId === prefs.timeframe;
   const selectedN = countSelectedInTimeframe(prefs, tfId);
   const selectedLabel = selectedN ? `${selectedN} selected` : "None selected";
-  const groups = `${renderStrategyGroup("Your strategies", "Check a row to include it in Run scan for this horizon.", yours, prefs, primaryId, "")}
-      ${renderStrategyGroup("Paper screens", "Literature screens — opt-in only, not the live book.", paper, prefs, primaryId, "scan-studio-group--paper")}`;
+  const groups = `${renderStrategyGroup("Your strategies", "", yours, prefs, primaryId, "")}
+      ${renderStrategyGroup("Paper screens", "", paper, prefs, primaryId, "scan-studio-group--paper")}`;
   if (active) {
     return `<section class="scan-studio-horizon is-active" id="scanHorizon-${escapeHtml(tfId)}" data-scan-horizon="${escapeHtml(tfId)}" role="tabpanel" aria-labelledby="scanTf-${escapeHtml(tfId)}">
       <div class="scan-studio-horizon-head">
         <h4 class="scan-studio-horizon-title">${escapeHtml(tf.display_name || tfId)} strategies</h4>
-        <p class="muted small scan-studio-horizon-desc">${escapeHtml(tf.description || "")} <span data-scan-horizon-selected>${escapeHtml(selectedLabel)}</span> in this horizon.</p>
+        <p class="muted small scan-studio-horizon-desc"><span data-scan-horizon-selected>${escapeHtml(selectedLabel)}</span></p>
       </div>
       ${groups}
     </section>`;
   }
   return `<details class="scan-studio-horizon" id="scanHorizon-${escapeHtml(tfId)}" data-scan-horizon="${escapeHtml(tfId)}">
       <summary class="scan-studio-horizon-summary">
-        <span class="scan-studio-horizon-summary-title">${escapeHtml(tf.display_name || tfId)} · ${rows.length} strategies</span>
+        <span class="scan-studio-horizon-summary-title">${escapeHtml(tf.display_name || tfId)} | ${rows.length} strategies</span>
         <span class="scan-studio-horizon-sel" data-scan-horizon-selected>${escapeHtml(selectedLabel)}</span>
       </summary>
-      <p class="muted small scan-studio-horizon-desc">${escapeHtml(tf.description || "")} Open this group to pre-check strategies for the next time you pick this horizon.</p>
+      <p class="muted small scan-studio-horizon-desc"></p>
       ${groups}
     </details>`;
 }
@@ -558,7 +544,7 @@ function renderStrategyCards(prefs) {
   if (boards.length) return boards.join("");
   const rows = strategiesForTimeframe(prefs.timeframe);
   if (!rows.length) {
-    return `<p class="muted small">No strategies in this timeframe yet.</p>`;
+    return `<p class="muted small">No strategies.</p>`;
   }
   return renderHorizonBoard({ id: prefs.timeframe, display_name: prefs.timeframe }, prefs);
 }
@@ -569,39 +555,29 @@ function renderUniverseOptions(prefs) {
     .filter((u) => u.available !== false)
     .map((u) => {
       const selected = u.id === prefs.universe_preset;
-      const title = u.description || "";
       return `<label class="scan-studio-uni${selected ? " is-selected" : ""}">
           <input type="radio" name="scanUniverse" value="${escapeHtml(u.id)}" ${selected ? "checked" : ""} />
           <span class="scan-studio-uni-name">${escapeHtml(u.display_name)}</span>
-          <span class="scan-studio-uni-desc">${escapeHtml(title)}</span>
+          <span class="scan-studio-uni-desc"></span>
         </label>`;
     })
     .join("");
 }
 
 function catalogLoadNote(prefs) {
+  void prefs;
   const err = safeText(state.scanCatalogError || "");
   const usingExample = state.scanCatalogSource === "example";
   if (err || usingExample) {
-    const why = err ? `Catalog refresh failed (${escapeHtml(err)}). ` : "";
-    return `<div class="provenance-host"><span class="provenance-badge provenance-badge--example">Example</span><p class="stale-data-warning" role="status">${why}Showing the bundled strategy list shipped in the page, not the live /api/scan-catalog response. Modes on this list are examples until the catalog loads.</p></div>`;
+    return `<div class="provenance-host" hidden></div><p class="stale-data-warning" role="status">Using bundled strategies.</p>`;
   }
-  const prov = state.scanCatalogProvenance;
-  const provBadge = prov && prov.kind
-    ? `<div class="provenance-host"><span class="provenance-badge provenance-badge--${escapeHtml(String(prov.kind))}">${escapeHtml(String(prov.kind))}</span>${prov.note ? `<p class="muted small">${escapeHtml(String(prov.note))}</p>` : ""}</div>`
-    : "";
-  const total = Array.isArray(catalog().strategies) ? catalog().strategies.length : 0;
-  if (total) {
-    return `${provBadge}<p class="muted small scan-studio-tf-desc">${total} ${total === 1 ? "strategy is" : "strategies are"} available. The horizon tab focuses that group; other horizons stay collapsed with a selected count.</p>`;
-  }
-  return "";
+  return `<div class="provenance-host" hidden></div>`;
 }
 
 function horizonNote(prefs) {
   const tf = String(prefs.timeframe || "daily");
   if (tf === "weekly" || tf === "monthly") {
-    const note = catalog().notes?.weekly_monthly || "Weekly/monthly resample daily bars (Friday week / month-end). Research only — not a live book.";
-    return `<p class="scan-studio-note" role="status">${escapeHtml(note)}</p>`;
+    return `<p class="scan-studio-note" role="status">Research only. Not a live book.</p>`;
   }
   return "";
 }
@@ -624,7 +600,7 @@ function renderSetupSummary(prefs) {
   let uniDetail = universeRow(prefs.universe_preset)?.display_name || "S&P 1500";
   if (prefs.universe_preset === "custom") {
     const n = parseTickerText(prefs.tickersText).length;
-    uniDetail = n ? `Custom (${n} ticker${n === 1 ? "" : "s"})` : "Custom — add tickers";
+    uniDetail = n ? `Custom (${n} ticker${n === 1 ? "" : "s"})` : "Custom";
   }
   const strategyText = labels.length ? labels.join(", ") : "None selected";
   const horizonText = horizons.length ? horizons.join(" + ") : timeframeRow(prefs.timeframe)?.display_name || "Daily";
@@ -651,10 +627,10 @@ function renderSetupSummary(prefs) {
 
 function renderStatusLegend() {
   return `<ul class="scan-studio-legend" aria-label="Strategy status meanings">
-      <li><span class="scan-studio-status scan-studio-status--live">Live</span> executable book</li>
-      <li><span class="scan-studio-status scan-studio-status--live_overlay">Overlay</span> quote confirm</li>
-      <li><span class="scan-studio-status scan-studio-status--shadow">Shadow</span> runs, not live</li>
-      <li><span class="scan-studio-status scan-studio-status--research">Research</span> paper screen</li>
+      <li><span class="scan-studio-status scan-studio-status--live">Live</span></li>
+      <li><span class="scan-studio-status scan-studio-status--live_overlay">Overlay</span></li>
+      <li><span class="scan-studio-status scan-studio-status--shadow">Shadow</span></li>
+      <li><span class="scan-studio-status scan-studio-status--research">Research</span></li>
     </ul>`;
 }
 
@@ -666,37 +642,37 @@ export function scanStudioMarkup(prefs) {
     <div class="scan-studio-head">
       <p class="scan-studio-kicker workspace-eyebrow">Scan setup</p>
       <h3 class="scan-studio-title">Scan studio</h3>
-      <p class="muted small scan-studio-lede">Run Scan uses every checked sleeve, including Daily, Weekly, and Monthly together. Unchecked rows are skipped. A weekly or PEAD-only scan is not a leftover of Stage 2 / VCP. Live orders still route through Daily Stage 2 / VCP.</p>
+      <p class="muted small scan-studio-lede">Live: Daily Stage 2 / VCP.</p>
     </div>
     ${renderSetupSummary(prefs)}
     <div class="scan-studio-steps" aria-label="Scan setup">
       <div class="scan-studio-step">
         <div class="scan-studio-step-head visually-hidden">
           <h4 class="scan-studio-step-title" id="scanUniverseStepTitle">Universe</h4>
-          <p class="muted small" id="scanUniverseHow">Which names to scan. The highlighted card is the current universe.</p>
+          <p class="muted small" id="scanUniverseHow"></p>
         </div>
         <div class="scan-studio-universe-row" role="radiogroup" aria-labelledby="scanUniverseStepTitle" aria-describedby="scanUniverseHow">${renderUniverseOptions(prefs)}</div>
-        <p class="muted small" id="scanUniverseHint">${escapeHtml(uni?.description || "")}</p>
+        <p class="muted small" id="scanUniverseHint"></p>
         <label class="scan-studio-field${custom ? "" : " hidden"}" id="scanCustomTickersWrap" for="scanCustomTickers">
           <span class="scan-studio-kicker">Custom tickers</span>
           <input id="scanCustomTickers" type="text" placeholder="AAPL, MSFT, NVDA" value="${escapeHtml(prefs.tickersText || "")}" aria-describedby="scanCustomTickersHint" />
-          <span class="muted small" id="scanCustomTickersHint">Separate symbols with spaces or commas.</span>
+          <span class="muted small" id="scanCustomTickersHint"></span>
         </label>
       </div>
       <div class="scan-studio-step">
         <div class="scan-studio-step-head visually-hidden">
           <h4 class="scan-studio-step-title" id="scanHorizonStepTitle">Horizon</h4>
-          <p class="muted small" id="scanHorizonHow">Focuses the strategy list. Checked sleeves on other horizons still run. A count appears on a tab when that horizon already has strategies checked.</p>
+          <p class="muted small" id="scanHorizonHow"></p>
         </div>
         <div class="scan-studio-tf-row" role="tablist" aria-labelledby="scanHorizonStepTitle">${renderTimeframeTabs(prefs)}</div>
-        <p class="muted small scan-studio-tf-desc">${escapeHtml(tf?.description || "")}</p>
+        <p class="muted small scan-studio-tf-desc"></p>
         ${catalogLoadNote(prefs)}
         ${horizonNote(prefs)}
       </div>
       <div class="scan-studio-step">
         <div class="scan-studio-step-head visually-hidden">
           <h4 class="scan-studio-step-title" id="scanStrategyStepTitle">Strategies</h4>
-          <p class="muted small" id="scanStrategyHow">Check every strategy to include in Run scan. Unchecked rows are skipped. Shadow and Research still filter results; they do not place live orders.</p>
+          <p class="muted small" id="scanStrategyHow"></p>
         </div>
         ${renderStatusLegend()}
         <div class="scan-studio-board" aria-labelledby="scanStrategyStepTitle">${renderStrategyCards(prefs)}</div>

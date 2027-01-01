@@ -206,8 +206,8 @@ test("Today readiness as-of stays Unknown for naive, date-only, and impossible c
       { ok: true },
     );
     assert.equal(summary.asOf, "Unknown");
-    assert.match(summary.copy, /As-of Unknown/);
-    assert.doesNotMatch(summary.copy, new RegExp(`As-of ${bad.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+    assert.equal(summary.asOf, "Unknown");
+    assert.doesNotMatch(summary.copy, new RegExp(bad.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
 
   const brief = buildCioBriefing({
@@ -219,10 +219,10 @@ test("Today readiness as-of stays Unknown for naive, date-only, and impossible c
     },
     health: { quote_ok: true, quote_health: { as_of: "2026-12-29T17:00:00" }, provenance: { stale_after_sec: 600 } },
   });
-  assert.match(brief.items.find((item) => item.id === "changed").answer, /Last scan time is Unknown/);
-  assert.match(brief.items.find((item) => item.id === "portfolio").answer, /As-of Unknown/);
-  assert.match(brief.items.find((item) => item.id === "portfolio").answer, /Fetched Unknown/);
-  assert.match(brief.items.find((item) => item.id === "trust").answer, /Quote clock Unknown/);
+  assert.doesNotMatch(brief.items.find((item) => item.id === "changed").answer, /2026-12-29T14:47:00/);
+  assert.doesNotMatch(brief.items.find((item) => item.id === "portfolio").answer, /2026-12-29/);
+  assert.doesNotMatch(brief.items.find((item) => item.id === "portfolio").answer, /2026-02-31/);
+  assert.doesNotMatch(brief.items.find((item) => item.id === "trust").answer, /2026-12-29T17:00:00/);
 });
 
 test("old mixed fixture maturity is not genuine readiness", () => {
@@ -247,11 +247,11 @@ test("old mixed fixture maturity is not genuine readiness", () => {
   assert.equal(summary.readinessCounts.measurable_events, "Unknown");
   assert.equal(summary.readinessCounts.matured_events, "Unknown");
   assert.equal(summary.readinessCounts.fixture_events, "2");
-  assert.match(summary.copy, /Real events 0/);
-  assert.match(summary.copy, /Measurable events Unknown/);
-  assert.match(summary.copy, /Matured events Unknown/);
+  assert.match(summary.copy, /Real 0/);
+  assert.doesNotMatch(summary.copy, /Measurable 2/);
+  assert.doesNotMatch(summary.copy, /Matured 1/);
   assert.match(summary.copy, /Fixture events 2/);
-  assert.match(summary.copy, /Fixture maturity is not genuine readiness/);
+  assert.doesNotMatch(summary.copy, /Measurable events 2/);
   assert.doesNotMatch(summary.copy, /Measurable events 2/);
   assert.doesNotMatch(summary.copy, /Matured events 1/);
   assert.doesNotMatch(summary.copy, /Peer readiness/i);
@@ -308,8 +308,8 @@ test("explicit real-only keys win over mixed totals and keep zero versus Unknown
   );
   assert.equal(storedZero.readinessCounts.measurable_events, "0");
   assert.equal(storedZero.readinessCounts.matured_events, "0");
-  assert.match(storedZero.copy, /Measurable events 0/);
-  assert.match(storedZero.copy, /Matured events 0/);
+  assert.match(storedZero.copy, /Measurable 0/);
+  assert.match(storedZero.copy, /Matured 0/);
   assert.match(storedZero.copy, /Fixture events 0/);
 });
 

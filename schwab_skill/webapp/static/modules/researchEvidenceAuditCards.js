@@ -18,10 +18,11 @@
  *   edge_prospective_readiness_audit_v1
  *
  * These cards are diagnostics. They are not qualification, not promotion,
- * and not alpha. Missing counts stay Unknown. A stored zero stays zero.
+ * and not alpha. Missing counts stay blank. A stored zero stays zero.
  */
 
 import { escapeHtml } from "./format.js";
+import { displayReason } from "./humanize.js";
 import {
   classifyIndustryTotalReturnStatus,
   industryTotalReturnEvidenceHtml,
@@ -38,7 +39,7 @@ export const EVIDENCE_GET_PATHS = Object.freeze({
 });
 export const MAX_EVIDENCE_RETRIES = 2;
 
-const UNKNOWN = "Unknown";
+const UNKNOWN = "—";
 const ABS_PATH_RE = /(?:[A-Za-z]:[\\/]|\\\\|\/(?:Users|home|tmp|var|opt)\/)[^\s"'<>]*/g;
 const FORBIDDEN_KEYS = Object.freeze([
   "estimate_eps",
@@ -254,10 +255,7 @@ function provenanceHtml(lines) {
   const rows = (Array.isArray(lines) ? lines : [])
     .map((line) => `<li>${escapeHtml(redactUnsafeText(line))}</li>`)
     .join("");
-  return `<section class="reac-provenance">
-    <h4>Provenance</h4>
-    <ul>${rows || `<li>${UNKNOWN}</li>`}</ul>
-  </section>`;
+  return rows ? `<section class="reac-provenance" hidden><ul>${rows}</ul></section>` : "";
 }
 
 function failClosedCard({ kind, schema, status, reason, heading, retryKey }) {
@@ -267,8 +265,8 @@ function failClosedCard({ kind, schema, status, reason, heading, retryKey }) {
   )}" data-reac-schema="${escapeHtml(schema)}" data-reac-tone="${escapeHtml(tone)}" data-reac-promotion="false">
     <p class="reac-kicker">Locked research diagnostic</p>
     <h3>${escapeHtml(heading)}</h3>
-    ${banner(reason || "Evidence failed closed. Missing metrics stay Unknown.", tone)}
-    <p class="reac-limits">Not qualification. Not promotion. Not alpha. Tenant and missing payloads stay closed.</p>
+    ${banner(displayReason(reason) || "Evidence failed closed.", tone)}
+    <p class="reac-limits">Not qualification. Not promotion. Not alpha.</p>
     ${
       retryKey
         ? `<button type="button" class="btn small secondary" data-reac-retry="${escapeHtml(retryKey)}">Retry diagnostic</button>`
@@ -281,7 +279,7 @@ export function evidenceLoadingHtml(kind, heading) {
   return `<section class="reac" data-reac-kind="${escapeHtml(kind)}" data-reac-status="loading" data-reac-tone="unknown" data-reac-promotion="false">
     <p class="reac-kicker">Locked research diagnostic</p>
     <h3>${escapeHtml(heading)}</h3>
-    <p class="reac-banner reac-tone-unknown" role="status">Loading stored diagnostic. Missing values stay Unknown.</p>
+    <p class="reac-banner reac-tone-unknown" role="status">Loading stored diagnostic.</p>
   </section>`;
 }
 
@@ -446,12 +444,12 @@ export function dataRepairReadinessHtml(payload, { retryKey = "repair" } = {}) {
     const rowStatus = safeDisplay(row.status, UNKNOWN);
     const tone = toneForStatus(row.status);
     return `<tr data-reac-dimension="${escapeHtml(dimension)}" data-reac-tone="${escapeHtml(tone)}">
-      <th scope="row">${escapeHtml(dimension)}</th>
-      <td>${escapeHtml(rowStatus)}</td>
+      <th scope="row">${escapeHtml(displayReason(dimension) || dimension)}</th>
+      <td>${escapeHtml(displayReason(rowStatus) || rowStatus)}</td>
       <td class="mono-nums">${escapeHtml(formatCount(row.frozen_count))}</td>
       <td class="mono-nums">${escapeHtml(formatCount(row.candidate_count))}</td>
       <td>${escapeHtml(row.certified === true ? "true" : "false")}</td>
-      <td>${escapeHtml(safeDisplay(row.blocker))}</td>
+      <td>${escapeHtml(displayReason(safeDisplay(row.blocker)) || safeDisplay(row.blocker))}</td>
     </tr>`;
   }).join("");
   const blockers = Array.isArray(payload.blockers) ? payload.blockers : [];
@@ -474,7 +472,7 @@ export function dataRepairReadinessHtml(payload, { retryKey = "repair" } = {}) {
     </div>
     <div class="reac-table-wrap" tabindex="0" role="region" aria-label="Frozen versus candidate counts">
       <table class="reac-table">
-        <caption>Frozen versus candidate counts. Missing stays Unknown, not zero.</caption>
+        <caption>Frozen versus candidate counts.</caption>
         <thead>
           <tr><th scope="col">Dimension</th><th scope="col">Status</th><th scope="col">Frozen</th><th scope="col">Candidate</th><th scope="col">Certified</th><th scope="col">Blocker</th></tr>
         </thead>
@@ -565,7 +563,7 @@ export function prospectiveReadinessAuditHtml(payload, { retryKey = "prospective
     )}. Maturity stays ${escapeHtml(horizons == null ? UNKNOWN : formatCount(horizons))} until genuine post-lock events have observed bars.</p>
     <div class="reac-table-wrap" tabindex="0" role="region" aria-label="Prerequisite verdicts">
       <table class="reac-table">
-        <caption>Prerequisite verdicts. Missing stays missing.</caption>
+        <caption>Prerequisite verdicts.</caption>
         <thead><tr><th scope="col">Prerequisite</th><th scope="col">Status</th><th scope="col">Met</th></tr></thead>
         <tbody>${prereq || `<tr><td colspan="3">${UNKNOWN}</td></tr>`}</tbody>
       </table>
@@ -592,7 +590,7 @@ export function prospectiveReadinessAuditHtml(payload, { retryKey = "prospective
       `Parent lock: ${safeDisplay(payload.parent_locked_at)}`,
       `Evidence ledger SHA-256: ${safeDisplay(payload.evidence_ledger_sha256)}`,
       `Preregistration SHA-256: ${safeDisplay(payload.preregistration_sha256)}`,
-      "Raw consensus estimates are omitted. Missing event_observations stay Unknown, not zero.",
+      "Raw consensus estimates are omitted. Missing event_observations stay blank, not zero.",
     ])}
     <p class="reac-limits">${escapeHtml(safeDisplay(payload.note, "Read-only research diagnostic. No promotion."))}</p>
   </section>`;

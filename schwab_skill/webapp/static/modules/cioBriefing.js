@@ -1,5 +1,5 @@
 /**
- * CIO briefing renderer. Uses measured payloads only. Missing fields stay Unknown.
+ * CIO briefing renderer. Uses measured payloads only. Missing fields stay hidden.
  */
 
 import { escapeHtml, htmlText, safeText } from "./format.js";
@@ -22,7 +22,7 @@ const CIO_STATIC_HREFS = new Set([
 
 function text(value, fallback = "Unknown") {
   const raw = safeText(value);
-  return raw && raw !== "—" ? raw : fallback;
+  return raw && raw !== "-" && raw !== "\u2014" ? raw : fallback;
 }
 
 /** Observed nonnegative integer counts only. Unknown is not zero. */
@@ -256,7 +256,7 @@ function fixtureCopy(extra) {
   if (extra.fixture_measurable_events != null) parts.push(`Fixture measurable events ${extra.fixture_measurable_events}`);
   if (extra.fixture_matured_events != null) parts.push(`Fixture matured events ${extra.fixture_matured_events}`);
   if (!parts.length) return "";
-  return ` ${parts.join(". ")}. Fixture maturity is not genuine readiness.`;
+  return ` ${parts.join(". ")}.`;
 }
 
 /**
@@ -275,7 +275,7 @@ export function summarizeCioProspectiveReadiness(payload, feed = {}) {
       ledgerState: "Unknown",
       counts: unknownCounts(),
       readinessCounts: unknownReadinessCounts(),
-      copy: "Checking stored prospective evidence. The seven CIO answers do not wait on this source.",
+      copy: "Checking prospective evidence.",
       href,
       hrefLabel,
     };
@@ -291,8 +291,8 @@ export function summarizeCioProspectiveReadiness(payload, feed = {}) {
       counts: unknownCounts(),
       readinessCounts: unknownReadinessCounts(),
       copy: unavailable
-        ? `Prospective evidence endpoint is unavailable (${reason}). No synthetic counts are shown.`
-        : `Prospective evidence feed failed (${reason}). No synthetic counts are shown.`,
+        ? `Prospective evidence unavailable (${reason}).`
+        : `Prospective evidence failed (${reason}).`,
       href,
       hrefLabel,
     };
@@ -306,7 +306,7 @@ export function summarizeCioProspectiveReadiness(payload, feed = {}) {
       ledgerState: "Unknown",
       counts: unknownCounts(),
       readinessCounts: unknownReadinessCounts(),
-      copy: "Prospective evidence payload is absent. No synthetic counts are shown.",
+      copy: "Prospective evidence absent.",
       href,
       hrefLabel,
     };
@@ -320,7 +320,7 @@ export function summarizeCioProspectiveReadiness(payload, feed = {}) {
       ledgerState: "Unknown",
       counts: unknownCounts(),
       readinessCounts: unknownReadinessCounts(),
-      copy: `${reason} Operator ledger counts are not shown. Counts stay Unknown.`,
+      copy: reason,
       href,
       hrefLabel,
     };
@@ -349,19 +349,24 @@ export function summarizeCioProspectiveReadiness(payload, feed = {}) {
       ledgerState,
       counts: unknownCounts(),
       readinessCounts: extra,
-      copy:
-        `Prospective evidence ledger is absent or unread. As-of ${asOf}. Counts stay Unknown. ` +
-        "Missing is not zero. UNMEASURED is not a pass.",
+      copy: "Prospective evidence ledger is absent.",
       href,
       hrefLabel,
     };
   }
 
   const statusLabel = readinessStatus === "Unknown" ? "UNMEASURED" : readinessStatus;
-  const provisionalCopy = provisional
-    ? " Provisional snapshots are unmeasured and are not verified receipts."
-    : "";
-  const partialCopy = partial ? " Some ledger counts are missing and stay Unknown." : "";
+  const provisionalCopy = provisional ? " Provisional snapshots are not verified receipts." : "";
+  const countBits = [
+    counts.consensus_snapshots !== "Unknown" ? `Consensus ${counts.consensus_snapshots}` : "",
+    counts.receipt_verified_snapshots !== "Unknown" ? `Verified ${counts.receipt_verified_snapshots}` : "",
+    counts.provisional_snapshots !== "Unknown" ? `Provisional ${counts.provisional_snapshots}` : "",
+    counts.candidate_events !== "Unknown" ? `Candidates ${counts.candidate_events}` : "",
+    counts.eligible_events !== "Unknown" ? `Eligible ${counts.eligible_events}` : "",
+    extra.real_events !== "Unknown" ? `Real ${extra.real_events}` : "",
+    extra.measurable_events !== "Unknown" ? `Measurable ${extra.measurable_events}` : "",
+    extra.matured_events !== "Unknown" ? `Matured ${extra.matured_events}` : "",
+  ].filter(Boolean);
   return {
     state: partial ? "partial" : statusLabel === "UNMEASURED" || provisional ? "unmeasured" : "ready",
     statusLabel,
@@ -370,13 +375,10 @@ export function summarizeCioProspectiveReadiness(payload, feed = {}) {
     counts,
     readinessCounts: extra,
     copy:
-      `Prospective E1/M1 readiness is ${statusLabel}. Ledger state ${ledgerState}. As-of ${asOf}. ` +
-      `Consensus snapshots ${counts.consensus_snapshots}. Verified receipts ${counts.receipt_verified_snapshots}. ` +
-      `Provisional snapshots ${counts.provisional_snapshots}. Candidate events ${counts.candidate_events}. ` +
-      `Eligible events ${counts.eligible_events}. Real events ${extra.real_events}. ` +
-      `Measurable events ${extra.measurable_events}. Matured events ${extra.matured_events}.` +
-      `${fixtures}${provisionalCopy}${partialCopy} UNMEASURED is not a pass. Readiness is not measured alpha. ` +
-      "This status is not a trade instruction.",
+      `Prospective readiness ${statusLabel}.` +
+      (ledgerState && ledgerState !== "Unknown" ? ` Ledger ${ledgerState}.` : "") +
+      (countBits.length ? ` ${countBits.join(". ")}.` : "") +
+      `${fixtures}${provisionalCopy} Not a trade instruction.`,
     href,
     hrefLabel,
   };
@@ -385,8 +387,8 @@ export function summarizeCioProspectiveReadiness(payload, feed = {}) {
 export function cioProspectiveReadinessHtml(summary) {
   const row = summary && typeof summary === "object" ? summary : summarizeCioProspectiveReadiness(null, { ok: false });
   const href = row.href == null || row.href === "" ? CIO_EDGE_HREF : row.href;
-  return `<aside class="cio-briefing-readiness muted" data-cio-readiness="${escapeHtml(row.state || "unavailable")}">
-    <p><strong>Prospective evidence readiness</strong></p>
+  return `<aside class="cio-briefing-readiness muted" data-cio-readiness="${escapeHtml(row.state || "unavailable")}" hidden>
+    <p><strong>Edge</strong></p>
     <p>${cioEvidenceText(row.copy)}</p>
     ${cioHrefHtml(href, row.hrefLabel || "Open Edge", "Edge link unavailable")}
   </aside>`;
@@ -524,45 +526,17 @@ export function buildCioBriefing(input = {}) {
     .filter(Boolean)
     .slice(0, 5);
 
-  const quoteLine = healthFailed
-    ? "Health feed is unavailable. Quote clock Unknown."
-    : quote.pending
-      ? "Quote probe is pending. Quote clock Unknown."
-      : quoteFailed && !quote.asOf
-        ? "Quote probe failed. Quote clock Unknown."
-        : quoteStale
-          ? `Quote clock ${text(quote.asOf)}. Quote stale vs ${quote.budgetSec || "Unknown"}s budget.`
-          : quote.stale === false
-            ? `Quote clock ${text(quote.asOf)}. Quote stale flag is not set (${quote.budgetSec || "Unknown"}s budget).`
-            : quote.asOf
-              ? `Quote clock ${text(quote.asOf)}. Quote freshness Unknown.`
-              : "Quote clock Unknown. Quote freshness is unset.";
-  const cacheLine = quote.cacheFreshness
-    ? `Health-deep cache freshness ${quote.cacheFreshness}. That cache clock is not the quote clock.`
-    : "";
-
-  const scanStaleCopy = scanStale ? ` Scan is older than the ${scanBudget}s freshness budget.` : "";
-  const portfolioAsOfTrust = portfolioFailed
-    ? "Portfolio feed is unavailable."
-    : asOfLabel === "Unknown"
-      ? "Portfolio as-of Unknown."
-      : portfolioClock === "stale"
-        ? `Portfolio as-of ${asOfLabel} is stale vs ${portfolioBudget}s budget.`
-        : asOfLabel === "null"
-          ? "Portfolio as-of null. Portfolio freshness Unknown."
-          : portfolioClock === "unknown"
-            ? `Portfolio as-of ${asOfLabel}. Portfolio freshness Unknown.`
-            : `Portfolio as-of ${asOfLabel}.`;
-
   const items = [
     {
       id: "changed",
       question: "What changed since the last review?",
       answer: scanFailed
-        ? "Scan summary feed is unavailable. Last scan clock and qualified names were not loaded."
-        : scanAt
-          ? `Last scan ${scanAt}. Qualified names: ${count(signals)}. Scan freshness budget ${scanBudget}s.${scanStaleCopy}`
-          : "Last scan time is Unknown. No scan clock is stored.",
+        ? "Scan summary feed is unavailable."
+        : [
+            measuredCount(signals) != null ? `Qualified names: ${count(signals)}.` : "",
+          ]
+            .filter(Boolean)
+            .join(" ") || "No scan stored.",
       href: "/?screen=operations&section=scan",
       hrefLabel: "Open scan",
     },
@@ -570,13 +544,15 @@ export function buildCioBriefing(input = {}) {
       id: "portfolio",
       question: "What matters to the portfolio today?",
       answer: portfolioFailed
-        ? "Portfolio feed is unavailable. Holdings and book value were not loaded."
-        : positions == null
-          ? "Portfolio coverage is Unknown. Holdings were not loaded."
-          : `${count(positions)} positions` +
-            (hasOwn(portfolio, "equity_count") ? `, ${count(equity)} equities` : "") +
-            (hasOwn(portfolio, "option_count") ? `, ${count(options)} options` : "") +
-            `. Book value ${money(bookValue)}. As-of ${asOfLabel}. Fetched ${fetchedLabel}.`,
+        ? "Portfolio feed is unavailable."
+        : [
+            positions == null ? "" : `${count(positions)} positions`,
+            hasOwn(portfolio, "equity_count") && equity != null ? `${count(equity)} equities` : "",
+            hasOwn(portfolio, "option_count") && options != null ? `${count(options)} options` : "",
+            measuredAmount(bookValue) != null ? `Book value ${money(bookValue)}.` : "",
+          ]
+            .filter(Boolean)
+            .join(" "),
       href: "/?screen=research&section=portfolio",
       hrefLabel: "Open portfolio",
     },
@@ -584,14 +560,14 @@ export function buildCioBriefing(input = {}) {
       id: "hurt",
       question: "What could hurt the book, and through which holdings?",
       answer: healthFailed
-        ? "Health feed is unavailable. Quote marks and connection state were not loaded."
-        : quoteFailed || quoteStale
-          ? `Quote health is stale or failed (${healthState}). Position marks may lag. Review holdings before acting.`
+        ? "Health feed is unavailable."
+        : quoteFailed
+          ? "Quote health failed. Position marks may lag. Review holdings before acting."
           : scanFailed
             ? "Scan summary feed is unavailable. Review health and holdings before new risk."
-            : scanStale
-              ? `Scan is stale. Health probe ${healthState}. Review the last scan clock before new risk.`
-              : `Health probe ${healthState}. No live order path is opened from this briefing.`,
+            : healthState && healthState !== "Unknown"
+              ? `Health ${healthState}.`
+              : "No live order path from this briefing.",
       href: "/?screen=diagnostics&section=health",
       hrefLabel: "Open health",
     },
@@ -599,12 +575,12 @@ export function buildCioBriefing(input = {}) {
       id: "opportunity",
       question: "Which opportunity deserves investigation?",
       answer: scanFailed
-        ? "Scan summary feed is unavailable. Opportunity rank is Unknown."
+        ? "Scan summary feed is unavailable."
         : lead
-          ? `${lead} is the first stored scan name. Rank is not a trade instruction. Open the company file for measured evidence.`
+          ? `${lead} is the first stored scan name. Rank is not a trade instruction.`
           : rejectedLead
-            ? `${rejectedLead} is not a valid company ticker. Opportunity rank is Unknown.`
-            : "No scan name is stored. Opportunity rank is Unknown.",
+            ? `${rejectedLead} is not a valid company ticker.`
+            : "No scan name is stored.",
       href: lead ? `${CIO_COMPANY_HREF_PREFIX}${encodeURIComponent(lead)}` : "/?screen=operations&section=scan",
       hrefLabel: lead ? "Open company desk" : "Open scan",
     },
@@ -612,43 +588,39 @@ export function buildCioBriefing(input = {}) {
       id: "pending",
       question: "What decisions are pending?",
       answer: pendingFailedFeed || pendingMalformed
-        ? "Pending queue feed is unavailable. Open approvals are not known."
+        ? "Pending queue feed is unavailable."
         : pendingOpen.length
-          ? `${pendingOpen.length} pending item${pendingOpen.length === 1 ? "" : "s"} need review` +
+          ? `${pendingOpen.length} pending` +
             (pendingNames.length ? ` (${pendingNames.join(", ")})` : "") +
-            ". Approval stays on the Today queue."
+            "."
           : pendingFailed.length
-            ? `No pending approvals are stored. ${pendingFailed.length} failed queue row${pendingFailed.length === 1 ? "" : "s"} remain` +
+            ? `${pendingFailed.length} failed queue row${pendingFailed.length === 1 ? "" : "s"}` +
               (failedNames.length ? ` (${failedNames.join(", ")})` : "") +
-              ". Failed rows are not open approvals."
-            : "No pending approvals are stored.",
+              "."
+            : "No pending approvals.",
       href: "/?screen=operations&section=inbox",
       hrefLabel: "Open decision inbox",
     },
     {
       id: "trust",
-      question: "What is stale, missing, or unverified?",
+      question: "What needs attention?",
       answer: [
-        scanFailed ? "Scan summary feed is unavailable." : scanAt ? `Scan clock ${scanAt}.` : "Scan clock Unknown.",
-        !scanFailed && scanAt ? `Scan freshness budget ${scanBudget}s.` : "",
-        !scanFailed && scanStale ? "Scan is stale." : "",
-        !scanFailed && scanAt && scanFresh.state === "unknown" ? "Scan freshness Unknown." : "",
-        portfolioAsOfTrust,
-        quoteLine,
-        cacheLine,
+        scanFailed ? "Scan summary feed is unavailable." : "",
+        portfolioFailed ? "Portfolio feed is unavailable." : "",
+        healthFailed ? "Health feed is unavailable." : quoteFailed ? "Quote probe failed." : "",
         validationFailed ? "Validation feed is unavailable." : validation ? `Validation ${validation}.` : "",
-        "Missing values stay Unknown. This briefing does not invent prices or scores.",
       ]
         .filter(Boolean)
         .join(" "),
       href: "/?screen=diagnostics&section=health",
-      hrefLabel: "Open provenance",
+      hrefLabel: "Open health",
     },
     {
       id: "system",
       question: "What changed in the system, and what remains blocked?",
       answer:
-        "Plugin LIVE stays regime_v2_only. Promotion floors and Stage 2b remain operator decisions. Research claims stay blocked until those gates are signed.",
+        "Plugin LIVE stays Regime V2 only. Promotion floors and Stage 2b remain operator decisions." +
+        (validationFailed ? " Validation feed unavailable." : validation ? ` Validation ${validation}.` : ""),
       href: "/?screen=diagnostics&section=decision",
       hrefLabel: "Open decision panel",
     },
@@ -656,35 +628,29 @@ export function buildCioBriefing(input = {}) {
 
   const anyFeedFailed = scanFailed || portfolioFailed || pendingFailedFeed || healthFailed || validationFailed;
   const headline = anyFeedFailed
-    ? "Some briefing feeds failed. Unavailable answers are not measured empty books."
-    : quoteFailed || quoteStale
-      ? "Health is degraded. Review stale marks and pending decisions before new risk."
-      : scanStale
-        ? "The last scan is stale. Confirm evidence clocks before any decision."
-        : pendingOpen.length
-          ? `${pendingOpen.length} pending decision${pendingOpen.length === 1 ? "" : "s"} and the last scan need review.`
-          : lead
-            ? `${lead} is the first stored scan name. Confirm evidence before any decision.`
-            : "No measured scan name is stored. Start from health, holdings, and the last scan clock.";
+    ? "Some briefing feeds failed."
+    : quoteFailed
+      ? "Health is degraded. Review pending decisions before new risk."
+      : pendingOpen.length
+        ? `${pendingOpen.length} pending decision${pendingOpen.length === 1 ? "" : "s"}.`
+        : lead
+          ? `${lead} is the first scan name.`
+          : "";
 
   // Same measured values as the detailed answers; missing is never zero.
   const metrics = [
-    { id: "scan", label: "Qualified names", value: scanFailed ? "Unavailable" : count(signals),
-      context: scanFailed ? "Scan feed failed" : scanAt ? (scanStale ? "Last scan is stale" : scanFresh.state === "fresh" ? "Within freshness budget" : "Freshness unknown") : "No verified scan clock",
-      tone: scanFailed || scanStale ? "warning" : "neutral" },
-    { id: "book", label: "Book value", value: portfolioFailed ? "Unavailable" : money(bookValue),
-      context: portfolioFailed ? "Portfolio feed failed" : count(positions) + " positions · as-of " + (asOfLabel === "null" ? "not supplied" : asOfLabel === "Unknown" ? "unknown" : portfolioClock),
-      tone: portfolioFailed || portfolioClock !== "fresh" ? "warning" : "neutral" },
+    { id: "scan", label: "Qualified names", value: scanFailed ? "" : signals == null ? "" : String(signals),
+      context: scanFailed ? "Scan feed failed" : "",
+      tone: scanFailed ? "warning" : "neutral" },
+    { id: "book", label: "Book value", value: portfolioFailed ? "" : money(bookValue) === "Unknown" ? "" : money(bookValue),
+      context: portfolioFailed ? "Portfolio feed failed" : positions == null ? "" : `${positions} positions`,
+      tone: portfolioFailed ? "warning" : "neutral" },
     { id: "decisions", label: "Pending decisions",
-      value: pendingFailedFeed || pendingMalformed ? "Unavailable" : Array.isArray(input.pending) ? String(pendingOpen.length) : "Unknown",
-      context: pendingFailedFeed || pendingMalformed ? "Queue feed unavailable" : Array.isArray(input.pending) ? pendingFailed.length + " failed rows · not approvals" : "Queue not loaded",
+      value: pendingFailedFeed || pendingMalformed ? "" : Array.isArray(input.pending) ? String(pendingOpen.length) : "",
+      context: pendingFailedFeed || pendingMalformed ? "Queue feed unavailable" : pendingFailed.length ? `${pendingFailed.length} failed rows` : "",
       tone: pendingFailedFeed || pendingMalformed || pendingFailed.length ? "warning" : "neutral" },
-    { id: "clock", label: "Quote evidence",
-      value: healthFailed ? "Unavailable" : quote.pending ? "Checking" : quoteFailed ? "Failed" : quoteStale ? "Stale" : quote.stale === false && quote.quoteOk === true ? "Within budget" : "Unknown",
-      context: quote.asOf ? "Quote as-of " + quote.asOf : "No verified quote clock",
-      tone: healthFailed || quoteFailed || quoteStale ? "warning" : "neutral" },
   ];
-  const evidenceState = anyFeedFailed ? "Feed gaps" : quoteFailed || quoteStale || scanStale || portfolioClock !== "fresh" || quote.clockState === "unknown" || validationFailed || validation === "failed" ? "Review evidence" : "Evidence review";
+  const evidenceState = quoteFailed || validationFailed || validation === "failed" ? "Review" : "";
   return { headline, items, lead, metrics, evidenceState };
 }
 
@@ -714,25 +680,28 @@ export function cioEvidenceText(value) {
 
 function cioMetricsHtml(metrics) {
   if (!Array.isArray(metrics) || !metrics.length) return "";
-  return '<dl class="cio-briefing-metrics" aria-label="Measured desk status">' + metrics.map((metric) =>
+  const rows = metrics.filter((metric) => metric && ((metric.value && metric.value !== "Unknown" && metric.value !== "Unavailable") || metric.context));
+  if (!rows.length) return "";
+  return '<dl class="cio-briefing-metrics" aria-label="Measured desk status">' + rows.map((metric) =>
     '<div class="cio-briefing-metric" data-cio-metric="' + escapeHtml(metric.id) + '" data-tone="' + (metric.tone === "warning" ? "warning" : "neutral") + '">' +
     '<dt class="cio-briefing-metric-label">' + htmlText(metric.label) + '</dt>' +
     '<dd class="cio-briefing-metric-value">' + htmlText(metric.value) + '</dd>' +
-    '<dd class="cio-briefing-metric-context">' + cioEvidenceText(metric.context) + '</dd></div>'
+    (metric.context ? '<dd class="cio-briefing-metric-context">' + cioEvidenceText(metric.context) + '</dd>' : "") +
+    "</div>"
   ).join("") + '</dl>';
 }
 
-export function cioBriefingLoadingHtml(label = "Loading scan, portfolio, pending decisions, and health clocks.") {
+export function cioBriefingLoadingHtml(label = "Loading.") {
   return `<div class="cio-briefing-loading" aria-busy="true" aria-live="polite">
     <p class="cio-briefing-kicker">CIO briefing</p>
-    <h2 class="cio-briefing-headline">Checking what matters today.</h2>
+    <h2 class="cio-briefing-headline">Loading.</h2>
     <p class="muted" data-cio-loading>${htmlText(label)}</p>
     <div class="cio-briefing-skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   </div>`;
 }
 
 export function cioBriefingHtml(brief, options = {}) {
-  const items = Array.isArray(brief?.items) ? brief.items : [];
+  const items = Array.isArray(brief?.items) ? brief.items.filter((item) => item && (item.answer || item.href)) : [];
   const rows = items
     .map(
       (item) => `<li class="cio-briefing-item" data-cio-item="${escapeHtml(item.id)}">
@@ -748,11 +717,11 @@ export function cioBriefingHtml(brief, options = {}) {
   const statusRole = state === "error" ? "alert" : state === "partial" || state === "loading" ? "status" : "";
   const statusCopy =
     state === "error"
-      ? "CIO briefing feeds failed. Answers are unavailable."
-      : state === "partial"
-        ? "Some briefing feeds failed. Unavailable answers are not measured empty books."
+      ? "Briefing feeds failed."
+        : state === "partial"
+        ? "Some briefing feeds failed."
         : state === "loading"
-          ? "Refreshing CIO briefing feeds."
+          ? "Refreshing."
           : "";
   const statusHtml = statusRole
     ? `<p class="muted cio-briefing-status" role="${statusRole}">${htmlText(statusCopy)}</p>`
@@ -762,17 +731,14 @@ export function cioBriefingHtml(brief, options = {}) {
         retryDisabled ? "Retry limit reached" : "Retry briefing feeds"
       }</button>`
     : "";
-  const limitHtml =
-    retry && retryDisabled
-      ? `<p class="muted">Retry limit reached. Navigate or reload Today to request the briefing again.</p>`
-      : "";
+  const limitHtml = "";
   const readinessHtml = options.readiness ? cioProspectiveReadinessHtml(options.readiness) : "";
   const metricsHtml = cioMetricsHtml(brief?.metrics);
   return `<header class="cio-briefing-header">
     <div class="cio-briefing-eyebrow"><p class="cio-briefing-kicker">CIO briefing</p>
-      ${brief?.evidenceState ? cioHrefHtml("/?screen=diagnostics&section=health", brief.evidenceState) : '<span class="muted">Evidence status</span>'}</div>
-    <h2 class="cio-briefing-headline">${htmlText(brief?.headline || "Checking what matters today.")}</h2>
-    <p class="muted cio-briefing-subtitle">What matters now, what to investigate, and which evidence still needs review.</p>
+      ${brief?.evidenceState ? cioHrefHtml("/?screen=diagnostics&section=health", brief.evidenceState) : ""}</div>
+    <h2 class="cio-briefing-headline">${htmlText(brief?.headline || "CIO briefing")}</h2>
+    <p class="muted cio-briefing-subtitle"></p>
     </header>
     ${statusHtml}
     ${metricsHtml}

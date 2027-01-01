@@ -79,14 +79,14 @@ test("weekly stage path keeps only exact inputs", () => {
 test("weekly stage renders rows, dates, and the reason a name is unknown", () => {
   const html = weeklyStageHtml({ payload: stagePayload() }, { filter: "all" });
   assert.match(html, /data-weekly-stage-state="ready"/);
-  assert.match(html, /As of <strong>2026-12-29<\/strong>\. Week ending <strong>2026-12-24<\/strong>/);
+  assert.match(html, /<strong>2026-12-29<\/strong>\. Week ending <strong>2026-12-24<\/strong>/);
   assert.match(html, /<label class="rsd-field" for="weeklyStageAsOf">As of/);
   assert.match(html, /id="weeklyStageAsOf"[^>]*type="text"/);
   assert.match(html, /placeholder="YYYY-MM-DD"/);
   assert.doesNotMatch(html, /type="date"/);
   assert.match(html, /Stage 2-compatible<\/span>/);
   assert.match(html, /\+10\.00%/);
-  assert.match(html, /A week-end close is missing/);
+  assert.match(html, /No week-end close/);
   assert.doesNotMatch(html, /has finished but is not in the local bar cache/);
   assert.match(weeklyStageHtml({ payload: stagePayload({ newer_completed_week_missing: true }) }), /has finished but is not in/);
 
@@ -166,7 +166,7 @@ test("alpha digest shows checked figures, withheld figures, and review gaps", ()
   assert.match(html, /No alpha is qualified\./);
   assert.match(html, /Reviewed 2026-12-30/);
   assert.match(html, /book_b clears both floors\./);
-  assert.match(html, /<td>Unavailable<\/td><td>Withheld: source not on this machine<\/td>/);
+  assert.match(html, /<td>—<\/td><td>Withheld: source not on this machine<\/td>/);
   const unread = digestPayload({
     sections: {
       measured: [digestRow("floors", "verified", "PF mean >= 1.20")],
@@ -186,7 +186,7 @@ test("alpha digest refuses claims and explains an unavailable digest", () => {
   }
   const sections = { measured: [], exploratory: [], diagnostic: [], unmeasured: [] };
   const closed = alphaDigestHtml({ payload: digestPayload({ headline: null, sections, reason: "signal_edge_ledger_missing" }) });
-  assert.match(closed, /The signal edge ledger is missing/);
+  assert.match(closed, /The signal edge ledger is unavailable/);
   assert.doesNotMatch(closed, /<table>/);
 });
 

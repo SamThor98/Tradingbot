@@ -168,7 +168,7 @@ export function scanSurface(opts = {}) {
   const surface = scanSurfaceState(opts);
   if (!opts.scanAt || surface.phase === "loading" || surface.phase === "error") return surface;
   const provenance = scanProvenance({ scanAt: opts.scanAt, diagnostics: opts.diagnostics, now: opts.now });
-  return { ...surface, detail: `${surface.detail} ${provenance.label}.`, provenance };
+  return { ...surface, provenance };
 }
 
 function scanSurfaceState({
@@ -263,10 +263,10 @@ function scanSurfaceState({
     return {
       phase: "empty",
       headline: "Scan finished with insufficient data.",
-      detail: `Data quality is ${dq}. Zero qualified names is not a verified empty book.`,
+      detail: "Zero qualified names is not a verified empty book.",
       retry: false,
       showProgress: false,
-      tableMessage: `Scan finished with insufficient data (${dq}).`,
+      tableMessage: "Scan finished with insufficient data.",
     };
   }
   if (rows <= 0) {

@@ -101,8 +101,8 @@ test("timeAgo buckets seconds/minutes/hours/days", () => {
   assert.equal(timeAgo(new Date(now - 3 * 60_000).toISOString()), "3m ago");
   assert.equal(timeAgo(new Date(now - 2 * 3_600_000).toISOString()), "2h ago");
   assert.equal(timeAgo(new Date(now - 3 * 86_400_000).toISOString()), "3d ago");
-  assert.equal(timeAgo(""), "unknown");
-  assert.equal(timeAgo("garbage"), "unknown");
+  assert.equal(timeAgo(""), "—");
+  assert.equal(timeAgo("garbage"), "—");
 });
 
 test("durationSec returns whole seconds or null for invalid ranges", () => {

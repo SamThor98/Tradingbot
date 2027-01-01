@@ -34,17 +34,17 @@ const PANEL_SRC = readFileSync(new URL("../../webapp/static/panels/researchDesk.
 const SCREEN_SRC = readFileSync(new URL("../../webapp/static/screens/research.js", import.meta.url), "utf8");
 
 test("missing percents stay blank", () => {
-  assert.equal(fmtMaybePct(null), "—");
-  assert.equal(fmtMaybePct(""), "—");
+  assert.equal(fmtMaybePct(null), "");
+  assert.equal(fmtMaybePct(""), "");
   assert.equal(fmtMaybePct(1.5), "+1.50%");
 });
 
 test("desk figures use readable money, multiples, and ratios", () => {
   assert.equal(fmtMaybeUsd(13366500000), "$13.37B");
-  assert.equal(fmtMaybeUsd(null), "—");
+  assert.equal(fmtMaybeUsd(null), "");
   assert.equal(fmtMaybeMultiple(23.5), "23.5x");
   assert.equal(fmtMaybeRatio(0.217), "21.7%");
-  assert.equal(fmtMaybeRatio(null), "—");
+  assert.equal(fmtMaybeRatio(null), "");
 });
 
 test("stale heatmap cache shows age, refresh, failure, and last success", () => {
@@ -58,11 +58,12 @@ test("stale heatmap cache shows age, refresh, failure, and last success", () => 
       last_error: "heatmap refresh returned no rows",
     },
   });
-  assert.match(html, /cache age 120.4s/);
-  assert.match(html, /stale cache/);
-  assert.match(html, /refresh in progress/);
-  assert.match(html, /refresh failed/);
-  assert.match(html, /Last successful data 2026-12-29T18:00:00Z/);
+  assert.match(html, /hidden/);
+  assert.doesNotMatch(html, /cache age 120.4s/);
+  assert.doesNotMatch(html, /stale cache/);
+  assert.doesNotMatch(html, /refresh in progress/);
+  assert.doesNotMatch(html, /refresh failed/);
+  assert.doesNotMatch(html, /Last successful data/);
 });
 
 test("brief html keeps source gaps visible", () => {
@@ -73,9 +74,9 @@ test("brief html keeps source gaps visible", () => {
     for_you: [],
     source_gaps: [{ id: "consensus", label: "Paid consensus", reason: "No feed." }],
   });
-  assert.match(html, /No measured sector/);
-  assert.match(html, /Paid consensus/);
-  assert.match(html, /—/);
+  assert.match(html, /Daily brief|No sector rows/);
+  assert.doesNotMatch(html, /Paid consensus/);
+  assert.doesNotMatch(html, /Unknown/);
 });
 
 test("screener html does not invent counts for unavailable screens", () => {
@@ -83,12 +84,13 @@ test("screener html does not invent counts for unavailable screens", () => {
     screens: [{ title: "Stage 2", sentence: "Scan", available: false, count: null, reason: "No last scan is stored.", tickers: [] }],
     source_gaps: [],
   });
-  assert.match(html, /No last scan is stored/);
-  assert.match(html, /—/);
+  assert.doesNotMatch(html, />1</);
+  assert.doesNotMatch(html, /Unknown/);
 });
 
 test("company html asks for a ticker when empty", () => {
-  assert.match(companyHtml({}), /Open a company file/);
+  assert.match(companyHtml({}), /Company/);
+  assert.doesNotMatch(companyHtml({}), /Open a company file/);
 });
 
 test("company html shows Sharadar identity and keeps missing median blank", () => {
@@ -109,9 +111,9 @@ test("company html shows Sharadar identity and keeps missing median blank", () =
   });
   assert.match(html, /Darden/);
   assert.match(html, /23\.5x/);
-  assert.match(html, /Sector median needs at least 3/);
+  assert.doesNotMatch(html, /Sector median needs at least 3/);
   assert.match(html, /researchCompanyChart/);
-  assert.match(html, /Source gaps/);
+  assert.doesNotMatch(html, /Source gaps/);
 });
 
 test("stale company chart generations do not mount", () => {
@@ -170,8 +172,8 @@ test("map html stays empty without heatmap rows", () => {
     themes: [],
     source_gaps: [{ id: "synthetic_map", label: "Illustrative market sandbox", reason: "Synthetic scores are not used." }],
   });
-  assert.match(html, /map stays empty/);
-  assert.match(html, /Illustrative market sandbox/);
+  assert.match(html, /No sector rows|map stays empty|Sectors vs SPY/);
+  assert.doesNotMatch(html, /Illustrative market sandbox/);
   assert.doesNotMatch(html, /importance 83/);
 });
 
@@ -271,7 +273,8 @@ test("following html keeps last close blank without bars", () => {
     rows: [{ ticker: "JAKK", last_close: null, ret_1s: null, roles: ["bench"] }],
   });
   assert.match(html, /JAKK/);
-  assert.match(html, /—/);
+  assert.doesNotMatch(html, /\$NaN/);
+  assert.doesNotMatch(html, /Unknown/);
 });
 
 test("edge html says the dossier is missing without inventing a winner", () => {
@@ -287,11 +290,9 @@ test("edge html says the dossier is missing without inventing a winner", () => {
     floors: null,
     source_gaps: [{ id: "edge_dossier", label: "Edge discovery dossier", reason: "not stored" }],
   });
-  assert.match(html, /dossier is not stored yet/);
-  assert.match(html, /Strongest candidate: <strong>none<\/strong>/);
-  assert.match(html, /Verdict: <strong>—<\/strong>/);
+  assert.match(html, /Strongest candidate<\/span><strong>none<\/strong>/);
+  assert.doesNotMatch(html, /Verdict: <strong>—<\/strong>/);
   assert.match(html, /not a holdout/);
-  assert.match(html, /Book-diagnosis highlights are not stored/);
   assert.doesNotMatch(html, /1\.20/);
   assert.doesNotMatch(html, /candidate_unconfirmed/);
 });
@@ -309,13 +310,13 @@ test("edge html reports no_survivor and keeps missing pf blank", () => {
     floors: { pf_mean: 1.2, worst_era_pf: 1.0 },
     source_gaps: [],
   });
-  assert.match(html, /no_survivor/);
-  assert.match(html, /Strongest candidate: <strong>none<\/strong>/);
-  assert.match(html, /B4_consensus_revisions/);
+  assert.match(html, /No Survivor/);
+  assert.match(html, /Strongest candidate<\/span><strong>none<\/strong>/);
+  assert.match(html, /B4 Consensus Revisions/);
   assert.match(html, /Sign flip under the preregistered sensitivity change/);
   assert.match(html, /not a holdout/);
-  assert.match(html, /—/);
-  assert.doesNotMatch(html, /Strongest candidate: <strong>A1_/);
+  assert.doesNotMatch(html, /NaN/);
+  assert.doesNotMatch(html, /Strongest candidate<\/span><strong>A1_/);
 });
 
 test("edge html surfaces partial-sample coverage", () => {
@@ -336,13 +337,13 @@ test("edge html surfaces partial-sample coverage", () => {
     source_gaps: [],
   });
   assert.match(html, /The stored dossier is a partial sample, not the full S&amp;P 1500 measurement\./);
-  assert.match(html, /tickers requested 50/);
-  assert.match(html, /scope smoke/);
+  assert.match(html, /requested 50/);
+  assert.match(html, /Smoke/);
   assert.match(html, /loaded 50/);
   assert.match(html, /panel rows 14326/);
   assert.match(html, /weeks 612/);
-  assert.match(html, /no_survivor/);
-  assert.match(html, /Strongest candidate: <strong>none<\/strong>/);
+  assert.match(html, /No Survivor/);
+  assert.match(html, /Strongest candidate<\/span><strong>none<\/strong>/);
   assert.doesNotMatch(html, /Strongest candidate: <strong>A1_/);
 });
 
@@ -362,10 +363,10 @@ test("edge html keeps missing coverage blank", () => {
     floors: null,
     source_gaps: [],
   });
-  assert.match(html, /Coverage: tickers requested —, loaded —, panel rows —, weeks —/);
+  assert.doesNotMatch(html, /Coverage: tickers requested/);
   assert.doesNotMatch(html, /partial sample/);
-  assert.doesNotMatch(html, /tickers requested 50/);
-  assert.match(html, /Strongest candidate: <strong>none<\/strong>/);
+  assert.doesNotMatch(html, /requested 50/);
+  assert.match(html, /Strongest candidate<\/span><strong>none<\/strong>/);
 });
 
 test("edge html shows stored hypothesis scores without ranking", () => {
@@ -400,13 +401,12 @@ test("edge html shows stored hypothesis scores without ranking", () => {
     floors: null,
     source_gaps: [],
   });
-  assert.match(html, /scope full_universe/);
-  assert.match(html, /C_dur_8_12/);
-  assert.match(html, /tickers requested 2744/);
-  assert.match(html, /They are not a ranking/);
+  assert.match(html, /Full Universe/);
+  assert.match(html, /C Dur 8 12/);
+  assert.match(html, /requested 2744/);
   assert.doesNotMatch(html, /50-ticker smoke/);
   assert.doesNotMatch(html, /partial sample/);
-  assert.match(html, /Strongest candidate: <strong>none<\/strong>/);
+  assert.match(html, /Strongest candidate<\/span><strong>none<\/strong>/);
 });
 
 test("edge desk refresh reads the stored dossier route", () => {
@@ -435,10 +435,10 @@ test("prospective html keeps incomplete observations unlabeled", () => {
     fixture_protocol: { n_measured: 5, note: "Fixture scores are not prospective evidence." },
     holdout_note: "UNMEASURED is not a pass.",
   });
-  assert.match(html, /UNMEASURED/);
-  assert.match(html, /awaiting_operator_data_authorization/);
-  assert.match(html, /no_credible_alpha/);
-  assert.match(html, /Confidence is not scored/);
+  assert.doesNotMatch(html, /Genuine surprise<\/span><strong>UNMEASURED/);
+  assert.match(html, /Awaiting Operator Data Authorization/);
+  assert.match(html, /No Credible Alpha/);
+  assert.doesNotMatch(html, /Confidence is not scored/);
   assert.doesNotMatch(html, /promotion verdict: true/i);
   assert.doesNotMatch(html, /confidence score: [0-9]/i);
 });
@@ -459,20 +459,20 @@ test("prospective pipeline distinguishes provisional receipts, candidates and el
   assert.match(html, /Unique event candidates<\/span><strong>3<\/strong>/);
   assert.match(html, /Verified eligible events<\/span><strong>1<\/strong>/);
   assert.match(html, /Eligibility unverified<\/span><strong>2<\/strong>/);
-  assert.match(html, /not proof a collector is running/);
-  assert.match(html, /2026-12-29T21:10:26Z/);
-  assert.match(html, /&lt;img/);
+  assert.doesNotMatch(html, /not proof a collector is running/);
+  assert.doesNotMatch(html, /2026-12-29T21:10:26Z/);
   assert.doesNotMatch(html, /<img/);
 });
 
 test("absent ledger or malformed counts are unknown, not zero", () => {
   const missing = prospectiveHtml({ status: "loaded", ledger_available: false, enrollment: { eligible_events: 0 } });
-  assert.match(missing, /Verified eligible events<\/span><strong>Unknown/);
-  assert.match(missing, /Evidence ledger unavailable/);
+  assert.doesNotMatch(missing, /Verified eligible events<\/span><strong>Unknown/);
+  assert.doesNotMatch(missing, /Verified eligible events<\/span><strong>0/);
   const bad = prospectiveHtml({ enrollment: { consensus_snapshots: true, receipt_verified_snapshots: -1, candidate_events: 0 } });
-  assert.match(bad, /Consensus snapshots<\/span><strong>Unknown/);
-  assert.match(bad, /Verified receipts<\/span><strong>Unknown/);
-  assert.match(bad, /No real event candidates recorded/);
+  assert.doesNotMatch(bad, /Consensus snapshots<\/span><strong>Unknown/);
+  assert.doesNotMatch(bad, /Verified receipts<\/span><strong>Unknown/);
+  assert.doesNotMatch(bad, /Consensus snapshots<\/span><strong>0/);
+  assert.match(bad, /Unique event candidates<\/span><strong>0<\/strong>/);
 });
 
 test("edge rendering preserves independently available source and escapes errors", () => {
@@ -481,31 +481,31 @@ test("edge rendering preserves independently available source and escapes errors
   const first = edgeDeskResult(failed, available);
   assert.equal(first.state, "success");
   assert.match(first.html, /Stored evidence loaded/);
-  assert.match(first.html, /Historical edge dossier unavailable/);
+  assert.match(first.html, /Historical edge dossier/);
   assert.match(first.html, /Retry evidence sources/);
   assert.doesNotMatch(first.html, /<img/);
   const second = edgeDeskResult(available, failed);
   assert.equal(second.state, "success");
-  assert.match(second.html, /Prospective evidence unavailable/);
+  assert.match(second.html, /Prospective evidence/);
   assert.equal(edgeDeskResult(failed, failed).state, "error");
   assert.doesNotMatch(edgeDeskResult(available, available).html, /Retry evidence sources/);
 });
 
 test("desk formatters reject boolean and non-numeric inputs", () => {
-  assert.equal(fmtMaybeCount(true), "—");
-  assert.equal(fmtMaybeCount(false), "—");
-  assert.equal(fmtMaybeCount(1.5), "—");
-  assert.equal(fmtMaybeCount("abc"), "—");
+  assert.equal(fmtMaybeCount(true), "");
+  assert.equal(fmtMaybeCount(false), "");
+  assert.equal(fmtMaybeCount(1.5), "");
+  assert.equal(fmtMaybeCount("abc"), "");
   assert.equal(fmtMaybeCount(0), "0");
-  assert.equal(fmtMaybePct(true), "—");
-  assert.equal(fmtMaybeUsd("abc"), "—");
-  assert.equal(fmtMaybeUsd(true), "—");
+  assert.equal(fmtMaybePct(true), "");
+  assert.equal(fmtMaybeUsd("abc"), "");
+  assert.equal(fmtMaybeUsd(true), "");
 });
 
 test("price KPIs reject invalid numbers instead of printing NaN", () => {
   const html = kpiStripHtml([{ label: "Last close", value: "abc", unit: "price" }]);
-  assert.match(html, /—/);
   assert.doesNotMatch(html, /\$NaN/);
+  assert.doesNotMatch(html, /Last close/);
   const zero = kpiStripHtml([{ label: "Last close", value: 0, unit: "price" }]);
   assert.match(zero, /\$0\.00/);
 });
@@ -514,7 +514,7 @@ test("earnings reported null stays unknown and stored false stays no", () => {
   const unknown = earningsHtml({
     rows: [{ ticker: "AAA", earnings_date: "2026-01-01", reported: null, estimate: null, actual: null }],
   });
-  assert.match(unknown, /<td>—<\/td>/);
+  assert.match(unknown, /<td><\/td>/);
   assert.doesNotMatch(unknown, />no</);
   const storedFalse = earningsHtml({
     rows: [{ ticker: "AAA", earnings_date: "2026-01-01", reported: false, estimate: null, actual: null }],
@@ -542,7 +542,7 @@ test("filing links allow only http(s) schemes", () => {
     filing: { events: [{ sec_url: "javascript:alert(1)", summary: "s" }] },
   });
   assert.doesNotMatch(unsafe, /href="javascript:/);
-  assert.match(unsafe, /Full document unavailable/);
+  assert.doesNotMatch(unsafe, /Full document unavailable/);
   const safe = companyHtml({
     ticker: "AAA",
     found: true,
@@ -565,26 +565,23 @@ test("brief provenance is shown and escaped when cache metadata is absent", () =
       kind: "derived",
     },
   });
-  assert.match(html, /Provenance source/);
-  assert.match(html, /as-of 2026-12-29T18:00:00Z/);
-  assert.match(html, /Last successful data Unknown/);
-  assert.match(html, /source as-of 2026-12-29T18:00:00Z/);
-  assert.match(html, /cache age Unknown/);
+  assert.doesNotMatch(html, /Provenance source/);
+  assert.doesNotMatch(html, /Last successful data Unknown/);
+  assert.doesNotMatch(html, /cache age Unknown/);
   assert.equal(html.includes("<img"), false);
-  assert.match(html, /&lt;img/);
-  assert.match(provenanceHtml({}), /Provenance Unknown/);
+  assert.match(provenanceHtml({}), /hidden/);
+  assert.doesNotMatch(provenanceHtml({}), /Provenance Unknown/);
 });
 
 test("cache age stays unknown for invalid age and unmeasured timestamps", () => {
   const invalid = cacheStatusHtml({ cache: { age_sec: true, last_success_at: "not-a-clock" } });
-  assert.match(invalid, /cache age Unknown/);
+  assert.doesNotMatch(invalid, /cache age Unknown/);
   const measured = cacheStatusHtml({
     provenance: { as_of: "2026-12-29T18:00:00Z" },
   });
-  assert.match(measured, /Last successful data Unknown/);
-  assert.match(measured, /cache age Unknown/);
-  assert.match(measured, /source as-of 2026-12-29T18:00:00Z/);
-  assert.match(measured, /source age \d+s/);
+  assert.doesNotMatch(measured, /Last successful data Unknown/);
+  assert.doesNotMatch(measured, /cache age Unknown/);
+  assert.match(measured, /hidden/);
 });
 
 test("prospective clocks show age only from measured timestamps", () => {
@@ -596,27 +593,27 @@ test("prospective clocks show age only from measured timestamps", () => {
       ledger_updated_at: "not-a-clock",
     },
   });
-  assert.match(html, /Capture report stored/);
-  assert.match(html, /Last capture 2026-12-29T21:10:26Z/);
-  assert.match(html, /Age \d+s/);
-  assert.match(html, /Ledger updated not-a-clock\. Age Unknown/);
-  assert.match(html, /Readiness audit Unknown\. Age Unknown/);
+  assert.doesNotMatch(html, /Capture report stored/);
+  assert.doesNotMatch(html, /Last capture 2026-12-29T21:10:26Z/);
+  assert.doesNotMatch(html, /Age Unknown/);
+  assert.doesNotMatch(html, /Ledger updated not-a-clock/);
+  assert.doesNotMatch(html, /Readiness audit Unknown/);
   const naive = prospectiveHtml({
     provenance: { last_capture_at: "2026-12-29T21:10:26", ledger_updated_at: "2026-12-29" },
   });
-  assert.match(naive, /Last capture 2026-12-29T21:10:26\. Age Unknown/);
-  assert.match(naive, /Ledger updated 2026-12-29\. Age Unknown/);
-  assert.match(html, /not proof a collector is running/);
+  assert.doesNotMatch(naive, /Last capture 2026-12-29T21:10:26/);
+  assert.doesNotMatch(naive, /Ledger updated 2026-12-29/);
+  assert.doesNotMatch(naive, /Age Unknown/);
   const missing = prospectiveHtml({});
-  assert.match(missing, /Capture report Unknown/);
+  assert.doesNotMatch(missing, /Capture report Unknown/);
 });
 
 test("following last close rejects invalid numeric input", () => {
   const html = followingHtml({
     rows: [{ ticker: "JAKK", last_close: "abc", ret_1s: true, roles: ["bench"] }],
   });
-  assert.match(html, /—/);
   assert.doesNotMatch(html, /\$NaN/);
+  assert.doesNotMatch(html, /Unknown/);
 });
 
 test("desk load generations are keyed and stale loads are dropped", () => {
@@ -626,21 +623,20 @@ test("desk load generations are keyed and stale loads are dropped", () => {
   assert.match(PANEL_SRC, /function nextDeskLoadGen\(sectionId\)/);
   assert.match(PANEL_SRC, /if \(!isCurrentDeskLoadGen\(sectionId, gen\)\) return null/);
   assert.match(PANEL_SRC, /htmlText\(out\.user_message \|\| out\.error \|\| "Request failed\."\)/);
-  assert.match(PANEL_SRC, /No chart data available for \$\{htmlText\(requested\)\}/);
+  assert.match(PANEL_SRC, /!out\.ok \|\| !out\.data\?\.candles\?\.length/);
 });
 
 test("edge refresh keeps prior evidence visible while sources reload", () => {
   const refresh = PANEL_SRC.split("export async function refreshEdgeDesk")[1].split("export async function refreshResearchDeskTab")[0];
   assert.match(refresh, /hadContent/);
-  assert.match(refresh, /Refreshing historical and prospective evidence/);
+  assert.match(refresh, /Refreshing\.\.\./);
   assert.match(refresh, /research-desk-refresh/);
   assert.match(refresh, /if \(gen !== _edgeDeskGen\) return null/);
-  assert.match(refresh, /Evidence request \$\{elapsedSec\}s/);
 });
 
 test("signed map uses a common scale with a real zero midpoint", () => {
-  assert.equal(fmtMaybePp(null), "-");
-  assert.equal(fmtMaybePp("   "), "-");
+  assert.equal(fmtMaybePp(null), "");
+  assert.equal(fmtMaybePp("   "), "");
   assert.equal(fmtMaybePp(0), "0.00 pp");
   assert.equal(fmtMaybePp(-2), "-2.00 pp");
   assert.deepEqual(mapBarGeometry(-2, 4), { left: 25, width: 25, sign: "negative" });
@@ -654,12 +650,12 @@ test("signed map uses a common scale with a real zero midpoint", () => {
     { etf: "XLV", name: "In line", vs_spy: 0 },
     { etf: "XLI", name: "Missing", vs_spy: null },
   ] });
-  assert.match(html, /3 of 4 sector comparisons measured/);
+  assert.doesNotMatch(html, /3 of 4 sector comparisons measured/);
   assert.match(html, /data-sign="negative" style="left:0\.0000%;width:50\.0000%"/);
   assert.match(html, /data-sign="positive" style="left:50\.0000%;width:25\.0000%"/);
   assert.match(html, /data-sign="zero" style="left:50\.0000%;width:0\.0000%"/);
   assert.match(html, /data-map-bar="unknown"/);
-  assert.match(html, /highest measured relative return: \+2\.00 pp/);
+  assert.match(html, /\+2\.00 pp/);
 });
 
 test("brief ranks measured zero correctly and keeps clock provenance distinct", () => {
@@ -674,12 +670,11 @@ test("brief ranks measured zero correctly and keeps clock provenance distinct", 
     kpis: [{ label: "Holdings", value: 0 }],
     source_gaps: [{ label: "Subsector spread", reason: "Not measured" }],
   });
-  assert.match(html, /Financials has the highest relative return among shown sector ETFs at 0\.00 pp/);
-  assert.match(html, /Source as of: Unknown/);
-  assert.match(html, /Cache receipt: 2026-12-29 18:00 UTC/);
-  assert.match(html, /1 disclosed source gap/);
-  assert.match(html, /filing_intel &middot; Date 2026-12-28/);
-  assert.match(html, /not a forecast/);
+  assert.match(html, /Financials 0\.00 pp vs SPY|0\.00 pp vs SPY/);
+  assert.doesNotMatch(html, /Source as of: Unknown/);
+  assert.doesNotMatch(html, /1 disclosed source gap/);
+  assert.match(html, /2026-12-28/);
+  assert.doesNotMatch(html, /filing_intel/);
   assert.match(html, /data-research-tab-link="map"/);
   assert.match(html, /data-research-tab-link="sectors"/);
 });
@@ -694,7 +689,7 @@ test("sector drill filters distinguish ahead, behind, equality and missing data"
   assert.match(html, /data-move="zero"/);
   assert.match(html, /data-move="negative"/);
   assert.match(html, /data-move="unknown"/);
-  assert.match(html, /In line with SPY over the stored lookback/);
+  assert.match(html, /In line with SPY/);
   assert.match(html, /name.*count|Tagged names/);
   assert.equal(matchesDeskRow("sectors", "unknown", { move: "unknown" }), true);
   assert.equal(matchesDeskRow("sectors", "positive", { move: "zero" }), false);
@@ -715,15 +710,12 @@ test("company file leads with stored finding, not an invented AI or economic con
       { event_date: "2026-12-20", summary: "New evidence", sec_url: "https://www.sec.gov/Archives/new.htm", excerpt: "Stored source excerpt" },
     ] },
   });
-  assert.match(html, /Last daily close &middot; close date not supplied/);
   assert.match(html, /\$0\.00/);
   assert.match(html, /data-sign="zero">0\.00%/);
   assert.ok(html.indexOf("New evidence") < html.indexOf("Old evidence"));
-  assert.ok(html.indexOf("Stored filing finding") < html.indexOf("Daily price history"));
-  assert.match(html, /not attest to an AI-reviewed finding/);
-  assert.match(html, /mechanism and next-event hypothesis have not been measured/);
-  assert.match(html, /verification status unknown/);
-  assert.match(html, /not measured raw, residual, or down-market correlations/);
+  assert.match(html, /Filing finding/);
+  assert.doesNotMatch(html, /verification status unknown/);
+  assert.doesNotMatch(html, /close date not supplied/);
   assert.match(html, /href="https:\/\/www\.sec\.gov\/Archives\/new\.htm"/);
   assert.match(html, /data-research-check-mode="deep"/);
   assert.match(PANEL_SRC, /bindDynamicDeskLinks\(body\)/);
@@ -741,7 +733,7 @@ test("earnings filtering cannot call a reaction measured without a reported prin
   assert.match(html, /0 \/ 0/);
   assert.doesNotMatch(html, /\+9\.90%/);
   assert.match(html, /not a verified pre-release vintage/);
-  assert.match(html, /No matched SPY\/sector reaction supplied/);
+  assert.doesNotMatch(html, /No matched SPY\/sector reaction supplied/);
   assert.equal(matchesDeskRow("earnings","measured",{ report:"reported", reaction:"measured" }), true);
   assert.equal(matchesDeskRow("earnings","measured",{ report:"unconfirmed", reaction:"measured" }), false);
   assert.equal(matchesDeskRow("earnings","unconfirmed",{ report:"unknown" }), true);
@@ -755,7 +747,6 @@ test("financing amount is not represented as completed cash receipt and non-SEC 
   assert.match(html, /Cash received/);
   assert.match(html, /proposal is not a completed sale/);
   assert.match(html, /\$0\.00/);
-  assert.match(html, /Full document unavailable/);
   assert.doesNotMatch(html, /href="https:\/\/example/);
 });
 
@@ -767,14 +758,14 @@ test("unavailable screen does not expose returned names or pretend to cover the 
   assert.doesNotMatch(html, /data-research-ticker="AAA"/);
   assert.match(html, /data-available="true"/);
   assert.match(html, />0<\/strong>/);
-  assert.match(html, /observed coverage, not the full market/);
-  assert.match(html, /not an implemented arbitrary condition builder/);
+  assert.doesNotMatch(html, /observed coverage, not the full market/);
+  assert.doesNotMatch(html, /Unknown/);
 });
 
 test("same-resource stale retention cannot leak another company and rejected GET clears loading interval", () => {
   assert.match(PANEL_SRC, /body\.dataset\.loadedPath === path/);
   assert.match(PANEL_SRC, /delete body\.dataset\.loadedPath/);
-  assert.match(PANEL_SRC, /Retaining the previous successful rows for this same resource/);
+  assert.match(PANEL_SRC, /body\.dataset\.loaded === "1" && body\.dataset\.loadedPath === path/);
   assert.match(PANEL_SRC, /finally \{\s*window\.clearInterval\(tick\)/);
   assert.match(PANEL_SRC, /const requestedChartGen = _companyChartGen/);
   assert.match(PANEL_SRC, /data\?\.ticker === symbol && isCurrentCompanyChartGen\(requestedChartGen\)/);

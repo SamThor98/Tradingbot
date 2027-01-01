@@ -21,7 +21,7 @@ export function pillar4LabelFrom(source) {
 
 function fmtNum(value, digits = 1) {
   const number = Number(value);
-  if (!Number.isFinite(number)) return "—";
+  if (!Number.isFinite(number)) return "";
   return number.toFixed(digits);
 }
 
@@ -39,19 +39,20 @@ export function pillarChipsHtml(row, pillar4Label = "") {
     const state = chipState(row, key);
     const tone = state === "pass" ? "pass" : state === "fail" ? "fail" : "unmeasured";
     const label = key === "p4_quality" && p4 ? `P4 ${p4}` : shortLabel;
-    return `<span class="four-pillar-chip four-pillar-chip--${escapeHtml(tone)}" data-pillar="${escapeHtml(key)}" data-state="${escapeHtml(state)}" title="${escapeHtml(label)}">${escapeHtml(label)} ${escapeHtml(state)}</span>`;
+    const shown = state === "unmeasured" ? "" : state;
+    return `<span class="four-pillar-chip four-pillar-chip--${escapeHtml(tone)}" data-pillar="${escapeHtml(key)}" data-state="${escapeHtml(state)}">${escapeHtml(label)}${shown ? ` ${escapeHtml(shown)}` : ""}</span>`;
   }).join("");
 }
 
 export function catalystTierBadgeHtml(row) {
   const tier = row?.catalyst_tier;
-  const label = safeText(row?.catalyst_tier_label || (tier ? `T${tier}` : "Unclassified"));
+  const label = safeText(row?.catalyst_tier_label || (tier ? `T${tier}` : ""));
   const tone = tier === 1 || tier === 2 ? "eligible" : tier === 4 ? "noise" : "other";
   return `<span class="four-pillar-tier four-pillar-tier--${escapeHtml(tone)}" data-tier="${escapeHtml(safeText(tier ?? "none"))}">${escapeHtml(label)}</span>`;
 }
 
 function tickerCell(row) {
-  const ticker = safeText(row?.ticker || "—");
+  const ticker = safeText(row?.ticker || "");
   const symbol = escapeHtml(ticker);
   const raw = encodeURIComponent(String(row?.ticker || "").trim().toUpperCase());
   const bench = row?.bench_member ? `<span class="four-pillar-bench-badge">Bench</span>` : "";
@@ -65,18 +66,18 @@ function tickerCell(row) {
 
 export function discordHookBadgeHtml(enabled) {
   const on = enabled === true;
-  const label = on ? "Discord hook: enabled" : "Discord hook: disabled";
+  const label = on ? "Discord on" : "Discord off";
   const tone = on ? "on" : "off";
   return `<span class="four-pillar-discord four-pillar-discord--${tone}" data-discord-hook="${on ? "enabled" : "disabled"}">${escapeHtml(label)}</span>`;
 }
 
 export function fourPillarScreenerView(envelope) {
   if (!envelope || envelope.ok === false) {
-    const detail = safeText(envelope?.error || envelope?.detail || envelope?.user_message || "Could not read the latest screen.");
+    const detail = safeText(envelope?.error || envelope?.detail || envelope?.user_message || "");
     const blackout = String(detail).includes("close_blackout") || envelope?.status === 409;
     return {
       state: "error",
-      headline: blackout ? "Four-pillar screen is in the close blackout." : "Four-pillar screen unavailable.",
+      headline: blackout ? "Four-pillar screen is in the close blackout." : "Four-pillar screen failed.",
       detail: blackout ? "Runs are blocked 3:00-4:45 PM CT. Nothing is traded." : detail,
       retry: true,
       rows: [],
@@ -93,8 +94,8 @@ export function fourPillarScreenerView(envelope) {
   if (data.status === "unrun" || (!rows.length && data.status !== "ok" && data.status !== "empty" && data.status !== "running")) {
     return {
       state: "empty",
-      headline: "No four-pillar screen on file.",
-      detail: "Run Screen Now to rank flow-scan names, the Ready Bench, and optional tickers. This panel is read only.",
+      headline: "",
+      detail: "",
       retry: false,
       rows: [],
       asOf: data.as_of || null,
@@ -106,8 +107,8 @@ export function fourPillarScreenerView(envelope) {
   if (!rows.length) {
     return {
       state: "empty",
-      headline: data.status === "running" ? "Screen already running." : "Screen finished with no ranked rows.",
-      detail: "Missing inputs stay unmeasured. Discord stays silent.",
+      headline: data.status === "running" ? "Screen already running." : "",
+      detail: "",
       retry: false,
       rows: [],
       asOf: data.as_of || null,
@@ -119,7 +120,7 @@ export function fourPillarScreenerView(envelope) {
   return {
     state: "success",
     headline: `${rows.length} ranked names`,
-    detail: `Four-pillar candidates from local briefs, flow scan, and catalyst tiers. Pillar 4: ${safeText(pillar4Label)}. As of ${safeText(data.as_of || "—")}.`,
+    detail: "",
     retry: false,
     rows,
     asOf: data.as_of || null,
@@ -138,9 +139,9 @@ export function renderFourPillarTable(rows, pillar4Label = "") {
     .map((row) => {
       const instant = row?.instant_pass_failed
         ? `<span class="four-pillar-instant">Instant-pass${Array.isArray(row?.instant_pass_reasons) && row.instant_pass_reasons.length ? `: ${escapeHtml(row.instant_pass_reasons.join(", "))}` : ""}</span>`
-        : `<span class="muted">—</span>`;
+        : `<span class="muted"></span>`;
       return `<tr>
-        <td class="mono-nums">${escapeHtml(safeText(row?.rank ?? "—"))}</td>
+        <td class="mono-nums">${escapeHtml(safeText(row?.rank ?? ""))}</td>
         <td>${tickerCell(row)}</td>
         <td>
           <div class="mono-nums">${escapeHtml(safeText(row?.pillars_passed ?? 0))}/4</div>

@@ -33,7 +33,7 @@ export const RESEARCH_TICKER_CONTEXT_DESTINATIONS = Object.freeze(["company-hist
 export const RESEARCH_TICKER_CONTEXT_COMPANY_HISTORY_PATH = "/api/research-desk/company-operating-history";
 export const VALUATION_PREFILL_SCHEMA_ID = "valuation_workbook_sources_v1";
 export const WATCHLIST_MARKET_SCHEMA_ID = "research_watchlist_market_data_v1";
-export const UNKNOWN = "Unknown";
+export const UNKNOWN = "—";
 
 const TICKER_RE = /^[A-Z][A-Z0-9.-]{0,9}$/;
 const QUERY_INJECTION_RE = /[&=?#/%\\\s<>'"`]|%3d|%26/i;
@@ -398,7 +398,7 @@ function destinationCopy(context) {
   const availability = context.availability || availabilityFor(context.ticker, context.as_of);
   const history =
     availability.companyHistory === "available"
-      ? `${ticker} Company History is available at cutoff ${RESEARCH_TICKER_CONTEXT_FIXED_AS_OF}. Latest-vintage filings are not PIT.`
+      ? `${ticker} Company History at cutoff ${RESEARCH_TICKER_CONTEXT_FIXED_AS_OF}.`
       : `${ticker} Company History is unavailable. Reviewed coverage is AAPL, NVDA, and CVX. AAPL is not substituted.`;
   return {
     history,
@@ -445,7 +445,7 @@ export function researchTickerContextHtml(rawState = {}) {
     <h2 id="rtcHeading">${escapeHtml(RESEARCH_TICKER_CONTEXT_HEADING)}</h2>
     <p>Exact ticker <strong data-rtc-exact-ticker>${escapeHtml(ticker || UNKNOWN)}</strong>. Cutoff <strong data-rtc-exact-cutoff>${escapeHtml(
       context.as_of || UNKNOWN,
-    )}</strong>. Source <strong>${escapeHtml(SOURCE_LABELS[context.source] || UNKNOWN)}</strong>.</p>
+    )}</strong>.</p>
     <ul class="rtc-availability">
       <li data-rtc-availability="company-history" data-rtc-available="${escapeHtml(context.availability.companyHistory)}">${escapeHtml(
         copy.history,

@@ -193,7 +193,7 @@ test("driver studies section is a hidden idle desk panel with accessible heading
   assert.match(INDEX_SRC, /id="researchDriverStudiesSection"[^>]*aria-label="Driver studies"/);
   assert.match(slice, /<h2 class="visually-hidden">Driver studies<\/h2>/);
   assert.match(slice, /id="researchDriverStudiesBody"[^>]*aria-live="polite"/);
-  assert.match(slice, /Open Drivers to load stored driver studies\. Missing files stay missing\./);
+  assert.match(slice, /id="researchDriverStudiesBody"/);
   assert.equal(researchTabForSection("researchDriverStudiesSection"), "drivers");
   assert.equal(normalizeResearchTab("drivers"), "drivers");
   assert.equal(normalizeResearchTab("driver-studies"), "drivers");

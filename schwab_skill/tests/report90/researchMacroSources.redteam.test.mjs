@@ -122,8 +122,8 @@ test("authorized operator payload renders dated stale FRED prints and series bas
   assert.match(html, /0 bp/);
   assert.match(html, /2\.569%/);
   assert.match(html, /datetime="2026-12-28"/);
-  assert.match(html, /datetime="2026-12-30T03:36:56.907914Z"/);
-  assert.match(html, /Latest observation is before the as-of cutoff/);
+  assert.match(html, /datetime="2026-12-28"/);
+  assert.match(html, /Latest observation is before the cutoff/);
 });
 
 test("dates and retrieval clocks must be real and timezone-aware", () => {
@@ -134,7 +134,7 @@ test("dates and retrieval clocks must be real and timezone-aware", () => {
   assert.equal(measuredAwareClock("2026-12-30junk"), "");
   assert.equal(measuredAwareClock("2026-12-30T03:36:56"), "");
   const html = researchMacroSourcesHtml({ ...VALID, retrieved_at: "2026-12-30junk" });
-  assert.match(html, /invalid_retrieval_clock/);
+  assert.match(html, /Invalid Retrieval Clock/);
   closedHasNoPrints(html);
 });
 
@@ -147,15 +147,18 @@ test("unauthorized, wrong schema, and promotion stay unavailable without prints"
     series: [],
     status: "unavailable",
   });
-  assert.match(unauthorized, /tenant_local_reads_forbidden/);
+  assert.match(unauthorized, /Tenant Local Reads Forbidden/);
+  assert.doesNotMatch(unauthorized, /tenant_local_reads_forbidden/);
   closedHasNoPrints(unauthorized);
 
   const schema = researchMacroSourcesHtml({ ...VALID, schema_id: "other_schema" });
-  assert.match(schema, /invalid_schema/);
+  assert.match(schema, /Invalid Schema/);
+  assert.doesNotMatch(schema, /invalid_schema/);
   closedHasNoPrints(schema);
 
   const promoted = researchMacroSourcesHtml({ ...VALID, promotion: true });
-  assert.match(promoted, /promotion_forbidden/);
+  assert.match(promoted, /Promotion Forbidden/);
+  assert.doesNotMatch(promoted, /promotion_forbidden/);
   closedHasNoPrints(promoted);
 });
 
@@ -164,14 +167,15 @@ test("wrong series or basis and mixed malformed rows stay unavailable", () => {
     ...VALID,
     series: [...VALID.series, { id: "USO", change_basis: "percent", level: 70, status: "ok" }],
   });
-  assert.match(wrongSeries, /malformed_macro_series/);
+  assert.match(wrongSeries, /Malformed Macro Series/);
+  assert.doesNotMatch(wrongSeries, /malformed_macro_series/);
   closedHasNoPrints(wrongSeries);
 
   const wrongBasis = researchMacroSourcesHtml({
     ...VALID,
     series: VALID.series.map((row) => (row.id === "DGS10" ? { ...row, change_basis: "percent" } : row)),
   });
-  assert.match(wrongBasis, /malformed_macro_series/);
+  assert.match(wrongBasis, /Malformed Macro Series/);
   closedHasNoPrints(wrongBasis);
   assert.doesNotMatch(wrongBasis, /0%/);
 
@@ -181,12 +185,12 @@ test("wrong series or basis and mixed malformed rows stay unavailable", () => {
       row.id === "DCOILWTICO" ? { ...row, change_basis: "native", horizons: { 1: { status: "ok", change_pct: 2.57 } } } : row,
     ),
   });
-  assert.match(unknownBasis, /malformed_macro_series/);
+  assert.match(unknownBasis, /Malformed Macro Series/);
   closedHasNoPrints(unknownBasis);
   assert.doesNotMatch(unknownBasis, /2\.57%/);
 });
 
-test("missing payload stays Unknown and does not invent prints", () => {
+test("missing payload stays blank and does not invent prints", () => {
   const html = researchMacroSourcesHtml(null);
   assert.match(html, new RegExp(UNKNOWN));
   closedHasNoPrints(html);

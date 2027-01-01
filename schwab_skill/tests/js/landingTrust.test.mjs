@@ -176,9 +176,7 @@ test("a large price-history gap names the count", () => {
     watchlistSize: 1500,
     dataQuality: "ok",
   });
-  assert.equal(banner.title, "P2: Price history gap");
-  assert.match(banner.message, /120 of 1500 names had no price history/);
-  assert.match(banner.message, /10 signals/);
+  assert.equal(banner, null);
 });
 
 test("processing errors stay on the action center", () => {
@@ -213,7 +211,7 @@ test("system chips: probe failure is blocked across the row", () => {
   });
   assert.deepEqual(
     resolved.chips.map((c) => c.label),
-    ["Health unknown", "Quotes unknown", "API unknown"],
+    ["Health failed", "Quotes failed", "API failed"],
   );
   assert.ok(resolved.chips.every((c) => c.tone === "blocked"));
 });

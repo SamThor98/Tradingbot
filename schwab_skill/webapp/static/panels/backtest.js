@@ -44,9 +44,7 @@ import { loadScanCatalog, primaryStrategyIdForTimeframe } from "./scanStudio.js"
  * (no `backtest_transport` in public-config).
  */
 export const LOCAL_BACKTEST_NOTICE =
-  "This server does not expose the backtest queue. Restart the dashboard on a current " +
-  "build, or run `python backtest.py` from schwab_skill/ (results are written to " +
-  ".backtest_results.json and validation_artifacts/).";
+  "This server does not expose the backtest queue. Restart the dashboard on a current build.";
 
 export function isBacktestQueueAvailable() {
   const cfg = state.publicConfig || {};
@@ -662,7 +660,7 @@ export function renderBacktestRunCompare(rows) {
     })
     .join("");
   box.innerHTML = `
-    <p class="muted small">Last ${completed.length} completed run${completed.length === 1 ? "" : "s"} — chronological, not ranked. PF is per-window.</p>
+    <p class="muted small">Last ${completed.length} completed run${completed.length === 1 ? "" : "s"}.</p>
     <div class="table-wrap">
       <table class="bt-run-compare-table">
         <caption class="visually-hidden">Recent backtest runs</caption>
@@ -1054,7 +1052,7 @@ export function renderBacktestQueueNowSummary() {
   const who = backtestSpecSummaryLine(withoutDates) || "current index and strategies";
   const five = previewBacktestWindowYears(5);
   const eight = previewBacktestWindowYears(8);
-  el.textContent = `Ready: ${who}. Queue last 5 years uses ${five.start} → ${five.end}. Queue last 8 years uses ${eight.start} → ${eight.end}.`;
+  el.textContent = `${who}. 5y ${five.start} to ${five.end}. 8y ${eight.start} to ${eight.end}.`;
   const custom = spec.universe_mode === "tickers" || spec.universe_preset === "custom";
   const weekly = String(spec.scan_timeframe || "daily").toLowerCase() !== "daily";
   const n = Array.isArray(spec.tickers) ? spec.tickers.length : 0;
@@ -1075,7 +1073,7 @@ export function renderBacktestQueueNowSummary() {
   }
   if (resetBtn) resetBtn.classList.toggle("hidden", parts.length === 0);
   if (hint && !state.publicConfig?.saas_mode) {
-    hint.textContent = "Same index and strategy as Edit settings. One replay at a time.";
+    hint.textContent = "";
   }
 }
 
@@ -1093,7 +1091,7 @@ export function applyNamedIndexQueueDefaults() {
   const th = document.getElementById("btTheory");
   if (th) th.value = "";
   renderBacktestQueueNowSummary();
-  setBtMetaMessage("Reset to S&P 1500 · Stage 2 / VCP · daily. Click Queue last 5 years or Queue last 8 years.");
+  setBtMetaMessage("Reset to S&P 1500 Stage 2 / VCP daily.");
 }
 
 export async function queueBacktestWindow(

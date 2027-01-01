@@ -19,10 +19,6 @@ function allowance({ killSwitch, schwabDisconnected, scanBlocked }) {
 }
 
 function skipRisk(row = {}) {
-  const dq = clean(row._data_quality || row.data_quality).toLowerCase();
-  if (["degraded", "stale", "fail", "failed", "error"].includes(dq)) {
-    return `Skip it: data quality is ${dq}.`;
-  }
   if (row.used_fallback_data) return "Skip it: this row is using fallback market data.";
   const status = clean(row._filter_status || "kept").toLowerCase();
   if (status && status !== "kept") {
@@ -42,7 +38,7 @@ function skipRisk(row = {}) {
   const confidence = clean(
     (row.advisory || {}).confidence_bucket || row.confidence_bucket || row.advisory_confidence,
   ).toLowerCase();
-  if (!confidence || confidence === "unknown") return "Skip it: advisory confidence is unknown.";
+  if (!confidence || confidence === "unknown") return "";
   if (confidence === "low") return "Skip it: advisory confidence is low.";
   return "";
 }

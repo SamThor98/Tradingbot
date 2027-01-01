@@ -2,7 +2,7 @@
  * Read-only stock personality cards. Daily-bar stats, never an order.
  */
 
-import { escapeHtml, formatDecimal, htmlText, safeText } from "./format.js";
+import { escapeHtml, htmlText, safeText } from "./format.js";
 
 export const BENCH_TICKERS = Object.freeze(["NTCT", "KLIC", "PLAB", "STAA", "PEGA", "USLM"]);
 export const INTRADAY_TODO = "TODO: wire read-only intraday/minute bar history when available";
@@ -15,27 +15,28 @@ function finiteNumber(value) {
 
 function pct(value, digits = 2) {
   const number = finiteNumber(value);
-  if (number === null) return "—";
-  return `${formatDecimal(number, digits)}%`;
+  if (number === null) return "";
+  return `${number.toFixed(digits)}%`;
 }
 
 function rate(value) {
   const number = finiteNumber(value);
-  if (number === null) return "—";
-  return `${formatDecimal(number * 100, 1)}%`;
+  if (number === null) return "";
+  return `${(number * 100).toFixed(1)}%`;
 }
 
 function clv(value) {
   const number = finiteNumber(value);
-  if (number === null) return "—";
-  return formatDecimal(number, 3);
+  if (number === null) return "";
+  return number.toFixed(3);
 }
 
 function smaPair(fast, slow) {
   const left = finiteNumber(fast);
   const right = finiteNumber(slow);
-  const leftText = left === null ? "—" : formatDecimal(left, 2);
-  const rightText = right === null ? "—" : formatDecimal(right, 2);
+  const leftText = left === null ? "" : left.toFixed(2);
+  const rightText = right === null ? "" : right.toFixed(2);
+  if (!leftText && !rightText) return "";
   return `${leftText} / ${rightText}`;
 }
 
@@ -48,8 +49,8 @@ export function stockPersonalityView(envelope) {
   if (!envelope || envelope.ok === false) {
     return {
       state: "error",
-      headline: "Personality stats unavailable.",
-      detail: safeText(envelope?.error || "Could not read local daily bars."),
+      headline: "Personality stats failed.",
+      detail: safeText(envelope?.error || ""),
       retry: true,
       data: null,
     };
@@ -59,7 +60,7 @@ export function stockPersonalityView(envelope) {
     return {
       state: "error",
       headline: "Ticker is not valid.",
-      detail: "Use a plain symbol such as PLAB.",
+      detail: "",
       retry: false,
       data,
     };
@@ -67,8 +68,8 @@ export function stockPersonalityView(envelope) {
   if (data.status && data.status !== "ok") {
     return {
       state: "empty",
-      headline: `No local daily bars for ${data.ticker || "this ticker"}.`,
-      detail: safeText(data.personality_summary || data.reason || "Cache miss stays empty."),
+      headline: "",
+      detail: safeText(data.personality_summary || data.reason || ""),
       retry: true,
       data,
     };
@@ -76,8 +77,8 @@ export function stockPersonalityView(envelope) {
   if (!data.ticker) {
     return {
       state: "empty",
-      headline: "Enter a ticker to load personality stats.",
-      detail: "Read only. Local daily bars. Nothing is ordered.",
+      headline: "Enter a ticker.",
+      detail: "",
       retry: false,
       data,
     };
@@ -85,13 +86,14 @@ export function stockPersonalityView(envelope) {
   return {
     state: "success",
     headline: `${data.ticker} personality`,
-    detail: safeText(data.personality_summary || "Measured from local daily bars."),
+    detail: safeText(data.personality_summary || ""),
     retry: false,
     data,
   };
 }
 
 function metric(label, value) {
+  if (!value) return "";
   return `<div class="stock-personality-metric"><span>${escapeHtml(label)}</span><strong class="mono-nums">${escapeHtml(value)}</strong></div>`;
 }
 
@@ -119,7 +121,7 @@ function cardsHtml(data) {
     )}
     ${card(
       "Pullback Depth",
-      `${metric("Class", safeText(pull.classification || "—"))}
+      `${metric("Class", safeText(pull.classification || ""))}
        ${metric("Typical range", pct(pull.typical_range_pct))}
        ${metric("Median pullback", pct(pull.median_pullback_pct))}
        ${metric("P75 pullback", pct(pull.p75_pullback_pct))}
@@ -139,7 +141,7 @@ function cardsHtml(data) {
        ${metric("Mean CLV 60d", clv(clv60.mean_clv))}
        ${metric("Top quartile", pct(clv20.top_quartile_pct, 1))}
        ${metric("Bottom quartile", pct(clv20.bottom_quartile_pct, 1))}
-       ${metric("Up-day vs down-day CLV", `${clv(clv20.up_day_mean_clv)} / ${clv(clv20.down_day_mean_clv)}`)}`,
+       ${metric("Up-day vs down-day CLV", clv(clv20.up_day_mean_clv) || clv(clv20.down_day_mean_clv) ? `${clv(clv20.up_day_mean_clv)} / ${clv(clv20.down_day_mean_clv)}` : "")}`,
     )}
   </div>`;
 }
@@ -152,7 +154,7 @@ export function stockPersonalityHtml(view) {
   const data = view.data && typeof view.data === "object" ? view.data : {};
   const fallback = data.intraday_source === "daily_fallback" || Boolean(data.intraday_todo);
   const badge = fallback
-    ? `<p class="stock-personality-todo" data-intraday-todo="true">${htmlText(data.intraday_todo || INTRADAY_TODO)}</p>`
+    ? `<p class="stock-personality-todo" data-intraday-todo="true" hidden></p>`
     : "";
   const summary =
     view.state === "success"

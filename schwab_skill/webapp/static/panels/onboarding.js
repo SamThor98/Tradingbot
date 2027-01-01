@@ -42,10 +42,10 @@ const STEP_NAMES = {
   test_paper_order: "Paper Order",
 };
 const STEP_DESCS = {
-  connect: "Token files exist for market & account sessions.",
-  verify_token_health: "Live API check: market token, account token, and quote probe.",
-  test_scan: "Run the signal scanner and confirm no fatal errors.",
-  test_paper_order: "Shadow-mode order to verify execution path.",
+  connect: "Market and account sessions.",
+  verify_token_health: "Token and quote check.",
+  test_scan: "Scanner smoke test.",
+  test_paper_order: "Shadow-mode paper order.",
 };
 
 /** Ordered list of steps shown in the visual stepper. */
@@ -115,7 +115,7 @@ function renderAuthBootstrapSection(portalConfig) {
     ? `<ul class="onboarding-help-list muted" style="margin: 8px 0 0;">
         ${missing.map((m) => `<li>${esc(m)}</li>`).join("")}
       </ul>`
-    : '<p class="muted" style="margin:8px 0 0;">All required auth pieces are configured for this host.</p>';
+    : "";
 
   const supabaseUrl = cfg?.supabase?.url || "";
   const supabaseAnon = cfg?.supabase?.anon_key || "";
@@ -126,8 +126,8 @@ function renderAuthBootstrapSection(portalConfig) {
       ? `<div class="card onboarding-callback-hint" style="margin-top:10px;">
           <p style="margin:0 0 6px;"><strong>Local Schwab setup</strong></p>
           <p class="muted" style="margin:0 0 8px;">
-            Open this dashboard at <strong>${esc(window?.location?.origin || "https://127.0.0.1:8182")}</strong>
-            (HTTPS, not HTTP). Register the callback URL below on <em>both</em> Schwab Developer Portal apps before clicking Connect.
+            Open <strong>${esc(window?.location?.origin || "https://127.0.0.1:8182")}</strong>
+            and register the callback on both Schwab apps.
           </p>
           <p class="muted" style="margin:0;">Callback URL for account and market apps: <strong>${esc(portal.account_callback_url || portal.market_callback_url || "")}</strong></p>
         </div>`
@@ -148,9 +148,7 @@ function renderAuthBootstrapSection(portalConfig) {
       <h3 style="margin:0;">Auth bootstrap</h3>
       ${authPill}
     </div>
-    <p class="muted" style="margin: 6px 0 0;">
-      Missing auth setup is listed first. Available keys/URLs are auto-populated below so you can copy them directly.
-    </p>
+    <p class="muted" style="margin: 6px 0 0;"></p>
     ${missingList}
     ${localConnectHint}
     <details class="onboarding-help" style="margin-top:10px;">
@@ -219,27 +217,27 @@ function wireOnboardingCopyButtons(rootEl) {
 const STEPPER_COPY = {
   account: {
     title: "Connect your Schwab brokerage account",
-    desc: "We will open Schwab so you can approve account access.",
+    desc: "Approve account access.",
   },
   market: {
     title: "Connect Schwab market data",
-    desc: "We will open Schwab so you can approve market data access.",
+    desc: "Approve market data access.",
   },
   verify_token_health: {
     title: "Verify your tokens are live",
-    desc: "Quick API probe to confirm both Schwab tokens accept requests right now.",
+    desc: "Confirm both Schwab tokens.",
   },
   test_scan: {
     title: "Run a test scan",
-    desc: "Scans the universe end-to-end and confirms no fatal errors.",
+    desc: "Run a scan.",
   },
   test_paper_order: {
     title: "Place a paper order",
-    desc: "Shadow-mode order so we know the execution path is wired correctly.",
+    desc: "Shadow-mode order.",
   },
   done: {
-    title: "Setup complete — you're cleared to scan and trade.",
-    desc: "Your Schwab connection is ready. Optional health checks remain below.",
+    title: "Setup complete.",
+    desc: "",
   },
 };
 
@@ -383,7 +381,7 @@ export function renderOnboardingCards(data, { portalConfig = null } = {}) {
   const cards = document.getElementById("onboardingCards");
   if (!cards) return;
   if (!data) {
-    cards.innerHTML = `${renderAuthBootstrapSection(portalConfig)}<p class="muted">Run the wizard or click individual steps above.</p>`;
+    cards.innerHTML = `${renderAuthBootstrapSection(portalConfig)}`;
     wireOnboardingCopyButtons(cards);
     return;
   }
@@ -610,7 +608,7 @@ export async function triggerSchwabAccountOAuth() {
   if (!state.publicConfig?.schwab_oauth) {
     _flashOAuthError(
       "Schwab account OAuth not configured",
-      "The server is missing SCHWAB_ACCOUNT_APP_KEY / SCHWAB_ACCOUNT_APP_SECRET. Set them in your hosting env and redeploy.",
+      "Set SCHWAB_ACCOUNT_APP_KEY and SCHWAB_ACCOUNT_APP_SECRET, then redeploy.",
     );
     return;
   }
@@ -622,7 +620,7 @@ export async function triggerSchwabMarketOAuth() {
   if (!state.publicConfig?.schwab_market_oauth) {
     _flashOAuthError(
       "Schwab market OAuth not configured",
-      "The server is missing SCHWAB_MARKET_APP_KEY / SCHWAB_MARKET_APP_SECRET. Set them in your hosting env and redeploy.",
+      "Set SCHWAB_MARKET_APP_KEY and SCHWAB_MARKET_APP_SECRET, then redeploy.",
     );
     return;
   }

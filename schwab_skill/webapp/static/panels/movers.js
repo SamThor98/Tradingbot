@@ -37,7 +37,7 @@ export async function refreshMovers() {
     "moversStatusStrip",
     "loading",
     "Loading market movers.",
-    "Fetching gainers, losers, and most-active names.",
+    "",
   );
   const out = await api.get("/api/cockpit/movers");
   if (!out.ok) {
@@ -72,13 +72,13 @@ export async function refreshMovers() {
   const total = (movers.gainers || []).length + (movers.losers || []).length + (movers.most_active || []).length;
   if (!total) {
     setAsyncState(grid, ASYNC_EMPTY, {
-      message: "No movers yet (enable MARKET_MOVERS_MODE and link Schwab market data).",
+      message: "No movers yet.",
     });
     setResearchStatusStrip(
       "moversStatusStrip",
       "empty",
       "No movers returned.",
-      "Enable MARKET_MOVERS_MODE and link Schwab market data.",
+      "",
     );
     return;
   }
@@ -87,9 +87,7 @@ export async function refreshMovers() {
     "moversStatusStrip",
     "success",
     `${total} mover names loaded.`,
-    movers.as_of || movers.generated_at
-      ? `Market context only · as of ${safeText(movers.as_of || movers.generated_at)}.`
-      : "Market context only · API as-of was not returned. Freshness is unknown.",
+    "Market context only.",
   );
   grid.innerHTML = `
     <div class="mover-grid">

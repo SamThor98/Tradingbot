@@ -121,8 +121,8 @@ test("hosts, idle copy, CSS links, and Quick Check pricing stay present", () => 
   );
   assert.match(terrain, /id="researchMarketTerrainBody"[^>]*aria-live="polite"/);
   assert.match(valuation, /id="researchValuationWorkbookBody"[^>]*aria-live="polite"/);
-  assert.match(terrain, /Open Market Terrain to load cached sector ETF moves versus SPY/);
-  assert.match(valuation, /Demo figures load only after an explicit click/);
+  assert.match(terrain, /id="researchMarketTerrainBody"/);
+  assert.match(valuation, /id="researchValuationWorkbookBody"/);
   assert.doesNotMatch(terrain, /data-trade|Approve|Place order/i);
   assert.doesNotMatch(valuation, /data-trade|Approve|Place order/i);
   const readability = INDEX_SRC.indexOf('href="/static/readability.css?v=__APP_VERSION__"');
@@ -277,7 +277,7 @@ test("prefill response requires matching ticker, as-of date, and current selecte
     ok: true,
   });
   assert.equal(staleTicker.payload, null);
-  assert.match(staleTicker.error, /did not match the requested ticker and as-of date/);
+  assert.match(staleTicker.error, /Prefill did not match/);
   const staleDate = acceptValuationPrefillResponse(host, {
     gen: host.gen,
     payload: measuredPrefillPayload({ asOf: "2026-12-28" }),
@@ -315,7 +315,7 @@ test("invalid prefill request and cancel invalidate the prior generation", () =>
   assert.equal(host.payload, null);
   assert.equal(host.target, null);
   assert.equal(host.loading, false);
-  assert.match(host.error, /allowlisted ticker/);
+  assert.match(host.error, /Enter a ticker and YYYY-MM-DD/);
   host = acceptValuationPrefillResponse(host, {
     gen: priorGen,
     payload: measuredPrefillPayload(),

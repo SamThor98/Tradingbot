@@ -16,11 +16,11 @@ const TIER_BADGE_LABELS = {
   2: "T2 Major",
 };
 
-export const IMPACT_HEADER = "Tier 1 & 2 only · $0 local filings · Read-only";
+export const IMPACT_HEADER = "Tier 1 and 2";
 
 export function formatUsd(value) {
   const number = Number(value);
-  if (!Number.isFinite(number)) return "unmeasured";
+  if (!Number.isFinite(number)) return "—";
   const sign = number < 0 ? "-" : "";
   const abs = Math.abs(number);
   if (abs >= 1_000_000_000) return `${sign}$${(abs / 1_000_000_000).toFixed(2)}B`;
@@ -31,7 +31,7 @@ export function formatUsd(value) {
 
 export function formatPctOfTtm(value) {
   const number = Number(value);
-  if (!Number.isFinite(number)) return "unmeasured";
+  if (!Number.isFinite(number)) return "—";
   return `${number.toFixed(1)}% of TTM revenue`;
 }
 
@@ -40,7 +40,8 @@ export function materialityBadgeHtml(item) {
   const safeBand = ["transformative", "material", "moderate", "minor", "unmeasured"].includes(band)
     ? band
     : "unmeasured";
-  return `<span class="catalyst-impact-materiality catalyst-impact-${safeBand}" data-materiality="${escapeHtml(safeBand)}">${escapeHtml(safeBand)}</span>`;
+  const shown = safeBand === "unmeasured" ? "—" : safeBand;
+  return `<span class="catalyst-impact-materiality catalyst-impact-${safeBand}" data-materiality="${escapeHtml(safeBand)}">${escapeHtml(shown)}</span>`;
 }
 
 export function catalystTierBadgeHtml(event) {
@@ -100,9 +101,9 @@ function impactValueHtml(item) {
   if (basis === "unmeasured" || item?.materiality_band === "unmeasured") {
     if (Number.isFinite(Number(item?.estimated_annual_revenue_impact_usd)) || Number.isFinite(Number(item?.estimated_tam_usd))) {
       const dollars = formatUsd(item.estimated_tam_usd ?? item.estimated_annual_revenue_impact_usd);
-      return `${escapeHtml(dollars)} · unmeasured vs TTM`;
+      return `${escapeHtml(dollars)}`;
     }
-    return "unmeasured";
+    return "—";
   }
   if (basis === "phase3_tam_vs_ttm") {
     return `TAM ${escapeHtml(formatUsd(item.estimated_tam_usd))} vs TTM ${escapeHtml(formatUsd(item.ttm_revenue_usd))} · ${escapeHtml(formatPctOfTtm(item.pct_of_ttm_revenue))}`;
@@ -123,7 +124,7 @@ export function catalystImpactHtml(view) {
   const pillar = view.pillar4Label
     ? `<p class="catalyst-impact-pillar-label">${escapeHtml(view.pillar4Label)}</p>`
     : "";
-  const stamp = view.asOf ? `<p class="muted">Snapshot as of ${escapeHtml(view.asOf)}</p>` : "";
+  const stamp = "";
   const caveats = (view.caveats || [])
     .map((line) => `<p class="muted">${escapeHtml(line)}</p>`)
     .join("");
@@ -138,7 +139,7 @@ export function catalystImpactHtml(view) {
       const citations = Array.isArray(item.citations) ? item.citations : [];
       const citationBlock = citations.length
         ? `<details class="catalyst-impact-citations"><summary>Filing citations (${citations.length})</summary><ul>${citations.map(citationHtml).join("")}</ul></details>`
-        : `<p class="muted">No filing citation available.</p>`;
+        : "";
       return `<article class="catalyst-impact-card" data-ticker="${escapeHtml(item.ticker)}" data-tier="${escapeHtml(item.tier)}" data-materiality="${escapeHtml(item.materiality_band || "unmeasured")}">
         <header>
           ${catalystTierBadgeHtml(item)}
@@ -148,12 +149,12 @@ export function catalystImpactHtml(view) {
         <p>${escapeHtml(item.title || item.event_type || "—")} · ${escapeHtml(item.event_date || "—")}</p>
         <p>${impactValueHtml(item)}</p>
         <p>${pillar4Html(item, view.pillar4Label)}</p>
-        <p class="muted">Confidence: ${escapeHtml(item.confidence || "unmeasured")}</p>
+        ${item.confidence && item.confidence !== "unmeasured" ? `<p class="muted">Confidence: ${escapeHtml(item.confidence)}</p>` : ""}
         ${citationBlock}
       </article>`;
     })
     .join("");
   const summary = view.summary || {};
-  const summaryLine = `Measured ${escapeHtml(summary.measured ?? 0)} · unmeasured ${escapeHtml(summary.unmeasured ?? 0)} · inflection ${escapeHtml(summary.pillar4_inflection ?? 0)}`;
+  const summaryLine = `Measured ${escapeHtml(summary.measured ?? 0)} · inflection ${escapeHtml(summary.pillar4_inflection ?? 0)}`;
   return `${header}${pillar}${stamp}${caveats}<p class="muted">${summaryLine}</p><div class="catalyst-impact-list">${rows}</div>`;
 }

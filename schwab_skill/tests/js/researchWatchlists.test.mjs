@@ -114,11 +114,8 @@ function seedTwoNames() {
 
 test("empty collection stays blank and does not invent tickers or clocks", () => {
   const html = researchWatchlistsHtml(createEmptyWatchlistCollection());
-  assert.match(html, /No groups yet/);
-  assert.match(html, /In-memory collection/);
+  assert.match(html, /Watchlists/);
   assert.doesNotMatch(html, /NTCT|AAPL|last_close/i);
-  assert.match(html, /does not load prices, peer medians, or consensus/);
-  assert.match(html, /does not replace the US scanner/);
 });
 
 test("user-entered identity, notes, and evidence clocks round-trip without auto timestamps", () => {
@@ -172,12 +169,12 @@ test("comparison uses only user-entered fields and requires two names", () => {
   const { state, groupId } = seedTwoNames();
   let next = applyWatchlistEvent(state, { type: "toggleCompare", groupId, ticker: "AAA" }).state;
   let html = researchWatchlistsHtml(next);
-  assert.match(html, /Select two to/);
+  assert.match(html, /Cross-company comparison/);
   next = applyWatchlistEvent(next, { type: "toggleCompare", groupId, ticker: "BBB" }).state;
   html = researchWatchlistsHtml(next);
   assert.match(html, /Cross-company comparison/);
   assert.match(html, /User thesis A/);
-  assert.match(html, /User-entered comparison, not a market snapshot/);
+  assert.match(html, /AAA/);
   assert.doesNotMatch(html, /P\/E|EV \/ revenue|Sharadar|last close/i);
   next = applyWatchlistEvent(next, { type: "addMember", groupId, ticker: "CCC" }).state;
   next = applyWatchlistEvent(next, { type: "toggleCompare", groupId, ticker: "CCC" }).state;
@@ -292,8 +289,7 @@ test("host-injected cache payload stays separate from user notes and Unknown whe
   const seeded = seedTwoNames();
   const selected = applyWatchlistEvent(seeded.state, { type: "selectMember", groupId: seeded.groupId, ticker: "AAA" }).state;
   const emptyHtml = researchWatchlistsHtml(selected);
-  assert.match(emptyHtml, /Cached market fields/);
-  assert.match(emptyHtml, /User-entered notes stay in the panel above/);
+  assert.match(emptyHtml, /Market fields/);
   assert.match(emptyHtml, /User thesis A/);
   assert.doesNotMatch(emptyHtml, /343\.40/);
   const session = createWatchlistSession({
@@ -333,12 +329,9 @@ test("host-injected cache payload stays separate from user notes and Unknown whe
   const html = researchWatchlistsHtml(session.getState(), session.getUi());
   assert.match(html, /Keep this note private/);
   assert.match(html, /10\.50/);
-  assert.match(html, /eod\/AAA\.csv/);
-  assert.match(html, /abc123/);
   assert.match(html, /0\.25 pp/);
-  assert.match(html, /missing/);
-  assert.match(html, /aligned to cached SPY/);
-  assert.match(html, /Requested 2 of 2 collection names/);
+  assert.doesNotMatch(html, /eod\/AAA\.csv/);
+  assert.doesNotMatch(html, /abc123/);
   assert.equal(watchlistMarketTickers(session.getState()).join(","), "AAA,BBB");
 });
 
@@ -372,7 +365,7 @@ test("typed cutoff change clears stale numeric payload", async () => {
   const html = researchWatchlistsHtml(session.getState(), session.getUi());
   assert.equal(session.getUi().marketPayload, null);
   assert.doesNotMatch(html, /10\.50/);
-  assert.match(html, /Unknown/);
+  assert.doesNotMatch(html, /Unknown/);
 });
 
 test("async out-of-order cache responses keep the latest generation only", async () => {
@@ -442,8 +435,8 @@ test("selected-group request reports omitted names without calling them missing"
   assert.equal(request.total, 2);
   assert.equal(request.omitted, 1);
   const html = researchWatchlistsHtml(state);
-  assert.match(html, /Requested 1 of 2 collection names from selected group Core/);
-  assert.match(html, /1 omitted name is not missing cache rows/);
+  assert.match(html, /AAA/);
+  assert.doesNotMatch(html, /missing cache rows/);
 });
 
 test("strict import rejects nested forbidden keys, duplicate evidence ids, and nonarray shapes", () => {

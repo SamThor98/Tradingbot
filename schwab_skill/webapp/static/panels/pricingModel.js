@@ -10,7 +10,6 @@
 
 import { api } from "../modules/api.js";
 import { escapeHtml, formatPercentPoints, pct } from "../modules/format.js";
-import { humanizeDataQualityLabel } from "../modules/humanize.js";
 import { logEvent } from "../modules/logger.js";
 import { setAsyncState, ASYNC_ERROR, ASYNC_LOADING, ASYNC_EMPTY, ASYNC_SUCCESS } from "../modules/asyncState.js";
 
@@ -99,23 +98,20 @@ function sharadarColumnHtml(cross) {
       ${noticeHtml(
         "Sharadar column unavailable.",
         needsKey
-          ? "Set SHARADAR_API_KEY. This column does not fall back to Yahoo."
-          : cross?.data_quality || cross?.errors?.join(" · ") || "Enable Sharadar to load EV / FCF.",
+          ? "Set SHARADAR_API_KEY."
+          : cross?.errors?.join(" · ") || "Enable Sharadar.",
       )}
     </div>`;
   }
-  const asOf = cross.as_of || cross.daily_date || "n/a";
-  const line = `Sharadar Bundle · as-of ${asOf} · Data quality: ${humanizeDataQualityLabel(cross.data_quality || cross.status || "n/a")}`;
   return `<div class="pricing-model-column">
     <h4 class="pricing-model-col-title">Sharadar Bundle</h4>
-    <p class="muted pricing-model-provenance">${escapeHtml(line)}</p>
     <div class="pricing-model-subgrid">
       <div><span class="muted">Enterprise value</span><strong>${escapeHtml(fmtBillions(cross.ev))}</strong></div>
       <div><span class="muted">EV / EBITDA</span><strong>${escapeHtml(Number.isFinite(Number(cross.evebitda)) ? Number(cross.evebitda).toFixed(2) : "—")}</strong></div>
       <div><span class="muted">ART FCF</span><strong>${escapeHtml(fmtBillions(cross.fcf))}</strong></div>
       <div><span class="muted">Shares</span><strong>${escapeHtml(fmtShares(cross.shares))}</strong></div>
     </div>
-    <p class="muted small">Display only — not mixed into the companyfacts DCF.</p>
+    <p class="muted small">Not mixed into the companyfacts DCF.</p>
   </div>`;
 }
 
@@ -129,14 +125,14 @@ export function pricingModelHtml(payload) {
   if (status === "disabled") {
     return noticeHtml(
       "Companyfacts pricing is off.",
-      "Set COMPANYFACTS_ENABLED=true to load SEC XBRL statements into this panel.",
+      "Set COMPANYFACTS_ENABLED=true.",
     );
   }
   if (status === "not_ingested") {
     return `${noticeHtml(
       `No cached companyfacts for ${ticker || "this ticker"}.`,
-      payload?.reason || "Refresh fundamentals to fetch the SEC XBRL document once.",
-    )}<p class="muted">Click Refresh fundamentals — sliders stay local after that.</p>`;
+      payload?.reason || "Refresh fundamentals.",
+    )}`;
   }
   if (status === "error") {
     return noticeHtml("Pricing model unavailable.", payload?.reason || "SEC companyfacts request failed.");
@@ -147,10 +143,7 @@ export function pricingModelHtml(payload) {
   const provenance = payload?.provenance || {};
   const warnings = Array.isArray(payload?.warnings) ? payload.warnings : [];
   const mos = dcf.margin_of_safety;
-  const asOf = provenance.as_of || "n/a";
-  const sourceLine = `${provenance.source || "sec.companyfacts"} · CIK ${provenance.cik || "—"} · as-of ${asOf}${
-    provenance.from_cache ? " · cached" : ""
-  }`;
+  const sourceLine = `${provenance.source || "sec.companyfacts"} · CIK ${provenance.cik || ""}`.replace(/ · CIK $/, "");
 
   const fcfRows = (dcf.fcf_history || [])
     .slice(-4)
@@ -176,8 +169,8 @@ export function pricingModelHtml(payload) {
     <div class="pricing-model-columns">
       <div class="pricing-model-column">
         <h4 class="pricing-model-col-title">SEC companyfacts</h4>
-        <p class="muted pricing-model-provenance">${escapeHtml(sourceLine)}</p>
-        ${warnings.length ? noticeHtml("Statement gaps", warnings.join(" · ")) : ""}
+        ${sourceLine ? `<p class="muted pricing-model-provenance" hidden>${escapeHtml(sourceLine)}</p>` : ""}
+        ${warnings.length ? noticeHtml("Statement notes", warnings.join(" · ")) : ""}
         <div class="pricing-model-kpis">
           ${kpiTile("Intrinsic value", fmtMoney(dcf.intrinsic_value), "", "per share")}
           ${kpiTile("Price", fmtMoney(dcf.current_price), "", payload?.price_source || "quote")}
@@ -217,7 +210,7 @@ export function pricingModelHtml(payload) {
       </table>
     </details>
     <p class="muted pricing-model-footnote">
-      Research model for ${escapeHtml(ticker)}. Sliders reprice from cached SEC statements — they do not call EDGAR or Yahoo, and they do not change scan scores.
+      Research model for ${escapeHtml(ticker)}. Sliders do not change scan scores.
     </p>
   `;
 }

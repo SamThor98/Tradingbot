@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ideas // Terminal Pro</title>
+  <title>Ideas</title>
   <link rel="stylesheet" href="/static/proto/terminal/tokens.css" />
   <link rel="stylesheet" href="/static/proto/terminal/kit.css" />
   <link rel="stylesheet" href="/static/proto/terminal/ideas.css" />
@@ -12,40 +12,34 @@
 <body>
   <main class="workspace page" id="workspace">
     <div class="kpi-strip" id="kpiStrip">
-      <div class="kpi-card"><span class="kpi-lbl">UNIVERSE SCANNED</span><strong class="kpi-val mono" id="kpiUniv">1469</strong><span class="kpi-sub" id="kpiUnivSub">S&amp;P 1500 cached · 2026-12-29</span></div>
-      <div class="kpi-card kpi-emerald"><span class="kpi-lbl">CAPITAL FLOW LEADERS</span><strong class="kpi-val mono" id="kpiFlow">5</strong><span class="kpi-sub">P1 pass / score ≥ 4</span></div>
-      <div class="kpi-card kpi-cyan"><span class="kpi-lbl">4-PILLAR PASSES</span><strong class="kpi-val mono" id="kpiPillar">2</strong><span class="kpi-sub">>= 3/4 pillars</span></div>
-      <div class="kpi-card kpi-amber"><span class="kpi-lbl">IN BUY ZONE / BENCH</span><strong class="kpi-val mono" id="kpiBench">10</strong><span class="kpi-sub" id="kpiBenchSub">Ready Bench overlap</span></div>
-      <div class="kpi-card kpi-crimson"><span class="kpi-lbl">CLUSTER INSIDER BUYS</span><strong class="kpi-val mono" id="kpiCluster">4</strong><span class="kpi-sub" id="kpiClusterSub">Form 4 cluster cache</span></div>
+      <div class="kpi-card"><span class="kpi-lbl">UNIVERSE</span><strong class="kpi-val mono" id="kpiUniv">1469</strong><span class="kpi-sub" id="kpiUnivSub"></span></div>
+      <div class="kpi-card kpi-emerald"><span class="kpi-lbl">FLOW LEADERS</span><strong class="kpi-val mono" id="kpiFlow">5</strong><span class="kpi-sub"></span></div>
+      <div class="kpi-card kpi-cyan"><span class="kpi-lbl">PILLAR PASSES</span><strong class="kpi-val mono" id="kpiPillar">2</strong><span class="kpi-sub"></span></div>
+      <div class="kpi-card kpi-amber"><span class="kpi-lbl">BUY ZONE</span><strong class="kpi-val mono" id="kpiBench">10</strong><span class="kpi-sub" id="kpiBenchSub"></span></div>
+      <div class="kpi-card kpi-crimson"><span class="kpi-lbl">CLUSTER BUYS</span><strong class="kpi-val mono" id="kpiCluster">4</strong><span class="kpi-sub" id="kpiClusterSub"></span></div>
     </div>
 
     <div class="ideas-toolbar-row">
       <div class="mode-switch" id="modeTabs" role="tablist">
-        <button class="mode-tab active" data-mode="all" role="tab">All Ideas (Merged)</button>
-        <button class="mode-tab" data-mode="flow" role="tab">Capital-Flow Scanner</button>
-        <button class="mode-tab" data-mode="pillars" role="tab">Four-Pillar Screener</button>
-        <button class="mode-tab" data-mode="clusters" role="tab">Insider Cluster Buys</button>
+        <button class="mode-tab active" data-mode="all" role="tab">All</button>
+        <button class="mode-tab" data-mode="flow" role="tab">Flow</button>
+        <button class="mode-tab" data-mode="pillars" role="tab">Pillars</button>
+        <button class="mode-tab" data-mode="clusters" role="tab">Clusters</button>
       </div>
       <div class="ideas-actions">
-        <input class="search-input mono" id="ideaSearch" type="search" placeholder="Filter ticker or sector" autocomplete="off" />
-        <button class="btn-run" id="runRefreshBtn" type="button">Run Refresh</button>
+        <input class="search-input mono" id="ideaSearch" type="search" placeholder="Filter" autocomplete="off" />
+        <button class="btn-run" id="runRefreshBtn" type="button">Refresh</button>
       </div>
     </div>
 
     <div class="toolbar">
       <div class="filter-group" id="ideaFilters">
         <button class="chip active" data-filter="all">All</button>
-        <button class="chip" data-filter="pass34">4/4 or 3/4 Pass</button>
-        <button class="chip" data-filter="highflow">High Flow ≥ 1.3x</button>
+        <button class="chip" data-filter="pass34">3/4+</button>
+        <button class="chip" data-filter="highflow">Flow 1.3x+</button>
         <button class="chip" data-filter="stage2">Stage 2</button>
-        <button class="chip" data-filter="bench">Ready Bench</button>
-        <button class="chip" data-filter="tier1">Tier 1 Catalyst</button>
-      </div>
-      <div class="kbd-hints mono">
-        <span><kbd>j</kbd>/<kbd>k</kbd> select</span>
-        <span><kbd>Enter</kbd> ticker</span>
-        <span><kbd>s</kbd> sort</span>
-        <span><kbd>/</kbd> palette</span>
+        <button class="chip" data-filter="bench">Bench</button>
+        <button class="chip" data-filter="tier1">Tier 1</button>
       </div>
     </div>
 
@@ -57,12 +51,12 @@
               <tr>
                 <th data-sort="ticker">TICKER</th>
                 <th data-sort="last" class="num">LAST</th>
-                <th data-sort="flowScore">CAPITAL FLOW</th>
-                <th data-sort="zoneRank">ZONE / STRUCTURE</th>
-                <th data-sort="passCount">4 PILLARS</th>
-                <th data-sort="composite" class="num">COMPOSITE</th>
-                <th data-sort="calDays">NEXT CATALYST</th>
-                <th class="num">ACTION</th>
+                <th data-sort="flowScore">FLOW</th>
+                <th data-sort="zoneRank">ZONE</th>
+                <th data-sort="passCount">PILLARS</th>
+                <th data-sort="composite" class="num">SCORE</th>
+                <th data-sort="calDays">CATALYST</th>
+                <th class="num"></th>
               </tr>
             </thead>
             <tbody id="ideasTbody"></tbody>
@@ -74,10 +68,10 @@
       <aside class="preview-rail" id="previewRail">
         <div class="preview-head">
           <div>
-            <span class="eyebrow">INSTANT PREVIEW</span>
+            <span class="eyebrow">PREVIEW</span>
             <h2 class="preview-ticker mono" id="prevTicker">NTCT</h2>
           </div>
-          <a class="btn-primary" id="prevOpenBtn" href="/ticker/NTCT">Open Ticker Hub →</a>
+          <a class="btn-primary" id="prevOpenBtn" href="/ticker/NTCT">Open</a>
         </div>
         <div id="previewBody" class="preview-body"></div>
       </aside>

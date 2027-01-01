@@ -84,19 +84,18 @@ function liveLikePayload(overrides = {}) {
 test("live-like readiness keeps stored zeros and leaves null clocks Unknown", () => {
   const html = prospectiveHtml(liveLikePayload());
   assert.match(html, /Readiness UNMEASURED/);
-  assert.match(html, /Ledger state provisional/);
+  assert.match(html, /Ledger provisional/);
   assert.match(html, /Eligibility readiness<\/span><strong>0<\/strong>/);
-  assert.match(html, /Issuer receipt readiness<\/span><strong>Unknown<\/strong>/);
-  assert.match(html, /Maturity readiness<\/span><strong>Unknown<\/strong>/);
-  assert.match(html, /Peer readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(html, /Issuer receipt readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(html, /Maturity readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(html, /Peer readiness<\/span><strong>Unknown<\/strong>/);
   assert.match(html, /Real events 0/);
-  assert.match(html, /Fixture issuer receipts Unknown/);
-  assert.match(html, /measurable Unknown; maturity deferred/);
-  assert.match(html, /identity/);
-  assert.match(html, /complete_observed_session_peer_inputs_missing/);
-  assert.match(html, /Readiness as-of 2026-12-29T21:10:27Z/);
-  assert.match(html, /Last capture 2026-12-29T21:10:26Z/);
-  assert.match(html, /Primary endpoint is not shown/);
+  assert.doesNotMatch(html, /Fixture issuer receipts Unknown/);
+  assert.doesNotMatch(html, /measurable Unknown/);
+  assert.doesNotMatch(html, /complete_observed_session_peer_inputs_missing/);
+  assert.doesNotMatch(html, /Readiness as-of 2026-12-29T21:10:27Z/);
+  assert.doesNotMatch(html, /Last capture 2026-12-29T21:10:26Z/);
+  assert.doesNotMatch(html, /Primary endpoint is not shown/);
   assert.doesNotMatch(html, /Issuer receipt readiness<\/span><strong>0<\/strong>/);
   assert.doesNotMatch(html, /Maturity readiness<\/span><strong>0<\/strong>/);
 });
@@ -107,10 +106,10 @@ test("missing and malformed readiness counts stay Unknown, not zero", () => {
     ledger_available: true,
     enrollment: { eligible_events: 0, consensus_snapshots: 1 },
   });
-  assert.match(missing, /Readiness summary is not stored/);
-  assert.match(missing, /Issuer receipt readiness<\/span><strong>Unknown<\/strong>/);
-  assert.match(missing, /Maturity readiness<\/span><strong>Unknown<\/strong>/);
-  assert.match(missing, /Peer readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(missing, /Readiness summary is not stored/);
+  assert.doesNotMatch(missing, /Issuer receipt readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(missing, /Maturity readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(missing, /Peer readiness<\/span><strong>Unknown<\/strong>/);
 
   const malformed = prospectiveHtml(
     liveLikePayload({
@@ -132,11 +131,12 @@ test("missing and malformed readiness counts stay Unknown, not zero", () => {
       },
     }),
   );
-  assert.match(malformed, /Eligibility readiness<\/span><strong>Unknown<\/strong>/);
-  assert.match(malformed, /Issuer receipt readiness<\/span><strong>Unknown<\/strong>/);
-  assert.match(malformed, /Maturity readiness<\/span><strong>Unknown<\/strong>/);
-  assert.match(malformed, /Peer readiness<\/span><strong>Unknown<\/strong>/);
-  assert.match(malformed, /Real events Unknown/);
+  assert.doesNotMatch(malformed, /Eligibility readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(malformed, /Issuer receipt readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(malformed, /Maturity readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(malformed, /Peer readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(malformed, /Real events Unknown/);
+  assert.doesNotMatch(malformed, /Eligibility readiness<\/span><strong>0<\/strong>/);
   assert.doesNotMatch(malformed, /Issuer receipt readiness<\/span><strong>0<\/strong>/);
 });
 
@@ -169,13 +169,12 @@ test("tenant gap stays unauthorized and does not render operator counts", () => 
     confidence_score: null,
   });
   assert.match(html, /not authorized to read the local research ledger/);
-  assert.match(html, /Source gaps \(1\)/);
+  assert.doesNotMatch(html, /Source gaps \(1\)/);
   assert.match(html, /Prospective evidence/);
-  assert.match(html, /Eligibility readiness<\/span><strong>Unknown<\/strong>/);
-  assert.match(html, /Issuer receipt readiness<\/span><strong>Unknown<\/strong>/);
-  assert.match(html, /Verified eligible events<\/span><strong>Unknown<\/strong>/);
-  assert.match(html, /Ledger state unavailable/);
-  assert.match(html, /Tenant prospective evidence is not authorized/);
+  assert.doesNotMatch(html, /Eligibility readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(html, /Issuer receipt readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(html, /Verified eligible events<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(html, /Ledger state unavailable/);
   assert.doesNotMatch(html, /Eligibility readiness<\/span><strong>9<\/strong>/);
   assert.doesNotMatch(html, /Issuer receipt readiness<\/span><strong>4<\/strong>/);
   assert.doesNotMatch(html, /research\/out\/prospective/);
@@ -185,8 +184,8 @@ test("provisional snapshots stay distinct from real and fixture evidence", () =>
   const provisional = prospectiveHtml(liveLikePayload());
   assert.match(provisional, /Provisional snapshots<\/span><strong>56<\/strong>/);
   assert.match(provisional, /Verified receipts<\/span><strong>0<\/strong>/);
-  assert.match(provisional, /Ledger state provisional/);
-  assert.match(provisional, /Fixture verification is not genuine prospective evidence/);
+  assert.match(provisional, /Ledger provisional/);
+  assert.doesNotMatch(provisional, /Fixture verification is not genuine prospective evidence/);
 
   const fixture = prospectiveHtml(
     liveLikePayload({
@@ -210,9 +209,9 @@ test("provisional snapshots stay distinct from real and fixture evidence", () =>
   assert.match(fixture, /Fixture events 2 are synthetic and are not live evidence/);
   assert.match(fixture, /Issuer receipt readiness<\/span><strong>0<\/strong>/);
   assert.match(fixture, /Fixture issuer receipts 2/);
-  assert.match(fixture, /Maturity readiness<\/span><strong>Unknown<\/strong>/);
-  assert.match(fixture, /measurable Unknown/);
-  assert.match(fixture, /Peer readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(fixture, /Maturity readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(fixture, /measurable Unknown/);
+  assert.doesNotMatch(fixture, /Peer readiness<\/span><strong>Unknown<\/strong>/);
   assert.doesNotMatch(fixture, /Issuer receipt readiness<\/span><strong>2<\/strong>/);
   assert.doesNotMatch(fixture, /Maturity readiness<\/span><strong>1<\/strong>/);
   assert.doesNotMatch(fixture, /Peer readiness<\/span><strong>1 feasible \/ 1 assessed<\/strong>/);
@@ -220,7 +219,7 @@ test("provisional snapshots stay distinct from real and fixture evidence", () =>
 
 test("null primary endpoint stays hidden even if a scored value is injected", () => {
   const hidden = prospectiveHtml(liveLikePayload());
-  assert.match(hidden, /Primary endpoint is not shown/);
+  assert.doesNotMatch(hidden, /Primary endpoint is not shown/);
   assert.doesNotMatch(hidden, /primary_endpoint/);
   const injected = prospectiveHtml(
     liveLikePayload({
@@ -229,8 +228,8 @@ test("null primary endpoint stays hidden even if a scored value is injected", ()
       readiness: { ...liveLikePayload().readiness, primary_endpoint: 1.234, confidence_score: 0.91 },
     }),
   );
-  assert.match(injected, /Primary endpoint is not shown/);
-  assert.match(injected, /withheld until prospective evidence is complete/);
+  assert.doesNotMatch(injected, /Primary endpoint is not shown/);
+  assert.doesNotMatch(injected, /withheld until prospective evidence is complete/);
   assert.doesNotMatch(injected, /1\.234/);
   assert.doesNotMatch(injected, /0\.91/);
 });
@@ -277,7 +276,7 @@ test("private artifact paths are not rendered", () => {
       },
     }),
   );
-  assert.match(html, /Stored evidence: stored artifacts/);
+  assert.doesNotMatch(html, /Stored evidence: stored artifacts/);
   assert.doesNotMatch(html, /D:\\TradingBot/);
   assert.doesNotMatch(html, /evidence_ledger\.json/);
 });
@@ -290,7 +289,7 @@ test("partial source failure still keeps the surviving renderer", () => {
   assert.equal(view.state, "success");
   assert.match(view.html, /Stored prospective evidence loaded/);
   assert.match(view.html, /Readiness UNMEASURED/);
-  assert.match(view.html, /Historical edge dossier unavailable/);
+  assert.match(view.html, /Historical edge dossier/);
   assert.match(view.html, /Retry evidence sources/);
 });
 

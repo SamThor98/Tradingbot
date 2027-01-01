@@ -24,7 +24,7 @@ export async function refreshThreeMindsPaper() {
   const host = document.getElementById("threeMindsPaperBody");
   const section = document.getElementById("threeMindsPaperSection");
   if (!host) return;
-  host.innerHTML = `<p class="muted">Loading the forward paper record.</p>`;
+  host.innerHTML = `<p class="muted">Loading paper record.</p>`;
   if (section) section.setAttribute("data-state", "loading");
   const envelope = await api.get("/api/three-minds-paper");
   if (!envelope?.ok) {
@@ -35,7 +35,7 @@ export async function refreshThreeMindsPaper() {
   const data = envelope.data || {};
   const waiting = data.status !== "recording";
   host.innerHTML = `
-    <p class="muted">${escapeHtml(data.reason || "Locked rules. Paper only. No orders.")}</p>
+    <p class="muted">${escapeHtml(data.reason || "Paper only.")}</p>
     <div class="today-summary-grid">
       <div class="today-summary-kpi"><span class="today-summary-label">Closed trades</span><strong>${escapeHtml(data.n_closed ?? "—")}</strong></div>
       <div class="today-summary-kpi"><span class="today-summary-label">Avg R</span><strong>${fmtR(data.expectancy_r)}</strong></div>

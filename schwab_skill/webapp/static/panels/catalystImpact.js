@@ -28,7 +28,7 @@ export async function refreshCatalystImpact() {
   const host = document.getElementById("catalystImpactBody");
   const section = document.getElementById("catalystImpactSection");
   if (!host) return;
-  host.innerHTML = `<p class="muted">Loading Tier 1 and Tier 2 catalyst impact.</p>`;
+  host.innerHTML = `<p class="muted">Loading.</p>`;
   if (section) section.setAttribute("data-async-state", "loading");
   const envelope = await api.get(`/api/catalyst-impact${queryString()}`, { timeoutMs: 30000 });
   const view = catalystImpactView(envelope);

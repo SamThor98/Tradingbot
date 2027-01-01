@@ -100,8 +100,20 @@ export function freshnessLabel({
  * @param {HTMLElement|null} el
  * @param {object} opts  Same shape as `freshnessLabel`.
  */
+function isDataOpsSurface(el) {
+  return Boolean(
+    el?.closest?.("#dataStreamsHealth, #researchSourceCoverageSection, #platformRefreshSection"),
+  );
+}
+
 export function applyFreshness(el, opts = {}) {
   if (!el) return;
+  if (!isDataOpsSurface(el)) {
+    el.textContent = "";
+    el.hidden = true;
+    el.removeAttribute("title");
+    return;
+  }
   const budget =
     Number.isFinite(opts.budgetSec) && opts.budgetSec > 0
       ? opts.budgetSec
@@ -134,9 +146,10 @@ export function applyFreshness(el, opts = {}) {
  */
 export function markUnavailable(el, reason = "") {
   if (!el) return;
-  el.textContent = "—";
+  void reason;
+  el.textContent = "";
   el.setAttribute("data-unavailable", "true");
-  if (reason) el.setAttribute("title", `Unavailable: ${reason}`);
+  el.removeAttribute("title");
 }
 
 /**
@@ -337,6 +350,11 @@ export function wireProvenanceDisclosure(badge, details, { open = false } = {}) 
 export function applyProvenance(el, provenance) {
   if (!el) return;
   paintedProvenance.set(el, provenance || null);
+  if (!isDataOpsSurface(el)) {
+    el.textContent = "";
+    el.hidden = true;
+    return;
+  }
   const prov = readProvenance(provenance);
   if (!prov) {
     el.textContent = "";

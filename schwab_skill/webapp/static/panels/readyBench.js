@@ -9,7 +9,7 @@ export async function refreshReadyBench() {
   const host = document.getElementById("readyBenchBody");
   const section = document.getElementById("readyBenchSection");
   if (!host) return;
-  host.innerHTML = `<p class="muted">Checking the ready bench.</p>`;
+  host.innerHTML = `<p class="muted">Loading.</p>`;
   if (section) section.setAttribute("data-state", "loading");
   const envelope = await api.get("/api/ready-bench", { timeoutMs: 20000 });
   const view = readyBenchView(envelope);

@@ -107,7 +107,7 @@ export async function refreshCioBriefing({ userRetry = false } = {}) {
   if (failed.length) {
     brief.items.unshift({
       id: "load",
-      question: "Which briefing feeds failed?",
+      question: "Failed feeds",
       answer: failed.join(" "),
       href: "/?screen=diagnostics&section=health",
       hrefLabel: "Open health",

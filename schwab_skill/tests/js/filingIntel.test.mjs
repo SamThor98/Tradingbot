@@ -7,8 +7,8 @@ test("empty filing intel view renders empty state", () => {
   const view = filingIntelView({ ok: true, data: { regime: { open: false } } }, { ok: true, data: { rows: [] } }, { ok: true, data: { events: [] } });
   assert.equal(view.state, "empty");
   const html = filingIntelHtml(view);
-  assert.match(html, /No floor-screen rows/);
   assert.match(html, /Ask filings/);
+  assert.doesNotMatch(html, /<table/);
 });
 
 test("ready view escapes evidence and lists floor rows", () => {
@@ -22,7 +22,7 @@ test("ready view escapes evidence and lists floor rows", () => {
   assert.match(html, /Through-cycle FCF/);
   assert.match(html, /&lt;script&gt;/);
   assert.doesNotMatch(html, /<script>x<\/script>/);
-  assert.match(html, /Stored excerpt/);
+  assert.match(html, /Excerpt/);
   assert.match(html, /8-K/);
   assert.match(html, /2026-12-28/);
   assert.match(html, /Full document/);
@@ -36,13 +36,13 @@ test("long filing evidence is excerpted instead of dumped", () => {
     { ok: true, data: { events: [{ ticker: "UFPI", event_date: "2026-11-04", severity: 2, summary: "8-K", evidence }] } },
   );
   const html = filingIntelHtml(view);
-  assert.match(html, /Stored excerpt/);
+  assert.match(html, /Excerpt/);
   assert.ok(html.length < evidence.length + 800);
-  assert.match(html, /…/);
+  assert.match(html, /\.\.\./);
 });
 
 test("filings block empty and populated states", () => {
-  assert.match(filingsBlockHtml(null), /No filing changes stored/);
+  assert.match(filingsBlockHtml(null), /What changed in filings/);
   const html = filingsBlockHtml({
     ticker: "PLAB",
     filings_block: { tier: "base_watch", plan_line: "wait", events: [{ severity: 3, event_date: "2026-12-28", summary: "Buyback" }] },

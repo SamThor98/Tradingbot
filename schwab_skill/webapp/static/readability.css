@@ -11304,6 +11304,11 @@ html body[data-theme="editorial"][data-density="dense"] .app-topbar-tabs .screen
 html body[data-theme="editorial"] .app-topbar-actions {
   max-width: 100%;
 }
+html body[data-theme="editorial"] .app-topbar-tabs .screen-switch-btn[hidden],
+html body[data-theme="editorial"] .screen-switch-btn[data-nav-group="data"],
+html body[data-theme="editorial"] [data-mobile-nav-group="data"] {
+  display: none !important;
+}
 body.ui-screen-backtest #mainContent {
   display: flex;
   flex-direction: column;
@@ -11795,23 +11800,25 @@ html body[data-theme="editorial"] #systemSummaryLanding[data-system-state="degra
   }
 }
 
-/* Desktop 1440+: keep brand, tabs, and actions on one row without clipping. */
+/* Desktop 1440+: wrap brand, tabs, and actions so they never overlap. */
 @media (min-width: 1440px) {
   html body[data-theme="editorial"] .app-topbar {
-    display: grid !important;
-    grid-template-columns: auto max-content minmax(0, 1fr) !important;
-    grid-template-areas: "brand tabs actions" !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
     align-items: center !important;
     column-gap: 10px !important;
-    row-gap: 0 !important;
-    flex-wrap: nowrap !important;
+    row-gap: 8px !important;
   }
   html body[data-theme="editorial"] .app-topbar-brand {
-    grid-area: brand;
+    flex: 0 0 auto;
+  }
+  html body[data-theme="editorial"] .workspace-menu-btn {
+    display: none !important;
   }
   html body[data-theme="editorial"] .app-topbar-tabs {
-    grid-area: tabs;
     display: flex !important;
+    flex: 1 1 auto;
+    flex-wrap: wrap !important;
     width: auto !important;
     max-width: 100%;
     min-width: 0;
@@ -11827,11 +11834,11 @@ html body[data-theme="editorial"] #systemSummaryLanding[data-system-state="degra
     display: none !important;
   }
   html body[data-theme="editorial"] .app-topbar-actions {
-    grid-area: actions;
-    justify-self: end;
-    flex-wrap: nowrap !important;
-    flex-shrink: 0;
-    max-width: none;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    flex-wrap: wrap !important;
+    flex-shrink: 1;
+    max-width: 100%;
     gap: 4px !important;
   }
   html body[data-theme="editorial"] .app-topbar-actions .topbar-detail select {

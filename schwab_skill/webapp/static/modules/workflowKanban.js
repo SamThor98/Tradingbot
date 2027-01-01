@@ -64,7 +64,7 @@ function computeWorkflowContext(options = {}) {
     return {
       state: "empty",
       title: "No scan this session.",
-      detail: "Run scan → review a setup → approve staged trades.",
+      detail: "Run a scan.",
       steps: { scan: "active", evaluate: "pending", approve: "pending" },
       focusLane: "scan",
     };
@@ -74,7 +74,7 @@ function computeWorkflowContext(options = {}) {
     return {
       state: "error",
       title: "Workflow blocked.",
-      detail: `Data ${dq || "unavailable"} — fix scan or quotes before approving.`,
+      detail: "Fix scan or quotes before approving.",
       steps: { scan: "blocked", evaluate: "blocked", approve: "blocked" },
       focusLane: "scan",
     };
@@ -91,8 +91,8 @@ function computeWorkflowContext(options = {}) {
       state: dqWarn || !pendingKnown ? "partial" : "success",
       title: `${formatCount(pendingCount)} trade(s) awaiting decision.`,
       detail: pendingKnown
-        ? "Review pending approvals before placing live orders."
-        : "Pending count still loading — refresh queue if this persists.",
+        ? "Review pending approvals."
+        : "Pending count still loading.",
       steps,
       focusLane: "approve",
     };
@@ -102,7 +102,7 @@ function computeWorkflowContext(options = {}) {
     return {
       state: "partial",
       title: "Workflow needs review.",
-      detail: `Data ${dq || "unknown"} · ${scanCount} candidate(s) · queue ${pendingKnown ? pendingCount : "loading"}.`,
+      detail: `${scanCount} candidate(s) · queue ${pendingKnown ? pendingCount : "loading"}.`,
       steps,
       focusLane: selected ? "evaluate" : "scan",
     };
@@ -115,8 +115,8 @@ function computeWorkflowContext(options = {}) {
         ? `${scanCount} candidate(s) from last scan.`
         : "Scan finished with no kept candidates.",
     detail: selected
-      ? `Reviewing ${selected} — queue from Lane 2 when ready.`
-      : "Select a scan row to inspect evidence and stage a trade.",
+      ? `Reviewing ${selected}.`
+      : "Select a scan row.",
     steps,
     focusLane: selected ? "evaluate" : "scan",
   };

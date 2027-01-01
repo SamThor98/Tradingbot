@@ -10,16 +10,38 @@ import { loadWhenFoldOpens } from "../modules/afterTodayBoot.js";
 
 function num(value, digits = 3) {
   const n = Number(value);
-  return Number.isFinite(n) ? n.toFixed(digits) : "—";
+  return Number.isFinite(n) ? n.toFixed(digits) : "";
+}
+
+function human(value) {
+  return String(value || "").replace(/_/g, " ").trim();
 }
 
 function versionLine(row, actions) {
   if (!row) return "<p class='muted small'>None</p>";
   const review = row.review
     ? `<span class="pill">${escapeHtml(row.review.verdict)}</span> <span class="muted small">${escapeHtml(row.review.reviewer || "")}</span>`
-    : "<span class='muted small'>No verdict yet</span>";
+    : "";
+  const bits = [];
+  if (row.n != null) bits.push(`n=${escapeHtml(row.n ?? "—")}`);
+  if (row.n_live != null) bits.push(`live ${row.n_live}`);
+  if (row.n_replay != null) bits.push(`replay ${row.n_replay}`);
+  if (Number.isFinite(Number(row.primary_score))) bits.push(`${human(row.primary_metric) || "score"} ${num(row.primary_score)}`);
+  if (Number.isFinite(Number(row.spy_sortino))) bits.push(`SPY Sortino ${num(row.spy_sortino)}`);
+  if (Number.isFinite(Number(row.spy_max_drawdown))) bits.push(`SPY max DD ${num(row.spy_max_drawdown)}`);
+  if (row.sample_status) bits.push(human(row.sample_status));
+  if (Number.isFinite(Number(row.spy_total_return))) bits.push(`SPY ${num(row.spy_total_return)}`);
+  if (Number.isFinite(Number(row.excess_vs_spy && row.excess_vs_spy.shrunk))) bits.push(`excess ${num(row.excess_vs_spy.shrunk, 4)}`);
+  if (Number.isFinite(Number(row.selection_vs_pool && row.selection_vs_pool.shrunk))) bits.push(`selection ${num(row.selection_vs_pool.shrunk, 4)}`);
+  if (Number.isFinite(Number(row.edge_vs_baseline))) bits.push(`edge ${num(row.edge_vs_baseline)}`);
+  if (Number.isFinite(Number(row.max_drawdown))) bits.push(`max DD ${num(row.max_drawdown)}`);
+  if (row.edge_vs_live) bits.push(row.edge_vs_live);
+  if (row.decision_prompt === false) bits.push("non-decision");
+  else if (row.not_scored_reason) bits.push(human(row.not_scored_reason));
+  else if (row.degenerate) bits.push("no-variance");
+  if (row.sample_status === "insufficient" || (row.excess_vs_spy && row.excess_vs_spy.status === "insufficient")) bits.push("insufficient");
   return `<p><span class="pill">${escapeHtml(row.status || "")}</span> <code>${escapeHtml(row.id || "")}</code></p>
-    <p class="muted small">n=${escapeHtml(row.n ?? "—")} (live ${escapeHtml(row.n_live ?? row.n ?? "—")}, replay ${escapeHtml(row.n_replay ?? 0)}) ${escapeHtml(row.primary_metric || "score")}=${num(row.primary_score)} spy_sortino=${num(row.spy_sortino)} spy_maxDD=${num(row.spy_max_drawdown)} sample=${escapeHtml(row.sample_status || "")} spy=${num(row.spy_total_return)} excess=${num(row.excess_vs_spy && row.excess_vs_spy.shrunk, 4)} selection=${num(row.selection_vs_pool && row.selection_vs_pool.shrunk, 4)} edge=${num(row.edge_vs_baseline)} maxDD=${num(row.max_drawdown)} ${escapeHtml(row.edge_vs_live || "")}${row.decision_prompt === false ? " non-decision" : row.not_scored_reason ? " " + escapeHtml(row.not_scored_reason) : row.degenerate ? " no-variance" : ""}${row.sample_status === "insufficient" || (row.excess_vs_spy && row.excess_vs_spy.status === "insufficient") ? " insufficient" : ""}</p>
+    <p class="muted small">${escapeHtml(bits.join(" | "))}</p>
     <p class="muted small">${review}</p>
     <p class="muted small">${escapeHtml(row.rationale || "")}</p>
     <div class="inline-form compact">${actions}</div>`;
@@ -40,17 +62,17 @@ function actionButtons(tab, row, kind) {
 }
 
 function renderDigest(digest) {
-  if (!digest) return "<p class='muted small'>No digest file yet. The weekday 16:00 ET pass writes one.</p>";
+  if (!digest) return "";
   const tabs = (digest.tabs || [])
     .map((tab) => {
       const live = (tab.live || [])
         .map(
           (row) =>
-            `${row.prompt_key || ""} ${row.version_id || ""} n=${row.n ?? "—"} live ${row.n_live ?? "—"} replay ${row.n_replay ?? 0} ${row.primary_metric || ""}=${row.primary_score ?? "—"}`,
+            `${human(row.prompt_key)} ${row.version_id || ""}${row.n != null ? ` n=${row.n}` : ""}${row.n_live != null ? ` live ${row.n_live}` : ""}${row.n_replay != null ? ` replay ${row.n_replay}` : ""}${row.primary_score != null ? ` ${human(row.primary_metric)} ${row.primary_score}` : ""}`,
         )
         .join("; ");
       const events = (tab.events || []).map((row) => row.action).join(", ") || "none";
-      return `<p><strong>${escapeHtml(tab.tab_id || "")}</strong> ${escapeHtml(live || "no live score")} · events: ${escapeHtml(events)}</p>`;
+      return `<p><strong>${escapeHtml(tab.tab_id || "")}</strong> ${escapeHtml(live || "no live score")} | events: ${escapeHtml(events)}</p>`;
     })
     .join("");
   const errors = (digest.errors || []).map((row) => `${row.tab_id}: ${row.error}`).join("; ");
@@ -70,7 +92,7 @@ function render(board) {
           const retired = (group.retired || [])
             .map((row) => versionLine(row, actionButtons(tab.tab_id, row, "retired")))
             .join("");
-          return `<h4>${escapeHtml(group.prompt_key || "")}</h4>
+          return `<h4>${escapeHtml(human(group.prompt_key))}</h4>
             <p class="muted small">Live</p>
             ${versionLine(group.live, "")}
             <p class="muted small">Shadow</p>
@@ -82,18 +104,17 @@ function render(board) {
       const waiting = tab.pending_reviews || [];
       const waitingText = waiting.length
         ? waiting
-            .map((row) => `${row.prompt_key || ""} ${row.id || ""} n=${row.n ?? "—"} live ${row.n_live ?? "—"} replay ${row.n_replay ?? 0}`)
+            .map((row) => `${human(row.prompt_key)} ${row.id || ""}${row.n != null ? ` n=${row.n}` : ""}`)
             .join("; ")
         : "None";
       return `<section class="card">
-        <h3>${escapeHtml(tab.tab_id || "")}</h3>
+        <h3>${escapeHtml(human(tab.tab_id))}</h3>
         <p class="muted small">Pending reviews: ${escapeHtml(waitingText)}</p>
-        ${prompts || "<p class='muted small'>No prompts seeded.</p>"}
+        ${prompts || ""}
       </section>`;
     })
     .join("");
-  const guide = `<p class="muted small">Score is the annualized daily Sortino of an equal-weight book, beside SPY Sortino and SPY max DD on the same sessions. A missing price path is unscored. Excess and selection are shrunk by n/(n+10). Fewer than 8 distinct weeks is insufficient. The system tab shows a Brier score.</p>`;
-  return `${guide}${renderDigest(board.digest)}<div id="tabAgentsStatus" class="muted small" aria-live="polite"></div>${tabs}`;
+  return `${renderDigest(board.digest)}<div id="tabAgentsStatus" class="muted small" aria-live="polite"></div>${tabs}`;
 }
 
 async function refresh() {

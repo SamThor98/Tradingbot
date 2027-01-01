@@ -70,7 +70,7 @@ describe("sharadarBundleHtml ART sparkline and actions", () => {
       enabled: false,
       errors: ["missing_sharadar_api_key"],
     });
-    assert.match(html, /System → Connect/);
+    assert.match(html, /Sharadar is off/);
     assert.doesNotMatch(html, /\$0/);
   });
 });

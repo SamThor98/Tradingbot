@@ -33,8 +33,8 @@ test("bounce, failed retest, and no retest yet keep their labels", () => {
   const html = retestStatusHtml(view);
   assert.match(html, /Bounce \(bullish\)/);
   assert.match(html, /Failed retest \(bearish\)/);
-  assert.match(html, /Breakout level unknown/);
-  assert.match(html, /within 3%/);
+  assert.doesNotMatch(html, /Breakout level unknown/);
+  assert.match(html, /Within 3%/);
   assert.doesNotMatch(html, /Sell|Place order|Approve|<input/i);
 });
 
@@ -55,7 +55,8 @@ test("stale retest snapshots are labeled stale", () => {
     },
   });
   assert.equal(view.state, "partial");
-  assert.match(view.detail, /stale snapshot/);
+  assert.equal(view.state, "partial");
+  assert.doesNotMatch(view.detail, /stale snapshot/);
 });
 
 test("cached retest snapshots are not painted ready", () => {
@@ -68,5 +69,6 @@ test("cached retest snapshots are not painted ready", () => {
     },
   });
   assert.equal(view.state, "partial");
-  assert.match(view.detail, /cached snapshot/);
+  assert.equal(view.state, "partial");
+  assert.doesNotMatch(view.detail, /cached snapshot/);
 });

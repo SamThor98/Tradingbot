@@ -22,7 +22,7 @@ test("normalizeTicker and hub URLs stay on the ticker screen", () => {
 });
 
 test("empty hub and missing sections fail closed", () => {
-  assert.match(renderTickerHub(null), /Search a ticker/);
+  assert.match(renderTickerHub(null), /ticker-hub-empty/);
   const html = renderTickerHubSection({
     id: "insiders",
     title: "Insider transactions",
@@ -33,9 +33,9 @@ test("empty hub and missing sections fail closed", () => {
     message: "No data yet",
     data: null,
   });
-  assert.match(html, /No data yet/);
-  assert.match(html, /As of Unknown/);
-  assert.match(html, /why this matters|Pillar 1|insider buying/i);
+  assert.doesNotMatch(html, /No data yet/);
+  assert.doesNotMatch(html, /As of Unknown/);
+  assert.match(html, /Insider transactions/);
   assert.match(html, /data-ticker-hub-section="insiders"/);
 });
 

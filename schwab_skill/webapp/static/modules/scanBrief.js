@@ -20,7 +20,7 @@ import {
 function rawText(value) {
   if (value === null || value === undefined) return "";
   const txt = String(value).trim();
-  return txt === "—" ? "" : txt;
+  return txt === "-" || txt === "\u2014" ? "" : txt;
 }
 
 function foldLine(txt) {
@@ -33,6 +33,9 @@ function foldLine(txt) {
 
 const RISK_FILLER =
   /no hard risk blockers|no forensic flags|were not attached|not attached beyond|sec risk tag: unknown/i;
+
+const UNKNOWN_CHROME =
+  /\b(unknown|missing|not attached|unavailable|data quality|freshness|provenance|completeness|stale|fallback)\b/i;
 
 const GLANCE_SKIP =
   /primary strategy signal:|scan horizon:|sector etf:|sector relative-strength rank:/i;
@@ -66,6 +69,7 @@ function trimLines(items, limit = 8) {
   for (const raw of items || []) {
     const txt = rawText(raw);
     if (!txt) continue;
+    if (UNKNOWN_CHROME.test(txt)) continue;
     const key = foldLine(txt);
     if (!key || seen.has(key)) continue;
     seen.add(key);
@@ -96,7 +100,10 @@ function volumeRatio(row = {}) {
 }
 
 function strategyLabel(row = {}) {
-  return formatStrategyLabel((row.strategy_attribution || {}).top_live || "unknown");
+  const raw = (row.strategy_attribution || {}).top_live;
+  if (!raw) return "";
+  const label = formatStrategyLabel(raw);
+  return label === "-" || label === "\u2014" ? "" : label;
 }
 
 function mergeLists(local, remote, key, limit = 8) {
@@ -150,12 +157,12 @@ export function buildLocalScanBrief(row = {}) {
   );
   const strategy = strategyLabel(row);
   const vol = volumeRatio(row);
-  const volBit = vol === null ? "" : `, relative volume ${vol.toFixed(2)}x`;
-  const setup_summary =
-    `${ticker} remains a breakout candidate with score ${score === null ? "—" : score.toFixed(1)}, ` +
-    `${confidence === "—" ? "unknown" : confidence.toLowerCase()} confidence, and strategy ${
-      strategy === "—" ? "n/a" : strategy
-    }${volBit}.`;
+  const bits = [`${ticker} breakout candidate`];
+  if (score !== null) bits.push(`score ${score.toFixed(1)}`);
+  if (confidence && confidence !== "-" && confidence !== "\u2014") bits.push(`${confidence.toLowerCase()} confidence`);
+  if (strategy) bits.push(strategy);
+  if (vol !== null) bits.push(`relative volume ${vol.toFixed(2)}x`);
+  const setup_summary = `${bits.join(", ")}.`;
 
   const key_risks = [];
   const filterStatus = rawText(row._filter_status || "kept");
@@ -165,25 +172,18 @@ export function buildLocalScanBrief(row = {}) {
   for (const reason of formatFilterReasons(row._filter_reasons)) {
     key_risks.push(`Filter: ${reason}.`);
   }
-  const secTag = rawText(row.sec_risk_tag || "unknown").toLowerCase();
+  const secTag = rawText(row.sec_risk_tag || "").toLowerCase();
   if (secTag === "high" || secTag === "medium") key_risks.push(`SEC risk tag: ${secTag}.`);
   const confRaw = rawText((row.advisory || {}).confidence_bucket || row.confidence_bucket || "").toLowerCase();
-  if (confRaw === "low" || confRaw === "unknown" || confidence === "—") {
-    key_risks.push("Advisory confidence is low/unknown.");
+  if (confRaw === "low") {
+    key_risks.push("Advisory confidence is low.");
   }
   const eventRisk = row.event_risk && typeof row.event_risk === "object" ? row.event_risk : {};
   if (eventRisk.flagged) {
     const bits = Array.isArray(eventRisk.reasons) ? eventRisk.reasons.filter(Boolean).join(", ") : "";
     key_risks.push(`Event risk flagged${bits ? `: ${bits}` : ""}.`);
   }
-  if (row.used_fallback_data) {
-    const why = rawText(row.fallback_reason);
-    key_risks.push(`Using fallback market data${why ? ` (${why})` : ""}.`);
-  }
   const dq = rawText(row._data_quality || row.data_quality).toLowerCase();
-  if (["degraded", "fail", "failed", "error", "stale"].includes(dq)) {
-    key_risks.push(`Data quality is ${dq}.`);
-  }
   if (row.recent_8k) key_risks.push("Recent 8-K filing in the lookback window.");
   const flags = Array.isArray(row.forensic_flags) ? row.forensic_flags.map((x) => String(x)) : [];
   if (flags.includes("beneish_manipulator")) key_risks.push("Forensic: Beneish manipulator flag.");
@@ -197,9 +197,9 @@ export function buildLocalScanBrief(row = {}) {
     else if (row.pead_beat === false) catalyst_notes.push(`Negative earnings surprise: ${peadPts.toFixed(1)}%.`);
     else catalyst_notes.push(`Recent earnings surprise: ${peadPts.toFixed(1)}%.`);
   } else if (row.pead_beat === true) {
-    catalyst_notes.push("Recent earnings beat (surprise size not attached).");
+    catalyst_notes.push("Recent earnings beat.");
   } else if (row.pead_beat === false) {
-    catalyst_notes.push("Recent earnings miss (surprise size not attached).");
+    catalyst_notes.push("Recent earnings miss.");
   }
   const guidance = rawText(row.guidance_signal).toLowerCase();
   if (guidance && !["neutral", "unknown", "none"].includes(guidance)) {
@@ -226,20 +226,18 @@ export function buildLocalScanBrief(row = {}) {
   }
   const tf = rawText(row.strategy_attribution?.timeframe || row.scan_timeframe || row.timeframe);
   if (tf) catalyst_notes.push(`Scan horizon: ${tf}.`);
-  catalyst_notes.push(`Primary strategy signal: ${strategy === "—" ? "unknown" : strategy}.`);
+  if (strategy) catalyst_notes.push(`Primary strategy signal: ${strategy}.`);
 
-  const forensic_flags = flags.length ? [...flags] : ["No forensic flags on this scan row."];
+  const forensic_flags = flags.length ? [...flags] : [];
   const sloan = optionalNum(row.forensic_sloan);
   const beneish = optionalNum(row.forensic_beneish);
   const altman = optionalNum(row.forensic_altman);
   if (sloan !== null) forensic_flags.push(`Sloan accrual ratio: ${sloan.toFixed(3)}.`);
   if (beneish !== null) forensic_flags.push(`Beneish M-score: ${beneish.toFixed(3)}.`);
   if (altman !== null) forensic_flags.push(`Altman Z-score: ${altman.toFixed(2)}.`);
-  if (sloan === null && beneish === null && altman === null) {
-    forensic_flags.push("Sloan / Beneish / Altman ratios were not attached to this scan row.");
-  }
 
-  const sec_notes = [`SEC risk tag: ${secTag || "unknown"}.`];
+  const sec_notes = [];
+  if (secTag && secTag !== "unknown") sec_notes.push(`SEC risk tag: ${secTag}.`);
   const recency = optionalNum(row.filing_recency_days);
   if (recency !== null) sec_notes.push(`Most recent filing context age: ${Math.round(recency)} day(s).`);
   if (row.recent_8k) sec_notes.push("Recent 8-K is present in the lookback window.");
@@ -249,9 +247,6 @@ export function buildLocalScanBrief(row = {}) {
   }
   if (guidance && !["neutral", "unknown", "none", ""].includes(guidance)) {
     sec_notes.push(`Guidance from latest 10-Q compare: ${guidance}.`);
-  }
-  if (secTag === "unknown" && recency === null && !row.recent_8k && !(row.sec_risk_reasons || []).length) {
-    sec_notes.push("SEC enrichment was not attached beyond the default unknown tag.");
   }
 
   const pUp = getCalibratedPUp(row);
@@ -278,34 +273,29 @@ export function buildLocalScanBrief(row = {}) {
   }
   if (hardStop !== null && price !== null && price > 0) {
     const pct = ((price - hardStop) / price) * 100;
-    entry_stop_ideas.push(`Hard stop: ${hardStop.toFixed(2)} — ${pct.toFixed(1)}% under entry, never wider than -12%.`);
-  } else {
-    entry_stop_ideas.push("Stop / invalidation not computed (no price or SMA-200).");
+    entry_stop_ideas.push(`Hard stop: ${hardStop.toFixed(2)} - ${pct.toFixed(1)}% under entry, never wider than -12%.`);
   }
   if (wider && technicalStop !== null) {
     entry_stop_ideas.push(`Technical support ${technicalStop.toFixed(2)} is wider than -12%; do not use that wider stop.`);
     key_risks.push(`Technical support is wider than the -12% hard-stop cap.`);
   } else if (smaStop !== null) {
-    entry_stop_ideas.push(`Technical invalidation: ${smaStop.toFixed(2)} — 3% under the 200-day.`);
+    entry_stop_ideas.push(`Technical invalidation: ${smaStop.toFixed(2)} - 3% under the 200-day.`);
   } else if (bandStop !== null) {
-    entry_stop_ideas.push(`Technical invalidation: ${bandStop.toFixed(2)} — 7% under price, 200-day missing.`);
+    entry_stop_ideas.push(`Technical invalidation: ${bandStop.toFixed(2)} - 7% under price.`);
   }
   entry_stop_ideas.push("Position cap: keep this name at or under ~20% of portfolio market value.");
   if (price !== null && price > 0) entry_stop_ideas.push(`Last scan price: ${formatMoney(price)}.`);
-  else entry_stop_ideas.push("Last scan price unavailable — scan row has no price.");
   if (sma50 && sma50 > 0) entry_stop_ideas.push(`50-day SMA: ${sma50.toFixed(2)}.`);
   if (sma200 && sma200 > 0) entry_stop_ideas.push(`200-day SMA: ${sma200.toFixed(2)}.`);
   const shadow = row.entry_timing_shadow || row.entry_timing_at_stage2 || {};
   const buf = asPercentPoints(shadow.breakout_buffer_pct);
   if (buf !== null) entry_stop_ideas.push(`Breakout buffer vs prior high: ${buf.toFixed(1)}%.`);
 
-  if (!key_risks.length) key_risks.push("No hard risk blockers on this scan row.");
-
   const verdictReasons = [];
   let verdict = "Watch";
   if (["fail", "failed", "error"].includes(dq) || flags.includes("beneish_manipulator") || flags.includes("altman_distress")) {
     verdict = "Skip";
-    verdictReasons.push("Hard forensic or data-quality blocker on this row.");
+    verdictReasons.push("Hard forensic blocker on this row.");
   } else if (
     (vol !== null && vol < 1) ||
     (earnDays !== null && earnDays >= 0 && earnDays <= 10) ||
@@ -314,7 +304,7 @@ export function buildLocalScanBrief(row = {}) {
   ) {
     verdict = "Watch";
     if (vol !== null && vol < 1) verdictReasons.push(`Relative volume is thin at ${vol.toFixed(2)}x.`);
-    else if (earnDays !== null && earnDays <= 10) verdictReasons.push("Earnings are approaching — trim risk.");
+    else if (earnDays !== null && earnDays <= 10) verdictReasons.push("Earnings are approaching. Trim risk.");
     else verdictReasons.push("Setup needs a closer look before taking the long.");
   } else {
     verdict = "Take";
@@ -338,7 +328,7 @@ export function buildLocalScanBrief(row = {}) {
     catalyst_notes: trimLines(catalyst_notes),
     forensic_flags: trimLines(forensic_flags),
     sec_notes: trimLines(sec_notes),
-    expected_move_window: expectedBits.join(" · "),
-    entry_stop_ideas: trimLines(entry_stop_ideas, 10),
+    expected_move_window: expectedBits.join(" | "),
+    entry_stop_ideas: entry_stop_ideas.filter(Boolean).slice(0, 10),
   };
 }

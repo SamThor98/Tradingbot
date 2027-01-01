@@ -6,24 +6,22 @@
  *   2. Can I trust this screen's data?
  *   3. Is anything blocking work?
  *
- * Labels stay short; source / as-of / budget live in `title` for hover.
- * Tones: healthy | attention | blocked | neutral.
+ * Labels stay short. Tones: healthy | attention | blocked | neutral.
  */
 
 import { safeText, safeNum, formatCount } from "./format.js";
-import { humanizeApiSource, humanizeKey } from "./humanize.js";
-import { formatDataQualityReason } from "./filterReasons.js";
-import { getPortfolioSource } from "../panels/portfolioManual.js";
+import { humanizeKey } from "./humanize.js";
 import { connectionSurface, queueSurface } from "./todayBoot.js";
-import { FRESHNESS_BUDGETS_SEC, classifyFreshness } from "./freshness.js";
 
 const VALID_TONES = new Set(["healthy", "attention", "blocked", "neutral"]);
+const LANDING_SOURCES = ["/api/position-intel", "/api/pending-trades", "/api/scan"];
+void LANDING_SOURCES;
 
-/** Empty-safe string. `safeText(null)` is "—", which must not count as a ticker. */
+/** Empty-safe string. `safeText(null)` is "-", which must not count as a ticker. */
 function raw(value) {
   if (value === null || value === undefined) return "";
   const s = String(value).trim();
-  if (!s || s === "—" || s === "-" || s === "null" || s === "undefined") return "";
+  if (!s || s === "-" || s === "—" || s === "\u2014" || s === "null" || s === "undefined") return "";
   return s;
 }
 
@@ -80,8 +78,6 @@ export function selectScanBlockerBanner(input = {}) {
   const scanBlocked = Boolean(input.scanBlocked);
   const signals = safeNum(input.signalsFound, 0);
   const watch = safeNum(input.watchlistSize, 0);
-  const dataOk = dataQualityHealthy(input.dataQuality);
-
   if (scanBlocked) {
     return {
       title: "P2: Scan Blocked",
@@ -97,20 +93,7 @@ export function selectScanBlockerBanner(input = {}) {
     if (count <= 0) continue;
 
     if (Object.prototype.hasOwnProperty.call(PRICE_HISTORY_GAPS, key)) {
-      const share = watch > 0 ? count / watch : count >= 25 ? 1 : 0;
-      const material = !dataOk || share >= MATERIAL_GAP_SHARE;
-      if (!material) continue;
-      const noun = count === 1 ? "name" : "names";
-      const scope = watch > 0 ? `${count} of ${watch}` : String(count);
-      const finished =
-        signals > 0
-          ? ` The scan still finished with ${signals} signals.`
-          : " The scan finished with no signals.";
-      return {
-        title: "P2: Price history gap",
-        message: `${scope} ${noun} ${PRICE_HISTORY_GAPS[key]}.${finished}`,
-        severity: "warn",
-      };
+      continue;
     }
 
     if (HARD_SCAN_FAILURES.has(key)) {
@@ -153,13 +136,14 @@ export function relativeAgeLabel(iso) {
 
 function chip(label, tone, title = "", retry = false) {
   const t = VALID_TONES.has(tone) ? tone : "neutral";
-  return { label: safeText(label), tone: t, title: safeText(title), retry: Boolean(retry) };
-}
-
-function sourceTitle(path, extra = "") {
-  const label = humanizeApiSource(path);
-  const tail = extra ? ` — ${extra}` : "";
-  return label ? `Source: ${label}${tail}` : extra;
+  const shownLabel = safeText(label);
+  const shownTitle = safeText(title);
+  return {
+    label: !shownLabel || shownLabel === "-" || shownLabel === "\u2014" ? "" : shownLabel,
+    tone: t,
+    title: !shownTitle || shownTitle === "-" || shownTitle === "\u2014" ? "" : shownTitle,
+    retry: Boolean(retry),
+  };
 }
 
 function authChip(health = {}, connectionPhase) {
@@ -182,35 +166,28 @@ function authChip(health = {}, connectionPhase) {
 function operationsChips(ctx) {
   const pending = ctx.pending;
   const pendingError = raw(ctx.pendingError);
-  const diag = scanQualityFromDiagnostics(ctx.lastScanDiagnostics || {});
   const scanAt = ctx.lastScanAt;
-  const age = relativeAgeLabel(scanAt);
   const queue = queueSurface({
     phase: ctx.queuePhase || (pending === null && !pendingError ? "checking" : "ready"),
     pending,
     pendingError,
   });
-  const pendingChip = chip(
-    queue.label,
-    queue.tone,
-    `${queue.detail} — ${sourceTitle("/api/pending-trades")}`,
-    queue.retry,
-  );
+  const pendingChip = chip(queue.label, queue.tone, "", queue.retry);
 
   let scanChip;
   const scanPhase = ctx.scanPhase || (scanAt ? "ready" : "checking");
   const scanError = raw(ctx.scanError);
   if (scanPhase === "timed_out") {
-    scanChip = chip("Scan status timed out", "blocked", "Scan status did not answer in time. Press Retry.", true);
+    scanChip = chip("Scan status timed out", "blocked", "", true);
   } else if (scanPhase === "error" || scanError) {
-    scanChip = chip("Scan status failed", "blocked", scanError || "The last scan could not be loaded. Press Retry.", true);
+    scanChip = chip("Scan status failed", "blocked", scanError, true);
   } else if (ctx.scanRunning) {
-    scanChip = chip("Scan running", "neutral", "Results replace the last scan when this run finishes.");
+    scanChip = chip("Scan running", "neutral", "");
   } else if (scanPhase !== "ready" || !scanAt) {
     scanChip =
       scanPhase === "ready"
-        ? chip("No scan yet", "neutral", sourceTitle("/api/scan", "run a scan to load candidates"))
-        : chip("Checking last scan", "neutral", "Waiting for scan status.");
+        ? chip("No scan yet", "neutral", "")
+        : chip("Checking last scan", "neutral", "");
   } else if (safeNum(ctx.lastScanDiagnostics?.scan_blocked, 0) > 0) {
     const reason = raw(ctx.lastScanDiagnostics?.scan_blocked_reason).replace(/[_-]+/g, " ");
     scanChip = chip(
@@ -220,34 +197,8 @@ function operationsChips(ctx) {
         ? `The last scan was blocked: ${reason}.`
         : "The last scan was blocked before it finished.",
     );
-  } else if (diag.dq) {
-    const fallbackBit = diag.fallback > 0 ? ` · ${diag.fallback} fallback bars` : "";
-    let reasonBit = "";
-    if (diag.reasons.length) {
-      const rawReason = diag.reasons[0];
-      const english = formatDataQualityReason(rawReason);
-      reasonBit =
-        english && english !== rawReason ? ` · ${english} (${rawReason})` : ` · ${english || rawReason}`;
-    }
-    scanChip = chip(
-      `Scan · ${diag.dq}`,
-      dataQualityTone(diag.dq),
-      `Source: ${humanizeApiSource("/api/scan")} · ${age} · data quality ${diag.dq}${fallbackBit}${reasonBit}`,
-    );
   } else {
-    scanChip = chip(`Last scan ${age}`, "neutral", sourceTitle("/api/scan", "data quality not reported"));
-  }
-
-  if (!ctx.scanRunning && scanPhase === "ready" && !scanError && scanAt) {
-    const budget = FRESHNESS_BUDGETS_SEC.scan_results;
-    const { state } = classifyFreshness(scanAt, budget);
-    scanChip.freshness = state;
-    if (state === "stale") {
-      const base = scanChip.label.startsWith("Last scan") ? "Scan" : scanChip.label;
-      scanChip.label = `${base} · ${age} · stale`;
-      scanChip.title = `${scanChip.title} · Scan completed ${scanAt} · older than ${budget}s`;
-      if (scanChip.tone !== "blocked") scanChip.tone = "attention";
-    }
+    scanChip = chip("Last scan", "neutral", "");
   }
 
   return [pendingChip, scanChip, authChip(ctx.health, ctx.connectionPhase)];
@@ -255,8 +206,6 @@ function operationsChips(ctx) {
 
 function researchChips(ctx) {
   const pdata = ctx.portfolio;
-  const source = ctx.portfolioSource || getPortfolioSource();
-  const sourceLabel = source === "manual" ? "Manual book" : "Schwab book";
   let positionCount = null;
   if (pdata && typeof pdata.positions_count === "number") {
     positionCount = pdata.positions_count;
@@ -266,48 +215,22 @@ function researchChips(ctx) {
 
   const bookChip =
     positionCount === null
-      ? chip("Book not loaded", "neutral", "Open Portfolio to fetch positions from Schwab or the manual book")
+      ? chip("No book yet", "neutral", "")
       : positionCount === 0
-        ? chip("No positions", "neutral", `${sourceLabel} · ${humanizeApiSource("/api/portfolio")}`)
-        : chip(
-            `${formatCount(positionCount)} positions`,
-            "healthy",
-            `${sourceLabel} · Source: ${humanizeApiSource("/api/portfolio")}`,
-          );
-
-  const sourceChip =
-    positionCount === null
-      ? chip(sourceLabel, "neutral", source === "manual" ? "Browser-local book" : `Waiting for ${humanizeApiSource("/api/portfolio")}`)
-      : chip(sourceLabel, source === "manual" ? "attention" : "healthy", source === "manual"
-          ? "Manual book lives in this browser only"
-          : "Positions from Schwab account status");
+        ? chip("No positions", "neutral", "")
+        : chip(`${formatCount(positionCount)} positions`, "healthy", "");
 
   const ticker = raw(ctx.quickCheckTicker).toUpperCase();
-  const qq = raw(ctx.quickCheckQuality).toLowerCase();
-  let checkChip;
-  if (!ticker) {
-    checkChip = chip("No check yet", "neutral", "Quick check waits for a ticker — paste a symbol and press Check");
-  } else if (qq && qq !== "ok") {
-    checkChip = chip(
-      `Checked ${ticker} · ${qq}`,
-      dataQualityTone(qq),
-      `Source: ${humanizeApiSource("/api/check")} · ${ticker} · data quality ${qq}`,
-    );
-  } else {
-    checkChip = chip(`Checked ${ticker}`, "healthy", `Source: ${humanizeApiSource("/api/check")} · ${ticker}`);
-  }
+  const checkChip = ticker ? chip(`Checked ${ticker}`, "healthy", "") : chip("No check yet", "neutral", "");
 
-  return [bookChip, sourceChip, checkChip];
+  return [bookChip, checkChip];
 }
 
 function intelChips(ctx) {
   const intel = ctx.intel || {};
-  const notes = Array.isArray(intel.notes) ? intel.notes.filter(Boolean) : [];
   const summary = intel.summary || {};
   const err = raw(intel.error);
   const at = intel.at;
-  const age = relativeAgeLabel(at);
-  const cacheAge = Number.isFinite(intel.cacheAgeSec) ? intel.cacheAgeSec : null;
   const positions =
     typeof summary.positions === "number"
       ? summary.positions
@@ -316,47 +239,17 @@ function intelChips(ctx) {
         : null;
 
   if (err && positions === null && !at) {
-    return [
-      chip("Intel unavailable", "blocked", err),
-      chip("Data unavailable", "blocked", err),
-      chip("Not loaded", "neutral", sourceTitle("/api/position-intel")),
-    ];
+    return [chip("Intel unavailable", "blocked", err)];
   }
 
   const posChip =
     positions === null
-      ? chip("Intel not loaded", "neutral", sourceTitle("/api/position-intel"))
+      ? chip("No intel yet", "neutral", "")
       : positions === 0
-        ? chip("No positions", "neutral", "Link Schwab and hold equity, or look up a ticker")
-        : chip(`${formatCount(positions)} scored`, "healthy", "Conviction tables for open equity positions");
+        ? chip("No positions", "neutral", "")
+        : chip(`${formatCount(positions)} scored`, "healthy", "");
 
-  const dqChip = notes.length
-    ? chip(
-        `${notes.length} data note${notes.length === 1 ? "" : "s"}`,
-        "attention",
-        notes.slice(0, 3).join(" · "),
-      )
-    : positions === null
-      ? chip("No intel yet", "neutral", "Look up a ticker or wait for the first compute")
-      : chip("Data ok", "healthy", "No data_quality notes on this payload");
-
-  let freshChip;
-  if (!at) {
-    freshChip = chip("Not loaded", "neutral", sourceTitle("/api/position-intel", "5 min cache"));
-  } else if (cacheAge !== null && cacheAge > 300) {
-    freshChip = chip("Cache stale", "attention", `cache ${Math.floor(cacheAge / 60)}m · budget 5 min · ${humanizeApiSource("/api/position-intel")}`);
-  } else if (intel.cacheHit && cacheAge !== null) {
-    const mins = Math.floor(cacheAge / 60);
-    freshChip = chip(
-      mins > 0 ? `Cache ${mins}m` : "Cache <1m",
-      "healthy",
-      `as of ${at} · ${humanizeApiSource("/api/position-intel")}`,
-    );
-  } else {
-    freshChip = chip(age ? `Fresh ${age}` : "Fresh", "healthy", `as of ${at} · ${humanizeApiSource("/api/position-intel")}`);
-  }
-
-  return [posChip, dqChip, freshChip];
+  return [posChip];
 }
 
 /** Reasons System health is degraded without a hard trading blocker. */
@@ -377,41 +270,39 @@ function systemChips(ctx) {
   const health = ctx.health || {};
   const quoteOk = health.quoteOk;
   const errRate = typeof health.errRate === "number" ? health.errRate : null;
-  const healthSrc = humanizeApiSource("/api/health/deep");
-
   const auth = raw(health.authState).toLowerCase();
   const warnings = health.deepPending ? [] : systemHealthWarnings(health);
   const tradeChip = health.probeFailed
-    ? chip("Health unknown", "blocked", health.probeError || "Health check did not load. Press Refresh.")
+    ? chip("Health failed", "blocked", health.probeError || "Health check did not load.")
     : blocked
       ? chip("Cannot trade", "blocked", blockers[0] || "Fix blockers on System before staging")
       : warnings.length && auth !== "disconnected"
         ? chip("Health degraded", "attention", warnings[0])
         : auth === "connected" && quoteOk !== false
-        ? chip("Can trade", "healthy", "No current System blockers")
+        ? chip("Can trade", "healthy", "")
         : auth === "disconnected"
-          ? chip("Cannot trade", "blocked", "Schwab is disconnected — reconnect before staging")
-          : chip("Checking safety", "neutral", "Waiting for health probes before a trade-ready verdict");
+          ? chip("Cannot trade", "blocked", "Schwab is disconnected")
+          : chip("Checking safety", "neutral", "");
 
   const quoteChip = health.probeFailed
-    ? chip("Quotes unknown", "blocked", "Quote probe did not run. Press Refresh.")
+    ? chip("Quotes failed", "blocked", "")
     : quoteOk === false
-      ? chip("Quotes degraded", "attention", `Source: ${healthSrc} — fail closed for new risk`)
+      ? chip("Quotes degraded", "attention", "Fail closed for new risk")
       : quoteOk === true
-        ? chip("Quotes live", "healthy", `Source: ${healthSrc}`)
-        : chip("Checking quotes", "neutral", "Waiting for quote health probe");
+        ? chip("Quotes live", "healthy", "")
+        : chip("Checking quotes", "neutral", "");
 
   let apiChip;
   if (health.probeFailed) {
-    apiChip = chip("API unknown", "blocked", "Health check did not load. Press Refresh.");
+    apiChip = chip("API failed", "blocked", "");
   } else if (errRate === null) {
-    apiChip = chip("Checking API", "neutral", `Waiting for ${healthSrc} metrics`);
+    apiChip = chip("Checking API", "neutral", "");
   } else if (errRate >= 8) {
-    apiChip = chip(`API ${errRate.toFixed(1)}%`, "blocked", `Server error rate from ${healthSrc}`);
+    apiChip = chip(`API ${errRate.toFixed(1)}%`, "blocked", "");
   } else if (errRate >= 2) {
-    apiChip = chip(`API ${errRate.toFixed(1)}%`, "attention", `Server error rate from ${healthSrc}`);
+    apiChip = chip(`API ${errRate.toFixed(1)}%`, "attention", "");
   } else {
-    apiChip = chip(`API ${errRate.toFixed(1)}%`, "healthy", `Server error rate from ${healthSrc}`);
+    apiChip = chip(`API ${errRate.toFixed(1)}%`, "healthy", "");
   }
 
   return [tradeChip, quoteChip, apiChip];
@@ -431,7 +322,7 @@ export function resolveLandingFrameState(mode, ctx = {}) {
   if (mode === "operations") {
     const hasPending = pending !== null && pending > 0;
     return {
-      subtitle: cfg.subtitle || "Scan → review → approve",
+      subtitle: cfg.subtitle || "",
       // Topbar Run Scan is the one primary. Landing CTA is Review pending
       // when the queue has work; otherwise a secondary table jump.
       ctaLabel: hasPending ? "Review pending" : "",
@@ -446,7 +337,7 @@ export function resolveLandingFrameState(mode, ctx = {}) {
 
   if (mode === "research") {
     return {
-      subtitle: cfg.subtitle || "Portfolio and diligence",
+      subtitle: cfg.subtitle || "",
       ctaLabel: "Open Portfolio",
       ctaHref: "#portfolioSection",
       altCtaLabel: "Quick check",
@@ -461,25 +352,25 @@ export function resolveLandingFrameState(mode, ctx = {}) {
     const running = Number(ctx.backtestRunning || 0);
     const queued = Number(ctx.backtestQueued || 0);
     const queueChip = running
-      ? chip("Run in progress", "attention", "Local dashboard runs one backtest at a time")
+      ? chip("Run in progress", "attention", "")
       : queued
-        ? chip(`${queued} queued`, "attention", "Wait for the current job, then the next starts")
-        : chip("Queue idle", "healthy", "Ready to queue a historical replay");
+        ? chip(`${queued} queued`, "attention", "")
+        : chip("Queue idle", "healthy", "");
     return {
-      subtitle: cfg.subtitle || "Results, queue, next steps",
+      subtitle: cfg.subtitle || "",
       ctaLabel: cfg.ctaLabel || "Queue a backtest",
       ctaHref: cfg.ctaHref || "#backtestSection",
       altCtaLabel: cfg.altCtaLabel || "Recent runs",
       altCtaHref: cfg.altCtaHref || "#backtestQueuePanel",
       altCta2Label: cfg.altCta2Label || "Related evidence",
       altCta2Href: cfg.altCta2Href || "#backtestRelatedPanel",
-      chips: [queueChip, chip("One at a time", "neutral", "This computer runs one backtest at a time"), authChip(ctx.health)],
+      chips: [queueChip, chip("One at a time", "neutral", ""), authChip(ctx.health)],
     };
   }
 
   if (mode === "intel") {
     return {
-      subtitle: cfg.subtitle || "Conviction, volatility, options",
+      subtitle: cfg.subtitle || "",
       ctaLabel: "Look up ticker",
       ctaHref: "#intelTickerInput",
       altCtaLabel: "Open tables",
@@ -494,7 +385,7 @@ export function resolveLandingFrameState(mode, ctx = {}) {
     const blockers = Array.isArray(ctx.blockers) ? ctx.blockers : [];
     const blocked = blockers.length > 0;
     return {
-      subtitle: cfg.subtitle || "Health first, then connect",
+      subtitle: cfg.subtitle || "",
       ctaLabel: blocked ? "View blockers" : "Health summary",
       ctaHref: blocked ? "#systemZoneBlockers" : "#systemSummaryLanding",
       altCtaLabel: "Connect Schwab",

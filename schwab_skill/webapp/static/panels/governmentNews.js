@@ -14,7 +14,7 @@ const SOURCE_ID = "governmentNewsSource";
 function stage2Label(flag) {
   if (flag === true) return "In Stage 2";
   if (flag === false) return "Not in Stage 2";
-  return "Unavailable";
+  return "";
 }
 
 function stage2Tone(flag) {
@@ -34,7 +34,7 @@ export function renderGovernmentNewsHtml(payload) {
     return buildOperatorAlertHtml({
       tone: "neutral",
       headline: "No tagged headlines.",
-      detail: "Nothing in this batch matched the keyword subject list.",
+      detail: "",
     });
   }
   const rows = items
@@ -52,7 +52,8 @@ export function renderGovernmentNewsHtml(payload) {
             ? `<span class="muted">${escapeHtml(safeText(sector.stage2_error))}</span>`
             : "";
           const fromThemes = sector.etf_source === "themes" ? " themes file" : "";
-          return `<div class="gov-news-sector" data-tone="${tone}"><span class="mono-nums">${escapeHtml(safeText(sector.etf))}</span> ${escapeHtml(safeText(sector.label))} — ${stage2Label(sector.stage2)}${fromThemes ? `<span class="muted">${escapeHtml(fromThemes)}</span>` : ""} ${extra}</div>`;
+          const stage = stage2Label(sector.stage2);
+          return `<div class="gov-news-sector" data-tone="${tone}"><span class="mono-nums">${escapeHtml(safeText(sector.etf))}</span> ${escapeHtml(safeText(sector.label))}${stage ? ` — ${stage}` : ""}${fromThemes ? `<span class="muted">${escapeHtml(fromThemes)}</span>` : ""} ${extra}</div>`;
         })
         .join("");
       const when = item.published_at ? escapeHtml(safeText(item.published_at)) : "";
@@ -70,16 +71,10 @@ export function renderGovernmentNewsHtml(payload) {
     })
     .join("");
   const quality =
-    data.data_quality && data.data_quality !== "ok"
-      ? `<p class="gov-news-quality" data-tone="warn">Stage 2 data quality: ${escapeHtml(safeText(data.data_quality))}. ${(data.stage2_errors || []).map((line) => escapeHtml(safeText(line))).join(" ")}</p>`
+    Array.isArray(data.stage2_errors) && data.stage2_errors.length
+      ? `<p class="gov-news-quality" data-tone="warn">${(data.stage2_errors || []).map((line) => escapeHtml(safeText(line))).join(" ")}</p>`
       : "";
-  const freshnessNote =
-    data.freshness === "stale"
-      ? `<p class="stale-data-warning" role="status">Showing a stale headline snapshot while a refresh runs.</p>`
-      : data.freshness === "cached"
-        ? `<p class="muted small" role="status">Showing a cached headline snapshot.</p>`
-        : "";
-  return `${freshnessNote}${quality}<div class="table-wrap"><table class="gov-news-table">
+  return `${quality}<div class="table-wrap"><table class="gov-news-table">
     <thead><tr><th>Headline</th><th>Subjects</th><th>Sectors and Stage 2</th></tr></thead>
     <tbody>${rows}</tbody>
   </table></div>`;
@@ -88,8 +83,9 @@ export function renderGovernmentNewsHtml(payload) {
 function paintSource(data) {
   const el = document.getElementById(SOURCE_ID);
   if (!el) return;
-  const parts = [data.source_detail, data.needs, data.themes_note].filter(Boolean);
-  el.textContent = parts.join(" ");
+  void data;
+  el.hidden = true;
+  el.textContent = "";
 }
 
 let newsPolls = 0;
@@ -100,7 +96,7 @@ export async function refreshGovernmentNews() {
   if (!body) return;
   if (!body.dataset.readyShell) {
     body.setAttribute("data-state", "loading");
-    body.innerHTML = "<p class=\"muted\">Headline snapshot loading. System stays usable while this finishes.</p>";
+    body.innerHTML = "<p class=\"muted\">Loading headlines.</p>";
   }
   const { api } = await import("../modules/api.js");
   const out = await api.get("/api/government-news");
@@ -119,7 +115,7 @@ export async function refreshGovernmentNews() {
   body.dataset.readyShell = "1";
   if (data.freshness === "pending") {
     body.setAttribute("data-state", "loading");
-    body.innerHTML = "<p class=\"muted\">Headline compute is running in the background. This panel does not trade.</p>";
+    body.innerHTML = "<p class=\"muted\">Loading headlines.</p>";
     window.setTimeout(() => {
       void refreshGovernmentNews();
     }, 1500);

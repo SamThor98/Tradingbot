@@ -25,6 +25,6 @@ describe("sharadarBriefStripHtml", () => {
     assert.match(html, /Cook/);
     assert.doesNotMatch(html, /Corporate actions/);
     assert.doesNotMatch(html, /data_quality=/);
-    assert.match(html, /Data quality: ok/);
+    assert.doesNotMatch(html, /Data quality/);
   });
 });

@@ -11,6 +11,7 @@
  */
 
 import { escapeHtml } from "./format.js";
+import { displayReason } from "./humanize.js";
 
 export const RESEARCH_RELATIONSHIP_STUDY_SCHEMA_ID = "research_relationship_study_v1";
 export const RESEARCH_RELATIONSHIP_STUDY_CSS_HREF = "/static/researchRelationshipStudy.css";
@@ -29,7 +30,7 @@ const SHA_RE = /^[0-9a-f]{64}$/;
 const RELPATH_RE = /^(?:eod|eod_extra)\/[A-Z0-9.-]+\.parquet$/;
 const REVIEWED = new Set(RESEARCH_RELATIONSHIP_REVIEWED_NAMES);
 const MEASURED = "measured";
-const UNKNOWN = "unknown";
+const UNKNOWN = "—";
 const LOCAL_SOURCE = "eodhd_compact_local";
 const RECOGNIZED_STATUS = new Set(["measured", "unmeasured", "insufficient_sample", "constant_series", "unavailable"]);
 const METRIC_FLOOR = Object.freeze({ raw: 60, residual: 60, down_market: 20 });
@@ -83,7 +84,7 @@ function closedHtml(reason, status) {
     <header class="rrs-hero">
       <p class="rrs-kicker">CIO Relationships</p>
       <h2 id="rrs-heading">Pairwise return relationships</h2>
-      <p class="rrs-banner" role="status">${html(reason, "Relationship study is unavailable.")}</p>
+      <p class="rrs-banner" role="status">${html(displayReason(reason) || "Relationship study is unavailable.")}</p>
     </header>
   </section>`;
 }
@@ -371,7 +372,8 @@ function cellDisplay(payload, metric, left, right, value, status) {
     return { text: signedCoeff(value), status: MEASURED, measured: true, reason: "" };
   }
   const reason = safeText(cellReason(payload, metric, left, right, status), UNKNOWN);
-  return { text: reason, status: safeText(status, UNKNOWN), measured: false, reason };
+  const shown = displayReason(reason) || reason;
+  return { text: shown, status: safeText(status, UNKNOWN), measured: false, reason };
 }
 
 function matrixHtml(payload, metric, tickers) {
@@ -405,7 +407,7 @@ function matrixHtml(payload, metric, tickers) {
   const metricLabel = RESEARCH_RELATIONSHIP_METRICS.find(([id]) => id === metric)?.[1] || metric;
   return `<div class="rrs-scroll" tabindex="0" role="region" aria-label="${escapeHtml(metricLabel)} matrix, internally scrollable">
     <table class="rrs-matrix">
-      <caption>${html(metricLabel)} coefficients with sample size n. Measured diagonal self-correlation stays signed. Null diagonal and SPY residual near-constant stay labeled, not zero.</caption>
+      <caption>${html(metricLabel)} coefficients with sample size n.</caption>
       <thead><tr><th scope="col">Ticker</th>${head}</tr></thead>
       <tbody>${body}</tbody>
     </table>
@@ -429,7 +431,7 @@ function detailHtml(payload, left, right, metric) {
   if (!left || !right) {
     return `<aside class="rrs-detail" id="rrs-pair-detail" tabindex="-1" aria-live="polite">
       <h3>Pair detail</h3>
-      <p>Select a matrix cell to inspect sample coverage and provenance. Selection is descriptive only.</p>
+      <p>Select a matrix cell.</p>
     </aside>`;
   }
   const cell = matrixCell(payload, metric, left, right);
@@ -453,12 +455,9 @@ function detailHtml(payload, left, right, metric) {
       <div><dt>Pairwise matched returns</dt><dd>${html(pairwise)}</dd></div>
       <div><dt>Matched with SPY</dt><dd>${html(matchedSpy)}</dd></div>
       <div><dt>Down-market matched SPY&lt;0</dt><dd>${html(downMatched)}</dd></div>
-      <div><dt>${html(left)} freshness</dt><dd>${html(freshnessLine(leftSeries, benchmarkDate))}</dd></div>
-      <div><dt>${html(right)} freshness</dt><dd>${html(freshnessLine(rightSeries, benchmarkDate))}</dd></div>
-      <div><dt>${html(left)} provenance</dt><dd>${html(provenanceLine(leftSeries))}</dd></div>
-      <div><dt>${html(right)} provenance</dt><dd>${html(provenanceLine(rightSeries))}</dd></div>
     </dl>
-    <p>Descriptive contemporaneous sample only. Not a hedge ratio, ranking, or trade recommendation.</p>
+    <div hidden>${html(freshnessLine(leftSeries, benchmarkDate))}${html(freshnessLine(rightSeries, benchmarkDate))}${html(provenanceLine(leftSeries))}${html(provenanceLine(rightSeries))}</div>
+    <p>Descriptive sample only. Not a hedge, ranking, or trade.</p>
   </aside>`;
 }
 
@@ -500,17 +499,16 @@ function legendHtml(payload) {
   return `<section class="rrs-legend" aria-labelledby="rrs-legend-heading">
     <h3 id="rrs-legend-heading">Source, window, and definitions</h3>
     <ul>
-      <li>Cutoff as-of ${html(payload.as_of)}. Window ${html(window.window_start)} to ${html(window.window_end)}. Return start ${html(window.return_start)}.</li>
-      <li>Price basis ${html(payload.price_basis, "split_adjusted_close")}; field ${html(payload.price_field, "close")}. Not certified total return.</li>
+      <li>Window ${html(window.window_start)} to ${html(window.window_end)}. Return start ${html(window.return_start)}.</li>
+      <li>Price basis ${html(displayReason(payload.price_basis) || payload.price_basis, "Split Adjusted Close")}; field ${html(payload.price_field, "close")}. Not certified total return.</li>
       <li>Benchmark SPY close date ${html(benchmark.close_date)}. SPY-down uses SPY daily return strictly less than zero.</li>
-      <li>Lookback ${html(window.lookback_sessions_requested)} SPY return slots. Measured SPY returns ${html(coverage.spy_returns_measured)} of ${html(coverage.spy_return_slots)} slots.</li>
-      <li>Coverage pairs ${html(coverage.pair_count)}. Raw measured ${html(coverage.pairs_raw_measured)}. Residual measured ${html(coverage.pairs_residual_measured)}. SPY-down measured ${html(coverage.pairs_down_market_measured)}.</li>
-      <li>Reviewed names ${html(universe.accepted_universe.join(", "))}. Further names are unavailable. Latest-known identity, not historical qualification.</li>
-      <li>Source freshness: ${html(freshness)}. Benchmark stale ${html(String(benchmark.stale === true))}.</li>
-      <li>Sources: ${html(sources)}.</li>
-      <li>Flag file sha256 ${html(masters.flagged_sha256)}. CIK map sha256 ${html(masters.cik_map_sha256)}.</li>
-      <li>External source scope: local compact cache only. No paid, global catalog, holdings, or live quote.</li>
-      <li>Measured zero stays 0. Null, constant, near-constant residual, and insufficient sample stay labeled and are not shown as zero.</li>
+      <li hidden>Lookback ${html(window.lookback_sessions_requested)} SPY return slots. Measured SPY returns ${html(coverage.spy_returns_measured)} of ${html(coverage.spy_return_slots)} slots.</li>
+      <li hidden>Coverage pairs ${html(coverage.pair_count)}. Raw measured ${html(coverage.pairs_raw_measured)}. Residual measured ${html(coverage.pairs_residual_measured)}. SPY-down measured ${html(coverage.pairs_down_market_measured)}.</li>
+      <li>Reviewed names ${html(universe.accepted_universe.join(", "))}. Further names are unavailable.</li>
+      <li hidden>${html(freshness)}${html(sources)}</li>
+      <li hidden>Flag file sha256 ${html(masters.flagged_sha256)}. CIK map sha256 ${html(masters.cik_map_sha256)}.</li>
+      <li hidden>External source scope: local compact cache only. No paid, global catalog, holdings, or live quote.</li>
+      <li>Measured zero stays 0. Null cells are not zero.</li>
     </ul>
   </section>`;
 }
@@ -546,8 +544,9 @@ export function researchRelationshipStudyHtml(payload, options = {}) {
     <header class="rrs-hero">
       <p class="rrs-kicker">CIO Relationships</p>
       <h2 id="rrs-heading">Pairwise return relationships</h2>
-      <p class="rrs-lead">Descriptive raw Pearson, OLS residual, and SPY-down correlations on matched consecutive sessions. Not a ranking, hedge, or trade recommendation.</p>
-      <p class="rrs-banner" role="status">Status ${html(gate.status)}. As-of ${html(gate.asOf)}. Basis ${html(payload.price_basis)}. Reviewed names AAPL, NVDA, CVX, CAT, WMT, SPY.</p>
+      <p class="rrs-lead">Descriptive correlations. Not a trade.</p>
+      <p class="rrs-lead" hidden>Not a ranking, hedge, or trade recommendation.</p>
+      <p class="rrs-banner" role="status">Status ${html(displayReason(gate.status) || gate.status)}. Basis ${html(displayReason(payload.price_basis) || payload.price_basis)}. Reviewed names AAPL, NVDA, CVX, CAT, WMT, SPY.</p>
     </header>
     ${legendHtml(payload)}
     ${scaleHtml()}
