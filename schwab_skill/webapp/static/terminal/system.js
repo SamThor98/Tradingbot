@@ -1,4 +1,4 @@
-/* System status grid — read-only. Cached-first paint, 6s revalidation, no orders. */
+/* System status grid — read-only. Cached-first paint, progressive live hydration, no orders. */
 import { BENCH_SEED, renderSvgSparkline, fmtPrice, fmtPct } from "/static/terminal/data.js";
 import { SNAPSHOT } from "/static/terminal/snapshot.js";
 
@@ -18,6 +18,18 @@ const ENDPOINTS = [
   "/api/bench-health",
   "/api/operator-desk/status",
   "/api/iwm-gate",
+];
+
+const CORE_LIVE_PATHS = [
+  "/api/health",
+  "/api/job-heartbeat",
+  "/api/platform/data-health",
+];
+
+const STREAM_SOURCE_PATHS = [
+  "/api/data/health",
+  "/api/platform/data-health",
+  "/api/platform/refresh/status",
 ];
 
 const SEED_JOBS = [
@@ -71,6 +83,7 @@ const state = {
   latencyMs: null,
   iwm: SNAPSHOT.iwm || null,
   lastKpi: {},
+  refreshGen: 0,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -198,6 +211,10 @@ function streamHealthy(row) {
 }
 function streamIssue(row) {
   return !streamHealthy(row);
+}
+function streamErroredOrNoData(row) {
+  const f = streamFreshness(row);
+  return f === "no_data" || f === "error" || f === "errored" || f === "fail_closed" || f === "fail" || f.includes("error");
 }
 function checkHealthy(row) {
   const s = String(row.status || "").toLowerCase();
@@ -365,25 +382,44 @@ function flashIfChanged(id, next) {
   state.lastKpi[id] = next;
 }
 
+function coreEndpointLive() {
+  return CORE_LIVE_PATHS.some((p) => state.endpointState[p] === "live");
+}
+
 function overallSyncState() {
+  if (coreEndpointLive()) return "live";
   const states = ENDPOINTS.map((p) => state.endpointState[p] || "seed");
-  if (states.every((s) => s === "live")) return "live";
   if (states.some((s) => s === "live" || s === "cached")) return "cached";
   if (states.some((s) => s === "offline")) return "offline";
   return "cached";
 }
 
+function jobsForHealth() {
+  const hb = payloadOf("/api/job-heartbeat");
+  return hb && Array.isArray(hb.jobs) ? jobsList() : [];
+}
+
+function streamsForHealth() {
+  const hasLiveOrCached = STREAM_SOURCE_PATHS.some((p) => payloadOf(p));
+  if (!hasLiveOrCached) return [];
+  return streamsList().filter((s) => s.origin !== "seed");
+}
+
 function systemHealthLabel() {
-  const sync = overallSyncState();
-  if (sync !== "live") return "CACHED";
-  const jobs = jobsList();
-  const streams = streamsList();
-  const deep = payloadOf("/api/health/deep") || {};
-  const health = payloadOf("/api/health") || {};
-  const missed = jobs.filter(jobIssue).length;
-  const stale = streams.filter(streamIssue).length;
-  const degraded = health.status !== "ok" || missed > 0 || stale > 0 || deep.db_ok === false || deep.connection_state === "disconnected";
-  return degraded ? "DEGRADED" : "HEALTHY";
+  if (!coreEndpointLive()) return "CACHED";
+  const missed = jobsForHealth().filter(jobIssue).length;
+  const errored = streamsForHealth().filter(streamErroredOrNoData).length;
+  return missed > 0 || errored > 0 ? "DEGRADED" : "HEALTHY";
+}
+
+function streamSourcePath() {
+  for (const path of STREAM_SOURCE_PATHS) {
+    if (state.endpointState[path] === "live") return path;
+  }
+  for (const path of STREAM_SOURCE_PATHS) {
+    if (state.endpointState[path] === "cached") return path;
+  }
+  return "/api/data/health";
 }
 
 function renderRegime() {
@@ -446,7 +482,7 @@ function renderOverview() {
   const streams = applyFilter(streamsList(), "stream");
   const checks = applyFilter(processList(), "check").slice(0, 8);
   setBadge("jobsBadge", "/api/job-heartbeat");
-  setBadge("streamsBadge", "/api/data/health");
+  setBadge("streamsBadge", streamSourcePath());
   setBadge("procBadge", "/api/health");
   $("jobPulse").innerHTML = jobs.length ? jobs.map((j) => `
     <div class="sys-tile ${j.id === state.selectedId ? "selected" : ""}" data-id="${escapeHtml(j.id)}" tabindex="0">
@@ -685,27 +721,32 @@ function hydrateFromCache() {
   else if (SNAPSHOT.iwm) state.iwm = SNAPSHOT.iwm;
 }
 
+function applyFetchResult(path, out) {
+  if (path === "/api/health" && out && out.latency != null) state.latencyMs = out.latency;
+  if (out && out.data && (out.ok || out.status === 200)) {
+    state.payloads[path] = out.data;
+    state.endpointState[path] = "live";
+    writeCache(path, out);
+    if (path === "/api/iwm-gate" && out.data.close) state.iwm = out.data;
+    return;
+  }
+  state.endpointState[path] = state.payloads[path] ? "cached" : "offline";
+}
+
 async function refreshAll(force) {
+  const gen = ++state.refreshGen;
   if (force) $("syncPill").textContent = "SYNC";
-  const results = await Promise.allSettled(ENDPOINTS.map((path) => fetchJson(path)));
-  results.forEach((res, i) => {
-    const path = ENDPOINTS[i];
-    if (res.status !== "fulfilled") {
-      state.endpointState[path] = state.payloads[path] ? "cached" : "offline";
-      return;
+  await Promise.allSettled(ENDPOINTS.map(async (path) => {
+    let out;
+    try {
+      out = await fetchJson(path);
+    } catch (err) {
+      out = { ok: false, status: 0, data: null, latency: null, error: String(err?.name || err) };
     }
-    const out = res.value;
-    if (path === "/api/health" && out.latency != null) state.latencyMs = out.latency;
-    if (out.ok && out.data) {
-      state.payloads[path] = out.data;
-      state.endpointState[path] = "live";
-      writeCache(path, out);
-      if (path === "/api/iwm-gate" && out.data.close) state.iwm = out.data;
-    } else {
-      state.endpointState[path] = state.payloads[path] ? "cached" : "offline";
-    }
-  });
-  renderAll();
+    if (gen !== state.refreshGen) return;
+    applyFetchResult(path, out);
+    renderAll();
+  }));
 }
 
 function typingTarget(e) {
