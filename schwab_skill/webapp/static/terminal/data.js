@@ -395,6 +395,8 @@ export function attachBrief(row, brief) {
     if (bp[k]) row.pillars[k] = bp[k];
   }
   row.briefVerdict = brief.verdict_label || brief.verdict || null;
+  row.briefVerdictCode = brief.verdict || null;
+  row.instantPassReasons = Array.isArray(brief.instant_pass_reasons) ? brief.instant_pass_reasons : [];
   row.briefReason = brief.verdict_reason || null;
   syncPillarStates(row);
   return row;

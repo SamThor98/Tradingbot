@@ -187,6 +187,17 @@ function seedPrices() {
 }
 // The tier stop rule (Tier 1 -25% at 0.48x, Tiers 2-4 -12%) is measured from the planned entry,
 // the buy-zone low. pctToStop is the distance from the latest close, which differs once price moves.
+
+function homeVerdictText(row) {
+  const label = String(row.briefVerdict || "");
+  const code = String(row.briefVerdictCode || "");
+  if (/instant[_ ]pass/i.test(label) || /INSTANT_PASS/i.test(code)) {
+    const reasons = (row.instantPassReasons || []).map((r) => String(r).replace(/_/g, " "));
+    return "veto: instant-pass rule" + (reasons.length ? " (" + reasons.join(", ") + ")" : "");
+  }
+  return label;
+}
+
 function stopVsEntry(row) {
   const stop = Number(row?.stop), basis = Number(row?.buyLow);
   if (!Number.isFinite(stop) || !Number.isFinite(basis) || basis <= 0 || stop <= 0) return null;
@@ -625,7 +636,7 @@ function renderConviction(sym) {
     '<div class="lv"><span>TRIM</span><strong style="color:var(--amber)">' + fmtPrice(row.trim) + '</strong><em>' + fmtPct(row.pctToTrim) + '</em></div>' +
     (() => { const ev = cdNext(row.ticker); if (ev) return '<div class="lv cd-lv cd-' + esc(ev.urgency || urgencyForDays(ev.days_until)) + '"><span>NEXT CATALYST</span><strong class="cd-strong">' + esc(daysLabel(ev.days_until)) + '</strong><em>' + esc(typeLabel(ev) + " · " + ev.date) + '</em></div>'; return '<div class="lv"><span>NEXT CATALYST</span><strong>' + (row.calDays !== null ? row.calDays + "d" : "—") + '</strong><em>' + esc(row.nextDate || "TBD") + '</em></div>'; })();
   $("hubRadar").innerHTML = pillarRadarSvg(row, 210);
-  $("pillarScore").textContent = pillarScoreText(row) + (row.briefVerdict ? " • " + row.briefVerdict : "");
+  $("pillarScore").textContent = pillarScoreText(row) + (row.briefVerdict ? " • " + homeVerdictText(row) : "");
   $("hubPillarList").innerHTML = PILLAR_KEYS.map((k) => {
     const info = pillarInfo(row, k);
     const stt = info.state || "unmeasured";
