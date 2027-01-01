@@ -126,16 +126,43 @@ function renderPillars(section) {
   return `<p>Composite score ${escapeHtml(data.score ?? "—")}</p><ul class="ticker-hub-list">${rows}</ul>`;
 }
 
+function countdownBadge(item) {
+  const days = Number(item.days_until);
+  if (item.days_until == null || !Number.isFinite(days)) return "";
+  const urgency = days < 0 ? "past" : days <= 7 ? "red" : days <= 30 ? "amber" : "normal";
+  const label = days < 0 ? `${Math.abs(days)}d ago` : days === 0 ? "TODAY" : `T-${days}d`;
+  return `<span class="cd-chip cd-${urgency}" title="${escapeHtml(days + " days to event")}">${escapeHtml(label)}</span> `;
+}
+
 function renderCatalysts(section) {
   const items = Array.isArray(section.data?.items) ? section.data.items : [];
   if (!items.length) return emptyState(section);
-  const rows = items
+  const scheduled = items.filter((item) => item.scheduled || item.source === "dated_catalysts");
+  const history = items.filter((item) => !(item.scheduled || item.source === "dated_catalysts"));
+  const rows = history
     .map(
       (item) =>
         `<li><span class="ticker-hub-tier">${escapeHtml(item.tier_label || "Unclassified")}</span> ${escapeHtml(item.date || "Unknown date")} · ${escapeHtml(item.title || "")}</li>`,
     )
     .join("");
-  return `<ul class="ticker-hub-list">${rows}</ul>`;
+  let timeline = "";
+  if (scheduled.length) {
+    const nodes = scheduled
+      .map((item) => {
+        const days = Number(item.days_until);
+        const urgency = item.days_until == null || !Number.isFinite(days) ? "none" : days < 0 ? "past" : days <= 7 ? "red" : days <= 30 ? "amber" : "normal";
+        const unverified = item.verified === false && !item.estimated;
+        const type = String(item.event_type || "catalyst").toUpperCase();
+        const src = item.source_url
+          ? ` · <a class="cd-src" href="${escapeHtml(item.source_url)}" target="_blank" rel="noopener noreferrer">source</a>`
+          : "";
+        return `<li class="cd-tl-item cd-${urgency}${unverified ? " cd-is-unverified" : ""}">${countdownBadge(item)}<span class="ticker-hub-tier">${escapeHtml(item.tier_label || "")}</span> <strong>${escapeHtml(type)}</strong> · ${escapeHtml(item.date || "")} · ${escapeHtml(item.title || "")}${unverified ? ' <span class="cd-flag cd-unverified">UNVERIFIED</span>' : ""}${src}${item.note ? `<div class="muted cd-note">${escapeHtml(item.note)}</div>` : ""}</li>`;
+      })
+      .join("");
+    timeline = `<div class="cd-ticker-timeline"><div class="cd-next-head"><span class="kicker">CATALYST COUNTDOWN</span><span class="muted">red ≤7d · amber ≤30d</span></div><ol class="ticker-hub-list cd-timeline">${nodes}</ol></div>`;
+  }
+  const hist = rows ? `<ul class="ticker-hub-list">${rows}</ul>` : "";
+  return timeline + hist;
 }
 
 function renderFilings(section) {

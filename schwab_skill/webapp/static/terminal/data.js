@@ -9,7 +9,7 @@ export const PILLAR_META = {
 
 // Known Ready Bench metadata from config/ready_bench.json used ONLY while live /api/bench-health streams in
 export const BENCH_SEED = [
-  { ticker: "ETON", last_close: 62.43, last_date: "2026-12-30", catalyst_tier: 1, starter_low: 59.30, starter_high: 62.50, stop: 44.50, adds: [67.50, 75.37], trim_before: "2027-03-19", action_label: "Libervant PDUFA Mar 23 & Mar 29, 2027 — trim by Mar 19", tags: ["Tier 1 PDUFA", "Watchlist (IWM < 200d)"], sector: "Biotech / Pharma" },
+  { ticker: "ETON", last_close: 62.43, last_date: "2026-12-30", catalyst_tier: 1, starter_low: 59.30, starter_high: 62.50, stop: 44.50, adds: [67.50, 75.37], trim_before: "2027-03-19", action_label: "ET-105 PDUFA Jan 18, 2027; Libervant ages 6-11 PDUFA Mar 29, 2027 — trim by Mar 19", tags: ["Tier 1 PDUFA", "Watchlist (IWM < 200d)"], sector: "Biotech / Pharma" },
   { ticker: "KLIC", last_close: 54.6, last_date: "2026-12-30", catalyst_tier: 2, starter_low: 52.99, starter_high: 55.15, stop: 49.30, adds: [62.79, 66.19], earnings_approx: "2027-02-03", action_label: "Earnings ~Feb 3 (est.)", tags: ["Cyclical exception"], sector: "Semiconductors" },
   { ticker: "USLM", last_close: 101.37, last_date: "2026-12-30", catalyst_tier: 2, starter_low: 96.27, starter_high: 100.34, stop: 90.50, adds: [113.50, 117.97], trim_before: "2027-02-03", action_label: "Trim before ~Feb 3 (est.)", tags: [], sector: "Materials" },
   { ticker: "NTCT", last_close: 41.56, last_date: "2026-12-30", catalyst_tier: 2, starter_low: 34.40, starter_high: 35.90, stop: 30.27, adds: [40.88], earnings_approx: "2027-02-04", action_label: "Earnings ~Feb 4 (est.)", tags: [], sector: "Tech / Networking" },
@@ -46,11 +46,19 @@ export async function apiGet(path, timeoutMs = 22000) {
   }
 }
 
+function todayIsoLocal() {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  } catch (e) {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
 export function daysUntil(dateStr) {
   if (!dateStr) return null;
   const d = new Date(dateStr + "T00:00:00");
   if (Number.isNaN(d.getTime())) return null;
-  const now = new Date("2026-12-31T00:00:00");
+  const now = new Date(todayIsoLocal() + "T00:00:00");
   return Math.round((d - now) / 86400000);
 }
 

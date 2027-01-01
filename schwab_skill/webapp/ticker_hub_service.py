@@ -584,9 +584,40 @@ def load_filing_intel(ticker: str, as_of: str) -> dict[str, Any]:
         db.close()
 
 
+def _dated_catalyst_items(ticker: str) -> list[dict[str, Any]]:
+    """Config-driven dated catalysts (e.g. ETON PDUFA dates) with days-to-event."""
+    try:
+        from core.dated_catalysts import events_for_ticker
+
+        out: list[dict[str, Any]] = []
+        for ev in events_for_ticker(ticker):
+            out.append(
+                {
+                    "date": ev.get("date"),
+                    "title": ev.get("event"),
+                    "tier": ev.get("tier"),
+                    "tier_label": ev.get("tier_label") or "Scheduled",
+                    "source": ticker,
+                    "event_type": ev.get("type"),
+                    "days_until": ev.get("days_until"),
+                    "urgency": ev.get("urgency"),
+                    "verified": ev.get("verified"),
+                    "estimated": ev.get("estimated"),
+                    "source_url": ev.get("source_url"),
+                    "note": ev.get("note"),
+                    "scheduled": True,
+                }
+            )
+        return out
+    except Exception as exc:
+        LOG.debug("ticker hub dated catalysts skipped: %s", exc)
+        return []
+
+
 def load_catalysts(ticker: str, as_of: str) -> dict[str, Any]:
     filing = load_filing_intel(ticker, as_of)
     items: list[dict[str, Any]] = []
+    dated = _dated_catalyst_items(ticker)
     if filing.get("status") != "no_data" and isinstance(filing.get("data"), dict):
         for event in filing["data"].get("events") or []:
             classified = classify_catalyst_tier(str(event.get("summary") or ""), form_type=None)
@@ -656,11 +687,17 @@ def load_catalysts(ticker: str, as_of: str) -> dict[str, Any]:
         LOG.debug("ticker hub floor-screen earnings skipped: %s", exc)
     finally:
         db.close()
-    if not items:
+    if not items and not dated:
         return empty_section("catalysts", source="filing_intel_store")
     items.sort(key=lambda row: str(row.get("date") or ""), reverse=True)
-    latest = items[0].get("date")
-    return ok_section("catalysts", {"items": items[:25]}, as_of=latest, source="filing_intel_store")
+    latest = items[0].get("date") if items else None
+    dated_upcoming = sorted(
+        [d for d in dated if not (isinstance(d.get("days_until"), int) and d["days_until"] < 0)],
+        key=lambda d: str(d.get("date") or ""),
+    )
+    dated_past = [d for d in dated if d not in dated_upcoming]
+    merged = dated_upcoming + items[:25] + dated_past
+    return ok_section("catalysts", {"items": merged}, as_of=latest, source="filing_intel_store")
 
 
 def _quarter_trend(quarters: list[dict[str, Any]]) -> dict[str, Any]:

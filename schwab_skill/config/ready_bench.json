@@ -125,7 +125,7 @@
         75.37
       ],
       "trim_before": "2027-03-19",
-      "action_label": "Libervant PDUFA Mar 23 & Mar 29, 2027 — trim by Mar 19",
+      "action_label": "ET-105 PDUFA Jan 18, 2027; Libervant ages 6-11 PDUFA Mar 29, 2027 — trim by Mar 19",
       "tags": [
         "Tier 1 PDUFA",
         "Watchlist (IWM < 200d)"
@@ -180,6 +180,48 @@
         "Extended (+11.7% vs 50-day)",
         "Watchlist (IWM < 200d)"
       ]
+    }
+  ],
+  "dated_catalysts": [
+    {
+      "ticker": "ETON",
+      "event": "Libervant full-approval eligibility, ages 12+ (VALTOCO orphan exclusivity expires)",
+      "date": "2027-01-10",
+      "type": "eligibility",
+      "tier": 1,
+      "source_url": "https://www.globenewswire.com/news-release/2026/10/14/3380573/0/en/eton-pharmaceuticals-and-aquestive-therapeutics-announce-exclusive-u-s-licensing-agreement-for-libervant-diazepam-buccal-film.html",
+      "verified": true,
+      "note": "Eligibility date, not a PDUFA date. Libervant becomes eligible for full approval for ages 12+ after VALTOCO orphan exclusivity expires Jan 10, 2027 (Eton/Aquestive release, Oct 14, 2026)."
+    },
+    {
+      "ticker": "ETON",
+      "event": "ET-105 PDUFA (adult refractory GERD)",
+      "date": "2027-01-18",
+      "type": "PDUFA",
+      "tier": 1,
+      "source_url": "https://catalystalert.io/fda-decision/et-105-eton-pdufa-2027-01-18",
+      "verified": true,
+      "note": "PDUFA target action date Jan 18, 2027, extracted from an Eton 8-K (CatalystAlert)."
+    },
+    {
+      "ticker": "ETON",
+      "event": "Libervant PDUFA Mar 23 (aggregator only)",
+      "date": "2027-03-23",
+      "type": "PDUFA",
+      "tier": 1,
+      "source_url": "",
+      "verified": false,
+      "note": "Unverified: Mar 23 appears only on one aggregator (biopharmawatch). Eton's Oct 14, 2026 release gives Mar 29, 2027. Not used for the next-catalyst countdown."
+    },
+    {
+      "ticker": "ETON",
+      "event": "Libervant PDUFA, ages 6-11 label expansion",
+      "date": "2027-03-29",
+      "type": "PDUFA",
+      "tier": 1,
+      "source_url": "https://www.globenewswire.com/news-release/2026/10/14/3380573/0/en/eton-pharmaceuticals-and-aquestive-therapeutics-announce-exclusive-u-s-licensing-agreement-for-libervant-diazepam-buccal-film.html",
+      "verified": true,
+      "note": "Type 9 NDA PDUFA target action date Mar 29, 2027 (Eton/Aquestive release, Oct 14, 2026). Commercial launch expected April 2027, subject to approval."
     }
   ]
 }
