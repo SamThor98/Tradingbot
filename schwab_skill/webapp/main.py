@@ -1828,6 +1828,9 @@ def _scan_methodology(skw: dict[str, Any]) -> dict[str, Any]:
 
 
 def _scan_worker(job_id: str, scan_kwargs: dict[str, Any] | None = None) -> None:
+    from core.process_memory import read_rss_mb, release_process_memory
+
+    LOG.info("Scan %s starting rss_mb=%s", job_id, read_rss_mb())
     try:
         _sse_publish("scan_started", {"job_id": job_id})
         skw = scan_kwargs or {}
@@ -1936,6 +1939,9 @@ def _scan_worker(job_id: str, scan_kwargs: dict[str, Any] | None = None) -> None
             LOG.debug("Active scan marker clear failed: %s", exc)
         _sse_publish("scan_failed", {"job_id": job_id, "error": str(e)})
         _record_endpoint_error("scan_worker")
+    finally:
+        release_process_memory()
+        LOG.info("Scan %s released scan memory rss_mb=%s", job_id, read_rss_mb())
 
 
 def _safe_telemetry_float(value: Any) -> float | None:
@@ -2339,6 +2345,8 @@ asset_manifest(STATIC_DIR)
 
 @app.get("/api/health", response_model=ApiResponse)
 def health() -> ApiResponse:
+    from core.process_memory import read_rss_mb
+
     now = datetime.now(timezone.utc)
     uptime_seconds = int((now - _STARTUP_TIME).total_seconds())
     return _ok(
@@ -2352,6 +2360,9 @@ def health() -> ApiResponse:
             "uncommitted": _RUNTIME_UNCOMMITTED,
             "identity": asset_manifest(STATIC_DIR).public(),
             "started_at": _STARTUP_TIME.isoformat(),
+            # Resident set after the last scan. A weekly universe that does not
+            # come back down here is still holding price history.
+            "memory_rss_mb": read_rss_mb(),
         }
     )
 
