@@ -15,55 +15,48 @@
   <main class="workspace sys-workspace" id="workspace">
     <div class="kpi-strip" id="kpiStrip">
       <div class="kpi-card kpi-emerald" id="kpiHealthCard">
-        <span class="kpi-lbl">SYSTEM HEALTH</span>
-        <strong class="kpi-val mono" id="kpiHealth">CACHED</strong>
-        <span class="kpi-sub" id="kpiHealthSub">Seeded status grid</span>
+        <span class="kpi-lbl">SYSTEM</span>
+        <strong class="kpi-val mono" id="kpiHealth">-</strong>
+        <span class="kpi-sub" id="kpiHealthSub"></span>
       </div>
       <div class="kpi-card kpi-cyan">
-        <span class="kpi-lbl">DEPLOY REVISION</span>
-        <strong class="kpi-val mono" id="kpiRev">—</strong>
-        <span class="kpi-sub" id="kpiRevSub">window.appVersion</span>
+        <span class="kpi-lbl">REVISION</span>
+        <strong class="kpi-val mono" id="kpiRev">-</strong>
+        <span class="kpi-sub" id="kpiRevSub"></span>
       </div>
       <div class="kpi-card kpi-amber">
-        <span class="kpi-lbl">SCHEDULER JOBS</span>
-        <strong class="kpi-val mono" id="kpiJobs">—</strong>
-        <span class="kpi-sub" id="kpiJobsSub">healthy / total / missed</span>
+        <span class="kpi-lbl">JOBS</span>
+        <strong class="kpi-val mono" id="kpiJobs">-</strong>
+        <span class="kpi-sub" id="kpiJobsSub">ok / total / missed</span>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-lbl">DATA STREAMS</span>
-        <strong class="kpi-val mono" id="kpiStreams">—</strong>
-        <span class="kpi-sub" id="kpiStreamsSub">fresh / total</span>
+      <div class="kpi-card" id="kpiStreamsCard" hidden>
+        <span class="kpi-lbl">STREAMS</span>
+        <strong class="kpi-val mono" id="kpiStreams">-</strong>
+        <span class="kpi-sub" id="kpiStreamsSub"></span>
       </div>
       <div class="kpi-card kpi-cyan">
-        <span class="kpi-lbl">PROCESS &amp; API</span>
-        <strong class="kpi-val mono" id="kpiProc">—</strong>
-        <span class="kpi-sub" id="kpiProcSub">latency · provider auth</span>
+        <span class="kpi-lbl">API</span>
+        <strong class="kpi-val mono" id="kpiProc">-</strong>
+        <span class="kpi-sub" id="kpiProcSub"></span>
       </div>
     </div>
 
     <div class="toolbar sys-toolbar">
       <div class="filter-group" id="viewTabs" role="tablist" aria-label="System views">
-        <button class="chip active" data-view="overview" role="tab" aria-selected="true">Overview Grid <kbd>1</kbd></button>
-        <button class="chip" data-view="jobs" role="tab" aria-selected="false">Scheduler Jobs <kbd>2</kbd></button>
-        <button class="chip" data-view="streams" role="tab" aria-selected="false">Data Streams <kbd>3</kbd></button>
-        <button class="chip" data-view="process" role="tab" aria-selected="false">Process &amp; Deploy <kbd>4</kbd></button>
+        <button class="chip active" data-view="overview" role="tab" aria-selected="true">Overview <kbd>1</kbd></button>
+        <button class="chip" data-view="jobs" role="tab" aria-selected="false">Jobs <kbd>2</kbd></button>
+        <button class="chip" data-view="streams" role="tab" aria-selected="false" hidden>Streams <kbd>3</kbd></button>
+        <button class="chip" data-view="process" role="tab" aria-selected="false">Process <kbd>3</kbd></button>
       </div>
       <div class="filter-group" id="quickFilters">
         <button class="chip active" data-filter="all">All</button>
-        <button class="chip" data-filter="issues">Issues / Stale</button>
+        <button class="chip" data-filter="issues">Issues</button>
         <button class="chip" data-filter="healthy">Healthy</button>
       </div>
       <label class="sys-search">
-        <span class="sr-only">Search jobs, streams, and checks</span>
-        <input type="search" id="sysSearch" placeholder="Search jobs, streams, checks…" autocomplete="off" />
+        <span class="sr-only">Search jobs and checks</span>
+        <input type="search" id="sysSearch" placeholder="Search" autocomplete="off" />
       </label>
-      <div class="kbd-hints mono">
-        <span><kbd>j</kbd>/<kbd>k</kbd> select</span>
-        <span><kbd>Enter</kbd> inspect</span>
-        <span><kbd>1</kbd>-<kbd>4</kbd> views</span>
-        <span><kbd>r</kbd> refresh</span>
-        <span><kbd>/</kbd> palette</span>
-      </div>
     </div>
 
     <div class="sys-split">
@@ -71,22 +64,22 @@
         <div class="sys-view active" id="viewOverview">
           <div class="sys-panel">
             <div class="sys-panel-head">
-              <span class="kicker">SCHEDULER PULSE</span>
-              <span class="sys-badge mono" id="jobsBadge">SEED</span>
+              <span class="kicker">JOBS</span>
+              <span class="sys-badge mono" id="jobsBadge" hidden></span>
             </div>
             <div class="sys-pulse" id="jobPulse"></div>
           </div>
-          <div class="sys-panel">
+          <div class="sys-panel" id="streamsPanel" hidden>
             <div class="sys-panel-head">
-              <span class="kicker">DATA-STREAM FRESHNESS</span>
-              <span class="sys-badge mono" id="streamsBadge">SEED</span>
+              <span class="kicker">STREAMS</span>
+              <span class="sys-badge mono" id="streamsBadge" hidden></span>
             </div>
             <div class="sys-stream-rows" id="streamRows"></div>
           </div>
           <div class="sys-panel">
             <div class="sys-panel-head">
-              <span class="kicker">PROCESS HEALTH &amp; DEPLOY</span>
-              <span class="sys-badge mono" id="procBadge">SEED</span>
+              <span class="kicker">PROCESS</span>
+              <span class="sys-badge mono" id="procBadge" hidden></span>
             </div>
             <div class="sys-telem" id="procStrip"></div>
           </div>
@@ -97,13 +90,13 @@
             <table class="bench-table sys-table" id="jobsTable">
               <thead>
                 <tr>
-                  <th>JOB NAME</th>
-                  <th>SCHEDULE / CADENCE</th>
-                  <th>LAST RUN CT</th>
+                  <th>JOB</th>
+                  <th>CADENCE</th>
+                  <th>LAST RUN</th>
                   <th>AGE</th>
                   <th>DURATION</th>
                   <th>STATUS</th>
-                  <th>LAST ERROR</th>
+                  <th>ERROR</th>
                 </tr>
               </thead>
               <tbody id="jobsTbody"></tbody>
@@ -112,17 +105,17 @@
           <div class="sys-cards" id="jobsCards" aria-label="Scheduler job cards"></div>
         </div>
 
-        <div class="sys-view" id="viewStreams">
+        <div class="sys-view" id="viewStreams" hidden>
           <div class="matrix-wrap sys-table-wrap">
             <table class="bench-table sys-table" id="streamsTable">
               <thead>
                 <tr>
                   <th>STREAM</th>
-                  <th>COVERAGE / ROWS</th>
+                  <th>ROWS</th>
                   <th>AS-OF</th>
                   <th>AGE</th>
                   <th>PROVIDER</th>
-                  <th>FRESHNESS</th>
+                  <th>STATUS</th>
                 </tr>
               </thead>
               <tbody id="streamsTbody"></tbody>
@@ -140,7 +133,6 @@
                   <th>VALUE</th>
                   <th>AS-OF</th>
                   <th>STATUS</th>
-                  <th>SOURCE</th>
                 </tr>
               </thead>
               <tbody id="processTbody"></tbody>
@@ -153,10 +145,10 @@
       <aside class="preview-rail sys-preview" id="previewRail">
         <div class="preview-head">
           <div>
-            <span class="eyebrow">INSTANT PREVIEW</span>
+            <span class="eyebrow">PREVIEW</span>
             <h2 class="preview-ticker mono" id="prevTitle">SYSTEM</h2>
           </div>
-          <span class="sys-badge mono" id="prevBadge">READ-ONLY</span>
+          <span class="sys-badge mono" id="prevBadge" hidden></span>
         </div>
         <div id="previewBody" class="preview-body"></div>
       </aside>
@@ -166,7 +158,7 @@
   <div class="sys-drawer" id="detailDrawer" hidden>
     <div class="sys-drawer-sheet" role="dialog" aria-label="Selected item details">
       <div class="sys-drawer-head">
-        <span class="eyebrow">INSTANT PREVIEW</span>
+        <span class="eyebrow">PREVIEW</span>
         <button class="btn-ghost" id="drawerClose" type="button">Close</button>
       </div>
       <h2 class="preview-ticker mono" id="drawerTitle">SYSTEM</h2>

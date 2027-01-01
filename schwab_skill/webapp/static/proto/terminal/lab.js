@@ -1,9 +1,8 @@
-/* Lab — Tab-Agent Lab Status & Results. Strictly read-only. No govern/approve/order calls. */
+/* Lab -- Tab-Agent Lab Status & Results. Strictly read-only. No govern/approve/order calls. */
 import { BENCH_SEED, esc as escapeHtml, renderSvgSparkline, REDUCED_MOTION } from "/static/terminal/data.js";
 import { SNAPSHOT } from "/static/terminal/snapshot.js";
 
 import { mountHeader as mountKitHeader } from "/static/proto/terminal/kit.js";
-// Shared Terminal Pro kit header + palette shell; this page keeps its own palette items.
 mountKitHeader({ activePage: "lab", bindPalette: false });
 
 const CACHE_VER = "ol_lab_cache_v1:";
@@ -17,15 +16,14 @@ const TABS = [
 ];
 const PAGES = [
   { href: "/", label: "Home", sub: "Ready Bench" },
-  { href: "/ticker", label: "Ticker", sub: "Classic ticker screen" },
-  { href: "/research", label: "Research Desk", sub: "Research" },
-  { href: "/ideas", label: "Ideas", sub: "Classic ideas" },
-  { href: "/journal", label: "Journal", sub: "Classic journal" },
-  { href: "/data", label: "Data", sub: "Classic data" },
-  { href: "/intel", label: "Intel", sub: "Intel desk" },
-  { href: "/lab", label: "Lab", sub: "Tab-agent lab monitor" },
-  { href: "/system", label: "System", sub: "System desk" },
-  { href: "/classic", label: "Classic Home", sub: "Previous dashboard" },
+  { href: "/ticker", label: "Ticker", sub: "Ticker" },
+  { href: "/research", label: "Research", sub: "Research" },
+  { href: "/ideas", label: "Ideas", sub: "Ideas" },
+  { href: "/journal", label: "Journal", sub: "Journal" },
+  { href: "/intel", label: "Intel", sub: "Intel" },
+  { href: "/lab", label: "Lab", sub: "Lab" },
+  { href: "/system", label: "System", sub: "System" },
+  { href: "/classic", label: "Classic", sub: "Classic" },
 ];
 
 const $ = (id) => (document.getElementById(id) || (id === "syncPill" ? document.getElementById("liveStatus") : null));
@@ -69,8 +67,8 @@ function seedMonitor() {
     orders_touched: false,
     as_of: null,
     summary: { agents: 0, on_task: 0, waiting_for_you: 0, drifted: 0, stale: 0, off: 0, attention: [] },
-    lab: { id: "lab", status: "idle", running: false, enabled: false, flags: [], report: null, task: "Overnight lab telemetry" },
-    grok: { id: "grok", status: "off", mode: "off", flags: ["mode_off"], task: "Advisory specialist review" },
+    lab: { id: "lab", status: "idle", running: false, enabled: false, flags: [], report: null, task: "Overnight lab" },
+    grok: { id: "grok", status: "off", mode: "off", flags: ["mode_off"], task: "Advisory review" },
     workers: TABS.map((t) => ({
       id: t.id,
       kind: "tab",
@@ -82,12 +80,12 @@ function seedMonitor() {
       last_activity: null,
     })),
     recent_packets: [],
-    notes: ["Read-only monitor. Approve, reject, and rollback stay off this page."],
+    notes: [],
   };
 }
 
 function seedDigest() {
-  return { day: null, generated_at: null, tabs: [], errors: [], missing: true, note: "Digest file not cached yet." };
+  return { day: null, generated_at: null, tabs: [], errors: [], missing: true, note: "" };
 }
 
 function readStore(path) {
@@ -136,8 +134,12 @@ async function fetchJson(path) {
   }
 }
 
+function hasVal(v) {
+  return v !== null && v !== undefined && v !== "" && v !== "-" && v !== "--";
+}
+
 function fmtAge(iso) {
-  if (!iso) return "—";
+  if (!iso) return "";
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return String(iso).slice(0, 19);
   const sec = Math.max(0, Math.round((Date.now() - t) / 1000));
@@ -149,17 +151,21 @@ function fmtAge(iso) {
 
 function fmtNum(v, digits = 3) {
   const n = Number(v);
-  return Number.isFinite(n) ? n.toFixed(digits) : "—";
+  return Number.isFinite(n) ? n.toFixed(digits) : "";
 }
 
 function clip(text, n = 140) {
   const s = String(text || "").replace(/\s+/g, " ").trim();
-  if (!s) return "—";
-  return s.length > n ? `${s.slice(0, n - 1)}…` : s;
+  if (!s) return "";
+  return s.length > n ? `${s.slice(0, n - 1)}...` : s;
+}
+
+function humanize(s) {
+  return String(s || "").replace(/_/g, " ").trim();
 }
 
 function tabMeta(id) {
-  return TABS.find((t) => t.id === id) || { id, name: id || "—", role: "Tab agent" };
+  return TABS.find((t) => t.id === id) || { id, name: id || "", role: "Tab agent" };
 }
 
 function workersFor(tabId) {
@@ -230,8 +236,8 @@ function agentRows() {
       role: meta.role,
       status,
       bucket: bucketOf(status === "pending" ? "pending" : status),
-      last: activity ? `${activity.day || ""} ${activity.ticker || ""}`.trim() || fmtAge(activity.created_at) : "No attribution yet",
-      lastAge: activity ? fmtAge(activity.created_at || activity.day) : "—",
+      last: activity ? `${activity.day || ""} ${activity.ticker || ""}`.trim() || fmtAge(activity.created_at) : "",
+      lastAge: activity ? fmtAge(activity.created_at || activity.day) : "",
       pending,
       changes,
       score,
@@ -303,7 +309,7 @@ function monitorRows() {
       role: lab.task || "Lab process",
       status: lab.running ? "running" : (lab.status || "idle"),
       bucket: lab.running ? "active" : bucketOf(lab.status),
-      last: lab.report?.night_id || "—",
+      last: lab.report?.night_id || "",
       raw: lab,
       hay: `lab ${lab.status} ${lab.task}`,
     },
@@ -315,7 +321,7 @@ function monitorRows() {
       role: grok.task || "Advisory",
       status: grok.status || "off",
       bucket: grok.status === "on_task" ? "active" : "idle",
-      last: grok.mode || "off",
+      last: grok.mode || "",
       raw: grok,
       hay: `grok ${grok.status} ${grok.mode}`,
     },
@@ -328,7 +334,7 @@ function monitorRows() {
     role: w.task || "",
     status: w.status || "idle",
     bucket: bucketOf(w.status),
-    last: w.last_activity ? `${w.last_activity.day || ""} ${w.last_activity.ticker || ""}`.trim() : "—",
+    last: w.last_activity ? `${w.last_activity.day || ""} ${w.last_activity.ticker || ""}`.trim() : "",
     raw: w,
     hay: `${w.id} ${w.tab_id} ${w.status} ${w.task} ${(w.flags || []).join(" ")}`,
   }));
@@ -354,57 +360,32 @@ function flashEl(el, next) {
   if (!el) return;
   const prev = el.textContent;
   el.textContent = next;
-  if (prev && prev !== next && prev !== "—" && next !== "—" && !REDUCED_MOTION) {
+  if (prev && prev !== next && prev !== "-" && next !== "-" && !REDUCED_MOTION) {
     el.classList.remove("flash");
     void el.offsetWidth;
     el.classList.add("flash");
   }
 }
 
-function renderLabNote(boardR, monR, boardLive, monLive) {
-  let note = document.getElementById("labOfflineNote");
-  if (!note) {
-    const strip = document.getElementById("kpiStrip");
-    if (!strip || !strip.parentNode) return;
-    note = document.createElement("p");
-    note.id = "labOfflineNote";
-    note.className = "prev-note";
-    note.setAttribute("role", "status");
-    strip.parentNode.insertBefore(note, strip.nextSibling);
-  }
-  const why = (res) => {
-    if (!res) return "no response";
-    if (res.error === "timeout") return "timed out";
-    if (res.status === 401) return "unauthorized";
-    if (res.status) return "HTTP " + res.status;
-    return res.error || "no response";
-  };
-  if (boardLive && monLive) {
+function renderLabNote() {
+  const note = document.getElementById("labOfflineNote");
+  if (note) {
     note.hidden = true;
     note.textContent = "";
-    return;
   }
-  note.hidden = false;
-  const parts = [];
-  if (!boardLive) parts.push("Agent roster unavailable");
-  if (!monLive) parts.push("Monitor offline");
-  const shown = boardLive || monLive ? "Showing the part that answered." : (state.src === "cached" ? "Showing the last saved lab snapshot." : "Showing the roster layout only; no lab results are loaded.");
-  note.textContent = "Lab data incomplete: " + parts.join("; ") + ". " + shown +
-    " The tab-agent lab runner (tab_agent_lab.py) is not started by this page, and nothing here approves or changes prompts.";
 }
 
 function setSrcBadge(kind) {
   state.src = kind;
-  const label = kind === "live" ? "LIVE" : kind === "cached" ? "CACHED" : kind === "offline" ? "OFFLINE" : "SEED";
   const badge = $("srcBadge");
   const sync = $("syncPill");
   if (badge) {
-    badge.textContent = label;
-    badge.className = `src-badge mono ${kind === "live" ? "live" : kind === "cached" ? "cached" : kind === "offline" ? "offline" : ""}`;
+    badge.hidden = true;
+    badge.textContent = "";
   }
   if (sync) {
-    sync.textContent = label;
-    sync.className = `live-clock mono ${kind === "cached" ? "cached" : kind === "offline" ? "offline" : ""}`;
+    sync.hidden = true;
+    sync.textContent = "";
   }
 }
 
@@ -412,102 +393,113 @@ function renderRegime() {
   const g = state.iwm;
   const pill = $("regimePill");
   if (!g) {
-    $("regimeMeta").textContent = "No IWM cache";
+    if ($("regimeMeta")) $("regimeMeta").textContent = "";
     return;
   }
   const isOpen = Boolean(g.gate_open);
-  pill.classList.toggle("open", isOpen);
-  $("regimeState").textContent = `IWM ${g.state || (isOpen ? "OPEN" : g.status === "unavailable" ? "N/A" : "CASH")}`;
+  if (pill) pill.classList.toggle("open", isOpen);
+  if ($("regimeState")) $("regimeState").textContent = `IWM ${g.state || (isOpen ? "OPEN" : g.status === "unavailable" ? "" : "CASH")}`.trim();
   const close = g.close ?? g.last_close;
   const sma = g.sma200;
   const gap = g.gap_pct ?? g.pct_gap;
-  $("regimeMeta").textContent = close != null
-    ? `${Number(close).toFixed(2)} vs ${sma != null ? Number(sma).toFixed(2) : "—"} (${gap != null ? `${Number(gap).toFixed(1)}%` : "—"})`
-    : (g.reason || "Gate unavailable");
+  if ($("regimeMeta")) {
+    $("regimeMeta").textContent = close != null
+      ? `${Number(close).toFixed(2)} vs ${sma != null ? Number(sma).toFixed(2) : ""} (${gap != null ? `${Number(gap).toFixed(1)}%` : ""})`.replace(" vs  ()", "").replace(" ()", "")
+      : "";
+  }
   const closes = (g.history || []).map((h) => Number(h.close)).filter(Number.isFinite);
-  $("regimeSpark").innerHTML = renderSvgSparkline(closes, { width: 64, height: 20, color: isOpen ? "#00D09C" : "#FFB020", fill: false });
+  if ($("regimeSpark")) $("regimeSpark").innerHTML = renderSvgSparkline(closes, { width: 64, height: 20, color: isOpen ? "#00D09C" : "#FFB020", fill: false });
 }
 
 function renderKpis() {
   const tabs = state.board.tabs || [];
   const active = tabs.filter((t) => bucketOf(agentStatus(t)) === "active").length;
   flashEl($("kpiAgents"), `${active} / ${tabs.length || TABS.length}`);
-  $("kpiAgentsSub").textContent = `${state.src.toUpperCase()} roster`;
+  if ($("kpiAgentsSub")) $("kpiAgentsSub").textContent = "";
 
   const lab = state.monitor.lab || {};
   const labStatus = lab.running ? "RUNNING" : String(lab.status || "idle").toUpperCase();
   flashEl($("kpiLab"), labStatus);
-  $("kpiLabSub").textContent = state.monitor.as_of ? `Heartbeat ${fmtAge(state.monitor.as_of)}` : "Heartbeat age unknown";
+  if ($("kpiLabSub")) $("kpiLabSub").textContent = state.monitor.as_of ? fmtAge(state.monitor.as_of) : "";
 
   const pending = tabs.reduce((n, t) => n + (t.pending_reviews || []).length, 0);
   flashEl($("kpiChanges"), String((state.changes || []).length));
-  $("kpiChangesSub").textContent = `${pending} pending review`;
+  if ($("kpiChangesSub")) $("kpiChangesSub").textContent = pending ? `${pending} pending` : "";
 
   const day = state.digest?.day || state.board.digest?.day;
   const gen = state.digest?.generated_at || state.board.digest?.generated_at;
-  flashEl($("kpiDigest"), day || "—");
-  $("kpiDigestSub").textContent = gen ? `Generated ${fmtAge(gen)}` : (state.digest?.missing ? "No digest file yet" : "Digest timestamp unavailable");
+  flashEl($("kpiDigest"), day || "");
+  if ($("kpiDigestSub")) $("kpiDigestSub").textContent = gen ? fmtAge(gen) : "";
 
   $("kpiGov").textContent = "READ-ONLY";
 }
 
 function statusPill(status) {
   const s = String(status || "idle");
-  return `<span class="st-pill ${escapeHtml(s)}">${escapeHtml(s.replace(/_/g, " "))}</span>`;
+  return `<span class="st-pill ${escapeHtml(s)}">${escapeHtml(humanize(s))}</span>`;
 }
 
 function theadHtml() {
   if (state.view === "changes") {
-    return `<tr><th>TIMESTAMP</th><th>TAB</th><th>CHANGE</th><th>STATUS</th><th>IMPACT / SUMMARY</th></tr>`;
+    return `<tr><th>TIME</th><th>TAB</th><th>CHANGE</th><th>STATUS</th><th>SUMMARY</th></tr>`;
   }
   if (state.view === "monitor") {
-    return `<tr><th>WORKER</th><th>ROLE / SCOPE</th><th>STATUS</th><th>LAST ACTIVITY</th><th>FLAGS</th></tr>`;
+    return `<tr><th>WORKER</th><th>ROLE</th><th>STATUS</th><th>LAST</th><th>FLAGS</th></tr>`;
   }
-  return `<tr><th>TAB ID / NAME</th><th>ROLE / SCOPE</th><th>STATUS</th><th>LAST ACTIVITY</th><th class="num">CHANGES</th><th>QUALITY / RESULT</th></tr>`;
+  return `<tr><th>TAB</th><th>ROLE</th><th>STATUS</th><th>LAST</th><th class="num">CHANGES</th><th>RESULT</th></tr>`;
 }
 
 function scoreText(score) {
-  if (!score) return "Unscored";
-  return `${score.metric || "score"} ${fmtNum(score.score)} · n=${score.n ?? "—"}`;
+  if (!score) return "";
+  const bits = [];
+  if (score.metric) bits.push(humanize(score.metric));
+  const n = fmtNum(score.score);
+  if (n) bits.push(n);
+  if (score.n != null) bits.push("n=" + score.n);
+  return bits.join(" ");
+}
+
+function cell(v) {
+  return hasVal(v) ? escapeHtml(v) : "";
 }
 
 function rowHtml(row, idx) {
   const sel = idx === state.selectedIdx ? "selected" : "";
   if (row.kind === "change") {
     return `<tr class="${sel}" data-idx="${idx}">
-      <td class="mono">${escapeHtml(row.ts || "—")}</td>
-      <td class="mono">${escapeHtml(row.tab_id || "—")}</td>
+      <td class="mono">${cell(row.ts)}</td>
+      <td class="mono">${cell(row.tab_id)}</td>
       <td><strong>${escapeHtml(row.title)}</strong></td>
       <td>${statusPill(row.status)}</td>
-      <td><span class="lab-clip">${escapeHtml(clip(row.summary, 90))}</span></td>
+      <td><span class="lab-clip">${cell(clip(row.summary, 90))}</span></td>
     </tr>`;
   }
   if (row.kind === "monitor") {
-    const flags = (row.raw.flags || []).slice(0, 3).join(", ") || "—";
+    const flags = (row.raw.flags || []).slice(0, 3).map(humanize).join(", ");
     return `<tr class="${sel}" data-idx="${idx}">
-      <td><div class="lab-id"><strong class="mono">${escapeHtml(row.title)}</strong><span>${escapeHtml(row.tab_id || "")}</span></div></td>
-      <td><span class="lab-clip">${escapeHtml(clip(row.role, 80))}</span></td>
+      <td><div class="lab-id"><strong class="mono">${escapeHtml(row.title)}</strong><span>${cell(row.tab_id)}</span></div></td>
+      <td><span class="lab-clip">${cell(clip(row.role, 80))}</span></td>
       <td>${statusPill(row.status)}</td>
-      <td class="mono">${escapeHtml(row.last || "—")}</td>
-      <td><span class="lab-clip">${escapeHtml(flags)}</span></td>
+      <td class="mono">${cell(row.last)}</td>
+      <td><span class="lab-clip">${cell(flags)}</span></td>
     </tr>`;
   }
   return `<tr class="${sel}" data-idx="${idx}">
     <td><div class="lab-id"><strong class="mono">${escapeHtml(String(row.tab_id || row.id).toUpperCase())}</strong><span>${escapeHtml(row.title)}</span></div></td>
     <td>${escapeHtml(row.role || tabMeta(row.tab_id).role)}</td>
     <td>${statusPill(row.status)}</td>
-    <td><span class="lab-muted">${escapeHtml(row.lastAge || "—")}</span><span class="lab-clip">${escapeHtml(row.last || "—")}</span></td>
+    <td><span class="lab-muted">${cell(row.lastAge)}</span><span class="lab-clip">${cell(row.last)}</span></td>
     <td class="num mono">${escapeHtml(String(row.changes ?? 0))} / ${escapeHtml(String(row.pending ?? 0))}p</td>
-    <td><span class="lab-clip">${escapeHtml(scoreText(row.score))}</span></td>
+    <td><span class="lab-clip">${cell(scoreText(row.score))}</span></td>
   </tr>`;
 }
 
 function cardHtml(row, idx) {
   const sel = idx === state.selectedIdx ? "selected" : "";
-  const title = row.kind === "change" ? `${row.tab_id || "—"} · ${row.title}` : (row.title || row.id);
+  const title = row.kind === "change" ? `${row.tab_id || ""} ${row.title}`.trim() : (row.title || row.id);
   const meta = row.kind === "change"
-    ? `${row.ts || "—"} · ${clip(row.summary, 70)}`
-    : `${row.role || ""} · ${row.lastAge || row.last || "—"}`;
+    ? [row.ts, clip(row.summary, 70)].filter(hasVal).join(" | ")
+    : [row.role, row.lastAge || row.last].filter(hasVal).join(" | ");
   return `<article class="lab-card ${sel}" data-idx="${idx}">
     <div class="lab-card-top"><strong class="mono">${escapeHtml(title)}</strong>${statusPill(row.status)}</div>
     <div class="lab-card-meta">${escapeHtml(meta)}</div>
@@ -516,21 +508,22 @@ function cardHtml(row, idx) {
 
 function digestCardHtml(row, idx) {
   const live = row.live || (row.raw.live || [])[0] || {};
-  const events = (row.raw.events || []).map((e) => e.action).filter(Boolean).join(", ") || "none";
+  const events = (row.raw.events || []).map((e) => e.action).filter(Boolean).join(", ");
   const sel = idx === state.selectedIdx ? "selected" : "";
+  const metric = live.primary_metric ? humanize(live.primary_metric).toUpperCase() : "SCORE";
   return `<article class="digest-card ${sel}" data-idx="${idx}">
     <div class="digest-head"><strong class="mono">${escapeHtml(String(row.tab_id || "").toUpperCase())}</strong>${statusPill(row.status)}</div>
     <div class="digest-metrics">
-      <div><span>LIVE VERSION</span><strong class="mono">${escapeHtml(live.version_id || "—")}</strong></div>
-      <div><span>${escapeHtml((live.primary_metric || "SCORE").toUpperCase())}</span><strong class="mono">${escapeHtml(fmtNum(live.primary_score))}</strong></div>
-      <div><span>SAMPLE N</span><strong class="mono">${escapeHtml(live.n ?? "—")}</strong></div>
+      ${hasVal(live.version_id) ? `<div><span>VERSION</span><strong class="mono">${escapeHtml(live.version_id)}</strong></div>` : ""}
+      ${fmtNum(live.primary_score) ? `<div><span>${escapeHtml(metric)}</span><strong class="mono">${escapeHtml(fmtNum(live.primary_score))}</strong></div>` : ""}
+      ${live.n != null ? `<div><span>N</span><strong class="mono">${escapeHtml(live.n)}</strong></div>` : ""}
     </div>
-    <p class="digest-events">Events: ${escapeHtml(events)}${row.raw.error ? ` · ${escapeHtml(row.raw.error)}` : ""}</p>
+    ${events || row.raw.error ? `<p class="digest-events">${escapeHtml([events, row.raw.error].filter(Boolean).join(" | "))}</p>` : ""}
   </article>`;
 }
 
-function emptyHtml(msg) {
-  return `<tr><td colspan="6"><span class="lab-muted">${escapeHtml(msg)}</span></td></tr>`;
+function emptyHtml() {
+  return `<tr><td colspan="6"></td></tr>`;
 }
 
 function renderTable() {
@@ -541,14 +534,12 @@ function renderTable() {
   $("digestStack").hidden = !digestMode;
   $("labCards").hidden = digestMode;
   if (digestMode) {
-    $("digestStack").innerHTML = rows.length
-      ? rows.map((r, i) => digestCardHtml(r, i)).join("")
-      : `<div class="digest-card"><p class="digest-events">No digest entries match this filter.</p></div>`;
+    $("digestStack").innerHTML = rows.length ? rows.map((r, i) => digestCardHtml(r, i)).join("") : "";
     $("labCards").innerHTML = "";
   } else {
     $("labThead").innerHTML = theadHtml();
-    $("labTbody").innerHTML = rows.length ? rows.map((r, i) => rowHtml(r, i)).join("") : emptyHtml("No rows match this filter.");
-    $("labCards").innerHTML = rows.length ? rows.map((r, i) => cardHtml(r, i)).join("") : `<article class="lab-card"><div class="lab-card-meta">No rows match this filter.</div></article>`;
+    $("labTbody").innerHTML = rows.length ? rows.map((r, i) => rowHtml(r, i)).join("") : emptyHtml();
+    $("labCards").innerHTML = rows.length ? rows.map((r, i) => cardHtml(r, i)).join("") : "";
   }
   bindRowClicks();
   renderPreview();
@@ -576,80 +567,90 @@ function excerptOf(row) {
   return clip(row.excerpt || row.text || row.rationale || "", 280);
 }
 
+function stat(label, value) {
+  if (!hasVal(value) && value !== 0 && value !== false) return "";
+  return `<div class="prev-stat"><span>${escapeHtml(label)}</span><strong class="mono">${escapeHtml(value)}</strong></div>`;
+}
+
 function promptBlock(group) {
   if (!group) return "";
   const live = group.live;
   const shadow = group.shadow;
   const pending = group.pending || [];
+  const liveBits = live ? [
+    live.id ? "Live " + live.id : "",
+    live.status ? humanize(live.status) : "",
+    live.n != null ? "n=" + live.n : "",
+    fmtNum(live.primary_score) ? (humanize(live.primary_metric || "score") + "=" + fmtNum(live.primary_score)) : "",
+  ].filter(Boolean).join(" | ") : "";
   return `<div class="prompt-line">
-    <strong>${escapeHtml(group.prompt_key || "prompt")}</strong>
-    <p class="excerpt">Live ${escapeHtml(live?.id || "none")} · ${escapeHtml(live?.status || "—")} · n=${escapeHtml(live?.n ?? "—")} · ${escapeHtml(live?.primary_metric || "score")}=${escapeHtml(fmtNum(live?.primary_score))}</p>
-    ${live ? `<p class="excerpt">${escapeHtml(excerptOf(live))}</p>` : ""}
-    ${shadow ? `<p class="excerpt">Shadow ${escapeHtml(shadow.id || "")} · n=${escapeHtml(shadow.n ?? "—")} · review ${escapeHtml(shadow.review?.verdict || "none")}</p>` : ""}
-    ${pending.map((p) => `<p class="excerpt">Pending ${escapeHtml(p.id || "")} · review ${escapeHtml(p.review?.verdict || "none")}</p>`).join("")}
+    <strong>${escapeHtml(humanize(group.prompt_key || "prompt"))}</strong>
+    ${liveBits ? `<p class="excerpt">${escapeHtml(liveBits)}</p>` : ""}
+    ${live && excerptOf(live) ? `<p class="excerpt">${escapeHtml(excerptOf(live))}</p>` : ""}
+    ${shadow ? `<p class="excerpt">Shadow ${escapeHtml(shadow.id || "")}${shadow.n != null ? " | n=" + escapeHtml(shadow.n) : ""}${shadow.review?.verdict ? " | " + escapeHtml(shadow.review.verdict) : ""}</p>` : ""}
+    ${pending.map((p) => `<p class="excerpt">Pending ${escapeHtml(p.id || "")}${p.review?.verdict ? " | " + escapeHtml(p.review.verdict) : ""}</p>`).join("")}
   </div>`;
 }
 
 function flagsHtml(flags) {
   const rows = Array.isArray(flags) ? flags.filter(Boolean) : [];
   if (!rows.length) return "";
-  return `<div class="flag-row">${rows.map((f) => `<span class="st-pill">${escapeHtml(f)}</span>`).join("")}</div>`;
+  return `<div class="flag-row">${rows.map((f) => `<span class="st-pill">${escapeHtml(humanize(f))}</span>`).join("")}</div>`;
 }
 
 function previewHtml(row) {
-  if (!row) {
-    return `<div class="prev-block"><p class="prev-note">Select a row to inspect read-only lab detail.</p></div>`;
-  }
+  if (!row) return "";
   if (row.kind === "change") {
     const c = row.raw || {};
+    const before = c.before || {};
+    const after = c.after || {};
+    const beforeLine = [before.n != null ? "n=" + before.n : "", fmtNum(before.primary_score) ? (humanize(before.primary_metric || "") + "=" + fmtNum(before.primary_score)) : "", fmtNum(before.max_drawdown) ? "maxDD=" + fmtNum(before.max_drawdown) : ""].filter(Boolean).join(" ");
+    const afterLine = [after.n != null ? "n=" + after.n : "", fmtNum(after.primary_score) ? (humanize(after.primary_metric || "") + "=" + fmtNum(after.primary_score)) : "", fmtNum(after.max_drawdown) ? "maxDD=" + fmtNum(after.max_drawdown) : ""].filter(Boolean).join(" ");
     return `
       <div class="prev-grid">
-        <div class="prev-stat"><span>TAB</span><strong class="mono">${escapeHtml(c.tab_id || "—")}</strong></div>
-        <div class="prev-stat"><span>ACTION</span><strong>${escapeHtml(c.action || "—")}</strong></div>
-        <div class="prev-stat"><span>VERSION</span><strong class="mono">${escapeHtml(c.version_id || "—")}</strong></div>
-        <div class="prev-stat"><span>SAMPLE</span><strong class="mono">${escapeHtml(c.sample_size ?? "—")}</strong></div>
+        ${stat("TAB", c.tab_id)}
+        ${stat("ACTION", c.action)}
+        ${stat("VERSION", c.version_id)}
+        ${stat("SAMPLE", c.sample_size)}
       </div>
-      <div class="prev-block"><h4>WHY</h4><p class="prev-note">${escapeHtml(c.why || "No rationale recorded.")}</p></div>
-      <div class="prev-block"><h4>WHAT CHANGED</h4><p class="prev-note">${escapeHtml(c.what_changed || "Analysis prompt report only.")}</p></div>
-      <div class="prev-block"><h4>BEFORE / AFTER</h4>
-        <p class="prev-note">Before n=${escapeHtml(c.before?.n ?? "—")} ${escapeHtml(c.before?.primary_metric || "")}=${escapeHtml(fmtNum(c.before?.primary_score))} maxDD=${escapeHtml(fmtNum(c.before?.max_drawdown))}</p>
-        <p class="prev-note">After n=${escapeHtml(c.after?.n ?? "—")} ${escapeHtml(c.after?.primary_metric || "")}=${escapeHtml(fmtNum(c.after?.primary_score))} maxDD=${escapeHtml(fmtNum(c.after?.max_drawdown))}</p>
-      </div>
-      ${c.summary ? `<div class="prev-block"><h4>REPORT</h4><p class="prev-note">${escapeHtml(clip(c.summary, 420))}</p></div>` : ""}
-      <p class="prev-note">Read-only. This page does not approve, reject, or roll back.</p>`;
+      ${c.why ? `<div class="prev-block"><h4>WHY</h4><p class="prev-note">${escapeHtml(c.why)}</p></div>` : ""}
+      ${c.what_changed ? `<div class="prev-block"><h4>CHANGED</h4><p class="prev-note">${escapeHtml(c.what_changed)}</p></div>` : ""}
+      ${beforeLine || afterLine ? `<div class="prev-block"><h4>BEFORE / AFTER</h4>
+        ${beforeLine ? `<p class="prev-note">Before ${escapeHtml(beforeLine)}</p>` : ""}
+        ${afterLine ? `<p class="prev-note">After ${escapeHtml(afterLine)}</p>` : ""}
+      </div>` : ""}
+      ${c.summary ? `<div class="prev-block"><h4>REPORT</h4><p class="prev-note">${escapeHtml(clip(c.summary, 420))}</p></div>` : ""}`;
   }
   if (row.kind === "digest") {
     const tab = row.raw || {};
     const lives = (tab.live || []).map((live) => `<div class="prompt-line">
-      <strong>${escapeHtml(live.prompt_key || "live")}</strong>
-      <p class="excerpt">${escapeHtml(live.version_id || "—")} · n=${escapeHtml(live.n ?? "—")} live ${escapeHtml(live.n_live ?? "—")} replay ${escapeHtml(live.n_replay ?? 0)} · ${escapeHtml(live.primary_metric || "score")}=${escapeHtml(fmtNum(live.primary_score))} · sample ${escapeHtml(live.sample_status || "—")}</p>
-    </div>`).join("") || `<p class="prev-note">No live score on this digest tab.</p>`;
-    const events = (tab.events || []).map((e) => `<p class="excerpt">${escapeHtml(e.action || "")} ${escapeHtml(e.prompt_key || "")} ${escapeHtml(e.version_id || "")} · ${escapeHtml(clip(e.why || "", 160))}</p>`).join("") || `<p class="prev-note">No events recorded for this digest day.</p>`;
+      <strong>${escapeHtml(humanize(live.prompt_key || "live"))}</strong>
+      <p class="excerpt">${escapeHtml([live.version_id, live.n != null ? "n=" + live.n : "", live.n_live != null ? "live " + live.n_live : "", live.n_replay != null ? "replay " + live.n_replay : "", fmtNum(live.primary_score) ? (humanize(live.primary_metric || "score") + "=" + fmtNum(live.primary_score)) : ""].filter(Boolean).join(" | "))}</p>
+    </div>`).join("");
+    const events = (tab.events || []).map((e) => `<p class="excerpt">${escapeHtml([e.action, humanize(e.prompt_key || ""), e.version_id, clip(e.why || "", 160)].filter(Boolean).join(" "))}</p>`).join("");
     return `
       <div class="prev-grid">
-        <div class="prev-stat"><span>DAY</span><strong class="mono">${escapeHtml(state.digest?.day || "—")}</strong></div>
-        <div class="prev-stat"><span>TAB</span><strong class="mono">${escapeHtml(tab.tab_id || "—")}</strong></div>
+        ${stat("DAY", state.digest?.day)}
+        ${stat("TAB", tab.tab_id)}
       </div>
-      <div class="prev-block"><h4>LIVE SCORES</h4>${lives}</div>
-      <div class="prev-block"><h4>EVENTS</h4>${events}</div>
-      <p class="prev-note">${escapeHtml(state.digest?.note || "Analysis prompts only. Digest does not place orders.")}</p>`;
+      ${lives ? `<div class="prev-block"><h4>LIVE SCORES</h4>${lives}</div>` : ""}
+      ${events ? `<div class="prev-block"><h4>EVENTS</h4>${events}</div>` : ""}`;
   }
   if (row.kind === "monitor") {
     const w = row.raw || {};
     const live = w.live || {};
     const decisions = (w.last_decisions || []).slice(0, 6).map((d) =>
-      `<div class="prev-pillar-row"><span>${escapeHtml(d.ticker || "")} ${escapeHtml(d.as_of || "")}</span><strong class="mono">${escapeHtml(d.decision || "")} ${escapeHtml(d.realized_return_pct ?? "—")}</strong></div>`
-    ).join("") || `<p class="prev-note">No scored replay decisions stored.</p>`;
+      `<div class="prev-pillar-row"><span>${escapeHtml([d.ticker, d.as_of].filter(Boolean).join(" "))}</span><strong class="mono">${escapeHtml([d.decision, d.realized_return_pct].filter((x) => x != null && x !== "").join(" "))}</strong></div>`
+    ).join("");
     return `
       <div class="prev-grid">
-        <div class="prev-stat"><span>STATUS</span><strong>${escapeHtml(w.status || row.status)}</strong></div>
-        <div class="prev-stat"><span>ENABLED</span><strong>${w.enabled ? "yes" : "no"}</strong></div>
+        ${stat("STATUS", w.status || row.status)}
+        ${stat("ENABLED", w.enabled ? "yes" : "no")}
       </div>
-      <div class="prev-block"><h4>TASK</h4><p class="prev-note">${escapeHtml(w.task || row.role || "—")}</p></div>
-      ${live.id ? `<div class="prev-block"><h4>LIVE PROMPT</h4><p class="prev-note mono">${escapeHtml(live.id)}</p><p class="excerpt">${escapeHtml(live.excerpt || "")}</p></div>` : ""}
+      ${w.task || row.role ? `<div class="prev-block"><h4>TASK</h4><p class="prev-note">${escapeHtml(w.task || row.role)}</p></div>` : ""}
+      ${live.id ? `<div class="prev-block"><h4>LIVE PROMPT</h4><p class="prev-note mono">${escapeHtml(live.id)}</p>${live.excerpt ? `<p class="excerpt">${escapeHtml(live.excerpt)}</p>` : ""}</div>` : ""}
       ${flagsHtml(w.flags)}
-      <div class="prev-block"><h4>LAST DECISIONS</h4>${decisions}</div>
-      <p class="prev-note">Monitor heartbeat ${escapeHtml(state.monitor.as_of || "—")} · orders_touched ${escapeHtml(String(state.monitor.orders_touched === true))}</p>`;
+      ${decisions ? `<div class="prev-block"><h4>LAST DECISIONS</h4>${decisions}</div>` : ""}`;
   }
 
   const tabId = row.tab_id;
@@ -658,21 +659,21 @@ function previewHtml(row) {
   const workers = workersFor(tabId);
   const score = detail?.score || {};
   const versions = (score.versions || []).filter((v) => v.status === "live").slice(0, 4);
-  const prompts = (detail?.prompts || boardTab.prompts || []).map(promptBlock).join("") || `<p class="prev-note">No prompt versions on this tab yet.</p>`;
-  const pending = (boardTab.pending_reviews || []).map((p) => `<p class="excerpt">${escapeHtml(p.prompt_key || "")} ${escapeHtml(p.id || "")} · n=${escapeHtml(p.n ?? "—")}</p>`).join("") || `<p class="prev-note">No pending reviews.</p>`;
+  const prompts = (detail?.prompts || boardTab.prompts || []).map(promptBlock).join("");
+  const pending = (boardTab.pending_reviews || []).map((p) => `<p class="excerpt">${escapeHtml([humanize(p.prompt_key || ""), p.id, p.n != null ? "n=" + p.n : ""].filter(Boolean).join(" "))}</p>`).join("");
+  const objective = clip(detail?.objective?.statement || boardTab.objective?.statement || "", 220);
   return `
     <div class="prev-grid">
-      <div class="prev-stat"><span>STATUS</span><strong>${escapeHtml(row.status)}</strong></div>
-      <div class="prev-stat"><span>ENABLED</span><strong>${detail ? (detail.enabled ? "yes" : "no") : "—"}</strong></div>
-      <div class="prev-stat"><span>SHADOW</span><strong>${detail ? (detail.shadow_enabled ? "on" : "off") : "—"}</strong></div>
-      <div class="prev-stat"><span>AUTO PROMOTE</span><strong>${detail ? (detail.auto_promote ? "on" : "off") : "off"}</strong></div>
+      ${stat("STATUS", row.status)}
+      ${detail ? stat("ENABLED", detail.enabled ? "yes" : "no") : ""}
+      ${detail ? stat("SHADOW", detail.shadow_enabled ? "on" : "off") : ""}
+      ${detail ? stat("AUTO PROMOTE", detail.auto_promote ? "on" : "off") : ""}
     </div>
-    <div class="prev-block"><h4>OBJECTIVE</h4><p class="prev-note">${escapeHtml(clip(detail?.objective?.statement || boardTab.objective?.statement || "Shared risk-adjusted objective.", 220))}</p></div>
-    <details class="ol-details"><summary><span>Prompt configuration details</span></summary><div class="ol-details-body">${prompts}</div></details>
-    <div class="prev-block"><h4>PENDING REVIEW</h4>${pending}</div>
-    ${versions.length ? `<div class="prev-block"><h4>LIVE SCORE</h4>${versions.map((v) => `<p class="excerpt">${escapeHtml(v.prompt_key || "")} ${escapeHtml(v.version_id || "")} · ${escapeHtml(v.primary_metric || "")}=${escapeHtml(fmtNum(v.primary_score))} · n=${escapeHtml(v.n ?? "—")}</p>`).join("")}</div>` : ""}
-    ${workers.length ? `<div class="prev-block"><h4>MONITOR</h4>${workers.slice(0, 4).map((w) => `<p class="excerpt">${escapeHtml(w.id)} · ${escapeHtml(w.status)} · ${escapeHtml(clip(w.task || "", 90))}</p>`).join("")}</div>` : ""}
-    <p class="prev-note">Detail ${escapeHtml(state.detailSrc[tabId] || "board")} · read-only · no govern / propose / approve.</p>`;
+    ${objective ? `<div class="prev-block"><h4>OBJECTIVE</h4><p class="prev-note">${escapeHtml(objective)}</p></div>` : ""}
+    ${prompts ? `<details class="ol-details"><summary><span>Prompts</span></summary><div class="ol-details-body">${prompts}</div></details>` : ""}
+    ${pending ? `<div class="prev-block"><h4>PENDING</h4>${pending}</div>` : ""}
+    ${versions.length ? `<div class="prev-block"><h4>LIVE SCORE</h4>${versions.map((v) => `<p class="excerpt">${escapeHtml([humanize(v.prompt_key || ""), v.version_id, fmtNum(v.primary_score) ? (humanize(v.primary_metric || "") + "=" + fmtNum(v.primary_score)) : "", v.n != null ? "n=" + v.n : ""].filter(Boolean).join(" | "))}</p>`).join("")}</div>` : ""}
+    ${workers.length ? `<div class="prev-block"><h4>MONITOR</h4>${workers.slice(0, 4).map((w) => `<p class="excerpt">${escapeHtml([w.id, humanize(w.status), clip(w.task || "", 90)].filter(Boolean).join(" | "))}</p>`).join("")}</div>` : ""}`;
 }
 
 function renderPreview() {
@@ -688,8 +689,10 @@ function renderPreview() {
   }
   body.innerHTML = html;
   $("drawerBody").innerHTML = html;
-  $("prevBadge").textContent = state.src === "live" ? "LIVE" : state.src.toUpperCase();
-  $("prevBadge").className = `src-badge mono ${state.src === "live" ? "live" : state.src === "cached" ? "cached" : state.src === "offline" ? "offline" : ""}`;
+  if ($("prevBadge")) {
+    $("prevBadge").hidden = true;
+    $("prevBadge").textContent = "";
+  }
   if (row && row.kind === "agent" && row.tab_id) loadDetail(row.tab_id);
 }
 
@@ -771,12 +774,10 @@ async function refreshAll({ silent } = {}) {
   if (digR.ok && digR.data) state.digest = digR.data;
   if (iwmR.ok && iwmR.data) state.iwm = iwmR.data;
 
-  // Roster/monitor 200 is enough for LIVE. Digest 404 (no file yet) must not
-  // keep the header pill, KPI subtitle, or filter/preview badges on CACHED/SEED.
   if (boardLive || monLive) setSrcBadge("live");
   else if (state.src === "cached" || readStore("/api/tab-agents") || readStore("/api/tab-agents/monitor")) setSrcBadge("cached");
   else setSrcBadge("offline");
-  renderLabNote(boardR, monR, boardLive, monLive);
+  renderLabNote();
   for (const tabId of Object.keys(state.detailSrc)) {
     if (state.detailSrc[tabId] === "live") state.detailSrc[tabId] = "cached";
   }
@@ -818,16 +819,16 @@ function paletteItems(q) {
   const s = q.trim().toLowerCase();
   const items = [
     ...PAGES.map((p) => ({ label: p.label, sub: p.sub, run: () => { window.location.href = p.href; } })),
-    ...BENCH_SEED.map((r) => ({ label: `${r.ticker} — Ready Bench`, sub: r.action_label || r.sector || "", run: () => { window.location.href = `/?ticker=${encodeURIComponent(r.ticker)}`; } })),
-    { label: "View: Agents Roster", sub: "Lab view 1", run: () => setView("agents") },
-    { label: "View: Recent Changes", sub: "Lab view 2", run: () => setView("changes") },
-    { label: "View: Lab Digest", sub: "Lab view 3", run: () => setView("digest") },
-    { label: "View: Monitor Telemetry", sub: "Lab view 4", run: () => setView("monitor") },
-    { label: "Filter: All", sub: "Reset status filter", run: () => setFilter("all") },
-    { label: "Filter: Active / Running", sub: "Show active rows", run: () => setFilter("active") },
-    { label: "Filter: Pending Review", sub: "Show pending rows", run: () => setFilter("pending") },
-    { label: "Filter: Idle / Complete", sub: "Show idle rows", run: () => setFilter("idle") },
-    { label: "Refresh Lab", sub: "Background revalidate", run: () => { void refreshAll(); } },
+    ...BENCH_SEED.map((r) => ({ label: `${r.ticker} Bench`, sub: r.action_label || r.sector || "", run: () => { window.location.href = `/?ticker=${encodeURIComponent(r.ticker)}`; } })),
+    { label: "View: Agents", sub: "1", run: () => setView("agents") },
+    { label: "View: Changes", sub: "2", run: () => setView("changes") },
+    { label: "View: Digest", sub: "3", run: () => setView("digest") },
+    { label: "View: Monitor", sub: "4", run: () => setView("monitor") },
+    { label: "Filter: All", sub: "", run: () => setFilter("all") },
+    { label: "Filter: Active", sub: "", run: () => setFilter("active") },
+    { label: "Filter: Pending", sub: "", run: () => setFilter("pending") },
+    { label: "Filter: Idle", sub: "", run: () => setFilter("idle") },
+    { label: "Refresh", sub: "", run: () => { void refreshAll(); } },
   ];
   return s ? items.filter((x) => `${x.label} ${x.sub}`.toLowerCase().includes(s)) : items;
 }
@@ -837,7 +838,7 @@ function renderPalette(q) {
   if (state.paletteIdx >= items.length) state.paletteIdx = 0;
   $("paletteList").innerHTML = items.map((it, i) =>
     `<div class="pal-item ${i === state.paletteIdx ? "active" : ""}" data-i="${i}"><strong>${escapeHtml(it.label)}</strong><span class="pal-sub">${escapeHtml(it.sub)}</span></div>`
-  ).join("") || `<div class="pal-item"><strong>No matches</strong><span class="pal-sub">Try a ticker or page name</span></div>`;
+  ).join("") || `<div class="pal-item"><strong>No matches</strong></div>`;
   $("paletteList").querySelectorAll(".pal-item[data-i]").forEach((el) => {
     el.addEventListener("click", () => { items[Number(el.dataset.i)].run(); closePalette(); });
   });
