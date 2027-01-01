@@ -197,8 +197,8 @@ def test_exit_manager_off_matches_legacy_simulate_exit(tmp_path: Path, monkeypat
     px, ts, reason, info = simulate_exit_with_manager(
         df, entry_idx=0, hold_days_default=8, stop_pct=0.05, skill_dir=tmp_path, mode="off"
     )
-    # 110 high triggers stop at 110 * 0.95 = 104.5; close 100 on day 4 trips it.
-    assert reason == "trailing_stop"
+    # 110 high triggers stop at 110 * 0.95 = 104.5; day-4 open 100 gaps through it.
+    assert reason == "gap_through_stop"
     assert px == pytest.approx(100.0)
     assert info["mode"] == "off"
 

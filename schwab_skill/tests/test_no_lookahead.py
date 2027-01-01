@@ -161,6 +161,7 @@ def test_portfolio_replay_stop_uses_the_close_not_an_intraday_touch() -> None:
         0.10,
         min_hold_before_trail=0,
         entry_price=100.0,
+        stop_eval_mode="close_only",
     )
     assert reason == "time_exit"
     assert price == 97.0

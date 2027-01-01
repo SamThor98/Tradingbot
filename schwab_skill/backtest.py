@@ -47,7 +47,10 @@ from config import (
     get_backtest_price_quality_min_reversals,
     get_backtest_price_quality_move_pct,
     get_backtest_price_source,
+    get_backtest_regime_ticker,
     get_backtest_risk_per_trade_pct,
+    get_backtest_stop_eval_mode,
+    get_backtest_stop_model,
     get_breakout_confirm_bars,
     get_breakout_confirm_enabled,
     get_confluence_gate_mode,
@@ -1572,7 +1575,8 @@ def _prepare_context(
             sector_etf_by_ticker[ticker] = None
 
     sector_perf: dict[str, pd.DataFrame] = {}
-    for sym in sorted(set(SECTOR_ETFS + ["SPY"])):
+    regime_ticker = get_backtest_regime_ticker(sd)
+    for sym in sorted(set(SECTOR_ETFS + ["SPY", regime_ticker])):
         if research_source is not None:
             sdf, _sector_meta = research_source.benchmark(sym, fetch_start, end_date)
         else:
@@ -1866,6 +1870,19 @@ def _resolve_backtest_exit_settings(skill_dir: Path | None = None) -> tuple[int,
     return hold_days, min_hold_before_trail, defer_soft_exits
 
 
+def _stop_price_level(
+    *,
+    entry_price: float,
+    stop_pct: float,
+    highest_close: float,
+    bars_held: int,
+    min_hold_before_trail: int,
+) -> float:
+    """Hard-stop price: entry stop during grace, then a close-based trail."""
+    ref = float(entry_price) if int(bars_held) < int(min_hold_before_trail) else float(highest_close)
+    return ref * (1.0 - float(stop_pct))
+
+
 def _stop_triggered(
     *,
     px: float,
@@ -1875,9 +1892,50 @@ def _stop_triggered(
     bars_held: int,
     min_hold_before_trail: int,
 ) -> bool:
-    if bars_held < min_hold_before_trail:
-        return px <= entry_price * (1.0 - stop_pct)
-    return px <= highest_close * (1.0 - stop_pct)
+    return float(px) <= _stop_price_level(
+        entry_price=entry_price,
+        stop_pct=stop_pct,
+        highest_close=highest_close,
+        bars_held=bars_held,
+        min_hold_before_trail=min_hold_before_trail,
+    )
+
+
+def _finite_positive_px(value: Any) -> float | None:
+    try:
+        px = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(px) or px <= 0.0:
+        return None
+    return px
+
+
+def _bar_px(df: pd.DataFrame, idx: int, column: str) -> float | None:
+    if column not in df.columns:
+        return None
+    try:
+        return _finite_positive_px(df[column].iloc[idx])
+    except Exception:
+        return None
+
+
+def _resting_stop_fill(
+    *,
+    open_px: float | None,
+    low_px: float | None,
+    stop_price: float,
+) -> tuple[str, float] | None:
+    """Resting-stop fill for one bar.
+
+    Open through the stop fills at the open. Else a low through the stop
+    fills at the stop price, even if the close later recovers.
+    """
+    if open_px is not None and open_px <= float(stop_price):
+        return "gap_through_stop", float(open_px)
+    if low_px is not None and low_px <= float(stop_price):
+        return "resting_stop", float(stop_price)
+    return None
 
 
 def _evaluate_position_exit(
@@ -1894,9 +1952,10 @@ def _evaluate_position_exit(
     window: pd.DataFrame,
     skill_dir: Path,
     skip_vcp_invalidation: bool = False,
+    skip_hard_stop: bool = False,
 ) -> str | None:
     bars_held = idx - entry_idx
-    if _stop_triggered(
+    if not skip_hard_stop and _stop_triggered(
         px=px,
         entry_price=entry_price,
         stop_pct=stop_pct,
@@ -1935,10 +1994,14 @@ def _simulate_exit(
     skill_dir: Path | None = None,
     entry_price: float | None = None,
     evaluate_entry_bar: bool = False,
+    stop_eval_mode: str | None = None,
 ) -> tuple[float, pd.Timestamp, str]:
     sd = skill_dir or SKILL_DIR
     if min_hold_before_trail is None:
         min_hold_before_trail = int(get_backtest_min_hold_days_before_trail(sd))
+    mode = str(stop_eval_mode or get_backtest_stop_eval_mode(sd)).strip().lower()
+    if mode not in {"resting", "close_only"}:
+        mode = "resting"
     if entry_price is None:
         entry_price = float(df["close"].iloc[entry_idx])
     else:
@@ -1948,13 +2011,31 @@ def _simulate_exit(
     first_j = entry_idx if evaluate_entry_bar else entry_idx + 1
     for j in range(first_j, last_idx + 1):
         px = float(df["close"].iloc[j])
+        bars_held = j - entry_idx
+        if mode == "resting":
+            stop_price = _stop_price_level(
+                entry_price=entry_price,
+                stop_pct=stop_pct,
+                highest_close=highest_close,
+                bars_held=bars_held,
+                min_hold_before_trail=min_hold_before_trail,
+            )
+            open_px = _bar_px(df, j, "open")
+            low_px = _bar_px(df, j, "low")
+            if low_px is None:
+                low_px = _finite_positive_px(px)
+            hit = _resting_stop_fill(open_px=open_px, low_px=low_px, stop_price=stop_price)
+            if hit is not None:
+                return float(hit[1]), df.index[j], str(hit[0])
+            highest_close = max(highest_close, px)
+            continue
         highest_close = max(highest_close, px)
         if _stop_triggered(
             px=px,
             entry_price=entry_price,
             stop_pct=stop_pct,
             highest_close=highest_close,
-            bars_held=j - entry_idx,
+            bars_held=bars_held,
             min_hold_before_trail=min_hold_before_trail,
         ):
             return px, df.index[j], "trailing_stop"
@@ -2185,7 +2266,19 @@ def _plan_exit_manager_for_entry(
     return int(legs["exit_idx"]), str(legs.get("reason") or "exit_manager")
 
 
-def _resolve_stop_pct_for_entry(df: pd.DataFrame, entry_idx: int, skill_dir: Path | None = None) -> float:
+def _resolve_stop_pct_for_entry(
+    df: pd.DataFrame,
+    entry_idx: int,
+    skill_dir: Path | None = None,
+    stop_model: str | None = None,
+) -> float:
+    """Stop distance at entry.
+
+    ``stop_model`` / ``BACKTEST_STOP_MODEL``:
+    - ``adaptive_5_12``: ATR adaptive 5%–12% (base 7%)
+    - ``tier1_25``: fixed 25%
+    - ``tiers2_4_12``: fixed 12%
+    """
     from config import (
         get_adaptive_stop_atr_mult,
         get_adaptive_stop_base_pct,
@@ -2196,6 +2289,11 @@ def _resolve_stop_pct_for_entry(df: pd.DataFrame, entry_idx: int, skill_dir: Pat
     )
 
     sd = skill_dir or SKILL_DIR
+    model = str(stop_model or get_backtest_stop_model(sd)).strip().lower()
+    if model == "tier1_25":
+        return 0.25
+    if model == "tiers2_4_12":
+        return 0.12
     base_pct = float(get_adaptive_stop_base_pct(sd))
     if not get_adaptive_stop_enabled(sd):
         return max(0.01, base_pct)
@@ -2566,10 +2664,20 @@ def run_backtest(
     on_progress: Callable[[dict[str, Any]], None] | None = None,
     pit_membership: str | None = None,
     price_source: str | None = None,
+    stop_eval_mode: str | None = None,
+    stop_model: str | None = None,
+    regime_ticker: str | None = None,
 ) -> dict[str, Any]:
-    honor_account_focus = replay_honors_account_focus(universe_preset, env_overrides)
+    merged_env = dict(env_overrides or {})
+    if stop_eval_mode:
+        merged_env["BACKTEST_STOP_EVAL_MODE"] = str(stop_eval_mode)
+    if stop_model:
+        merged_env["BACKTEST_STOP_MODEL"] = str(stop_model)
+    if regime_ticker:
+        merged_env["BACKTEST_REGIME_TICKER"] = str(regime_ticker)
+    honor_account_focus = replay_honors_account_focus(universe_preset, merged_env or None)
     extra = {k: v for k, v in (("pit_membership", pit_membership), ("price_source", price_source)) if v}
-    with _temporary_env(env_overrides):
+    with _temporary_env(merged_env or None):
         return _run_backtest_core(
             tickers=tickers,
             start_date=start_date,
@@ -2735,6 +2843,7 @@ def _run_backtest_core(
         "rank_filter_v2_dropped": 0,
         "exits_trailing_stop": 0,
         "exits_gap_through_stop": 0,
+        "exits_resting_stop": 0,
         "membership_blocked": 0,
         "exits_time_exit": 0,
         "exits_sma50_break": 0,
@@ -2791,6 +2900,12 @@ def _run_backtest_core(
     quality_mode = get_quality_gates_mode(sd)
     adaptive_stop_enabled = get_adaptive_stop_enabled(sd)
     stop_pct_base = float(get_adaptive_stop_base_pct(sd))
+    stop_eval_mode = get_backtest_stop_eval_mode(sd)
+    stop_model = get_backtest_stop_model(sd)
+    regime_ticker = get_backtest_regime_ticker(sd)
+    diagnostics["stop_eval_mode"] = stop_eval_mode
+    diagnostics["stop_model"] = stop_model
+    diagnostics["regime_ticker"] = regime_ticker
     forensic_enabled = get_forensic_enabled(sd)
     forensic_mode = get_forensic_filter_mode(sd)
     forensic_sloan_max = float(get_forensic_sloan_max(sd))
@@ -2852,7 +2967,8 @@ def _run_backtest_core(
         diagnostics["prediction_market_errors"] = int(diagnostics["prediction_market_errors"]) + 1
         LOG.warning("Prediction-market backtest setup skipped: %s", e)
 
-    spy_df = context.sector_perf.get("SPY")
+    regime_df = context.sector_perf.get(regime_ticker)
+    diagnostics["regime_series_available"] = bool(regime_df is not None and not regime_df.empty)
     allow_bear_regime = bool(get_scan_allow_bear_regime(sd))
     if selected_ids:
         try:
@@ -2864,8 +2980,8 @@ def _run_backtest_core(
         except Exception:
             pass
     # Always build regime series for trade tagging; only use above-200 as a hard
-    # entry block when SCAN_ALLOW_BEAR_REGIME is false.
-    spy_above_200, spy_regime_bucket = build_spy_regime_series(spy_df)
+    # entry block when SCAN_ALLOW_BEAR_REGIME is false. Default ticker is IWM.
+    spy_above_200, spy_regime_bucket = build_spy_regime_series(regime_df)
     spy_regime = spy_above_200 if (spy_above_200 is not None and not allow_bear_regime) else None
 
     forensic_history: dict[str, list[dict[str, Any]]] = {}
@@ -2940,6 +3056,9 @@ def _run_backtest_core(
             "excluded_count": len(context.excluded_tickers),
             "universe_size": len(context.watchlist),
             "data_integrity": context.data_integrity,
+            "stop_eval_mode": stop_eval_mode,
+            "stop_model": stop_model,
+            "regime_ticker": regime_ticker,
             "entry_fill": entry_fill,
             "execution_clock": diagnostics.get("execution_clock"),
             "history_warmup_calendar_days": HISTORY_WARMUP_DAYS,
@@ -3336,35 +3455,51 @@ def _run_backtest_core(
                 continue
             px = float(df["close"].iloc[idx])
             prior_peak = float(pos.highest_close)
-            open_px = float(df["open"].iloc[idx]) if "open" in df.columns else None
-            if open_px is not None and not math.isfinite(open_px):
-                open_px = None
+            open_px = _bar_px(df, int(idx), "open")
+            low_px = _bar_px(df, int(idx), "low")
+            bars_held_now = int(idx) - int(pos.entry_idx)
+            stop_price = _stop_price_level(
+                entry_price=float(pos.entry_price),
+                stop_pct=float(pos.stop_pct),
+                highest_close=prior_peak,
+                bars_held=bars_held_now,
+                min_hold_before_trail=min_hold_before_trail,
+            )
             gap_exit = False
-            if (
-                open_px is not None
-                and open_px > 0
-                and _stop_triggered(
-                    px=open_px,
-                    entry_price=float(pos.entry_price),
-                    stop_pct=float(pos.stop_pct),
-                    highest_close=prior_peak,
-                    bars_held=int(idx) - int(pos.entry_idx),
-                    min_hold_before_trail=min_hold_before_trail,
-                )
+            resting_fill_px: float | None = None
+            resting_reason: str | None = None
+            if stop_eval_mode == "resting":
+                if low_px is None:
+                    low_px = _finite_positive_px(px)
+                hit = _resting_stop_fill(open_px=open_px, low_px=low_px, stop_price=stop_price)
+                if hit is not None:
+                    resting_reason, resting_fill_px = hit
+                    gap_exit = resting_reason == "gap_through_stop"
+            elif open_px is not None and _stop_triggered(
+                px=open_px,
+                entry_price=float(pos.entry_price),
+                stop_pct=float(pos.stop_pct),
+                highest_close=prior_peak,
+                bars_held=bars_held_now,
+                min_hold_before_trail=min_hold_before_trail,
             ):
                 gap_exit = True
-            if not gap_exit and (not math.isfinite(px) or px <= 0):
+            hard_stop_hit = bool(gap_exit or resting_reason)
+            if not hard_stop_hit and (not math.isfinite(px) or px <= 0):
                 # An unusable close cannot price an exit; the position carries to the next bar.
                 diagnostics["exits_skipped_invalid_close"] = (
                     int(diagnostics.get("exits_skipped_invalid_close", 0) or 0) + 1
                 )
                 continue
-            pos.highest_close = max(float(pos.highest_close), px)
+            if math.isfinite(px) and px > 0:
+                pos.highest_close = max(float(pos.highest_close), px)
 
-            exit_reason = (
-                "gap_through_stop"
-                if gap_exit
-                else _evaluate_position_exit(
+            if resting_reason:
+                exit_reason = resting_reason
+            elif gap_exit:
+                exit_reason = "gap_through_stop"
+            else:
+                exit_reason = _evaluate_position_exit(
                     px=px,
                     entry_price=float(pos.entry_price),
                     entry_idx=int(pos.entry_idx),
@@ -3376,10 +3511,12 @@ def _run_backtest_core(
                     defer_soft_exits=defer_soft_exits,
                     window=df.iloc[: idx + 1],
                     skill_dir=sd,
+                    skip_hard_stop=(stop_eval_mode == "resting"),
                 )
-            )
             if exit_reason == "gap_through_stop":
                 diagnostics["exits_gap_through_stop"] = int(diagnostics.get("exits_gap_through_stop", 0) or 0) + 1
+            elif exit_reason == "resting_stop":
+                diagnostics["exits_resting_stop"] = int(diagnostics.get("exits_resting_stop", 0) or 0) + 1
             elif exit_reason == "trailing_stop":
                 diagnostics["exits_trailing_stop"] = int(diagnostics["exits_trailing_stop"]) + 1
             elif exit_reason == "time_exit":
@@ -3394,7 +3531,12 @@ def _run_backtest_core(
             if not exit_reason:
                 continue
 
-            fill_px = float(open_px) if gap_exit and open_px is not None else float(px)
+            if exit_reason == "gap_through_stop" and open_px is not None:
+                fill_px = float(open_px)
+            elif exit_reason == "resting_stop" and resting_fill_px is not None:
+                fill_px = float(resting_fill_px)
+            else:
+                fill_px = float(px)
             exit_px, partial_fields = _exit_manager_trade_fill(pos, int(idx), fill_px)
             if partial_fields["exit_manager_partial_done"]:
                 diagnostics["exit_manager_partial_done"] = int(diagnostics.get("exit_manager_partial_done", 0) or 0) + 1
@@ -3460,6 +3602,9 @@ def _run_backtest_core(
                     "slippage_pct": float(cost_ctx["slippage_pct"]),
                     "fees_pct": float(cost_ctx["fees_pct"]),
                     "stop_pct": float(pos.stop_pct),
+                    "stop_model": stop_model,
+                    "stop_eval_mode": stop_eval_mode,
+                    "regime_ticker": regime_ticker,
                     "prediction_market_status": ((pos.signal.get("prediction_market") or {}).get("status")),
                     "prediction_market_reason": ((pos.signal.get("prediction_market") or {}).get("reason")),
                     "prediction_market_size_multiplier": float(pos.pm_mult),
@@ -4075,6 +4220,9 @@ def _run_backtest_core(
                 "slippage_pct": float(cost_ctx["slippage_pct"]),
                 "fees_pct": float(cost_ctx["fees_pct"]),
                 "stop_pct": float(pos.stop_pct),
+                "stop_model": stop_model,
+                "stop_eval_mode": stop_eval_mode,
+                "regime_ticker": regime_ticker,
                 "prediction_market_status": ((pos.signal.get("prediction_market") or {}).get("status")),
                 "prediction_market_reason": ((pos.signal.get("prediction_market") or {}).get("reason")),
                 "prediction_market_size_multiplier": float(pos.pm_mult),
@@ -4133,6 +4281,9 @@ def _run_backtest_core(
             "trailing_stop_pct": round(100.0 * stop_pct_base, 2),
             "adaptive_stop_enabled": bool(adaptive_stop_enabled),
             "adaptive_guardrails_enabled": bool(adaptive_guardrail_policy is not None),
+            "stop_eval_mode": stop_eval_mode,
+            "stop_model": stop_model,
+            "regime_ticker": regime_ticker,
             "slippage_bps_per_side": float(slippage_bps_per_side),
             "fee_per_share": float(fee_per_share),
             "min_fee_per_order": float(min_fee_per_order),
@@ -4246,6 +4397,9 @@ def _run_backtest_core(
         "trailing_stop_pct": round(100.0 * stop_pct_base, 2),
         "adaptive_stop_enabled": bool(adaptive_stop_enabled),
         "adaptive_guardrails_enabled": bool(adaptive_guardrail_policy is not None),
+        "stop_eval_mode": stop_eval_mode,
+        "stop_model": stop_model,
+        "regime_ticker": regime_ticker,
         "backtest_position_size_pct": float(position_size_pct),
         "backtest_risk_per_trade_pct": float(risk_per_trade_pct),
         "slippage_bps_per_side": float(slippage_bps_per_side),

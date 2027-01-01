@@ -1092,6 +1092,9 @@ def compact_leaderboard_for_hub(board: Any) -> dict[str, Any]:
                     "total_trades": row.get("total_trades"),
                     "total_return_net_pct": row.get("total_return_net_pct"),
                     "max_drawdown_net_pct": row.get("max_drawdown_net_pct"),
+                    "sharpe_ratio": row.get("sharpe_ratio"),
+                    "alpha_vs_spy_pct": row.get("alpha_vs_spy_pct"),
+                    "cagr_net_pct": row.get("cagr_net_pct"),
                     "window_years": row.get("window_years"),
                     "universe_id": row.get("universe_id"),
                     "trust_tier": row.get("trust_tier"),
@@ -1114,6 +1117,64 @@ def compact_leaderboard_for_hub(board: Any) -> dict[str, Any]:
     if family_ids:
         payload["family_index"] = list(family_ids)
     return payload
+
+
+_HIDDEN_METRIC_KEYS = (
+    "sharpe_ratio",
+    "sharpe",
+    "alpha_vs_spy_pct",
+    "excess_return_pct",
+    "total_return_net_pct",
+    "cagr_net_pct",
+    "profit_factor_net",
+    "win_rate_net",
+    "max_drawdown_net_pct",
+)
+
+
+def _trade_count(value: Any) -> int | None:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def hide_unusable_run_metrics(hub: dict[str, Any]) -> dict[str, Any]:
+    """Drop performance metrics for zero-trade and failed runs so the UI omits them."""
+    if not isinstance(hub, dict):
+        return hub
+
+    def _strip(target: dict[str, Any]) -> None:
+        for key in _HIDDEN_METRIC_KEYS:
+            target.pop(key, None)
+
+    for run in hub.get("runs") or []:
+        if not isinstance(run, dict):
+            continue
+        status = str(run.get("status") or "").lower()
+        summary = run.get("result_summary")
+        trades = _trade_count(summary.get("total_trades")) if isinstance(summary, dict) else None
+        if status in {"failed", "error", "cancelled"} or trades == 0:
+            if isinstance(summary, dict):
+                _strip(summary)
+    board = hub.get("leaderboard")
+    if isinstance(board, dict):
+        for key in ("qualified", "thin", "legacy", "legacy_thin"):
+            rows = board.get(key)
+            if not isinstance(rows, list):
+                continue
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                status = str(row.get("status") or "").lower()
+                if status in {"failed", "error", "cancelled"} or _trade_count(row.get("total_trades")) == 0:
+                    _strip(row)
+    latest = hub.get("latest_success")
+    if isinstance(latest, dict):
+        summary = latest.get("result_summary")
+        if isinstance(summary, dict) and _trade_count(summary.get("total_trades")) == 0:
+            _strip(summary)
+    return hub
 
 
 def compact_hub_payload(hub: dict[str, Any]) -> dict[str, Any]:

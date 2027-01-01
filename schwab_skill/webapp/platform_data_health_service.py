@@ -116,6 +116,8 @@ def inspect_platform_data_health(
             "or missing a usable as-of stamp, so the platform will not guess."
         ),
     }
+    _save_bar_date_index()
+    _save_json_scan_disk()
     _assert_no_paths(payload)
     return payload
 
@@ -533,14 +535,19 @@ def _inspect_earnings(roots: Mapping[str, Any], clock: datetime) -> dict[str, An
             stored = item.get("stored_at")
             if isinstance(stored, (int, float)) and stored > 0:
                 stamps.append(datetime.fromtimestamp(float(stored), tz=timezone.utc).date())
-            for row in item.get("rows") or []:
-                if isinstance(row, dict):
-                    stamps.append(_parse_date(row.get("date")) or date.min)
         usable = [stamp for stamp in stamps if stamp != date.min]
-        as_of = max(usable) if usable else as_of
+        file_refresh = _file_mtime_date(Path(roots["earnings_cache"]))
+        if file_refresh is not None:
+            as_of = file_refresh
+        elif usable:
+            as_of = max(usable)
         pit_safe = False
     coverage = max(coverage, platform["count"], filing_intel["count"])
-    as_of = _latest_date(as_of, platform["as_of"], filing_intel["as_of"])
+    for extra in (platform["as_of"], filing_intel["as_of"]):
+        if extra is not None and extra <= clock.date():
+            as_of = _latest_date(as_of, extra)
+    if as_of is not None and as_of > clock.date():
+        as_of = clock.date()
     if platform["count"] or filing_intel["count"]:
         pit_safe = True
     return _freshness_stream(
@@ -908,7 +915,7 @@ def _scan_bar_dirs(folders: Iterable[Path]) -> dict[str, Any]:
             ticker = path.stem.upper()
             if ticker in seen or ticker.startswith("_"):
                 continue
-            stamp = _last_bar_date(path)
+            stamp = _cached_last_bar_date(path)
             if stamp is None:
                 damaged = True
                 continue
@@ -917,6 +924,105 @@ def _scan_bar_dirs(folders: Iterable[Path]) -> dict[str, Any]:
             as_of = _latest_date(as_of, stamp)
     return {"count": count, "as_of": as_of, "damaged": damaged}
 
+
+
+_BAR_DATE_INDEX: dict[str, tuple[int, int, str | None]] = {}
+_BAR_DATE_INDEX_LOADED = False
+_BAR_DATE_INDEX_DIRTY = False
+
+
+def _bar_date_index_path() -> Path:
+    return Path.home() / ".tradingbot" / "platform_data" / "health_bar_dates.json"
+
+
+def _load_bar_date_index() -> None:
+    global _BAR_DATE_INDEX_LOADED
+    if _BAR_DATE_INDEX_LOADED:
+        return
+    _BAR_DATE_INDEX_LOADED = True
+    path = _bar_date_index_path()
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, UnicodeError):
+        return
+    entries = payload.get("entries") if isinstance(payload, dict) else None
+    if not isinstance(entries, dict):
+        return
+    for key, value in entries.items():
+        if isinstance(value, list) and len(value) == 3:
+            try:
+                _BAR_DATE_INDEX[str(key)] = (int(value[0]), int(value[1]), value[2] if value[2] is None else str(value[2]))
+            except (TypeError, ValueError):
+                continue
+
+
+def _save_bar_date_index() -> None:
+    global _BAR_DATE_INDEX_DIRTY
+    if not _BAR_DATE_INDEX_DIRTY:
+        return
+    path = _bar_date_index_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        blob = {"entries": {key: [val[0], val[1], val[2]] for key, val in _BAR_DATE_INDEX.items()}}
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(blob), encoding="utf-8")
+        tmp.replace(path)
+        _BAR_DATE_INDEX_DIRTY = False
+    except OSError:
+        return
+
+
+def _parquet_last_date_from_metadata(path: Path) -> date | None:
+    try:
+        import pyarrow.parquet as pq
+    except Exception:
+        return None
+    try:
+        parquet = pq.ParquetFile(path)
+        names = list(parquet.schema_arrow.names)
+        column = None
+        for candidate in ("Date", "date", "datetime", "timestamp"):
+            if candidate in names:
+                column = names.index(candidate)
+                break
+        if column is None:
+            return None
+        latest = None
+        metadata = parquet.metadata
+        for group in range(metadata.num_row_groups):
+            stats = metadata.row_group(group).column(column).statistics
+            if stats is None or not stats.has_min_max:
+                return None
+            value = stats.max
+            latest = value if latest is None or value > latest else latest
+        if latest is None:
+            return None
+        if hasattr(latest, "date"):
+            return latest.date()
+        return _parse_date(str(latest)[:10])
+    except Exception:
+        return None
+
+
+def _cached_last_bar_date(path: Path) -> date | None:
+    global _BAR_DATE_INDEX_DIRTY
+    _load_bar_date_index()
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    key = str(path)
+    cached = _BAR_DATE_INDEX.get(key)
+    if cached is not None and cached[0] == stat.st_mtime_ns and cached[1] == stat.st_size:
+        return _parse_date(cached[2]) if cached[2] else None
+    stamp = None
+    if path.suffix.lower() == ".parquet":
+        stamp = _parquet_last_date_from_metadata(path)
+    if stamp is None:
+        stamp = _last_bar_date(path)
+    _BAR_DATE_INDEX[key] = (stat.st_mtime_ns, stat.st_size, stamp.isoformat() if stamp else None)
+    _BAR_DATE_INDEX_DIRTY = True
+    return stamp
 
 def _last_bar_date(path: Path) -> date | None:
     if path.suffix.lower() == ".csv":
@@ -970,7 +1076,100 @@ def _last_csv_date(path: Path) -> date | None:
     return latest
 
 
+_JSON_SCAN_MEMO: dict[tuple[str, bool], tuple[tuple[int, int, int], dict[str, Any]]] = {}
+_JSON_SCAN_DISK_LOADED = False
+_JSON_SCAN_DISK_DIRTY = False
+
+
+def _json_scan_index_path() -> Path:
+    return Path.home() / ".tradingbot" / "platform_data" / "health_json_scans.json"
+
+
+def _load_json_scan_disk() -> None:
+    global _JSON_SCAN_DISK_LOADED
+    if _JSON_SCAN_DISK_LOADED:
+        return
+    _JSON_SCAN_DISK_LOADED = True
+    try:
+        payload = json.loads(_json_scan_index_path().read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, UnicodeError):
+        return
+    if not isinstance(payload, dict):
+        return
+    for key, value in payload.items():
+        if not isinstance(value, dict):
+            continue
+        sig = value.get("signature")
+        result = value.get("result")
+        if not isinstance(sig, list) or len(sig) != 3 or not isinstance(result, dict):
+            continue
+        folder, _, flag = str(key).rpartition("|")
+        restored = dict(result)
+        if isinstance(restored.get("as_of"), str):
+            restored["as_of"] = _parse_date(restored["as_of"])
+        try:
+            _JSON_SCAN_MEMO[(folder, flag == "1")] = ((int(sig[0]), int(sig[1]), int(sig[2])), restored)
+        except (TypeError, ValueError):
+            continue
+
+
+def _save_json_scan_disk() -> None:
+    global _JSON_SCAN_DISK_DIRTY
+    if not _JSON_SCAN_DISK_DIRTY:
+        return
+    blob = {}
+    for (folder, flag), (sig, result) in _JSON_SCAN_MEMO.items():
+        stored = dict(result)
+        if isinstance(stored.get("as_of"), date):
+            stored["as_of"] = stored["as_of"].isoformat()
+        blob[f"{folder}|{1 if flag else 0}"] = {"signature": list(sig), "result": stored}
+    try:
+        path = _json_scan_index_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(blob), encoding="utf-8")
+        tmp.replace(path)
+        _JSON_SCAN_DISK_DIRTY = False
+    except OSError:
+        return
+
+
+def _dir_signature(folder: Path) -> tuple[int, int, int] | None:
+    try:
+        count = 0
+        newest = 0
+        total = 0
+        with __import__("os").scandir(folder) as entries:
+            for entry in entries:
+                if not entry.is_file():
+                    continue
+                stat = entry.stat()
+                count += 1
+                total += stat.st_size
+                if stat.st_mtime_ns > newest:
+                    newest = stat.st_mtime_ns
+        return (count, newest, total)
+    except OSError:
+        return None
+
+
 def _scan_json_dir(folder: Path, *, cik_names: bool = False) -> dict[str, Any]:
+    _load_json_scan_disk()
+    signature = _dir_signature(folder) if folder.is_dir() else None
+    memo_key = (str(folder), cik_names)
+    if signature is not None:
+        memo = _JSON_SCAN_MEMO.get(memo_key)
+        if memo is not None and memo[0] == signature:
+            return dict(memo[1])
+    result = _scan_json_dir_uncached(folder, cik_names=cik_names)
+    if signature is not None:
+        global _JSON_SCAN_DISK_DIRTY
+        _JSON_SCAN_MEMO[memo_key] = (signature, dict(result))
+        _JSON_SCAN_DISK_DIRTY = True
+    return result
+
+
+def _scan_json_dir_uncached(folder: Path, *, cik_names: bool = False) -> dict[str, Any]:
     if not _path_allowed(folder) or not folder.is_dir():
         return {"count": 0, "as_of": None, "damaged": False}
     count = 0

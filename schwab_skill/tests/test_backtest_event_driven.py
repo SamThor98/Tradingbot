@@ -238,7 +238,7 @@ def test_dynamic_exit_reenters_without_hold_jump(monkeypatch) -> None:
 
     assert len(trades) >= 2
 
-    assert any(str(t.get("exit_reason")) in {"trailing_stop", "gap_through_stop"} for t in trades)
+    assert any(str(t.get("exit_reason")) in {"trailing_stop", "gap_through_stop", "resting_stop"} for t in trades)
 
 
 def test_advisory_prob_ranking_used_when_mirofish_missing(monkeypatch) -> None:
@@ -540,14 +540,17 @@ def test_next_open_fills_the_following_session_open(monkeypatch) -> None:
     idx = pd.date_range("2020-01-01", periods=230, freq="B")
     # Fill bar opens at 80 so the next-open price is distinct from the 100 close.
     # Later opens stay at 100 so a 20-point overnight gap does not trip the trail.
+    # Lows after the fill stay above a 5% resting trail from the 100 close.
     opens = [80.0] * len(idx)
+    lows = [79.0] * len(idx)
     for i in range(202, len(idx)):
         opens[i] = 100.0
+        lows[i] = 99.0
     df = pd.DataFrame(
         {
             "open": opens,
             "high": [101.0] * len(idx),
-            "low": [79.0] * len(idx),
+            "low": lows,
             "close": [100.0] * len(idx),
             "volume": [1_000_000.0] * len(idx),
             "avg_vol_50": [1_000_000.0] * len(idx),

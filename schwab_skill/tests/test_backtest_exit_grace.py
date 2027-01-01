@@ -33,7 +33,7 @@ def test_trailing_grace_defers_ratchet_stop(tmp_path: Path, monkeypatch) -> None
         min_hold_before_trail=9,
     )
 
-    assert immediate[2] == "trailing_stop"
+    assert immediate[2] in {"trailing_stop", "resting_stop"}
     assert immediate[1] == df.index[2]
     assert delayed[2] == "time_exit"
     assert delayed[1] == df.index[9]

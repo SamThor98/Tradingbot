@@ -68,9 +68,7 @@ def _run(monkeypatch, frames: dict[str, pd.DataFrame], **kwargs):
     monkeypatch.setattr(
         backtest,
         "_run_mirofish_for_entry",
-        lambda ticker, _window, skill_dir=None: {
-            "conviction_score": 80.0 if ticker == "AAA" else 20.0
-        },
+        lambda ticker, _window, skill_dir=None: {"conviction_score": 80.0 if ticker == "AAA" else 20.0},
     )
     params = {
         "tickers": list(frames),
@@ -255,7 +253,7 @@ def test_same_session_stop_after_valid_open_fill(monkeypatch) -> None:
     trade = trades[0]
     assert pd.Timestamp(trade["entry_date"]).normalize() == pd.Timestamp(df.index[201]).normalize()
     assert pd.Timestamp(trade["exit_date"]).normalize() == pd.Timestamp(df.index[201]).normalize()
-    assert str(trade["exit_reason"]) in {"trailing_stop", "gap_through_stop"}
+    assert str(trade["exit_reason"]) in {"trailing_stop", "gap_through_stop", "resting_stop"}
 
 
 def test_signal_day_equity_ignores_future_open(monkeypatch) -> None:
