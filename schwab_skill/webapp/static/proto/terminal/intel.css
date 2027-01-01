@@ -1,0 +1,117 @@
+/* Intel tape — page-only layout. Shared Terminal Pro tokens live in styles.css. */
+.intel-page { overflow-x: hidden; }
+.intel-workspace { max-width: 1680px; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+.intel-toolbar { align-items: flex-start; }
+.intel-toggles { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.intel-search input {
+  background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  border-radius: 999px; padding: 5px 11px; font-size: 12px; width: 108px; outline: none;
+}
+.intel-search input:focus { border-color: var(--border-bright); box-shadow: 0 0 0 2px rgba(56,189,248,0.12); }
+.tape-live { font-family: var(--mono); letter-spacing: 0.06em; }
+.tape-live[aria-pressed="true"] { background: rgba(0, 208, 156, 0.14); border-color: rgba(0, 208, 156, 0.5); color: var(--emerald); }
+.tape-live[aria-pressed="false"] { background: rgba(255, 176, 32, 0.12); border-color: rgba(255, 176, 32, 0.4); color: var(--amber); }
+
+.intel-status-row { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; min-width: 0; }
+.status-badge {
+  font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border); color: var(--muted);
+  background: rgba(148,163,184,0.08); white-space: nowrap;
+}
+.status-badge.live { color: var(--emerald); border-color: rgba(0,208,156,0.35); background: rgba(0,208,156,0.1); }
+.status-badge.cached { color: var(--cyan); border-color: rgba(56,189,248,0.35); background: rgba(56,189,248,0.1); }
+.status-badge.offline, .status-badge.seed { color: var(--amber); border-color: rgba(255,176,32,0.35); background: rgba(255,176,32,0.1); }
+.intel-status-copy { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.intel-split { grid-template-columns: minmax(0, 1.85fr) minmax(280px, 0.95fr); }
+.intel-tape-wrap { max-height: calc(100vh - 250px); overflow: auto; }
+.intel-tape td { padding: 8px 10px; }
+.intel-tape tbody tr { transition: background 0.12s ease, box-shadow 0.12s ease; }
+.intel-tape tbody tr:hover { background: var(--surface-hover); }
+.intel-tape tbody tr.selected {
+  background: rgba(0, 208, 156, 0.08);
+  box-shadow: inset 3px 0 0 var(--emerald);
+}
+.tape-time { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.stream-badge {
+  font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
+  padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); white-space: nowrap;
+}
+.stream-badge.filings { color: var(--cyan); background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.3); }
+.stream-badge.insiders { color: var(--emerald); background: rgba(0,208,156,0.12); border-color: rgba(0,208,156,0.3); }
+.stream-badge.inst { color: var(--violet); background: rgba(167,139,250,0.12); border-color: rgba(167,139,250,0.3); }
+.stream-badge.catalysts { color: var(--amber); background: rgba(255,176,32,0.12); border-color: rgba(255,176,32,0.3); }
+.stream-badge.news { color: #F8A0A8; background: rgba(255,71,87,0.12); border-color: rgba(255,71,87,0.3); }
+.ticker-badge {
+  display: inline-flex; align-items: center; gap: 4px; font-family: var(--mono);
+  font-weight: 700; font-size: 12px;
+}
+.ticker-badge.bench {
+  padding: 1px 6px; border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--emerald), 0 0 10px rgba(0,208,156,0.25);
+}
+.bench-ring { font-size: 9px; color: var(--emerald); letter-spacing: 0.06em; }
+.tape-head { font-size: 12px; color: var(--text); max-width: 520px; }
+.tape-chip {
+  font-family: var(--mono); font-size: 10px; padding: 2px 6px; border-radius: 4px;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
+}
+.dir-up { color: var(--emerald); font-weight: 700; }
+.dir-down { color: var(--crimson); font-weight: 700; }
+.dir-flat { color: var(--muted); }
+
+.intel-preview { top: 64px; }
+.intel-preview .preview-body { transition: opacity 0.18s ease, transform 0.18s ease; }
+.intel-preview.updating .preview-body { opacity: 0.55; transform: translateY(4px); }
+.preview-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.preview-link { color: var(--cyan); text-decoration: none; }
+.preview-link:hover { text-decoration: underline; }
+.inst-list { display: flex; flex-direction: column; gap: 6px; }
+.inst-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 4px 0; border-bottom: 1px solid rgba(148,163,184,0.07); }
+.empty-tape { padding: 28px 16px; color: var(--muted); text-align: center; }
+
+.intel-cards { display: none; }
+.intel-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; cursor: pointer;
+  transition: border-color 0.14s, background 0.14s;
+}
+.intel-card:hover { background: var(--surface-hover); }
+.intel-card.selected { border-color: rgba(0,208,156,0.55); box-shadow: inset 3px 0 0 var(--emerald); }
+.ic-top, .ic-bot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ic-head { font-size: 12.5px; color: var(--text); line-height: 1.35; }
+
+.intel-drawer {
+  display: none; position: fixed; inset: 0; z-index: 70;
+  background: rgba(4, 7, 12, 0.62); backdrop-filter: blur(6px);
+}
+.intel-drawer.open { display: block; }
+.intel-drawer-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; max-height: 78vh; overflow: auto;
+  background: var(--surface); border-top: 1px solid var(--border-bright);
+  border-radius: 16px 16px 0 0; padding: 14px 14px 22px;
+}
+.intel-drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+
+.kpi-val.flash { animation: gbTickUp 0.9s ease-out; }
+
+@media (max-width: 768px) {
+  .intel-split { grid-template-columns: 1fr; }
+  .intel-tape-wrap, .intel-preview { display: none; }
+  .intel-cards { display: flex; flex-direction: column; gap: 8px; }
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .intel-search input { width: 88px; }
+  .intel-status-copy { white-space: normal; }
+  .desk-nav { overflow-x: auto; flex-wrap: nowrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intel-preview .preview-body, .intel-tape tbody tr, .intel-card, .kpi-val.flash {
+    animation: none !important; transition: none !important;
+  }
+}

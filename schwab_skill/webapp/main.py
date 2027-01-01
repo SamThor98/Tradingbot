@@ -2187,6 +2187,76 @@ def classic_home():
     return render_dashboard_html(STATIC_DIR / "index.html")
 
 
+# --- Terminal Pro v3 pages (shared kit: static/proto/terminal/) -------------------
+_TERMINAL_PROTO_DIR = STATIC_DIR / "proto" / "terminal"
+
+
+def _terminal_page(name: str):
+    return render_versioned_html(_TERMINAL_PROTO_DIR / name)
+
+
+@app.get("/ticker", response_model=None)
+@app.get("/ticker/", response_model=None)
+def terminal_ticker_page():
+    """Ticker research workstation (Terminal Pro + Conviction)."""
+    return _terminal_page("ticker.html")
+
+
+@app.get("/ticker/{symbol}", response_model=None)
+def terminal_ticker_symbol_page(symbol: str):
+    """Per-ticker deep link, e.g. /ticker/ETON."""
+    return _terminal_page("ticker.html")
+
+
+@app.get("/ideas", response_model=None)
+@app.get("/ideas/", response_model=None)
+def terminal_ideas_page():
+    """Ideas: capital-flow scanner and four-pillar screener."""
+    return _terminal_page("ideas.html")
+
+
+@app.get("/journal", response_model=None)
+@app.get("/journal/", response_model=None)
+def terminal_journal_page():
+    """Catalyst journal and scorecard."""
+    return _terminal_page("journal.html")
+
+
+@app.get("/data", response_model=None)
+@app.get("/data/", response_model=None)
+def terminal_data_page():
+    """Data-stream health and filing intel."""
+    return _terminal_page("data.html")
+
+
+@app.get("/research", response_model=None)
+@app.get("/research/", response_model=None)
+def terminal_research_page():
+    """Research Desk and Signal Lab (Terminal Pro + Conviction)."""
+    return _terminal_page("research.html")
+
+
+@app.get("/intel", response_model=None)
+@app.get("/intel/", response_model=None)
+def terminal_intel_page():
+    """Intel tape (Terminal Pro + Conviction)."""
+    return _terminal_page("intel.html")
+
+
+@app.get("/lab", response_model=None)
+@app.get("/lab/", response_model=None)
+def terminal_lab_page():
+    """Tab-agent lab status and results (Terminal Pro + Conviction)."""
+    return _terminal_page("lab.html")
+
+
+@app.get("/system", response_model=None)
+@app.get("/system/", response_model=None)
+def terminal_system_page():
+    """System status grid (Terminal Pro + Conviction)."""
+    return _terminal_page("system.html")
+
+
 @app.get("/os", response_model=None)
 @app.get("/os/", response_model=None)
 @app.get("/OS", response_model=None)

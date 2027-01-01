@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Streams // Terminal Pro</title>
+  <link rel="stylesheet" href="/static/proto/terminal/tokens.css" />
+  <link rel="stylesheet" href="/static/proto/terminal/kit.css" />
+  <link rel="stylesheet" href="/static/proto/terminal/data.css" />
+  <script src="/static/vendor/lightweight-charts-4.1.3.standalone.production.js"></script>
+</head>
+<body>
+  <div id="headerMount"></div>
+
+  <main class="workspace" id="workspace">
+    <div class="kpi-strip" id="kpiStrip">
+      <div class="kpi-card kpi-emerald">
+        <span class="kpi-lbl">STREAMS HEALTHY</span>
+        <strong class="kpi-val mono" id="kpiHealthy">8 / 8</strong>
+        <span class="kpi-sub" id="kpiHealthySub">CACHED seed</span>
+      </div>
+      <div class="kpi-card kpi-cyan">
+        <span class="kpi-lbl">TOTAL CACHED ROWS</span>
+        <strong class="kpi-val mono" id="kpiRows">—</strong>
+        <span class="kpi-sub">Across 8 core streams</span>
+      </div>
+      <div class="kpi-card kpi-amber">
+        <span class="kpi-lbl">FRESHEST / OLDEST</span>
+        <strong class="kpi-val mono" id="kpiAge">—</strong>
+        <span class="kpi-sub" id="kpiAgeSub">As-of span</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-lbl">FILING INTEL COVERAGE</span>
+        <strong class="kpi-val mono" id="kpiFi">—</strong>
+        <span class="kpi-sub" id="kpiFiSub">Tracked / recent filings</span>
+      </div>
+      <div class="kpi-card kpi-emerald" id="kpiHbCard">
+        <span class="kpi-lbl">SCHEDULER HEARTBEAT</span>
+        <strong class="kpi-val mono" id="kpiHb">ALIVE</strong>
+        <span class="kpi-sub" id="kpiHbSub">Job ticks</span>
+      </div>
+    </div>
+
+    <div class="streams-grid" id="streamsGrid"></div>
+    <div class="detail-bar" id="detailBar"></div>
+
+    <section class="fi-split">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="kicker">FILING INTEL EVENTS</h2>
+          <input class="search-input mono" id="eventSearch" type="search" placeholder="Ticker" autocomplete="off" />
+        </div>
+        <div class="filter-group" id="eventFilters">
+          <button class="chip active" data-filter="all" type="button">All</button>
+          <button class="chip" data-filter="material" type="button">Material / High-Signal</button>
+          <button class="chip" data-filter="8k" type="button">8-K</button>
+          <button class="chip" data-filter="periodic" type="button">10-K/10-Q</button>
+          <button class="chip" data-filter="form4" type="button">Form 4</button>
+          <button class="chip" data-filter="dilution" type="button">Dilution / Financing</button>
+          <button class="chip" data-filter="bench" type="button">Ready Bench</button>
+        </div>
+        <div class="term-table-wrap events-desk" style="margin-top:10px">
+          <table class="term-table events-table" id="eventsTable">
+            <thead>
+              <tr>
+                <th data-sort="ticker" style="width:14%">TICKER</th>
+                <th data-sort="form" style="width:12%">FORM</th>
+                <th data-sort="event_date" style="width:14%">FILED</th>
+                <th data-sort="signal" style="width:16%">SIGNAL / IMPACT</th>
+                <th data-sort="summary">SUMMARY</th>
+              </tr>
+            </thead>
+            <tbody id="eventsBody"></tbody>
+          </table>
+        </div>
+        <div class="event-cards" id="eventCards"></div>
+      </div>
+
+      <aside class="panel">
+        <div class="panel-head">
+          <h2 class="kicker">FILING INTEL STATUS</h2>
+          <span class="empty-badge mono" id="fiEnabled">CACHED</span>
+        </div>
+        <div class="stat-grid" id="fiStats"></div>
+
+        <div class="kicker" style="margin-bottom:6px">FLOOR SCREEN</div>
+        <div class="floor-list" id="floorList"></div>
+
+        <div class="kicker" style="margin:12px 0 6px">WATCHLIST</div>
+        <div class="watch-pills" id="watchPills"></div>
+
+        <div class="kicker" style="margin-bottom:6px">SCHEDULER &amp; PROVIDER</div>
+        <div class="hb-list" id="providerRows"></div>
+      </aside>
+    </section>
+  </main>
+
+  <script type="module" src="/static/proto/terminal/data.js"></script>
+</body>
+</html>
