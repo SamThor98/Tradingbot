@@ -1,0 +1,512 @@
+import {
+  BENCH_SEED, PILLAR_KEYS, PILLAR_META, apiGet, normalizeBenchRow,
+  zoneMeta, zonePositionPct, fmtPrice, fmtPct, esc, renderSvgSparkline, mountLightweightChart,
+  readCache, readyRowsOf, healthRowsOf, attachBrief, syncPillarStates, pillarInfo, pillarBadgeText,
+  pillarTitle, pillarScoreText, buyDistance, fetchCached, tickPrice, REDUCED_MOTION
+} from "./data.js";
+import { SNAPSHOT } from "./snapshot.js";
+// Bench hydration shared by boot: cached snapshot first, then live ready-bench / bench-health as each resolves.
+const benchLive = { health: null, ready: null };
+const briefStore = {};
+const chartLast = {};
+let benchApply = null;
+async function loadBriefs(rows) {
+  const queue = [...rows];
+  const worker = async () => {
+    while (queue.length) {
+      const r = queue.shift();
+      await loadOneBrief(r);
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+}
+function loadOneBrief(r) {
+  return new Promise((resolve) => {
+    const path = "/api/research-briefs/" + encodeURIComponent(r.ticker);
+    fetchCached(path, 240000, (c) => { if (c.data?.pillars) briefStore[r.ticker] = c.data; }).then((res) => {
+      if (res.ok && res.data?.pillars) {
+        briefStore[r.ticker] = res.data;
+        const m = mergedBenchRows();
+        if (m && benchApply) benchApply(m, "briefs");
+      }
+      resolve();
+    });
+  });
+}
+// Fill missing last prices from cached daily bars (fast, ~1-4s) instead of waiting on slow bench calls.
+async function fillPricesFromCharts(rows) {
+  for (const r of rows) {
+    const path = "/api/chart/" + encodeURIComponent(r.ticker) + "?days=180";
+    const res = await fetchCached(path, 120000);
+    const v = res && res.ok ? lastCloseOf(res.data?.candles) : null;
+    if (v && !r.last) { chartLast[r.ticker] = v; const m = mergedBenchRows(); if (m && benchApply) benchApply(m, "chart"); }
+  }
+}
+function snapshotChart(sym, days) {
+  const c = SNAPSHOT.charts[sym];
+  if (!c || !c.length) return null;
+  return days && days < 180 ? c.slice(-days) : c;
+}
+function benchRowsFrom(kind, res) {
+  if (!res || !res.ok) return null;
+  const rows = kind === "ready" ? readyRowsOf(res.data) : healthRowsOf(res.data);
+  return rows.length ? rows : null;
+}
+function mergedBenchRows() {
+  const hMap = Object.fromEntries((benchLive.health || []).map((x) => [String(x.ticker).toUpperCase(), x]));
+  const rMap = Object.fromEntries((benchLive.ready || []).map((x) => [String(x.ticker).toUpperCase(), x]));
+  if (!Object.keys(hMap).length && !Object.keys(rMap).length) return null;
+  const syms = [...new Set([...BENCH_SEED.map((s) => s.ticker), ...Object.keys(rMap), ...Object.keys(hMap)])];
+  return syms.map((sym) => {
+    const row = normalizeBenchRow(BENCH_SEED.find((s) => s.ticker === sym), hMap[sym], rMap[sym]);
+    syncPillarStates(row);
+    if (briefStore[sym]) attachBrief(row, briefStore[sym]);
+    if (!row.last && chartLast[sym]) row.last = chartLast[sym];
+    return row;
+  });
+}
+function startBenchHydration(apply) {
+  for (const [kind, path] of [["ready", "/api/ready-bench"], ["health", "/api/bench-health"]]) {
+    const rows = benchRowsFrom(kind, readCache(path));
+    if (rows) benchLive[kind] = rows;
+  }
+  benchApply = apply;
+  for (const s of BENCH_SEED) {
+    const c = readCache("/api/research-briefs/" + s.ticker);
+    if (c?.data?.pillars) briefStore[s.ticker] = c.data;
+    else if (SNAPSHOT.briefs[s.ticker]) briefStore[s.ticker] = SNAPSHOT.briefs[s.ticker];
+    const ch = readCache("/api/chart/" + s.ticker + "?days=180");
+    const v = lastCloseOf(ch?.data?.candles) || lastCloseOf(SNAPSHOT.charts[s.ticker]);
+    if (v) chartLast[s.ticker] = v;
+  }
+  const cached = mergedBenchRows();
+  if (cached) apply(cached, "cached");
+  else { const seed = BENCH_SEED.map((s) => { const r = normalizeBenchRow(s, null, null); syncPillarStates(r); if (briefStore[s.ticker]) attachBrief(r, briefStore[s.ticker]); if (chartLast[s.ticker]) r.last = chartLast[s.ticker]; return r; }); apply(seed, "seed"); }
+  let deferredStarted = false;
+  const startDeferred = () => { if (deferredStarted) return; deferredStarted = true; loadBriefs(BENCH_SEED); fillPricesFromCharts(BENCH_SEED); };
+  setTimeout(startDeferred, 20000);
+  apiGet("/api/ready-bench", 240000).then((res) => {
+    startDeferred();
+    const rows = benchRowsFrom("ready", res);
+    if (rows) { benchLive.ready = rows; const m = mergedBenchRows(); if (m) apply(m, "ready-bench"); }
+  });
+  apiGet("/api/bench-health", 240000).then((res) => {
+    const rows = benchRowsFrom("health", res);
+    if (rows) { benchLive.health = rows; const m = mergedBenchRows(); if (m) apply(m, "bench-health"); }
+  });
+}
+function lastCloseOf(candles) {
+  const arr = candles || [];
+  const c = arr[arr.length - 1];
+  const v = Number(c?.close);
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+
+
+const state = {
+  view: "home",
+  filter: "all",
+  sortKey: "calDays",
+  sortAsc: true,
+  selectedIdx: 0,
+  activeTicker: "ETON",
+  activeTab: "pillars",
+  chartDays: 180,
+  rows: BENCH_SEED.map((s) => normalizeBenchRow(s, null, null)),
+  iwm: null,
+  catalysts: [],
+  impacts: [],
+  synapses: [],
+  hubData: {},
+  chartObj: null,
+  paletteOpen: false,
+  paletteIdx: 0,
+};
+
+const $ = (id) => document.getElementById(id);
+
+function filteredRows() {
+  let list = [...state.rows];
+  if (state.filter === "in_buy_zone") list = list.filter((r) => r.zoneStatus === "in_buy_zone");
+  else if (state.filter === "tier1") list = list.filter((r) => r.tier === 1);
+  else if (state.filter === "urgent") list = list.filter((r) => r.calDays !== null && r.calDays <= 45);
+  list.sort((a, b) => {
+    const av = a[state.sortKey] ?? 9999;
+    const bv = b[state.sortKey] ?? 9999;
+    const cmp = typeof av === "string" ? av.localeCompare(bv) : av - bv;
+    return state.sortAsc ? cmp : -cmp;
+  });
+  return list;
+}
+
+function renderRegime() {
+  const g = state.iwm;
+  if (!g) return;
+  const pill = $("regimePill");
+  const isOpen = Boolean(g.gate_open);
+  pill.classList.toggle("open", isOpen);
+  $("regimeState").textContent = `IWM ${g.state || (isOpen ? "OPEN" : "CASH")}`;
+  $("regimeMeta").textContent = `${fmtPrice(g.close)} vs ${fmtPrice(g.sma200)} (${fmtPct(g.gap_pct)})`;
+  const closes = (g.history || []).map((h) => Number(h.close)).filter(Number.isFinite);
+  $("regimeSpark").innerHTML = renderSvgSparkline(closes, { width: 64, height: 20, color: isOpen ? "#00D09C" : "#FFB020", fill: false });
+  $("kpiGap").textContent = fmtPct(g.gap_pct);
+  $("kpiGateSub").textContent = `${g.state} • ${g.days_in_current_state ?? "—"}d in state`;
+}
+
+function renderKpis() {
+  $("kpiTotal").textContent = String(state.rows.length);
+  const buyCnt = state.rows.filter((r) => r.zoneStatus === "in_buy_zone").length;
+  $("kpiBuy").textContent = String(buyCnt);
+  const soon = [...state.rows].filter((r) => r.calDays !== null).sort((a, b) => a.calDays - b.calDays)[0];
+  if (soon) {
+    $("kpiCat").textContent = `${soon.ticker} • ${soon.calDays}d`;
+    $("kpiCatSub").textContent = soon.actionLabel;
+  }
+}
+
+function renderZoneBar(r) {
+  const pos = zonePositionPct(r);
+  const zm = zoneMeta(r.zoneStatus);
+  return `<div class="zone-cell">
+    <div class="zone-track">
+      <div class="zone-buy-band" style="left:${pos.buyLowPct}%;width:${Math.max(4, pos.buyHighPct - pos.buyLowPct)}%"></div>
+      <div class="zone-mark stop" style="left:${pos.stopPct}%" title="Stop ${fmtPrice(r.stop)}"></div>
+      <div class="zone-mark trim" style="left:${pos.trimPct}%" title="Trim ${fmtPrice(r.trim)}"></div>
+      ${pos.pricePct !== null ? `<div class="zone-price-dot" style="left:${pos.pricePct}%;border-color:${zm.color};box-shadow:0 0 10px ${zm.color}"></div>` : ""}
+    </div>
+    <div class="zone-meta-row mono">
+      <span class="zone-pill ${zm.cls}">${zm.label}</span>
+      <span>S ${fmtPrice(r.stop)}</span>
+      <span>B ${fmtPrice(r.buyLow)}–${fmtPrice(r.buyHigh)}</span>
+      <span>T ${fmtPrice(r.trim)}</span>
+    </div>
+  </div>`;
+}
+
+function renderTable() {
+  const rows = filteredRows();
+  if (state.selectedIdx >= rows.length) state.selectedIdx = Math.max(0, rows.length - 1);
+  const tbody = $("benchTbody");
+  tbody.innerHTML = rows.map((r, i) => {
+    const leds = PILLAR_KEYS.map((k) => {
+      const info = pillarInfo(r, k);
+      const st = info.state || "unmeasured";
+      return `<span class="pled ${st}" title="${esc(pillarTitle(r, k))}">${PILLAR_META[k].short}${info.score !== null && info.score !== undefined ? `<i class="pscore">${info.score}</i>` : ""}</span>`;
+    }).join("");
+    const daysTxt = r.calDays !== null ? `${r.calDays}d` : "—";
+    return `<tr class="${i === state.selectedIdx ? "selected" : ""}" data-idx="${i}" data-ticker="${esc(r.ticker)}">
+      <td>
+        <div class="sym-cell">
+          <span class="sym-name mono">${esc(r.ticker)}</span>
+          <span class="tier-badge ${r.tier === 1 ? "t1" : ""}">T${r.tier}</span>
+        </div>
+        <span class="sector-sub">${esc(r.sector)}</span>
+      </td>
+      <td class="num mono"><strong>${fmtPrice(r.last)}</strong><span class="sector-sub bd-${buyDistance(r).kind}">${esc(buyDistance(r).text)}</span></td>
+      <td>${renderZoneBar(r)}</td>
+      <td><div class="pillar-leds">${leds}</div></td>
+      <td class="cat-cell">
+        <span class="cat-days ${r.calDays !== null && r.calDays <= 35 ? "soon" : ""}">${daysTxt}</span>
+        <span class="cat-txt" title="${esc(r.actionLabel)}">${esc(r.actionLabel)}</span>
+      </td>
+      <td class="num"><button class="btn-ghost open-hub-btn" data-ticker="${esc(r.ticker)}">Hub →</button></td>
+    </tr>`;
+  }).join("");
+
+  tbody.querySelectorAll("tr").forEach((tr) => {
+    tr.addEventListener("mouseenter", () => {
+      state.selectedIdx = Number(tr.dataset.idx);
+      tbody.querySelectorAll("tr").forEach((el) => el.classList.toggle("selected", el === tr));
+      renderPreview(rows[state.selectedIdx]);
+    });
+    tr.addEventListener("click", (e) => {
+      const sym = tr.dataset.ticker;
+      openTickerHub(sym);
+    });
+  });
+
+  renderPreview(rows[state.selectedIdx] || state.rows[0]);
+}
+
+function renderPreview(r) {
+  if (!r) return;
+  $("prevTicker").textContent = r.ticker;
+  $("prevOpenBtn").onclick = () => openTickerHub(r.ticker);
+  const zm = zoneMeta(r.zoneStatus);
+  const pillarsHtml = PILLAR_KEYS.map((k) => {
+    const info = pillarInfo(r, k);
+    const st = info.state || "unmeasured";
+    return `<div class="prev-pillar-row" title="${esc(pillarTitle(r, k))}">
+      <span>${PILLAR_META[k].short} ${PILLAR_META[k].name}</span>
+      <span class="pled ${st}">${esc(pillarBadgeText(info))}</span>
+    </div>`;
+  }).join("");
+  $("previewBody").innerHTML = `
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
+      <span class="tier-badge ${r.tier === 1 ? "t1" : ""}">TIER ${r.tier}</span>
+      <span class="zone-pill ${zm.cls}">${zm.label}</span>
+    </div>
+    <div class="prev-grid mono">
+      <div class="prev-stat"><span>LAST PRICE</span><strong>${fmtPrice(r.last)}</strong></div>
+      <div class="prev-stat"><span>STOP (${fmtPct(r.pctToStop)})</span><strong style="color:var(--crimson)">${fmtPrice(r.stop)}</strong></div>
+      <div class="prev-stat"><span>BUY ZONE</span><strong style="color:var(--emerald)">${fmtPrice(r.buyLow)}–${fmtPrice(r.buyHigh)}</strong></div>
+      <div class="prev-stat"><span>TRIM (${fmtPct(r.pctToTrim)})</span><strong style="color:var(--amber)">${fmtPrice(r.trim)}</strong></div>
+    </div>
+    <div class="prev-block"><h4>4-Pillar Scorecard</h4>${pillarsHtml}</div>
+    <div class="prev-block"><h4>Next Catalyst</h4><p class="stream-txt">${esc(r.actionLabel)}</p></div>
+  `;
+}
+
+function animateView(el, dir) {
+  if (REDUCED_MOTION || !el) return;
+  el.classList.remove("gb-enter-right", "gb-enter-left");
+  void el.offsetWidth;
+  el.classList.add(dir === "back" ? "gb-enter-left" : "gb-enter-right");
+}
+function setView(view) {
+  const changed = state.view !== view;
+  state.view = view;
+  if (changed) animateView(view === "home" ? $("viewHome") : $("viewTicker"), view === "home" ? "back" : "fwd");
+  $("viewHome").classList.toggle("active", view === "home");
+  $("viewTicker").classList.toggle("active", view === "ticker");
+  document.querySelectorAll(".mode-tab").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+}
+
+async function openTickerHub(ticker) {
+  state.activeTicker = ticker.toUpperCase();
+  setView("ticker");
+  renderTickerSwitcher();
+  const row = state.rows.find((r) => r.ticker === state.activeTicker) || normalizeBenchRow({ ticker: state.activeTicker }, null, null);
+  const zm = zoneMeta(row.zoneStatus);
+  $("hubSym").textContent = row.ticker;
+  $("hubTier").textContent = `T${row.tier}`;
+  $("hubTier").className = `tier-badge ${row.tier === 1 ? "t1" : ""}`;
+  $("hubZone").textContent = zm.label;
+  $("hubZone").className = `zone-pill ${zm.cls}`;
+  tickPrice($("hubPrice"), row.last);
+  $("hubZoneStrip").innerHTML = `
+    <div class="prev-stat mono"><span>STOP LEVEL</span><strong style="color:var(--crimson)">${fmtPrice(row.stop)} (${fmtPct(row.pctToStop)})</strong></div>
+    <div class="prev-stat mono"><span>BUY ZONE</span><strong style="color:var(--emerald)">${fmtPrice(row.buyLow)} – ${fmtPrice(row.buyHigh)}</strong></div>
+    <div class="prev-stat mono"><span>TRIM TARGET</span><strong style="color:var(--amber)">${fmtPrice(row.trim)} (${fmtPct(row.pctToTrim)})</strong></div>
+    <div class="prev-stat mono"><span>NEXT CATALYST</span><strong>${row.calDays !== null ? row.calDays + "d" : "—"} • ${esc(row.nextDate || "TBD")}</strong></div>
+  `;
+  renderIntelTab();
+  await loadTickerChart(row);
+  loadTickerStreams(row.ticker);
+}
+
+function renderTickerSwitcher() {
+  $("tickerSwitcher").innerHTML = state.rows.map((r) =>
+    `<button class="ts-btn ${r.ticker === state.activeTicker ? "active" : ""}" data-t="${esc(r.ticker)}">${esc(r.ticker)} <span style="color:var(--muted)">${fmtPrice(r.last)}</span></button>`
+  ).join("");
+  $("tickerSwitcher").querySelectorAll(".ts-btn").forEach((b) => b.addEventListener("click", () => openTickerHub(b.dataset.t)));
+}
+
+async function loadTickerChart(row) {
+  const el = $("hubChart");
+  const chartPath = "/api/chart/" + encodeURIComponent(row.ticker) + "?days=" + state.chartDays;
+  let drew = false;
+  const draw = (candles) => {
+    const mounted = mountLightweightChart(el, candles, row, { height: window.innerWidth < 960 ? 300 : 420 });
+    drew = true;
+    if (mounted && mounted.chart) {
+      mounted.chart.subscribeCrosshairMove((param) => {
+        const dd = param.seriesData ? param.seriesData.get(mounted.candleSeries) : null;
+        if (dd && $("ohlcBar")) {
+          const t = param.time && typeof param.time === "object" ? param.time.year + "-" + String(param.time.month).padStart(2, "0") + "-" + String(param.time.day).padStart(2, "0") : (param.time ?? "");
+          $("ohlcBar").textContent = t + "  O " + fmtPrice(dd.open) + "  H " + fmtPrice(dd.high) + "  L " + fmtPrice(dd.low) + "  C " + fmtPrice(dd.close);
+        }
+      });
+    }
+  };
+  const snapC = snapshotChart(row.ticker, state.chartDays);
+  const cachedChart = readCache(chartPath) || (snapC ? { data: { candles: snapC } } : null);
+  if (cachedChart && cachedChart.data && cachedChart.data.candles && cachedChart.data.candles.length) draw(cachedChart.data.candles);
+  else el.innerHTML = '<div class="chart-loading mono"><span class="load-ring"></span>Loading live OHLCV candles for ' + esc(row.ticker) + '…</div>';
+  const res = await apiGet(chartPath, 120000);
+  if (state.activeTicker !== row.ticker || state.chartDays !== Number(chartPath.split("days=")[1])) return;
+  const candles = (res.data && (res.data.candles || res.data.bars)) || [];
+  if (candles.length) {
+    const v = lastCloseOf(candles);
+    if (v) { chartLast[row.ticker] = v; if (!row.last) { row.last = v; tickPrice($("hubPrice"), row.last); } }
+    draw(candles);
+  } else if (!drew) {
+    el.innerHTML = '<div class="chart-loading mono">' + esc(row.ticker) + ' candles unavailable right now (Stop ' + fmtPrice(row.stop) + ' • Buy ' + fmtPrice(row.buyLow) + '–' + fmtPrice(row.buyHigh) + ' • Trim ' + fmtPrice(row.trim) + ')</div>';
+  }
+}
+
+async function loadTickerStreams(sym) {
+  const [hub, syn] = await Promise.all([
+    apiGet(`/api/ticker-hub/${encodeURIComponent(sym)}`, 25000),
+    apiGet(`/api/platform/synapses/${encodeURIComponent(sym)}`, 20000),
+  ]);
+  state.hubData[sym] = { hub: hub.data, syn: syn.data };
+  if (state.activeTicker === sym) renderIntelTab();
+}
+
+function renderIntelTab() {
+  const sym = state.activeTicker;
+  const row = state.rows.find((r) => r.ticker === sym) || normalizeBenchRow({ ticker: sym }, null, null);
+  const pack = state.hubData[sym] || {};
+  const body = $("intelBody");
+  if (state.activeTab === "pillars") {
+    body.innerHTML = PILLAR_KEYS.map((k) => {
+      const info = pillarInfo(row, k);
+      const st = info.state || "unmeasured";
+      const ev = (info.evidence || []).map((l) => `<li>${esc(l)}</li>`).join("");
+      return `<div class="stream-card pillar-card ${st}" title="${esc(pillarTitle(row, k))}">
+        <div class="stream-head"><strong>${PILLAR_META[k].short} • ${PILLAR_META[k].name}</strong><span class="pled ${st}">${esc(pillarBadgeText(info))}</span></div>
+        <p class="stream-txt">${PILLAR_META[k].desc}</p>
+        ${ev ? `<ul class="evidence-list">${ev}</ul>` : ""}
+        <span class="evidence-src mono">${esc(info.source === "research brief" ? "Research brief" + (info.asOf ? " · as of " + info.asOf : "") : info.source === "bench health" ? "Bench health" : "Loading research brief…")}</span>
+      </div>`;
+    }).join("");
+  } else if (state.activeTab === "catalysts") {
+    const evs = state.catalysts.filter((e) => e.ticker === sym);
+    const imps = state.impacts.filter((e) => e.ticker === sym);
+    body.innerHTML = `
+      <div class="stream-card"><div class="stream-head"><strong>Bench Catalyst Plan</strong><span class="fresh-badge">TIER ${row.tier}</span></div><p class="stream-txt">${esc(row.actionLabel)}</p></div>
+      ${evs.map((e) => `<div class="stream-card"><div class="stream-head"><strong>${esc(e.title || e.short_label)}</strong><span class="fresh-badge">${esc(e.event_date)}</span></div><p class="stream-txt">${esc(e.tier_label || "")} • Source: ${esc(e.source || "filing")}</p></div>`).join("")}
+      ${imps.map((e) => `<div class="stream-card"><div class="stream-head"><strong>Impact: ${esc(e.materiality_band || "Measured")}</strong><span class="fresh-badge">${esc(e.confidence || "est")}</span></div><p class="stream-txt">${esc(e.title)}</p></div>`).join("")}
+    `;
+  } else if (state.activeTab === "streams") {
+    const sections = pack.hub?.sections || [];
+    if (sections.length) {
+      body.innerHTML = sections.map((s) => `<div class="stream-card">
+        <div class="stream-head"><strong>${esc(s.label || s.id)}</strong><span class="fresh-badge ${s.status === "ok" ? "" : "empty"}">${esc(s.as_of || s.status || "empty")}</span></div>
+        <p class="stream-txt">${esc(s.summary || s.empty_reason || "Stream wired; awaiting nightly fill.")}</p>
+      </div>`).join("");
+    } else {
+      body.innerHTML = '<div class="stream-card"><div class="stream-head"><strong>Ticker Hub Streams</strong><span class="fresh-badge empty">SYNCING</span></div><p class="stream-txt">Fetching SEC filings, Form 4 insiders, institutional holders, short interest, and stock personality from /api/ticker-hub/' + esc(sym) + '…</p></div>';
+    }
+  } else {
+    const items = pack.syn?.findings || pack.syn?.synapses || state.synapses.filter((x) => x.ticker === sym || x.symbol === sym);
+    if (items && items.length) {
+      body.innerHTML = items.map((s) => `<div class="stream-card"><div class="stream-head"><strong>${esc(s.kind || s.type || "Synapse")}</strong><span class="fresh-badge">${esc(s.score ?? s.strength ?? "LINK")}</span></div><p class="stream-txt">${esc(s.summary || s.description || JSON.stringify(s).slice(0, 140))}</p></div>`).join("");
+    } else {
+      body.innerHTML = '<div class="stream-card"><div class="stream-head"><strong>Cross-Stream Synapses</strong><span class="fresh-badge empty">SCANNING</span></div><p class="stream-txt">No cached cross-stream anomalies yet for ' + esc(sym) + '. Peer tickers on Ready Bench share sector and catalyst timing.</p></div>';
+    }
+  }
+}
+
+/* COMMAND PALETTE */
+function openPalette() {
+  state.paletteOpen = true;
+  state.paletteIdx = 0;
+  $("paletteModal").classList.add("open");
+  $("paletteInput").value = "";
+  renderPalette("");
+  setTimeout(() => $("paletteInput").focus(), 20);
+}
+function closePalette() {
+  state.paletteOpen = false;
+  $("paletteModal").classList.remove("open");
+}
+function paletteItems(q) {
+  const s = q.trim().toLowerCase();
+  const base = [
+    ...state.rows.map((r) => ({ label: `${r.ticker} — Ticker Hub`, sub: `${zoneMeta(r.zoneStatus).label} • ${r.actionLabel}`, run: () => openTickerHub(r.ticker) })),
+    { label: "View: Ready Bench Home", sub: "Return to matrix", run: () => setView("home") },
+    { label: "Filter: In Buy Zone Only", sub: "Narrow matrix", run: () => { state.filter = "in_buy_zone"; setView("home"); renderTable(); } },
+    { label: "Filter: Show All Ready Bench", sub: "Reset filters", run: () => { state.filter = "all"; setView("home"); renderTable(); } },
+  ];
+  return s ? base.filter((x) => (x.label + " " + x.sub).toLowerCase().includes(s)) : base;
+}
+function renderPalette(q) {
+  const items = paletteItems(q);
+  if (state.paletteIdx >= items.length) state.paletteIdx = 0;
+  $("paletteList").innerHTML = items.map((it, i) =>
+    `<div class="pal-item ${i === state.paletteIdx ? "active" : ""}" data-i="${i}"><strong>${esc(it.label)}</strong><span class="pal-sub">${esc(it.sub)}</span></div>`
+  ).join("");
+  $("paletteList").querySelectorAll(".pal-item").forEach((el) => {
+    el.addEventListener("click", () => { items[Number(el.dataset.i)].run(); closePalette(); });
+  });
+}
+
+/* BOOT & LIVE HYDRATION */
+async function hydrate() {
+  if (!state.iwm && SNAPSHOT.iwm) { state.iwm = SNAPSHOT.iwm; renderRegime(); }
+  renderKpis();
+  renderTable();
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.get("ticker")) openTickerHub(qs.get("ticker"));
+
+  const [iwmR, calR, impR, synR] = await Promise.allSettled([
+    fetchCached("/api/iwm-gate", 120000, (c) => { if (c.data?.close) { state.iwm = c.data; renderRegime(); } }),
+    apiGet("/api/catalyst-calendar", 15000),
+    apiGet("/api/catalyst-impact", 15000),
+    apiGet("/api/platform/synapses/", 20000),
+  ]);
+
+  if (iwmR.status === "fulfilled" && iwmR.value.ok) { state.iwm = iwmR.value.data; renderRegime(); }
+  else if (!state.iwm) { const rb = readCache("/api/ready-bench")?.data?.iwm_gate; if (rb) { state.iwm = { ...rb, close: rb.last_close, gap_pct: rb.pct_gap }; renderRegime(); } }
+  if (calR.status === "fulfilled" && calR.value.ok) state.catalysts = calR.value.data?.events || [];
+  if (impR.status === "fulfilled" && impR.value.ok) state.impacts = impR.value.data?.items || [];
+  if (synR.status === "fulfilled" && synR.value.ok) state.synapses = synR.value.data?.findings || synR.value.data?.synapses || [];
+
+  if (!state.rows.some((r) => r.last)) $("kpiSyncSub").textContent = "IWM + Calendar live; bench prices loading";
+}
+startBenchHydration((rows, src) => {
+  state.rows = rows;
+  $("kpiSyncSub").textContent = src === "cached" ? "Last saved bench snapshot; refreshing live" : `Live APIs synced (${src})`;
+  renderKpis();
+  renderTable();
+  if (state.activeTicker && $("viewTicker").classList.contains("active")) { refreshHubHeader(); renderIntelTab(); }
+});
+function refreshHubHeader() {
+  const row = state.rows.find((r) => r.ticker === state.activeTicker);
+  if (!row) return;
+  if (row.last) tickPrice($("hubPrice"), row.last);
+  renderTickerSwitcher();
+}
+
+/* EVENTS */
+$("brandHome").addEventListener("click", () => setView("home"));
+$("backHomeBtn").addEventListener("click", () => setView("home"));
+$("paletteTrigger").addEventListener("click", openPalette);
+$("paletteModal").addEventListener("click", (e) => { if (e.target === $("paletteModal")) closePalette(); });
+$("paletteInput").addEventListener("input", (e) => { state.paletteIdx = 0; renderPalette(e.target.value); });
+document.querySelectorAll(".mode-tab").forEach((b) => b.addEventListener("click", () => b.dataset.view === "ticker" ? openTickerHub(state.activeTicker) : setView("home")));
+$("zoneFilters").querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => {
+  $("zoneFilters").querySelectorAll(".chip").forEach((x) => x.classList.remove("active"));
+  c.classList.add("active");
+  state.filter = c.dataset.filter;
+  renderTable();
+}));
+$("intelTabs").querySelectorAll(".intel-tab").forEach((t) => t.addEventListener("click", () => {
+  $("intelTabs").querySelectorAll(".intel-tab").forEach((x) => x.classList.remove("active"));
+  t.classList.add("active");
+  state.activeTab = t.dataset.tab;
+  renderIntelTab();
+}));
+$("tfGroup").querySelectorAll(".tf-btn").forEach((b) => b.addEventListener("click", () => {
+  $("tfGroup").querySelectorAll(".tf-btn").forEach((x) => x.classList.remove("active"));
+  b.classList.add("active");
+  state.chartDays = Number(b.dataset.days);
+  const row = state.rows.find((r) => r.ticker === state.activeTicker);
+  if (row) loadTickerChart(row);
+}));
+
+window.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); state.paletteOpen ? closePalette() : openPalette(); return; }
+  if (state.paletteOpen) {
+    const items = paletteItems($("paletteInput").value);
+    if (e.key === "Escape") closePalette();
+    else if (e.key === "ArrowDown") { e.preventDefault(); state.paletteIdx = (state.paletteIdx + 1) % Math.max(1, items.length); renderPalette($("paletteInput").value); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); state.paletteIdx = (state.paletteIdx - 1 + items.length) % Math.max(1, items.length); renderPalette($("paletteInput").value); }
+    else if (e.key === "Enter" && items[state.paletteIdx]) { e.preventDefault(); items[state.paletteIdx].run(); closePalette(); }
+    return;
+  }
+  if (e.key === "/") { e.preventDefault(); openPalette(); }
+  else if (e.key === "Escape" && state.view === "ticker") setView("home");
+  else if (e.key === "1") setView("home");
+  else if (e.key === "2") openTickerHub(state.activeTicker);
+  else if (state.view === "home") {
+    const rows = filteredRows();
+    if (e.key === "j" || e.key === "ArrowDown") { state.selectedIdx = Math.min(rows.length - 1, state.selectedIdx + 1); renderTable(); }
+    else if (e.key === "k" || e.key === "ArrowUp") { state.selectedIdx = Math.max(0, state.selectedIdx - 1); renderTable(); }
+    else if (e.key === "Enter" && rows[state.selectedIdx]) openTickerHub(rows[state.selectedIdx].ticker);
+  }
+});
+
+hydrate();
