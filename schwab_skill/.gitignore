@@ -136,3 +136,5 @@ Thumbs.db
 # Runtime catalyst calendar snapshot (never commit)
 state/
 state/catalyst_journal.csv
+data/discretionary_calls.jsonl
+data/discretionary_calls.jsonl.lock

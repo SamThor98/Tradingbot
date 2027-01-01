@@ -925,6 +925,19 @@ window.addEventListener("keydown", (e) => {
 
 hydrate();
 
+import("/static/proto/terminal/callForm.js").then((mod) => {
+  const selected = () => {
+    const rows = typeof filteredRows === "function" ? filteredRows() : state.rows;
+    const row = (rows && rows[state.selectedIdx]) || state.rows[0];
+    return (row && row.ticker) || state.activeTicker || "";
+  };
+  const api = mod.mountCallForm("discretionaryCallHost", { ticker: selected(), formId: "benchCallForm" });
+  const syncTicker = () => { if (api) api.setTicker(selected()); };
+  document.getElementById("benchTbody")?.addEventListener("mouseenter", syncTicker, true);
+  document.getElementById("benchCards")?.addEventListener("click", syncTicker, true);
+  void mod.mountScorecard("discretionaryScoreHost");
+}).catch(() => {});
+
 /* Mobile navigation menu */
 (function initMobileNav() {
   const btn = $("mobileNavToggle");

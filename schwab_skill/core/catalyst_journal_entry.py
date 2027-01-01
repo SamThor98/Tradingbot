@@ -702,9 +702,15 @@ def append_journal_entry(payload: dict[str, Any], path: Path | None = None) -> d
 
 def list_recent_entries(limit: int = 20, path: Path | None = None) -> list[dict[str, Any]]:
     target = resolve_safe_journal_path(path)
-    if not target.is_file():
-        return []
-    _fieldnames, raw_rows = _read_csv_table(target)
+    raw_rows: list[dict[str, Any]] = []
+    if target.is_file():
+        _fieldnames, raw_rows = _read_csv_table(target)
+    try:
+        from core.discretionary_calls import merged_journal_rows
+
+        raw_rows = merged_journal_rows(csv_path=target)
+    except Exception as exc:
+        LOG.warning("Discretionary sidecar merge skipped: %s", exc)
     rows = [_entry_from_csv_row(row) for row in raw_rows]
     rows.reverse()
     cap = 20 if limit is None else int(limit)

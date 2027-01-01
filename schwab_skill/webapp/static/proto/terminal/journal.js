@@ -14,6 +14,7 @@ import {
   setStreamStatus,
   showToast,
 } from "./kit.js";
+import { mountCallForm, mountScorecard } from "./callForm.js";
 
 const SEED_CALLS = [
   { id: "seed-ETON", ticker: "ETON", tier: 1, type: "PDUFA", catalyst: "Libervant PDUFA Mar 23 & Mar 29, 2027 - trim by Mar 19", date: "2027-03-23", entry: 62.43, current: 62.43, stop: 44.5, target: 75.37, resolved: false, ret: null, alpha: null, notes: "Tier 1 PDUFA. Watchlist while IWM < 200d.", pillars: [{ score: 4, passed: true }, { score: 3, passed: false }, { score: null, passed: false }, { score: null, passed: false }] },
@@ -320,8 +321,11 @@ function renderRail() {
         renderLedger();
         renderRail();
       } else if (ticker) {
-        $("fTicker").value = ticker;
-        $("fTicker").focus();
+        const input = document.querySelector("#discretionaryCallHost input[name=ticker]");
+        if (input) {
+          input.value = ticker;
+          input.focus();
+        }
       }
     });
   });
@@ -680,25 +684,9 @@ function bindUi() {
       renderLedger();
     });
   });
-  $("newCallBtn").addEventListener("click", () => $("fTicker").focus());
-  $("prefillBtn").addEventListener("click", () => { void prefillTicker(); });
-  $("fTicker").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      void prefillTicker();
-    }
+  $("newCallBtn").addEventListener("click", () => {
+    document.querySelector("#discretionaryCallHost input[name=ticker]")?.focus();
   });
-  $("fEntry").addEventListener("change", applyStopFromEntry);
-  $("tierPills").querySelectorAll(".chip").forEach((el) => el.addEventListener("click", () => setTier(el.dataset.tier)));
-  $("confPills").querySelectorAll(".chip").forEach((el) => el.addEventListener("click", () => setConfidence(el.dataset.conf)));
-  $("pillarPills").querySelectorAll(".chip").forEach((el) => {
-    el.addEventListener("click", () => {
-      const i = Number(el.dataset.pillar);
-      state.form.pillars[i] = !state.form.pillars[i];
-      syncPillPills();
-    });
-  });
-  $("callForm").addEventListener("submit", (e) => { void submitCall(e); });
 
   window.addEventListener("keydown", (e) => {
     if (isPaletteOpen()) return;
@@ -707,7 +695,7 @@ function bindUi() {
     if (typing) return;
     if (e.key === "n" || e.key === "N") {
       e.preventDefault();
-      $("fTicker").focus();
+      document.querySelector("#discretionaryCallHost input[name=ticker]")?.focus();
     } else if (e.key === "j" || e.key === "ArrowDown") {
       const rows = filteredCalls();
       const i = Math.max(0, rows.findIndex((c) => c.id === state.selectedId));
@@ -729,7 +717,7 @@ mountHeader({
   activePage: "journal",
   getTickers: () => state.calls.map((c) => ({ ticker: c.ticker, sub: c.catalyst })),
   actions: [
-    { label: "New call", sub: "", run: () => $("fTicker").focus() },
+    { label: "New call", sub: "", run: () => document.querySelector("#discretionaryCallHost input[name=ticker]")?.focus() },
     { label: "Open", sub: "", run: () => { state.filter = "open"; paintAll(); } },
     { label: "Resolved", sub: "", run: () => { state.filter = "resolved"; paintAll(); } },
   ],
@@ -739,13 +727,6 @@ bindUi();
 paintAll();
 void hydrate();
 
-// Deep link from the Ticker page: /journal?ticker=ETON prefills the quick-entry form.
-(() => {
-  const t = (new URLSearchParams(window.location.search).get("ticker") || "").toUpperCase().replace(/[^A-Z0-9.-]/g, "");
-  const input = document.getElementById("fTicker");
-  if (t && input) {
-    input.value = t;
-    const prefill = document.getElementById("prefillBtn");
-    if (prefill) setTimeout(() => prefill.click(), 50);
-  }
-})();
+const deepTicker = (new URLSearchParams(window.location.search).get("ticker") || "").toUpperCase().replace(/[^A-Z0-9.-]/g, "");
+mountCallForm("discretionaryCallHost", { ticker: deepTicker, formId: "journalCallForm", onLogged: () => { void hydrate(); } });
+void mountScorecard("discretionaryScoreHost");

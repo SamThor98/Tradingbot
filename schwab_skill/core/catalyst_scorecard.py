@@ -798,6 +798,12 @@ def _read_csv(path: Path) -> dict[str, Any]:
         result["empty"] = False
         result["error"] = f"Could not read {path.name}."
         return result
+    try:
+        from core.discretionary_calls import merged_journal_rows
+
+        rows = merged_journal_rows(csv_path=path)
+    except Exception:
+        pass
     return summarize_journal(rows, source=path.name, source_kind="csv")
 
 

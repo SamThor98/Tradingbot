@@ -13,6 +13,13 @@ from core.catalyst_journal_entry import (
     list_recent_entries,
     prefill_journal_entry,
 )
+from core.discretionary_call_scorecard import build_scorecard
+from core.discretionary_calls import (
+    DiscretionaryCallError,
+    append_call,
+    call_defaults,
+    list_calls,
+)
 from core.four_pillars_config import pillar_4_label, pillar_labels
 from core.research_briefs import TICKER_RE, normalize_ticker
 
@@ -78,6 +85,54 @@ def post_catalyst_journal_entry(payload: dict[str, Any] = Body(...)) -> ApiRespo
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
         return _err("catalyst_journal_append", exc)
+
+
+@router.get("/api/catalyst-journal/call-defaults", response_model=ApiResponse)
+def get_discretionary_call_defaults(ticker: str | None = Query(default=None, max_length=10)) -> ApiResponse:
+    try:
+        return _ok(call_defaults(ticker))
+    except DiscretionaryCallError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        return _err("discretionary_call_defaults", exc)
+
+
+@router.post("/api/catalyst-journal/calls", response_model=ApiResponse, status_code=201)
+def post_discretionary_call(payload: dict[str, Any] = Body(...)) -> ApiResponse:
+    try:
+        saved = append_call(payload)
+        return _ok(
+            {
+                "entry": saved,
+                "entry_id": saved.get("entry_id"),
+                "ticker": saved.get("ticker"),
+                "logged_at": saved.get("logged_at"),
+                "places_order": False,
+            }
+        )
+    except DiscretionaryCallError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        return _err("discretionary_call_append", exc)
+
+
+@router.get("/api/catalyst-journal/calls", response_model=ApiResponse)
+def get_discretionary_calls(limit: int = Query(default=50, ge=1, le=500)) -> ApiResponse:
+    try:
+        entries = list_calls(limit=limit)
+        return _ok({"entries": entries, "count": len(entries), "places_order": False})
+    except DiscretionaryCallError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        return _err("discretionary_call_list", exc)
+
+
+@router.get("/api/catalyst-journal/discretionary-scorecard", response_model=ApiResponse)
+def get_discretionary_scorecard() -> ApiResponse:
+    try:
+        return _ok(build_scorecard())
+    except Exception as exc:
+        return _err("discretionary_scorecard", exc)
 
 
 @router.get("/api/catalyst-journal/entries", response_model=ApiResponse)
