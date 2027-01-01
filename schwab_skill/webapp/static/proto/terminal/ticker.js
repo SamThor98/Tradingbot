@@ -534,6 +534,7 @@ function markLive() {
 }
 
 async function hydrate(sym) {
+  hydrateVerdictBanner(sym);
   if (state.hydrateAbort) state.hydrateAbort.abort();
   state.hydrateAbort = new AbortController();
   const signal = state.hydrateAbort.signal;
@@ -773,3 +774,41 @@ function boot() {
 }
 
 boot();
+
+
+async function hydrateVerdictBanner(sym) {
+  const pill = document.getElementById("vbVerdict");
+  const regime = document.getElementById("vbRegime");
+  const qs = document.getElementById("vbQuestions");
+  const reason = document.getElementById("vbReason");
+  if (!pill || !reason) return;
+  pill.textContent = "CHECKING\u2026";
+  const res = await apiFetch(`/api/datalayer/verdict/${encodeURIComponent(sym)}`, { timeoutMs: 8000 });
+  if (!res?.ok || !res.data) {
+    pill.textContent = "UNAVAILABLE";
+    pill.className = "vb-pill mono vb-pill-avoid";
+    reason.textContent = res?.error || "Data layer verdict unavailable.";
+    return;
+  }
+  const v = res.data;
+  const verdict = String(v.verdict || "AVOID/NO-TRADE").toUpperCase();
+  pill.textContent = verdict;
+  pill.className = "vb-pill mono " + (verdict === "BUY-ELIGIBLE" ? "vb-pill-buy" : verdict === "WATCH" ? "vb-pill-watch" : "vb-pill-avoid");
+  if (regime) {
+    regime.textContent = `Regime: ${v.iwm_regime || "CASH"}${v.hard_catalyst_override ? " \u00b7 Hard-catalyst override ACTIVE" : " \u00b7 Cash blocks non-hard"}`;
+  }
+  if (qs) {
+    const items = [
+      ["Q1 Flow", v.q1_capital_flow],
+      ["Q2 Price", v.q2_price_action],
+      ["Q3 Catalyst", v.q3_catalyst],
+      ["Q4 Inflect", v.q4_business_inflect],
+    ];
+    qs.innerHTML = items.map(([lbl, st]) => {
+      const s = String(st || "MISSING").toUpperCase();
+      const cls = s === "PASS" ? "vb-q-pass" : s === "FAIL" ? "vb-q-fail" : "vb-q-miss";
+      return `<span class="vb-q ${cls}">${escapeHtml(lbl)}: ${escapeHtml(s)}</span>`;
+    }).join("");
+  }
+  reason.textContent = v.reason_line || "";
+}
