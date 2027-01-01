@@ -1,0 +1,976 @@
+/**
+ * Research Desk + Signal Lab — read-only Terminal Pro surface.
+ * GET-only hydration; cached-first paint via localStorage.
+ */
+import {
+  BENCH_SEED,
+  esc,
+  fmtPct,
+  fmtPrice,
+  fetchCached,
+  readCache,
+  renderSvgSparkline,
+  REDUCED_MOTION,
+} from "/static/terminal/data.js";
+import { SNAPSHOT } from "/static/terminal/snapshot.js";
+
+const CACHE_PREFIX = "ol_research_desk_v1:";
+const FETCH_MS = 20000;
+const DEV_START = "2012-01-01";
+const DEV_END = "2019-12-31";
+
+function escapeHtml(s) {
+  return esc(s);
+}
+
+function $(id) {
+  return document.getElementById(id);
+}
+
+function readResearchCache(path) {
+  try {
+    const raw = window.localStorage?.getItem(CACHE_PREFIX + path);
+    if (!raw) return readCache(path);
+    const o = JSON.parse(raw);
+    return o && o.data !== undefined ? o : null;
+  } catch (e) {
+    return readCache(path);
+  }
+}
+
+function writeResearchCache(path, out) {
+  try {
+    window.localStorage?.setItem(
+      CACHE_PREFIX + path,
+      JSON.stringify({ ok: out.ok, status: out.status, data: out.data, saved_at: Date.now() }),
+    );
+  } catch (e) {}
+  if (out.ok) {
+    try {
+      const alt = readCache(path);
+      if (!alt) {
+        window.localStorage?.setItem(
+          "ol_proto_cache_v1:" + path,
+          JSON.stringify({ ok: out.ok, status: out.status, data: out.data, saved_at: Date.now() }),
+        );
+      }
+    } catch (e2) {}
+  }
+}
+
+async function fetchJson(path) {
+  const cached = readResearchCache(path);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), FETCH_MS);
+  try {
+    const headers = { Accept: "application/json" };
+    const savedKey =
+      window.localStorage?.getItem("tradingbot.api_key") || window.localStorage?.getItem("tb_operator_key");
+    if (savedKey) headers["X-API-Key"] = savedKey;
+    const res = await fetch(path, { credentials: "same-origin", headers, signal: ctrl.signal });
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status,
+        httpOk: false,
+        data: cached?.data ?? null,
+        fromCache: Boolean(cached?.data),
+      };
+    }
+    const json = await res.json();
+    const out = { ok: Boolean(json?.ok ?? true), status: res.status, httpOk: true, data: json?.data ?? json };
+    writeResearchCache(path, out);
+    return { ...out, fromCache: false };
+  } catch (err) {
+    return { ok: false, status: 0, httpOk: false, data: cached?.data ?? null, fromCache: Boolean(cached?.data) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const SEED = {
+  hub: {
+    queue: { queued: 1, running: 0, failed: 0, total: 2 },
+    runs: [
+      {
+        id: "seed-queue-1",
+        status: "queued",
+        display_label: "Stage2 + VCP · SP1500",
+        display_subtitle: "Dev sample 2012–2019",
+        spec: { start_date: DEV_START, end_date: DEV_END, theory_name: "baseline_dev" },
+        created_at: "2026-12-28T12:00:00Z",
+        result_summary: null,
+      },
+      {
+        id: "seed-done-1",
+        status: "success",
+        display_label: "Momentum sleeve · NASDAQ100",
+        display_subtitle: "Completed dev replay",
+        spec: { start_date: DEV_START, end_date: DEV_END },
+        created_at: "2026-12-27T18:00:00Z",
+        result_summary: {
+          total_return_net_pct: 18.4,
+          profit_factor_net: 1.31,
+          win_rate_net: 41.2,
+          max_drawdown_net_pct: -14.8,
+          cagr_net_pct: 12.1,
+        },
+        has_result: true,
+      },
+    ],
+    leaderboard: {
+      qualified: [
+        {
+          id: "seed-done-1",
+          display_label: "Momentum sleeve · NASDAQ100",
+          window_label: "2012–2019 dev",
+          profit_factor_net: 1.31,
+          total_return_net_pct: 18.4,
+          win_rate_net: 41.2,
+          max_drawdown_net_pct: -14.8,
+          cagr_net_pct: 12.1,
+          trust_label: "Qualified",
+        },
+      ],
+    },
+  },
+  signals: {
+    signals: [
+      { id: "volume_breakout", label: "Breakout on 1.5x volume", category: "price_volume", available: true },
+      { id: "iwm_regime", label: "IWM regime open", category: "regime", available: true },
+    ],
+    default_window: { label: "dev", start: DEV_START, end: DEV_END },
+    provenance: { as_of: "2026-12-30" },
+  },
+  disposition: {
+    ok: true,
+    status: "ok",
+    as_of: "2026-12-29",
+    counts: { rejected: 2, future_unmeasured: 3 },
+    items: [
+      {
+        id: "example:cleared",
+        disposition: "diagnostic_not_actionable",
+        source_result: "clears_floors",
+        why: "Cleared dev floors on 2012–2019 sample.",
+        scope: { benchmark: "SPY" },
+        measured: { clears_floors: true, mean_excess: 0.024 },
+        holdout_status: "locked",
+      },
+      {
+        id: "example:killed",
+        disposition: "rejected",
+        source_result: "floors_missed",
+        why: "Profit factor below gate on dev window.",
+        scope: { benchmark: "IWM" },
+        measured: { clears_floors: false, mean_excess: -0.011 },
+        holdout_status: "not_scored",
+      },
+    ],
+  },
+  digest: { as_of: "2026-12-29", status: "ok", headline: "Alpha digest (operator review)" },
+  study: { active: false, status: "idle", hypothesis: "Anchor replay on 2012–2019 dev sample." },
+};
+
+const state = {
+  view: "queue",
+  statusFilter: "all",
+  search: "",
+  selectedIdx: 0,
+  detailOpen: false,
+  paletteOpen: false,
+  paletteIdx: 0,
+  iwm: null,
+  syncMode: "live",
+  userPickedView: false,
+  store: {
+    hub: null,
+    runs: null,
+    study: null,
+    signals: null,
+    disposition: null,
+    digest: null,
+    drivers: null,
+    ablation: null,
+  },
+};
+
+function isDevWindow(spec) {
+  const s = spec?.start_date || spec?.start || "";
+  const e = spec?.end_date || spec?.end || "";
+  if (!s || !e) return false;
+  return String(s) >= DEV_START && String(e) <= DEV_END;
+}
+
+function fmtNum(v, digits = 2) {
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return "—";
+  return Number(v).toFixed(digits);
+}
+
+function fmtPctNum(v) {
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return "—";
+  const n = Number(v);
+  return (n > 0 ? "+" : "") + n.toFixed(1) + "%";
+}
+
+function statusPill(status) {
+  const s = String(status || "").toLowerCase();
+  let cls = "muted";
+  let label = status || "—";
+  if (s === "success" || s === "done" || s === "pass") {
+    cls = "ok";
+    label = s === "pass" ? "PASS" : "DONE";
+  } else if (s === "running") {
+    cls = "run";
+    label = "RUNNING";
+  } else if (s === "queued" || s === "testing") {
+    cls = "queue";
+    label = s === "testing" ? "TESTING" : "QUEUED";
+  } else if (s === "failed" || s === "killed" || s === "rejected" || s === "cancelled") {
+    cls = "fail";
+    label = s === "killed" ? "KILLED" : s.toUpperCase();
+  }
+  return `<span class="status-pill ${cls}">${escapeHtml(label)}</span>`;
+}
+
+function hypothesisUi(item) {
+  if (item?.source_result === "clears_floors" || item?.measured?.clears_floors) {
+    return { status: "PASS", kind: "passing" };
+  }
+  const d = String(item?.disposition || "");
+  if (d === "rejected" || d === "data_blocked") return { status: "KILLED", kind: "killed" };
+  if (d === "future_unmeasured" || d === "diagnostic_not_actionable" || d === "unknown") {
+    return { status: "TESTING", kind: "active" };
+  }
+  return { status: "TESTING", kind: "active" };
+}
+
+function unwrapDigest(data) {
+  if (!data) return null;
+  if (data.payload && typeof data.payload === "object") return data.payload;
+  if (data.data && typeof data.data === "object") return data.data;
+  return data;
+}
+
+function unwrapDisposition(data) {
+  if (!data) return null;
+  if (data.items) return data;
+  if (data.payload?.items) return data.payload;
+  return data;
+}
+
+function normalizeQueueRows(hub, runsList) {
+  const runs = Array.isArray(runsList) && runsList.length ? runsList : hub?.runs || [];
+  return runs.map((r) => {
+    const spec = r.spec || {};
+    const sum = r.result_summary || {};
+    const dev = isDevWindow(spec);
+    const st = String(r.status || "").toLowerCase();
+    let kind = "other";
+    if (st === "success") kind = "passing";
+    else if (st === "queued" || st === "running") kind = "active";
+    else if (st === "failed" || st === "cancelled") kind = "killed";
+    return {
+      key: String(r.id || r.celery_task_id || Math.random()),
+      view: "queue",
+      kind,
+      title: r.display_label || spec.theory_name || String(r.id || "Run"),
+      subtitle: r.display_subtitle || "",
+      window: dev ? "2012–2019 DEV" : spec.start_date && spec.end_date ? `${spec.start_date}–${spec.end_date}` : "—",
+      windowDev: dev,
+      status: r.status,
+      sharpe: sum.sharpe_ratio ?? sum.sharpe ?? null,
+      ret: sum.total_return_net_pct,
+      spy: sum.alpha_vs_spy_pct ?? sum.excess_return_pct,
+      updated: r.created_at,
+      raw: r,
+    };
+  });
+}
+
+function normalizeStudyRows(hub, drivers, study) {
+  const lb = hub?.leaderboard || {};
+  const rows = [...(lb.qualified || []), ...(lb.thin || []), ...(lb.legacy || [])];
+  const fromLb = rows.map((r) => {
+    const spec = r._spec || {};
+    const dev = isDevWindow(spec) || /2012/.test(String(r.window_label || ""));
+    const clears = Number(r.profit_factor_net) >= 1.2;
+    return {
+      key: "lb:" + String(r.id),
+      view: "studies",
+      kind: clears ? "passing" : "other",
+      title: r.display_label || r.cluster_label || "Study",
+      subtitle: r.trust_label || r.display_subtitle || "",
+      window: dev ? "2012–2019 dev only" : r.window_label || "—",
+      windowDev: dev,
+      status: clears ? "pass" : r.status || "review",
+      cagr: r.cagr_net_pct ?? r.total_return_net_pct,
+      alpha: r.alpha_vs_spy_pct,
+      pf: r.profit_factor_net,
+      win: r.win_rate_net,
+      dd: r.max_drawdown_net_pct,
+      disposition: clears ? "pass" : "review",
+      updated: r.created_at,
+      raw: r,
+    };
+  });
+  const driverRow = drivers?.finding
+    ? [
+        {
+          key: "driver:" + (drivers.driver || "driver"),
+          view: "studies",
+          kind: "other",
+          title: `Driver · ${drivers.driver || "factor"}`,
+          subtitle: drivers.cohort || drivers.period || "",
+          window: drivers.sample_start && drivers.sample_end ? `${drivers.sample_start}–${drivers.sample_end}` : "2012–2019 dev only",
+          windowDev: true,
+          status: drivers.status || "ok",
+          cagr: null,
+          alpha: drivers.finding?.mean_excess,
+          pf: null,
+          win: null,
+          dd: null,
+          disposition: drivers.ok ? "pass" : "review",
+          updated: drivers.as_of,
+          raw: drivers,
+        },
+      ]
+    : [];
+  const trialRows = [];
+  if (study?.hypothesis && study.status === "idle" && !fromLb.length) {
+    trialRows.push({
+      key: "study:idle",
+      view: "studies",
+      kind: "active",
+      title: "Adaptive study (idle)",
+      subtitle: study.hypothesis,
+      window: "2012–2019 dev only",
+      windowDev: true,
+      status: "testing",
+      cagr: null,
+      alpha: null,
+      pf: null,
+      win: null,
+      dd: null,
+      disposition: "review",
+      updated: null,
+      raw: study,
+    });
+  }
+  return [...fromLb, ...driverRow, ...trialRows];
+}
+
+function normalizeHypothesisRows(disposition) {
+  const body = unwrapDisposition(disposition);
+  const items = body?.items || [];
+  return items.map((it) => {
+    const ui = hypothesisUi(it);
+    return {
+      key: String(it.id),
+      view: "hypotheses",
+      kind: ui.kind,
+      title: String(it.id).split(":").pop() || it.id,
+      subtitle: it.why || "",
+      pillar: it.scope?.benchmark || it.scope?.factor || "Alpha factor",
+      evidence: it.measured?.mean_excess ?? it.measured?.clears_floors,
+      status: ui.status,
+      kill: ui.status === "KILLED" ? it.why : null,
+      next: ui.status === "TESTING" ? it.actionable_when || it.holdout_status : null,
+      windowDev: true,
+      raw: it,
+    };
+  });
+}
+
+function normalizeSignalRows(signalsPayload) {
+  const sigs = signalsPayload?.signals || [];
+  const asOf = signalsPayload?.provenance?.as_of || signalsPayload?.default_window?.end || "—";
+  return sigs.map((s) => {
+    const ready = s.available !== false;
+    return {
+      key: String(s.id),
+      view: "signals",
+      kind: ready ? "passing" : "other",
+      title: s.label || s.id,
+      subtitle: s.description || s.reason || "",
+      ticker: "—",
+      signalType: s.id,
+      regime: s.category || "signal",
+      score: s.reason || (ready ? "ready" : "pending"),
+      tag: s.feature_flag || "edge",
+      asOf,
+      status: ready ? "pass" : "review",
+      raw: s,
+    };
+  });
+}
+
+function rowsForView() {
+  const h = state.store.hub || SEED.hub;
+  const disp = state.store.disposition || SEED.disposition;
+  const sig = state.store.signals || SEED.signals;
+  const study = state.store.study || SEED.study;
+  const drivers = state.store.drivers;
+  let rows = [];
+  if (state.view === "queue") rows = normalizeQueueRows(h, state.store.runs);
+  else if (state.view === "studies") rows = normalizeStudyRows(h, drivers, study);
+  else if (state.view === "hypotheses") rows = normalizeHypothesisRows(disp);
+  else if (state.view === "signals") rows = normalizeSignalRows(sig);
+  const q = state.search.trim().toLowerCase();
+  if (q) {
+    rows = rows.filter((r) => {
+      const blob = [r.title, r.subtitle, r.window, r.pillar, r.signalType, r.status]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return blob.includes(q);
+    });
+  }
+  const f = state.statusFilter;
+  if (f !== "all") {
+    rows = rows.filter((r) => {
+      if (f === "passing") return r.kind === "passing" || String(r.status).toLowerCase() === "pass";
+      if (f === "active") return r.kind === "active" || ["queued", "running", "testing"].includes(String(r.status).toLowerCase());
+      if (f === "killed") return r.kind === "killed" || ["failed", "killed", "rejected", "cancelled"].includes(String(r.status).toLowerCase());
+      return true;
+    });
+  }
+  return rows;
+}
+
+const THEAD = {
+  queue: ["JOB / RUN", "STRATEGY", "WINDOW", "STATUS", "SHARPE / RET", "VS SPY", "UPDATED"],
+  studies: ["STUDY", "SAMPLE WINDOW", "CAGR / RET", "ALPHA", "WIN / PF", "MAX DD", "DISP."],
+  hypotheses: ["HYPOTHESIS", "PILLAR", "EVIDENCE", "STATUS", "KILL / NEXT GATE"],
+  signals: ["TICKER", "SIGNAL", "REGIME", "SCORE", "EDGE TAG", "AS-OF"],
+};
+
+function renderHead() {
+  const cols = THEAD[state.view] || THEAD.queue;
+  $("researchThead").innerHTML = `<tr>${cols.map((c) => `<th>${escapeHtml(c)}</th>`).join("")}</tr>`;
+}
+
+function rowCells(r) {
+  if (state.view === "queue") {
+    const winCls = r.windowDev ? "window-dev" : "window-warn";
+    return `
+      <td class="mono">${escapeHtml(String(r.raw?.id || "").slice(0, 10))}</td>
+      <td><strong>${escapeHtml(r.title)}</strong><span class="sector-sub">${escapeHtml(r.subtitle)}</span></td>
+      <td class="mono ${winCls}">${escapeHtml(r.window)}</td>
+      <td>${statusPill(r.status)}</td>
+      <td class="num mono">${fmtNum(r.sharpe, 2)} / ${fmtPctNum(r.ret)}</td>
+      <td class="num mono">${fmtPctNum(r.spy)}</td>
+      <td class="mono">${escapeHtml((r.updated || "").slice(0, 10))}</td>`;
+  }
+  if (state.view === "studies") {
+    const winCls = r.windowDev ? "window-dev" : "window-warn";
+    return `
+      <td><strong>${escapeHtml(r.title)}</strong><span class="sector-sub">${escapeHtml(r.subtitle)}</span></td>
+      <td class="mono ${winCls}">${escapeHtml(r.window)}</td>
+      <td class="num mono">${fmtPctNum(r.cagr)}</td>
+      <td class="num mono">${fmtPctNum(r.alpha)}</td>
+      <td class="num mono">${fmtNum(r.win, 1)}% / ${fmtNum(r.pf, 2)}</td>
+      <td class="num mono">${fmtPctNum(r.dd)}</td>
+      <td>${statusPill(r.disposition === "pass" ? "pass" : r.status)}</td>`;
+  }
+  if (state.view === "hypotheses") {
+    return `
+      <td><strong class="mono">${escapeHtml(r.title)}</strong><span class="sector-sub">${escapeHtml(r.subtitle)}</span></td>
+      <td>${escapeHtml(r.pillar)}</td>
+      <td class="num mono">${r.evidence === true || r.evidence === false ? (r.evidence ? "clears" : "miss") : fmtNum(r.evidence, 3)}</td>
+      <td>${statusPill(r.status)}</td>
+      <td class="mono">${escapeHtml(r.kill || r.next || "—")}</td>`;
+  }
+  return `
+    <td class="mono">${escapeHtml(r.ticker)}</td>
+    <td><strong>${escapeHtml(r.title)}</strong><span class="sector-sub">${escapeHtml(r.signalType)}</span></td>
+    <td>${escapeHtml(r.regime)}</td>
+    <td class="mono">${escapeHtml(String(r.score))}</td>
+    <td>${escapeHtml(r.tag)}</td>
+    <td class="mono">${escapeHtml(String(r.asOf))}</td>`;
+}
+
+function bindRowEvents(container, rows, selector) {
+  container.querySelectorAll(selector).forEach((el) => {
+    const idx = Number(el.dataset.idx);
+    el.addEventListener("mouseenter", () => selectRow(idx, false));
+    el.addEventListener("click", () => {
+      selectRow(idx, true);
+      if (window.matchMedia("(max-width: 768px)").matches) openMobilePreview();
+    });
+  });
+}
+
+function renderTable() {
+  const rows = rowsForView();
+  if (state.selectedIdx >= rows.length) state.selectedIdx = Math.max(0, rows.length - 1);
+  renderHead();
+  const tbody = $("researchTbody");
+  $("researchEmpty").hidden = rows.length > 0;
+  tbody.innerHTML = rows
+    .map(
+      (r, i) =>
+        `<tr class="${i === state.selectedIdx ? "selected" : ""}" data-idx="${i}">${rowCells(r)}</tr>`,
+    )
+    .join("");
+  bindRowEvents(tbody, rows, "tr");
+
+  const cards = $("researchCards");
+  cards.innerHTML = rows
+    .map(
+      (r, i) => `<article class="research-card ${i === state.selectedIdx ? "selected" : ""}" data-idx="${i}">
+      <div class="rc-top"><span class="rc-title mono">${escapeHtml(r.title)}</span>${statusPill(r.status)}</div>
+      <div class="rc-meta">${escapeHtml(r.subtitle || r.window || "")}</div>
+    </article>`,
+    )
+    .join("");
+  bindRowEvents(cards, rows, ".research-card");
+
+  renderPreview(rows[state.selectedIdx]);
+}
+
+function selectRow(idx, scroll) {
+  state.selectedIdx = idx;
+  renderTable();
+  if (scroll) $("previewRail")?.scrollIntoView({ behavior: REDUCED_MOTION ? "auto" : "smooth", block: "nearest" });
+}
+
+function metricCell(label, value, elId) {
+  return `<div class="pm-cell"><span class="pm-lbl">${escapeHtml(label)}</span><strong class="pm-val mono" ${elId ? `id="${elId}"` : ""}>${escapeHtml(value)}</strong></div>`;
+}
+
+function renderPreview(row) {
+  const title = $("prevTitle");
+  const sub = $("prevSubtitle");
+  const body = $("previewBody");
+  if (!row) {
+    title.textContent = "—";
+    sub.textContent = "";
+    body.innerHTML = '<p class="stream-txt">Select a row to inspect metrics and evidence.</p>';
+    return;
+  }
+  title.textContent = row.title || "—";
+  sub.textContent = row.subtitle || row.window || "";
+  const devBanner = row.windowDev
+    ? '<div class="dev-banner">2012–2019 Dev Sample Only — holdout locked post-2019.</div>'
+    : '<div class="dev-banner warn">Outside dev window — treat as diagnostic only.</div>';
+
+  let metrics = "";
+  let bullets = [];
+  if (state.view === "queue") {
+    const r = row.raw || {};
+    metrics =
+      metricCell("Status", String(row.status || "—")) +
+      metricCell("Return (net)", fmtPctNum(row.ret)) +
+      metricCell("Profit factor", fmtNum(r.result_summary?.profit_factor_net, 2)) +
+      metricCell("Trades", fmtNum(r.result_summary?.total_trades, 0));
+    if (r.briefing?.summary) bullets.push(r.briefing.summary);
+    if (r.error_message) bullets.push(r.error_message);
+    if (r.outcome?.headline) bullets.push(r.outcome.headline);
+  } else if (state.view === "studies") {
+    metrics =
+      metricCell("CAGR / return", fmtPctNum(row.cagr)) +
+      metricCell("Profit factor", fmtNum(row.pf, 2)) +
+      metricCell("Win rate", fmtNum(row.win, 1) + "%") +
+      metricCell("Max DD", fmtPctNum(row.dd));
+    if (row.raw?.finding?.summary) bullets.push(row.raw.finding.summary);
+    if (row.subtitle) bullets.push(row.subtitle);
+  } else if (state.view === "hypotheses") {
+    const it = row.raw || {};
+    metrics =
+      metricCell("Disposition", String(it.disposition || "—")) +
+      metricCell("Holdout", String(it.holdout_status || "—")) +
+      metricCell("Evidence", row.evidence === true || row.evidence === false ? String(row.evidence) : fmtNum(row.evidence, 4)) +
+      metricCell("Promotion", it.promotion === false ? "blocked" : "—");
+    if (it.why) bullets.push(it.why);
+    if (it.actionable_when) bullets.push(it.actionable_when);
+  } else {
+    const s = row.raw || {};
+    metrics =
+      metricCell("Signal id", String(s.id || row.signalType)) +
+      metricCell("Category", String(row.regime)) +
+      metricCell("Availability", String(row.score)) +
+      metricCell("Dev window", "2012–2019");
+    if (s.description) bullets.push(s.description);
+    bullets.push("Read-only catalog — run studies from classic Lab when authorized.");
+  }
+
+  const hubLink =
+    row.ticker && row.ticker !== "—"
+      ? `<p><a class="btn-ghost" href="/classic?screen=ticker&amp;symbol=${encodeURIComponent(row.ticker)}">Open Ticker Hub →</a></p>`
+      : "";
+
+  body.innerHTML =
+    devBanner +
+    `<div class="preview-metrics">${metrics}</div>` +
+    (bullets.length ? `<ul class="preview-evidence">${bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>` : "") +
+    hubLink;
+
+  const mobile = $("mobilePreviewBody");
+  if (mobile) mobile.innerHTML = body.innerHTML;
+}
+
+function openMobilePreview() {
+  const sheet = $("mobilePreview");
+  sheet.classList.add("open");
+  sheet.setAttribute("aria-hidden", "false");
+}
+
+function closeMobilePreview() {
+  const sheet = $("mobilePreview");
+  sheet.classList.remove("open");
+  sheet.setAttribute("aria-hidden", "true");
+}
+
+function setSyncMode(mode) {
+  state.syncMode = mode;
+  const pill = $("syncPill");
+  const badge = $("pageSyncBadge");
+  pill.classList.remove("sync-pill-cached", "sync-pill-offline");
+  if (mode === "cached") {
+    pill.textContent = "CACHED";
+    pill.classList.add("sync-pill-cached");
+    badge.hidden = false;
+    badge.textContent = "CACHED · background refresh";
+  } else if (mode === "offline") {
+    pill.textContent = "OFFLINE";
+    pill.classList.add("sync-pill-offline");
+    badge.hidden = false;
+    badge.textContent = "OFFLINE · showing last saved snapshot";
+  } else {
+    pill.textContent = "LIVE";
+    badge.hidden = true;
+  }
+}
+
+function flashKpi(id, text) {
+  const el = $(id);
+  if (!el) return;
+  const prev = el.textContent;
+  if (prev === text) return;
+  el.textContent = text;
+  if (!REDUCED_MOTION) {
+    el.classList.remove("num-flash");
+    void el.offsetWidth;
+    el.classList.add("num-flash");
+  }
+}
+
+function renderKpis() {
+  const hub = state.store.hub || SEED.hub;
+  const q = hub.queue || {};
+  const done = (hub.runs || []).filter((r) => r.status === "success").length;
+  flashKpi("kpiQueue", `${q.queued ?? 0} / ${q.running ?? 0} / ${done}`);
+  $("kpiQueueSub").textContent = "queued · running · done";
+
+  const sig = state.store.signals || SEED.signals;
+  const active = (sig.signals || []).filter((s) => s.available !== false).length;
+  flashKpi("kpiSignals", String(active));
+
+  const disp = unwrapDisposition(state.store.disposition) || SEED.disposition;
+  const items = disp.items || [];
+  const passed = items.filter((it) => hypothesisUi(it).status === "PASS").length;
+  const killed = items.filter((it) => hypothesisUi(it).status === "KILLED").length;
+  flashKpi("kpiHyp", `${passed} / ${items.length} / ${killed}`);
+  $("kpiHypSub").textContent = "pass · total · killed fast";
+
+  const dig = unwrapDigest(state.store.digest) || SEED.digest;
+  flashKpi("kpiDigest", dig.as_of || dig.headline || "—");
+  $("kpiDigestSub").textContent = dig.status ? `status · ${dig.status}` : "latest reviewed digest";
+}
+
+function renderRegime() {
+  const g = state.iwm;
+  if (!g) return;
+  const pill = $("regimePill");
+  const isOpen = Boolean(g.gate_open);
+  pill.classList.toggle("open", isOpen);
+  $("regimeState").textContent = `IWM ${g.state || (isOpen ? "OPEN" : "CASH")}`;
+  $("regimeMeta").textContent = `${fmtPrice(g.close)} vs ${fmtPrice(g.sma200)} (${fmtPct(g.gap_pct)})`;
+  const closes = (g.history || []).map((h) => Number(h.close)).filter(Number.isFinite);
+  $("regimeSpark").innerHTML = renderSvgSparkline(closes, {
+    width: 64,
+    height: 20,
+    color: isOpen ? "#00D09C" : "#FFB020",
+    fill: false,
+  });
+}
+
+function populatedRowCount(view) {
+  if (view === "queue") {
+    const hub = state.store.hub;
+    const runs = state.store.runs;
+    if (!hub && !(Array.isArray(runs) && runs.length)) return 0;
+    return normalizeQueueRows(hub || { runs: [] }, runs).length;
+  }
+  if (view === "studies") {
+    return normalizeStudyRows(state.store.hub, state.store.drivers, state.store.study).length;
+  }
+  if (view === "hypotheses") {
+    return normalizeHypothesisRows(state.store.disposition).length;
+  }
+  if (view === "signals") {
+    return normalizeSignalRows(state.store.signals).length;
+  }
+  return 0;
+}
+
+function maybeDefaultPopulatedView() {
+  if (state.userPickedView) return;
+  if (state.view !== "queue") return;
+  if (populatedRowCount("queue") > 0) return;
+  if (populatedRowCount("hypotheses") > 0) {
+    setView("hypotheses", { fromUser: false });
+    return;
+  }
+  if (populatedRowCount("studies") > 0) {
+    setView("studies", { fromUser: false });
+  }
+}
+
+function applyStore(partial, { cached } = {}) {
+  Object.assign(state.store, partial);
+  renderKpis();
+  maybeDefaultPopulatedView();
+  renderTable();
+  if (cached) setSyncMode("cached");
+}
+
+async function refreshAll({ background = false } = {}) {
+  if (!background) setSyncMode("live");
+  const paths = [
+    ["/api/backtest-hub?limit=25&view=summary", "hub"],
+    ["/api/backtest-runs?limit=30", "runs"],
+    ["/api/backtest-study", "study"],
+    ["/api/signal-lab/signals", "signals"],
+    ["/api/research-desk/driver-studies?view=summary", "drivers"],
+    ["/api/research-desk/alpha-digest", "digest"],
+    ["/api/research-desk/alpha-disposition-evidence", "disposition"],
+    ["/api/ablation/status", "ablation"],
+  ];
+  const results = await Promise.all(paths.map(([p]) => fetchJson(p)));
+  let anyOk = false;
+  let anyLive = false;
+  const patch = {};
+  paths.forEach(([path, key], i) => {
+    const res = results[i];
+    const httpLive = res.status === 200;
+    if (httpLive) anyLive = true;
+    if ((res.ok || httpLive) && res.data) {
+      anyOk = true;
+      if (key === "runs") patch.runs = Array.isArray(res.data) ? res.data : res.data.runs;
+      else patch[key] = res.data;
+    } else if (res.fromCache && res.data) {
+      if (key === "runs") patch.runs = Array.isArray(res.data) ? res.data : res.data.runs;
+      else patch[key] = res.data;
+    }
+  });
+  if (Object.keys(patch).length) applyStore(patch, { cached: false });
+  if (anyLive) setSyncMode("live");
+  else if (!anyOk && !Object.keys(patch).length) setSyncMode("offline");
+  else setSyncMode("cached");
+}
+
+function paintFromCacheOrSeed() {
+  const hubC = readResearchCache("/api/backtest-hub?limit=25&view=summary");
+  const runsC = readResearchCache("/api/backtest-runs?limit=30");
+  const sigC = readResearchCache("/api/signal-lab/signals");
+  const dispC = readResearchCache("/api/research-desk/alpha-disposition-evidence");
+  const digC = readResearchCache("/api/research-desk/alpha-digest");
+  const hasAny = hubC || runsC || sigC || dispC || digC;
+  applyStore(
+    {
+      hub: hubC?.data || SEED.hub,
+      runs: runsC?.data || null,
+      signals: sigC?.data || SEED.signals,
+      disposition: dispC?.data || SEED.disposition,
+      digest: digC?.data || SEED.digest,
+      study: readResearchCache("/api/backtest-study")?.data || SEED.study,
+    },
+    { cached: Boolean(hasAny) },
+  );
+  if (!hasAny) setSyncMode("cached");
+}
+
+function setView(view, { fromUser = true } = {}) {
+  if (fromUser) state.userPickedView = true;
+  state.view = view;
+  state.selectedIdx = 0;
+  $("viewTabs").querySelectorAll(".view-tab").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+  renderTable();
+}
+
+function paletteItems(q) {
+  const s = q.trim().toLowerCase();
+  const base = [
+  ...BENCH_SEED.map((r) => ({
+      label: `${r.ticker} — Ticker Hub`,
+      sub: r.sector,
+      run: () => {
+        window.location.href = `/classic?screen=ticker&symbol=${encodeURIComponent(r.ticker)}`;
+      },
+    })),
+    { label: "View: Research Queue", sub: "Backtest run queue", run: () => setView("queue") },
+    { label: "View: Study Results", sub: "2012–2019 dev leaderboard", run: () => setView("studies") },
+    { label: "View: Hypotheses", sub: "Alpha disposition evidence", run: () => setView("hypotheses") },
+    { label: "View: Signal Lab", sub: "Signal definitions", run: () => setView("signals") },
+    { label: "Dashboard: Terminal Home", sub: "/", run: () => { window.location.href = "/"; } },
+    { label: "Dashboard: Research Desk", sub: "/research", run: () => setView("queue") },
+    { label: "Dashboard: Classic Lab", sub: "/classic?screen=backtest", run: () => { window.location.href = "/classic?screen=backtest"; } },
+    { label: "Filter: Passing only", sub: "Status pills", run: () => { state.statusFilter = "passing"; syncStatusChips(); renderTable(); } },
+    { label: "Filter: Reset", sub: "All statuses", run: () => { state.statusFilter = "all"; syncStatusChips(); renderTable(); } },
+  ];
+  return s ? base.filter((x) => (x.label + " " + x.sub).toLowerCase().includes(s)) : base;
+}
+
+function syncStatusChips() {
+  $("statusFilters").querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c.dataset.status === state.statusFilter));
+}
+
+function openPalette() {
+  state.paletteOpen = true;
+  state.paletteIdx = 0;
+  $("paletteModal").classList.add("open");
+  $("paletteInput").value = "";
+  renderPalette("");
+  setTimeout(() => $("paletteInput").focus(), 20);
+}
+
+function closePalette() {
+  state.paletteOpen = false;
+  $("paletteModal").classList.remove("open");
+}
+
+function renderPalette(q) {
+  const items = paletteItems(q);
+  if (state.paletteIdx >= items.length) state.paletteIdx = 0;
+  $("paletteList").innerHTML = items
+    .map(
+      (it, i) =>
+        `<div class="pal-item ${i === state.paletteIdx ? "active" : ""}" data-i="${i}"><strong>${escapeHtml(it.label)}</strong><span class="pal-sub">${escapeHtml(it.sub)}</span></div>`,
+    )
+    .join("");
+  $("paletteList").querySelectorAll(".pal-item").forEach((el) => {
+    el.addEventListener("click", () => {
+      items[Number(el.dataset.i)].run();
+      closePalette();
+    });
+  });
+}
+
+function typingInField() {
+  const a = document.activeElement;
+  if (!a) return false;
+  const tag = a.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || a.isContentEditable;
+}
+
+function boot() {
+  if (SNAPSHOT.iwm) {
+    state.iwm = SNAPSHOT.iwm;
+    renderRegime();
+  }
+  paintFromCacheOrSeed();
+  fetchCached("/api/iwm-gate", 120000, (c) => {
+    if (c.data?.close) {
+      state.iwm = c.data;
+      renderRegime();
+    }
+  }).then((res) => {
+    if (res?.ok && res.data?.close) {
+      state.iwm = res.data;
+      renderRegime();
+    }
+  });
+  refreshAll({ background: true });
+
+  $("viewTabs").querySelectorAll(".view-tab").forEach((b) =>
+    b.addEventListener("click", () => setView(b.dataset.view)),
+  );
+  $("statusFilters").querySelectorAll(".chip").forEach((c) =>
+    c.addEventListener("click", () => {
+      state.statusFilter = c.dataset.status;
+      syncStatusChips();
+      state.selectedIdx = 0;
+      renderTable();
+    }),
+  );
+  $("researchSearch").addEventListener("input", (e) => {
+    state.search = e.target.value;
+    state.selectedIdx = 0;
+    renderTable();
+  });
+  $("paletteTrigger").addEventListener("click", openPalette);
+  $("paletteModal").addEventListener("click", (e) => {
+    if (e.target === $("paletteModal")) closePalette();
+  });
+  $("paletteInput").addEventListener("input", (e) => {
+    state.paletteIdx = 0;
+    renderPalette(e.target.value);
+  });
+  $("prevDetailBtn").addEventListener("click", () => {
+    state.detailOpen = !state.detailOpen;
+    if (window.matchMedia("(max-width: 768px)").matches) openMobilePreview();
+    else $("previewBody").scrollIntoView({ behavior: REDUCED_MOTION ? "auto" : "smooth" });
+  });
+  $("mobilePreviewClose").addEventListener("click", closeMobilePreview);
+
+  window.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      state.paletteOpen ? closePalette() : openPalette();
+      return;
+    }
+    if (state.paletteOpen) {
+      const items = paletteItems($("paletteInput").value);
+      if (e.key === "Escape") closePalette();
+      else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        state.paletteIdx = (state.paletteIdx + 1) % Math.max(1, items.length);
+        renderPalette($("paletteInput").value);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        state.paletteIdx = (state.paletteIdx - 1 + items.length) % Math.max(1, items.length);
+        renderPalette($("paletteInput").value);
+      } else if (e.key === "Enter" && items[state.paletteIdx]) {
+        e.preventDefault();
+        items[state.paletteIdx].run();
+        closePalette();
+      }
+      return;
+    }
+    if (typingInField()) return;
+    if (e.key === "/") {
+      e.preventDefault();
+      openPalette();
+      return;
+    }
+    if (e.key === "Escape") {
+      closeMobilePreview();
+      closePalette();
+      return;
+    }
+    if (e.key === "r") {
+      e.preventDefault();
+      refreshAll({ background: true });
+      return;
+    }
+    if (e.key === "1") setView("queue");
+    else if (e.key === "2") setView("studies");
+    else if (e.key === "3") setView("hypotheses");
+    else if (e.key === "4") setView("signals");
+    const rows = rowsForView();
+    if (e.key === "j" || e.key === "ArrowDown") {
+      state.selectedIdx = Math.min(rows.length - 1, state.selectedIdx + 1);
+      renderTable();
+    } else if (e.key === "k" || e.key === "ArrowUp") {
+      state.selectedIdx = Math.max(0, state.selectedIdx - 1);
+      renderTable();
+    } else if (e.key === "Enter" && rows[state.selectedIdx]) {
+      if (window.matchMedia("(max-width: 768px)").matches) openMobilePreview();
+      else state.detailOpen = true;
+    }
+  });
+}
+
+boot();

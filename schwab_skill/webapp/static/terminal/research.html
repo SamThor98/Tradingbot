@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Old Logan Capital // Research Desk</title>
+  <link rel="stylesheet" href="/static/terminal/styles.css" />
+  <link rel="stylesheet" href="/static/terminal/research.css" />
+  <script>window.appVersion = "__APP_VERSION__";</script>
+</head>
+<body class="research-desk">
+  <header class="cmd-bar">
+    <div class="cmd-left">
+      <a class="brand-btn" id="brandHome" href="/" title="Return to Terminal Home">
+        <span class="brand-mark">OL</span>
+        <span class="brand-text">OLD LOGAN <span class="brand-sep">//</span> <strong>TERMINAL PRO</strong> <span class="brand-sep">+</span> CONVICTION</span>
+      </a>
+    </div>
+    <nav class="desk-nav" aria-label="Dashboard sections">
+      <a href="/">Home</a>
+      <a href="/classic?screen=ticker">Ticker</a>
+      <a href="/research" class="active" aria-current="page">Research Desk</a>
+      <a href="/classic?screen=ideas">Ideas</a>
+      <a href="/classic?screen=journal">Journal</a>
+      <a href="/classic?screen=data">Data</a>
+      <a href="/intel">Intel</a>
+      <a href="/lab">Lab</a>
+      <a href="/system">System</a>
+      <a href="/classic" class="desk-nav-classic" title="The previous Home dashboard">Classic Home</a>
+    </nav>
+    <div class="cmd-center">
+      <button class="palette-trigger" id="paletteTrigger" type="button" title="Open Command Palette (Ctrl+K or /)">
+        <span class="search-ico">⌘</span>
+        <span>Jump to study, signal, or dashboard page…</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+    </div>
+    <div class="cmd-right">
+      <div class="regime-pill" id="regimePill">
+        <span class="pulse-dot"></span>
+        <span class="regime-state" id="regimeState">IWM GATE</span>
+        <span class="regime-meta mono" id="regimeMeta">—</span>
+        <span id="regimeSpark"></span>
+      </div>
+      <div class="live-clock mono" id="syncPill">LIVE</div>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <span class="page-sync-badge mono" id="pageSyncBadge" hidden></span>
+
+    <div class="kpi-strip" id="kpiStrip">
+      <div class="kpi-card">
+        <span class="kpi-lbl">RESEARCH QUEUE</span>
+        <strong class="kpi-val mono" id="kpiQueue">—</strong>
+        <span class="kpi-sub" id="kpiQueueSub">queued · running · done</span>
+      </div>
+      <div class="kpi-card kpi-emerald">
+        <span class="kpi-lbl">DEV WINDOW</span>
+        <strong class="kpi-val mono" id="kpiDevWindow">2012–2019</strong>
+        <span class="kpi-sub"><span class="dev-lock-badge">DEV ONLY</span> <span class="holdout-badge">HOLDOUT LOCKED</span></span>
+      </div>
+      <div class="kpi-card kpi-cyan">
+        <span class="kpi-lbl">SIGNAL LAB</span>
+        <strong class="kpi-val mono" id="kpiSignals">—</strong>
+        <span class="kpi-sub" id="kpiSignalsSub">active signal definitions</span>
+      </div>
+      <div class="kpi-card kpi-amber">
+        <span class="kpi-lbl">HYPOTHESES</span>
+        <strong class="kpi-val mono" id="kpiHyp">—</strong>
+        <span class="kpi-sub" id="kpiHypSub">pass · total · killed</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-lbl">ALPHA DIGEST</span>
+        <strong class="kpi-val mono" id="kpiDigest">—</strong>
+        <span class="kpi-sub" id="kpiDigestSub">latest reviewed digest</span>
+      </div>
+    </div>
+
+    <div class="toolbar research-toolbar">
+      <div class="view-tabs" id="viewTabs" role="tablist">
+        <button class="chip view-tab active" type="button" data-view="queue" role="tab">Research Queue <kbd>1</kbd></button>
+        <button class="chip view-tab" type="button" data-view="studies" role="tab">Study Results (2012–2019) <kbd>2</kbd></button>
+        <button class="chip view-tab" type="button" data-view="hypotheses" role="tab">Hypotheses <kbd>3</kbd></button>
+        <button class="chip view-tab" type="button" data-view="signals" role="tab">Signal Lab <kbd>4</kbd></button>
+      </div>
+      <div class="filter-group" id="statusFilters">
+        <button class="chip active" type="button" data-status="all">All</button>
+        <button class="chip" type="button" data-status="passing">Passing</button>
+        <button class="chip" type="button" data-status="active">Running / Queued</button>
+        <button class="chip" type="button" data-status="killed">Killed / Failed</button>
+      </div>
+      <div class="research-search-row">
+        <input type="search" id="researchSearch" class="research-search mono" placeholder="Filter rows…" autocomplete="off" />
+        <div class="kbd-hints mono">
+          <span><kbd>j</kbd>/<kbd>k</kbd> select</span>
+          <span><kbd>Enter</kbd> inspect</span>
+          <span><kbd>1</kbd>–<kbd>4</kbd> views</span>
+          <span><kbd>/</kbd> palette</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="terminal-split research-split">
+      <div class="matrix-wrap">
+        <table class="bench-table research-table" id="researchTable">
+          <thead id="researchThead"></thead>
+          <tbody id="researchTbody"></tbody>
+        </table>
+        <div class="research-empty mono" id="researchEmpty" hidden>No rows match this filter.</div>
+      </div>
+      <div class="bench-cards research-cards" id="researchCards" aria-label="Research rows (mobile)"></div>
+      <aside class="preview-rail research-preview" id="previewRail">
+        <div class="preview-head">
+          <div>
+            <span class="eyebrow">INSTANT PREVIEW</span>
+            <h2 class="preview-ticker mono" id="prevTitle">—</h2>
+            <p class="preview-sub mono" id="prevSubtitle"></p>
+          </div>
+          <button class="btn-primary" type="button" id="prevDetailBtn">Inspect ↵</button>
+        </div>
+        <div id="previewBody" class="preview-body"></div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="mobile-preview-sheet" id="mobilePreview" aria-hidden="true">
+    <div class="mps-head">
+      <button type="button" class="nav-btn" id="mobilePreviewClose">Close</button>
+      <span class="eyebrow">INSTANT PREVIEW</span>
+    </div>
+    <div id="mobilePreviewBody" class="preview-body"></div>
+  </div>
+
+  <div class="palette-backdrop" id="paletteModal" aria-hidden="true">
+    <div class="palette-box" role="dialog" aria-label="Command Palette">
+      <div class="palette-input-row">
+        <span class="palette-ico">⌘</span>
+        <input type="text" id="paletteInput" placeholder="Ticker, study, view, or dashboard page…" autocomplete="off" />
+        <kbd>Esc</kbd>
+      </div>
+      <div class="palette-list" id="paletteList"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/terminal/research.js"></script>
+</body>
+</html>

@@ -2187,6 +2187,13 @@ def classic_home():
     return render_dashboard_html(STATIC_DIR / "index.html")
 
 
+@app.get("/research", response_model=None)
+@app.get("/research/", response_model=None)
+def research_desk_terminal():
+    """Research Desk + Signal Lab (Terminal Pro, read-only)."""
+    return render_versioned_html(STATIC_DIR / "terminal" / "research.html")
+
+
 @app.get("/os", response_model=None)
 @app.get("/os/", response_model=None)
 @app.get("/OS", response_model=None)
