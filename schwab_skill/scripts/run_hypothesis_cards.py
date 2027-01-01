@@ -98,7 +98,9 @@ def _enqueue_ready(base_url: str) -> int:
     """Post ready queue cards only. Does not fill the weekend catalog."""
     bootstrap_dotenv_into_environ(SKILL_DIR)
     weekend = _weekend_module()
-    client = weekend.DashboardClient(base_url, (os.getenv("WEB_API_KEY") or "").strip())
+    from core.dashboard_auth import dashboard_operator_key
+
+    client = weekend.DashboardClient(base_url, dashboard_operator_key(base_url, SKILL_DIR))
     try:
         runs = client.list_runs(100)
     except Exception as exc:
