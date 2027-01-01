@@ -2187,6 +2187,13 @@ def classic_home():
     return render_dashboard_html(STATIC_DIR / "index.html")
 
 
+@app.get("/system", response_model=None)
+@app.get("/system/", response_model=None)
+def system_status_page():
+    """Terminal Pro System status grid. Read-only research/status UI."""
+    return render_versioned_html(STATIC_DIR / "terminal" / "system.html")
+
+
 @app.get("/os", response_model=None)
 @app.get("/os/", response_model=None)
 @app.get("/OS", response_model=None)
