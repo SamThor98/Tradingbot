@@ -1,23 +1,23 @@
-/* Old Logan Capital — Shared Real-Data Client (Read-Only, Zero Order Calls) */
+/* Old Logan Capital - Shared Real-Data Client (Read-Only, Zero Order Calls) */
 export const PILLAR_KEYS = ["p1_flow", "p2_price", "p3_catalyst", "p4_inflect"];
 export const PILLAR_META = {
-  p1_flow: { short: "P1", name: "Capital Flows In", desc: "Heavy volume on up days, key levels eaten with ease" },
-  p2_price: { short: "P2", name: "Price Action Confirms", desc: "Stage 2 structure, constructive consolidation & breakout" },
-  p3_catalyst: { short: "P3", name: "Catalyst Significance", desc: "Tiered business-hitting catalyst (PDUFA > Earnings > PT)" },
-  p4_inflect: { short: "P4", name: "Business Inflection", desc: "Fundamental trajectory about to inflect" },
+  p1_flow: { short: "P1", name: "Capital Flows", desc: "Up-day volume and key levels" },
+  p2_price: { short: "P2", name: "Price Action", desc: "Stage 2 structure" },
+  p3_catalyst: { short: "P3", name: "Catalyst", desc: "Dated business catalyst" },
+  p4_inflect: { short: "P4", name: "Inflection", desc: "Fundamental inflection" },
 };
 
 // Known Ready Bench metadata from config/ready_bench.json used ONLY while live /api/bench-health streams in
 export const BENCH_SEED = [
-  { ticker: "ETON", last_close: 62.43, last_date: "2026-12-30", catalyst_tier: 1, starter_low: 59.30, starter_high: 62.50, stop: 44.50, adds: [67.50, 75.37], trim_before: "2027-03-19", action_label: "ET-105 PDUFA Jan 18, 2027; Libervant ages 6-11 PDUFA Mar 29, 2027 — trim by Mar 19", tags: ["Tier 1 PDUFA", "Watchlist (IWM < 200d)"], sector: "Biotech / Pharma" },
+  { ticker: "ETON", last_close: 62.43, last_date: "2026-12-30", catalyst_tier: 1, starter_low: 59.30, starter_high: 62.50, stop: 44.50, adds: [67.50, 75.37], trim_before: "2027-03-19", action_label: "ET-105 PDUFA Jan 18, 2027; Libervant ages 6-11 PDUFA Mar 29, 2027 - trim by Mar 19", tags: ["Tier 1 PDUFA", "Watchlist (IWM < 200d)"], sector: "Biotech / Pharma" },
   { ticker: "KLIC", last_close: 54.6, last_date: "2026-12-30", catalyst_tier: 2, starter_low: 52.99, starter_high: 55.15, stop: 49.30, adds: [62.79, 66.19], earnings_approx: "2027-02-03", action_label: "Earnings ~Feb 3 (est.)", tags: ["Cyclical exception"], sector: "Semiconductors" },
   { ticker: "USLM", last_close: 101.37, last_date: "2026-12-30", catalyst_tier: 2, starter_low: 96.27, starter_high: 100.34, stop: 90.50, adds: [113.50, 117.97], trim_before: "2027-02-03", action_label: "Trim before ~Feb 3 (est.)", tags: [], sector: "Materials" },
   { ticker: "NTCT", last_close: 41.56, last_date: "2026-12-30", catalyst_tier: 2, starter_low: 34.40, starter_high: 35.90, stop: 30.27, adds: [40.88], earnings_approx: "2027-02-04", action_label: "Earnings ~Feb 4 (est.)", tags: [], sector: "Tech / Networking" },
-  { ticker: "QNST", last_close: 20.27, last_date: "2026-12-30", catalyst_tier: 2, starter_low: 18.70, starter_high: 19.70, stop: 16.50, adds: [22.64], earnings_approx: "2027-02-05", action_label: "Fiscal Q2 earnings ~early Feb (est.) — pre-earnings trim", tags: ["Watchlist (IWM < 200d)"], sector: "Digital Media" },
+  { ticker: "QNST", last_close: 20.27, last_date: "2026-12-30", catalyst_tier: 2, starter_low: 18.70, starter_high: 19.70, stop: 16.50, adds: [22.64], earnings_approx: "2027-02-05", action_label: "Fiscal Q2 earnings ~early Feb (est.) - pre-earnings trim", tags: ["Watchlist (IWM < 200d)"], sector: "Digital Media" },
   { ticker: "PEGA", last_close: 28.39, last_date: "2026-12-30", catalyst_tier: 2, starter_low: 26.55, starter_high: 27.28, stop: 24.95, adds: [31.17], trim_before: "2027-02-09", action_label: "Trim before ~Feb 9 (est.)", tags: [], sector: "Enterprise AI / SaaS" },
   { ticker: "PLAB", last_close: 19.68, last_date: "2026-12-30", catalyst_tier: 2, starter_low: 18.48, starter_high: 19.60, stop: 16.26, adds: [20.06, 25.38], trim_before: "2027-02-24", action_label: "Trim before ~Feb 24 (est.)", tags: [], sector: "Semiconductors" },
-  { ticker: "DCTH", last_close: 18.97, last_date: "2026-12-30", catalyst_tier: 2, starter_low: 18.60, starter_high: 19.20, stop: 16.40, adds: [21.44, 22.51], earnings_approx: "2027-02-25", action_label: "Q4 earnings ~late Feb (est.) — pre-earnings trim", tags: ["Watchlist (IWM < 200d)"], sector: "MedTech / Oncology" },
-  { ticker: "VCEL", last_close: 62.51, last_date: "2026-12-30", catalyst_tier: 2, starter_low: 59.10, starter_high: 61.00, stop: 52.00, adds: [64.50], earnings_approx: "2027-02-25", action_label: "Q4 earnings ~late Feb (est.) — pre-earnings trim", tags: ["Extended (+11.7% vs 50d)", "Watchlist (IWM < 200d)"], sector: "Biotech / RegenMed" },
+  { ticker: "DCTH", last_close: 18.97, last_date: "2026-12-30", catalyst_tier: 2, starter_low: 18.60, starter_high: 19.20, stop: 16.40, adds: [21.44, 22.51], earnings_approx: "2027-02-25", action_label: "Q4 earnings ~late Feb (est.) - pre-earnings trim", tags: ["Watchlist (IWM < 200d)"], sector: "MedTech / Oncology" },
+  { ticker: "VCEL", last_close: 62.51, last_date: "2026-12-30", catalyst_tier: 2, starter_low: 59.10, starter_high: 61.00, stop: 52.00, adds: [64.50], earnings_approx: "2027-02-25", action_label: "Q4 earnings ~late Feb (est.) - pre-earnings trim", tags: ["Extended (+11.7% vs 50d)", "Watchlist (IWM < 200d)"], sector: "Biotech / RegenMed" },
   { ticker: "STAA", last_close: 24.17, last_date: "2026-12-30", catalyst_tier: 2, starter_low: 23.26, starter_high: 23.93, stop: 22.10, adds: [26.48, 29.57], earnings_approx: "2027-03-02", action_label: "Earnings ~Mar 2 (est.)", tags: [], sector: "MedTech" },
 ];
 
@@ -119,7 +119,7 @@ export function normalizeBenchRow(seed, healthRow, readyRow) {
     nextDate,
     calDays,
     countdownState: healthRow?.countdown_state || (calDays !== null && calDays <= 10 ? "urgent_le_5d" : calDays !== null ? "scheduled" : "unscheduled"),
-    actionLabel: readyRow?.action_label || seed?.action_label || "Monitoring catalyst window",
+    actionLabel: readyRow?.action_label || seed?.action_label || "",
     tags: readyRow?.tags || seed?.tags || [],
     liveHydrated: Boolean(healthRow || readyRow),
   };
@@ -132,7 +132,7 @@ export function zoneMeta(status) {
     near_stop: { label: "NEAR STOP", cls: "zone-warn", color: "#FFB020" },
     below_stop: { label: "BELOW STOP", cls: "zone-stop", color: "#FF4757" },
     at_trim_target: { label: "AT TRIM", cls: "zone-trim", color: "#A78BFA" },
-    unmeasured: { label: "ZONE PENDING", cls: "zone-muted", color: "#64748B" },
+    unmeasured: { label: "", cls: "zone-muted", color: "#64748B" },
   };
   return map[status] || map.unmeasured;
 }
@@ -153,14 +153,20 @@ export function zonePositionPct(row) {
 }
 
 export function fmtPrice(v) {
-  if (v === null || v === undefined || v === "") return "—";
+  if (v === null || v === undefined || v === "") return "";
   const n = Number(v);
-  return Number.isFinite(n) ? "$" + n.toFixed(2) : "—";
+  return Number.isFinite(n) ? "$" + n.toFixed(2) : "";
 }
 export function fmtPct(v) {
-  if (v === null || v === undefined || !Number.isFinite(Number(v))) return "—";
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return "";
   const n = Number(v);
   return (n > 0 ? "+" : "") + n.toFixed(1) + "%";
+}
+export function humanLabel(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  if (!/[_-]/.test(raw) && raw !== raw.toLowerCase()) return raw;
+  return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 export function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -221,7 +227,7 @@ export function mountLightweightChart(container, candles, row, { height = 400 } 
   container.innerHTML = "";
   const LWC = window.LightweightCharts;
   if (!LWC) {
-    container.innerHTML = '<div class="chart-fallback">TradingView Lightweight Charts library unavailable.</div>';
+    container.innerHTML = "";
     return null;
   }
   const chart = LWC.createChart(container, {
@@ -325,50 +331,54 @@ export const BRIEF_ID_TO_KEY = {
 };
 
 const n2 = (v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
-const f2 = (v, d = 2) => (n2(v) === null ? "—" : Number(v).toFixed(d));
-const pctS = (v) => (n2(v) === null ? "—" : (Number(v) > 0 ? "+" : "") + Number(v).toFixed(1) + "%");
+const f2 = (v, d = 2) => (n2(v) === null ? "" : Number(v).toFixed(d));
+const pctS = (v) => (n2(v) === null ? "" : (Number(v) > 0 ? "+" : "") + Number(v).toFixed(1) + "%");
 
 function evidenceLines(key, p, row) {
   const ev = p?.evidence || {};
   const out = [];
   if (key === "p1_flow") {
-    if (n2(ev.up_down_vol_ratio_20d) !== null) out.push(`Up/down volume 20d ${f2(ev.up_down_vol_ratio_20d)}x · 50d ${f2(ev.up_down_vol_ratio_50d)}x`);
+    if (n2(ev.up_down_vol_ratio_20d) !== null) {
+      const d50 = n2(ev.up_down_vol_ratio_50d) !== null ? ` | 50d ${f2(ev.up_down_vol_ratio_50d)}x` : "";
+      out.push(`Up/down vol 20d ${f2(ev.up_down_vol_ratio_20d)}x${d50}`);
+    }
     const lv = Array.isArray(ev.absorbed_levels) ? ev.absorbed_levels : [];
     if (lv.length) {
       const ease = lv.filter((l) => /ease/i.test(l.ease_label || "")).length;
       const last = lv[lv.length - 1];
-      out.push(`${lv.length} prior key levels broken (${ease} eaten with ease)`);
-      if (last) out.push(`Last: $${f2(last.level)} broken ${last.breakout_date} on ${f2(last.breakout_volume_ratio, 1)}x volume, ${last.ease_label || ""}`);
+      out.push(`${lv.length} levels broken (${ease} with ease)`);
+      if (last && n2(last.level) !== null) out.push(`Last $${f2(last.level)}${last.breakout_date ? " " + last.breakout_date : ""}${n2(last.breakout_volume_ratio) !== null ? " " + f2(last.breakout_volume_ratio, 1) + "x vol" : ""}`);
     }
     const sub = ev.sub_item_scores || {};
-    const bits = Object.entries(sub).filter(([, v]) => n2(v) !== null).map(([k, v]) => `${k.replace(/_/g, " ")} ${v}/5`);
-    if (bits.length) out.push(bits.join(" · "));
-    if (sub.insider_form4 === null || sub.insider_form4 === undefined) out.push("Insider Form 4: no scored buys (usually noise)");
+    const bits = Object.entries(sub).filter(([, v]) => n2(v) !== null).map(([k, v]) => `${humanLabel(k)} ${v}/5`);
+    if (bits.length) out.push(bits.join(" | "));
   } else if (key === "p2_price") {
-    if (n2(ev.close) !== null) out.push(`Close $${f2(ev.close)} · 50d $${f2(ev.sma50)} · 200d $${f2(ev.sma200)}`);
-    out.push(`Stage 2 structure: ${ev.stage2 ? "yes" : "no"}`);
+    if (n2(ev.close) !== null) {
+      const bits = [`Close $${f2(ev.close)}`];
+      if (n2(ev.sma50) !== null) bits.push(`50d $${f2(ev.sma50)}`);
+      if (n2(ev.sma200) !== null) bits.push(`200d $${f2(ev.sma200)}`);
+      out.push(bits.join(" | "));
+    }
+    if (ev.stage2 === true || ev.stage2 === false) out.push(`Stage 2: ${ev.stage2 ? "yes" : "no"}`);
     if (n2(ev.excess_20d_vs_spy_pct) !== null) out.push(`20d vs SPY ${pctS(ev.excess_20d_vs_spy_pct)}`);
     const c = ev.checks || {};
     const names = { close_above_sma50: "above 50d", close_above_sma200: "above 200d", sma50_above_sma200: "50d>200d", rs_vs_spy_20d_positive: "RS vs SPY > 0", clv_20d_constructive: "closes near highs", pullback_contained: "contained pullbacks" };
     const ok = Object.keys(names).filter((k) => c[k]).map((k) => names[k]);
     const bad = Object.keys(names).filter((k) => k in c && !c[k]).map((k) => names[k]);
-    if (ok.length) out.push("Passing: " + ok.join(", "));
-    if (bad.length) out.push("Not yet: " + bad.join(", "));
-    if (ev.pullback_20d?.pullback_class) out.push(`Pullbacks: ${ev.pullback_20d.pullback_class}`);
+    if (ok.length) out.push("Pass: " + ok.join(", "));
+    if (bad.length) out.push("Fail: " + bad.join(", "));
+    if (ev.pullback_20d?.pullback_class) out.push(`Pullbacks: ${humanLabel(ev.pullback_20d.pullback_class)}`);
   } else if (key === "p3_catalyst") {
     for (const line of Array.isArray(ev.scheduled_catalysts) ? ev.scheduled_catalysts : []) out.push(String(line));
-    if (row) out.push(`Bench catalyst (Tier ${row.tier}): ${row.actionLabel}`);
-    if (p?.catalyst_tier_label) out.push(`${ev.scheduled_catalysts ? "Catalyst" : "Filing"} tier: ${p.catalyst_tier_label}`);
+    if (row && row.actionLabel) out.push(`Tier ${row.tier}: ${row.actionLabel}`);
+    if (p?.catalyst_tier_label) out.push(p.catalyst_tier_label);
     const hits = Array.isArray(ev.direct_hits) ? ev.direct_hits : [];
-    if (ev.event_count) out.push(`${ev.event_count} filing events · ${hits.length} direct hits on revenue/earnings`);
+    if (ev.event_count) out.push(`${ev.event_count} filings | ${hits.length} hits`);
     const top = hits.find((h) => h.counts_as_catalyst) || hits[0];
-    if (top) out.push(`${top.event_date} ${top.change_type || ""}: ${String(top.summary || "").slice(0, 120)}`);
-    if (p?.status === "unmeasured" && ev.reason) out.push(`Unmeasured: ${ev.reason}`);
-    if (p?.rule_note && p?.status !== "measured") out.push(p.rule_note);
+    if (top) out.push(`${top.event_date || ""} ${humanLabel(top.change_type || "")}: ${String(top.summary || "").slice(0, 120)}`.trim());
   } else if (key === "p4_inflect") {
-    if (ev.quarter_count) out.push(`${ev.quarter_count} quarters of history · ${ev.revenue_quarters || 0} revenue quarters`);
-    if (ev.hard_catalyst?.hard_catalyst) out.push(`Hard catalyst on file: ${ev.hard_catalyst.catalyst_tier_label || "yes"}`);
-    if (p?.status === "unmeasured") out.push(`Unmeasured: ${String(ev.reason || "not scored").replace(/_/g, " ")}`);
+    if (ev.quarter_count) out.push(`${ev.quarter_count} quarters`);
+    if (ev.hard_catalyst?.hard_catalyst) out.push(ev.hard_catalyst.catalyst_tier_label || "Hard catalyst");
     if (ev.note) out.push(ev.note);
   }
   return out;
@@ -425,28 +435,28 @@ export function pillarInfo(row, k) {
 }
 
 export function pillarBadgeText(info) {
-  const st = (info.state || "unmeasured").toUpperCase();
-  if (info.score !== null && info.score !== undefined) return `${info.score}/5 ${st}${info.derived ? " · DERIVED" : ""}`;
-  if (info.state === "unmeasured" && info.source === "pending") return "SCORING…";
-  return st;
+  const st = String(info.state || "unmeasured");
+  if (st === "unmeasured") return info.score !== null && info.score !== undefined ? `${info.score}/5` : "";
+  if (info.score !== null && info.score !== undefined) return `${info.score}/5 ${st.toUpperCase()}`;
+  return st.toUpperCase();
 }
 
 export function pillarTitle(row, k) {
   const info = pillarInfo(row, k);
-  const head = `${PILLAR_META[k].short} ${PILLAR_META[k].name}: ${pillarBadgeText(info)}${info.source && info.source !== "pending" ? " (" + info.source + (info.asOf ? ", as of " + info.asOf : "") + ")" : ""}`;
-  const lines = info.evidence && info.evidence.length ? info.evidence : [PILLAR_META[k].desc];
-  return [head, ...lines].join("\n");
+  const badge = pillarBadgeText(info);
+  const head = `${PILLAR_META[k].short} ${PILLAR_META[k].name}${badge ? ": " + badge : ""}`;
+  const lines = info.evidence && info.evidence.length ? info.evidence : [];
+  return [head, ...lines].filter(Boolean).join("\n");
 }
 
 export function pillarScoreText(row) {
-  const measured = PILLAR_KEYS.filter((k) => pillarInfo(row, k).state !== "unmeasured").length;
-  return `${row.passCount || 0}/4 pass · ${measured}/4 scored`;
+  return `${row.passCount || 0}/4 pass`;
 }
 
 // Distance from last price to the buy (starter) zone.
 export function buyDistance(row) {
   const last = n2(row?.last);
-  if (last === null || last <= 0) return { text: "—", pct: null, kind: "na" };
+  if (last === null || last <= 0) return { text: "", pct: null, kind: "na" };
   const lo = n2(row.buyLow), hi = n2(row.buyHigh);
   if (lo !== null && hi !== null && last >= lo && last <= hi) return { text: "in buy zone", pct: 0, kind: "in" };
   if (hi !== null && last > hi) {
@@ -457,7 +467,7 @@ export function buyDistance(row) {
     const pct = ((lo - last) / last) * 100;
     return { text: `+${pct.toFixed(1)}% to buy zone`, pct, kind: "below" };
   }
-  return { text: "—", pct: null, kind: "na" };
+  return { text: "", pct: null, kind: "na" };
 }
 
 // Cached-first fetch: returns the saved snapshot immediately via onCached, then the live result.
@@ -489,7 +499,7 @@ export function tickPrice(el, value, formatter = fmtPrice) {
   const prev = _lastShown.get(el);
   el.textContent = txt;
   _lastShown.set(el, txt);
-  if (prev !== undefined && prev !== txt && prev !== "—" && txt !== "—" && !REDUCED_MOTION) {
+  if (prev !== undefined && prev !== txt && prev && txt && !REDUCED_MOTION) {
     const up = Number(String(value)) >= Number(String(prev).replace(/[^0-9.-]/g, ""));
     el.classList.remove("tick-up", "tick-down");
     void el.offsetWidth;
@@ -502,14 +512,14 @@ export function tickPrice(el, value, formatter = fmtPrice) {
 /* ===== GB-85 polish: P3/P4 derived from the local SEC per-ticker store ===== */
 const money = (v) => {
   const n = n2(v);
-  if (n === null) return "—";
+  if (n === null) return "";
   const a = Math.abs(n);
   if (a >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
   if (a >= 1e6) return "$" + (n / 1e6).toFixed(1) + "M";
   return "$" + n.toFixed(0);
 };
-const pctOf = (v) => (n2(v) === null ? "—" : (Number(v) * 100).toFixed(1) + "%");
-const yn = (v) => (v === true ? "yes" : v === false ? "no" : "n/a");
+const pctOf = (v) => (n2(v) === null ? "" : (Number(v) * 100).toFixed(1) + "%");
+const yn = (v) => (v === true ? "yes" : v === false ? "no" : "");
 
 export function compactSec(kind, data) {
   if (!data) return null;
@@ -538,17 +548,20 @@ function deriveP4(fund) {
   const rev = qs.filter((q) => n2(q.revenue) !== null);
   const ev = [];
   if (rev.length) {
-    ev.push("Revenue by quarter: " + rev.slice(-4).map((q) => `${q.period_end.slice(2, 7)} ${money(q.revenue)}${n2(q.revenue_yoy) !== null ? " (" + pctS(q.revenue_yoy * 100) + " YoY)" : ""}`).join(" → "));
-  } else {
-    ev.push(`${qs.length} quarters stored, but no revenue tagged in XBRL`);
+    ev.push("Revenue by quarter: " + rev.slice(-4).map((q) => `${q.period_end.slice(2, 7)} ${money(q.revenue)}${n2(q.revenue_yoy) !== null ? " (" + pctS(q.revenue_yoy * 100) + " YoY)" : ""}`).join(" -> "));
   }
   const gm = qs.filter((q) => n2(q.gross_margin) !== null).slice(-4);
-  if (gm.length) ev.push("Gross margin: " + gm.map((q) => pctOf(q.gross_margin)).join(" → "));
+  if (gm.length) ev.push("Gross margin: " + gm.map((q) => pctOf(q.gross_margin)).join(" -> "));
   const om = qs.filter((q) => n2(q.operating_margin) !== null).slice(-4);
-  if (om.length) ev.push("Operating margin: " + om.map((q) => pctOf(q.operating_margin)).join(" → "));
-  ev.push(`SEC inflection ${raw}/${max}: revenue growth accelerating ${yn(inf.revenue_growth_accelerating)} · margins turning up ${yn(inf.margins_turning_up)} · losses narrowing ${yn(inf.losses_narrowing)} · dilution ok ${yn(inf.dilution_ok)}`);
-  ev.push("Derived from SEC XBRL company facts (brief had no quarterly history).");
-  return { state: raw >= 3 ? "pass" : "fail", score, derived: true, status: "derived", evidence: ev, asOf: (fund.as_of || "").slice(0, 10) || null, source: "derived · SEC XBRL" };
+  if (om.length) ev.push("Operating margin: " + om.map((q) => pctOf(q.operating_margin)).join(" -> "));
+  const flags = [
+    yn(inf.revenue_growth_accelerating) ? "revenue " + yn(inf.revenue_growth_accelerating) : "",
+    yn(inf.margins_turning_up) ? "margins " + yn(inf.margins_turning_up) : "",
+    yn(inf.losses_narrowing) ? "losses narrowing " + yn(inf.losses_narrowing) : "",
+    yn(inf.dilution_ok) ? "dilution ok " + yn(inf.dilution_ok) : "",
+  ].filter(Boolean);
+  ev.push(`Inflection ${raw}/${max}${flags.length ? ": " + flags.join(" | ") : ""}`);
+  return { state: raw >= 3 ? "pass" : "fail", score, derived: true, status: "derived", evidence: ev, asOf: (fund.as_of || "").slice(0, 10) || null, source: "derived | SEC XBRL" };
 }
 
 function deriveP3(row, earn, fund) {
@@ -556,22 +569,21 @@ function deriveP3(row, earn, fund) {
   const tier = Number(row.tier) || null;
   if (!hist.length && !tier) return null;
   const ev = [];
-  ev.push(`Bench catalyst (Tier ${tier ?? "?"}): ${row.actionLabel}${row.nextDate ? " · " + row.nextDate : ""}${row.calDays !== null && row.calDays !== undefined ? " (T-" + row.calDays + "d)" : ""}`);
+  if (row.actionLabel) ev.push(`Tier ${tier ?? ""}: ${row.actionLabel}${row.nextDate ? " | " + row.nextDate : ""}${row.calDays !== null && row.calDays !== undefined ? " (T-" + row.calDays + "d)" : ""}`);
   if (hist.length) {
     const last = hist[hist.length - 1];
-    ev.push(`Filed earnings 8-Ks (Item 2.02): ${hist.slice(-4).map((h) => h.date).join(", ")} · last ${last.date}`);
+    ev.push(`Earnings 8-Ks: ${hist.slice(-4).map((h) => h.date).join(", ")}${last.date ? " | last " + last.date : ""}`);
   }
   const rev = ((fund && fund.quarters) || []).filter((q) => n2(q.revenue_yoy) !== null);
   if (rev.length) {
     const q = rev[rev.length - 1];
-    ev.push(`Latest filed quarter ${q.period_end}: revenue ${money(q.revenue)}, ${pctS(q.revenue_yoy * 100)} YoY (${q.form || "SEC"} filed ${q.filed || ""})`);
+    ev.push(`${q.period_end}: ${money(q.revenue)} ${pctS(q.revenue_yoy * 100)} YoY`);
   }
   let score, state;
   if (tier === 1) { score = 5; state = "pass"; }
   else if (tier === 2) { score = 3; state = "fail"; }
   else { score = 1; state = "fail"; }
-  ev.push(tier === 1 ? "Tier 1 filed/dated catalyst → derived pass." : "Tier 2 earnings-type catalyst: eligible, scored like the brief's measured Tier 2 names (3/5, not a pass).");
-  return { state, score, derived: true, status: "derived", evidence: ev, asOf: (earn && earn.as_of ? String(earn.as_of).slice(0, 10) : null), source: "derived · SEC filings + bench catalyst" };
+  return { state, score, derived: true, status: "derived", evidence: ev, asOf: (earn && earn.as_of ? String(earn.as_of).slice(0, 10) : null), source: "derived | SEC filings + bench catalyst" };
 }
 
 export function applySecDerived(row, sec) {
