@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intel Tape // Terminal Pro + Conviction</title>
+  <link rel="stylesheet" href="/static/proto/terminal/tokens.css" />
+  <link rel="stylesheet" href="/static/proto/terminal/kit.css" />
+  <link rel="stylesheet" href="/static/proto/terminal/intel.css" />
+  <script>window.appVersion = "__APP_VERSION__";</script>
+</head>
+<body class="intel-page">
+  <div id="kitHeader"></div>
+
+  <main class="workspace intel-workspace" id="workspace">
+    <div class="kpi-strip" id="kpiStrip">
+      <div class="kpi-card kpi-cyan">
+        <span class="kpi-lbl">FILING INTEL</span>
+        <strong class="kpi-val mono" id="kpiFilings">0</strong>
+        <span class="kpi-sub" id="kpiFilingsSub">Awaiting filing tape</span>
+      </div>
+      <div class="kpi-card kpi-emerald">
+        <span class="kpi-lbl">INSIDER FLOW</span>
+        <strong class="kpi-val mono" id="kpiInsiders">0</strong>
+        <span class="kpi-sub" id="kpiInsidersSub">Form 4 cluster buys</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-lbl">13F / INST</span>
+        <strong class="kpi-val mono" id="kpiInst">—</strong>
+        <span class="kpi-sub" id="kpiInstSub">On-demand holder shifts</span>
+      </div>
+      <div class="kpi-card kpi-amber">
+        <span class="kpi-lbl">CATALYST TAPE</span>
+        <strong class="kpi-val mono" id="kpiCat">0</strong>
+        <span class="kpi-sub" id="kpiCatSub">Upcoming ≤30d</span>
+      </div>
+      <div class="kpi-card kpi-crimson">
+        <span class="kpi-lbl">MACRO / GOV NEWS</span>
+        <strong class="kpi-val mono" id="kpiNews">0</strong>
+        <span class="kpi-sub" id="kpiNewsSub">Stream idle</span>
+      </div>
+    </div>
+
+    <div class="toolbar intel-toolbar">
+      <div class="filter-group" id="streamTabs" role="tablist" aria-label="Tape streams">
+        <button class="chip active" data-stream="all" role="tab">All Tape</button>
+        <button class="chip" data-stream="filings" role="tab">SEC Filings</button>
+        <button class="chip" data-stream="insiders" role="tab">Insiders (Form 4)</button>
+        <button class="chip" data-stream="inst" role="tab">13F / Inst</button>
+        <button class="chip" data-stream="catalysts" role="tab">Catalysts</button>
+        <button class="chip" data-stream="news" role="tab">News</button>
+      </div>
+      <div class="intel-toggles">
+        <button class="chip" id="benchOnlyBtn" type="button">Ready Bench Only</button>
+        <button class="chip" id="highMatBtn" type="button">High Materiality</button>
+        <label class="intel-search">
+          <span class="sr-only">Ticker search</span>
+          <input type="search" id="tickerSearch" placeholder="Ticker…" autocomplete="off" />
+        </label>
+        <button class="chip tape-live" id="tapeLiveBtn" type="button" aria-pressed="true">Live</button>
+      </div>
+      <div class="kbd-hints mono">
+        <span><kbd>j</kbd>/<kbd>k</kbd> select</span>
+        <span><kbd>Enter</kbd> open</span>
+        <span><kbd>1</kbd>–<kbd>6</kbd> streams</span>
+        <span><kbd>/</kbd> palette</span>
+      </div>
+    </div>
+
+    <div class="intel-status-row">
+      <span class="status-badge" id="streamBadge">SEED</span>
+      <span class="intel-status-copy" id="streamStatus">Structured empty tape until cache or live streams arrive.</span>
+    </div>
+
+    <div class="terminal-split intel-split">
+      <div class="matrix-wrap intel-tape-wrap">
+        <table class="bench-table intel-tape" id="tapeTable">
+          <thead>
+            <tr>
+              <th>TIME</th>
+              <th>STREAM</th>
+              <th>TICKER</th>
+              <th>HEADLINE</th>
+              <th>CHIP</th>
+              <th>DIR</th>
+            </tr>
+          </thead>
+          <tbody id="tapeTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="intel-cards" id="tapeCards" aria-label="Intel tape cards"></div>
+
+      <aside class="preview-rail intel-preview" id="previewRail" tabindex="-1">
+        <div class="preview-head">
+          <div>
+            <span class="eyebrow">INSTANT PREVIEW</span>
+            <h2 class="preview-ticker mono" id="prevTicker">TAPE</h2>
+          </div>
+          <a class="btn-primary" id="prevHubBtn" href="/ticker">Ticker Hub</a>
+        </div>
+        <div id="previewBody" class="preview-body"></div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="intel-drawer" id="detailDrawer" aria-hidden="true">
+    <div class="intel-drawer-sheet" role="dialog" aria-label="Tape item details">
+      <div class="intel-drawer-head">
+        <strong class="mono" id="drawerTitle">Preview</strong>
+        <button class="btn-ghost" id="drawerClose" type="button">Close</button>
+      </div>
+      <div id="drawerBody" class="preview-body"></div>
+    </div>
+  </div>
+
+
+  <script type="module" src="/static/proto/terminal/intel.js"></script>
+</body>
+</html>
