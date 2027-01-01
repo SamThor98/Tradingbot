@@ -494,11 +494,11 @@ async function hydrate() {
   const wantSecondary = Boolean(detailsEl && detailsEl.open);
   const primaryUrls = [
     "/api/data/health",
+    "/api/platform/data-health",
     "/api/job-heartbeat",
     "/api/iwm-gate",
   ];
   const secondaryUrls = [
-    "/api/platform/data-health",
     "/api/filing-intel/status",
     "/api/filing-intel/events?limit=40",
     "/api/filing-intel/floor-screen",
@@ -678,15 +678,5 @@ function bindDataLayerUi() {
 }
 
 bindDataLayerUi();
-const dlDetails = document.getElementById("dataDetailsWrap");
-function loadDataLayerPanels() {
-  if (dlDetails && dlDetails._dlLoaded) return;
-  if (dlDetails) dlDetails._dlLoaded = true;
-  hydrateDataLayerHealth();
-  hydrateDataLayerVerdicts("bench");
-}
-if (dlDetails && !dlDetails.open) {
-  dlDetails.addEventListener("toggle", () => { if (dlDetails.open) loadDataLayerPanels(); });
-} else {
-  loadDataLayerPanels();
-}
+hydrateDataLayerHealth();
+hydrateDataLayerVerdicts("bench");
