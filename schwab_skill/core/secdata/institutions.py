@@ -20,7 +20,7 @@ from core.filing_intel.edgar_client import EdgarError
 
 from .cache import load_stream, read_json, store_stream, write_json
 from .client import FORM13F_LIST_URL, BytesFetcher, JsonFetcher, TextFetcher, download_bytes, get_text
-from .clocks import available_as_of, latest_stamp, parse_as_of, stamp_block
+from .clocks import available_as_of, latest_stamp, parse_as_of, stamp_block, stores_current_summary
 from .identity import lookup_identity, ticker_index_ready
 from .settings import cache_dir, offline, safe_cache_path
 
@@ -91,7 +91,7 @@ def build_institutions(
         payload["cusip"] = mapping.get("cusip")
         payload["mapping"] = mapping
         payload["limits"] = LIMITS
-        if not as_of:
+        if stores_current_summary(as_of):
             store_stream(root, "institutions", ticker, payload)
         return payload
     changes = holder_changes(latest_holders, prior_holders)
@@ -122,7 +122,7 @@ def build_institutions(
         **stamp_block(source="sec_edgar_13f_data_sets", as_of=accepted, accepted_at=accepted),
         "query_as_of": as_of,
     }
-    if not as_of:
+    if stores_current_summary(as_of):
         store_stream(root, "institutions", ticker, payload)
     return payload
 
@@ -582,6 +582,9 @@ def _read_tsv(path: Path) -> list[dict[str, str]]:
     return list(_iter_tsv(path))
 
 
+_MONTHS = {"JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6, "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12}
+
+
 def _iso_period(raw: Any) -> str | None:
     text = str(raw or "").strip()
     if not text:
@@ -591,6 +594,11 @@ def _iso_period(raw: Any) -> str | None:
     digits = re.sub(r"[^0-9]", "", text)
     if len(digits) == 8:
         return f"{digits[:4]}-{digits[4:6]}-{digits[6:8]}"
+    # SEC 13F data sets publish DD-MON-YYYY (e.g. 30-SEP-2026). text[:10]
+    # cut off the last year digit, so point-in-time filters could not parse it.
+    parts = text.upper().split("-")
+    if len(parts) == 3 and parts[1] in _MONTHS and parts[0].isdigit() and len(parts[2]) == 4 and parts[2].isdigit():
+        return f"{parts[2]}-{_MONTHS[parts[1]]:02d}-{int(parts[0]):02d}"
     return text[:10]
 
 
