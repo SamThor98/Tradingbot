@@ -14,9 +14,9 @@ import re
 import time
 from typing import Any
 
-DEFAULT_DB_PATH = pathlib.Path(os.environ.get("TRADINGBOT_DATALAYER_DB", r"C:TB_datadatalayer	b.duckdb"))
+DEFAULT_DB_PATH = pathlib.Path(os.environ.get("TRADINGBOT_DATALAYER_DB", "C:/TB_data/datalayer/tb.duckdb"))
 DEFAULT_SUMMARY_PATH = pathlib.Path(
-    os.environ.get("TRADINGBOT_DATALAYER_SUMMARY", r"C:TB_datadatalayerchecks_summary.json")
+    os.environ.get("TRADINGBOT_DATALAYER_SUMMARY", "C:/TB_data/datalayer/checks_summary.json")
 )
 
 VERDICT_DISCLAIMER = "rules-based, not statistically proven"
