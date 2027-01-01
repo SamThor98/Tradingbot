@@ -207,6 +207,22 @@ def test_api_rejects_invalid_ticker_and_as_of() -> None:
     assert future.json()["error"] == "invalid as_of"
 
 
+def test_home_serves_terminal_and_classic_stays_available() -> None:
+    from webapp.main import app
+
+    client = TestClient(app)
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "/static/terminal/app.js" in home.text
+    assert 'class="desk-nav"' in home.text
+    card = client.get("/", params={"ticker": "ETON"})
+    assert "/static/terminal/app.js" in card.text
+    for path in ("/classic", "/?screen=research", "/?screen=ticker&symbol=ETON"):
+        classic = client.get(path)
+        assert classic.status_code == 200
+        assert 'id="tickerHubSection"' in classic.text
+
+
 def test_api_search_and_hub_shape() -> None:
     from webapp.main import app
 
@@ -225,7 +241,7 @@ def test_api_search_and_hub_shape() -> None:
     assert data["read_only"] is True
     assert data["places_order"] is False
     assert set(data["sections"]) == set(SECTION_ORDER)
-    html = client.get("/")
+    html = client.get("/classic")
     assert html.status_code == 200
     text = html.text
     assert 'data-screen-mode="ticker"' in text
