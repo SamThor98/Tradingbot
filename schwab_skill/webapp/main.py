@@ -21,9 +21,9 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Request
-from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
+from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from starlette.middleware.gzip import GZipMiddleware
@@ -74,6 +74,7 @@ from ._shared import (
 from ._shared import (
     trade_to_dict as _trade_to_dict,
 )
+from .api_ttl_cache import ApiTTLCacheMiddleware
 from .backtest_hub import (
     annotate_run_list_item,
     artifact_detail,
@@ -186,6 +187,7 @@ from .routes.theme_stage2 import router as theme_stage2_router
 from .routes.three_minds_paper import router as three_minds_paper_router
 from .routes.ticker_hub import router as ticker_hub_router
 from .routes.trading_os import router as trading_os_router
+from .routes.verdict import router as verdict_router
 from .routes.weekly_holdings import router as weekly_holdings_router
 from .runtime_identity import (
     METHODOLOGY_KEY,
@@ -501,6 +503,7 @@ app.add_middleware(
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(LocalOperatorAuthMiddleware)
 app.add_middleware(GZipMiddleware, minimum_size=800)
+app.add_middleware(ApiTTLCacheMiddleware)
 app.add_middleware(ServerTimingMiddleware)
 
 app.mount("/static", NoCacheStaticFiles(directory=STATIC_DIR), name="static")
@@ -552,6 +555,7 @@ app.include_router(platform_data_health_router)
 app.include_router(platform_refresh_router)
 app.include_router(synapses_router)
 app.include_router(reconciled_net_income_router)
+app.include_router(verdict_router)
 
 
 @app.exception_handler(HTTPException)

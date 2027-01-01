@@ -31,7 +31,8 @@
         <span class="vb-regime mono" id="vbRegime"></span>
       </div>
       <div class="vb-qs mono" id="vbQuestions"></div>
-      <div class="vb-reason" id="vbReason"></div>
+      <div class="vb-reason" id="vbReason">Loading unified data layer verdict…</div>
+
     </section>
 
     <section class="hero-strip" id="heroStrip">
@@ -55,8 +56,8 @@
         <strong class="hero-price" id="heroPrice">—</strong>
         <div class="hero-deltas" id="heroDeltas"></div>
       </div>
-      <div class="hero-levels" id="heroLevels"></div>
-      <div class="hero-zone" id="heroZoneBar"></div>
+      <div class="hero-levels" id="heroLevels" hidden></div>
+      <div class="hero-zone" id="heroZoneBar" hidden></div>
     </section>
 
     <section class="workstation">
@@ -82,6 +83,9 @@
       </aside>
     </section>
 
+    <details class="ol-details" id="tickerDetailsWrap">
+      <summary><span>Details — Insiders, Fundamentals, Institutions, Filings &amp; Journal</span><span class="ol-verdict-meta">Click to load</span></summary>
+      <div class="ol-details-body">
     <section class="sec-grid">
       <article class="panel" id="panelInsiders">
         <div class="panel-head">
@@ -164,6 +168,8 @@
         </div>
       </article>
     </section>
+      </div>
+    </details>
   </main>
 
   <script type="module" src="/static/proto/terminal/ticker.js"></script>

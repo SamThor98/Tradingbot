@@ -349,6 +349,7 @@ function sortMark(key) {
   return `<span class="sort-ind">${state.sortAsc ? "▲" : "▼"}</span>`;
 }
 
+const PAGE_SIZE = 25;
 function renderTable() {
   const rows = visibleRows();
   if (state.selectedIdx >= rows.length) state.selectedIdx = Math.max(0, rows.length - 1);
@@ -361,7 +362,8 @@ function renderTable() {
   if (!rows.length) {
     tbody.innerHTML = `<tr><td colspan="8"><span class="empty-badge">NO ROWS IN THIS FILTER</span></td></tr>`;
   } else {
-    tbody.innerHTML = rows.map((r, i) => {
+    const pageRows = rows.slice(0, PAGE_SIZE);
+  tbody.innerHTML = pageRows.map((r, i) => {
       const chg = n(r.chg1d);
       const chgHtml = chg === null ? "" : `<span class="sector-sub ${chg >= 0 ? "chg-up" : "chg-dn"}">${formatPct(chg)}</span>`;
       const daysTxt = r.calDays !== null && r.calDays !== undefined ? `${r.calDays}d` : "—";
@@ -403,7 +405,7 @@ function renderTable() {
 
 function renderCards(rows) {
   const host = $("ideaCards");
-  host.innerHTML = rows.map((r, i) => `
+  host.innerHTML = rows.slice(0, PAGE_SIZE).map((r, i) => `
     <article class="idea-card ${i === state.selectedIdx ? "selected" : ""}" data-idx="${i}" data-ticker="${escapeHtml(r.ticker)}">
       <div class="bc-top">
         <div class="bc-sym"><span class="sym-name mono">${escapeHtml(r.ticker)}</span>${r.tier ? `<span class="tier-badge ${r.tier === 1 ? "t1" : ""}">T${r.tier}</span>` : ""}${r.benchMember ? `<span class="bench-badge">BENCH</span>` : ""}</div>

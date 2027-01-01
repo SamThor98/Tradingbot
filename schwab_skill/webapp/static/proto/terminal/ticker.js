@@ -540,10 +540,26 @@ async function hydrate(sym) {
   const signal = state.hydrateAbort.signal;
   setSyncState("syncing");
   state.liveHits = 0;
-  const jobs = [
-    ["hub", "/api/ticker-hub/" + encodeURIComponent(sym)],
+  const renderVerdict = (v) => {
+    const pill = $("verdictPill");
+    const reason = $("verdictReason");
+    const src = $("verdictSource");
+    if (!pill || !reason) return;
+    const code = String(v?.verdict || "WATCH").toUpperCase();
+    pill.textContent = code;
+    pill.className = "ol-verdict-pill " + (code === "BUY-ELIGIBLE" ? "buy" : code === "NO-TRADE" ? "notrade" : "watch");
+    reason.textContent = v?.reason || "Monitor setup and 4-pillar conviction.";
+    if (src) src.textContent = v?.source === "datalayer" ? "Verdict engine" : "Conviction state";
+  };
+
+  const primaryJobs = [
+    ["verdict", "/api/verdict/" + encodeURIComponent(sym)],
     ["chart", chartUrl(sym, state.tf)],
     ["brief", "/api/research-briefs/" + encodeURIComponent(sym)],
+    ["ready", "/api/ready-bench"],
+  ];
+  const secondaryJobs = [
+    ["hub", "/api/ticker-hub/" + encodeURIComponent(sym)],
     ["ins", "/api/data/insiders/" + encodeURIComponent(sym)],
     ["fund", "/api/data/fundamentals/" + encodeURIComponent(sym)],
     ["inst", "/api/data/institutions/" + encodeURIComponent(sym)],
@@ -551,11 +567,22 @@ async function hydrate(sym) {
     ["fi", "/api/filing-intel/ticker/" + encodeURIComponent(sym)],
     ["earn", "/api/data/earnings/" + encodeURIComponent(sym)],
     ["health", "/api/bench-health?ticker=" + encodeURIComponent(sym)],
-    ["ready", "/api/ready-bench"],
     ["jnl", "/api/catalyst-journal/entries?limit=80"],
     ["score", "/api/catalyst-scorecard"],
     ["book", "/api/book/journal/" + encodeURIComponent(sym)],
   ];
+  const detailsEl = $("tickerDetailsWrap");
+  const jobs = detailsEl && detailsEl.open ? [...primaryJobs, ...secondaryJobs] : primaryJobs;
+  state.secondaryLoaded = Boolean(detailsEl && detailsEl.open);
+  if (detailsEl && !detailsEl._lazyBound) {
+    detailsEl._lazyBound = true;
+    detailsEl.addEventListener("toggle", () => {
+      if (detailsEl.open && !state.secondaryLoaded) {
+        state.secondaryLoaded = true;
+        hydrate(state.ticker);
+      }
+    });
+  }
   state.liveNeed = jobs.length;
   const cachedChart = readApiCache(chartUrl(sym, state.tf));
   if (cachedChart?.data?.candles?.length && state.ticker === sym) {
@@ -568,7 +595,9 @@ async function hydrate(sym) {
     if (signal.aborted || state.ticker !== sym) return;
     if (!res.ok || res.data == null) return;
     markLive();
-    if (key === "hub") {
+    if (key === "verdict") {
+      renderVerdict(res.data);
+    } else if (key === "hub") {
       state.hub = res.data;
       const hubPx = res.data?.sections?.price_action?.data;
       if (px(hubPx?.last_close)) {

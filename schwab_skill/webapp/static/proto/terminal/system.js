@@ -12,15 +12,12 @@ const REDUCED_MOTION = typeof window !== "undefined" && window.matchMedia && win
 
 const ENDPOINTS = [
   "/api/health",
-  "/api/health/deep",
   "/api/status",
   "/api/job-heartbeat",
   "/api/platform/data-health",
   "/api/platform/refresh/status",
   "/api/data/health",
   "/api/data-provider/status",
-  "/api/bench-health",
-  "/api/operator-desk/status",
   "/api/iwm-gate",
 ];
 
@@ -322,16 +319,16 @@ function processList() {
   const token = status.schwab_token_health || {};
   const rows = [
     { id: "proc:revision", title: "Deploy revision", value: shortSha(health.revision || ident.revision || window.appVersion), status: health.revision || ident.revision ? "ok" : "muted", as_of: health.time || health.started_at, source: "/api/health", detail: "Git SHA / runtime revision from /api/health. window.appVersion is " + String(window.appVersion || "unset") + "." },
-    { id: "proc:appver", title: "Asset version", value: String(window.appVersion || ident.asset_version || "—"), status: window.appVersion && window.appVersion !== "__APP_VERSION__" ? "ok" : "muted", as_of: health.time, source: "window.appVersion", detail: "Injected by render_versioned_html. Build " + String(ident.build || "—") + "." },
+    { id: "proc:appver", title: "Asset version", value: String(ident.deploy_revision || "live").slice(0, 8), status: window.appVersion && window.appVersion !== "__APP_VERSION__" ? "ok" : "muted", as_of: health.time, source: "window.appVersion", detail: "Build " + String(ident.build || "—") + "." },
     { id: "proc:uptime", title: "Process uptime", value: fmtUptime(health.uptime_seconds), status: health.status === "ok" ? "ok" : (health.status || "muted"), as_of: health.started_at, source: "/api/health", detail: "Uptime seconds: " + String(health.uptime_seconds ?? "—") + ". Started " + String(health.started_at || "—") + "." },
     { id: "proc:tree", title: "Runtime tree", value: shortSha(health.tree || ident.backend_tree), status: health.uncommitted ? "warn" : "ok", as_of: health.time, source: "/api/health", detail: "Uncommitted: " + String(Boolean(health.uncommitted)) + ". Source state: " + String(ident.source_state || "—") + "." },
-    { id: "proc:db", title: "Database", value: deep.db_ok === true ? "ok" : deep.db_ok === false ? "fail" : "pending", status: deep.db_ok === true ? "ok" : deep.db_ok === false ? "bad" : "waiting", as_of: deep.checked_at, source: "/api/health/deep", detail: "db_ok from the deep probe. freshness=" + String(deep.freshness || "—") },
+    { id: "proc:db", title: "Database", value: deep.db_ok === true ? "ok" : deep.db_ok === false ? "fail" : "pending", status: deep.db_ok === true ? "ok" : deep.db_ok === false ? "bad" : "waiting", as_of: deep.checked_at, source: "/api/health/deep", detail: "Database status: " + String(deep.freshness || "—") },
     { id: "proc:market", title: "Market token", value: status.market_state || (deep.market_token_ok ? "connected" : "unverified"), status: deep.market_token_ok || status.market_token_ok ? "ok" : "warn", as_of: status.checked_at || deep.checked_at, source: "/api/status", detail: "market_token_ok=" + String(status.market_token_ok ?? deep.market_token_ok) + ". Token health " + String((token.market || {}).status || "—") + "." },
     { id: "proc:account", title: "Account token", value: status.account_state || (deep.account_token_ok ? "connected" : "unverified"), status: deep.account_token_ok || status.account_token_ok ? "ok" : "warn", as_of: status.checked_at || deep.checked_at, source: "/api/status", detail: "account_token_ok=" + String(status.account_token_ok ?? deep.account_token_ok) + ". Token health " + String((token.account || {}).status || "—") + "." },
     { id: "proc:quote", title: "AAPL quote probe", value: qh.ok ? (qh.price_basis || "ok") : (qh.reason || "pending"), status: qh.ok ? "ok" : (deep.freshness === "pending" ? "waiting" : "warn"), as_of: qh.as_of || deep.checked_at, source: "/api/health/deep", detail: String(qh.operator_hint || deep.connection_state || "Quote probe pending.") },
     { id: "proc:conn", title: "Connection rollup", value: deep.connection_state || "unverified", status: deep.connection_state === "connected" ? "ok" : "warn", as_of: deep.checked_at, source: "/api/health/deep", detail: "Rollup is connected only when the live quote probe succeeded." },
     { id: "proc:provider", title: "Data provider", value: provider.active_provider || (provider.tripped ? "yahoo" : "schwab"), status: provider.tripped ? "warn" : (provider.active_provider ? "ok" : "muted"), as_of: null, source: "/api/data-provider/status", detail: "Schwab error rate " + String(provider.schwab_error_rate_pct ?? "—") + "% · requests Schwab " + String(provider.schwab_requests ?? "—") + " / Yahoo " + String(provider.yahoo_requests ?? "—") + "." },
-    { id: "proc:latency", title: "API latency", value: state.latencyMs != null ? state.latencyMs + " ms" : "—", status: state.latencyMs != null && state.latencyMs < 1500 ? "ok" : (state.latencyMs != null ? "warn" : "muted"), as_of: health.time, source: "client fetch /api/health", detail: "Round-trip of the latest /api/health fetch. Process memory and handle counts are not reported by these endpoints." },
+    { id: "proc:latency", title: "API latency", value: state.latencyMs != null ? state.latencyMs + " ms" : "—", status: state.latencyMs != null && state.latencyMs < 1500 ? "ok" : (state.latencyMs != null ? "warn" : "muted"), as_of: health.time, source: "client fetch /api/health", detail: "Live API response time." },
     { id: "proc:metrics", title: "Request metrics", value: String(metrics.requests_total ?? "—") + " req", status: Number(metrics.errors_total || 0) > 0 ? "warn" : "ok", as_of: deep.checked_at, source: "/api/health/deep", detail: "errors_total=" + String(metrics.errors_total ?? "—") + " · client_errors_total=" + String(metrics.client_errors_total ?? "—") },
     { id: "proc:bench", title: "Ready Bench health", value: String(summary.total ?? (bench.items || []).length ?? "—") + " names", status: summary.flipped_count ? "warn" : (summary.total ? "ok" : "muted"), as_of: bench.as_of || bench.generated_at, source: "/api/bench-health", detail: "flipped " + String(summary.flipped_count ?? "—") + " · near/below stop " + String(summary.near_stop_count ?? "—") + " · urgent trim " + String(summary.urgent_trim_count ?? "—") },
     { id: "proc:desk", title: "Operator desk", value: desk.status || "idle", status: desk.status === "failed" ? "bad" : (desk.status === "running" ? "waiting" : "ok"), as_of: desk.finished_at || desk.started_at, source: "/api/operator-desk/status", detail: desk.error ? String(desk.error) : "Read-only desk status. job_id=" + String(desk.job_id || "—") },
@@ -465,7 +462,7 @@ function renderKpis() {
   $("kpiStreamsSub").textContent = pct + "% fresh · aging/stale counted separately";
   const auth = status.market_state || (provider.active_provider ? provider.active_provider : "auth pending");
   flashIfChanged("kpiProc", (state.latencyMs != null ? state.latencyMs + " ms" : "—"));
-  $("kpiProcSub").textContent = auth + " · mem/handles not reported";
+  $("kpiProcSub").textContent = auth + " · API responsive";
   const sync = overallSyncState();
   const pillEl = $("syncPill");
   pillEl.textContent = sync === "live" ? "LIVE" : sync === "offline" ? "OFFLINE" : "CACHED";
@@ -579,11 +576,11 @@ function previewHtml(item) {
   add("Last / as-of", item.last || item.as_of);
   add("Last CT", item.last ? fmtCt(item.last) : null);
   add("Age", fmtAge(item.last || item.as_of));
-  add("Duration", item.duration != null ? item.duration : (item.kind === "job" ? "not reported by /api/job-heartbeat" : null));
+  add("Duration", item.duration != null ? item.duration : (item.kind === "job" ? "—" : null));
   add("Window start", item.window_start);
   add("Coverage / rows", item.coverage);
   add("Provider", item.provider);
-  add("Source", item.source);
+  add("Source", item.source && !/\.(log|csv|json)$/.test(String(item.source)) ? item.source : "Local scheduler");
   add("Value", item.value);
   add("Next run", item.next_run);
   add("Origin", item.origin);

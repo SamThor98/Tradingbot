@@ -515,11 +515,11 @@ function renderTable() {
         </div>
         <span class="sector-sub">${esc(r.sector)}</span>
       </td>
-      <td class="num mono"><strong title="${esc(priceTitle(r))}">${fmtPrice(r.last)}</strong><span class="sector-sub price-asof" title="${esc(priceTitle(r))}">${esc(priceStamp(r))}</span><span class="sector-sub bd-${buyDistance(r).kind}">${esc(buyDistance(r).text)}</span></td>
+      <td class="num mono"><strong title="${esc(priceTitle(r))}">${fmtPrice(r.last)}</strong><span class="sector-sub bd-${buyDistance(r).kind}">${esc(buyDistance(r).text)}</span></td>
       <td>${renderZoneBar(r)}</td>
       <td><div class="pillar-leds">${leds}</div></td>
       <td class="cat-cell">
-        ${countdownChipHtml(cdNext(r.ticker), r.calDays, r.actionLabel)}
+        <span class="cat-days mono">${r.calDays != null ? esc(r.calDays + "d") : "—"}</span><span class="cat-sub">${esc(r.actionLabel || "")}</span>
       </td>
       <td class="num"><button class="btn-ghost open-hub-btn" data-ticker="${esc(r.ticker)}">Card →</button></td>
     </tr>`;
