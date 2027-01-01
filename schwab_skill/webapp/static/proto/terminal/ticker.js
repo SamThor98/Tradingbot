@@ -782,12 +782,12 @@ async function hydrateVerdictBanner(sym) {
   const qs = document.getElementById("vbQuestions");
   const reason = document.getElementById("vbReason");
   if (!pill || !reason) return;
-  pill.textContent = "CHECKING\u2026";
+  pill.textContent = "";
   const res = await apiFetch(`/api/datalayer/verdict/${encodeURIComponent(sym)}`, { timeoutMs: 8000 });
   if (!res?.ok || !res.data) {
-    pill.textContent = "UNAVAILABLE";
+    pill.textContent = "—";
     pill.className = "vb-pill mono vb-pill-avoid";
-    reason.textContent = res?.error || "Data layer verdict unavailable.";
+    reason.textContent = "";
     return;
   }
   const v = res.data;
@@ -795,7 +795,7 @@ async function hydrateVerdictBanner(sym) {
   pill.textContent = verdict;
   pill.className = "vb-pill mono " + (verdict === "BUY-ELIGIBLE" ? "vb-pill-buy" : verdict === "WATCH" ? "vb-pill-watch" : "vb-pill-avoid");
   if (regime) {
-    regime.textContent = `Regime: ${v.iwm_regime || "CASH"}${v.hard_catalyst_override ? " \u00b7 Hard-catalyst override ACTIVE" : " \u00b7 Cash blocks non-hard"}`;
+    regime.textContent = v.iwm_regime ? "Regime: " + v.iwm_regime : "";
   }
   if (qs) {
     const items = [
