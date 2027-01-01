@@ -228,11 +228,12 @@ function renderKpis() {
   const open = calls.filter((c) => c.status === "OPEN").length;
   const resolved = calls.filter((c) => c.status !== "OPEN").length;
   const sc = state.scorecard;
-  const hit = sc && sc.hit_rate !== null && sc.hit_rate !== undefined ? Number(sc.hit_rate) : hitRateOf(calls).rate;
-  const hitN = sc?.resolved_count ?? hitRateOf(calls).n;
-  const alpha = sc && sc.mean_excess_20d_vs_spy_pct !== null && sc.mean_excess_20d_vs_spy_pct !== undefined
+  const ready = Boolean(sc && (sc.first_read_ready || sc.ready));
+  const hit = ready && sc.hit_rate !== null && sc.hit_rate !== undefined ? Number(sc.hit_rate) : null;
+  const hitN = ready ? (sc?.resolved_count ?? 0) : 0;
+  const alpha = ready && sc.mean_excess_20d_vs_spy_pct !== null && sc.mean_excess_20d_vs_spy_pct !== undefined
     ? Number(sc.mean_excess_20d_vs_spy_pct)
-    : meanAlpha(calls);
+    : null;
   const t1 = hitRateOf(calls.filter((c) => c.tier === 1));
   const upcoming = [...calls, ...state.calendar.map((e) => ({ ticker: e.ticker, date: e.event_date || e.date, days: daysUntil(e.event_date || e.date), status: "OPEN" }))]
     .filter((c) => c.status === "OPEN" && c.days !== null && c.days >= 0)
@@ -625,10 +626,11 @@ async function hydrate() {
   if (cachedCal?.data) applyCalendar(cachedCal.data);
   paintAll();
 
-  const [scoreR, journalR, entriesR, calR, impactR, bookR] = await Promise.all([
+  const [scoreR, journalR, entriesR, callsR, calR, impactR, bookR] = await Promise.all([
     apiFetch("/api/catalyst-scorecard", { timeoutMs: 6000 }),
     apiFetch("/api/catalyst-journal", { timeoutMs: 6000 }),
     apiFetch("/api/catalyst-journal/entries?limit=200", { timeoutMs: 6000 }),
+    apiFetch("/api/catalyst-journal/calls?limit=200", { timeoutMs: 6000 }),
     apiFetch("/api/catalyst-calendar?days_ahead=120", { timeoutMs: 6000 }),
     apiFetch("/api/catalyst-impact", { timeoutMs: 6000 }),
     apiFetch("/api/book/journal", { timeoutMs: 6000 }),
@@ -638,6 +640,7 @@ async function hydrate() {
   if (scoreR.ok && scoreR.data) live = applyScorecard(scoreR.data) || live;
   else if (journalR.ok && journalR.data) live = applyScorecard(journalR.data) || live;
   if (entriesR.ok && entriesR.data) live = applyEntries(entriesR.data) || live;
+  if (callsR.ok && callsR.data) live = applyEntries(callsR.data) || live;
   if (calR.ok && calR.data) live = applyCalendar(calR.data) || live;
   if (impactR.ok && Array.isArray(impactR.data?.items)) {
     for (const item of impactR.data.items) {

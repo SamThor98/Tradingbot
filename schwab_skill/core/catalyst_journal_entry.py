@@ -652,6 +652,11 @@ def _entry_from_csv_row(raw: dict[str, Any]) -> dict[str, Any]:
         "pillars_passed": pillars_passed or 0,
         "all_four_high_confidence": bool(_as_bool(raw.get("all_four_high_confidence"))),
         "places_order": False,
+        "date_logged": str(raw.get("date_logged") or logged_at or "")[:10],
+        "resolved": bool(_as_bool(raw.get("resolved"))) if raw.get("resolved") not in (None, "") else False,
+        "ret_20d_pct": _num("ret_20d_pct"),
+        "excess_20d_vs_spy_pct": _num("excess_20d_vs_spy_pct"),
+        "sidecar_only": bool(_as_bool(raw.get("sidecar_only"))) if raw.get("sidecar_only") not in (None, "") else False,
     }
 
 

@@ -932,9 +932,13 @@ import("/static/proto/terminal/callForm.js").then((mod) => {
     return (row && row.ticker) || state.activeTicker || "";
   };
   const api = mod.mountCallForm("discretionaryCallHost", { ticker: selected(), formId: "benchCallForm" });
-  const syncTicker = () => { if (api) api.setTicker(selected()); };
-  document.getElementById("benchTbody")?.addEventListener("mouseenter", syncTicker, true);
-  document.getElementById("benchCards")?.addEventListener("click", syncTicker, true);
+  const details = document.getElementById("discretionaryCallDetails");
+  details?.addEventListener("toggle", () => {
+    if (details.open && api) api.syncIfUntouched(selected());
+  });
+  document.getElementById("benchCards")?.addEventListener("click", () => {
+    if (api && details?.open) api.syncIfUntouched(selected());
+  }, true);
   void mod.mountScorecard("discretionaryScoreHost");
 }).catch(() => {});
 

@@ -1,9 +1,9 @@
 """Discretionary-call scorecard.
 
-Hidden until 24 resolved prospective calls have 20 completed sessions.
-Answers whether Sam's calls beat SPY, IWM, and RSP, and which of the four
-questions predicts outcomes. Blank seeded scores are ignored. The +0.30R
-floor is not claimed before 155 independent resolved prospective calls.
+Hidden until 24 independent resolved prospective calls have 20 completed
+sessions. Answers whether Sam's calls beat SPY, IWM, and RSP, and which of
+the four questions predicts outcomes. Blank seeded scores are ignored. The
++0.30R floor is not claimed before 155 independent resolved prospective calls.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ FIRST_READ_RESOLVED = 24
 EDGE_PROOF_N = 155
 HIGH_MIN = 4
 LOW_MAX = 2
+MIN_QUESTION_N = 4
 
 
 def _mean(values: list[float]) -> float | None:
@@ -153,18 +154,19 @@ def _hidden() -> dict[str, Any]:
 
 def build_scorecard(path: Path | None = None) -> dict[str, Any]:
     paired = _resolved_pairs(path)
-    if len(paired) < FIRST_READ_RESOLVED:
-        return _hidden()
     independent = _independent(paired)
+    if len(independent) < FIRST_READ_RESOLVED:
+        return _hidden()
     beat = {}
     for key, field in (("spy", "excess_vs_spy"), ("iwm", "excess_vs_iwm"), ("rsp", "excess_vs_rsp")):
-        values = [float(row["outcome"][field]) for row in paired if row["outcome"].get(field) is not None]
+        values = [float(row["outcome"][field]) for row in independent if row["outcome"].get(field) is not None]
         mean = _mean(values)
         beat[key] = {
             "n": len(values),
             "mean_excess": mean,
             "beat": None if mean is None else mean > 0,
         }
+    beat_all = all(beat[key]["beat"] is True for key in ("spy", "iwm", "rsp"))
     questions = []
     for qid in QUESTION_IDS:
         xs: list[float] = []
@@ -174,7 +176,7 @@ def build_scorecard(path: Path | None = None) -> dict[str, Any]:
         conf_x: list[float] = []
         conf_y: list[float] = []
         conf_map = {"low": 1.0, "medium": 2.0, "high": 3.0}
-        for row in paired:
+        for row in independent:
             excess = row["outcome"].get("excess_vs_spy")
             if excess is None:
                 continue
@@ -191,25 +193,31 @@ def build_scorecard(path: Path | None = None) -> dict[str, Any]:
                 conf_x.append(conf_map[conf])
                 conf_y.append(float(excess))
         rho = spearman(xs, ys)
+        enough = len(xs) >= MIN_QUESTION_N and rho is not None
         questions.append(
             {
                 "id": qid,
                 "label": QUESTION_LABELS[qid],
                 "n": len(xs),
-                "rank_correlation": rho,
-                "rank_pvalue": spearman_pvalue(rho, len(xs)),
+                "enough": enough,
+                "rank_correlation": rho if enough else None,
+                "rank_pvalue": spearman_pvalue(rho, len(xs)) if enough else None,
                 "high_n": len(high),
                 "low_n": len(low),
-                "high_mean_excess": _mean(high),
-                "low_mean_excess": _mean(low),
-                "high_minus_low": None if not high or not low else (_mean(high) or 0) - (_mean(low) or 0),
-                "split_pvalue": _welch_pvalue(high, low),
+                "high_mean_excess": _mean(high) if enough else None,
+                "low_mean_excess": _mean(low) if enough else None,
+                "high_minus_low": None if not enough or not high or not low else (_mean(high) or 0) - (_mean(low) or 0),
+                "split_pvalue": _welch_pvalue(high, low) if enough else None,
                 "confidence_n": len(conf_x),
-                "confidence_rank_correlation": spearman(conf_x, conf_y),
-                "confidence_rank_pvalue": spearman_pvalue(spearman(conf_x, conf_y), len(conf_x)),
+                "confidence_rank_correlation": spearman(conf_x, conf_y) if len(conf_x) >= MIN_QUESTION_N else None,
+                "confidence_rank_pvalue": spearman_pvalue(spearman(conf_x, conf_y), len(conf_x))
+                if len(conf_x) >= MIN_QUESTION_N
+                else None,
             }
         )
-    r_values = [float(row["outcome"]["r_multiple"]) for row in paired if row["outcome"].get("r_multiple") is not None]
+    r_values = [
+        float(row["outcome"]["r_multiple"]) for row in independent if row["outcome"].get("r_multiple") is not None
+    ]
     n_ind = len(independent)
     return {
         "ready": True,
@@ -221,6 +229,7 @@ def build_scorecard(path: Path | None = None) -> dict[str, Any]:
             "label": "Early" if n_ind < EDGE_PROOF_N else None,
             "mean_r": _mean(r_values),
             "beat": beat,
+            "beat_all": beat_all,
             "questions": questions,
             "edge_claim_allowed": False,
         },

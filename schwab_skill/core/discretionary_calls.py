@@ -13,7 +13,7 @@ import logging
 import math
 import os
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -61,6 +61,48 @@ class DiscretionaryCallError(ValueError):
 
 def chicago_today() -> date:
     return datetime.now(CHICAGO).date()
+
+
+def parse_utc(value: Any) -> datetime | None:
+    text = str(value or "").strip()
+    if not text:
+        return None
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        stamp = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return stamp.astimezone(timezone.utc)
+
+
+def chicago_date_of(value: Any) -> date | None:
+    stamp = parse_utc(value) if not isinstance(value, datetime) else value
+    if stamp is None:
+        return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return stamp.astimezone(CHICAGO).date()
+
+
+def _strict_int(value: Any) -> int | None:
+    if isinstance(value, bool) or value is None or value == "":
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        if not math.isfinite(value) or not value.is_integer():
+            return None
+        return int(value)
+    text = str(value).strip()
+    if not text:
+        return None
+    body = text[1:] if text[:1] in {"+", "-"} else text
+    if not body.isdigit():
+        return None
+    return int(text)
 
 
 def default_calls_path(csv_path: Path | str | None = None) -> Path:
@@ -118,25 +160,15 @@ def _finite(value: Any) -> float | None:
 
 
 def _as_score(value: Any, field: str) -> int:
-    if isinstance(value, bool) or value is None or value == "":
-        raise DiscretionaryCallError(f"{field}_must_be_1_to_5")
-    try:
-        score = int(value)
-    except (TypeError, ValueError) as exc:
-        raise DiscretionaryCallError(f"{field}_must_be_1_to_5") from exc
-    if score < 1 or score > 5:
+    score = _strict_int(value)
+    if score is None or score < 1 or score > 5:
         raise DiscretionaryCallError(f"{field}_must_be_1_to_5")
     return score
 
 
 def _optional_score(value: Any) -> int | None:
-    if value is None or value == "":
-        return None
-    try:
-        score = int(value)
-    except (TypeError, ValueError):
-        return None
-    if score < 1 or score > 5:
+    score = _strict_int(value)
+    if score is None or score < 1 or score > 5:
         return None
     return score
 
@@ -155,12 +187,16 @@ def _optional_confidence(value: Any) -> str | None:
 
 def _parse_date(value: Any, field: str) -> str:
     if value is None or str(value).strip() == "":
-        return chicago_today().isoformat()
-    text = str(value).strip()[:10]
-    try:
-        return date.fromisoformat(text).isoformat()
-    except ValueError as exc:
-        raise DiscretionaryCallError(f"{field}_must_be_yyyy_mm_dd") from exc
+        parsed = chicago_today()
+    else:
+        text = str(value).strip()[:10]
+        try:
+            parsed = date.fromisoformat(text)
+        except ValueError as exc:
+            raise DiscretionaryCallError(f"{field}_must_be_yyyy_mm_dd") from exc
+    if parsed > chicago_today():
+        raise DiscretionaryCallError("date_cannot_be_future")
+    return parsed.isoformat()
 
 
 def _optional_price(value: Any) -> float | None:
@@ -209,12 +245,7 @@ def validate_call_payload(payload: dict[str, Any], *, require_scores: bool = Tru
         raise DiscretionaryCallError("invalid_ticker")
     call_date = _parse_date(payload.get("date") or payload.get("call_date") or payload.get("date_logged"), "date")
     stop_raw = payload.get("stop_tier") if payload.get("stop_tier") not in (None, "") else payload.get("catalyst_tier")
-    if isinstance(stop_raw, bool) or stop_raw is None or stop_raw == "":
-        raise DiscretionaryCallError("stop_tier_must_be_1_to_4")
-    try:
-        stop_tier = int(stop_raw)
-    except (TypeError, ValueError) as exc:
-        raise DiscretionaryCallError("stop_tier_must_be_1_to_4") from exc
+    stop_tier = _strict_int(stop_raw)
     if stop_tier not in STOP_TIER_PCT:
         raise DiscretionaryCallError("stop_tier_must_be_1_to_4")
     catalyst_type = str(payload.get("catalyst_type") or payload.get("type") or "").strip()
@@ -376,6 +407,7 @@ def append_call(payload: dict[str, Any], path: Path | None = None) -> dict[str, 
             return public_call(duplicate, _outcome_map(rows).get(str(duplicate.get("entry_id"))))
         logged_at = utc_now_iso()
         call_date = date.fromisoformat(validated["call_date"])
+        logged_day = chicago_date_of(logged_at) or chicago_today()
         entry = {
             "record_type": "call",
             "entry_id": str(uuid.uuid4()),
@@ -392,7 +424,7 @@ def append_call(payload: dict[str, Any], path: Path | None = None) -> dict[str, 
             "note": validated["note"],
             "client_token": validated["client_token"],
             "seeded": False,
-            "prospective": call_date >= EVAL_CLOCK_DATE,
+            "prospective": call_date == logged_day,
             "overall_conviction": None,
             "places_order": False,
             "source": "discretionary_call",
@@ -605,13 +637,14 @@ def merged_journal_rows(csv_path: Path | None = None, calls_path: Path | None = 
             "seeded": public.get("seeded"),
             "prospective": public.get("prospective"),
             "overall_conviction": public.get("overall_conviction"),
+            "sidecar_only": entry_id not in by_id,
         }
         if public.get("resolved"):
             overlay["ret_20d_pct"] = "" if public.get("ret_20d") is None else str(float(public["ret_20d"]) * 100.0)
             overlay["excess_20d_vs_spy_pct"] = (
                 "" if public.get("excess_20d_vs_spy_pct") is None else str(public.get("excess_20d_vs_spy_pct"))
             )
-            overlay["outcome"] = "stop" if public.get("stop_hit") else "held"
+            overlay["outcome"] = "stop" if public.get("stop_hit") is True else "held"
             overlay["resolved"] = True
         if public.get("resolved_60d") and public.get("ret_60d") is not None:
             overlay["ret_60d_pct"] = str(float(public["ret_60d"]) * 100.0)

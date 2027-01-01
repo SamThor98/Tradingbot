@@ -2,6 +2,8 @@
 
 Prefers DuckDB ``v_schwab_daily`` / ``v_benchmarks``, then the compact Schwab
 parquet cache that actually holds current ETON, RSKD, SPY, IWM, and RSP bars.
+If a source exists but is stale or missing required sessions, later sources
+are tried. Schwab daily history is used only when local sources fall short.
 Stale EODHD dumps (cut off 2026-12-18) are not used. Never invents prices.
 """
 
@@ -27,6 +29,7 @@ COMPACT_EOD = Path(r"D:\TradingBot\data\eodhd\compact\eod")
 PRICE_CACHE = Path(r"C:\TradingBot\price_cache")
 BARS_DIR_ENV = "DISCRETIONARY_BARS_DIR"
 BENCHMARKS = ("SPY", "IWM", "RSP")
+_BAR_CACHE: dict[str, pd.DataFrame | None] = {}
 
 
 def duckdb_path() -> Path:
@@ -129,10 +132,11 @@ def _read_parquet(path: Path) -> pd.DataFrame | None:
         return None
 
 
-def _bars_from_dir(ticker: str) -> pd.DataFrame | None:
+def _dir_bar_frames(ticker: str) -> list[pd.DataFrame]:
     configured = (os.getenv(BARS_DIR_ENV) or "").strip()
     folders = [Path(configured)] if configured else [COMPACT_EXTRA, COMPACT_EOD, PRICE_CACHE]
     names = (f"{ticker}.parquet", f"{ticker}.csv")
+    frames: list[pd.DataFrame] = []
     for folder in folders:
         for name in names:
             path = folder / name
@@ -145,8 +149,13 @@ def _bars_from_dir(ticker: str) -> pd.DataFrame | None:
             else:
                 frame = _read_parquet(path)
             if frame is not None:
-                return frame
-    return None
+                frames.append(frame)
+    return frames
+
+
+def _bars_from_dir(ticker: str) -> pd.DataFrame | None:
+    frames = _dir_bar_frames(ticker)
+    return frames[0] if frames else None
 
 
 def _duckdb_bars(ticker: str, *, benchmark: bool) -> pd.DataFrame | None:
@@ -173,7 +182,7 @@ def _duckdb_bars(ticker: str, *, benchmark: bool) -> pd.DataFrame | None:
     return normalize_ohlc(frame)
 
 
-def _schwab_bars(ticker: str) -> pd.DataFrame | None:
+def _schwab_bars(ticker: str, *, days: int = 400) -> pd.DataFrame | None:
     if (os.getenv("DISCRETIONARY_DISABLE_SCHWAB") or "").strip().lower() in {"1", "true", "yes"}:
         return None
     try:
@@ -181,25 +190,111 @@ def _schwab_bars(ticker: str) -> pd.DataFrame | None:
     except Exception:
         return None
     try:
-        frame = get_daily_history(ticker, days=400)
+        frame = get_daily_history(ticker, days=max(int(days), 40))
     except Exception as exc:
         LOG.warning("Schwab daily history failed for %s: %s", ticker, exc)
         return None
     return normalize_ohlc(frame)
 
 
-def load_bars(ticker: str, *, benchmark: bool = False, allow_schwab: bool = True) -> pd.DataFrame | None:
+def begin_bar_cache() -> None:
+    _BAR_CACHE.clear()
+
+
+def frame_covers(frame: pd.DataFrame | None, sessions: list[date] | tuple[date, ...] | None) -> bool:
+    if frame is None or frame.empty:
+        return False
+    if not sessions:
+        return True
+    for session in sessions:
+        if pd.Timestamp(session) not in frame.index:
+            return False
+        row = frame.loc[pd.Timestamp(session)]
+        if any(_finite_positive(row[col]) is None for col in ("open", "high", "low", "close")):
+            return False
+    return True
+
+
+def _coverage_score(frame: pd.DataFrame | None, sessions: list[date] | tuple[date, ...] | None) -> int:
+    if frame is None or frame.empty:
+        return -1
+    if not sessions:
+        return int(len(frame))
+    hits = 0
+    for session in sessions:
+        if pd.Timestamp(session) in frame.index:
+            hits += 1
+    return hits
+
+
+def _schwab_days_for(sessions: list[date] | tuple[date, ...] | None) -> int:
+    if not sessions:
+        return 400
+    oldest = min(sessions)
+    span = (date.today() - oldest).days + 20
+    return max(400, span)
+
+
+def _candidate_frames(
+    ticker: str,
+    *,
+    benchmark: bool,
+    allow_schwab: bool,
+    sessions: list[date] | tuple[date, ...] | None,
+) -> list[pd.DataFrame]:
+    frames: list[pd.DataFrame] = []
+    duck = _duckdb_bars(ticker, benchmark=benchmark or ticker in BENCHMARKS)
+    if duck is None and (benchmark or ticker in BENCHMARKS):
+        duck = _duckdb_bars(ticker, benchmark=False)
+    if duck is not None:
+        frames.append(duck)
+        if frame_covers(duck, sessions):
+            return frames
+    for frame in _dir_bar_frames(ticker):
+        frames.append(frame)
+        if frame_covers(frame, sessions):
+            return frames
+    if allow_schwab:
+        live = _schwab_bars(ticker, days=_schwab_days_for(sessions))
+        if live is not None:
+            frames.append(live)
+    return frames
+
+
+def load_bars(
+    ticker: str,
+    *,
+    benchmark: bool = False,
+    allow_schwab: bool = True,
+    needed_sessions: list[date] | tuple[date, ...] | None = None,
+) -> pd.DataFrame | None:
     symbol = str(ticker or "").strip().upper()
     if not symbol:
         return None
-    frame = _duckdb_bars(symbol, benchmark=benchmark or symbol in BENCHMARKS)
-    if frame is None and (benchmark or symbol in BENCHMARKS):
-        frame = _duckdb_bars(symbol, benchmark=False)
-    if frame is None:
-        frame = _bars_from_dir(symbol)
-    if frame is None and allow_schwab:
-        frame = _schwab_bars(symbol)
-    return frame
+    cached = _BAR_CACHE.get(symbol)
+    if cached is not None and frame_covers(cached, needed_sessions):
+        return cached
+    frames = _candidate_frames(
+        symbol,
+        benchmark=benchmark or symbol in BENCHMARKS,
+        allow_schwab=allow_schwab,
+        sessions=needed_sessions,
+    )
+    chosen: pd.DataFrame | None = None
+    best = -1
+    for frame in frames:
+        if frame_covers(frame, needed_sessions):
+            chosen = frame
+            break
+        score = _coverage_score(frame, needed_sessions)
+        if score > best:
+            chosen = frame
+            best = score
+    if chosen is not None:
+        _BAR_CACHE[symbol] = chosen
+    elif symbol not in _BAR_CACHE:
+        _BAR_CACHE[symbol] = None
+    return chosen
 
 
 def completed_bars(frame: pd.DataFrame | None, now: datetime | None = None) -> pd.DataFrame | None:
@@ -228,7 +323,22 @@ def bar_on(frame: pd.DataFrame, session: date) -> dict[str, float] | None:
     }
     if any(value is None for value in payload.values()):
         return None
-    return {key: float(value) for key, value in payload.items() if value is not None}
+    out = {key: float(value) for key, value in payload.items() if value is not None}
+    raw_close = _finite_positive(row["raw_close"]) if "raw_close" in frame.columns else out["close"]
+    if raw_close is not None:
+        out["raw_close"] = float(raw_close)
+    return out
+
+
+def adjusted_explicit_price(raw_price: float, bar: dict[str, float]) -> float | None:
+    """Convert a raw traded fill onto the same adjusted basis as the bars."""
+    if raw_price <= 0:
+        return None
+    raw_close = bar.get("raw_close") or bar.get("close")
+    adj_close = bar.get("close")
+    if raw_close is None or adj_close is None or raw_close <= 0 or adj_close <= 0:
+        return None
+    return raw_price * (adj_close / raw_close)
 
 
 def source_coverage(tickers: tuple[str, ...] = ("ETON", "RSKD", "SPY", "IWM", "RSP")) -> dict[str, Any]:

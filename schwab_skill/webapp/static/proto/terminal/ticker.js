@@ -574,7 +574,7 @@ function renderFilings(mode) {
 }
 
 function renderJournal() {
-  $("journalLink").href = "#discretionaryCallHost";
+  $("journalLink").href = "#discretionaryCallDetails";
   const rows = state.journal.filter((e) => String(e.ticker || e.symbol || "").toUpperCase() === state.ticker);
   if (!rows.length) {
     $("jnlBody").innerHTML = "";
@@ -845,6 +845,10 @@ function boot() {
 
   $("prevTickerBtn").addEventListener("click", () => stepTicker(-1));
   $("nextTickerBtn").addEventListener("click", () => stepTicker(1));
+  $("journalLink")?.addEventListener("click", () => {
+    const details = $("discretionaryCallDetails");
+    if (details) details.open = true;
+  });
   const go = () => {
     const v = $("tickerSearch").value.trim().toUpperCase();
     if (v) switchTicker(v);
@@ -879,6 +883,10 @@ function boot() {
   });
   hydrate(state.ticker);
   callFormApi = mountCallForm("discretionaryCallHost", { ticker: state.ticker, formId: "tickerCallForm" });
+  $("discretionaryCallDetails")?.addEventListener("toggle", () => {
+    const details = $("discretionaryCallDetails");
+    if (details?.open && callFormApi) callFormApi.syncIfUntouched(state.ticker);
+  });
   void mountScorecard("discretionaryScoreHost");
 }
 

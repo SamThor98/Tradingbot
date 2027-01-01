@@ -4,6 +4,13 @@
   margin: 10px 0 0;
   min-width: 0;
 }
+.dcf-details {
+  margin-top: 10px;
+  min-width: 0;
+}
+.dcf-details .dcf-host {
+  margin: 0;
+}
 .dcf-form {
   display: grid;
   gap: 8px;

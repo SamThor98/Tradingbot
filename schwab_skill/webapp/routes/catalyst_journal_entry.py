@@ -29,6 +29,31 @@ from ..schemas import ApiResponse
 LOG = logging.getLogger(__name__)
 router = APIRouter(tags=["catalyst-journal-entry"], dependencies=[Depends(_require_api_key_if_set)])
 
+_CALL_ERRORS = {
+    "invalid_ticker": "Ticker",
+    "date_must_be_yyyy_mm_dd": "Date",
+    "date_cannot_be_future": "Date",
+    "stop_tier_must_be_1_to_4": "Stop",
+    "catalyst_type_required": "Catalyst",
+    "catalyst_type_too_long": "Catalyst",
+    "entry_must_be_numeric": "Entry",
+    "entry_must_be_positive": "Entry",
+    "note_too_long": "Note",
+    "client_token_invalid": "Could not log",
+    "payload_must_be_object": "Could not log",
+}
+
+
+def _plain_call_error(exc: Exception) -> str:
+    text = str(exc)
+    if text in _CALL_ERRORS:
+        return _CALL_ERRORS[text]
+    if text.endswith("_score_must_be_1_to_5") or text.endswith("_confidence_must_be_high_medium_or_low"):
+        return "Score and confidence"
+    if text.startswith("calls_"):
+        return "Could not log"
+    return "Could not log"
+
 
 def _ok(data: Any = None) -> ApiResponse:
     return ApiResponse(ok=True, data=data)
@@ -92,7 +117,7 @@ def get_discretionary_call_defaults(ticker: str | None = Query(default=None, max
     try:
         return _ok(call_defaults(ticker))
     except DiscretionaryCallError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail=_plain_call_error(exc)) from exc
     except Exception as exc:
         return _err("discretionary_call_defaults", exc)
 
@@ -111,7 +136,7 @@ def post_discretionary_call(payload: dict[str, Any] = Body(...)) -> ApiResponse:
             }
         )
     except DiscretionaryCallError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail=_plain_call_error(exc)) from exc
     except Exception as exc:
         return _err("discretionary_call_append", exc)
 
@@ -122,7 +147,7 @@ def get_discretionary_calls(limit: int = Query(default=50, ge=1, le=500)) -> Api
         entries = list_calls(limit=limit)
         return _ok({"entries": entries, "count": len(entries), "places_order": False})
     except DiscretionaryCallError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail=_plain_call_error(exc)) from exc
     except Exception as exc:
         return _err("discretionary_call_list", exc)
 

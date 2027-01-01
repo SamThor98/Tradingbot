@@ -60,7 +60,12 @@
       <div class="hero-zone" id="heroZoneBar" hidden></div>
     </section>
 
-    <div id="discretionaryCallHost" class="dcf-host"></div>
+    <details class="ol-details dcf-details" id="discretionaryCallDetails">
+      <summary><span>Log call</span></summary>
+      <div class="ol-details-body">
+        <div id="discretionaryCallHost" class="dcf-host"></div>
+      </div>
+    </details>
     <div id="discretionaryScoreHost" class="dcf-host" hidden></div>
 
     <section class="workstation">
@@ -161,7 +166,7 @@
       <article class="panel">
         <div class="panel-head">
           <span class="kicker">JOURNAL</span>
-          <a class="btn-ghost" id="journalLink" href="#discretionaryCallHost">Log call</a>
+          <a class="btn-ghost" id="journalLink" href="#discretionaryCallDetails">Log call</a>
         </div>
         <div class="term-table-wrap">
           <table class="term-table">

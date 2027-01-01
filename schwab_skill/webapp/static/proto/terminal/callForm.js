@@ -28,6 +28,16 @@ export const CATALYST_TYPES = Object.freeze([
 ]);
 
 const TICKER_RE = /^[A-Z][A-Z0-9.-]{0,9}$/;
+const ERROR_COPY = Object.freeze({
+  Ticker: "Ticker",
+  Date: "Date",
+  Stop: "Stop",
+  Catalyst: "Catalyst",
+  Entry: "Entry",
+  Note: "Note",
+  "Score and confidence": "Score and confidence",
+  "Could not log": "Could not log",
+});
 
 export function chicagoToday(now = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
@@ -43,21 +53,31 @@ export function emptyCallForm(ticker = "") {
     ticker: String(ticker || "").trim().toUpperCase(),
     date: chicagoToday(),
     entry: "",
-    stop_tier: 2,
-    catalyst_type: "Earnings",
+    stop_tier: "",
+    catalyst_type: "",
     questions: QUESTIONS.map((row) => ({ id: row.id, score: "", confidence: "" })),
     note: "",
     client_token: "",
   };
 }
 
+export function formIsUntouched(form) {
+  const state = form || emptyCallForm();
+  if (String(state.entry || "").trim()) return false;
+  if (String(state.note || "").trim()) return false;
+  if (String(state.stop_tier || "").trim()) return false;
+  if (String(state.catalyst_type || "").trim()) return false;
+  return (state.questions || []).every((row) => !row.score && !row.confidence);
+}
+
 export function payloadFromCallForm(form) {
   const ticker = String(form.ticker || "").trim().toUpperCase();
+  const stop = form.stop_tier === "" || form.stop_tier == null ? null : Number(form.stop_tier);
   return {
     ticker: TICKER_RE.test(ticker) ? ticker : "",
     date: String(form.date || chicagoToday()).slice(0, 10),
     entry: form.entry === "" || form.entry == null ? null : form.entry,
-    stop_tier: Number(form.stop_tier),
+    stop_tier: Number.isInteger(stop) ? stop : null,
     catalyst_type: String(form.catalyst_type || "").trim(),
     questions: (form.questions || []).map((row) => ({
       id: row.id,
@@ -67,6 +87,14 @@ export function payloadFromCallForm(form) {
     note: String(form.note || ""),
     client_token: String(form.client_token || ""),
   };
+}
+
+export function plainCallError(res) {
+  const detail = res && res.data && typeof res.data.detail === "string" ? res.data.detail : "";
+  const raw = String(detail || (res && res.error) || "").trim();
+  if (ERROR_COPY[raw]) return ERROR_COPY[raw];
+  if (!raw || raw.startsWith("HTTP ") || raw.includes("_")) return "Could not log";
+  return raw;
 }
 
 function scoreButtons(qid, selected) {
@@ -94,9 +122,13 @@ function confidenceSelect(qid, selected) {
 
 export function callFormHtml(form, { formId = "discretionaryCallForm" } = {}) {
   const state = form || emptyCallForm();
-  const types = CATALYST_TYPES.map(
-    (value) => `<option value="${escapeHtml(value)}"${state.catalyst_type === value ? " selected" : ""}>${escapeHtml(value)}</option>`,
-  ).join("");
+  const types = [`<option value="">Catalyst</option>`]
+    .concat(
+      CATALYST_TYPES.map(
+        (value) => `<option value="${escapeHtml(value)}"${state.catalyst_type === value ? " selected" : ""}>${escapeHtml(value)}</option>`,
+      ),
+    )
+    .join("");
   const tiers = STOP_TIERS.map((row) => {
     const active = Number(state.stop_tier) === row.tier;
     return `<button type="button" class="chip${active ? " active" : ""}" data-stop-tier="${row.tier}" aria-pressed="${active ? "true" : "false"}">${escapeHtml(row.label)}</button>`;
@@ -115,16 +147,16 @@ export function callFormHtml(form, { formId = "discretionaryCallForm" } = {}) {
         <input name="ticker" class="mono" maxlength="10" value="${escapeHtml(state.ticker || "")}" />
       </label>
       <label>Date
-        <input name="date" type="date" value="${escapeHtml(state.date || chicagoToday())}" />
+        <input name="date" type="date" max="${escapeHtml(chicagoToday())}" value="${escapeHtml(state.date || chicagoToday())}" />
       </label>
       <label>Entry
         <input name="entry" class="mono" inputmode="decimal" placeholder="Next open" value="${escapeHtml(state.entry || "")}" />
       </label>
-      <label>Type
+      <label>Catalyst
         <select name="catalyst_type">${types}</select>
       </label>
     </div>
-    <div class="dcf-tiers" role="group" aria-label="Stop tier">${tiers}</div>
+    <div class="dcf-tiers" role="group" aria-label="Stop">${tiers}</div>
     <div class="dcf-questions">${rows}</div>
     <label class="dcf-note">Note
       <input name="note" maxlength="1000" value="${escapeHtml(state.note || "")}" />
@@ -151,6 +183,14 @@ function readForm(root, state) {
   return state;
 }
 
+function clearCallFields(state, ticker) {
+  const keptDate = state.date || chicagoToday();
+  const keptToken = state.client_token;
+  Object.assign(state, emptyCallForm(ticker));
+  state.date = keptDate;
+  state.client_token = keptToken;
+}
+
 function setMsg(root, text, kind = "") {
   const el = root.querySelector("[data-dcf-msg]");
   if (!el) return;
@@ -172,6 +212,17 @@ export function mountCallForm(host, { ticker = "", formId = "discretionaryCallFo
     state.client_token = keepToken;
   }
 
+  function applyTicker(next, { forceClear = false } = {}) {
+    readForm(root, state);
+    const symbol = String(next || "").trim().toUpperCase();
+    const current = String(state.ticker || "").trim().toUpperCase();
+    if (symbol !== current || forceClear) {
+      if (symbol !== current) clearCallFields(state, symbol);
+      else state.ticker = symbol;
+    }
+    paint();
+  }
+
   root.addEventListener("click", (event) => {
     const scoreBtn = event.target.closest("[data-score]");
     if (scoreBtn && root.contains(scoreBtn)) {
@@ -191,6 +242,12 @@ export function mountCallForm(host, { ticker = "", formId = "discretionaryCallFo
     }
   });
 
+  root.addEventListener("change", (event) => {
+    const input = event.target;
+    if (!input || input.name !== "ticker" || !root.contains(input)) return;
+    applyTicker(input.value);
+  });
+
   root.addEventListener("submit", async (event) => {
     const form = event.target.closest(".dcf-form");
     if (!form || !root.contains(form)) return;
@@ -199,6 +256,18 @@ export function mountCallForm(host, { ticker = "", formId = "discretionaryCallFo
     const payload = payloadFromCallForm(state);
     if (!payload.ticker) {
       setMsg(root, "Ticker", "err");
+      return;
+    }
+    if (!payload.catalyst_type) {
+      setMsg(root, "Catalyst", "err");
+      return;
+    }
+    if (payload.stop_tier == null) {
+      setMsg(root, "Stop", "err");
+      return;
+    }
+    if (payload.date > chicagoToday()) {
+      setMsg(root, "Date", "err");
       return;
     }
     if (payload.questions.some((row) => row.score == null || !row.confidence)) {
@@ -211,7 +280,7 @@ export function mountCallForm(host, { ticker = "", formId = "discretionaryCallFo
     const res = await apiFetch("/api/catalyst-journal/calls", { method: "POST", body: payload, timeoutMs: 8000 });
     if (submit) submit.disabled = false;
     if (!res.ok) {
-      setMsg(root, res.error || "Could not log", "err");
+      setMsg(root, plainCallError(res), "err");
       return;
     }
     setMsg(root, `Logged ${payload.ticker}`, "ok");
@@ -225,9 +294,16 @@ export function mountCallForm(host, { ticker = "", formId = "discretionaryCallFo
 
   return {
     setTicker(next) {
+      applyTicker(next);
+    },
+    syncIfUntouched(next) {
       readForm(root, state);
-      state.ticker = String(next || "").trim().toUpperCase();
-      paint();
+      if (!formIsUntouched(state)) return;
+      applyTicker(next);
+    },
+    isUntouched() {
+      readForm(root, state);
+      return formIsUntouched(state);
     },
     state,
   };
@@ -238,6 +314,7 @@ export function scorecardHtml(payload) {
   const card = payload.scorecard;
   const early = card.label ? `<span class="dcf-early">${escapeHtml(card.label)}</span>` : "";
   const beat = card.beat || {};
+  const beatAll = card.beat_all === true ? "Yes" : "No";
   const beatBits = ["spy", "iwm", "rsp"]
     .map((key) => {
       const row = beat[key] || {};
@@ -249,6 +326,7 @@ export function scorecardHtml(payload) {
     .join("");
   const questions = (card.questions || [])
     .map((row) => {
+      if (row.enough === false) return "";
       const rho = row.rank_correlation == null ? "" : Number(row.rank_correlation).toFixed(2);
       if (!rho) return "";
       return `<div class="dcf-kpi"><span>${escapeHtml(row.label || "")}</span><strong>${escapeHtml(rho)}</strong></div>`;
@@ -256,7 +334,8 @@ export function scorecardHtml(payload) {
     .join("");
   return `<section class="dcf-scorecard" data-discretionary-scorecard="ready">
     <div class="dcf-score-head"><span>Calls vs benchmarks</span>${early}</div>
-    <div class="dcf-kpis">${beatBits}</div>
+    <div class="dcf-kpis"><div class="dcf-kpi"><span>Beat SPY, IWM, RSP</span><strong>${beatAll}</strong></div>${beatBits}</div>
+    <div class="dcf-score-head"><span>Predictive value</span></div>
     <div class="dcf-kpis">${questions}</div>
   </section>`;
 }
