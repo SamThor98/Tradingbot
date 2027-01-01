@@ -1,4 +1,4 @@
-/* Data Streams Health & Filing Intel — seed-first, live hydrate. Read-only. */
+/* Data Streams Health & Filing Intel -- seed-first, live hydrate. Read-only. */
 
 import {
   apiFetch,
@@ -25,22 +25,22 @@ const CORE = [
 ];
 
 const SEED_STREAMS = [
-  { id: "price_cache", status: "healthy", rows: 1842, as_of: "2026-12-31", feeds: ["Ticker Hub", "Scanner"], next_action: "Daily bars cover the last completed session.", pit_safe: true },
-  { id: "form4_insiders", status: "healthy", rows: 416, as_of: "2026-12-30", feeds: ["Ticker Hub", "Synapses"], next_action: "Form 4 coverage is cached.", pit_safe: true },
-  { id: "xbrl_fundamentals", status: "healthy", rows: 508, as_of: "2026-12-28", feeds: ["Ticker Hub", "Research Desk"], next_action: "XBRL coverage is cached.", pit_safe: true },
-  { id: "form13f_holdings", status: "stale", rows: 92, as_of: "2026-11-14", feeds: ["Ticker Hub"], next_action: "13F cache is inside quarterly lag.", pit_safe: true },
-  { id: "sic_directory", status: "healthy", rows: 612, as_of: "2026-12-20", feeds: ["Ticker Hub", "Signal Lab"], next_action: "SIC coverage is cached.", pit_safe: false },
-  { id: "filing_intel", status: "healthy", rows: 1284, as_of: "2026-12-31", feeds: ["Filing Intel", "Ticker Hub"], next_action: "Filing Intel is current enough to read events.", pit_safe: true },
-  { id: "ready_bench_catalyst", status: "healthy", rows: 24, as_of: "2026-12-30", feeds: ["Catalyst Journal"], next_action: "Bench and journal rows are on file.", pit_safe: true },
-  { id: "macro_canonical", status: "healthy", rows: 5, as_of: "2026-12-19", feeds: ["Research Desk"], next_action: "All five canonical macro releases are cached.", pit_safe: false },
+  { id: "price_cache", status: "healthy", rows: 1842, as_of: "2026-12-31", feeds: ["Ticker Hub", "Scanner"], next_action: "", pit_safe: true },
+  { id: "form4_insiders", status: "healthy", rows: 416, as_of: "2026-12-30", feeds: ["Ticker Hub", "Synapses"], next_action: "", pit_safe: true },
+  { id: "xbrl_fundamentals", status: "healthy", rows: 508, as_of: "2026-12-28", feeds: ["Ticker Hub", "Research Desk"], next_action: "", pit_safe: true },
+  { id: "form13f_holdings", status: "stale", rows: 92, as_of: "2026-11-14", feeds: ["Ticker Hub"], next_action: "Quarterly lag", pit_safe: true },
+  { id: "sic_directory", status: "healthy", rows: 612, as_of: "2026-12-20", feeds: ["Ticker Hub", "Signal Lab"], next_action: "", pit_safe: false },
+  { id: "filing_intel", status: "healthy", rows: 1284, as_of: "2026-12-31", feeds: ["Filing Intel", "Ticker Hub"], next_action: "", pit_safe: true },
+  { id: "ready_bench_catalyst", status: "healthy", rows: 24, as_of: "2026-12-30", feeds: ["Catalyst Journal"], next_action: "", pit_safe: true },
+  { id: "macro_canonical", status: "healthy", rows: 5, as_of: "2026-12-19", feeds: ["Research Desk"], next_action: "", pit_safe: false },
 ];
 
 const SEED_EVENTS = [
-  { ticker: "ETON", form: "8-K", event_date: "2026-12-30", source: "8k", change_type: "catalyst", direction: "positive", severity: 4, summary: "Libervant PDUFA calendar update — material catalyst window.", counts_as_catalyst: true, catalyst_tier: 1 },
+  { ticker: "ETON", form: "8-K", event_date: "2026-12-30", source: "8k", change_type: "catalyst", direction: "positive", severity: 4, summary: "Libervant PDUFA calendar update -- material catalyst window.", counts_as_catalyst: true, catalyst_tier: 1 },
   { ticker: "KLIC", form: "8-K", event_date: "2026-12-29", source: "8k", change_type: "earnings", direction: "neutral", severity: 3, summary: "Item 2.02 results filed; next print estimated early Feb.", counts_as_catalyst: true, catalyst_tier: 2 },
   { ticker: "VCEL", form: "4", event_date: "2026-12-29", source: "form4", change_type: "insider", direction: "positive", severity: 2, summary: "Open-market insider buy cluster on Form 4.", counts_as_catalyst: false },
   { ticker: "PEGA", form: "10-Q", event_date: "2026-12-22", source: "10q", change_type: "periodic", direction: "neutral", severity: 2, summary: "Quarterly XBRL: revenue mix shift, margins stable.", counts_as_catalyst: false },
-  { ticker: "QNST", form: "8-K", event_date: "2026-12-18", source: "8k", change_type: "financing", direction: "negative", severity: 4, summary: "ATM / financing disclosure — dilution risk flag.", counts_as_catalyst: false, tags_json: ["dilution"] },
+  { ticker: "QNST", form: "8-K", event_date: "2026-12-18", source: "8k", change_type: "financing", direction: "negative", severity: 4, summary: "ATM / financing disclosure -- dilution risk flag.", counts_as_catalyst: false, tags_json: ["dilution"] },
   { ticker: "USLM", form: "10-K", event_date: "2026-12-12", source: "10k", change_type: "periodic", direction: "positive", severity: 3, summary: "Annual filing: FCF positive, floor-screen ready.", counts_as_catalyst: true },
   { ticker: "NTCT", form: "8-K", event_date: "2026-12-11", source: "8k", change_type: "guidance", direction: "positive", severity: 3, summary: "Guidance raise on networking demand.", counts_as_catalyst: true },
   { ticker: "DCTH", form: "4", event_date: "2026-12-09", source: "form4", change_type: "insider", direction: "neutral", severity: 1, summary: "Tax-withholding Form 4; low signal.", counts_as_catalyst: false },
@@ -90,6 +90,24 @@ const SEED_OS = {
 
 const SEED_PROVIDER = { active_provider: "schwab", tripped: false, schwab_error_rate_pct: 0.4 };
 
+const COL_LABELS = {
+  ticker: "Ticker",
+  verdict: "Verdict",
+  reason_line: "Reason",
+  q1_capital_flow: "Flow",
+  q2_price_action: "Price",
+  q3_catalyst: "Catalyst",
+  q4_business_inflect: "Business",
+  is_bench: "Bench",
+  as_of: "As of",
+  source_available_at: "Available",
+  time_right: "As of",
+  missing_or_stale_streams: "Stream issues",
+  row_count: "Rows",
+  last_check: "Checked",
+  date_range: "Range",
+};
+
 const state = {
   streams: SEED_STREAMS.map(normalizeSeedStream),
   selected: "price_cache",
@@ -110,6 +128,24 @@ const state = {
 };
 
 function $(safe) { return document.getElementById(safe); }
+
+function isBlank(v) {
+  if (v == null) return true;
+  const s = String(v).trim();
+  if (!s) return true;
+  const low = s.toLowerCase();
+  return low === "-" || low === "--" || low === "unknown" || low === "missing" || low === "n/a" || low === "null" || low === "undefined" || low === "none";
+}
+
+function shown(v) {
+  return isBlank(v) ? "" : String(v);
+}
+
+function humanizeKey(key) {
+  const raw = String(key || "");
+  if (COL_LABELS[raw]) return COL_LABELS[raw];
+  return raw.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 function platformStatus(raw) {
   const s = String(raw || "").toLowerCase();
@@ -158,7 +194,7 @@ function formOf(ev) {
   if (raw.includes("10-Q") || raw === "10Q") return "10-Q";
   if (raw.includes("8-K") || raw === "8K") return "8-K";
   if (raw === "4" || raw.includes("FORM 4") || raw.includes("FORM4")) return "4";
-  return raw || "—";
+  return raw || "";
 }
 
 function signalOf(ev) {
@@ -189,15 +225,6 @@ function normalizeEvent(ev) {
     signal: sig.label,
     signalCls: sig.cls,
   };
-}
-
-function freshnessPct(stream) {
-  if (!stream.as_of) return 8;
-  const d = new Date(String(stream.as_of).length <= 10 ? stream.as_of + "T00:00:00" : stream.as_of);
-  if (Number.isNaN(d.getTime())) return 12;
-  const ageH = Math.max(0, (Date.now() - d.getTime()) / 3600000);
-  const pct = Math.max(6, Math.min(100, 100 - (ageH / (stream.maxAgeH || 72)) * 100));
-  return Math.round(pct);
 }
 
 function mergeStreams(platform, health, osHealth, iwm) {
@@ -271,7 +298,7 @@ function renderKpis() {
   const healthy = state.streams.filter((s) => s.status === "healthy").length;
   const total = state.streams.length;
   $("kpiHealthy").textContent = `${healthy} / ${total}`;
-  $("kpiHealthySub").textContent = healthy === total ? "All core streams current" : `${total - healthy} need attention`;
+  $("kpiHealthySub").textContent = healthy === total ? "" : `${total - healthy} need attention`;
   const card = $("kpiHealthy").closest(".kpi-card");
   card.classList.remove("kpi-emerald", "kpi-amber", "kpi-crimson");
   card.classList.add(healthy === total ? "kpi-emerald" : healthy >= total - 1 ? "kpi-amber" : "kpi-crimson");
@@ -283,17 +310,20 @@ function renderKpis() {
   dated.sort((a, b) => b.t - a.t);
   if (dated.length) {
     $("kpiAge").textContent = `${formatAge(dated[0].as_of)} / ${formatAge(dated[dated.length - 1].as_of)}`;
-    $("kpiAgeSub").textContent = `${formatDate(dated[0].as_of)} → ${formatDate(dated[dated.length - 1].as_of)}`;
+    $("kpiAgeSub").textContent = `${formatDate(dated[0].as_of)} to ${formatDate(dated[dated.length - 1].as_of)}`;
+  } else {
+    $("kpiAge").textContent = "";
+    $("kpiAgeSub").textContent = "";
   }
 
   const c = state.fiStatus?.counts || {};
   $("kpiFi").textContent = `${formatInt(c.universe ?? c.companies ?? 0)} / ${formatInt(c.filings ?? 0)}`;
-  $("kpiFiSub").textContent = `${formatInt(c.events ?? state.events.length)} events · ${formatInt(c.companies ?? 0)} companies`;
+  $("kpiFiSub").textContent = `${formatInt(c.events ?? state.events.length)} events`;
 
   const missed = Number(state.heartbeat?.missed_count || 0);
   const alive = missed === 0;
   $("kpiHb").textContent = alive ? "ALIVE" : "STALE";
-  $("kpiHbSub").textContent = alive ? "No missed job windows" : `${missed} missed · ${(state.heartbeat?.missed_labels || []).join(", ")}`;
+  $("kpiHbSub").textContent = alive ? "" : `${missed} missed`;
   const hbCard = $("kpiHbCard");
   hbCard.classList.remove("kpi-emerald", "kpi-amber", "kpi-crimson");
   hbCard.classList.add(alive ? "kpi-emerald" : "kpi-amber");
@@ -310,11 +340,10 @@ function renderStreams() {
         <span class="led ${s.status}" title="${escapeHtml(s.status)}"></span>
       </div>
       <div class="sc-count mono">${formatInt(s.rows)}</div>
-      <div class="sc-count-lbl">ROWS / SYMBOLS</div>
-      <div class="fresh-bar ${s.status}"><span style="width:${freshnessPct(s)}%"></span></div>
+      <div class="sc-count-lbl">ROWS</div>
       <div class="sc-foot">
-        <span class="mono">${escapeHtml(formatDate(s.as_of))}</span>
-        <span class="age-pill">${escapeHtml(formatAge(s.as_of))}</span>
+        ${s.as_of ? `<span class="mono">${escapeHtml(formatDate(s.as_of))}</span>` : ""}
+        ${s.as_of ? `<span class="age-pill">${escapeHtml(formatAge(s.as_of))}</span>` : ""}
         <span class="status-pill ${s.status}">${escapeHtml(s.status.toUpperCase())}</span>
       </div>
     </article>`).join("");
@@ -335,47 +364,52 @@ function renderDetail() {
     return;
   }
   bar.classList.add("open");
+  const note = shown(s.next_action || s.detail || "");
   bar.innerHTML = `
     <div>
       <h3>${escapeHtml(s.name)}</h3>
       <div class="detail-meta mono">
         <span>STATUS <strong class="status-pill ${s.status}">${escapeHtml(s.status.toUpperCase())}</strong></span>
         <span>ROWS <strong>${formatInt(s.rows)}</strong></span>
-        <span>AS OF <strong>${escapeHtml(formatDate(s.as_of))}</strong></span>
-        <span>AGE <strong>${escapeHtml(formatAge(s.as_of))}</strong></span>
-        <span>PIT <strong>${s.pit_safe ? "safe" : "latest vintage"}</strong></span>
+        ${s.as_of ? `<span>AS OF <strong>${escapeHtml(formatDate(s.as_of))}</strong></span>` : ""}
+        ${s.as_of ? `<span>AGE <strong>${escapeHtml(formatAge(s.as_of))}</strong></span>` : ""}
       </div>
     </div>
     <div class="detail-feeds">${(s.feeds || []).map((f) => `<span class="chip">${escapeHtml(f)}</span>`).join("")}</div>
-    <div class="detail-meta">${escapeHtml(s.next_action || s.detail || "")}</div>`;
+    ${note ? `<div class="detail-meta">${escapeHtml(note)}</div>` : ""}`;
 }
 
 function renderEvents() {
   const rows = filteredEvents();
   const body = $("eventsBody");
   if (!rows.length) {
-    body.innerHTML = `<tr><td colspan="5"><span class="empty-badge">NO EVENTS IN FILTER</span></td></tr>`;
-    $("eventCards").innerHTML = `<div class="empty-badge">NO EVENTS IN FILTER</div>`;
+    body.innerHTML = `<tr><td colspan="5"><span class="empty-badge">No events</span></td></tr>`;
+    $("eventCards").innerHTML = `<div class="empty-badge">No events</div>`;
     return;
   }
   body.innerHTML = rows.map((e) => `
     <tr data-ticker="${escapeHtml(e.ticker)}">
       <td><a class="ticker-link mono" href="/ticker/${encodeURIComponent(e.ticker)}">${escapeHtml(e.ticker)}</a></td>
-      <td><span class="form-pill">${escapeHtml(e.form)}</span></td>
-      <td class="mono">${escapeHtml(formatDate(e.event_date))}</td>
+      <td>${e.form ? `<span class="form-pill">${escapeHtml(e.form)}</span>` : ""}</td>
+      <td class="mono">${e.event_date ? escapeHtml(formatDate(e.event_date)) : ""}</td>
       <td class="${e.signalCls} mono">${escapeHtml(e.signal)}</td>
-      <td class="summary" title="${escapeHtml(e.summary)}">${escapeHtml(e.summary)}</td>
+      <td class="summary"${e.summary ? ` title="${escapeHtml(e.summary)}"` : ""}>${escapeHtml(e.summary)}</td>
     </tr>`).join("");
   $("eventCards").innerHTML = rows.map((e) => `
     <article class="event-card">
       <div class="ec-top">
         <a class="ticker-link mono" href="/ticker/${encodeURIComponent(e.ticker)}">${escapeHtml(e.ticker)}</a>
-        <span class="form-pill">${escapeHtml(e.form)}</span>
-        <span class="mono">${escapeHtml(formatDate(e.event_date))}</span>
+        ${e.form ? `<span class="form-pill">${escapeHtml(e.form)}</span>` : ""}
+        <span class="mono">${e.event_date ? escapeHtml(formatDate(e.event_date)) : ""}</span>
       </div>
       <div class="${e.signalCls} mono" style="margin-top:4px;font-size:11px">${escapeHtml(e.signal)}</div>
-      <p class="ec-sum">${escapeHtml(e.summary)}</p>
+      ${e.summary ? `<p class="ec-sum">${escapeHtml(e.summary)}</p>` : ""}
     </article>`).join("");
+}
+
+function statCell(label, value) {
+  if (isBlank(value) && value !== 0) return "";
+  return `<div class="stat-cell"><span>${escapeHtml(label)}</span><strong class="mono">${escapeHtml(String(value))}</strong></div>`;
 }
 
 function renderSide() {
@@ -384,26 +418,32 @@ function renderSide() {
   const budget = st.llm_budget || {};
   const last = (st.last_runs && st.last_runs[0]) || {};
   const nightly = st.last_run_times?.nightly || last;
-  $("fiEnabled").textContent = st.enabled === false ? "DISABLED" : "ENABLED";
-  $("fiStats").innerHTML = `
-    <div class="stat-cell"><span>ANALYZED EVENTS</span><strong class="mono">${formatInt(c.events)}</strong></div>
-    <div class="stat-cell"><span>AI SUMMARIES</span><strong class="mono">${formatInt(c.ai_summary_events)}</strong></div>
-    <div class="stat-cell"><span>FALLBACK / CAP</span><strong class="mono">${formatInt(c.fallback_events)} / ${formatInt(budget.max_calls)}</strong></div>
-    <div class="stat-cell"><span>LLM BUDGET</span><strong class="mono">${formatMoney(budget.usd)} / ${formatMoney(budget.max_usd)}</strong></div>
-    <div class="stat-cell"><span>LAST RUN</span><strong class="mono">${escapeHtml(formatDate(nightly.finished_at || last.finished_at))}</strong></div>
-    <div class="stat-cell"><span>FILINGS NEW</span><strong class="mono">${formatInt(last.filings_new)}</strong></div>`;
+  $("fiEnabled").textContent = st.enabled === false ? "OFF" : "ON";
+  $("fiStats").innerHTML = [
+    statCell("EVENTS", c.events != null ? formatInt(c.events) : ""),
+    statCell("AI SUMMARIES", c.ai_summary_events != null ? formatInt(c.ai_summary_events) : ""),
+    (c.fallback_events != null || budget.max_calls != null)
+      ? statCell("FALLBACK", `${formatInt(c.fallback_events || 0)} / ${formatInt(budget.max_calls || 0)}`)
+      : "",
+    (budget.usd != null || budget.max_usd != null)
+      ? statCell("LLM BUDGET", `${formatMoney(budget.usd)} / ${formatMoney(budget.max_usd)}`)
+      : "",
+    statCell("LAST RUN", nightly.finished_at || last.finished_at ? formatDate(nightly.finished_at || last.finished_at) : ""),
+    statCell("NEW FILINGS", last.filings_new != null ? formatInt(last.filings_new) : ""),
+  ].join("");
 
   const floorRows = (state.floor?.rows || []).slice(0, 8);
   if (!floorRows.length) {
-    $("floorList").innerHTML = '<span class="empty-badge">NO FLOOR SCREEN ROWS</span>';
+    $("floorList").innerHTML = "";
   } else {
     $("floorList").innerHTML = floorRows.map((r) => {
       const tier = String(r.tier || "");
       const cls = tier === "ready" ? "tier-ready" : tier === "fail" ? "tier-fail" : "tier-watch";
+      const score = r.score != null ? Number(r.score).toFixed(0) : "";
       return `<div class="floor-row">
         <a class="ticker-link mono" href="/ticker/${encodeURIComponent(r.ticker)}">${escapeHtml(r.ticker)}</a>
-        <span class="${cls} mono">${escapeHtml(tier.replace("_", " ").toUpperCase())}</span>
-        <span class="mono">${r.score != null ? Number(r.score).toFixed(0) : "—"}</span>
+        ${tier ? `<span class="${cls} mono">${escapeHtml(tier.replace("_", " ").toUpperCase())}</span>` : ""}
+        ${score ? `<span class="mono">${score}</span>` : ""}
       </div>`;
     }).join("");
   }
@@ -414,24 +454,40 @@ function renderSide() {
   ];
   $("watchPills").innerHTML = pills.length
     ? pills.map((r) => `<a class="watch-pill ${r.role}" href="/ticker/${encodeURIComponent(r.ticker)}">${escapeHtml(r.ticker)}</a>`).join("")
-    : '<span class="empty-badge">WATCHLIST EMPTY</span>';
+    : "";
 
   const auth = state.osHealth?.auth || {};
   const bars = state.osHealth?.bars || {};
   const fiStream = state.streams.find((s) => s.id === "filing_intel");
   const jobs = (state.heartbeat?.jobs || []).slice(0, 4);
   const prov = state.provider || {};
-  const rows = [
-    { k: "Schwab market auth", v: auth.usable ? "USABLE" : String(auth.status || "unknown").toUpperCase(), cls: auth.usable ? "hb-ok" : "hb-miss" },
-    { k: "Price bars", v: bars.label || bars.last_bar_date || "—", cls: bars.level === "green" ? "hb-ok" : bars.level === "amber" ? "hb-wait" : "hb-miss" },
-    { k: "SEC EDGAR store", v: (fiStream?.status || "—").toUpperCase(), cls: fiStream?.status === "healthy" ? "hb-ok" : fiStream?.status === "stale" ? "hb-wait" : "hb-miss" },
-    { k: "Data provider", v: `${String(prov.active_provider || "—").toUpperCase()}${prov.tripped ? " · TRIPPED" : ""}`, cls: prov.tripped ? "hb-miss" : "hb-ok" },
-    ...jobs.map((j) => ({
+  const rows = [];
+  if (auth.usable === true || (auth.status && !isBlank(auth.status))) {
+    rows.push({ k: "Schwab auth", v: auth.usable ? "USABLE" : String(auth.status).toUpperCase(), cls: auth.usable ? "hb-ok" : "hb-miss" });
+  }
+  const barVal = bars.label || bars.last_bar_date || "";
+  if (barVal) {
+    rows.push({ k: "Price bars", v: barVal, cls: bars.level === "green" ? "hb-ok" : bars.level === "amber" ? "hb-wait" : "hb-miss" });
+  }
+  if (fiStream?.status) {
+    rows.push({ k: "SEC EDGAR", v: fiStream.status.toUpperCase(), cls: fiStream.status === "healthy" ? "hb-ok" : fiStream.status === "stale" ? "hb-wait" : "hb-miss" });
+  }
+  if (prov.active_provider) {
+    rows.push({
+      k: "Provider",
+      v: `${String(prov.active_provider).toUpperCase()}${prov.tripped ? " TRIPPED" : ""}`,
+      cls: prov.tripped ? "hb-miss" : "hb-ok",
+    });
+  }
+  for (const j of jobs) {
+    if (!j.label) continue;
+    const age = j.last_success ? formatAge(j.last_success) : "";
+    rows.push({
       k: j.label,
-      v: `${String(j.status || "").toUpperCase()} · ${formatAge(j.last_success)}`,
+      v: `${String(j.status || "").toUpperCase()}${age ? " " + age : ""}`,
       cls: j.status === "ok" ? "hb-ok" : j.status === "missed" ? "hb-miss" : "hb-wait",
-    })),
-  ];
+    });
+  }
   $("providerRows").innerHTML = rows.map((r) =>
     `<div class="hb-row"><span>${escapeHtml(r.k)}</span><span class="mono ${r.cls}">${escapeHtml(r.v)}</span></div>`,
   ).join("");
@@ -447,15 +503,15 @@ function renderDataVerdict() {
   if (!total) {
     pill.textContent = "CHECKING";
     pill.className = "ol-verdict-pill watch";
-    reason.textContent = "Checking local data streams…";
+    reason.textContent = "";
     return;
   }
   const ok = healthy === total && missed === 0;
   pill.textContent = ok ? "HEALTHY" : "ATTENTION";
   pill.className = "ol-verdict-pill " + (ok ? "ok" : "watch");
   reason.textContent = ok
-    ? "All " + total + " streams are current."
-    : (total - healthy) + " of " + total + " streams need attention" + (missed ? ", and " + missed + " scheduled job" + (missed === 1 ? "" : "s") + " missed" : "") + ".";
+    ? ""
+    : (total - healthy) + " of " + total + " streams" + (missed ? ", " + missed + " job" + (missed === 1 ? "" : "s") + " missed" : "");
 }
 
 function renderAll() {
@@ -587,7 +643,8 @@ hydrate();
 
 /* Data layer: stream health rows, verdicts, read-only query. */
 function dlPill(val) {
-  const v = String(val || "MISSING").toUpperCase();
+  if (isBlank(val)) return "";
+  const v = String(val).toUpperCase();
   let cls = "dl-pill-miss";
   if (v === "PASS" || v === "BUY-ELIGIBLE") cls = "dl-pill-buy";
   else if (v === "WARN" || v === "WATCH") cls = "dl-pill-watch";
@@ -601,22 +658,21 @@ async function hydrateDataLayerHealth() {
   const res = await apiFetch("/api/datalayer/health", { timeoutMs: 8000 });
   const rows = res?.ok && Array.isArray(res.data?.streams) ? res.data.streams : [];
   if (!rows.length) {
-    body.innerHTML = `<tr><td colspan="6" class="mono muted">${escapeHtml(res?.error || "Unavailable")}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="6" class="mono muted"></td></tr>`;
     return;
   }
   body.innerHTML = rows.map((s) => {
-    const dr = Array.isArray(s.date_range) ? (s.date_range[1] || "\u2014") : "\u2014";
+    const dr = Array.isArray(s.date_range) ? shown(s.date_range[1]) : "";
     const rawIssues = (s.issues || []).map((x) => String(x));
     const shortIssue = rawIssues.length ? rawIssues[0].split(/[.;]/)[0].slice(0, 72) : "";
     const iss = escapeHtml(shortIssue);
-    const issTitle = escapeHtml(rawIssues.join("; "));
     return `<tr>
-      <td>${escapeHtml(s.name)}</td>
+      <td>${escapeHtml(humanizeKey(s.name || s.id || ""))}</td>
       <td class="mono">${escapeHtml(dr)}</td>
-      <td class="mono">${formatInt(s.row_count || 0)}</td>
+      <td class="mono">${s.row_count != null ? formatInt(s.row_count) : ""}</td>
       <td class="mono">${escapeHtml(String(s.last_check || "").replace("T", " ").slice(0, 16))}</td>
       <td>${dlPill(s.status)}</td>
-      <td class="dl-issues" title="${issTitle}">${iss}</td>
+      <td class="dl-issues">${iss}</td>
     </tr>`;
   }).join("");
 }
@@ -627,7 +683,7 @@ async function hydrateDataLayerVerdicts(scope = "bench") {
   const res = await apiFetch(`/api/datalayer/verdicts?scope=${encodeURIComponent(scope)}&limit=50`, { timeoutMs: 10000 });
   const items = res?.ok && Array.isArray(res.data?.items) ? res.data.items : [];
   if (!items.length) {
-    body.innerHTML = `<tr><td colspan="7" class="mono muted">${escapeHtml(res?.error || "Unavailable")}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="7" class="mono muted"></td></tr>`;
     return;
   }
   body.innerHTML = items.map((v) => `<tr>
@@ -637,7 +693,7 @@ async function hydrateDataLayerVerdicts(scope = "bench") {
     <td>${dlPill(v.q2_price_action)}</td>
     <td>${dlPill(v.q3_catalyst)}</td>
     <td>${dlPill(v.q4_business_inflect)}</td>
-    <td class="dl-issues">${escapeHtml(v.reason_line || "")}</td>
+    <td class="dl-issues">${escapeHtml(shown(v.reason_line))}</td>
   </tr>`).join("");
 }
 
@@ -654,8 +710,8 @@ async function runDataLayerQuery() {
   }
   const d = res.data;
   if (status) status.textContent = `${d.row_count} rows`;
-  $("dlResultsHead").innerHTML = `<tr>${(d.columns || []).map((c) => `<th class="mono">${escapeHtml(c)}</th>`).join("")}</tr>`;
-  $("dlResultsBody").innerHTML = (d.rows || []).map((r) => `<tr>${r.map((c) => `<td class="mono">${escapeHtml(c === null || c === undefined ? "\u2014" : String(c))}</td>`).join("")}</tr>`).join("");
+  $("dlResultsHead").innerHTML = `<tr>${(d.columns || []).map((c) => `<th>${escapeHtml(humanizeKey(c))}</th>`).join("")}</tr>`;
+  $("dlResultsBody").innerHTML = (d.rows || []).map((r) => `<tr>${r.map((c) => `<td class="mono">${escapeHtml(c === null || c === undefined ? "" : String(c))}</td>`).join("")}</tr>`).join("");
   wrap.style.display = "block";
 }
 

@@ -17,53 +17,48 @@
 
     <div class="kpi-strip" id="kpiStrip">
       <div class="kpi-card">
-        <span class="kpi-lbl">RESEARCH QUEUE</span>
-        <strong class="kpi-val mono" id="kpiQueue">—</strong>
-        <span class="kpi-sub" id="kpiQueueSub">queued · running · done</span>
+        <span class="kpi-lbl">QUEUE</span>
+        <strong class="kpi-val mono" id="kpiQueue">-</strong>
+        <span class="kpi-sub" id="kpiQueueSub">queued / running / done</span>
       </div>
       <div class="kpi-card kpi-emerald">
         <span class="kpi-lbl">DEV WINDOW</span>
-        <strong class="kpi-val mono" id="kpiDevWindow">2012–2019</strong>
+        <strong class="kpi-val mono" id="kpiDevWindow">2012-2019</strong>
         <span class="kpi-sub"><span class="dev-lock-badge">DEV ONLY</span> <span class="holdout-badge">HOLDOUT LOCKED</span></span>
       </div>
       <div class="kpi-card kpi-cyan">
         <span class="kpi-lbl">SIGNAL LAB</span>
-        <strong class="kpi-val mono" id="kpiSignals">—</strong>
-        <span class="kpi-sub" id="kpiSignalsSub">active signal definitions</span>
+        <strong class="kpi-val mono" id="kpiSignals">-</strong>
+        <span class="kpi-sub" id="kpiSignalsSub">active</span>
       </div>
       <div class="kpi-card kpi-amber">
         <span class="kpi-lbl">HYPOTHESES</span>
-        <strong class="kpi-val mono" id="kpiHyp">—</strong>
-        <span class="kpi-sub" id="kpiHypSub">pass · total · killed</span>
+        <strong class="kpi-val mono" id="kpiHyp">-</strong>
+        <span class="kpi-sub" id="kpiHypSub">pass / total / killed</span>
       </div>
       <div class="kpi-card">
         <span class="kpi-lbl">ALPHA DIGEST</span>
-        <strong class="kpi-val mono" id="kpiDigest">—</strong>
-        <span class="kpi-sub" id="kpiDigestSub">latest reviewed digest</span>
+        <strong class="kpi-val mono" id="kpiDigest">-</strong>
+        <span class="kpi-sub" id="kpiDigestSub"></span>
       </div>
     </div>
 
     <div class="toolbar research-toolbar">
       <div class="view-tabs" id="viewTabs" role="tablist">
-        <button class="chip view-tab active" type="button" data-view="queue" role="tab">Research Queue <kbd>1</kbd></button>
-        <button class="chip view-tab" type="button" data-view="studies" role="tab">Study Results (2012–2019) <kbd>2</kbd></button>
-        <button class="chip view-tab" type="button" data-view="hypotheses" role="tab">Hypotheses <kbd>3</kbd></button>
-        <button class="chip view-tab" type="button" data-view="signals" role="tab">Signal Lab <kbd>4</kbd></button>
+        <button class="chip view-tab active" type="button" data-view="queue" role="tab">Queue</button>
+        <button class="chip view-tab" type="button" data-view="studies" role="tab">Studies 2012-2019</button>
+        <button class="chip view-tab" type="button" data-view="hypotheses" role="tab">Hypotheses</button>
+        <button class="chip view-tab" type="button" data-view="signals" role="tab">Signal Lab</button>
       </div>
       <div class="filter-group" id="statusFilters">
         <button class="chip active" type="button" data-status="all">All</button>
         <button class="chip" type="button" data-status="passing">Passing</button>
-        <button class="chip" type="button" data-status="active">Running / Queued</button>
-        <button class="chip" type="button" data-status="killed">Killed / Failed</button>
+        <button class="chip" type="button" data-status="active">Running</button>
+        <button class="chip" type="button" data-status="killed">Killed</button>
       </div>
       <div class="research-search-row">
-        <input type="search" id="researchSearch" class="research-search mono" placeholder="Filter rows…" autocomplete="off" />
-        <div class="kbd-hints mono">
-          <span><kbd>j</kbd>/<kbd>k</kbd> select</span>
-          <span><kbd>Enter</kbd> inspect</span>
-          <span><kbd>1</kbd>–<kbd>4</kbd> views</span>
-          <span><kbd>/</kbd> palette</span>
-        </div>
+        <input type="search" id="researchSearch" class="research-search mono" placeholder="Filter" autocomplete="off" />
+        <div class="kbd-hints mono" hidden></div>
       </div>
     </div>
 
@@ -73,17 +68,17 @@
           <thead id="researchThead"></thead>
           <tbody id="researchTbody"></tbody>
         </table>
-        <div class="research-empty mono" id="researchEmpty" hidden>No rows match this filter.</div>
+        <div class="research-empty mono" id="researchEmpty" hidden>No rows</div>
       </div>
-      <div class="bench-cards research-cards" id="researchCards" aria-label="Research rows (mobile)"></div>
+      <div class="bench-cards research-cards" id="researchCards" aria-label="Research rows"></div>
       <aside class="preview-rail research-preview" id="previewRail">
         <div class="preview-head">
           <div>
-            <span class="eyebrow">INSTANT PREVIEW</span>
-            <h2 class="preview-ticker mono" id="prevTitle">—</h2>
+            <span class="eyebrow">PREVIEW</span>
+            <h2 class="preview-ticker mono" id="prevTitle">-</h2>
             <p class="preview-sub mono" id="prevSubtitle"></p>
           </div>
-          <button class="btn-primary" type="button" id="prevDetailBtn">Inspect ↵</button>
+          <button class="btn-primary" type="button" id="prevDetailBtn">Inspect</button>
         </div>
         <div id="previewBody" class="preview-body"></div>
       </aside>
@@ -93,11 +88,10 @@
   <div class="mobile-preview-sheet" id="mobilePreview" aria-hidden="true">
     <div class="mps-head">
       <button type="button" class="nav-btn" id="mobilePreviewClose">Close</button>
-      <span class="eyebrow">INSTANT PREVIEW</span>
+      <span class="eyebrow">PREVIEW</span>
     </div>
     <div id="mobilePreviewBody" class="preview-body"></div>
   </div>
-
 
   <script type="module" src="/static/proto/terminal/research.js"></script>
 </body>
