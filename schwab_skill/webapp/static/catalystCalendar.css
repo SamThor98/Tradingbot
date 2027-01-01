@@ -1,10 +1,15 @@
-/* Forward catalyst calendar. Display only. Tokens from readability.css. */
+/* Forward catalyst calendar — Terminal Pro on journal nav */
 
 #catalystCalendarSection .catalyst-calendar-kicker {
   margin: 0 0 0.5rem;
   color: var(--ol-muted, #5a5a5a);
   font-size: 0.85rem;
   letter-spacing: 0.02em;
+}
+
+body[data-nav-group="journal"] #journalTerminalCalendarPane .catalyst-calendar-kicker,
+body[data-nav-group="journal"] #journalTerminalCalendarPane .muted {
+  color: var(--muted);
 }
 
 #catalystCalendarSection .catalyst-pillar4-badge {
@@ -46,6 +51,14 @@
   vertical-align: top;
 }
 
+body[data-nav-group="journal"] #catalystCalendarSection .catalyst-calendar-table th,
+body[data-nav-group="journal"] #catalystCalendarSection .catalyst-calendar-table td,
+body[data-nav-group="journal"] #journalTerminalCalendarPane .catalyst-calendar-table th,
+body[data-nav-group="journal"] #journalTerminalCalendarPane .catalyst-calendar-table td {
+  border-bottom-color: var(--border);
+  color: var(--text);
+}
+
 #catalystCalendarSection .catalyst-universe-tag {
   display: inline-block;
   margin-right: 0.25rem;
@@ -55,4 +68,15 @@
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+.catalyst-timeline-rail {
+  margin: 0 0 12px;
+}
+
+body[data-nav-group="journal"] #journalTerminalCalendarPane .term-tl-date {
+  display: block;
+  font-size: 10px;
+  color: #64748b;
+  margin-top: 4px;
 }

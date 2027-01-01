@@ -243,10 +243,10 @@ export function journalShellHtml(labels, inflection) {
   ).join("");
   const pillar4 = pillar4LabelFrom(labels);
   const heading = pillar4 ? `Log a catalyst call · Pillar 4: ${pillar4}` : "Log a catalyst call";
-  return `<div class="cje-shell">
+  return `<div class="cje-shell journal-entry-drawer" data-journal-entry-shell>
     <p class="cje-kicker">Catalyst journal</p>
     <h2>${escapeHtml(heading)}</h2>
-    <p class="muted">Pre-fill from the cached research brief, set confidence and plan levels, then log. Display and research only. No orders.</p>
+    <p class="muted cje-lede">Pre-fill from the cached research brief, set confidence and plan levels, then log. Display and research only. No orders.</p>
     <form id="catalystJournalForm" class="cje-form">
       <div class="cje-row">
         <label for="catalystJournalTicker">Ticker

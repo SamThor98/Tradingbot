@@ -25,6 +25,7 @@
     />
     <script type="importmap">__ASSET_IMPORT_MAP__</script>
     <script type="application/json" id="runtimeIdentity">__RUNTIME_IDENTITY_JSON__</script>
+    <link rel="stylesheet" href="/static/css/terminal.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/styles.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/overhaul.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/readability.css?v=__APP_VERSION__" />
@@ -380,14 +381,55 @@
         <p id="morningNoteName">No name to open yet.</p>
         <p id="morningNoteRisk">Waiting for connection status.</p>
       </section>
-      <section id="catalystScorecardSection" class="card operations-surface catalyst-scorecard" aria-label="Catalyst scorecard" data-state="loading">
-        <div class="section-title">
-          <h2>Catalyst scorecard</h2>
-          <small class="muted">Read only. 20-session excess vs SPY, Brier score, first read at 24 resolved calls. Theme watches stay off the score.</small>
+      <section id="journalTerminalWorkspace" class="journal-terminal term-scope term-workspace" data-journal-view="active" aria-label="Catalyst journal terminal">
+        <div class="term-cmd-bar journal-terminal-bar">
+          <div>
+            <p class="journal-terminal-kicker">Catalyst journal</p>
+            <h2 class="journal-terminal-title">Calls, lessons &amp; calendar</h2>
+          </div>
+          <button type="button" class="term-palette-trigger" id="journalPaletteTrigger" aria-label="Open journal command palette">
+            <span>Jump to ticker or action</span>
+            <kbd>Ctrl+K</kbd>
+          </button>
         </div>
-        <div id="catalystScorecardBody" role="status">
-          <p class="muted">Checking for a catalyst journal.</p>
+        <div id="journalTerminalKpiHost"></div>
+        <div class="term-cmd-bar">
+          <div class="term-pill-tabs" role="tablist" aria-label="Journal views">
+            <button type="button" class="term-pill active" data-journal-tab="active" role="tab" aria-selected="true">Active calls</button>
+            <button type="button" class="term-pill" data-journal-tab="resolved" role="tab" aria-selected="false">Resolved &amp; lessons</button>
+            <button type="button" class="term-pill" data-journal-tab="calendar" role="tab" aria-selected="false">Calendar</button>
+          </div>
+          <label class="term-kbd-hints" aria-label="Keyboard shortcuts">
+            <span><kbd>n</kbd> new entry</span>
+            <span><kbd>j</kbd>/<kbd>k</kbd> rows</span>
+            <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> views</span>
+            <span><kbd>/</kbd> palette</span>
+          </label>
         </div>
+        <details id="journalEntryDrawer" class="journal-entry-drawer-wrap term-card" open>
+          <summary class="journal-entry-drawer-summary">
+            <span>Log new catalyst call</span>
+            <button type="button" class="term-pill" id="journalEntryDrawerToggle">Toggle</button>
+          </summary>
+          <section id="catalystJournalEntrySection" class="journal-terminal-panel catalyst-journal-entry-terminal" aria-label="Catalyst journal entry" data-async-state="idle"></section>
+        </details>
+        <div id="journalTerminalActivePane" class="journal-terminal-pane" data-journal-pane="active" role="tabpanel"></div>
+        <div id="journalTerminalResolvedPane" class="journal-terminal-pane" data-journal-pane="resolved" role="tabpanel" hidden>
+          <h3 class="journal-pane-title visually-hidden">Resolved calls</h3>
+        </div>
+        <div id="journalTerminalCalendarPane" class="journal-terminal-pane" data-journal-pane="calendar" role="tabpanel" hidden></div>
+      </section>
+
+      <section id="catalystScorecardSection" class="card operations-surface catalyst-scorecard journal-terminal-panel" aria-label="Catalyst scorecard" data-state="loading">
+        <details class="journal-scorecard-fold" open>
+          <summary class="journal-scorecard-summary">
+            <h2>Scorecard detail</h2>
+            <span class="muted small">Brier · theme watches · full ledger</span>
+          </summary>
+          <div id="catalystScorecardBody" role="status">
+            <p class="muted">Checking for a catalyst journal.</p>
+          </div>
+        </details>
       </section>
       <section id="stage2ForwardScorecardSection" class="card operations-surface stage2-forward-scorecard" aria-label="Stage 2 v4 forward paper scorecard" data-state="loading">
         <div class="section-title">
@@ -421,10 +463,9 @@
           <p class="muted">Checking the ready bench.</p>
         </div>
       </section>
-      <section id="retestStatusSection" class="card operations-surface retest-status" aria-label="Retest status" data-state="loading">
-        <div class="section-title">
+      <section id="retestStatusSection" class="card operations-surface retest-status journal-terminal-panel" aria-label="Retest status" data-state="loading">
+        <div class="section-title journal-terminal-compact-title">
           <h2>Retest status</h2>
-          <small class="muted">Read only. Bounce, failed retest, or no retest yet. Nothing is traded.</small>
         </div>
         <div id="retestStatusBody" role="status">
           <p class="muted">Checking holdings and the latest scan.</p>
@@ -1060,7 +1101,7 @@
           bindTabAgents();
         </script>
         </div>
-      <section id="settledLessonsSection" class="card settled-lessons-card operations-surface" aria-label="Settled lessons" data-state="loading">
+      <section id="settledLessonsSection" class="card settled-lessons-card operations-surface journal-terminal-panel" aria-label="Settled lessons" data-state="loading">
         <details id="settledLessonsFold" class="today-fold">
           <summary class="today-fold-summary">
             <span class="settled-lessons-title">Settled lessons</span>
@@ -1084,9 +1125,9 @@
         <p class="muted">One-page research briefs load from cached evidence. Missing inputs stay unmeasured.</p>
       </section>
 
-      <section id="catalystJournalEntrySection" class="card research-surface" aria-label="Catalyst journal entry" data-async-state="idle">
-        <p class="muted">Log a catalyst call from the cached research brief. Pillar 4 uses the config-driven inflection label and evidence. Display and research only.</p>
-      </section>
+      <p class="research-surface research-journal-jump muted small">
+        <a href="/?screen=operations#catalystJournalEntrySection">Log a catalyst call</a> in the Journal workspace (Terminal Pro).
+      </p>
 
       <form id="researchDeskSearch" class="research-desk-searchbar research-surface" role="search" aria-label="Open company file">
         <label class="research-desk-searchbar-label" for="researchDeskSearchInput">Company</label>
@@ -2636,9 +2677,9 @@
         </div>
         <p class="os-home-jump"><a href="#osLibrary">Open the backtest library</a></p>
         <div class="os-tools">
-          <article class="os-card" id="osJournal">
+          <article class="os-card os-journal-terminal" id="osJournal">
             <h3>Catalyst journal</h3>
-            <p class="os-muted">One click: Took or Passed, plus why. Outcomes stay Pending until local bars exist.</p>
+            <p class="os-muted"><a href="/?screen=operations#journalTerminalWorkspace">Open full journal terminal</a> · quick Took/Passed log below.</p>
             <form id="osJournalForm" class="os-tool-form">
               <label>Ticker <input id="osJournalTicker" maxlength="16" required /></label>
               <label>Catalyst <input id="osJournalCatalyst" maxlength="80" placeholder="earnings, FDA…" /></label>
@@ -3777,6 +3818,16 @@
     <script src="/static/modules/fetchCache.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/cioBriefing.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/researchBriefs.js?v=__APP_VERSION__" type="module"></script>
+    <div id="termPaletteBackdrop" class="term-palette-backdrop term-scope" aria-hidden="true" role="dialog" aria-label="Journal command palette">
+      <div class="term-palette-box">
+        <div class="term-palette-input-row">
+          <span class="term-palette-ico" aria-hidden="true">⌘</span>
+          <input id="termPaletteInput" type="search" placeholder="Ticker, page, or journal action…" autocomplete="off" spellcheck="false" />
+        </div>
+        <div id="termPaletteList" class="term-palette-list" role="listbox"></div>
+      </div>
+    </div>
+    <script src="/static/js/terminal-shell.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/catalystJournalEntry.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/researchCompanyEvidence.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/decisionInbox.js?v=__APP_VERSION__" type="module"></script>

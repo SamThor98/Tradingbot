@@ -116,8 +116,57 @@ export function catalystCalendarHtml(view) {
     .join(" · ");
   return `${header}${pillar}${stamp}${note}
     <p class="muted">Dropped Tier 3/4: ${escapeHtml(view.dropped)}${sourceBits ? ` · ${sourceBits}` : ""}</p>
+    ${catalystTimelineRailHtml(view.events)}
     <table class="catalyst-calendar-table">
       <thead><tr><th>Tier</th><th>Date</th><th>Days</th><th>Ticker</th><th>Event</th><th>Universe</th><th>Source</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
+}
+
+export function catalystTimelineRailHtml(events, { maxDays = 366 } = {}) {
+  const list = Array.isArray(events) ? events : [];
+  if (!list.length) return "";
+  const nodes = list
+    .filter((event) => {
+      const d = Number(event?.days_until);
+      return !Number.isFinite(d) || d <= maxDays;
+    })
+    .map((event) => {
+      const tier = Number(event?.tier ?? event?.catalyst_tier);
+      const days = Number(event?.days_until);
+      const daysLabel = Number.isFinite(days) ? `${days}d` : "—";
+      const soon = Number.isFinite(days) && days <= 7;
+      const t1 = tier === 1 ? " t1" : "";
+      return `<article class="term-tl-node${t1}" data-ticker="${escapeHtml(event.ticker || "")}" tabindex="0">
+        <div class="journal-tl-top"><strong class="mono">${escapeHtml(event.ticker || "—")}</strong>
+          <span class="term-tl-days${soon ? " soon" : ""}">${escapeHtml(daysLabel)}</span></div>
+        ${catalystTierBadgeHtml(event)}
+        <span class="term-tl-desc">${escapeHtml(event.title || event.event_type || "—")}</span>
+        <span class="term-tl-date">${escapeHtml(event.event_date || "—")}</span>
+      </article>`;
+    })
+    .join("");
+  return `<h3 class="journal-terminal-rail-title">Catalyst timeline</h3>
+    <div class="term-timeline-rail catalyst-timeline-rail" role="list">${nodes}</div>`;
+}
+
+export function journalCalendarPaneHtml(view) {
+  const stamp = view.asOf ? `<p class="muted">As of ${escapeHtml(view.asOf)}</p>` : "";
+  if (view.state === "error") {
+    return `${stamp}<p class="error">${escapeHtml(view.note || "Calendar unavailable.")}</p>`;
+  }
+  if (view.state === "empty") {
+    return `${stamp}<p class="muted">No Tier 1 or Tier 2 catalysts in the next window.</p>`;
+  }
+  const rail = catalystTimelineRailHtml(view.events, { maxDays: 14 });
+  const count14 = (view.events || []).filter((e) => Number(e?.days_until) <= 14).length;
+  return `${stamp}<p class="muted">${escapeHtml(String(count14))} events within 14 days · Tier 1–2 only</p>${rail}`;
+}
+
+export function countUpcomingWithinDays(events, days = 14) {
+  const list = Array.isArray(events) ? events : [];
+  return list.filter((row) => {
+    const d = Number(row?.days_until);
+    return Number.isFinite(d) && d >= 0 && d <= days;
+  }).length;
 }

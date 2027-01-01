@@ -350,3 +350,220 @@ export function scorecardHtml(view) {
     ${retry}
   </div>${kpiStrip(view)}${splitStrip(view)}${table}${themeWatchBlock(view.themeWatches || [])}`;
 }
+
+function journalEntries(view) {
+  if (Array.isArray(view?.entries) && view.entries.length) return view.entries;
+  if (Array.isArray(view?.calls) && view.calls.length) {
+    return view.calls.map((row) => ({
+      ticker: row?.ticker,
+      date_logged: row?.event_date,
+      catalyst_type: row?.event,
+      catalyst_detail: row?.event,
+      resolved: Boolean(row?.resolved),
+      excess_20d_vs_spy_pct:
+        row?.excess_return_20d == null ? null : Number(row.excess_return_20d) * 100,
+      outcome: row?.resolved ? "resolved" : "pending",
+    }));
+  }
+  return [];
+}
+
+function outcomePill(row) {
+  const excess = Number(row?.excess_20d_vs_spy_pct);
+  const raw = String(row?.outcome || "").toLowerCase();
+  if (!row?.resolved) {
+    return `<span class="term-badge term-badge-scratch">OPEN</span>`;
+  }
+  if (raw.includes("win") || raw === "up" || (Number.isFinite(excess) && excess > 0.5)) {
+    return `<span class="term-badge term-badge-win">WIN</span>`;
+  }
+  if (raw.includes("loss") || raw === "down" || (Number.isFinite(excess) && excess < -0.5)) {
+    return `<span class="term-badge term-badge-loss">LOSS</span>`;
+  }
+  return `<span class="term-badge term-badge-scratch">SCRATCH</span>`;
+}
+
+function pillarBadges(row) {
+  const p1 = formatMark(row?.pillar_capital_flows);
+  const p2 = formatMark(row?.pillar_price_action);
+  const p3 = formatMark(row?.pillar_catalyst_significance);
+  const p4 = formatMark(row?.pillar_business_inflection ?? row?.pillar_quality_growth);
+  const led = (label, mark) => {
+    const pass = String(mark).toLowerCase() === "yes" || (Number(mark) >= 4 && Number.isFinite(Number(mark)));
+    return `<span class="term-pled${pass ? " pass" : ""}" title="Pillar ${label}">${escapeHtml(label)}</span>`;
+  };
+  return `<span class="term-pillar-leds">${led("P1", p1)}${led("P2", p2)}${led("P3", p3)}${led("P4", p4)}</span>`;
+}
+
+function zoneStatusCell(row) {
+  const entry = Number(row?.entry_price ?? row?.plan_entry);
+  const stop = Number(row?.stop_price ?? row?.plan_stop);
+  const last = Number(row?.reference_close ?? row?.last_price);
+  let pill = "zone-muted";
+  let label = "—";
+  if (Number.isFinite(entry) && Number.isFinite(last)) {
+    if (Number.isFinite(stop) && last <= stop) {
+      pill = "zone-stop";
+      label = "STOP";
+    } else if (last < entry * 0.99) {
+      pill = "zone-warn";
+      label = "BELOW";
+    } else if (last > entry * 1.02) {
+      pill = "zone-above";
+      label = "ABOVE";
+    } else {
+      pill = "zone-buy";
+      label = "IN ZONE";
+    }
+  }
+  const left = Number.isFinite(entry) && Number.isFinite(stop) ? Math.min(entry, stop) : entry;
+  const right = Number.isFinite(entry) && Number.isFinite(stop) ? Math.max(entry, stop) : entry * 1.08;
+  const dot =
+    Number.isFinite(entry) && Number.isFinite(last) && right > left
+      ? Math.max(4, Math.min(96, ((last - left) / (right - left)) * 100))
+      : 50;
+  const bandLeft = Number.isFinite(entry) && Number.isFinite(stop) ? (Math.min(entry, stop) - left) / (right - left) : 0;
+  const bandWidth = Number.isFinite(entry) && Number.isFinite(stop) ? Math.abs(entry - stop) / (right - left) : 0.35;
+  return `<div class="term-zone-bar">
+    <div class="term-zone-track">
+      <div class="term-zone-buy-band" style="left:${Math.max(0, bandLeft * 100).toFixed(1)}%;width:${Math.max(8, bandWidth * 100).toFixed(1)}%"></div>
+      <div class="term-zone-price-dot" style="left:${dot.toFixed(1)}%"></div>
+    </div>
+    <span class="term-badge ${escapeHtml(pill)}">${escapeHtml(label)}</span>
+  </div>`;
+}
+
+function catalystCountdownCell(row) {
+  const days = row?.days_until_catalyst ?? row?.catalyst_days ?? row?.trim_days;
+  const n = Number(days);
+  if (Number.isFinite(n)) {
+    const cls = n <= 7 ? "term-tl-days soon" : "term-tl-days";
+    return `<span class="${cls} mono">${escapeHtml(String(n))}d</span>`;
+  }
+  const win = row?.expected_date_or_window || row?.trim_date || "—";
+  return `<span class="muted">${escapeHtml(safeText(win))}</span>`;
+}
+
+export function journalMetricsFromView(view, { upcoming14d = null } = {}) {
+  const rows = journalEntries(view);
+  const active = rows.filter((row) => !row?.resolved).length;
+  const resolved = Number(view?.resolved) || rows.filter((row) => row?.resolved).length;
+  const wins = rows.filter((row) => {
+    if (!row?.resolved) return false;
+    const excess = Number(row?.excess_20d_vs_spy_pct);
+    const raw = String(row?.outcome || "").toLowerCase();
+    return raw.includes("win") || raw === "up" || (Number.isFinite(excess) && excess > 0.5);
+  }).length;
+  const hitRate = resolved > 0 ? Math.round((wins / resolved) * 1000) / 10 : null;
+  const avgBench =
+    view?.mean == null
+      ? view?.preFirstRead
+        ? null
+        : null
+      : Number(view.mean);
+  return {
+    active,
+    resolved,
+    hitRate,
+    avgBench,
+    avgBenchLabel: view?.mean == null ? "—" : formatExcess(view.mean),
+    upcoming14d: upcoming14d == null ? "—" : String(upcoming14d),
+    progress: view?.progress || "",
+  };
+}
+
+export function journalTerminalKpiHtml(metrics) {
+  const hit = metrics.hitRate == null ? "—" : `${metrics.hitRate.toFixed(1)}%`;
+  return `<div class="term-kpi-strip" id="journalTerminalKpis" role="group" aria-label="Journal KPIs">
+    <div class="term-kpi term-kpi-cyan">
+      <span class="term-kpi-lbl">Active calls</span>
+      <span class="term-kpi-val" id="journalKpiActive">${escapeHtml(String(metrics.active))}</span>
+      <span class="term-kpi-sub">Open catalyst positions</span>
+    </div>
+    <div class="term-kpi term-kpi-emerald">
+      <span class="term-kpi-lbl">Resolved calls</span>
+      <span class="term-kpi-val" id="journalKpiResolved">${escapeHtml(String(metrics.resolved))}</span>
+      <span class="term-kpi-sub">${escapeHtml(metrics.progress || "20-session window")}</span>
+    </div>
+    <div class="term-kpi term-kpi-amber">
+      <span class="term-kpi-lbl">Hit rate</span>
+      <span class="term-kpi-val" id="journalKpiHitRate">${escapeHtml(hit)}</span>
+      <span class="term-kpi-sub">WIN vs resolved</span>
+    </div>
+    <div class="term-kpi term-kpi-cyan">
+      <span class="term-kpi-lbl">Avg return vs SPY</span>
+      <span class="term-kpi-val" id="journalKpiAvgBench">${escapeHtml(metrics.avgBenchLabel)}</span>
+      <span class="term-kpi-sub">20-session excess</span>
+    </div>
+    <div class="term-kpi term-kpi-amber">
+      <span class="term-kpi-lbl">Upcoming catalysts</span>
+      <span class="term-kpi-val" id="journalKpiUpcoming">${escapeHtml(metrics.upcoming14d)}</span>
+      <span class="term-kpi-sub">Next 14 days · Tier 1–2</span>
+    </div>
+  </div>`;
+}
+
+export function journalActiveTableHtml(entries) {
+  const rows = (Array.isArray(entries) ? entries : []).filter((row) => !row?.resolved);
+  if (!rows.length) {
+    return `<p class="muted journal-terminal-empty">No active catalyst calls. Log a new entry with <kbd>n</kbd>.</p>`;
+  }
+  const body = rows
+    .map((row) => {
+      const ticker = safeText(row?.ticker || "—");
+      const entryPx = row?.entry_price ?? row?.plan_entry ?? row?.reference_close;
+      const lastPx = row?.last_price ?? row?.reference_close ?? "—";
+      return `<tr data-journal-row data-ticker="${escapeHtml(ticker)}" tabindex="-1">
+        <td><strong class="mono">${escapeHtml(ticker)}</strong> ${catalystTierCell(row)}</td>
+        <td class="mono-nums">${catalystCountdownCell(row)}</td>
+        <td class="mono-nums num">${escapeHtml(formatMark(entryPx))} → ${escapeHtml(formatMark(lastPx))}</td>
+        <td>${zoneStatusCell(row)}</td>
+        <td>${pillarBadges(row)}</td>
+      </tr>`;
+    })
+    .join("");
+  return `<div class="term-table-wrap" role="region" aria-label="Active catalyst calls">
+    <table class="term-table journal-active-table">
+      <thead><tr>
+        <th scope="col">Ticker</th><th scope="col">Catalyst</th><th scope="col" class="num">Entry → Last</th>
+        <th scope="col">Zone</th><th scope="col">P1–P4</th>
+      </tr></thead>
+      <tbody>${body}</tbody>
+    </table>
+  </div>`;
+}
+
+export function journalResolvedTableHtml(entries) {
+  const rows = (Array.isArray(entries) ? entries : []).filter((row) => row?.resolved);
+  if (!rows.length) {
+    return `<p class="muted journal-terminal-empty">No resolved calls yet. First read waits for 24 resolved names.</p>`;
+  }
+  const body = rows
+    .map((row) => {
+      const ticker = safeText(row?.ticker || "—");
+      const excess = formatPctPoints(row?.excess_20d_vs_spy_pct);
+      const lesson = safeText(row?.catalyst_detail || row?.notes || row?.lesson || "—");
+      return `<tr data-journal-row data-ticker="${escapeHtml(ticker)}" tabindex="-1">
+        <td><strong class="mono">${escapeHtml(ticker)}</strong></td>
+        <td>${outcomePill(row)}</td>
+        <td class="mono-nums num">${escapeHtml(excess)}</td>
+        <td class="mono-nums num">${escapeHtml(excess)}</td>
+        <td>${escapeHtml(lesson)}</td>
+      </tr>`;
+    })
+    .join("");
+  return `<div class="term-table-wrap" role="region" aria-label="Resolved catalyst calls">
+    <table class="term-table journal-resolved-table">
+      <thead><tr>
+        <th scope="col">Ticker</th><th scope="col">Outcome</th><th scope="col" class="num">Return</th>
+        <th scope="col" class="num">Excess vs SPY</th><th scope="col">Lesson</th>
+      </tr></thead>
+      <tbody>${body}</tbody>
+    </table>
+  </div>`;
+}
+
+export function journalTerminalPanelsHtml(view) {
+  const entries = journalEntries(view);
+  return `${journalActiveTableHtml(entries)}${journalResolvedTableHtml(entries)}`;
+}

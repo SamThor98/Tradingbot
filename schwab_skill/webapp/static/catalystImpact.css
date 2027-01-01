@@ -77,3 +77,14 @@
 #catalystImpactSection .catalyst-impact-citation {
   margin: 0.25rem 0;
 }
+
+body[data-nav-group="journal"] #catalystImpactSection .catalyst-impact-card {
+  background: var(--surface-2, #141b29);
+  border-color: var(--border, rgba(148, 163, 184, 0.13));
+  color: var(--text, #e6edf7);
+}
+
+body[data-nav-group="journal"] #catalystImpactSection .catalyst-impact-kicker,
+body[data-nav-group="journal"] #catalystImpactSection .catalyst-impact-controls label {
+  color: var(--muted, #8b9bb4);
+}

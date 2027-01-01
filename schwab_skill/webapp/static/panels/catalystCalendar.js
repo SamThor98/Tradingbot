@@ -56,5 +56,11 @@ export function initCatalystCalendarPanel() {
     window.addEventListener("research_tab_change", (event) => {
       if (event.detail?.tab === "catalysts") void refreshCatalystCalendar({ refresh: false });
     });
+    window.addEventListener("journal-terminal-calendar-tab", () => {
+      const pane = document.getElementById("journalTerminalCalendarPane");
+      if (pane && !pane.querySelector(".term-timeline-rail")) {
+        void refreshCatalystCalendar({ refresh: false });
+      }
+    });
   }
 }
