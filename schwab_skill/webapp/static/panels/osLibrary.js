@@ -148,7 +148,7 @@ async function loadLibrary(params = {}) {
     if (status) status.textContent = "No runs match these filters.";
     return;
   }
-  if (status) status.textContent = `${runs.length} run(s)`;
+  if (status) status.textContent = `${runs.length} runs`;
   runs.forEach((run) => list.appendChild(runCard(run)));
 }
 

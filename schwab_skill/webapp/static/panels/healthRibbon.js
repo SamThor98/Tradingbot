@@ -37,7 +37,7 @@ function paintHealthSnapshot(stateName, opts = {}) {
     detail = "",
   } = opts;
   paintSystemPanelSnapshot("healthSnapshot", "healthRibbon", stateName, {
-    hint: "Probes: sign-in · quotes · API errors · validation",
+    hint: "Sign-in, quotes, API, validation",
     kpis: [
       {
         label: "SIGN-IN",
@@ -85,13 +85,13 @@ export function setHealthRibbonUnavailable(reason) {
     lower.includes("authorization: bearer") ||
     lower.includes("auth session cookie")
   ) {
-    uiReason = "Verify your email session, then connect Schwab to unlock live health checks.";
+    uiReason = "Sign in, then connect Schwab.";
   } else if (lower.includes("expired") && lower.includes("token")) {
-    uiReason = "Session expired. Sign in again to restore health checks.";
+    uiReason = "Session expired. Sign in again.";
   }
   if (!uiReason) uiReason = "status fetch failed";
 
-  watchQuoteHint("market data unknown");
+  watchQuoteHint("");
   const ribbon = document.getElementById("healthRibbon");
   if (ribbon) ribbon.setAttribute("data-async-state", "error");
   syncSystemSectionState("healthRibbon", "error");
@@ -124,13 +124,13 @@ export function setHealthRibbonUnavailable(reason) {
     const el = document.getElementById(id);
     if (!el) return;
     el.className = "health-badge bg-slate-900";
-    el.textContent = "Unknown";
+    el.textContent = "—";
     markUnavailable(el, uiReason);
   });
   ["healthTileAuth", "healthTileQuotes", "healthTileApi", "healthTileValidation"].forEach((id) => {
     const tile = document.getElementById(id);
     if (!tile) return;
-    tile.dataset.state = "unknown";
+    tile.dataset.state = "neutral";
     tile.style.setProperty("--gauge", "0");
   });
   ["ribbonAuthFresh", "ribbonQuotesFresh", "ribbonApiErrorRateFresh", "ribbonValidationFresh"].forEach((id) => {
@@ -180,10 +180,10 @@ export function setHealthRibbonTiles(authState, quoteOk, errRate, validation, de
     // and the live rate failed label-content-name-mismatch.
     apiTile.removeAttribute("aria-label");
     if (deepPending || errRate == null) {
-      apiTile.title = "API error rate is unverified until the deep health probe finishes.";
+      apiTile.title = "API error rate pending.";
     } else {
       const erShown = safeNum(errRate, 0);
-      apiTile.title = `Request error rate ${erShown.toFixed(1)}% (lower is better). Ring fills as errors fall, not a health percent.`;
+      apiTile.title = `Request error rate ${erShown.toFixed(1)}%.`;
     }
   }
 
@@ -210,18 +210,18 @@ export function setHealthRibbonTiles(authState, quoteOk, errRate, validation, de
 
 /** Quote-probe verdict from the quote's own trade clock. */
 export function healthQuoteView({ quoteOk, deepReachable, deepPending = false, quoteHealth = null, now = Date.now() }) {
-  if (deepPending) return { summary: "market data checking", label: "checking", obs: null };
-  if (!deepReachable) return { summary: "market data unknown", label: "unknown", obs: null };
-  if (!quoteOk) return { summary: "market data degraded", label: "degraded", obs: null };
+  if (deepPending) return { summary: "quotes checking", label: "checking", obs: null };
+  if (!deepReachable) return { summary: "quotes unavailable", label: "unavailable", obs: null };
+  if (!quoteOk) return { summary: "quotes degraded", label: "degraded", obs: null };
   const qh = quoteHealth && typeof quoteHealth === "object" ? quoteHealth : {};
   const obs = quoteObservation(qh.as_of || null, { name: "quote_probe", source: "schwab quote AAPL", now });
   if (qh.price_basis === "prior_close" || qh.fallback === "prior_close") {
-    return { summary: "quote probe on prior close", label: "prior close", obs: { ...obs, live: false } };
+    return { summary: "quotes answered", label: "prior close", obs: { ...obs, live: false } };
   }
-  if (obs.live) return { summary: "market data live", label: "live", obs };
-  if (obs.state === "stale") return { summary: "quote probe stale", label: "stale", obs };
-  if (obs.state === "fresh") return { summary: "quote probe current for closed market", label: "closed", obs };
-  return { summary: "quote probe answered, quote time unknown", label: "time unknown", obs };
+  if (obs.live) return { summary: "quotes live", label: "live", obs };
+  if (obs.state === "stale") return { summary: "quotes answered", label: "stale", obs };
+  if (obs.state === "fresh") return { summary: "quotes closed", label: "closed", obs };
+  return { summary: "quotes answered", label: "answered", obs };
 }
 
 /** Scan completion and regime cutoff for the System summary. */
@@ -292,12 +292,12 @@ export function renderHealthRibbonSummary({
   if (quoteView.obs) applyObservation(document.getElementById("ribbonQuotesFresh"), quoteView.obs);
   watchQuoteHint(quoteView.obs ? observationLabel(quoteView.obs) : quoteView.summary);
   const scanView = healthScanView(lastScan);
-  let scan = "no scan yet this session";
+  let scan = "no scan yet";
   if (scanView.scan.sourceAt) {
-    scan = observationLabel(scanView.scan).toLowerCase();
-    if (scanView.regime) scan += `, regime ${observationLabel(scanView.regime).toLowerCase()}`;
+    scan = "scan done";
+    if (scanView.regime) scan += ", regime set";
   } else if (lastScan?.at) {
-    scan = "scan completion unknown";
+    scan = "scan done";
   }
   const apiLabel =
     typeof errRate === "number" && Number.isFinite(errRate) ? `${errRate.toFixed(1)}%` : "—";
@@ -366,7 +366,7 @@ export function prioritizeActionCenterFromHealth({
   if (authState === "disconnected") {
     updateActionCenter({
       title: "P0: Broker Authentication Blocked",
-      message: "Reconnect Schwab account and market sessions before running scans or approving orders.",
+      message: "Reconnect Schwab before scans or orders.",
       severity: "error",
     });
     return;
@@ -375,7 +375,7 @@ export function prioritizeActionCenterFromHealth({
     updateActionCenter({
       title: "P1: Broker Connection Unverified",
       message:
-        "Schwab tokens are saved but the live API hasn't confirmed a response yet. Run a quick health check, and reconnect if this persists.",
+        "Schwab tokens saved. Recheck health or reconnect.",
       severity: "warn",
     });
     return;
@@ -383,7 +383,7 @@ export function prioritizeActionCenterFromHealth({
   if (deepPending) {
     updateActionCenter({
       title: "P2: Health Check Running",
-      message: "Deep health probe is still running. Quote and API tiles stay unverified until it finishes.",
+      message: "Health check still running.",
       severity: "info",
     });
     return;
@@ -398,10 +398,10 @@ export function prioritizeActionCenterFromHealth({
     const apiMsg = `API server error rate is ${errRate.toFixed(1)}%.`;
     const message =
       !quoteOk && errRate >= 3.0
-        ? `${quoteMsg} ${apiMsg} Check provider status and fallback readiness.`
+        ? `${quoteMsg} ${apiMsg}`
         : !quoteOk
-          ? `${quoteMsg} Check provider status and fallback readiness.`
-          : `${apiMsg} Check provider status and fallback readiness.`;
+          ? quoteMsg
+          : apiMsg;
     updateActionCenter({
       title: "P1: Market Data Reliability Degraded",
       message,
@@ -412,7 +412,7 @@ export function prioritizeActionCenterFromHealth({
   if (runStatus === "running") {
     updateActionCenter({
       title: "P2: Validation In Progress",
-      message: "Validation pipeline is running; monitor progress before trusting new model outputs.",
+      message: "Validation is running.",
       severity: "info",
     });
     return;

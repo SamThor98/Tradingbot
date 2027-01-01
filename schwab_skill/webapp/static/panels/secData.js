@@ -14,10 +14,10 @@ export async function refreshSecData(ticker) {
   if (status) {
     status.setAttribute("data-state", "loading");
     const strong = status.querySelector("strong");
-    if (strong) strong.textContent = symbol ? `Loading ${symbol} SEC streams.` : "Loading cluster buys.";
+    if (strong) strong.textContent = symbol ? `Loading ${symbol}.` : "Loading.";
   }
   const clusterEnv = await api.get("/api/data/insiders/cluster-buys", { timeoutMs: 20000 });
-  let profileEnv = { ok: true, data: { status: "no_data_yet", message: "Enter a ticker." } };
+  let profileEnv = { ok: true, data: { status: "no_data_yet", message: "" } };
   let fundamentalsEnv = profileEnv;
   let insidersEnv = profileEnv;
   let institutionsEnv = profileEnv;
@@ -30,22 +30,22 @@ export async function refreshSecData(ticker) {
     ]);
   }
   const view = {
-    profile: profileEnv?.ok ? profileEnv.data : { status: "no_data_yet", message: profileEnv?.error || "No data yet" },
+    profile: profileEnv?.ok ? profileEnv.data : { status: "no_data_yet", message: profileEnv?.error || "" },
     fundamentals: fundamentalsEnv?.ok
       ? fundamentalsEnv.data
-      : { status: "no_data_yet", message: fundamentalsEnv?.error || "No data yet" },
-    insiders: insidersEnv?.ok ? insidersEnv.data : { status: "no_data_yet", message: insidersEnv?.error || "No data yet" },
+      : { status: "no_data_yet", message: fundamentalsEnv?.error || "" },
+    insiders: insidersEnv?.ok ? insidersEnv.data : { status: "no_data_yet", message: insidersEnv?.error || "" },
     institutions: institutionsEnv?.ok
       ? institutionsEnv.data
-      : { status: "no_data_yet", message: institutionsEnv?.error || "No data yet" },
-    clusters: clusterEnv?.ok ? clusterEnv.data : { status: "no_data_yet", message: clusterEnv?.error || "No data yet" },
+      : { status: "no_data_yet", message: institutionsEnv?.error || "" },
+    clusters: clusterEnv?.ok ? clusterEnv.data : { status: "no_data_yet", message: clusterEnv?.error || "" },
   };
   host.innerHTML = secDataHtml(view);
   if (status) {
     const ready = [view.profile, view.fundamentals, view.insiders, view.institutions].some((row) => row?.status === "ok");
     status.setAttribute("data-state", ready || view.clusters?.status === "ok" ? "ready" : "empty");
     const strong = status.querySelector("strong");
-    if (strong) strong.textContent = ready ? `${symbol} SEC streams loaded.` : "No data yet";
+    if (strong) strong.textContent = ready ? `${symbol} loaded.` : "";
   }
 }
 

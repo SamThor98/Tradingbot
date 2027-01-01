@@ -1,5 +1,5 @@
 /**
- * Scan results table — qualified breakout rows, near-miss rows, sortable
+ * Scan results table - qualified breakout rows, near-miss rows, sortable
  * headers, the funnel-filter banner, rank "why" cells, and the rank-explain
  * display mode control.
  *
@@ -43,8 +43,6 @@ import {
   getRankCellTrust,
   getTrustScoreEvidence,
   getTrustScoreCaps,
-  getEquityConfidence,
-  getEquityConfidenceSummary,
   getAnalogNeighborhoodPf,
   getAnalogN,
   getAnalogThin,
@@ -98,7 +96,7 @@ export function configureScanTable(injected = {}) {
   deps = { ...deps, ...injected };
 }
 
-/* ── Rank explain mode (tooltip vs inline) ──────────────────────────── */
+/* Rank explain mode (tooltip vs inline) */
 
 export function getRankExplainMode() {
   const fromState = safeText(state.scanRankExplainMode || "").toLowerCase();
@@ -136,15 +134,10 @@ export function setRankExplainMode(rawMode) {
 function updateRankExplainModeHelperText() {
   const helperEl = document.getElementById("rankExplainModeHelperText");
   if (!helperEl) return;
-  const mode = getRankExplainMode();
-  if (mode === "inline") {
-    helperEl.textContent = "Inline shows rank rationale directly in each score cell (best for deep review).";
-  } else {
-    helperEl.textContent = "Tooltip keeps rows compact and shows rank rationale on hover.";
-  }
+  helperEl.textContent = "";
 }
 
-/* ── Rank / confidence cell rendering ───────────────────────────────── */
+/* Rank / confidence cell rendering */
 
 function cappedFromPhrase(shown, raw) {
   if (shown === null || raw === null || raw - shown < 0.05) return "";
@@ -194,8 +187,6 @@ function buildRankWhyText(row = {}, { percentile = null, cut = null, place = nul
   const trustBound = trust !== null && trustRaw !== null && trustRaw - trust >= 0.05;
   const trustEvidence = getTrustScoreEvidence(row);
   const trustCaps = getTrustScoreCaps(row);
-  const fileConfidence = getEquityConfidence(row);
-  const fileSummary = getEquityConfidenceSummary(row);
   const placeBasis = listPlaceBasis(row);
   const segments = [];
   if (place !== null) {
@@ -208,17 +199,11 @@ function buildRankWhyText(row = {}, { percentile = null, cut = null, place = nul
   } else if (trust !== null) {
     segments.push(`trust ${trust.toFixed(0)}/100 (higher is less extended; does not change live order)`);
   }
-  if (fileConfidence !== null) {
-    segments.push(
-      `file confidence ${fileConfidence.toFixed(0)}/100 (coverage × agreement × freshness; does not change the rank)`,
-    );
+  if (trustEvidence && !/\b(coverage|freshness|provenance|completeness|unknown|missing)\b/i.test(trustEvidence)) {
+    segments.push(trustEvidence);
   }
-  if (fileSummary) {
-    segments.push(fileSummary.replace(/\bcaps (\d+\/\d+)\b/g, "cap inputs $1"));
-  }
-  if (trustEvidence) segments.push(trustEvidence);
   else if (trust !== null && extension !== null && extension > 0) {
-    segments.push("Mapped from 52-week extension. The published book evidence is attached on the next scan.");
+    segments.push("Mapped from 52-week extension.");
   }
   if (trustCaps.length && !trustBound) {
     segments.push(`safety flag: ${trustCaps.join(", ")} (trust already under the ceiling)`);
@@ -245,13 +230,17 @@ function buildRankWhyText(row = {}, { percentile = null, cut = null, place = nul
   if (confidence !== null) {
     segments.push(`survival confidence ${confidence.toFixed(0)}/100 (shadow)`);
     if (confidenceFeatures.length) segments.push(`from ${confidenceFeatures.join(", ")}`);
-    if (confidenceCoverage !== null && confidenceCoverage < 1) {
-      segments.push(`confidence coverage ${pct(confidenceCoverage, 0)}`);
-    }
+    void confidenceCoverage;
+  }
+  const equitySummary = safeText(row.equity_confidence_summary || "");
+  if (equitySummary && !/\b(coverage|freshness|provenance|completeness|unknown|missing)\b/i.test(equitySummary)) {
+    segments.push(equitySummary);
   }
   if (cut && cut.threshold !== null) {
-    const side = cut.wouldDrop === true ? "below" : cut.wouldDrop === false ? "above" : "unknown";
-    segments.push(`live cut ${cut.threshold.toFixed(1)} (${side})`);
+    if (cut.wouldDrop === true || cut.wouldDrop === false) {
+      const side = cut.wouldDrop === true ? "below" : "above";
+      segments.push(`live cut ${cut.threshold.toFixed(1)} (${side})`);
+    }
   }
   const compositeFromRaw = cappedFromPhrase(composite, compositeRaw);
   const compositeAtCeiling = composite !== null
@@ -273,7 +262,7 @@ function buildRankWhyText(row = {}, { percentile = null, cut = null, place = nul
   if (reliability !== null) segments.push(`reliability ${reliability.toFixed(1)}`);
   if (execution !== null) segments.push(`execution ${execution.toFixed(1)}`);
   if (ptsVol !== null) segments.push(`vol dry-up ${ptsVol.toFixed(1)}`);
-  if (volumeRatio !== null) segments.push(`session volume ${volumeRatio.toFixed(2)}×`);
+  if (volumeRatio !== null) segments.push(`session volume ${volumeRatio.toFixed(2)}x`);
   if (ptsMiro !== null && ptsMiro > 0) segments.push(`miro pts ${ptsMiro.toFixed(1)}`);
   if (legacyRank !== null && rank !== null && Math.abs(legacyRank - rank) >= 0.05) {
     segments.push(`v1 ${legacyRank.toFixed(1)}`);
@@ -287,7 +276,7 @@ function buildRankWhyText(row = {}, { percentile = null, cut = null, place = nul
     const leftover = capReasons.filter((reason) => !(reason === "risk" && trustBound && trustCaps.includes("forensic")));
     if (leftover.length) segments.push(`caps ${leftover.join(", ")}`);
   }
-  return segments.join(" · ");
+  return segments.join(" | ");
 }
 
 function buildRankWhyInlineText(row = {}, { cut = null } = {}) {
@@ -303,9 +292,9 @@ function buildRankWhyInlineText(row = {}, { cut = null } = {}) {
   if (confidence !== null) segments.push(`conf ${confidence.toFixed(0)}`);
   if (reliability !== null) segments.push(`rel ${reliability.toFixed(0)}`);
   if (execution !== null) segments.push(`exec ${execution.toFixed(0)}`);
-  if (pUp !== null) segments.push(`P(up) ${pct(pUp, 1)}`); // ratio 0–1 from GET /api/scan p_up_calibrated
+  if (pUp !== null) segments.push(`P(up) ${pct(pUp, 1)}`); // ratio 0-1 from GET /api/scan p_up_calibrated
   if (hasCap) segments.push("cap applied");
-  return segments.join(" · ");
+  return segments.join(" | ");
 }
 
 /**
@@ -315,7 +304,7 @@ function buildRankWhyInlineText(row = {}, { cut = null } = {}) {
  */
 export function renderRankScoreCell(row = {}, { triage = false, percentile = null, place = null } = {}) {
   const rank = getRankScore(row);
-  const shown = rank !== null ? `${rank.toFixed(1)}` : "—";
+  const shown = rank !== null ? `${rank.toFixed(1)}` : "";
   const extension = getExtensionPts(row);
   const trust = getRankCellTrust(row);
   const liveSort = optionalNum(row.signal_score);
@@ -401,7 +390,7 @@ function buildAnalogWhyText(row = {}) {
     if (bits.filter(Boolean).length) segments.push(bits.filter(Boolean).join(" "));
   });
   if (cal) segments.push(cal);
-  return segments.join(" · ");
+  return segments.join(" | ");
 }
 
 export function renderAnalogCell(row = {}, { triage = false } = {}) {
@@ -416,21 +405,22 @@ export function renderAnalogCell(row = {}, { triage = false } = {}) {
   if (thin) titleBits.push("thin sample");
   if (regime) titleBits.push(regime);
   if (why) titleBits.push(why);
-  const title = titleBits.join(" · ") || "No analog neighborhood";
+  const title = titleBits.join(" | ");
   if (triage) {
-    const num = pf === null ? "—" : pf.toFixed(2);
+    const num = pf === null ? "" : pf.toFixed(2);
     const thinClass = thin ? " scan-analog-num--thin" : "";
-    return `<span class="scan-analog-cell scan-analog-cell--triage"><span class="scan-analog-num${thinClass}" data-analog-tip="${escapeHtml(title)}" tabindex="0">${escapeHtml(num)}</span></span>`;
+    const tip = title ? ` data-analog-tip="${escapeHtml(title)}" tabindex="0"` : "";
+    return `<span class="scan-analog-cell scan-analog-cell--triage"><span class="scan-analog-num${thinClass}"${tip}>${escapeHtml(num)}</span></span>`;
   }
   let primary;
   if (pf === null && n === null) {
-    primary = `<span class="scan-analog-score muted">—</span>`;
+    primary = `<span class="scan-analog-score muted"></span>`;
   } else if (thin) {
     const pfBit = pf === null ? "thin" : `${pf.toFixed(2)} PF`;
-    primary = `<span class="scan-analog-score scan-analog-score--thin">${escapeHtml(pfBit)} · thin</span>`;
+    primary = `<span class="scan-analog-score scan-analog-score--thin">${escapeHtml(pfBit)} | thin</span>`;
   } else {
-    const nBit = n === null ? "" : ` · n=${Math.round(n)}`;
-    primary = `<span class="scan-analog-score">${pf === null ? "—" : `${pf.toFixed(2)} PF`}${nBit}</span>`;
+    const nBit = n === null ? "" : ` | n=${Math.round(n)}`;
+    primary = `<span class="scan-analog-score">${pf === null ? "" : `${pf.toFixed(2)} PF`}${nBit}</span>`;
   }
   const regimeBit = regime ? `<span class="scan-analog-regime muted">${escapeHtml(regime)}</span>` : "";
   const cellClasses = ["scan-analog-cell"];
@@ -440,20 +430,23 @@ export function renderAnalogCell(row = {}, { triage = false } = {}) {
     const inline = why ? `<span class="scan-analog-inline">${escapeHtml(why)}</span>` : "";
     return `<span class="${cellClasses.join(" ")}" title="${escapeHtml(title)}">${primary}${regimeBit}${inline}</span>`;
   }
-  return `<span class="${cellClasses.join(" ")}"><span class="scan-analog-stack">${primary}${regimeBit}</span><span class="scan-analog-why" data-analog-tip="${escapeHtml(title)}" tabindex="0" role="button" aria-label="Why this analog score">?</span></span>`;
+  const whyBtn = title
+    ? `<span class="scan-analog-why" data-analog-tip="${escapeHtml(title)}" tabindex="0" role="button" aria-label="Why this analog score">?</span>`
+    : "";
+  return `<span class="${cellClasses.join(" ")}"><span class="scan-analog-stack">${primary}${regimeBit}</span>${whyBtn}</span>`;
 }
 
 function renderConfidenceCell(row, conf) {
-  if (conf === "—") return "—";
+  if (!conf || conf === "-" || conf === "\u2014") return "";
   const bucket = safeText((row.advisory || {}).confidence_bucket || "").toLowerCase();
   const link =
     bucket && bucket !== "unknown"
-      ? ` <a href="/?screen=diagnostics#calibrationSection" class="calibration-link muted" title="View bucket calibration on System tab">↗</a>`
+      ? ` <a href="/?screen=diagnostics#calibrationSection" class="calibration-link muted">^</a>`
       : "";
   return `${escapeHtml(conf)}${link}`;
 }
 
-/* ── Sortable scan table ────────────────────────────────────────────── */
+/* Sortable scan table */
 //
 // Each header in the scan candidates table carries a `data-sort-key` attribute
 // (see `index.html`). Clicking a header toggles the sort direction; clicking a
@@ -484,7 +477,7 @@ const SCAN_SORT_DEFAULT_DIRECTION = {
   actions: "desc",
 };
 
-// Confidence is a label, not a number — give each bucket a numeric rank so
+// Confidence is a label, not a number - give each bucket a numeric rank so
 // "HIGH" sorts above "MEDIUM" above "LOW" regardless of the input casing.
 // Unknown buckets sort to the bottom.
 const CONFIDENCE_RANK = {
@@ -526,7 +519,7 @@ function getBreakoutAbovePct(row = {}) {
   return optionalNum(shadow.breakout_buffer_pct);
 }
 
-/** Compact meta for rich ticker line: "XLY · +1.8% pivot" (vol is its own column). */
+/** Compact meta for rich ticker line: "XLY | +1.8% pivot" (vol is its own column). */
 function formatTickerMetaLine(row = {}) {
   const bits = [];
   const sector = safeText(row.sector_etf || "").toUpperCase();
@@ -536,7 +529,7 @@ function formatTickerMetaLine(row = {}) {
     const sign = buf >= 0 ? "+" : "";
     bits.push(`${sign}${(buf * 100).toFixed(1)}% pivot`);
   }
-  return bits.join(" · ");
+  return bits.join(" | ");
 }
 
 function getAdvisoryStopPrice(row = {}) {
@@ -550,9 +543,9 @@ function getAdvisoryStopPrice(row = {}) {
 
 function renderStagePill(row = {}) {
   if (row.breakout_confirmed) {
-    return `<span class="scan-stage-pill" title="Stage 2 breakout confirmed">S2</span>`;
+    return `<span class="scan-stage-pill">S2</span>`;
   }
-  return `<span class="scan-stage-pill muted" title="Stage 2 setup (breakout pending)">S2</span>`;
+  return `<span class="scan-stage-pill muted">S2</span>`;
 }
 
 function buildQualifiedReasonText(row = {}, rawSig = {}) {
@@ -573,7 +566,7 @@ function buildQualifiedReasonText(row = {}, rawSig = {}) {
   if (flagged !== null && flagged > 0) parts.push(`${flagged}d flagged`);
   const filterReasons = getScanReasonText(rawSig);
   if (filterReasons) parts.push(filterReasons);
-  return parts.join(" · ");
+  return parts.join(" | ");
 }
 
 /** Plain-English why this row appears (pass thesis or near-miss failure). */
@@ -582,7 +575,7 @@ function buildRowWhyText(row = {}, rawSig = {}) {
   if (status !== "kept") {
     const reasons = Array.isArray(rawSig?._filter_reasons) ? rawSig._filter_reasons : [];
     const human = formatFilterReasons(reasons);
-    const text = human.length ? human.join(" · ") : formatNearMissSummary(status, reasons);
+    const text = human.length ? human.join(" | ") : formatNearMissSummary(status, reasons);
     // On most near-miss rows the Gate cell already carries this verbatim.
     const gate = gateChipLabel(rawSig);
     return text.trim().toLowerCase() === gate.trim().toLowerCase() ? "" : text;
@@ -591,8 +584,8 @@ function buildRowWhyText(row = {}, rawSig = {}) {
 }
 
 function renderPriceCell(row = {}) {
-  const price = row.price || row.current_price;
-  return price ? formatMoney(price) : "—";
+  const price = optionalNum(row.price || row.current_price);
+  return price === null ? "" : formatMoney(price);
 }
 
 /** Text shown in the Gate cell; the row note suppresses anything identical. */
@@ -621,7 +614,7 @@ function renderGradeChip(row = {}) {
   // C/D/F are an uncalibrated shadow and do not change rank. Painting them
   // on every row made the table look like a field of failures.
   if (letter !== "A" && letter !== "B") return "";
-  return `<span class="scan-grade-chip" data-letter="${escapeHtml(letter)}" title="Uncalibrated shadow. Does not change rank.">${escapeHtml(letter)}</span>`;
+    return `<span class="scan-grade-chip" data-letter="${escapeHtml(letter)}">${escapeHtml(letter)}</span>`;
 }
 
 function renderTickerCell(row = {}, rawSig = {}) {
@@ -637,6 +630,7 @@ function renderTickerCell(row = {}, rawSig = {}) {
     ? `<span class="scan-row-why" title="${escapeHtml(why)}">${escapeHtml(why)}</span>`
     : "";
   const provHtml = `<span class="scan-ticker-prov">${renderSignalProvenanceChip({ ...rawSig, ...row })}</span>`;
+  void provHtml;
   // Ticker is the width:auto column, so these three short facts share one
   // wrapping line rather than stacking the row three extra lines deep.
   const sublineHtml = `<span class="scan-ticker-subline">${metaHtml}${provHtml}${whyHtml}</span>`;
@@ -646,8 +640,8 @@ function renderTickerCell(row = {}, rawSig = {}) {
 
 function renderStrategyCell(row = {}) {
   const { labels, timeframes } = strategyLabelsForRow(row, state.scanCatalog);
-  if (!labels.length) return `<span class="muted">—</span>`;
-  const title = [...labels, ...timeframes].filter(Boolean).join(" · ");
+  if (!labels.length) return `<span class="muted"></span>`;
+  const title = [...labels, ...timeframes].filter(Boolean).join(" | ");
   const extra = labels.length - 1;
   const more = extra > 0
     ? `<span class="scan-strategy-more" title="${escapeHtml(title)}">+${extra}</span>`
@@ -659,18 +653,18 @@ export function strategyLabelsForRow(row = {}, catalog = null) {
   const attr = row?.strategy_attribution || {};
   const cat = catalog || state.scanCatalog;
   const passedNames = Array.isArray(attr.passed_names)
-    ? attr.passed_names.map((n) => safeText(n)).filter((n) => n && n !== "—")
+    ? attr.passed_names.map((n) => safeText(n)).filter((n) => n && n !== "-" && n !== "\u2014")
     : [];
   const passedIds = Array.isArray(attr.passed_ids)
     ? attr.passed_ids.map((id) => safeText(id)).filter(Boolean)
     : [];
   const labels = passedNames.length
     ? passedNames
-    : passedIds.map((id) => formatStrategyLabel(id, cat)).filter((l) => l && l !== "—");
+    : passedIds.map((id) => formatStrategyLabel(id, cat)).filter((l) => l && l !== "-" && l !== "\u2014");
   if (!labels.length) {
     const rawId = attr.top_live || attr.catalog_id || "";
     const one = formatStrategyLabel(rawId, cat);
-    if (one && one !== "—") labels.push(one);
+    if (one && one !== "-" && one !== "\u2014") labels.push(one);
   }
   const timeframes = [];
   const seenTf = new Set();
@@ -692,38 +686,38 @@ export function strategyLabelsForRow(row = {}, catalog = null) {
 
 function renderVolCell(row = {}) {
   const vol = optionalNum(row.volume_ratio);
-  if (vol === null) return `<span class="muted">—</span>`;
+  if (vol === null) return `<span class="muted"></span>`;
   // Breakouts want volume expansion, so weight the number by that reading:
   // a 0.7x and a 5.1x row should not scan the same.
   let tone = "";
   let title = `${vol.toFixed(1)}x average volume`;
   if (vol >= 1.5) {
     tone = " scan-vol--strong";
-    title += " — expansion";
+    title += " expansion";
   } else if (vol < 1.0) {
     tone = " scan-vol--weak";
-    title += " — below average";
+    title += " below average";
   }
-  return `<span class="mono-nums${tone}" title="${escapeHtml(title)}">${vol.toFixed(1)}×</span>`;
+  return `<span class="mono-nums${tone}" title="${escapeHtml(title)}">${vol.toFixed(1)}x</span>`;
 }
 
 function renderStopCell(row = {}) {
   const stop = getAdvisoryStopPrice(row);
-  if (stop === null) return `<span class="muted">—</span>`;
+  if (stop === null) return `<span class="muted"></span>`;
   const price = optionalNum(row.price || row.current_price);
   const riskPct = price && price > 0 ? ((price - stop) / price) * 100 : ADVISORY_STOP_PCT * 100;
-  const pctLabel = `−${riskPct.toFixed(1)}%`;
+  const pctLabel = `-${riskPct.toFixed(1)}%`;
   const width = Math.min(100, Math.max(8, (riskPct / 15) * 100));
-  return `<span class="scan-stop-cell" title="Hard stop ${pctLabel} from price, never wider than -12%"><span class="scan-stop-track" aria-hidden="true"><span class="scan-stop-risk" style="width:${width.toFixed(0)}%"></span></span><span class="scan-stop-price mono-nums">${formatMoney(stop)}</span><span class="scan-stop-pct muted">${pctLabel}</span></span>`;
+  return `<span class="scan-stop-cell" title="Hard stop ${pctLabel}, never wider than -12%"><span class="scan-stop-track" aria-hidden="true"><span class="scan-stop-risk" style="width:${width.toFixed(0)}%"></span></span><span class="scan-stop-price mono-nums">${formatMoney(stop)}</span><span class="scan-stop-pct muted">${pctLabel}</span></span>`;
 }
 
 function renderScanRowActions({ idx, ticker, isKept, stageable, hold = "", viewKey = "data-scan-view" }) {
-  const chartBtn = `<button type="button" class="scan-row-action" ${viewKey}="${idx}" title="Open chart for ${htmlText(ticker)}">Chart</button>`;
-  const briefBtn = `<button type="button" class="scan-row-action" data-scan-brief="${idx}" title="Open decision brief for ${htmlText(ticker)}">Brief</button>`;
+  const chartBtn = `<button type="button" class="scan-row-action" ${viewKey}="${idx}">Chart</button>`;
+  const briefBtn = `<button type="button" class="scan-row-action" data-scan-brief="${idx}">Brief</button>`;
   const canStage = Boolean(stageable) && !hold;
-  const disabledTitle = hold || (isKept ? "Research sleeve — not executable" : "Filtered — cannot stage");
+  const disabledTitle = hold || (isKept ? "Research sleeve" : "Cannot stage");
   const stageBtn = canStage
-    ? `<button type="button" class="scan-row-action scan-row-action--primary" data-idx="${idx}" title="Stage ${htmlText(ticker)} as pending">Stage</button>`
+    ? `<button type="button" class="scan-row-action scan-row-action--primary" data-idx="${idx}">Stage</button>`
     : `<button type="button" class="scan-row-action" disabled title="${escapeHtml(disabledTitle)}">${hold ? "Hold" : "Stage"}</button>`;
   return `<div class="scan-row-actions">${stageBtn}${briefBtn}${chartBtn}</div>`;
 }
@@ -911,7 +905,7 @@ function getScanSortValue(rawSig, field) {
       const tfRank = { intraday: "0", daily: "1", weekly: "2", monthly: "3" }[tf] || "9";
       const names = Array.isArray(attr.passed_names) ? attr.passed_names.filter(Boolean) : [];
       const label = safeText(
-        names.length ? names.join(" · ") : formatStrategyLabel(attr.top_live || attr.catalog_id || "", state.scanCatalog),
+        names.length ? names.join(" | ") : formatStrategyLabel(attr.top_live || attr.catalog_id || "", state.scanCatalog),
       ).toLowerCase();
       return label ? `${tfRank}:${label}` : null;
     }
@@ -944,7 +938,7 @@ function getScanSortValue(rawSig, field) {
       const label = formatConfidenceLabel(
         advisory.confidence_bucket ?? row.confidence_bucket ?? row.advisory_confidence,
       );
-      if (!label || label === "—") return null;
+      if (!label || label === "-" || label === "\u2014") return null;
       const rank = CONFIDENCE_RANK[label];
       return Number.isFinite(rank) ? rank : 0;
     }
@@ -984,7 +978,7 @@ function getDefaultBreakoutRankValue(rawSig) {
   const researchBook = isResearchRankRow(row);
   if (researchBook) {
     // research_score / sort_score often pins at 100 for the whole book.
-    // The historical blend still separates names, and staying in 0–1 keeps
+    // The historical blend still separates names, and staying in 0-1 keeps
     // this book under executable rows (those return 2 + score).
     const distinct = optionalNum(getRankScore(row));
     if (distinct !== null) return Math.min(Math.max(distinct / 100, 0), 1);
@@ -1133,7 +1127,7 @@ function renderScanFunnelFilterBanner(diag = {}) {
   host.classList.remove("hidden");
   host.innerHTML = `
     <div class="scan-funnel-filter-banner">
-      <span>Funnel filter: <strong>${escapeHtml(key.replace(/_/g, " "))}</strong></span>
+      <span>Filter: <strong>${escapeHtml(key.replace(/_/g, " "))}</strong></span>
       <span class="muted">${escapeHtml(hint)}</span>
       <button type="button" class="btn small secondary" id="scanFunnelFilterClear">Clear filter</button>
     </div>
@@ -1227,12 +1221,12 @@ export function renderScanRows(signalsInput = []) {
     const total = filteredByFamily.length;
     const passTotal = passSignals.length;
     const suffix = total > shown ? ` (showing ${shown})` : "";
-    const familyLabel = familyFilter === "all" ? "" : ` · ${SCAN_FAMILY_FILTER_LABELS[familyFilter] || familyFilter}`;
+    const familyLabel = familyFilter === "all" ? "" : ` | ${SCAN_FAMILY_FILTER_LABELS[familyFilter] || familyFilter}`;
     if (statusFilter === "pass") {
       qualifiedMetaEl.textContent = `${total} tradeable name${total === 1 ? "" : "s"}${familyLabel}${suffix}`;
     } else {
       const label = SCAN_STATUS_FILTER_LABELS[statusFilter] || statusFilter;
-      qualifiedMetaEl.textContent = `${total} ${label.toLowerCase()} name${total === 1 ? "" : "s"}${familyLabel}${suffix} · ${passTotal} tradeable`;
+      qualifiedMetaEl.textContent = `${total} ${label.toLowerCase()} name${total === 1 ? "" : "s"}${familyLabel}${suffix} | ${passTotal} tradeable`;
     }
   }
   if (nearMissCountEl) {
@@ -1261,9 +1255,7 @@ export function renderScanRows(signalsInput = []) {
     nearMissBody.innerHTML = "";
     const nearMissRows = nearMissSignals.slice(0, NEAR_MISS_DEFAULT_LIMIT);
     if (!nearMissRows.length) {
-      const msg = state.scanFunnelFilter
-        ? "No near-miss rows match the selected funnel stage."
-        : "No near-miss candidates for this scan mode.";
+      const msg = state.scanFunnelFilter ? "No matching near-miss rows." : "No near-miss rows.";
       nearMissBody.innerHTML = `<tr><td colspan="${TRIAGE_COLSPAN}" class="muted">${msg}</td></tr>`;
     } else {
       nearMissRows.forEach((sig, idx) => {
@@ -1298,43 +1290,27 @@ export function renderScanRows(signalsInput = []) {
     const diag = state.lastScanDiagnostics || {};
     const scanBlocked = scanned && Number(diag.scan_blocked) > 0;
     const incomplete = scanned && (Boolean(diag.scan_incomplete || diag.incomplete) || Number(diag.scan_partial) > 0);
-    const dq = String(diag.data_quality || "").trim().toLowerCase();
-    const insufficient = scanned && !scanBlocked && !incomplete && ["stale", "fail", "failed", "missing", "error", "conflict"].includes(dq);
     const emptyTitle = !scanned
       ? "No scan yet"
       : scanBlocked
         ? "Scan blocked"
         : incomplete
           ? "Scan incomplete"
-          : insufficient
-            ? "Insufficient data"
-            : "Zero candidates";
+          : "Zero candidates";
     let emptySub;
     if (!scanned) {
-      emptySub = "Run Scan in the top bar to load candidates.";
+      emptySub = "Run Scan.";
     } else if (scanBlocked) {
       const reason = String(diag.scan_blocked_reason || "").trim().replace(/[_-]+/g, " ");
-      emptySub = reason
-        ? `The last scan was blocked: ${reason}. This is not a verified empty book.`
-        : "The last scan was blocked before it finished. This is not a verified empty book.";
+      emptySub = reason ? `Blocked: ${reason}.` : "Scan blocked.";
     } else if (incomplete) {
-      emptySub = "The last scan did not finish. Results are not a qualified list.";
-    } else if (insufficient) {
-      emptySub = `Data quality is ${dq}. Zero qualified names is not a verified empty book.`;
-    } else if (statusFilter === "blocked" || statusFilter === "info") {
-      const drops = scanned ? buildDiagnosticsSummary(state.lastScanDiagnostics || {}).blockers || [] : [];
-      const dropLine = drops.length
-        ? `Funnel drop-offs: ${drops.map((d) => `${d.label} (${d.value})`).join("; ")}.`
-        : dropCopy;
-      emptySub = `No ${filterLabel.toLowerCase()} names in this shortlist. ${dropLine} Open Scan funnel for stage counts.`
-        .replace(/\s+/g, " ")
-        .trim();
+      emptySub = "Scan did not finish.";
     } else if (statusFilter !== "pass") {
-      emptySub = `No ${filterLabel.toLowerCase()} names in this shortlist. ${dropCopy}`.trim();
+      emptySub = dropCopy || `No ${filterLabel.toLowerCase()} names.`;
     } else if (nearMissSignals.length) {
-      emptySub = `No tradeable names. ${nearMissSignals.length} near-miss row${nearMissSignals.length === 1 ? "" : "s"} below. ${dropCopy}`.trim();
+      emptySub = `${nearMissSignals.length} near-miss.`;
     } else {
-      emptySub = `This scan kept 0 tradeable names. ${dropCopy} Open the funnel to see where symbols dropped out.`.replace(/\s+/g, " ").trim();
+      emptySub = dropCopy || "No tradeable names.";
     }
     const emptyCta = scanned
       ? `<button id="scanEmptyFunnelBtn" class="btn small secondary" type="button">See drop-offs</button>`
@@ -1389,7 +1365,7 @@ export function renderScanRows(signalsInput = []) {
     const filterStatus = safeText(sig?._filter_status || "kept");
     const isKept = filterStatus === "kept";
     if (pUp !== null) pupCount += 1;
-    if (conf !== "—") confCount += 1;
+    if (conf && conf !== "-" && conf !== "\u2014") confCount += 1;
     if (conviction !== null) convictionCount += 1;
     const tr = document.createElement("tr");
     tr.setAttribute("data-scan-ticker", ticker);
@@ -1402,17 +1378,6 @@ export function renderScanRows(signalsInput = []) {
   });
   if (signals.length && pupCount === 0 && confCount === 0 && convictionCount === 0 && !state.scanMissingEnrichmentWarned) {
     state.scanMissingEnrichmentWarned = true;
-    logEvent({
-      kind: "scan",
-      severity: "warn",
-      message:
-        "Scan payload has no advisory/conviction fields. This usually means enrichment is disabled or failing upstream.",
-    });
-    updateActionCenter({
-      title: "Scan Enrichment Missing",
-      message: "No P(up), confidence, or conviction values were returned for this scan run.",
-      severity: "warn",
-    });
   } else if (pupCount > 0 || confCount > 0 || convictionCount > 0) {
     state.scanMissingEnrichmentWarned = false;
   }
@@ -1422,7 +1387,7 @@ export function renderScanRows(signalsInput = []) {
   // chart auto-loaded and dominated the surface. Now the panel stays idle
   // until the user clicks a row's "Chart" button or presses Enter on a row.
   // Re-highlight the previously selected ticker if it's still in the table,
-  // so a refresh doesn't lose row selection — but don't trigger network fetch.
+  // so a refresh doesn't lose row selection - but don't trigger network fetch.
   if (state.selectedScanTicker) {
     const stillPresent = signals.some(
       (sig) => safeText(sig?.ticker || sig?.symbol || "") === state.selectedScanTicker,
@@ -1440,7 +1405,7 @@ export function renderScanRows(signalsInput = []) {
   // After moving to shortlist-driven rendering, the row indexes refer to
   // entries in the (possibly larger) shortlist, NOT to `state.latestSignals`
   // (which holds only kept candidates). Don't fall back to latestSignals[idx]
-  // — that would silently surface the wrong ticker. Instead, prefer the
+  // - that would silently surface the wrong ticker. Instead, prefer the
   // freshly rendered row, and as a last resort look it up by ticker.
   const lookupRowSignal = (idx, btnEl) => {
     const fromSignals = signals[idx];

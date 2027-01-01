@@ -28,7 +28,7 @@ export async function refreshRetestStatus() {
     });
   }
   if (!host.dataset.readyShell) {
-    host.innerHTML = `<p class="muted">Checking retest status.</p>`;
+    host.innerHTML = `<p class="muted">Loading.</p>`;
   }
   if (section) section.setAttribute("data-state", "loading");
   const envelope = await api.get(requestPath(), { timeoutMs: 15000 });

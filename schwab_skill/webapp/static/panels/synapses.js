@@ -41,21 +41,23 @@ export function synapsesView(envelope) {
     state: findings.length ? "ok" : "empty",
     error: "",
     findings,
-    honesty: data.honesty_notice || "",
-    coverage: data.coverage_note || "",
-    asOf: data.as_of || "",
+    honesty: "",
+    coverage: "",
+    asOf: "",
     symbol: data.symbol || "",
   };
 }
 
+function human(value) {
+  return String(value || "").replace(/_/g, " ").trim();
+}
+
 function streamBadges(finding) {
   const streams = Array.isArray(finding.streams_involved) ? finding.streams_involved : [];
-  const stamps = finding.as_of_by_stream || {};
   return streams
-    .map((stream) => {
-      const stamp = stamps[stream] ? ` · ${escapeHtml(stamps[stream])}` : "";
-      return `<span class="syn-badge">${escapeHtml(stream)}${stamp}</span>`;
-    })
+    .map((stream) => human(stream))
+    .filter(Boolean)
+    .map((stream) => `<span class="syn-badge">${escapeHtml(stream)}</span>`)
     .join("");
 }
 
@@ -63,29 +65,27 @@ export function synapsesHtml(view) {
   if (view.state === "error") {
     return `<p class="syn-error" role="alert">${escapeHtml(view.error)}</p>`;
   }
-  const honesty = view.honesty
-    ? `<p class="syn-banner" role="note">${escapeHtml(view.honesty)}</p>`
-    : "";
-  const coverage = view.coverage
-    ? `<p class="syn-coverage">${escapeHtml(view.coverage)}</p>`
-    : "";
+  const honesty = "";
+  const coverage = "";
   if (view.state === "empty") {
-    return `${honesty}${coverage}<p class="syn-empty">No measured convergences or divergences for this filter. Missing streams stay closed.</p>`;
+    return `${honesty}${coverage}<p class="syn-empty">No findings.</p>`;
   }
   const cards = view.findings
     .map((finding) => {
       const symbol = finding.symbol || view.symbol || "";
       const href = finding.ticker_hub_url || tickerHubHref(symbol);
+      const caveat = String(finding.caveat || "");
+      const hideCaveat = /\b(coverage|honesty|freshness|provenance|as of|unknown|missing)\b/i.test(caveat);
       return `<article class="syn-card" data-kind="${escapeHtml(finding.kind || "")}">
         <header class="syn-meta">
           <h3>${escapeHtml(finding.title || "Synapse")}</h3>
-          <span class="syn-badge">${escapeHtml(finding.kind || "")}</span>
-          <span class="syn-badge">${escapeHtml(symbol)}</span>
+          ${human(finding.kind) ? `<span class="syn-badge">${escapeHtml(human(finding.kind))}</span>` : ""}
+          ${symbol ? `<span class="syn-badge">${escapeHtml(symbol)}</span>` : ""}
         </header>
         <p>${escapeHtml(finding.summary || "")}</p>
-        <div class="syn-badges" aria-label="Streams and as-of dates">${streamBadges(finding)}</div>
-        <p class="syn-asof">${escapeHtml(finding.caveat || view.honesty || "")}</p>
-        <p><a href="${escapeHtml(href)}">Open ${escapeHtml(symbol)} in Ticker Hub</a></p>
+        <div class="syn-badges">${streamBadges(finding)}</div>
+        <p class="syn-asof">${hideCaveat ? "" : escapeHtml(caveat)}</p>
+        <p><a href="${escapeHtml(href)}">${escapeHtml(symbol)}</a></p>
       </article>`;
     })
     .join("");
@@ -108,14 +108,14 @@ function ensureHost() {
     section.insertAdjacentHTML(
       "beforeend",
       `<div class="syn-host">
-        <h2 id="synapsesHeading">Cross-stream synapses</h2>
-        <p>Named rules compare cached streams. Every card cites the measured numbers and dates.</p>
+        <h2 id="synapsesHeading">Synapses</h2>
+        <p></p>
         <div class="syn-toolbar" role="toolbar" aria-label="Synapse filters">
           <button type="button" data-kind="" aria-pressed="true">All</button>
           <button type="button" data-kind="convergence" aria-pressed="false">Convergences</button>
           <button type="button" data-kind="divergence" aria-pressed="false">Divergences</button>
           <label>Ticker <input id="synapsesTicker" maxlength="10" autocomplete="off" /></label>
-          <button type="button" id="synapsesLoad">Load synapses</button>
+          <button type="button" id="synapsesLoad">Load</button>
         </div>
         <div id="${BODY_ID}" aria-live="polite"></div>
       </div>`,
@@ -130,7 +130,7 @@ let currentKind = "";
 async function loadSynapses() {
   const body = document.getElementById(BODY_ID);
   if (!body) return;
-  body.innerHTML = `<p role="status">Loading cached cross-stream findings.</p>`;
+  body.innerHTML = `<p role="status">Loading.</p>`;
   const ticker = (document.getElementById("synapsesTicker")?.value || "").trim().toUpperCase();
   const params = new URLSearchParams();
   if (currentKind) params.set("kind", currentKind);

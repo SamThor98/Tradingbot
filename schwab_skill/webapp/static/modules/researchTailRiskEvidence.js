@@ -13,6 +13,7 @@
  */
 
 import { escapeHtml } from "./format.js";
+import { displayReason } from "./humanize.js";
 
 export const RESEARCH_TAIL_RISK_EVIDENCE_SCHEMA_ID = "research_tail_risk_evidence_v1";
 export const RESEARCH_TAIL_RISK_EVIDENCE_CSS_HREF = "/static/researchTailRiskEvidence.css";
@@ -110,7 +111,7 @@ const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TICKER_RE = /^[A-Z][A-Z0-9.-]{0,9}$/;
 const SHA_RE = /^[0-9a-f]{64}$/;
 const ABS_PATH_RE = /(?:[A-Za-z]:[\\/]|\\\\|\/(?:Users|home|tmp|var|opt|TradingBot)\/)/i;
-const UNKNOWN = "unknown";
+const UNKNOWN = "—";
 const WINDOWS = Object.freeze(["full_matched", "sessions_252", "sessions_60"]);
 const FALSE_FLAGS = Object.freeze([
   "promotion",
@@ -196,7 +197,7 @@ function closedHtml(reason, status, theme) {
     <header class="rtr-hero">
       <p class="rtr-kicker">CIO Tail Risk</p>
       <h2 id="rtr-heading">Historic close-price tails</h2>
-      <p class="rtr-banner" role="status">${html(reason, "Tail-risk evidence is unavailable.")}</p>
+      <p class="rtr-banner" role="status">${html(displayReason(reason) || "Tail-risk evidence is unavailable.")}</p>
     </header>
   </section>`;
 }
@@ -553,13 +554,12 @@ function closedWindowRow(row, name, window) {
         <td>${html(row.ticker)}</td>
         <td>${html(spec.label)}</td>
         <td>${html(window.status)}</td>
-        <td colspan="16">${html(window.reason || "measured values withheld")}</td>
+        <td colspan="15">${html(window.reason || "measured values withheld")}</td>
       </tr>`;
 }
 
 function windowRows(row) {
   const windows = isPlainObject(row.windows) ? row.windows : {};
-  const prov = isPlainObject(row.provenance) ? row.provenance : {};
   return WINDOWS.filter((name) => isPlainObject(windows[name]))
     .map((name) => {
       const window = windows[name];
@@ -570,7 +570,7 @@ function windowRows(row) {
       const dd =
         drawdown.status === "ok" && finiteNumber(drawdown.max_drawdown_pct) != null
           ? pct(drawdown.max_drawdown_pct)
-          : html(drawdown.reason || UNKNOWN);
+          : html(displayReason(drawdown.reason) || drawdown.reason || UNKNOWN);
       const relativeN = window.n_relative == null ? UNKNOWN : html(window.n_relative);
       const relativeTail = relative ? metricText(relative) : html("benchmark");
       return `<tr>
@@ -590,9 +590,8 @@ function windowRows(row) {
         <td>${html(window.days_below_minus_5pct)}</td>
         <td>${html(window.days_relative_to_spy_below_minus_5pp)}</td>
         <td>${html(dd)}</td>
-        <td>${html(drawdown.scope)}</td>
+        <td>${html(displayReason(drawdown.scope) || drawdown.scope)}</td>
         <td>${html(drawdown.segment_start)} → ${html(drawdown.segment_end)} · ${html(drawdown.segment_sessions)} sessions</td>
-        <td>${html(prov.relpath)} · ${html(prov.sha256)} · ${html(row.close_date)}</td>
       </tr>`;
     })
     .join("");
@@ -614,7 +613,7 @@ export function researchTailRiskEvidenceHtml(payload, options = {}) {
       <p class="rtr-kicker">CIO Tail Risk</p>
       <h2 id="rtr-heading">Historic close-price tails</h2>
       <p class="rtr-lead">Descriptive overnight gaps, close-to-close tails, downside excursions, shock counts, and longest continuous matched-segment drawdowns. Historic close-price tails are not VaR, a forecast, capacity, order size, or a trading recommendation.</p>
-      <p class="rtr-banner" role="status">Status ${html(gate.status)}. As-of ${html(gate.asOf)}. Audience ${html(payload.audience)}. Authorized ${html(payload.authorized)}. Basis ${html(payload.price_basis.verified_from)}.</p>
+      <p class="rtr-banner" role="status">Status ${html(displayReason(gate.status) || gate.status)}. Basis ${html(displayReason(payload.price_basis.verified_from) || payload.price_basis.verified_from)}.</p>
     </header>
     <p class="rtr-holes">Calendar holes disclosed from the fixed vetted universe: ${holes || "none"}.</p>
     <p class="rtr-note">Windows are labeled as closes and adjacent returns. Tail means use floor order statistics and are shown as worst k of n. Downside shows the worst observed low versus prior close, then the floor-order-statistic tail mean. Max drawdown is the longest continuous matched segment, not the whole window.</p>
@@ -640,7 +639,6 @@ export function researchTailRiskEvidenceHtml(payload, options = {}) {
             <th>Max DD %</th>
             <th>DD scope</th>
             <th>Longest continuous matched segment</th>
-            <th>Source provenance</th>
           </tr>
         </thead>
         <tbody>

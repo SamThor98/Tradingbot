@@ -154,7 +154,7 @@ test("actual locked industry payload renders 34/29/5 and never labels promotion"
 test("industry tenant and missing payloads fail closed without metrics", () => {
   const tenant = industryLockedComparisonHtml(TENANT_ITRE);
   assert.match(tenant, /data-itre-status="rejected"/);
-  assert.match(tenant, /tenant_access_denied/);
+  assert.match(tenant, /Tenant Access Denied/);
   assert.doesNotMatch(tenant, /\+0\.6481%/);
   assert.doesNotMatch(tenant, /34 ordered ranked-book list changes/);
   assert.equal(TENANT_ITRE.authorization, "not_authorized");
@@ -181,7 +181,7 @@ test("actual data-repair compact diagnostic renders the acceptance matrix", () =
   assert.match(html, /1086/);
   assert.match(html, /3705/);
   assert.match(html, /identity/);
-  assert.match(html, /independent_price_sources/);
+  assert.match(html, /Independent Price Sources/);
   assert.match(html, /Candidate repairs are not certified data/);
   assert.doesNotMatch(html, /D:\/TradingBot/);
   assert.doesNotMatch(html, /D:\\TradingBot/);
@@ -192,7 +192,7 @@ test("data-repair tenant, promotion, and missing counts fail closed", () => {
   assert.equal(tenant.authorization, "not_authorized");
   assert.equal(classifyDataRepairStatus(tenant), "rejected");
   const html = dataRepairReadinessHtml(tenant);
-  assert.match(html, /tenant_fail_closed/);
+  assert.match(html, /Tenant Fail Closed/);
   assert.doesNotMatch(html, /1087/);
   assert.doesNotMatch(html, /data-reac-dimension="identity"/);
 
@@ -205,8 +205,8 @@ test("data-repair tenant, promotion, and missing counts fail closed", () => {
     measured: { ...REPAIR.measured, frozen_blank_start: null },
   };
   const missingHtml = dataRepairReadinessHtml(missingCount);
-  assert.match(missingHtml, /Unknown/);
-  assert.equal(formatCount(null), "Unknown");
+  assert.match(missingHtml, /—/);
+  assert.equal(formatCount(null), "—");
   assert.equal(formatCount(0), "0");
 });
 
@@ -225,9 +225,9 @@ test("actual prospective audit renders 56/0/0, earliest Jan 5, unknown maturity"
   assert.match(html, /data-reac-kind="prospective"/);
   assert.match(html, /56 total \/ 0 receipt-verified/);
   assert.match(html, /2027-01-05/);
-  assert.match(html, /Maturity stays Unknown/);
-  assert.match(html, /Event observations<\/span><strong class="mono-nums">Unknown<\/strong>/);
-  assert.match(html, /Completed horizons<\/span><strong class="mono-nums">Unknown<\/strong>/);
+  assert.match(html, /Maturity stays —/);
+  assert.match(html, /Event observations<\/span><strong class="mono-nums">—<\/strong>/);
+  assert.match(html, /Completed horizons<\/span><strong class="mono-nums">—<\/strong>/);
   assert.match(html, /UNMEASURED is not a pass/);
   assert.doesNotMatch(html, /estimate_eps/);
   assert.doesNotMatch(html, /promotion candidate/i);
@@ -235,7 +235,7 @@ test("actual prospective audit renders 56/0/0, earliest Jan 5, unknown maturity"
 
 test("prospective tenant, raw estimates, and XSS fail closed or escape", () => {
   const tenant = prospectiveReadinessAuditHtml(TENANT_AUDIT);
-  assert.match(tenant, /tenant_access_denied/);
+  assert.match(tenant, /Tenant Access Denied/);
   assert.doesNotMatch(tenant, /56 snapshots/);
   assert.equal(TENANT_AUDIT.authorization, "not_authorized");
 

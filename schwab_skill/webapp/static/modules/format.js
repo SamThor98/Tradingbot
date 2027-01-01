@@ -97,9 +97,9 @@ export function verdictFromScore(score, high = 70, low = 45) {
 }
 
 export function timeAgo(iso) {
-  if (!iso) return "unknown";
+  if (!iso) return "—";
   const ts = Date.parse(iso);
-  if (Number.isNaN(ts)) return "unknown";
+  if (Number.isNaN(ts)) return "—";
   const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
   if (sec < 60) return `${sec}s ago`;
   const min = Math.floor(sec / 60);

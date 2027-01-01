@@ -21,7 +21,7 @@ const HOST_ID = "researchAlphaDispositionHost";
 const BODY_ID = "researchAlphaDispositionBody";
 const LOAD_ID = "researchAlphaDispositionLoad";
 
-const INTRO_HTML = `<p class="muted">See which alpha candidates were rejected, blocked, or never measured, and why.</p>`;
+const INTRO_HTML = "";
 
 let _gen = 0;
 let _shownAsOf = "";

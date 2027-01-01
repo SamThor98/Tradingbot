@@ -164,7 +164,7 @@ export function pillar4InflectionHtml(inflection) {
   ]
     .map(([key, label]) => {
       const flag = checks[key];
-      const state = flag === true ? "yes" : flag === false ? "no" : "unmeasured";
+      const state = flag === true ? "yes" : flag === false ? "no" : "";
       return `<li data-inflection-check="${escapeHtml(key)}">${escapeHtml(label)}: ${escapeHtml(state)}</li>`;
     })
     .join("");
@@ -197,7 +197,7 @@ export function pillarCardsHtml(pillars, labels, inflection) {
         <input data-pillar-pass="${escapeHtml(id)}" type="checkbox" ${passed ? "checked" : ""} />
         Pass
       </label>
-      <p class="cje-evidence" data-pillar-evidence="${escapeHtml(id)}">${htmlText(row.evidence || "Unmeasured")}</p>
+      <p class="cje-evidence" data-pillar-evidence="${escapeHtml(id)}">${htmlText(row.evidence || "")}</p>
       ${extra}
     </article>`;
   }).join("")}</div>`;
@@ -246,7 +246,7 @@ export function journalShellHtml(labels, inflection) {
   return `<div class="cje-shell">
     <p class="cje-kicker">Catalyst journal</p>
     <h2>${escapeHtml(heading)}</h2>
-    <p class="muted">Pre-fill from the cached research brief, set confidence and plan levels, then log. Display and research only. No orders.</p>
+    <p class="muted">Research log only. No orders.</p>
     <form id="catalystJournalForm" class="cje-form">
       <div class="cje-row">
         <label for="catalystJournalTicker">Ticker
@@ -291,7 +291,7 @@ export function journalShellHtml(labels, inflection) {
     </form>
     <p id="catalystJournalFeedback" class="cje-feedback" aria-live="polite"></p>
     <div id="catalystJournalRecent" class="cje-recent-wrap" aria-live="polite">
-      <p class="muted">Recent calls load after the form is ready.</p>
+      <p class="muted"></p>
     </div>
   </div>`;
 }

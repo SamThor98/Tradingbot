@@ -40,7 +40,7 @@ export async function refreshStockPersonality(ticker) {
   host.replaceChildren();
   const loading = document.createElement("p");
   loading.className = "muted";
-  loading.textContent = `Reading local daily bars for ${symbol}.`;
+  loading.textContent = `Loading ${symbol}...`;
   host.appendChild(loading);
   if (section) section.setAttribute("data-state", "loading");
   const envelope = await api.get(`/api/stock-personality/${encodeURIComponent(symbol)}`);

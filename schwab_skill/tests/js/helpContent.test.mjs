@@ -229,9 +229,9 @@ test("panel help popover is keyboard operable and exposes ARIA", () => {
   const popover = document.getElementById(describedBy);
   assert.ok(popover);
   assert.equal(popover.getAttribute("role"), "tooltip");
-  assert.match(popover.innerHTML, /What this tells you/);
-  assert.match(popover.innerHTML, /How to use it in a thesis/);
-  assert.match(popover.innerHTML, /Source and as-of/);
+  assert.match(popover.innerHTML, /Help/);
+  assert.match(popover.innerHTML, /Lists today(?:'|&#39;)s scan candidates/);
+  assert.doesNotMatch(popover.innerHTML, /Source and as-of/);
 
   document.dispatch("keydown", { key: "Escape", preventDefault() {} });
   assert.equal(button.getAttribute("aria-expanded"), "false");

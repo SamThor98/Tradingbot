@@ -51,8 +51,8 @@ test("ready impact renders materiality badges, TTM math, and config-driven pilla
   });
   assert.equal(view.state, "ready");
   const html = catalystImpactHtml(view);
-  assert.match(html, /Tier 1 &amp; 2 only · \$0 local filings · Read-only/);
-  assert.equal(IMPACT_HEADER, "Tier 1 & 2 only · $0 local filings · Read-only");
+  assert.match(html, /Tier 1 and 2/);
+  assert.equal(IMPACT_HEADER, "Tier 1 and 2");
   assert.match(html, /catalyst-impact-materiality catalyst-impact-material/);
   assert.match(html, /data-materiality="material"/);
   assert.match(html, /Inflection watch/);
@@ -101,8 +101,8 @@ test("unmeasured and empty states do not invent figures", () => {
     },
   });
   const html = catalystImpactHtml(view);
-  assert.match(html, /unmeasured/);
   assert.match(html, /catalyst-impact-unmeasured/);
+  assert.doesNotMatch(html, />unmeasured</);
   assert.doesNotMatch(html, /\$2\.4B/);
 });
 

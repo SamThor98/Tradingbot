@@ -9,7 +9,7 @@ export async function refreshStage2ForwardScorecard() {
   const host = document.getElementById("stage2ForwardScorecardBody");
   const section = document.getElementById("stage2ForwardScorecardSection");
   if (!host) return;
-  host.innerHTML = `<p class="muted">Checking the Stage 2 v4 paper ledger.</p>`;
+  host.innerHTML = `<p class="muted">Loading.</p>`;
   if (section) section.setAttribute("data-state", "loading");
   const envelope = await api.get("/api/stage2-forward-scorecard", { timeoutMs: 20000 });
   const view = scorecardView(envelope);

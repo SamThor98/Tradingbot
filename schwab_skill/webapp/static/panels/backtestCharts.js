@@ -75,7 +75,7 @@ export function renderBacktestEquityCharts(wrap, result) {
   wrap.setAttribute("aria-hidden", "false");
 
   if (typeof LightweightCharts === "undefined") {
-    equityHost.innerHTML = `<div class="operator-alert operator-alert--neutral"><div class="operator-alert__body"><strong class="operator-alert__headline">Chart library unavailable.</strong><p class="operator-alert__detail">Reload the dashboard to draw equity and drawdown.</p></div></div>`;
+    equityHost.innerHTML = `<div class="operator-alert operator-alert--neutral"><div class="operator-alert__body"><strong class="operator-alert__headline">Chart library unavailable.</strong></div></div>`;
     ddHost.innerHTML = "";
     return;
   }
@@ -118,7 +118,7 @@ export function renderBacktestEquityCharts(wrap, result) {
     _drawdownChart.timeScale().fitContent();
     ddHost.setAttribute("aria-label", "Backtest drawdown percent");
   } else {
-    ddHost.innerHTML = `<div class="operator-alert operator-alert--neutral"><div class="operator-alert__body"><strong class="operator-alert__headline">Drawdown series not in this result.</strong><p class="operator-alert__detail">Equity is shown above. Drawdown percent was not returned for this run.</p></div></div>`;
+    ddHost.innerHTML = `<div class="operator-alert operator-alert--neutral"><div class="operator-alert__body"><strong class="operator-alert__headline">Drawdown series not in this result.</strong></div></div>`;
   }
 
   _resizeObserver = new ResizeObserver(() => {

@@ -88,8 +88,8 @@ test("actual renderer shows latest proof, derived Q4 residual, and CVX unknowns"
   assert.match(nvda, /Friday UTC acceptance and Monday filing stay distinct/);
 
   const cvx = researchCompanyOperatingHistoryHtml(CVX);
-  assert.match(cvx, /alias_same_period_conflict/);
-  assert.match(cvx, /Unknown/);
+  assert.match(cvx, /Alias Same Period Conflict/);
+  assert.match(cvx, /—/);
   assert.match(cvx, /9924m/);
   assert.doesNotMatch(cvx, /Reviewed coverage/);
 });
@@ -103,7 +103,6 @@ test("unsupported, tenant, and invalid envelopes fail closed without measured ze
   assert.equal(classifyCompanyOperatingHistoryPayload(INVALID).ok, false);
   const unsupported = companyOperatingHistoryUnsupportedHtml("MSFT");
   assert.match(unsupported, /not yet verified/);
-  assert.match(unsupported, /not a measured zero/);
   assert.doesNotMatch(unsupported, /Quarters<\/span><strong[^>]*>0/);
 });
 
@@ -145,7 +144,7 @@ test("panel lazily loads only the reviewed company-operating-history path", () =
   assert.doesNotMatch(loader, /\+\+_operatingHistoryGen/);
   assert.match(loader, /isReviewedOperatingHistoryTicker/);
   assert.doesNotMatch(loader, /yfinance|polygon|schwab|sec\.gov/i);
-  assert.match(companyOperatingHistoryUpgradeHtml(), /older deployment/);
+  assert.match(companyOperatingHistoryUpgradeHtml(), /Not served by this backend/i);
   assert.match(PANEL_SRC, /researchCompanyOperatingHistoryHost/);
   assert.doesNotMatch(MODULE_SRC, /\bfetch\s*\(/);
   assert.doesNotMatch(APP_SRC, /company-operating-history/);

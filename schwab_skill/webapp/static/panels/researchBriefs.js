@@ -42,7 +42,7 @@ function paintBrief() {
   const host = resultHost();
   if (!host) return;
   if (!lastBrief) {
-    host.innerHTML = `<p class="muted">Pick a bench name or enter a ticker, then generate the brief.</p>`;
+    host.innerHTML = `<p class="muted"></p>`;
     return;
   }
   host.innerHTML = researchBriefHtml(lastBrief, currentConfidence());
@@ -53,7 +53,7 @@ async function loadList() {
   if (!host) return;
   const out = await api.get("/api/research-briefs");
   if (!out.ok) {
-    host.innerHTML = `<p class="muted">${escapeHtml(out.user_message || out.error || "Brief list unavailable.")}</p>`;
+    host.innerHTML = `<p class="muted">${escapeHtml(out.user_message || out.error || "")}</p>`;
     return;
   }
   host.innerHTML = researchBriefListHtml(out.data || {});
@@ -68,13 +68,13 @@ export async function generateResearchBrief(ticker) {
     return;
   }
   setTicker(symbol);
-  host.innerHTML = `<p class="muted">Generating ${symbol} brief…</p>`;
+  host.innerHTML = `<p class="muted">Generating ${symbol}...</p>`;
   const confidence = currentConfidence();
   const query = confidence ? `?sam_confidence=${encodeURIComponent(confidence)}` : "";
   const out = await api.get(`/api/research-briefs/${encodeURIComponent(symbol)}${query}`);
   if (!out.ok) {
     lastBrief = null;
-    host.innerHTML = `<p class="rb-banner rb-banner--incomplete">${escapeHtml(out.user_message || out.error || "Brief unavailable.")}</p>`;
+    host.innerHTML = `<p class="rb-banner rb-banner--incomplete">${escapeHtml(out.user_message || out.error || "")}</p>`;
     return;
   }
   lastBrief = out.data || null;

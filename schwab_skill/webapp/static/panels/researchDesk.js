@@ -6,6 +6,7 @@ import { api } from "../modules/api.js";
 import { pinStudyExportPath, fullStudyMatchesSummary } from "../modules/driverStudyExportContract.js";
 import { getLightweightChartsProps } from "../modules/chartThemeAdapters.js";
 import { htmlText } from "../modules/format.js";
+import { displayReason, humanizeKey } from "../modules/humanize.js";
 import {
   briefHtml,
   companyHtml,
@@ -354,6 +355,86 @@ function host(id) {
   return document.getElementById(id);
 }
 
+const DESK_CHROME_HIDE = [
+  ".rcoh-banner",
+  ".rcoh-asof",
+  ".rcoh-lead",
+  ".rcoh-docs",
+  ".rcch-banner",
+  ".rcch-asof",
+  ".rcch-lead",
+  ".rcch-docs",
+  ".rrs-banner",
+  ".rtr-banner",
+  ".rbqe-banner",
+  "[data-cached-screener-asof]",
+  "[data-cached-screener-pit]",
+  "[data-cached-screener-basis]",
+  ".research-cached-screener-badges",
+];
+
+function asciiDeskText(value) {
+  return String(value ?? "")
+    .replace(/\u2014/g, "")
+    .replace(/\u2013/g, "-")
+    .replace(/\u00b7/g, " ")
+    .replace(/\u2026/g, "...")
+    .replace(/\u00d7/g, "x")
+    .replace(/\u2193/g, "v")
+    .replace(/\u2191/g, "^");
+}
+
+function scrubDeskChrome(root) {
+  if (!root || typeof root.querySelectorAll !== "function") return;
+  if (root.id === "researchSourceCoverageBody") return;
+  DESK_CHROME_HIDE.forEach((sel) => {
+    root.querySelectorAll(sel).forEach((node) => {
+      node.hidden = true;
+      node.textContent = "";
+      node.removeAttribute("title");
+    });
+  });
+  root.querySelectorAll(".rcoh-unknown, .rcch-unknown, .rsc-unknown").forEach((node) => {
+    node.hidden = true;
+    node.textContent = "";
+  });
+  root.querySelectorAll(".research-cached-screener p.muted, .research-cached-screener small.muted").forEach((node) => {
+    const text = String(node.textContent || "");
+    if (/partial pit|measured|unavailable|not a trade rank|every selected field/i.test(text)) {
+      node.hidden = true;
+      node.textContent = "";
+    }
+  });
+  root.querySelectorAll(".rcch-kpi").forEach((node) => {
+    const label = String(node.querySelector("span")?.textContent || "");
+    if (/coverage|cutoff/i.test(label)) node.hidden = true;
+  });
+  if (typeof NodeFilter === "undefined" || typeof document.createTreeWalker !== "function") return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach((node) => {
+    const raw = node.nodeValue || "";
+    const next = asciiDeskText(raw);
+    const trimmed = next.trim();
+    if (/^(unknown|unavailable|unmeasured|n\/a|incomplete)$/i.test(trimmed)) {
+      node.nodeValue = "";
+      return;
+    }
+    if (next !== raw) node.nodeValue = next;
+  });
+  root.querySelectorAll("[title]").forEach((node) => {
+    const title = node.getAttribute("title") || "";
+    if (/unknown|unavailable|fresh|provenance|as-of|as of/i.test(title)) node.removeAttribute("title");
+  });
+}
+
+function setDeskHtml(el, html) {
+  if (!el) return;
+  el.innerHTML = html;
+  scrubDeskChrome(el);
+}
+
 function setState(sectionId, state) {
   const section = document.getElementById(sectionId);
   if (section) section.setAttribute("data-async-state", state);
@@ -378,7 +459,7 @@ export function deskCutoffAllows(dataDate, asOf = deskAsOf()) {
 }
 
 function withheldReason(dataDate) {
-  return `Withheld: this evidence is dated ${dataDate}, which is not on or before the selected as-of date ${deskAsOf()}.`;
+  return `Withheld after ${deskAsOf()}.`;
 }
 
 function liveOnlyWithheld(sectionId) {
@@ -391,9 +472,7 @@ function showLiveOnlyNotice(sectionId, bodyId) {
   if (!body) return null;
   delete body.dataset.loaded;
   delete body.dataset.loadedPath;
-  body.innerHTML = `<p class="muted" role="status" data-research-live-only="1">This view only has current data, so it is not available as of ${htmlText(
-    deskAsOf(),
-  )}. Remove the as-of date to see it.</p>`;
+  setDeskHtml(body, `<p class="muted" role="status" data-research-live-only="1">${htmlText(deskAsOf())}</p>`);
   setState(sectionId, "empty");
   return null;
 }
@@ -430,10 +509,10 @@ async function loadInto(sectionId, bodyId, path, render) {
   setState(sectionId, hadContent ? "success" : "loading");
   const focusBeforeLoad = captureFocus(body);
   if (!hadContent) {
-    body.innerHTML = deskLoadingHtml();
+    setDeskHtml(body, deskLoadingHtml());
     restoreFocus(body, focusBeforeLoad);
   } else {
-    body.insertAdjacentHTML("afterbegin", `<p class="muted research-desk-refresh">Refreshing measured rows…</p>`);
+    body.insertAdjacentHTML("afterbegin", `<p class="muted research-desk-refresh">Refreshing...</p>`);
   }
   const started = Date.now();
   const tick = window.setInterval(() => {
@@ -443,8 +522,8 @@ async function loadInto(sectionId, bodyId, path, render) {
     if (!label) return;
     label.textContent =
       elapsed >= 8
-        ? `Still loading measured rows (${elapsed}s). A cold sector cache can take several seconds.`
-        : `Loading measured rows (${elapsed}s)…`;
+        ? "Loading..."
+        : "Loading...";
   }, 1000);
   let out;
   try {
@@ -459,10 +538,10 @@ async function loadInto(sectionId, bodyId, path, render) {
   if (!out.ok) {
     setState(sectionId, "error");
     const error = `<div class="research-desk-retained-error" role="status">
-      <p>${hadContent ? "Refresh failed. Retaining the previous successful rows for this same resource; check the stored source dates." : "No current result was loaded."} ${htmlText(out.user_message || out.error || "Request failed.")}</p>
+      <p>${hadContent ? "Refresh failed." : ""} ${htmlText(out.user_message || out.error || "Request failed.")}</p>
       <button type="button" class="btn small secondary" data-research-desk-retry="${sectionId}">Retry</button></div>`;
     if (hadContent) body.insertAdjacentHTML("afterbegin", error);
-    else body.innerHTML = error;
+    else setDeskHtml(body, error);
     body.querySelector("[data-research-desk-retry]")?.addEventListener("click", () => {
       void refreshResearchDeskTab();
     });
@@ -476,7 +555,7 @@ async function loadInto(sectionId, bodyId, path, render) {
   body.dataset.loaded = "1";
   body.dataset.loadedPath = path;
   const focus = captureFocus(body);
-  body.innerHTML = render(data);
+  setDeskHtml(body, render(data));
   restoreFocus(body, focus);
   bindTickerButtons(body);
   bindDeskFilters(body);
@@ -539,7 +618,7 @@ function bindScreenerBuilder(root, data) {
   const renderLocal = (focusPreset = "") => {
     // Preserve stale-refresh/failure notices when local filters change.
     const notices = [...root.querySelectorAll(":scope > .research-desk-retained-error, :scope > .research-desk-refresh")];
-    root.innerHTML = screenerHtml(data, _screenerState);
+    setDeskHtml(root, screenerHtml(data, _screenerState));
     for (const notice of notices.reverse()) root.prepend(notice);
     bindTickerButtons(root);
     bindDeskFilters(root);
@@ -668,11 +747,11 @@ async function renderCompanyChart(ticker) {
   dropCompanyChart();
   let container = document.getElementById("researchCompanyChart");
   if (!container) return;
-  container.innerHTML = "";
+  setDeskHtml(container, "");
   container.setAttribute("role", "group");
   container.setAttribute("aria-label", "Daily price chart");
   if (typeof LightweightCharts === "undefined") {
-    container.innerHTML = `<p class="muted">Chart library is not loaded.</p>`;
+    setDeskHtml(container, `<p class="muted">Chart library is not loaded.</p>`);
     return;
   }
   const out = await api.get(`/api/chart/${encodeURIComponent(requested)}`);
@@ -680,9 +759,9 @@ async function renderCompanyChart(ticker) {
   container = document.getElementById("researchCompanyChart");
   if (!container) return;
   dropCompanyChart();
-  container.innerHTML = "";
+  setDeskHtml(container, "");
   if (!out.ok || !out.data?.candles?.length) {
-    container.innerHTML = `<p class="muted">No chart data available for ${htmlText(requested)}.</p>`;
+    setDeskHtml(container, `<p class="muted"></p>`);
     return;
   }
   const chartTheme = getLightweightChartsProps();
@@ -774,7 +853,7 @@ export async function refreshCompanyDesk(ticker) {
     if (body) {
       delete body.dataset.loaded;
       delete body.dataset.loadedPath;
-      body.innerHTML = companyHtml({}) + (symbol ? `<p class="muted" role="status">Enter a valid listed ticker.</p>` : "");
+      setDeskHtml(body, companyHtml({}) + (symbol ? `<p class="muted" role="status">Enter a valid listed ticker.</p>` : ""));
     }
     setState("researchCompanySection", "empty");
     return;
@@ -821,7 +900,7 @@ function candidateCompanyHistoryDirectPath(ticker) {
 function companyOperatingHistoryHostHtml() {
   if (isCandidateCompanyHistoryTicker(_operatingHistoryTicker)) {
     return `<section class="research-candidate-company-history" data-rcch-status="loading" role="status">
-      <p class="muted">Loading candidate company operating history. Missing or unverified quarters stay Unknown.</p>
+      <p class="muted">Loading.</p>
     </section>`;
   }
   if (!isReviewedOperatingHistoryTicker(_operatingHistoryTicker)) {
@@ -844,7 +923,7 @@ function mountCompanyOperatingHistoryHost(html) {
     hostEl = body.querySelector("#researchCompanyOperatingHistoryHost");
   }
   if (!hostEl) return;
-  hostEl.innerHTML = html || companyOperatingHistoryHostHtml();
+  setDeskHtml(hostEl, html || companyOperatingHistoryHostHtml());
 }
 
 async function loadCompanyOperatingHistory(ticker, token) {
@@ -864,7 +943,7 @@ async function loadCompanyOperatingHistory(ticker, token) {
   const path = companyOperatingHistoryPath(symbol, COMPANY_OPERATING_HISTORY_FIXED_AS_OF);
   if (!path) {
     if (!_companyDeskGate.isCurrent(token)) return null;
-    mountCompanyOperatingHistoryHost(companyOperatingHistoryUnavailableHtml("Operating history needs the exact 2026-12-29 cutoff."));
+    mountCompanyOperatingHistoryHost(companyOperatingHistoryUnavailableHtml(""));
     return null;
   }
   if (!_companyDeskGate.isCurrent(token) || token.symbol !== symbol) return null;
@@ -917,7 +996,7 @@ async function loadCandidateCompanyOperatingHistory(symbol, token) {
   if (!_companyDeskGate.isCurrent(token) || token.symbol !== symbol || token.historyGen !== _operatingHistoryGen) return null;
   if (out?.status === 404) {
     mountCompanyOperatingHistoryHost(
-      `${researchBackendUpgradeHtml()}${candidateCompanyUnavailableHtml("Candidate company history route is not served by this backend.")}`,
+      `${researchBackendUpgradeHtml()}${candidateCompanyUnavailableHtml("")}`,
     );
     return null;
   }
@@ -937,7 +1016,7 @@ function candidateCompanyUnavailableHtml(reason) {
       schema_id: "research_company_operating_history_v1",
       ok: false,
       status: "unavailable",
-      reason: `Candidate company operating history is unavailable: ${String(reason || "Unknown")}. Missing data stays Unknown.`,
+      reason: "",
     },
     {},
   );
@@ -1000,8 +1079,8 @@ export async function refreshEdgeDesk() {
   if (liveOnlyWithheld("researchEdgeSection")) return showLiveOnlyNotice("researchEdgeSection", "researchEdgeBody");
   const hadContent = Boolean(body.dataset.loaded);
   setState("researchEdgeSection", hadContent ? "success" : "loading");
-  if (!hadContent) body.innerHTML = deskLoadingHtml("Refreshing historical and prospective evidence.");
-  else body.insertAdjacentHTML("afterbegin", `<p class="muted research-desk-refresh">Refreshing historical and prospective evidence.</p>`);
+  if (!hadContent) setDeskHtml(body, deskLoadingHtml("Refreshing..."));
+  else body.insertAdjacentHTML("afterbegin", `<p class="muted research-desk-refresh">Refreshing...</p>`);
   const started = Date.now();
   const settled = await Promise.allSettled([
     api.get("/api/research-desk/edge", { timeoutMs: 60000 }),
@@ -1017,7 +1096,7 @@ export async function refreshEdgeDesk() {
   setState("researchEdgeSection", view.state);
   if (view.state === "success") body.dataset.loaded = "1";
   else delete body.dataset.loaded;
-  body.innerHTML = `${view.html}<p class="muted">Evidence request ${elapsedSec}s.</p>`;
+  setDeskHtml(body, `${view.html}<p class="muted" hidden></p>`);
   body.querySelector("[data-research-desk-retry]")?.addEventListener("click", () => {
     void refreshEdgeDesk();
   });
@@ -1084,7 +1163,7 @@ function combinedDriverPayload() {
 function renderDriverStudiesHost(focusSelector = "") {
   const { section, body } = driverStudiesHost();
   if (!body) return;
-  body.innerHTML = driverStudiesHtml(combinedDriverPayload(), _driverUi);
+  setDeskHtml(body, driverStudiesHtml(combinedDriverPayload(), _driverUi));
   bindDriverStudies(body, {
     onTabChange(tab) {
       _driverUi = { ..._driverUi, tab: tab === "industry" ? "industry" : "sensitivity" };
@@ -1189,7 +1268,7 @@ async function exportDriverStudyJson(kind) {
     : driverFullExportPath(frequency);
   const path = pinStudyExportPath(rawPath, summary);
   if (!path) {
-    _driverUi = { ..._driverUi, exportError: "Run the industry test before exporting the full result.", exportBusy: false };
+    _driverUi = { ..._driverUi, exportError: "Run the industry test first.", exportBusy: false };
     renderDriverStudiesHost("[data-driver-export='industry']");
     return;
   }
@@ -1215,7 +1294,7 @@ async function exportDriverStudyJson(kind) {
   const payload = out.data || {};
   const full = industry ? isFullIndustryExport(payload) : isFullDriverExport(payload);
   if (!full || currentDriverExportSummary(kind) !== summary || !fullStudyMatchesSummary(summary, payload, kind)) {
-    _driverUi = { ..._driverUi, exportError: "Full export did not match the displayed study. Refresh or rerun the study and try again." };
+    _driverUi = { ..._driverUi, exportError: "Export did not match." };
     renderDriverStudiesHost(industry ? "[data-driver-export='industry']" : "[data-driver-export='sensitivity']");
     return;
   }
@@ -1237,7 +1316,7 @@ export async function refreshDriverStudiesDesk() {
   const frequency = _driverUi.frequency === "weekly" ? "weekly" : "daily";
   const path = driverSummaryPath(frequency);
   if (section) section.setAttribute("data-async-state", _driverStudyPayload ? "success" : "loading");
-  if (!_driverStudyPayload) body.innerHTML = driverStudiesHtml({ status: "loading" }, _driverUi);
+  if (!_driverStudyPayload) setDeskHtml(body, driverStudiesHtml({ status: "loading" }, _driverUi));
   let out;
   try {
     out = await api.get(path, { timeoutMs: 60000 });
@@ -1323,7 +1402,7 @@ function ensureStylesheet(href, dataAttr) {
 
 function retryNoticeHtml(sectionId, message, hadContent) {
   return `<div class="research-desk-retained-error" role="status">
-      <p>${hadContent ? "Refresh failed. Retaining the previous successful rows for this same resource." : "No current result was loaded."} ${htmlText(message)}</p>
+      <p>${hadContent ? "Refresh failed." : ""} ${htmlText(message)}</p>
       <button type="button" class="btn small secondary" data-research-desk-retry="${sectionId}">Retry</button></div>`;
 }
 
@@ -1366,7 +1445,7 @@ function renderFoundationsHost() {
   const section = host("researchFoundationsSection");
   if (!body) return;
   const focus = captureFoundationsFocus(body);
-  body.innerHTML = researchFoundationsHtml(_foundationsPayload, _foundationsUi);
+  setDeskHtml(body, researchFoundationsHtml(_foundationsPayload, _foundationsUi));
   bindResearchFoundations(body, {
     onFilterChange(next) {
       _foundationsUi = {
@@ -1394,8 +1473,8 @@ export async function refreshFoundationsDesk() {
   const gen = ++_foundationsGen;
   const hadContent = Boolean(_foundationsPayload) && body.dataset.loaded === "1";
   if (section) section.setAttribute("data-async-state", hadContent ? "success" : "loading");
-  if (!hadContent) body.innerHTML = deskLoadingHtml("Loading annotated study cards.");
-  else body.insertAdjacentHTML("afterbegin", `<p class="muted research-desk-refresh">Refreshing annotated study cards…</p>`);
+  if (!hadContent) setDeskHtml(body, deskLoadingHtml("Loading..."));
+  else body.insertAdjacentHTML("afterbegin", `<p class="muted research-desk-refresh">Refreshing...</p>`);
   let out;
   try {
     out = await api.get("/api/research-desk/foundations", { timeoutMs: 60000 });
@@ -1416,7 +1495,7 @@ export async function refreshFoundationsDesk() {
       body.insertAdjacentHTML("afterbegin", error);
     } else {
       _foundationsPayload = { status: "error", error: out?.user_message || out?.error || "Foundations request failed." };
-      body.innerHTML = `${researchFoundationsHtml(_foundationsPayload, _foundationsUi)}${error}`;
+      setDeskHtml(body, `${researchFoundationsHtml(_foundationsPayload, _foundationsUi)}${error}`);
     }
     bindRetry(body, refreshFoundationsDesk);
     return null;
@@ -1451,7 +1530,7 @@ function renderSourceCoverageHost() {
   const section = host("researchSourceCoverageSection");
   if (!body) return;
   const focus = captureSourceCoverageFocus(body);
-  body.innerHTML = researchSourceCoverageHtml(_sourceCoveragePayload, _sourceCoverageUi);
+  setDeskHtml(body, researchSourceCoverageHtml(_sourceCoveragePayload, _sourceCoverageUi));
   bindResearchSourceCoverage(body, {
     onFilterChange(next) {
       _sourceCoverageUi = {
@@ -1498,8 +1577,8 @@ export async function refreshSourceCoverageDesk() {
   const path = withDeskAsOf("/api/research-desk/source-coverage");
   const hadContent = Boolean(_sourceCoveragePayload) && body.dataset.loaded === "1";
   if (section) section.setAttribute("data-async-state", hadContent ? "success" : "loading");
-  if (!hadContent) body.innerHTML = deskLoadingHtml("Measuring cached research inputs.");
-  else body.insertAdjacentHTML("afterbegin", `<p class="muted research-desk-refresh">Refreshing cached source coverage…</p>`);
+  if (!hadContent) setDeskHtml(body, deskLoadingHtml("Loading..."));
+  else body.insertAdjacentHTML("afterbegin", `<p class="muted research-desk-refresh">Refreshing...</p>`);
   let out;
   try {
     out = await api.get(path, { timeoutMs: 60000 });
@@ -1523,7 +1602,7 @@ export async function refreshSourceCoverageDesk() {
         status: "error",
         error: out?.user_message || out?.error || "Source coverage request failed.",
       };
-      body.innerHTML = `${researchSourceCoverageHtml(_sourceCoveragePayload, _sourceCoverageUi)}${error}`;
+      setDeskHtml(body, `${researchSourceCoverageHtml(_sourceCoveragePayload, _sourceCoverageUi)}${error}`);
     }
     bindRetry(body, refreshSourceCoverageDesk);
     void loadDataRepairReadiness();
@@ -1593,7 +1672,7 @@ function renderMarketTerrainHost() {
   const section = host("researchMarketTerrainSection");
   if (!body) return;
   const focus = captureTerrainFocus(body);
-  body.innerHTML = marketTerrainHtml(_terrainPayload || { status: "loading" }, _terrainUi);
+  setDeskHtml(body, marketTerrainHtml(_terrainPayload || { status: "loading" }, _terrainUi));
   bindMarketTerrain(body, {
     onHorizonChange(horizon) {
       const next = [1, 5, 20].includes(Number(horizon)) ? Number(horizon) : 1;
@@ -1679,8 +1758,8 @@ export async function refreshMarketTerrainDesk() {
   const path = terrainPath();
   const hadContent = Boolean(_terrainPayload) && body.dataset.loaded === "1" && body.dataset.loadedPath === path;
   if (section) section.setAttribute("data-async-state", hadContent ? "success" : "loading");
-  if (!hadContent) body.innerHTML = marketTerrainHtml({ status: "loading" }, _terrainUi);
-  else body.insertAdjacentHTML("afterbegin", `<p class="muted research-desk-refresh">Refreshing cached market terrain…</p>`);
+  if (!hadContent) setDeskHtml(body, marketTerrainHtml({ status: "loading" }, _terrainUi));
+  else body.insertAdjacentHTML("afterbegin", `<p class="muted research-desk-refresh">Refreshing...</p>`);
   let out;
   try {
     out = await api.get(path, { timeoutMs: 60000 });
@@ -1701,7 +1780,7 @@ export async function refreshMarketTerrainDesk() {
       body.insertAdjacentHTML("afterbegin", error);
     } else {
       _terrainPayload = { status: "error", error: out?.user_message || out?.error || "Market terrain request failed." };
-      body.innerHTML = `${marketTerrainHtml(_terrainPayload, _terrainUi)}${error}`;
+      setDeskHtml(body, `${marketTerrainHtml(_terrainPayload, _terrainUi)}${error}`);
     }
     bindRetry(body, refreshMarketTerrainDesk);
     mountMacroSourcesHost();
@@ -1775,7 +1854,7 @@ export function beginValuationPrefillRequest(host, { ticker, asOf, selectedId } 
   if (!PREFILL_TICKER_RE.test(nextTicker) || !PREFILL_ASOF_RE.test(nextAsOf) || !nextSelected) {
     return {
       ...cleared,
-      error: "Enter an allowlisted ticker and an exact YYYY-MM-DD as-of date.",
+      error: "Enter a ticker and YYYY-MM-DD.",
     };
   }
   return {
@@ -1819,7 +1898,7 @@ export function acceptValuationPrefillResponse(host, { gen, payload, selectedId,
       loading: false,
       payload: null,
       selected: {},
-      error: "Prefill response did not match the requested ticker and as-of date.",
+      error: "Prefill did not match.",
     };
   }
   return {
@@ -1998,7 +2077,7 @@ function renderValuationWorkbookHost() {
   ensureValuationState();
   const focus = captureValuationFocus(body);
   const renderUi = valuationUiForRender();
-  body.innerHTML = valuationWorkbookHtml(_valuationState, renderUi);
+  setDeskHtml(body, valuationWorkbookHtml(_valuationState, renderUi));
   body.setAttribute("data-vw-selected", String(_valuationState.selectedId || ""));
   body.setAttribute("data-prefill-loading", renderUi.prefillLoading === true ? "true" : "false");
   bindValuationWorkbook(body, {
@@ -2095,7 +2174,7 @@ function renderValuationWorkbookHost() {
           invalidateValuationPrefillPreview();
           _valuationUi = {
             ..._valuationUi,
-            prefillError: "Prefill preview is stale for the selected company, ticker, or as-of date.",
+            prefillError: "Prefill is out of date.",
           };
         }
         renderValuationWorkbookHost();
@@ -2167,7 +2246,7 @@ export const RESEARCH_PREVIEW_HREF = "http://127.0.0.1:8183/";
 export const WATCHLIST_MARKET_DATA_PATH = "/api/research-desk/watchlist-market-data";
 export const MACRO_SOURCES_PATH = "/api/research-desk/macro-sources";
 export const MACRO_SUPPLEMENT_PATH = "/api/data/macro";
-const RESEARCH_UPGRADE_TEXT = "Dashboard backend awaits approved safe upgrade.";
+const RESEARCH_UPGRADE_TEXT = "Upgrade required.";
 
 export function exactResearchAsOf(value) {
   if (typeof value !== "string") return "";
@@ -2218,7 +2297,7 @@ export function unwrapResearchDeskRoute(out) {
   }
   const data = out.data;
   if (!data || typeof data !== "object" || Array.isArray(data)) {
-    return { ok: false, status: out.status ?? 200, payload: null, reason: "Response data was missing." };
+    return { ok: false, status: out.status ?? 200, payload: null, reason: "" };
   }
   return { ok: true, status: out.status ?? 200, payload: data, reason: "" };
 }
@@ -2226,7 +2305,7 @@ export function unwrapResearchDeskRoute(out) {
 export function researchBackendUpgradeHtml() {
   return `<aside class="research-desk-upgrade" data-research-backend-upgrade="1" role="status">
     <p>${RESEARCH_UPGRADE_TEXT}</p>
-    <p><a href="${RESEARCH_PREVIEW_HREF}" rel="noreferrer">Open the local 8183 research-only preview</a></p>
+    <p><a href="${RESEARCH_PREVIEW_HREF}" rel="noreferrer">Open preview</a></p>
   </aside>`;
 }
 
@@ -2288,12 +2367,12 @@ export function classifyRelationshipStudyPayload(payload, { tickers, asOf } = {}
 }
 
 export function relationshipStudyUnavailableHtml(reason) {
-  const text = htmlText(reason || "Relationship study is unavailable.");
+  const text = htmlText(displayReason(reason) || "");
   return `<section class="research-relationship-study" data-rrs-status="unavailable" aria-labelledby="rrs-heading">
     <header class="rrs-hero">
       <p class="rrs-kicker">CIO Relationships</p>
       <h2 id="rrs-heading">Pairwise return relationships</h2>
-      <p class="rrs-banner" role="status">${text} This is not a measured zero. No fallback matrix is shown.</p>
+      <p class="rrs-banner" role="status">${text}</p>
     </header>
   </section>`;
 }
@@ -2303,14 +2382,14 @@ export function relationshipStudyUpgradeHtml() {
     <header class="rrs-hero">
       <p class="rrs-kicker">CIO Relationships</p>
       <h2 id="rrs-heading">Pairwise return relationships</h2>
-      <p class="rrs-banner" role="status">This dashboard backend is an older deployment and does not expose GET /api/research-desk/relationship-study. No fallback matrix is shown.</p>
+      <p class="rrs-banner" role="status">Not served by this backend.</p>
     </header>
   </section>`;
 }
 
 export function relationshipStudyLoadingHtml() {
   const names = relationshipStudyRequestedTickers(_relationshipIncludeSpy).join(", ");
-  return `<p class="muted" role="status">Loading reviewed relationship study for ${htmlText(names)}.</p>`;
+  return `<p class="muted" role="status">Loading ${htmlText(names)}...</p>`;
 }
 
 function currentRelationshipTheme() {
@@ -2330,7 +2409,7 @@ function relationshipStudyPickerHtml() {
   return `<form id="researchRelationshipStudyForm" class="rrs-panel-picker" data-research-relationship-picker="1">
     <fieldset>
       <legend>Reviewed names only</legend>
-      <p class="muted">Exact fixed five. Optional SPY. No holdings, scan, or further names.</p>
+      <p class="muted"></p>
       <div class="rrs-panel-names">${names}
         <label class="rrs-panel-name"><input type="checkbox" id="researchRelationshipStudySpy" name="spy"${spyChecked} /> SPY</label>
       </div>
@@ -2361,7 +2440,7 @@ function mountRelationshipStudyHost() {
   else hostEl.removeAttribute("data-rrs-theme");
   const picker = hostEl.querySelector("#researchRelationshipStudyPicker");
   if (picker && !picker.dataset.bound) {
-    picker.innerHTML = relationshipStudyPickerHtml();
+    setDeskHtml(picker, relationshipStudyPickerHtml());
     picker.dataset.bound = "1";
     picker.querySelector("#researchRelationshipStudySpy")?.addEventListener("change", (event) => {
       _relationshipIncludeSpy = event.currentTarget?.checked === true;
@@ -2382,22 +2461,22 @@ function paintRelationshipStudyHost() {
   const theme = currentRelationshipTheme();
   _relationshipUi.theme = theme;
   if (_relationshipStudyLoading && !_relationshipStudyPayload) {
-    body.innerHTML = relationshipStudyLoadingHtml();
+    setDeskHtml(body, relationshipStudyLoadingHtml());
     return;
   }
   if (_relationshipStudyUpgrade) {
-    body.innerHTML = `${researchBackendUpgradeHtml()}${relationshipStudyUpgradeHtml()}`;
+    setDeskHtml(body, `${researchBackendUpgradeHtml()}${relationshipStudyUpgradeHtml()}`);
     return;
   }
   if (_relationshipStudyError) {
-    body.innerHTML = relationshipStudyUnavailableHtml(_relationshipStudyError);
+    setDeskHtml(body, relationshipStudyUnavailableHtml(_relationshipStudyError));
     return;
   }
   if (!_relationshipStudyPayload) {
-    body.innerHTML = relationshipStudyLoadingHtml();
+    setDeskHtml(body, relationshipStudyLoadingHtml());
     return;
   }
-  body.innerHTML = researchRelationshipStudyHtml(_relationshipStudyPayload, _relationshipUi);
+  setDeskHtml(body, researchRelationshipStudyHtml(_relationshipStudyPayload, _relationshipUi));
   bindResearchRelationshipStudy(body, _relationshipStudyPayload, _relationshipUi);
 }
 
@@ -2411,7 +2490,7 @@ async function loadRelationshipStudy({ force = false } = {}) {
     _relationshipStudyLoading = false;
     _relationshipStudyPayload = null;
     _relationshipStudyError = allowed
-      ? "Relationship study needs the exact 2026-12-29 cutoff and reviewed names only."
+      ? "Cutoff 2026-12-29."
       : withheldReason(RESEARCH_RELATIONSHIP_FIXED_AS_OF);
     _relationshipStudyUpgrade = false;
     paintRelationshipStudyHost();
@@ -2465,7 +2544,7 @@ async function loadRelationshipStudy({ force = false } = {}) {
   if (!classified.ok) {
     _relationshipStudyPayload = null;
     _relationshipStudyPath = path;
-    _relationshipStudyError = classified.reason || unwrapped.payload?.reason || "Relationship study is unavailable.";
+    _relationshipStudyError = classified.reason || unwrapped.payload?.reason || "";
     paintRelationshipStudyHost();
     return null;
   }
@@ -2563,12 +2642,12 @@ export function classifyBenchmarkQualificationPayload(payload, { asOf } = {}) {
 }
 
 export function tailRiskUnavailableHtml(reason) {
-  const text = htmlText(reason || "Tail-risk evidence is unavailable.");
+  const text = htmlText(displayReason(reason) || "");
   return `<section class="research-tail-risk-evidence" data-rtr-status="unavailable" aria-labelledby="rtr-heading">
     <header class="rtr-hero">
       <p class="rtr-kicker">CIO Tail Risk</p>
       <h2 id="rtr-heading">Historic close-price tails</h2>
-      <p class="rtr-banner" role="status">${text} This is not a measured zero. No fallback table is shown. Historic close-price tails are not VaR, order size, or a trade rank.</p>
+      <p class="rtr-banner" role="status">${text}</p>
     </header>
   </section>`;
 }
@@ -2578,25 +2657,25 @@ export function tailRiskUpgradeHtml() {
     <header class="rtr-hero">
       <p class="rtr-kicker">CIO Tail Risk</p>
       <h2 id="rtr-heading">Historic close-price tails</h2>
-      <p class="rtr-banner" role="status">This dashboard backend is an older deployment and does not expose GET /api/research-desk/tail-risk-evidence. No fallback table is shown.</p>
+      <p class="rtr-banner" role="status">Not served by this backend.</p>
     </header>
   </section>`;
 }
 
 export function benchmarkQualificationUnavailableHtml(reason) {
-  const text = htmlText(reason || "Benchmark qualification evidence is unavailable.");
+  const text = htmlText(displayReason(reason) || "");
   return `<section class="rbqe" data-rbqe-status="unavailable" data-rbqe-qualification="false" data-rbqe-promotion="false" data-rbqe-alpha="false" data-rbqe-certification="false">
-    <p class="rbqe-kicker">Independent benchmark source evidence</p>
-    <h3>Is the independent SPY daily market benchmark qualified?</h3>
-    <p class="rbqe-banner" role="status">${text} Missing metrics stay Unknown. Not certification. Not alpha.</p>
+    <p class="rbqe-kicker">Benchmark</p>
+    <h3>SPY benchmark</h3>
+    <p class="rbqe-banner" role="status">${text}</p>
   </section>`;
 }
 
 export function benchmarkQualificationUpgradeHtml() {
   return `<section class="rbqe" data-rbqe-status="unavailable" data-rbqe-qualification="false">
-    <p class="rbqe-kicker">Independent benchmark source evidence</p>
-    <h3>Is the independent SPY daily market benchmark qualified?</h3>
-    <p class="rbqe-banner" role="status">This dashboard backend is an older deployment and does not expose GET /api/research-desk/benchmark-qualification-evidence. No fallback card is shown.</p>
+    <p class="rbqe-kicker">Benchmark</p>
+    <h3>SPY benchmark</h3>
+    <p class="rbqe-banner" role="status">Not served by this backend.</p>
   </section>`;
 }
 
@@ -2613,9 +2692,9 @@ export function tailRiskScopeHtml() {
   return `<div class="rrb-panel-picker" data-research-tail-risk-picker="1">
     <fieldset>
       <legend>Reviewed names only</legend>
-      <p class="muted">Exact fixed five: AAPL, NVDA, CVX, CAT, WMT. Subsets are not supported. SPY stays the benchmark and is not a study ticker. No holdings or scan.</p>
+      <p class="muted"></p>
       <div class="rrb-panel-names">${names}</div>
-      <p class="rrb-panel-benchmark muted"><span class="rrb-panel-pill" data-tail-risk-benchmark="SPY">SPY benchmark</span> Separate session calendar. Never sent as a study ticker.</p>
+      <p class="rrb-panel-benchmark muted"><span class="rrb-panel-pill" data-tail-risk-benchmark="SPY">SPY benchmark</span></p>
     </fieldset>
   </div>`;
 }
@@ -2641,7 +2720,7 @@ function mountTailRiskHost() {
   hostEl.setAttribute("data-rtr-theme", currentEvidenceTheme());
   const picker = hostEl.querySelector("#researchTailRiskPicker");
   if (picker && picker.dataset.bound !== "1") {
-    picker.innerHTML = tailRiskScopeHtml();
+    setDeskHtml(picker, tailRiskScopeHtml());
     picker.dataset.bound = "1";
   }
   paintTailRiskHost();
@@ -2652,7 +2731,7 @@ function closeTailRiskLoad(reason, { upgrade = false } = {}) {
   _tailRiskGen += 1;
   _tailRiskLoading = false;
   _tailRiskPayload = null;
-  _tailRiskError = upgrade ? "" : String(reason || "Tail-risk evidence is unavailable.");
+  _tailRiskError = upgrade ? "" : String(reason || "");
   _tailRiskUpgrade = Boolean(upgrade);
   paintTailRiskHost();
 }
@@ -2661,22 +2740,22 @@ function paintTailRiskHost() {
   const body = document.getElementById("researchTailRiskBody");
   if (!body) return;
   if (_tailRiskLoading && !_tailRiskPayload) {
-    body.innerHTML = `<p class="muted" role="status">Loading reviewed tail-risk evidence.</p>`;
+    setDeskHtml(body, `<p class="muted" role="status">Loading...</p>`);
     return;
   }
   if (_tailRiskUpgrade) {
-    body.innerHTML = `${researchBackendUpgradeHtml()}${tailRiskUpgradeHtml()}`;
+    setDeskHtml(body, `${researchBackendUpgradeHtml()}${tailRiskUpgradeHtml()}`);
     return;
   }
   if (_tailRiskError) {
-    body.innerHTML = tailRiskUnavailableHtml(_tailRiskError);
+    setDeskHtml(body, tailRiskUnavailableHtml(_tailRiskError));
     return;
   }
   if (!_tailRiskPayload) {
-    body.innerHTML = `<p class="muted" role="status">Loading reviewed tail-risk evidence.</p>`;
+    setDeskHtml(body, `<p class="muted" role="status">Loading...</p>`);
     return;
   }
-  body.innerHTML = researchTailRiskEvidenceHtml(_tailRiskPayload, { theme: currentEvidenceTheme() });
+  setDeskHtml(body, researchTailRiskEvidenceHtml(_tailRiskPayload, { theme: currentEvidenceTheme() }));
   labelTailRiskTable(body);
 }
 
@@ -2705,7 +2784,7 @@ export async function loadTailRiskEvidence({ force = false, selected, asOf } = {
   const path = tickers.length ? tailRiskEvidencePath(tickers, cutoff) : "";
   if (!path) {
     closeTailRiskLoad(
-      "Tail-risk evidence requires the exact ordered five reviewed names and the 2026-12-29 cutoff. Subsets are not supported.",
+      "Cutoff 2026-12-29.",
     );
     return null;
   }
@@ -2752,7 +2831,7 @@ export async function loadTailRiskEvidence({ force = false, selected, asOf } = {
   if (!classified.ok) {
     _tailRiskPayload = null;
     _tailRiskPath = path;
-    _tailRiskError = classified.reason || unwrapped.payload?.reason || "Tail-risk evidence is unavailable.";
+    _tailRiskError = classified.reason || unwrapped.payload?.reason || "";
     _tailRiskUpgrade = false;
     paintTailRiskHost();
     return null;
@@ -2792,7 +2871,7 @@ function mountBenchmarkQualificationHost() {
       "beforeend",
       `<section id="researchBenchmarkQualificationHost" class="research-risk-benchmark-host" data-research-benchmark-qualification-host="1" aria-labelledby="researchBenchmarkQualificationHeading">
         <h3 id="researchBenchmarkQualificationHeading">Benchmark Qualification</h3>
-        <p class="muted">Read-only independent SPY source evidence. Daily market qualification stays blocked. Not certification. Not alpha.</p>
+        <p class="muted"></p>
         <div id="researchBenchmarkQualificationBody" aria-live="polite"></div>
       </section>`,
     );
@@ -2810,22 +2889,22 @@ function paintBenchmarkQualificationHost() {
     _benchmarkQualUnbind = null;
   }
   if (_benchmarkQualLoading && !_benchmarkQualPayload) {
-    body.innerHTML = `<p class="muted" role="status">Loading independent benchmark qualification evidence.</p>`;
+    setDeskHtml(body, `<p class="muted" role="status">Loading...</p>`);
     return;
   }
   if (_benchmarkQualUpgrade) {
-    body.innerHTML = `${researchBackendUpgradeHtml()}${benchmarkQualificationUpgradeHtml()}`;
+    setDeskHtml(body, `${researchBackendUpgradeHtml()}${benchmarkQualificationUpgradeHtml()}`);
     return;
   }
   if (_benchmarkQualError) {
-    body.innerHTML = benchmarkQualificationUnavailableHtml(_benchmarkQualError);
+    setDeskHtml(body, benchmarkQualificationUnavailableHtml(_benchmarkQualError));
     return;
   }
   if (!_benchmarkQualPayload) {
-    body.innerHTML = `<p class="muted" role="status">Loading independent benchmark qualification evidence.</p>`;
+    setDeskHtml(body, `<p class="muted" role="status">Loading...</p>`);
     return;
   }
-  body.innerHTML = researchBenchmarkQualificationEvidenceHtml(_benchmarkQualPayload);
+  setDeskHtml(body, researchBenchmarkQualificationEvidenceHtml(_benchmarkQualPayload));
   _benchmarkQualUnbind = bindResearchBenchmarkQualificationEvidence(body, {
     onRetry() {
       void loadBenchmarkQualification({ force: true });
@@ -2842,7 +2921,7 @@ async function loadBenchmarkQualification({ force = false } = {}) {
     _benchmarkQualLoading = false;
     _benchmarkQualPayload = null;
     _benchmarkQualError = allowed
-      ? "Benchmark qualification needs the exact 2026-12-29 cutoff."
+      ? "Cutoff 2026-12-29."
       : withheldReason(BENCHMARK_QUALIFICATION_FIXED_AS_OF);
     _benchmarkQualUpgrade = false;
     paintBenchmarkQualificationHost();
@@ -2884,7 +2963,7 @@ async function loadBenchmarkQualification({ force = false } = {}) {
   if (gen !== _benchmarkQualGen) return null;
   if (!classified.ok) {
     _benchmarkQualPayload = null;
-    _benchmarkQualError = classified.reason || unwrapped.payload?.reason || "Benchmark qualification evidence is unavailable.";
+    _benchmarkQualError = classified.reason || unwrapped.payload?.reason || "";
     paintBenchmarkQualificationHost();
     return null;
   }
@@ -2974,7 +3053,7 @@ function renderFollowingWatchlist() {
     _watchlistRouteNotice === "upgrade"
       ? researchBackendUpgradeHtml()
       : _watchlistRouteNotice && `<p class="muted" role="status">${htmlText(_watchlistRouteNotice)}</p>`;
-  hostEl.innerHTML = `${notice}<div id="researchFollowingWatchlistMount">${researchWatchlistsHtml(session.getState(), session.getUi())}</div>`;
+  setDeskHtml(hostEl, `${notice}<div id="researchFollowingWatchlistMount">${researchWatchlistsHtml(session.getState(), session.getUi())}</div>`);
   const mount = hostEl.querySelector("#researchFollowingWatchlistMount") || hostEl;
   bindResearchWatchlists(mount, wrapWatchlistHandlers(session));
   restoreWatchlistFocus(hostEl, focus);
@@ -3002,7 +3081,7 @@ function closedMacroPayload(reason) {
     schema_id: RESEARCH_MACRO_SOURCES_SCHEMA_ID,
     status: "unavailable",
     authorized: false,
-    reason: reason || "Macro sources are unavailable.",
+    reason: reason || "",
     series: [],
     measured_count: null,
   };
@@ -3019,9 +3098,9 @@ function mountMacroSourcesHost() {
     );
     hostEl = body.querySelector("#researchMacroSourcesHost");
   }
-  const payload = _macroPayload || closedMacroPayload(_macroError || "Macro sources have not been loaded.");
+  const payload = _macroPayload || closedMacroPayload(_macroError || "");
   const notice = _macroUpgrade ? researchBackendUpgradeHtml() : "";
-  hostEl.innerHTML = `${notice}${researchMacroSourcesHtml(payload, _macroUi)}`;
+  setDeskHtml(hostEl, `${notice}${researchMacroSourcesHtml(payload, _macroUi)}`);
   bindResearchMacroSources(hostEl, {
     onHorizonChange(horizon) {
       const next = [1, 5, 20].includes(Number(horizon)) ? Number(horizon) : 1;
@@ -3036,7 +3115,7 @@ async function loadMacroSources({ force = false } = {}) {
   if (!asOf) {
     // Drop any request still in flight for the previous cutoff.
     _macroGen += 1;
-    _macroPayload = closedMacroPayload("Macro sources need an exact YYYY-MM-DD cutoff from Market Terrain.");
+    _macroPayload = closedMacroPayload("Need YYYY-MM-DD cutoff.");
     _macroError = _macroPayload.reason;
     _macroUpgrade = false;
     _macroLoadedAsOf = "";
@@ -3049,7 +3128,7 @@ async function loadMacroSources({ force = false } = {}) {
   }
   const path = macroSourcesPath(asOf);
   if (!path) {
-    _macroPayload = closedMacroPayload("Macro sources need an exact YYYY-MM-DD cutoff from Market Terrain.");
+    _macroPayload = closedMacroPayload("Need YYYY-MM-DD cutoff.");
     _macroError = _macroPayload.reason;
     mountMacroSourcesHost();
     return null;
@@ -3060,7 +3139,7 @@ async function loadMacroSources({ force = false } = {}) {
   // Levels for another cutoff must not stay on screen under the new one.
   if (!_macroPayload || _macroLoadedAsOf !== asOf) {
     _macroLoadedAsOf = "";
-    _macroPayload = closedMacroPayload("Loading government-source macro levels.");
+    _macroPayload = closedMacroPayload("Loading...");
     mountMacroSourcesHost();
   }
   let out;
@@ -3121,7 +3200,7 @@ export async function refreshResearchDeskStreams() {
 function evidenceCardHtml(kind) {
   if (kind === "industry") {
     if (_industryEvidenceLoading && !_industryEvidencePayload) {
-      return evidenceLoadingHtml("industry", "Locked 88-month cash-versus-price comparison");
+      return evidenceLoadingHtml("industry", "Industry");
     }
     if (_industryEvidenceError && !_industryEvidencePayload) {
       return industryLockedComparisonHtml({
@@ -3135,7 +3214,7 @@ function evidenceCardHtml(kind) {
   }
   if (kind === "repair") {
     if (_dataRepairLoading && !_dataRepairPayload) {
-      return evidenceLoadingHtml("repair", "Dataset repair acceptance matrix");
+      return evidenceLoadingHtml("repair", "Repair");
     }
     if (_dataRepairError && !_dataRepairPayload) {
       return dataRepairReadinessHtml({
@@ -3149,7 +3228,7 @@ function evidenceCardHtml(kind) {
     return dataRepairReadinessHtml(_dataRepairPayload);
   }
   if (_prospectiveAuditLoading && !_prospectiveAuditPayload) {
-    return evidenceLoadingHtml("prospective", "Prospective snapshot and readiness audit");
+    return evidenceLoadingHtml("prospective", "Prospective");
   }
   if (_prospectiveAuditError && !_prospectiveAuditPayload) {
     return prospectiveReadinessAuditHtml({
@@ -3298,7 +3377,12 @@ function cachedScreenerHostHtml() {
     return `${researchBackendUpgradeHtml()}${cachedScreenerUpgradeHtml()}`;
   }
   if (_cachedScreenerLoading && !_cachedScreenerPayload) return cachedScreenerLoadingHtml();
-  if (_cachedScreenerUnavailable) return cachedScreenerUnavailableHtml(_cachedScreenerError || "Cached screener is unavailable.");
+  if (_cachedScreenerUnavailable) {
+    return cachedScreenerUnavailableHtml(_cachedScreenerError || "")
+      .replace("Cached screener is unavailable. ", "")
+      .replace("No snapshot was loaded.", "")
+      .replace('<p class="muted">Unavailable is not a measured zero. No fallback names are shown.</p>', "");
+  }
   if (_cachedScreenerError && !_cachedScreenerPayload) return cachedScreenerErrorHtml(_cachedScreenerError);
   if (_cachedScreenerPayload) return renderCachedScreener(_cachedScreenerPayload, _cachedScreenerState);
   return cachedScreenerLoadingHtml();
@@ -3330,7 +3414,7 @@ function mountCachedScreenerHost() {
   }
   if (!hostEl) return;
   const focusSnapshot = captureCachedScreenerFocus(hostEl);
-  hostEl.innerHTML = cachedScreenerHostHtml();
+  setDeskHtml(hostEl, cachedScreenerHostHtml());
   bindCachedScreener(hostEl, {
     onAction(action) {
       const previousTicker = _cachedScreenerState.selectedTicker;
@@ -3379,7 +3463,7 @@ async function loadCachedScreener({ force = false } = {}) {
     _cachedScreenerLoading = false;
     _cachedScreenerUnavailable = true;
     _cachedScreenerError = allowed
-      ? "Cached screener needs the exact 2026-12-29 cutoff."
+      ? "Cutoff 2026-12-29."
       : withheldReason(CACHED_SCREENER_FIXED_AS_OF);
     _cachedScreenerPayload = null;
     mountCachedScreenerHost();
@@ -3406,7 +3490,7 @@ async function loadCachedScreener({ force = false } = {}) {
   if (out?.status === 404) {
     _cachedScreenerUpgrade = true;
     _cachedScreenerPayload = null;
-    _cachedScreenerError = "This dashboard backend is an older deployment and does not expose GET /api/research-desk/cached-screener.";
+    _cachedScreenerError = "";
     mountCachedScreenerHost();
     return null;
   }
@@ -3542,6 +3626,7 @@ export function currentTickerContextDestination() {
     asOf: state.as_of,
     source: state.source,
     generation: state.generation,
+    destinationReason: state.destinationReason || "",
   };
 }
 
@@ -3581,9 +3666,9 @@ function renderCarriedCompanyDeskPending(symbol) {
   if (!body) return;
   delete body.dataset.loaded;
   delete body.dataset.loadedPath;
-  body.innerHTML = `${companyHtml({ ticker: symbol })}<p class="muted research-ticker-context-pending" role="status">${htmlText(
+  setDeskHtml(body, `${companyHtml({ ticker: symbol })}<p class="muted research-ticker-context-pending" role="status">${htmlText(
     symbol,
-  )} is carried at cutoff 2026-12-29. The company file is not requested until a direct Company search. History loads only after Load.</p>`;
+  )} 2026-12-29</p>`);
   setState("researchCompanySection", "success");
   mountTickerContextCompanyHistoryPending(symbol);
   if (deskCutoffAllows(RECONCILED_NET_INCOME_AS_OF)) mountReconciledNetIncome(body, symbol, api);
@@ -3620,18 +3705,23 @@ export function tickerContextDestinationBannerHtml(destination) {
   if (!carried || carried.destination !== destination) return "";
   const ticker = htmlText(carried.ticker);
   const asOf = htmlText(carried.asOf);
+  const reason = htmlText(carried.destinationReason || "");
+  const reasonHtml = reason ? `<p class="muted">${reason}</p>` : "";
   if (destination === "company-history") {
     return `<aside class="research-ticker-context-banner" data-rtc-carried-destination="company-history" tabindex="0">
-      <p>Company History carries exact ticker <strong>${ticker}</strong> at cutoff <strong>${asOf}</strong>. History loads only after an explicit Load. AAPL is not substituted.</p>
+      <p><strong>${ticker}</strong> ${asOf}</p>
+      ${reasonHtml}
     </aside>`;
   }
   if (destination === "watchlists") {
     return `<aside class="research-ticker-context-banner" data-rtc-carried-destination="watchlists" tabindex="0">
-      <p>Watchlists carry exact ticker <strong>${ticker}</strong> at cutoff <strong>${asOf}</strong>. Membership was not changed. ${ticker} was not added.</p>
+      <p><strong>${ticker}</strong> ${asOf}</p>
+      ${reasonHtml}
     </aside>`;
   }
   return `<aside class="research-ticker-context-banner" data-rtc-carried-destination="valuation" tabindex="0">
-    <p>Valuation carries exact ticker <strong>${ticker}</strong> at cutoff <strong>${asOf}</strong>. Workbook fields were not prefilled or applied.</p>
+    <p><strong>${ticker}</strong> ${asOf}</p>
+    ${reasonHtml}
   </aside>`;
 }
 
@@ -3639,7 +3729,7 @@ function tickerContextCompanyHistoryPendingHtml(ticker) {
   const symbol = String(ticker || "").trim().toUpperCase();
   if (isCandidateCompanyHistoryTicker(symbol)) {
     return `<section class="research-candidate-company-history" data-rcch-status="pending">
-    <p class="muted" role="status">${htmlText(symbol)} Candidate Company History is ready at cutoff 2026-12-29 as descriptive historical quarantine. Click Load to request the reviewed history. Nothing loads until you click.</p>
+    <p class="muted" role="status">${htmlText(symbol)} 2026-12-29</p>
     <p><button type="button" class="rtc-load-history" data-rtc-load-history="${htmlText(symbol)}">Load Company History for ${htmlText(symbol)}</button></p>
   </section>`;
   }
@@ -3647,7 +3737,7 @@ function tickerContextCompanyHistoryPendingHtml(ticker) {
     return companyOperatingHistoryUnsupportedHtml(symbol);
   }
   return `<section class="research-company-operating-history" data-rcoh-status="pending">
-    <p class="muted" role="status">${htmlText(symbol)} Company History is ready at cutoff 2026-12-29. Click Load to request the reviewed history. Nothing loads until you click.</p>
+    <p class="muted" role="status">${htmlText(symbol)} 2026-12-29</p>
     <p><button type="button" class="rtc-load-history" data-rtc-load-history="${htmlText(symbol)}">Load Company History for ${htmlText(symbol)}</button></p>
   </section>`;
 }

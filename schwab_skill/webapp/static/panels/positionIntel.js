@@ -1,16 +1,15 @@
 /**
- * Position Intel panel — four quant tables for current open positions:
- *   1. Conviction Scorecard (six indicator votes → composite in [−2, +2])
+ * Position Intel panel - four quant tables for current open positions:
+ *   1. Conviction Scorecard (six indicator votes -> composite in [-2, +2])
  *   2. Volatility Signals (HV20 vs GARCH(1,1) forecast, expansion %)
- *   3. Options Setup (long call nearest 0.40Δ in a ~2-week window)
- *   4. Covered Calls (income: OTM call 0.15–0.40Δ, max annualized yield)
+ *   3. Options Setup (long call nearest 0.40d in a ~2-week window)
+ *   4. Covered Calls (income: OTM call 0.15-0.40d, max annualized yield)
  *
  * Driven by `GET /api/position-intel?hydrate=1` (server-side ~5 min scoped
  * cache; `refresh=1` forces recompute). Research runs in the background and
  * sections fill as each poll returns. Manual ticker lookup uses
  * `GET /api/position-intel/lookup?ticker=` and opens a modal with the
- * same four tables for one symbol. Missing values render as "—" — never
- * fabricated. `data_quality` notes are surfaced verbatim.
+ * same four tables for one symbol. Missing values stay hidden.
  */
 
 import { api } from "../modules/api.js";
@@ -18,7 +17,6 @@ import { getApiAccessToken } from "../modules/auth.js";
 import { htmlText, safeText } from "../modules/format.js";
 import { logEvent } from "../modules/logger.js";
 import { state } from "../modules/state.js";
-import { applyFreshness, applyProvenance, clockLines, intelProvenance, observationLabel } from "../modules/freshness.js";
 import { syncResearchTickerRail } from "../modules/researchTickerFlow.js";
 import {
   setAsyncState,
@@ -86,7 +84,7 @@ const SECTION_LABELS = {
   covered_calls: "Covered calls",
 };
 
-const DASH = "—";
+const DASH = "";
 
 function dteLabel(value) {
   if (value === null || value === undefined || value === "") return DASH;
@@ -96,7 +94,7 @@ function dteLabel(value) {
 const TICKER_RE = /^[A-Za-z][A-Za-z0-9.\-]{0,9}$/;
 
 function fmtPctFrac(v, digits = 0) {
-  // ratio 0–1 from position_intel hv_annualized / garch / p_win / p_keep
+  // ratio 0-1 from position_intel hv_annualized / garch / p_win / p_keep
   if (v === null || v === undefined) return DASH;
   const n = Number(v);
   if (!Number.isFinite(n)) return DASH;
@@ -134,7 +132,7 @@ function signalPill(signal) {
   return `<span class="pill pill--nowrap ${SIGNAL_PILL[signal] || "neutral"}">${htmlText(signal)}</span>`;
 }
 
-/** Vote dot: +1 → filled good, −1 → filled bad, 0 → hollow, null → dash. */
+/** Vote dot: +1 -> filled good, -1 -> filled bad, 0 -> hollow, null -> dash. */
 function voteDot(vote) {
   if (vote === null || vote === undefined) return `<span class="muted">${DASH}</span>`;
   const cls = vote > 0 ? "intel-dot--good" : vote < 0 ? "intel-dot--bad" : "intel-dot--flat";
@@ -161,13 +159,13 @@ function signedBar(value, scale, text) {
 function tableShell(title, hint, headHtml, bodyHtml, emptyMsg, section = null) {
   const pending = section && section.status !== "ready";
   const progress = pending ? sectionProgress(section) : "";
-  const empty = pending ? `Research in progress · ${progress}` : emptyMsg || "No rows.";
+  const empty = pending ? `Research in progress ${progress}` : emptyMsg || "";
   const body = bodyHtml || `<tr><td colspan="20" class="muted">${htmlText(empty)}</td></tr>`;
   const stateAttr = section ? ` data-intel-section-state="${htmlText(section.status)}"` : "";
   return `<div class="intel-table-card"${stateAttr}>
     <div class="intel-table-head">
       <h3>${htmlText(title)}</h3>
-      <small class="muted">${htmlText(pending ? `${hint} · ${progress}` : hint)}</small>
+      <small class="muted">${htmlText(pending ? progress : "")}</small>
     </div>
     <div class="table-wrap intel-table-wrap">
       <table>
@@ -189,7 +187,7 @@ function tickerCell(ticker) {
 /** @param {ConvictionRow[]} rows */
 function sectionProgress(section) {
   const total = section?.total;
-  if (total === null || total === undefined) return "waiting";
+  if (total === null || total === undefined) return "";
   return `${Number(section.done) || 0}/${Number(total)}`;
 }
 
@@ -216,10 +214,10 @@ function convictionTable(rows, section = null) {
     .join("");
   return tableShell(
     "Conviction Scorecard",
-    "six indicators · composite in [−2, +2] · BUY ≥ +1.0, SELL ≤ −1.0",
+    "",
     head,
     body,
-    "No open equity positions to score.",
+    "",
     section,
   );
 }
@@ -233,7 +231,7 @@ function volatilityTable(rows, section = null) {
       (r) => `<tr>
         ${tickerCell(r.ticker)}
         <td class="num mono-nums">${fmtPctFrac(r.hv20)}</td>
-        <td class="num mono-nums">${fmtPctFrac(r.garch)}${r.garch_method === "ewma" ? '<sup class="muted" title="EWMA fallback — GARCH fit unavailable">*</sup>' : ""}</td>
+        <td class="num mono-nums">${fmtPctFrac(r.garch)}${r.garch_method === "ewma" ? '<sup class="muted">*</sup>' : ""}</td>
         <td class="intel-bar-td">${signedBar(r.expansion_pct, 50, fmtSigned(r.expansion_pct))}</td>
         <td class="ctr">${r.regime ? pill(r.regime, REGIME_PILL[r.regime] || "neutral") : DASH}</td>
         <td class="ctr">${r.signal ? pill(r.signal, VOL_SIGNAL_PILL[r.signal] || "neutral") : DASH}</td>
@@ -242,10 +240,10 @@ function volatilityTable(rows, section = null) {
     .join("");
   return tableShell(
     "Volatility Signals",
-    "GARCH(1,1) next-day forecast vs 20-day realized · SIGNAL ≥ +25% expansion",
+    "",
     head,
     body,
-    "No volatility rows — price history unavailable.",
+    "",
     section,
   );
 }
@@ -272,11 +270,11 @@ function optionsTable(rows, section = null) {
     )
     .join("");
   return tableShell(
-    "Options Setup — long call",
-    "strike nearest 0.40Δ, ~7–21 DTE · EDGE = (GARCH vol − market IV) / IV",
+    "Options Setup - long call",
+    "",
     head,
     body,
-    "No tradeable near-0.40Δ calls found for current positions.",
+    "",
     section,
   );
 }
@@ -297,17 +295,17 @@ function coveredTable(rows, section = null) {
         <td class="num mono-nums">${r.delta === null || r.delta === undefined ? DASH : Number(r.delta).toFixed(2)}</td>
         <td class="num mono-nums">${r.yield_pct === null || r.yield_pct === undefined ? DASH : `${Number(r.yield_pct).toFixed(2)}%`}</td>
         <td class="num mono-nums"><strong>${fmtPctFrac(r.p_keep)}</strong></td>
-        <td class="num mono-nums intel-good" title="Annualized from this expiry, not a one-year forecast">${r.annualized_pct === null || r.annualized_pct === undefined ? DASH : `${Number(r.annualized_pct).toFixed(1)}%`}</td>
+        <td class="num mono-nums intel-good">${r.annualized_pct === null || r.annualized_pct === undefined ? DASH : `${Number(r.annualized_pct).toFixed(1)}%`}</td>
         <td class="ctr">${pill(r.liq || DASH, LIQ_PILL[r.liq] || "neutral")}</td>
       </tr>`,
     )
     .join("");
   return tableShell(
-    "Covered Calls — income",
-    "OTM call 0.15–0.40Δ, 7–30 DTE, max annualized yield against shares",
+    "Covered Calls - income",
+    "",
     head,
     body,
-    "No qualifying covered-call contracts found.",
+    "",
     section,
   );
 }
@@ -331,15 +329,8 @@ function summaryStrip(summary) {
     .join("")}</div>`;
 }
 
-function footnote(payload) {
-  const g = payload?.garch_params || {};
-  const params =
-    g.alpha !== null && g.alpha !== undefined && g.beta !== null && g.beta !== undefined
-      ? `GARCH(1,1) α=${g.alpha} β=${g.beta}`
-      : "GARCH(1,1) (EWMA fallback where fit unavailable)";
-  return `<p class="muted small intel-footnote mono-nums">${htmlText(
-    `${params} · BS lognormal, zero drift · ~0.40Δ target · EDGE = (GARCH vol − market IV) / IV · cache 5 min · Refresh forces recompute`,
-  )}</p>`;
+function footnote() {
+  return `<p class="muted small intel-footnote mono-nums" hidden></p>`;
 }
 
 function stampIntelState(payload, { error = null } = {}) {
@@ -369,41 +360,19 @@ function stampIntelState(payload, { error = null } = {}) {
   }
 }
 
-function ageLabel(sec) {
-  const mins = Math.floor(Number(sec) / 60);
-  return mins > 0 ? `${mins}m` : "<1m";
+function hideIntelChrome() {
+  for (const id of ["intelFresh", "intelProvenance", "intelDataQuality", "intelLookupQuality"]) {
+    const node = document.getElementById(id);
+    if (!node) continue;
+    node.hidden = true;
+    node.classList.add("hidden");
+    node.textContent = "";
+    node.removeAttribute("title");
+  }
 }
 
-function cacheLabel(meta) {
-  const m = meta || {};
-  const status = m.cache?.status;
-  if (m.freshness === "pending") return "research in progress";
-  if (m.freshness === "stale" || status === "stale") {
-    return Number.isFinite(m.cache_age_sec) ? `stale cache ${ageLabel(m.cache_age_sec)}` : "stale cache";
-  }
-  if (m.cache_hit) {
-    return Number.isFinite(m.cache_age_sec) ? `cache ${ageLabel(m.cache_age_sec)}` : "cached";
-  }
-  if (m.cache_hit === false || m.freshness === "fresh") {
-    return m.sources?.reused_inputs ? "computed this request · reused recent inputs" : "computed this request";
-  }
-  return "freshness unknown";
-}
-
-function sourceLabel(meta) {
-  if (!meta?.sources && !meta?.computed_at) return "";
-  const s = meta?.sources || {};
-  const view = intelProvenance(meta);
-  const bits = [`daily bars: ${observationLabel(view.bars)}`, `chain: ${observationLabel(view.chain)}`];
-  if (!s.chain_as_of && s.chain_fetched_at) bits.push(`chain fetched ${s.chain_fetched_at}`);
-  if (s.history_fetched_at) bits.push(`bars fetched ${s.history_fetched_at}`);
-  if (s.account_fetched_at) bits.push(`holdings fetched ${s.account_fetched_at}`);
-  return bits.join(" · ");
-}
-
-function renderMeta(meta, provenance, { refreshing = false } = {}) {
+function renderMeta(meta) {
   const el = document.getElementById("intelMeta");
-  const freshEl = document.getElementById("intelFresh");
   const m = meta || {};
   if (el) {
     const parts = [];
@@ -411,61 +380,17 @@ function renderMeta(meta, provenance, { refreshing = false } = {}) {
       parts.push(`${m.positions_total} position${Number(m.positions_total) === 1 ? "" : "s"}`);
     }
     if (m.mode === "lookup" && m.ticker) parts.push(safeText(m.ticker));
-    el.textContent = parts.join(" · ");
+    el.textContent = parts.join(" | ");
   }
-  if (freshEl) {
-    applyFreshness(freshEl, {
-      asOf: m.computed_at || null,
-      source: "/api/position-intel",
-      surface: "intel",
-      unavailable: m.freshness === "pending" ? "research in progress" : "no intel yet",
-      refreshing,
-    });
-    if (m.freshness === "stale" || (m.cache_hit && m.freshness !== "fresh")) {
-      freshEl.setAttribute("data-freshness", m.freshness === "stale" ? "stale" : "unknown");
-    }
-    let provenanceHost = document.getElementById("intelProvenance");
-    if (!provenanceHost && freshEl.parentElement) {
-      provenanceHost = document.createElement("div");
-      provenanceHost.id = "intelProvenance";
-      provenanceHost.className = "provenance-host";
-      freshEl.insertAdjacentElement("afterend", provenanceHost);
-    }
-    applyProvenance(provenanceHost, provenance || null);
-    if (m.cache_hit) {
-      freshEl.textContent = `${freshEl.textContent} · ${cacheLabel(m)}`;
-    }
-    if (m.computed_at) {
-      const view = intelProvenance(m);
-      freshEl.textContent = `${freshEl.textContent} · ${observationLabel(view.bars)}`;
-      if (view.bars.state === "stale") freshEl.setAttribute("data-freshness", "stale");
-      else if (view.bars.state !== "fresh" && freshEl.getAttribute("data-freshness") === "fresh") {
-        freshEl.setAttribute("data-freshness", "unknown");
-      }
-      freshEl.title = `${freshEl.title}\n${clockLines(view.clocks).join("\n")}`;
-    }
-    const sources = sourceLabel(m);
-    if (sources) freshEl.title = `${freshEl.title}\n${sources}`;
-  }
+  hideIntelChrome();
 }
 
-function renderDataQuality(notes, elId = "intelDataQuality") {
+function renderDataQuality(_notes, elId = "intelDataQuality") {
   const el = document.getElementById(elId);
   if (!el) return;
-  const list = Array.isArray(notes) ? notes.filter(Boolean) : [];
-  if (!list.length) {
-    el.classList.add("hidden");
-    el.innerHTML = "";
-    return;
-  }
-  // Surface degraded-data notes verbatim — never soften or omit.
-  el.classList.remove("hidden");
-  el.innerHTML = `<div class="operator-alert operator-alert--neutral intel-dq-alert" role="status">
-    <div class="operator-alert__body">
-      <strong class="operator-alert__headline">Partial data (${list.length})</strong>
-      <ul class="intel-dq-list">${list.map((n) => `<li>${htmlText(n)}</li>`).join("")}</ul>
-    </div>
-  </div>`;
+  el.classList.add("hidden");
+  el.hidden = true;
+  el.innerHTML = "";
 }
 
 function isRunning(payload) {
@@ -484,8 +409,6 @@ function renderTablesHtml(payload, { includeSummary = true } = {}) {
     coveredTable(payload?.covered_calls, live.covered_calls),
     footnote(payload),
   );
-  const sources = sourceLabel(payload?.meta);
-  if (sources) parts.push(`<p class="muted small intel-footnote mono-nums">${htmlText(`Sources: ${sources}`)}</p>`);
   return parts.join("");
 }
 
@@ -501,10 +424,10 @@ function progressHtml(payload, laneName, { cancellable = true } = {}) {
     })
     .join("");
   const overview = Array.isArray(payload?.overview) ? payload.overview.map((r) => r.ticker).filter(Boolean) : [];
-  const elapsed = Number.isFinite(research.elapsed_ms) ? ` · ${Math.round(research.elapsed_ms / 1000)}s` : "";
-  let headline = `Research in progress${elapsed}. Sections fill as results arrive.`;
+  const elapsed = Number.isFinite(research.elapsed_ms) ? ` ${Math.round(research.elapsed_ms / 1000)}s` : "";
+  let headline = `Research in progress${elapsed}.`;
   if (research.showing_previous) {
-    headline = `Refreshing${elapsed}. Showing previous research (${cacheLabel(payload?.meta)}) until it finishes.`;
+    headline = `Refreshing${elapsed}.`;
   } else if (research.status === "queued") {
     headline = `Research queued${elapsed}.`;
   }
@@ -513,7 +436,7 @@ function progressHtml(payload, laneName, { cancellable = true } = {}) {
     : "";
   return `<div class="intel-workspace-shell" data-intel-progress="${laneName}">
     <p class="muted" role="status" aria-live="polite">${htmlText(headline)}${cancel}</p>
-    ${overview.length && !research.showing_previous ? `<p class="muted small mono-nums">${htmlText(overview.join(" · "))}</p>` : ""}
+    ${overview.length && !research.showing_previous ? `<p class="muted small mono-nums">${htmlText(overview.join(" "))}</p>` : ""}
     <div class="intel-progress-grid">${cards}</div>
   </div>`;
 }
@@ -523,7 +446,7 @@ function shellHtml(message) {
     <p class="muted" role="status" aria-live="polite">${htmlText(message)}</p>
     <div class="intel-progress-grid">
       ${Object.entries(SECTION_LABELS)
-        .map(([key, label]) => `<article class="intel-progress-card" data-intel-section="${key}"><h3>${htmlText(label)}</h3><p class="muted">waiting</p></article>`)
+        .map(([key, label]) => `<article class="intel-progress-card" data-intel-section="${key}"><h3>${htmlText(label)}</h3><p class="muted"></p></article>`)
         .join("")}
     </div>
   </div>`;
@@ -552,8 +475,8 @@ function renderPayload(payload) {
   const volatility = payload?.volatility || [];
   if (!conviction.length && !volatility.length) {
     setAsyncState(body, ASYNC_EMPTY, {
-      headline: "No open positions",
-      message: "Link Schwab and hold at least one equity position to see Intel tables — or look up any ticker above.",
+      headline: "",
+      message: "",
     });
     renderMeta(payload?.meta, payload?.provenance);
     renderDataQuality(payload?.data_quality);
@@ -593,7 +516,7 @@ function renderLookupPayload(payload) {
   if (title) title.textContent = `${ticker} intel`;
   if (isRunning(payload)) {
     const previous = Boolean(payload.research.showing_previous);
-    if (sub) sub.textContent = previous ? `refreshing · ${cacheLabel(meta)}` : "research in progress";
+    if (sub) sub.textContent = previous ? "refreshing" : "research in progress";
     body.setAttribute("data-async-state", previous ? ASYNC_STALE : ASYNC_LOADING);
     const hasRows = previous || (payload.overview || []).length > 0;
     paint(body, progressHtml(payload, "lookup") + (hasRows ? renderTablesHtml(payload, { includeSummary: false }) : ""));
@@ -605,20 +528,19 @@ function renderLookupPayload(payload) {
   const options = payload?.options_setup || [];
   const covered = payload?.covered_calls || [];
   if (!conviction.length && !volatility.length && !options.length && !covered.length) {
-    if (sub) sub.textContent = `${ticker} · no rows returned`;
+    if (sub) sub.textContent = ticker;
     setAsyncState(body, ASYNC_EMPTY, {
-      headline: `No intel for ${ticker}`,
-      message: "This lookup returned no conviction, volatility, or options rows.",
+      headline: "",
+      message: "",
     });
     renderDataQuality(payload?.data_quality, "intelLookupQuality");
     return;
   }
   if (sub) {
     const bits = [];
-    if (meta.held) bits.push(meta.shares ? `held · ${meta.shares} shares` : "held");
-    else bits.push("not held · research lookup");
-    bits.push(cacheLabel(meta));
-    sub.textContent = bits.join(" · ");
+    if (meta.held) bits.push(meta.shares ? `held ${meta.shares} shares` : "held");
+    else bits.push("not held");
+    sub.textContent = bits.join(" | ");
   }
   body.setAttribute("data-async-state", ASYNC_SUCCESS);
   paint(body, renderTablesHtml(payload, { includeSummary: false }));
@@ -774,7 +696,7 @@ function showCancelled(lane, body, render, retry) {
     render({ ...prev, research: { status: "complete" } });
     body.insertAdjacentHTML(
       "afterbegin",
-      `<p class="muted" role="status">Research cancelled. Showing previous research (${htmlText(cacheLabel(prev.meta))}).</p>`,
+      `<p class="muted" role="status">Research cancelled.</p>`,
     );
     return;
   }
@@ -796,7 +718,7 @@ export async function lookupTickerIntel(rawTicker, { refresh = false } = {}) {
     if (body) {
       setAsyncState(body, ASYNC_ERROR, {
         headline: "Invalid ticker",
-        message: "Use 1–10 letters/digits (e.g. AAPL, BRK.B).",
+        message: "Use 1-10 letters/digits (e.g. AAPL, BRK.B).",
       });
     }
     return;
@@ -814,7 +736,7 @@ export async function lookupTickerIntel(rawTicker, { refresh = false } = {}) {
   const title = document.getElementById("intelLookupTitle");
   const sub = document.getElementById("intelLookupSub");
   if (title) title.textContent = `${ticker} intel`;
-  if (sub) sub.textContent = "loading…";
+  if (sub) sub.textContent = "loading...";
   renderDataQuality([], "intelLookupQuality");
   const result = await runResearch(_lookupLane, {
     path: "/api/position-intel/lookup",
@@ -835,7 +757,7 @@ export async function lookupTickerIntel(rawTicker, { refresh = false } = {}) {
     }
     if (sub) sub.textContent = "";
     setAsyncState(body, ASYNC_ERROR, {
-      headline: `${ticker} unavailable`,
+      headline: `${ticker} lookup failed`,
       message: msg,
       onRetry: () => void lookupTickerIntel(ticker, { refresh: true }),
     });
@@ -853,7 +775,7 @@ export async function loadPositionIntel({ refresh = false } = {}) {
   const btn = document.getElementById("intelRefreshBtn");
   if (btn) btn.disabled = true;
   body.innerHTML = shellHtml(
-    refresh ? "Starting a fresh Intel compute." : "Research workspace is ready. Sections fill as verified results arrive.",
+    refresh ? "Refreshing Intel." : "Loading Intel.",
   );
   body.dataset.intelShell = "1";
   body.setAttribute("data-async-state", ASYNC_LOADING);
@@ -864,8 +786,8 @@ export async function loadPositionIntel({ refresh = false } = {}) {
     if (!status) return;
     status.textContent =
       elapsed >= 8
-        ? `Intel is still computing (${elapsed}s). The first payload can take tens of seconds.`
-        : `Loading Intel (${elapsed}s)…`;
+        ? `Loading Intel (${elapsed}s).`
+        : `Loading Intel (${elapsed}s)...`;
   }, 1000);
   const result = await runResearch(_portfolioLane, {
     path: "/api/position-intel",
@@ -887,7 +809,7 @@ export async function loadPositionIntel({ refresh = false } = {}) {
       return;
     }
     setAsyncState(body, ASYNC_ERROR, {
-      headline: "Position intel unavailable",
+      headline: "Position intel failed",
       message: msg,
       onRetry: () => void loadPositionIntel({ refresh }),
     });
@@ -935,7 +857,7 @@ function wireLookupControls() {
     cancelLane(_lookupLane);
   });
   dlg?.addEventListener("click", (e) => {
-    // Click on the backdrop (dialog itself) closes — content sits in .modal-stack.
+    // Click on the backdrop (dialog itself) closes - content sits in .modal-stack.
     if (e.target === dlg) closeLookupDialog();
   });
 
@@ -966,8 +888,7 @@ export function initPositionIntelPanel() {
 }
 
 export async function primePositionIntelPanel() {
-  // Server holds the 5-min cache; re-priming after first load is a cheap
-  // cache hit, so always refetch on screen entry to keep the meta line honest.
+  // Refetch on screen entry.
   if (_portfolioLane.active) return;
   await loadPositionIntel({ refresh: false });
 }

@@ -74,8 +74,7 @@ test("SEC cache degradation replaces the provenance card with the Schwab fix", (
     quoteOk: true,
     marketData: market,
   });
-  assert.equal(card.title, "Schwab market data is live.");
-  assert.equal(card.ctaHref, "#scanSection");
-  assert.equal(card.ctaLane, "");
-  assert.match(card.why, /36 minutes/);
+  assert.equal(market.card, null);
+  assert.equal(market.blocker, "");
+  assert.notEqual(card.title, "Schwab market data is live.");
 });

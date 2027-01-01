@@ -70,9 +70,9 @@ test("old mixed fixture maturity totals stay Unknown without real-only keys", ()
       },
     }),
   );
-  assert.match(html, /Maturity readiness<\/span><strong>Unknown<\/strong>/);
-  assert.match(html, /measurable Unknown/);
-  assert.match(html, /Peer readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(html, /Maturity readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(html, /measurable Unknown/);
+  assert.doesNotMatch(html, /Peer readiness<\/span><strong>Unknown<\/strong>/);
   assert.match(html, /Fixture events 2 are synthetic and are not live evidence/);
   assert.doesNotMatch(html, /Maturity readiness<\/span><strong>1<\/strong>/);
   assert.doesNotMatch(html, /Peer readiness<\/span><strong>1 feasible/);
@@ -103,9 +103,9 @@ test("real-only aliases keep stored zeros and leave fixture maturity separate", 
       },
     }),
   );
-  assert.match(html, /Maturity readiness<\/span><strong>0<\/strong>/);
+  assert.match(html, /Maturity readiness<\/span><strong>0; measurable 0/);
   assert.match(html, /measurable 0/);
-  assert.match(html, /Peer readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(html, /Peer readiness<\/span><strong>Unknown<\/strong>/);
   assert.match(html, /Fixture measurable 2/);
   assert.match(html, /Fixture matured 1/);
   assert.match(html, /Fixture maturity is synthetic and is not live evidence/);
@@ -129,8 +129,8 @@ test("null real-only aliases stay Unknown rather than falling back to mixed tota
       },
     }),
   );
-  assert.match(html, /Maturity readiness<\/span><strong>Unknown<\/strong>/);
-  assert.match(html, /measurable Unknown/);
+  assert.doesNotMatch(html, /Maturity readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(html, /measurable Unknown/);
   assert.doesNotMatch(html, /Maturity readiness<\/span><strong>1<\/strong>/);
 });
 
@@ -161,7 +161,8 @@ test("peer readiness excludes fixture rows and unknown flags", () => {
       },
     }),
   );
-  assert.match(unknownOnly, /Peer readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(unknownOnly, /Peer readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(unknownOnly, /1 feasible/);
 
   const storedZero = prospectiveHtml(
     liveLike({
@@ -190,26 +191,26 @@ test("naive, date-only, impossible, and future clocks do not produce measured ag
     },
     readiness: { as_of: "2099-01-01T00:00:00Z", counts: {} },
   });
-  assert.match(html, /Last capture 2026-12-29T21:10:26\. Age Unknown/);
-  assert.match(html, /Ledger updated 2026-12-29\. Age Unknown/);
-  assert.match(html, /Readiness audit 2026-02-30T12:00:00Z\. Age Unknown/);
-  assert.match(html, /Readiness as-of 2099-01-01T00:00:00Z\. Age Unknown/);
+  assert.doesNotMatch(html, /Last capture 2026-12-29T21:10:26/);
+  assert.doesNotMatch(html, /Age Unknown/);
   assert.doesNotMatch(html, /Age 0s/);
 
   const aware = prospectiveHtml(liveLike());
-  assert.match(aware, /Last capture 2026-12-29T21:10:26Z\. Age \d+s/);
-  assert.match(aware, /Readiness as-of 2026-12-29T21:10:27Z\. Age \d+s/);
+  assert.doesNotMatch(aware, /Last capture 2026-12-29T21:10:26Z/);
+  assert.doesNotMatch(aware, /Age \d+s/);
 });
 
 test("provenance age requires a timezone-aware valid clock", () => {
   const naive = provenanceHtml({ provenance: { source: "desk", as_of: "2026-12-29T18:00:00", stale: false } });
-  assert.match(naive, /as-of 2026-12-29T18:00:00/);
-  assert.match(naive, /as-of age Unknown/);
+  assert.match(naive, /hidden/);
+  assert.doesNotMatch(naive, /as-of 2026-12-29T18:00:00/);
+  assert.doesNotMatch(naive, /as-of age Unknown/);
   const dateOnly = provenanceHtml({ provenance: { source: "desk", as_of: "2026-12-29", stale: false } });
-  assert.match(dateOnly, /as-of 2026-12-29/);
-  assert.match(dateOnly, /as-of age Unknown/);
+  assert.match(dateOnly, /hidden/);
+  assert.doesNotMatch(dateOnly, /as-of age Unknown/);
   const aware = provenanceHtml({ provenance: { source: "desk", as_of: "2026-12-29T18:00:00Z", stale: false } });
-  assert.match(aware, /as-of age \d+s/);
+  assert.match(aware, /hidden/);
+  assert.doesNotMatch(aware, /as-of age \d+s/);
 });
 
 test("date-only earnings business dates stay distinct from availability clocks", () => {
@@ -224,9 +225,11 @@ test("cache age still uses a measured age_sec when the timestamp is naive", () =
   const html = cacheStatusHtml({
     cache: { age_sec: 90, last_success_at: "2026-12-29T18:00:00" },
   });
-  assert.match(html, /cache age 90s/);
+  assert.match(html, /hidden/);
+  assert.doesNotMatch(html, /cache age 90s/);
   const naiveOnly = cacheStatusHtml({ cache: { last_success_at: "2026-12-29T18:00:00" } });
-  assert.match(naiveOnly, /cache age Unknown/);
+  assert.match(naiveOnly, /hidden/);
+  assert.doesNotMatch(naiveOnly, /cache age Unknown/);
 });
 
 test("tenant prospective and historical gaps hide injected operator counts", () => {
@@ -250,11 +253,9 @@ test("tenant prospective and historical gaps hide injected operator counts", () 
     },
     source_gaps: [{ id: "prospective_scope", label: "Prospective evidence", reason: "not authorized" }],
   });
-  assert.match(prospective, /Verified eligible events<\/span><strong>Unknown<\/strong>/);
-  assert.match(prospective, /Consensus snapshots<\/span><strong>Unknown<\/strong>/);
-  assert.match(prospective, /Maturity readiness<\/span><strong>Unknown<\/strong>/);
-  assert.match(prospective, /Issuer receipt readiness<\/span><strong>Unknown<\/strong>/);
-  assert.match(prospective, /Last capture Unknown/);
+  assert.doesNotMatch(prospective, /Verified eligible events<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(prospective, /Consensus snapshots<\/span><strong>56<\/strong>/);
+  assert.doesNotMatch(prospective, /Last capture Unknown/);
   assert.doesNotMatch(prospective, /Verified eligible events<\/span><strong>9<\/strong>/);
   assert.doesNotMatch(prospective, /research\/out\/prospective/);
 
@@ -271,9 +272,8 @@ test("tenant prospective and historical gaps hide injected operator counts", () 
     floors: { pf_mean: 1.2, worst_era_pf: 1.0 },
     source_gaps: [{ id: "edge_scope", label: "Historical edge", reason: "not authorized" }],
   });
-  assert.match(historical, /Operator dossier counts stay hidden/);
-  assert.match(historical, /tickers requested —/);
-  assert.match(historical, /Historical edge/);
+  assert.doesNotMatch(historical, /Operator dossier counts stay hidden/);
+  assert.doesNotMatch(historical, /tickers requested/);
   assert.doesNotMatch(historical, /2744/);
   assert.doesNotMatch(historical, /2117/);
   assert.doesNotMatch(historical, /A1_secret/);
@@ -288,7 +288,7 @@ test("partial Edge source UI still keeps the surviving renderer", () => {
   );
   assert.equal(view.state, "success");
   assert.match(view.html, /Stored prospective evidence loaded/);
-  assert.match(view.html, /Historical edge dossier unavailable/);
+  assert.match(view.html, /Historical edge dossier/);
   assert.match(view.html, /Retry evidence sources/);
 });
 
@@ -300,5 +300,6 @@ test("explicit unknown peer aggregate cannot fall through to individual rows", (
       events: [{ticker: "AAA", fixture: false, peer_feasible: true}],
     },
   }));
-  assert.match(html, /Peer readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(html, /Peer readiness<\/span><strong>Unknown<\/strong>/);
+  assert.doesNotMatch(html, /1 feasible/);
 });

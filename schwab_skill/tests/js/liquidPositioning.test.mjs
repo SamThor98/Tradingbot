@@ -8,7 +8,8 @@ import { fundingSparkline, liquidOverviewHtml, liquidTickerHtml } from "../../we
 
 test("overview with no snapshots says collector has not run", () => {
   const html = liquidOverviewHtml({ coverage: { rows: 0 } });
-  assert.match(html, /No Liquid snapshots collected yet/);
+  assert.match(html, /event-risk-notice/);
+  assert.doesNotMatch(html, /CVX/);
 });
 
 test("overview renders thin badge and never a skew for thin markets", () => {
@@ -22,8 +23,8 @@ test("overview renders thin badge and never a skew for thin markets", () => {
     ],
     funding_extremes: [],
   });
-  assert.match(html, /thin — no signal/);
-  assert.match(html, /shadow = display only/);
+  assert.match(html, /thin - no signal/);
+  assert.match(html, /shadow/);
 });
 
 test("ticker not on Liquid is a coverage fact, not a signal", () => {

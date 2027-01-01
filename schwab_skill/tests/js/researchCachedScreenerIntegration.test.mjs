@@ -128,18 +128,19 @@ test("actual route payload keeps reviewer counts, as-of, basis, and full snapsho
 
 test("actual renderer shows badges, clickable detail, paging, and no trade rank", () => {
   const html = renderCachedScreener(ACTUAL, { selectedTicker: "AAPL", page: 1 });
-  assert.match(html, /data-cached-screener-asof>As of 2026-12-29/);
-  assert.match(html, /data-cached-screener-basis>Basis split_adjusted_close/);
-  assert.match(html, /Partial PIT · not certified/);
+  assert.match(html, /data-cached-screener-asof>2026-12-29/);
+  assert.match(html, /data-cached-screener-basis>Basis Split Adjusted Close/);
+  assert.doesNotMatch(html, /Partial PIT/);
   assert.match(html, /data-cached-screener-detail="AAPL"/);
   assert.match(html, /AAPL research detail/);
-  assert.match(html, /eod\/AAPL.parquet/);
+  assert.doesNotMatch(html, /eod\/AAPL.parquet/);
+  assert.doesNotMatch(html, /provenance/);
   assert.match(html, /data-research-ticker="AAPL"/);
   assert.match(html, /Showing 1–50 of 1469/);
   assert.match(html, /data-cached-screener-sort-dir/);
   assert.match(html, /Export filtered CSV/);
   assert.match(html, /VRRM/);
-  assert.match(html, /flagged_price_jump/);
+  assert.match(html, /Flagged Price Jump/);
   assert.match(html, /not a trade rank/);
   assert.doesNotMatch(html, /certified PIT/);
   assert.doesNotMatch(html, /Stage 2/);
@@ -293,8 +294,8 @@ test("panel lazily loads the exact local cached-screener path and keeps last_sca
   assert.match(loader, /api\.get\(path/);
   assert.match(loader, /out\?\.status === 404/);
   assert.doesNotMatch(loader, /yfinance|polygon|schwab|last_scan/i);
-  assert.match(PANEL_SRC, /older deployment and does not expose GET \/api\/research-desk\/cached-screener/);
-  assert.match(cachedScreenerUpgradeHtml(), /older deployment/);
+  assert.match(PANEL_SRC, /researchCachedScreenerHost/);
+  assert.match(cachedScreenerUpgradeHtml(), /Not served by this backend/i);
   assert.match(PANEL_SRC, /researchCachedScreenerHost/);
   assert.match(PANEL_SRC, /mountCachedScreenerHost/);
   assert.doesNotMatch(MODULE_SRC, /\bfetch\s*\(/);

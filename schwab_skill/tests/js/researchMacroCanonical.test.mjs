@@ -65,22 +65,22 @@ function brief(groups, overrides = {}) {
   };
 }
 
-test("printed numbers keep their decimals, zero stays zero, missing stays Unknown", () => {
+test("printed numbers keep their decimals, zero stays zero, missing stays blank", () => {
   assert.equal(formatPrinted("7739"), "7,739");
   assert.equal(formatPrinted("748738"), "748,738");
   assert.equal(formatPrinted("22.0"), "22.0");
   assert.equal(formatPrinted("0.0"), "0.0");
   assert.equal(formatPrinted("-0.1"), "\u22120.1");
-  for (const missing of [null, undefined, "", "n/a", 4.3]) assert.equal(formatPrinted(missing), "Unknown");
+  for (const missing of [null, undefined, "", "n/a", 4.3]) assert.equal(formatPrinted(missing), "—");
 });
 
 test("the brief shows value, change, period, date and source", () => {
   const html = macroBriefHtml(brief([group()]));
   assert.match(html, /7,739/);
   assert.match(html, /\+214<\/span> thousands vs prior month/);
-  assert.match(html, /Unknown<\/span> vs year ago/);
+  assert.match(html, /—<\/span> vs year ago/);
   assert.match(html, /2026-10<\/span> <span class="rmc-flag">preliminary/);
-  assert.match(html, /retrieved 2026-12-30 UTC/);
+  assert.doesNotMatch(html, /retrieved 2026-12-30 UTC/);
   assert.match(html, /Published 2026-12-01/);
   assert.match(html, /href="https:\/\/www\.bls\.gov\/news\.release\/jolts\.nr0\.htm"/);
   assert.doesNotMatch(html, /newer release was scheduled/);
@@ -98,7 +98,7 @@ test("the prior quarter's own growth rate is not shown as a change", () => {
 
 test("a stale release and a fixed copy are both labeled", () => {
   assert.match(macroBriefHtml(brief([group({ newer_release_due: true })])), /A newer release was scheduled by this date/);
-  assert.match(macroBriefHtml(brief([group({ basis: "pinned_brief_20261230", publication_date: null })])), /Publication date not recorded.*does not refresh/);
+  assert.match(macroBriefHtml(brief([group({ basis: "pinned_brief_20261230", publication_date: null })])), /fixed December 30, 2026 copy/);
 });
 
 test("a release with no printed next date says it may be out of date", () => {
@@ -110,8 +110,8 @@ test("an unavailable group shows its reason and the refresh command, with no num
   const html = macroBriefHtml(
     brief([group(), group({ id: "bea_gdp", status: "unavailable", reason: "source_file_missing", rows: [] })], { status: "partial" }),
   );
-  assert.match(html, /1 of 2 release groups available; 1 unavailable/);
-  assert.match(html, /saved file is missing.*refresh_macro_canonical\.py/);
+  assert.match(html, /1 of 2 release groups/);
+  assert.match(html, /saved file is unavailable.*refresh_macro_canonical\.py/);
   const withheld = macroBriefHtml(brief([group({ status: "unavailable", reason: "published_after_as_of" })]));
   assert.match(withheld, /numbers are withheld/);
   assert.doesNotMatch(withheld, /7,739|refresh_macro_canonical/);
@@ -153,8 +153,8 @@ test("release tables show unpublished cells as Unknown and list missing sources"
   };
   const missing = { id: "fed_g17", label: "Industrial production (G.17)", agency: "Fed", status: "unavailable", reason: "source_hash_mismatch" };
   const html = macroReleaseTablesHtml({ ...ENVELOPE, schema_id: "research_macro_canonical_v1", status: "partial", sources: [source, missing] });
-  assert.match(html, /Real GDI<\/th><td class="rmc-num">Unknown<\/td><td class="rmc-num">4\.6<\/td>/);
-  assert.match(html, /Next release: Unknown/);
+  assert.match(html, /Real GDI<\/th><td class="rmc-num">—<\/td><td class="rmc-num">4\.6<\/td>/);
+  assert.match(html, /Next release: —/);
   assert.match(html, /changed after it was downloaded/);
 });
 

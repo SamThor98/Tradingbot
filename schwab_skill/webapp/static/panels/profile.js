@@ -150,7 +150,7 @@ export function renderPresetApplyPreview() {
   }
   if (selAuto !== Boolean(saved.automation_opt_in)) {
     parts.push(
-      `<li><strong>Automation opt-in (saved setting):</strong> ${saved.automation_opt_in ? "on" : "off"} → ${selAuto ? "on" : "off"}. When off, API clients must pass an explicit live-confirmation flag; this dashboard still makes you type the ticker to approve.</li>`
+      `<li><strong>Automation opt-in:</strong> ${saved.automation_opt_in ? "on" : "off"} → ${selAuto ? "on" : "off"}.</li>`
     );
   }
 
@@ -168,7 +168,7 @@ export async function loadProfiles() {
   const token = await getApiAccessToken();
   if (!token) {
     setAsyncState(panel, ASYNC_SIGNED_OUT, {
-      message: "Sign in first to load profile settings (missing auth session).",
+      message: "Sign in to load profile settings.",
     });
     return;
   }
@@ -178,7 +178,7 @@ export async function loadProfiles() {
   if (!out.ok) {
     if (out.status === 401) {
       setAsyncState(panel, ASYNC_SIGNED_OUT, {
-        message: "Sign in first to load profile settings (session expired or missing).",
+        message: "Sign in to load profile settings.",
       });
       return;
     }

@@ -94,8 +94,8 @@ export function funnelStageFilterHint(stageKey, diag = {}) {
     };
     const n = Number(filteredMap[stageKey] ?? 0) || 0;
     return n > 0
-      ? `${n} ticker(s) removed at this pipeline step before the shortlist — open Near-miss for post-shortlist filters.`
-      : "No tickers recorded at this step for the current scan.";
+      ? `${n} removed before the shortlist.`
+      : "None at this step.";
   }
-  return "Showing near-miss rows matching this funnel step. Click the stage again to clear.";
+  return "Near-miss rows for this step.";
 }

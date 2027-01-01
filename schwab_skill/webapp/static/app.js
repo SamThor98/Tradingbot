@@ -267,7 +267,7 @@ import {
   wireSystemLaneNav,
   buildSystemNextDecision,
 } from "./modules/systemLanes.js";
-import { buildMarketDataFix, scanQualityBlocker } from "./modules/marketDataFix.js";
+import { buildMarketDataFix } from "./modules/marketDataFix.js";
 import {
   setHealthRibbonUnavailable,
   setHealthRibbonTiles,
@@ -482,8 +482,8 @@ const SCREEN_ALIASES = Object.freeze({
 const SCREEN_CONTEXT = Object.freeze({
   operations: {
     title: "Today",
-    subtitle: "Scan → review → approve",
-    text: "Scan, review candidates, and stage only tradeable setups — nothing else.",
+    subtitle: "",
+    text: "",
     ctaLabel: "",
     ctaHref: "#scanSection",
     altCtaLabel: "Open scan table",
@@ -491,8 +491,8 @@ const SCREEN_CONTEXT = Object.freeze({
   },
   research: {
     title: "Research",
-    subtitle: "Brief, sectors, and company files",
-    text: "See what changed, open a sector, screen names, then record a view. Portfolio and Quick check stay on this screen.",
+    subtitle: "",
+    text: "",
     ctaLabel: "Open Brief",
     ctaHref: "#researchBriefSection",
     altCtaLabel: "Quick check",
@@ -502,8 +502,8 @@ const SCREEN_CONTEXT = Object.freeze({
   },
   backtest: {
     title: "Backtest",
-    subtitle: "Results, queue, next steps",
-    text: "Read what a historical replay means, watch the queue, and see what to do next — then run another test if you need one.",
+    subtitle: "",
+    text: "",
     ctaLabel: "Queue a backtest",
     ctaHref: "#backtestSection",
     altCtaLabel: "Recent runs",
@@ -513,8 +513,8 @@ const SCREEN_CONTEXT = Object.freeze({
   },
   intel: {
     title: "Intel",
-    subtitle: "Conviction, volatility, options",
-    text: "Score each open position: conviction, volatility, and option setups — look up a ticker to start.",
+    subtitle: "",
+    text: "",
     ctaLabel: "Look up ticker",
     ctaHref: "#intelTickerInput",
     altCtaLabel: "Open tables",
@@ -522,8 +522,8 @@ const SCREEN_CONTEXT = Object.freeze({
   },
   diagnostics: {
     title: "System",
-    subtitle: "Health first, then connect",
-    text: "Check connection and data health first — then settings. Calibration and plugins live in later lanes.",
+    subtitle: "",
+    text: "",
     ctaLabel: "Health summary",
     ctaHref: "#systemSummaryLanding",
     altCtaLabel: "Connect Schwab",
@@ -533,8 +533,8 @@ const SCREEN_CONTEXT = Object.freeze({
   },
   ticker: {
     title: "Ticker",
-    subtitle: "One name, every stream",
-    text: "Open one ticker and read price, flow, filings, fundamentals, journal, and bench data together. Missing streams stay empty.",
+    subtitle: "",
+    text: "",
     ctaLabel: "Search ticker",
     ctaHref: "#tickerHubSearchInput",
     altCtaLabel: "Hub sections",
@@ -544,8 +544,8 @@ const SCREEN_CONTEXT = Object.freeze({
   },
   cockpit: {
     title: "One glance, full picture.",
-    subtitle: "Portfolio, diligence, backtests",
-    text: "Market regime, ranked opportunities, portfolio risk, and the execution blotter in a single view with provenance on every lane.",
+    subtitle: "",
+    text: "",
     ctaLabel: "Opportunities",
     ctaHref: "#laneOpportunities",
     altCtaLabel: "Execution blotter",
@@ -897,14 +897,14 @@ function collectSystemBlockers(health = lastHealthSnapshot) {
   }
   const auth = safeText(health.authState).toLowerCase();
   if (auth === "disconnected") {
-    blockers.push("Schwab auth disconnected — reconnect account and market sessions.");
+    blockers.push("Schwab auth disconnected.");
   } else if (auth === "unverified" && !health.deepPending) {
-    blockers.push("Schwab auth unverified — confirm broker API reachability.");
+    blockers.push("Schwab auth unverified.");
   }
   if (health.deepPending) {
-    blockers.push("Deep health probe is still running. Quotes are unverified.");
+    blockers.push("Health check still running.");
   } else if (health.quoteOk === false) {
-    blockers.push("Quote feed degraded — data quality may fail closed.");
+    blockers.push("Quote feed degraded.");
   }
   if (!health.deepPending && typeof health.errRate === "number" && health.errRate >= 3.0) {
     blockers.push(`API error rate elevated (${health.errRate.toFixed(1)}%).`);
@@ -915,16 +915,7 @@ function collectSystemBlockers(health = lastHealthSnapshot) {
   if (state.lastScanAt && safeNum(state.lastScanDiagnostics?.scan_blocked, 0) > 0) {
     const rawReason = state.lastScanDiagnostics?.scan_blocked_reason || "regime gate";
     const reason = String(rawReason).replace(/[_-]+/g, " ");
-    blockers.push(`Last scan blocked: ${reason}. New entries stay blocked until the regime gate clears.`);
-  }
-  const scanDq = safeText(state.lastScanDiagnostics?.data_quality || "").toLowerCase();
-  const scanBlocker = state.lastScanAt ? scanQualityBlocker(state.lastScanDiagnostics) : "";
-  if (scanBlocker && ["stale", "conflict", "degraded"].includes(scanDq)) {
-    blockers.push(scanBlocker);
-  } else if (state.lastScanAt && ["stale", "conflict"].includes(scanDq)) {
-    blockers.push(`Last scan data is ${scanDq} — do not stage new risk until the feed recovers.`);
-  } else if (state.lastScanAt && scanDq === "degraded") {
-    blockers.push("Last scan data quality is degraded.");
+    blockers.push(`Last scan blocked: ${reason}.`);
   }
   try {
     const top = getTopPriorityItem();
@@ -971,11 +962,7 @@ function renderLandingChips(chips) {
   const rest = list.filter((_, idx) => idx !== primaryIdx);
   const hintLabels = rest.map((chip) => safeText(chip.label)).filter(Boolean).join(" · ");
   const hintDetail = rest.map((chip) => safeText(chip.title)).filter(Boolean).join(" ");
-  const freshness = hintLabels
-    ? `<p class="tab-landing-freshness">${escapeHtml(hintLabels)}${
-        hintDetail ? `<span class="visually-hidden"> ${escapeHtml(hintDetail)}</span>` : ""
-      }</p>`
-    : "";
+  const freshness = "";
   const needsRetry = list.some((chip) => chip.retry);
   const retryBtn = needsRetry
     ? `<button type="button" id="todayBootRetry" class="btn small secondary">Retry</button>`
@@ -1073,7 +1060,7 @@ function renderScreenContext(mode) {
   const hintEl = document.getElementById("screenContextHint");
   if (titleEl) titleEl.textContent = cfg.title;
   if (textEl) textEl.textContent = cfg.text;
-  if (hintEl) hintEl.textContent = "Press Ctrl/Cmd + 1 Today, 2 Research, 3 Intel, 4 System, 5 Backtest, 6 Ticker.";
+  if (hintEl) hintEl.textContent = "";
   refreshLandingFrameState(mode);
 }
 
@@ -1095,14 +1082,14 @@ function maybeShowScreenNudge(mode) {
   }
   const cfg = SCREEN_CONTEXT[mode] || SCREEN_CONTEXT.operations;
   const nudgeMap = {
-    research: "Use Portfolio to triage the book, then Quick check for one ticker.",
-    backtest: "Read the latest result first, then queue another run if you need more evidence.",
-    intel: "Conviction, volatility, and options tables for your open positions — hit Refresh to recompute.",
-    diagnostics: "Validate reliability, troubleshoot blockers, and manage connectivity + account settings here.",
-    ticker: "Search a ticker in the nav or on this page. Each stream loads on its own and fails closed.",
-    cockpit: "Click any opportunity row for the decision card and order-intent preview.",
+    research: "Portfolio, then Quick check.",
+    backtest: "Read the latest result, then queue.",
+    intel: "Conviction, volatility, and options.",
+    diagnostics: "Health, calibration, and connect.",
+    ticker: "Search a ticker.",
+    cockpit: "Open a row for the decision card.",
   };
-  const hint = nudgeMap[mode] || "Use the context actions to jump into this screen.";
+  const hint = nudgeMap[mode] || "";
   showToast(`${cfg.title}: ${hint}`, "info", 2800);
 }
 
@@ -1188,7 +1175,7 @@ function applyConnectFirstExperience() {
       pushPriorityItem({
         key: "connect_schwab_required",
         title: "Connect Schwab first",
-        message: "Link your Schwab account before scans and trades will work. You can still browse the app.",
+        message: "Connect Schwab before scans and trades.",
         severity: "warn",
         href: "/?screen=diagnostics#onboardingSection",
         hrefLabel: "Connect",
@@ -1296,7 +1283,7 @@ function markDeferredDataPlaceholders() {
   const pb = document.getElementById("portfolioBody");
   const firstCell = pb?.querySelector("td");
   if (pb && firstCell && firstCell.textContent === "Loading...") {
-    pb.innerHTML = `<tr><td colspan="5" class="muted">Portfolio loads when you scroll here (or use Refresh All).</td></tr>`;
+    pb.innerHTML = `<tr><td colspan="5" class="muted">Scroll or Refresh All to load.</td></tr>`;
   }
   const pm = document.getElementById("portfolioMeta");
   if (pm && pm.textContent === "Loading...") pm.textContent = "Not loaded yet";
@@ -1394,7 +1381,7 @@ async function beginBillingCheckout() {
     }
     const url = safeHttpUrl(out.data?.url || "");
     if (!url) {
-      updateActionCenter({ title: "Billing checkout failed", message: "Missing checkout URL.", severity: "error" });
+      updateActionCenter({ title: "Billing checkout failed", message: "Checkout URL unavailable.", severity: "error" });
       return;
     }
     await trackProductEvent("billing_checkout_started", { source: "settings_panel" });
@@ -1416,7 +1403,7 @@ async function openBillingPortal() {
     }
     const url = safeHttpUrl(out.data?.url || "");
     if (!url) {
-      updateActionCenter({ title: "Billing portal failed", message: "Missing portal URL.", severity: "error" });
+      updateActionCenter({ title: "Billing portal failed", message: "Portal URL unavailable.", severity: "error" });
       return;
     }
     await trackProductEvent("billing_portal_opened", { source: "settings_panel" });
@@ -1600,9 +1587,8 @@ function updateTodaySummaryLanding() {
         : 0;
       sigEl.textContent = formatCount(tradeable);
       if (sigHint) {
-        const dq = safeText(state.lastScanDiagnostics?.data_quality || "").toLowerCase();
         const countBit = kept === 0 ? "zero candidates" : `${tradeable} tradeable · ${kept} kept`;
-        sigHint.textContent = dq ? `${countBit} · data ${dq}` : countBit;
+        sigHint.textContent = countBit;
       }
     } else {
       markUnavailable(sigEl, "no scan run this session");
@@ -1706,7 +1692,7 @@ function scanCompletionNotice(payload, count) {
   if (found <= 0 && ["stale", "fail", "failed", "missing", "error", "conflict"].includes(dq)) {
     return {
       title: "Scan finished with insufficient data",
-      message: `Data quality is ${dq}. Zero signals is not a verified empty book.`,
+      message: "Zero signals is not a verified empty book.",
       severity: "warn",
       toast: `Scan finished with insufficient data (${dq}).`,
     };
@@ -1721,7 +1707,7 @@ function scanCompletionNotice(payload, count) {
   }
   return {
     title: "Scan Complete",
-    message: `Found ${found} signal(s). Review queue candidates in Scan Results.`,
+    message: `Found ${found} signal(s).`,
     severity: "success",
     toast: `Scan complete: ${found} signal(s) found`,
   };
@@ -1962,7 +1948,7 @@ function updateHeroInfographic() {
       : state.lastPendingCount === null || state.lastPendingCount === undefined
         ? "loading queue"
         : state.lastPendingCount > 0
-          ? "pending time missing"
+          ? "pending"
           : "no pending trades",
   });
 
@@ -2126,7 +2112,7 @@ function updateSystemSummaryLanding() {
       verdictEl.textContent = "HEALTH DEGRADED";
       tone = "warn";
     } else if (scanStale) {
-      verdictEl.textContent = "SCAN STALE";
+      verdictEl.textContent = "SCAN > 24H";
       tone = "warn";
     } else {
       verdictEl.textContent = "TRADE READY";
@@ -2281,7 +2267,7 @@ function refreshSystemAlertBanner(health = lastHealthSnapshot) {
   if (authState === "disconnected") {
     showSystemAlertBanner({
       title: "Broker authentication blocked",
-      message: "Reconnect Schwab account and market sessions before running scans or approving orders.",
+      message: "Reconnect Schwab before scans or orders.",
       severity: "error",
       href: "#onboardingSection",
       hrefLabel: "Connect Schwab",
@@ -2292,7 +2278,7 @@ function refreshSystemAlertBanner(health = lastHealthSnapshot) {
     showSystemAlertBanner({
       title: "Broker connection unverified",
       message:
-        "Schwab tokens are saved but the live API has not confirmed a response yet. Reconnect if this persists.",
+        "Schwab tokens saved. Live API has not confirmed yet.",
       severity: "warn",
       href: "#healthRibbon",
       hrefLabel: "Health tiles",
@@ -2428,18 +2414,18 @@ function updateSettingsSummaryLanding() {
   const guardLead = guardrails?.querySelector(".settings-summary-guardrails-lead");
   if (guardLead && metaText && !/loading/i.test(metaText)) {
     guardLead.textContent = linked
-      ? "Schwab is linked. Each trade still needs your approval. On/off toggles show up here for a hosted account."
-      : "Nothing sends to your broker until Schwab is linked and you turn live orders on. Each trade still needs your approval.";
+      ? "Schwab linked. Each trade still needs approval."
+      : "Link Schwab and turn live orders on. Each trade still needs approval.";
   }
   if (leadEl) {
     if (attention) {
-      leadEl.textContent = "Needs attention: fix Connect / auth first. Live-order controls stay visible but secondary.";
+      leadEl.textContent = "Fix Connect first.";
     } else if (market.state === "down") {
-      leadEl.textContent = "Schwab quotes are not live. Press Connect Market Data below. Linking the account does not turn quotes on.";
+      leadEl.textContent = "Quotes are not live. Connect Market Data.";
     } else if (market.state === "fix") {
-      leadEl.textContent = "Schwab is linked. The card above is a scan data flag, not a disconnected login.";
+      leadEl.textContent = "Schwab is linked. Scan data flag, not a login drop.";
     } else {
-      leadEl.textContent = "Schwab looks healthy. Live-order controls are the primary action; Connect and account stay secondary.";
+      leadEl.textContent = "Schwab healthy.";
     }
   }
   if (currentScreenMode === "settings") refreshLandingFrameState("settings");
@@ -2530,7 +2516,7 @@ function updateResearchSummaryLanding() {
   if (freshEl) {
     const asOf = pdata?.provenance?.as_of || null;
     freshEl.textContent = asOf ? "Loaded" : "—";
-    if (!asOf) markUnavailable(freshEl, "freshness unknown");
+    if (!asOf) markUnavailable(freshEl, "");
     else clearUnavailable(freshEl);
     applyFreshness(freshHint, {
       asOf,
@@ -2686,7 +2672,7 @@ function checkRuntimeIdentity(server) {
   const shown = versionDiffers
     ? `${page.asset_version} vs server ${serverVersion}`
     : `${page.backend_tree} vs server ${serverTree}`;
-  const message = `This tab is running an older dashboard build (${shown}). Reload the page to continue.`;
+  const message = `Older dashboard build (${shown}). Reload.`;
   logEvent({ kind: "system", severity: "warn", message });
   updateActionCenter({ title: "App version mismatch", message, severity: "warn" });
   showToast(message, "warn", 0);
@@ -2715,8 +2701,7 @@ function validateRuntimeContract(publicCfg, runtimeContract) {
   if (!contractMode || !contractTransport) return;
   if (cfgMode !== contractMode || cfgTransport !== contractTransport) {
     const message =
-      `Frontend/runtime contract mismatch (${cfgMode}/${cfgTransport} vs ${contractMode}/${contractTransport}). ` +
-      "Deploy matching frontend+API revisions before continuing.";
+      `Runtime mismatch (${cfgMode}/${cfgTransport} vs ${contractMode}/${contractTransport}). Reload matching builds.`;
     logEvent({ kind: "system", severity: "error", message });
     updateActionCenter({
       title: "App version mismatch",
@@ -2945,10 +2930,8 @@ function briefWindowGlance(expected) {
 }
 
 function visibleBriefRisks(lines) {
-  const material = materialBriefLines(lines);
-  const pinned = material.filter((line) => /data quality|fallback market data/i.test(line));
-  const rest = material.filter((line) => !pinned.includes(line));
-  const shown = [...pinned, ...rest.slice(0, 2)];
+  const material = materialBriefLines(lines).filter((line) => !/data quality|fallback market data/i.test(line));
+  const shown = material.slice(0, 2);
   return { shown, hidden: Math.max(0, material.length - shown.length) };
 }
 
@@ -3080,7 +3063,7 @@ function renderScanDetailBrief(row, brief, card = null) {
     </div>
     ${whyHtml}
     ${riskHtml}
-    <div class="scan-brief-provenance">${renderSignalProvenanceChip(row)}</div>
+    <div class="scan-brief-provenance" hidden>${renderSignalProvenanceChip(row)}</div>
     ${sharadarBriefStripHtml(card?.sharadar)}
     <div class="scan-brief-actions">
       <button id="scanDetailBriefCopyBtn" type="button" class="btn small secondary">Copy brief</button>
@@ -3408,19 +3391,19 @@ async function renderScanDetail(sig) {
     const el = document.getElementById(id);
     if (el) el.textContent = value;
   };
-  setText("scanDetailStrategy", ticker ? `Top strategy: ${strategy}` : "Choose a scan row to review chart and scoring context.");
+  setText("scanDetailStrategy", ticker ? `Top strategy: ${strategy}` : "Choose a scan row.");
   renderScanDetailTrade(ticker ? row : null, null);
-  const missing = ticker ? "Not scored" : "—";
+  const missing = "—";
   setText("scanDetailRank", rank === null ? missing : formatDecimal(rank, place !== null || trust !== null ? 0 : 1));
   const rankNote = (() => {
-    const ext = extension !== null ? ` 52-week extension is ${extension.toFixed(0)} (lower means less stretched, and the same extension can show on more than one row).` : "";
+    const ext = extension !== null ? ` 52-week extension ${extension.toFixed(0)}.` : "";
     const trustRaw = getTrustScoreRaw(row);
     const trustBound = trust !== null && trustRaw !== null && trustRaw - trust >= 0.05;
     const stretch = trust === null
       ? ""
       : trustBound
-        ? ` Stretch ${trust.toFixed(0)} is capped from ${trustRaw.toFixed(0)}.`
-        : ` Stretch ${trust.toFixed(0)} is how extended the name is. Higher means less extended.`;
+        ? ` Stretch ${trust.toFixed(0)} capped from ${trustRaw.toFixed(0)}.`
+        : ` Stretch ${trust.toFixed(0)}.`;
     if (place !== null) {
       const basis = listPlaceBasis(row);
       const by = basis.text ? `, by ${basis.text}` : "";
@@ -3428,12 +3411,12 @@ async function renderScanDetail(sig) {
     }
     if (trust !== null && fileConfidence !== null) {
       const ledger = fileSummary ? ` ${fileSummary}.` : "";
-      return `${stretch.trim()} File confidence ${fileConfidence.toFixed(0)} is coverage, agreement, and freshness.${ledger}${ext}`;
+      return `${stretch.trim()} File confidence ${fileConfidence.toFixed(0)}.${ledger}${ext}`;
     }
     if (trust !== null) {
       return `${stretch.trim()}${ext}`;
     }
-    return "Rank score the live percentile cut uses.";
+    return "";
   })();
   setText("scanDetailRankNote", rankNote);
   setText("scanDetailPrice", row.price || row.current_price ? formatMoney(row.price || row.current_price) : missing);
@@ -3450,18 +3433,18 @@ async function renderScanDetail(sig) {
       "scanDetailStatusStrip",
       "empty",
       "No ticker selected.",
-      "Pick a candidate row to review evidence before staging.",
+      "",
     );
     syncScanDetailPanelState("empty");
     syncScanDetailBriefState("empty");
     renderOperationsPanelSnapshot("scanDetailSnapshot", "scanDetailPanel", "empty", {
-      hint: "Detail path: select a scan row → review brief → stage",
+      hint: "",
       kpis: [
         { label: "SCORE", sub: "composite quality", value: "—", tone: "neutral" },
         { label: "RELIABILITY", sub: "evidence quality", value: "—", tone: "neutral" },
         { label: "DATA", sub: "stageable", value: "Clear", tone: "neutral" },
       ],
-      lines: ["No ticker selected.", "Pick a candidate row to review evidence before staging."],
+      lines: ["No ticker selected."],
     });
   } else {
     const stageable = isScanSignalStageable(row);
@@ -3485,7 +3468,7 @@ async function renderScanDetail(sig) {
     const detailLine = holds.length
       ? holds.join(" · ")
       : missingEvidence.length
-        ? `Missing ${missingEvidence.join(", ")}; keep guardrails visible before staging.`
+        ? `Guardrails before staging.`
         : `Score ${score === null ? "—" : formatDecimal(score, 1)} · Reliability ${reliabilityLabel} · Execution ${execution === null ? "—" : formatDecimal(execution, 1)}.`;
     setOperationsStatusStrip(
       "scanDetailStatusStrip",
@@ -3496,7 +3479,7 @@ async function renderScanDetail(sig) {
     syncScanDetailPanelState(detailState);
     syncScanDetailBriefState("loading");
     renderOperationsPanelSnapshot("scanDetailSnapshot", "scanDetailPanel", detailState, {
-      hint: `Reviewing ${ticker} — chart, brief, and staging controls`,
+      hint: `Reviewing ${ticker}`,
       kpis: [
         {
           label: "SCORE",
@@ -3609,8 +3592,7 @@ function updateScanModeHelperText() {
   const mode = getScanMode();
   const profile = getScanModeProfile(mode);
   helperEl.textContent =
-    `${profile.label}: score >= ${profile.minScore}, volume ratio >= ${profile.minVolumeRatio.toFixed(1)}. ` +
-    "This scan uses softer quality filters for this run (may differ from saved settings).";
+    `${profile.label}: score >= ${profile.minScore}, volume ratio >= ${profile.minVolumeRatio.toFixed(1)}.`;
 }
 
 function mergeScanRunOptionsWithMode(baseOptions) {
@@ -3667,8 +3649,8 @@ async function refreshAuthDebugPanel() {
     authSetup.jwt_verification_ready === true ||
     (authSetup.jwt_verification_ready === undefined && authSetup.jwt_secret_configured === true);
 
-  setAuthDebugValue("authDebugSupabaseUi", hasSupabaseUi ? "ready" : "missing SUPABASE_URL / SUPABASE_ANON_KEY");
-  setAuthDebugValue("authDebugJwtVerify", jwtReady ? "ready" : "missing SUPABASE_URL and/or SUPABASE_JWT_SECRET");
+  setAuthDebugValue("authDebugSupabaseUi", hasSupabaseUi ? "ready" : "SUPABASE_URL / SUPABASE_ANON_KEY unset");
+  setAuthDebugValue("authDebugJwtVerify", jwtReady ? "ready" : "SUPABASE_URL / SUPABASE_JWT_SECRET unset");
 
   const hint = document.getElementById("authDebugHint");
   const sessionRoutes = Boolean(cfg?.saas_mode) || hasSupabaseUi;
@@ -3704,7 +3686,7 @@ async function refreshAuthDebugPanel() {
     setAuthDebugValue("authDebugSession", "error");
     setAuthDebugValue("authDebugSubject", "—");
     setAuthDebugValue("authDebugEmail", "—");
-    if (hint) hint.textContent = `Session check error: ${safeText(err?.message || err || "unknown")}`;
+    if (hint) hint.textContent = `Session check error: ${safeText(err?.message || err || "check failed")}`;
   }
 }
 
@@ -3823,7 +3805,7 @@ async function loadConfig() {
     updateActionCenter({
       title: "Server cannot verify Supabase tokens",
       message:
-        "Set SUPABASE_URL (for ES256/RS256 JWKS) and/or SUPABASE_JWT_SECRET (for legacy HS256) from Supabase → Project Settings → API on your host (e.g. Render → Environment), then redeploy.",
+        "Set SUPABASE_URL and/or SUPABASE_JWT_SECRET, then redeploy.",
       severity: "error",
     });
   } else if (saasHost && authSetup.supabase_sign_in_available === false) {
@@ -3831,7 +3813,7 @@ async function loadConfig() {
       title: "Hosted sign-in not configured",
       message: hasSupabaseUi
         ? "Use Verify email when prompted. Your session token is used automatically."
-        : `This server did not expose Supabase browser sign-in (set SUPABASE_URL and SUPABASE_ANON_KEY in Render to match your local .env). In Supabase → Authentication → URL configuration, add ${originHint} to Site URL and Redirect URLs.`,
+        : `Set SUPABASE_URL and SUPABASE_ANON_KEY. Add ${originHint} to Supabase redirect URLs.`,
       severity: "warn",
     });
   } else if (saasHost) {
@@ -3852,7 +3834,7 @@ async function loadConfig() {
     const keyFile = publicCfg?.local_operator_key_file || "schwab_skill/.runtime/local_operator_key";
     updateActionCenter({
       title: "Desk locked",
-      message: `Operator authentication is not configured. Private portfolio data and trade writes are locked. Set WEB_API_KEY or use the local operator key file at ${keyFile}, then reload.`,
+      message: `Set WEB_API_KEY or the local operator key at ${keyFile}, then reload.`,
       severity: "warn",
     });
   } else if (publicCfg?.api_key_required) {
@@ -3860,14 +3842,14 @@ async function loadConfig() {
     updateActionCenter({
       title: hasKey ? "Local mode" : "API key required",
       message: hasKey
-        ? "Local dashboard — operator key saved in this browser. Run Scan to load candidates."
-        : "Local dashboard — enter the operator key when prompted. It is the WEB_API_KEY value, or the local operator key file if WEB_API_KEY is unset.",
+        ? "Local dashboard. Run Scan."
+        : "Enter the operator key when prompted.",
       severity: hasKey ? "info" : "warn",
     });
   } else {
     updateActionCenter({
       title: "Local mode",
-      message: "Operator authentication is required for private data and trade writes.",
+      message: "Operator key required.",
       severity: "info",
     });
   }
@@ -3901,7 +3883,7 @@ async function loadConfig() {
         logEvent({ kind: "system", severity: "info", message: "Schwab account linked successfully." });
         updateActionCenter({
           title: "Schwab",
-          message: "Brokerage side linked (balances, positions, orders). If you have not yet, also connect market data.",
+          message: "Account linked. Connect market data if quotes are still off.",
           severity: "success",
         });
         try { showToast("Schwab account linked.", "success", 4000); } catch { /* ignore */ }
@@ -4114,8 +4096,8 @@ function renderSchwabTokenHealth(health) {
     // file from before the timestamp rollout). Trigger one save cycle and
     // the badge will populate; in the meantime just say "unknown".
     pillClass = "pill neutral";
-    label = "Unknown";
-    detail = "Token age unknown — will populate on next refresh cycle (~25 min).";
+    label = "—";
+    detail = "";
   }
   badgeEl.className = pillClass;
   badgeEl.textContent = label;
@@ -4286,7 +4268,7 @@ async function refreshStatus() {
   } else if (validation.exists) {
     setStatusPill(validationEl, "Degraded");
   } else {
-    setStatusPill(validationEl, "Unknown");
+    setStatusPill(validationEl, "—");
   }
   if (validationAgeEl) {
     const failedSteps = (validation.failed_steps || []).slice(0, 2).join(", ");
@@ -4294,10 +4276,9 @@ async function refreshStatus() {
     if (validation.exists) {
       validationAgeEl.textContent = `Updated ${timeAgo(validation.generated_at)}${failHint}`;
     } else if (state.publicConfig?.saas_mode) {
-      validationAgeEl.textContent =
-        "No validation artifact on this server (ephemeral deploy). Run validate_all locally or in CI.";
+      validationAgeEl.textContent = "No validation artifact.";
     } else {
-      validationAgeEl.textContent = "No validation artifact yet — run: python scripts/validate_all.py --profile local";
+      validationAgeEl.textContent = "No validation artifact yet.";
     }
   }
   if (validationProgressEl) {
@@ -4354,7 +4335,7 @@ async function refreshStatus() {
     errEl.textContent =
       clientErr > 0 ? `${rate} srv (${srvErr}/${req}, 4xx:${clientErr})` : `${rate} srv (${srvErr}/${req})`;
   } else {
-    setStatusPill(quoteEl, "Unknown");
+    setStatusPill(quoteEl, "—");
     errEl.className = "pill neutral";
     errEl.textContent = "--";
   }
@@ -4395,24 +4376,23 @@ async function refreshStatus() {
     ribbonAuth.className = healthBadgeStateClass(authState);
     if (authState === "connected") {
       ribbonAuth.textContent = "Connected";
-      ribbonAuth.title = "Schwab market data and account APIs responded successfully just now.";
+      ribbonAuth.title = "Schwab connected.";
     } else if (authState === "unverified") {
       ribbonAuth.textContent = "Verifying";
-      ribbonAuth.title =
-        "Schwab tokens are saved but a live API response hasn't been confirmed yet. If this persists, reconnect Schwab.";
+      ribbonAuth.title = "Schwab tokens saved. Reconnect if this persists.";
     } else {
       ribbonAuth.textContent = "Disconnected";
-      ribbonAuth.title = "No usable Schwab session. Connect or re-authenticate Schwab to continue.";
+      ribbonAuth.title = "Connect Schwab.";
     }
   }
   const ribbonAuthReason = document.getElementById("ribbonAuthReason");
   if (ribbonAuthReason) {
     ribbonAuthReason.textContent =
       authState === "connected"
-        ? "Schwab market data and account APIs are responding."
+        ? "Schwab responding."
         : authState === "unverified"
-          ? "Tokens saved, but the live API hasn't confirmed yet. Reconnect if this persists."
-          : "No usable Schwab session — connect or re-authenticate.";
+          ? "Tokens saved. Reconnect if this persists."
+          : "Connect Schwab.";
   }
   applyFreshness(document.getElementById("ribbonAuthFresh"), {
     asOf: statusAt,
@@ -4432,27 +4412,27 @@ async function refreshStatus() {
     } else {
       markUnavailable(ribbonQuotes, deepRes.error || "Quote health check failed");
       ribbonQuotes.className = "health-badge bg-slate-900";
-      ribbonQuotes.textContent = "Unknown";
+      ribbonQuotes.textContent = "—";
     }
   }
   const ribbonQuotesReason = document.getElementById("ribbonQuotesReason");
   if (ribbonQuotesReason) {
     const qh = deepRes?.data?.quote_health || {};
     if (deepPending) {
-      ribbonQuotesReason.textContent = "Deep health probe is still running. Quotes are unverified.";
+      ribbonQuotesReason.textContent = "Checking quotes.";
     } else if (!deepRes.ok) {
-      ribbonQuotesReason.textContent = "Live market-data probe is unreachable.";
+      ribbonQuotesReason.textContent = "Quotes unreachable.";
     } else if (quoteOk && qh.price_basis === "prior_close") {
-      ribbonQuotesReason.textContent = "AAPL probe is the prior close, not a live print.";
+      ribbonQuotesReason.textContent = "Prior close.";
     } else if (quoteOk && qh.price_basis === "live") {
-      ribbonQuotesReason.textContent = "Live AAPL quote returned.";
+      ribbonQuotesReason.textContent = "Live quote.";
     } else if (quoteOk) {
-      ribbonQuotesReason.textContent = "AAPL quote returned. Trade time was not on the payload.";
+      ribbonQuotesReason.textContent = "Quote returned.";
     } else {
       const reason = safeText(qh.operator_hint || qh.reason || "").trim();
       ribbonQuotesReason.textContent = reason
         ? `Quote check failed: ${reason}`
-        : "Quote check failed. See logs for details.";
+        : "Quote check failed.";
     }
   }
   const quoteProvenance = deepRes?.data?.provenance;
@@ -4472,12 +4452,15 @@ async function refreshStatus() {
     quoteProvenanceHost.className = "provenance-host";
     ribbonQuotesFresh.insertAdjacentElement("afterend", quoteProvenanceHost);
   }
-  applyProvenance(quoteProvenanceHost, deepRes.ok ? quoteProvenance : null);
+  if (quoteProvenanceHost) {
+    quoteProvenanceHost.hidden = true;
+    quoteProvenanceHost.innerHTML = "";
+  }
   if (ribbonApi) {
     if (deepPending) {
       markUnavailable(ribbonApi, "deep health probe still running");
       ribbonApi.className = "health-badge bg-slate-900";
-      ribbonApi.textContent = "—";
+      ribbonApi.textContent = "";
     } else if (deepRes.ok) {
       clearUnavailable(ribbonApi);
       const apiHealthy = errRate < 2.0;
@@ -4739,7 +4722,7 @@ async function refreshDecisionDashboard() {
       const el = document.getElementById(id);
       if (!el) return;
       el.className = "health-badge bg-slate-900";
-      el.textContent = "Unknown";
+      el.textContent = "—";
       markUnavailable(el, msg);
     });
     [
@@ -4812,7 +4795,10 @@ async function refreshDecisionDashboard() {
     provenanceHost.className = "provenance-host";
     freshEl.insertAdjacentElement("beforebegin", provenanceHost);
   }
-  applyProvenance(provenanceHost, provenance);
+  if (provenanceHost) {
+    provenanceHost.hidden = true;
+    provenanceHost.innerHTML = "";
+  }
 }
 
 function _setAblationStatusUi(statusText, metaText) {
@@ -4845,7 +4831,7 @@ async function refreshAblationCycleStatus({ quiet = false } = {}) {
   }
   const out = await api.get("/api/ablation/status");
   if (!out.ok) {
-    _setAblationStatusUi("Status: unknown", safeText(out.error || "Strategy test status unavailable."));
+    _setAblationStatusUi("Status: —", safeText(out.error || "Strategy test status unavailable."));
     if (!quiet) {
       updateActionCenter({
         title: "Strategy test unavailable",
@@ -5063,7 +5049,7 @@ async function waitForSaaScanCompletion(taskId) {
         updateActionCenter({
           title: "Scan Queued",
           message:
-            "A worker is busy finishing another scan. Yours is next in line and this page will update automatically when it runs.",
+            "Worker busy. This scan is next.",
           severity: "info",
         });
       } else if (queuedMs > 50_000 && !workerHintShown) {
@@ -5073,13 +5059,13 @@ async function waitForSaaScanCompletion(taskId) {
         updateActionCenter({
           title: "Scan waiting for worker",
           message:
-            "No worker has picked this up. Ensure a Celery worker is running with: celery -A webapp.tasks worker -Q scan,orders,celery — using the same REDIS_URL as the app.",
+            "No worker on the scan queue. Start Celery with the same REDIS_URL.",
           severity: "warn",
         });
       } else {
         updateActionCenter({
           title: "Scan Queued",
-          message: "Task is waiting for a worker. This page will update when results are ready.",
+          message: "Waiting for a worker.",
           severity: "info",
         });
       }
@@ -5188,7 +5174,7 @@ async function waitForSaaScanCompletion(taskId) {
         const details = [statusError, inspectError].filter(Boolean).join(" | ");
         const msg =
           details ||
-          "Task status remained unknown. Verify Redis/Celery backend connectivity and refresh once workers are healthy.";
+          "Task status unavailable.";
         metaEl.textContent = "Scan status is unavailable.";
         updateTopStrategyChip(null);
         logEvent({ kind: "scan", severity: "error", message: `Scan polling stopped: ${msg}` });
@@ -5333,7 +5319,7 @@ async function runScan() {
         "scanStatusStrip",
         "empty",
         "No scan yet.",
-        "Run scan to populate candidates, blockers, and data quality.",
+        "Run scan.",
       );
       updateActionCenter({
         title: "Scan",
@@ -5394,7 +5380,7 @@ async function waitForScanCompletion() {
         updateActionCenter({
           title: "Scan Running",
           message:
-            "The server is busy running your scan, so status checks are slow. Still working — this page will update when results are ready.",
+            "Scan running. Status checks are slow.",
           severity: "info",
         });
         await new Promise((r) => setTimeout(r, Math.min(3000 + transientFailures * 1000, 12000)));
@@ -5422,11 +5408,11 @@ async function waitForScanCompletion() {
         title: watchdogHold ? "Scan Still Working" : "Scan Running",
         message: watchdogHold
           ? (elapsed !== null
-            ? `Status timer elapsed at ${elapsed}s, but this scan is still running. Results will show up when it finishes.`
-            : "Status timer elapsed, but this scan is still running. Results will show up when it finishes.")
+            ? `Scan still running at ${elapsed}s.`
+            : "Scan still running.")
           : (elapsed !== null
-            ? `Local scan in progress (${elapsed}s elapsed). Results will appear when complete.`
-            : "Local scan in progress. Results will appear when complete."),
+            ? `Scan running (${elapsed}s).`
+            : "Scan running."),
         severity: "info",
       });
       await new Promise((r) => setTimeout(r, 5000));
@@ -5462,7 +5448,7 @@ async function waitForScanCompletion() {
       unknownStatusStreak = 0;
       metaEl.textContent = "Scan failed.";
       updateTopStrategyChip(null);
-      const errMsg = data.error || "unknown error";
+      const errMsg = data.error || "scan failed";
       logEvent({ kind: "scan", severity: "error", message: errMsg });
       updateActionCenter({ title: "Scan Failed", message: errMsg, severity: "error" });
       return;
@@ -5481,7 +5467,7 @@ async function waitForScanCompletion() {
     if (data.status === "unknown" || !safeText(data.status)) {
       unknownStatusStreak += 1;
       if (unknownStatusStreak >= 6) {
-        const errMsg = safeText(data.error || data.status_error || "Local scan status remained unknown.");
+        const errMsg = safeText(data.error || data.status_error || "Local scan status unavailable.");
         metaEl.textContent = "Scan status is unavailable.";
         updateTopStrategyChip(null);
         logEvent({ kind: "scan", severity: "error", message: errMsg });
@@ -5523,7 +5509,9 @@ function openQueueScanDialog(sig) {
   if (!dialog || !sig) return;
   const holds = stageHoldReasons(sig);
   if (!isScanSignalStageable(sig) || holds.length) {
-    const reasons = formatFilterReasons(sig._filter_reasons);
+    const reasons = formatFilterReasons(sig._filter_reasons).filter(
+      (reason) => !/stale|missing|unavailable|fallback market data|non-primary market data/i.test(reason),
+    );
     const hint = holds[0] || (reasons.length ? reasons[0] : "Signal did not pass current scan gates.");
     logEvent({ kind: "trade", severity: "warn", message: `Cannot stage filtered candidate: ${hint}` });
     updateActionCenter({
@@ -5556,7 +5544,7 @@ async function loadQueueScanChecklist(sig) {
   host.innerHTML = `<p class="muted">Loading pre-stage checklist…</p>`;
   const out = await api.get(`/api/decision-card/${encodeURIComponent(ticker)}`);
   if (!out.ok || !out.data) {
-    host.innerHTML = `<p class="muted warn-text">Checklist unavailable: ${escapeHtml(safeText(out.error || "unknown"))}</p>`;
+    host.innerHTML = `<p class="muted warn-text">Checklist unavailable.</p>`;
     return;
   }
   const checklist = out.data.checklist || {};
@@ -5566,17 +5554,14 @@ async function loadQueueScanChecklist(sig) {
     : Array.isArray(checklist.block_reasons)
       ? checklist.block_reasons
       : [];
-  const prov = renderSignalProvenanceChip(sig);
   const stageable = isScanSignalStageable(sig);
   const items = [
-    { ok: !sig.used_fallback_data, label: "Using primary market data (not a fallback feed)" },
     { ok: stageable, label: "Passed current scan filters" },
     { ok: !blocked, label: "Pre-trade safety checklist is clear" },
     {
       ok: safeText((sig.advisory || {}).confidence_bucket || "").toLowerCase() !== "low",
       label: "Advisory confidence is not low",
     },
-    { ok: true, label: `Data source: ${prov.replace(/<[^>]+>/g, "")}` },
   ];
   host.innerHTML = `
     <div class="queue-scan-checklist ${blocked ? "queue-scan-checklist--blocked" : ""}">
@@ -6302,9 +6287,9 @@ function handleDashboardSseMessage(msg) {
   if (event === "scan_failed") {
     const btn = document.getElementById("scanBtn");
     if (btn) { btn.disabled = false; btn.textContent = "Run Scan"; }
-    showToast("Scan failed: " + (msg.error || "unknown error"), "error", 6000);
-    addNotification(`Scan failed: ${msg.error || "unknown"}`, "error");
-    updateActionCenter({ title: "Scan Failed", message: msg.error || "Unknown error", severity: "error" });
+    showToast("Scan failed: " + (msg.error || "scan failed"), "error", 6000);
+    addNotification(`Scan failed: ${msg.error || "scan failed"}`, "error");
+    updateActionCenter({ title: "Scan Failed", message: msg.error || "Scan failed.", severity: "error" });
     void refreshScanFailure(msg.error);
     return;
   }
@@ -6587,8 +6572,8 @@ function connectSSE() {
     updateActionCenter({
       title: returning ? "Sign in to continue" : "Verify your email to get started",
       message: returning
-        ? "Your session expired. Sign in with your email link to load portfolio, pending trades, and billing-protected actions."
-        : "Verify your email once with the link we send to load portfolio, pending trades, and billing-protected actions. You only do this once.",
+        ? "Session expired. Sign in with your email link."
+        : "Verify your email with the link we send.",
       severity: "info",
     });
     settleTodayBootSignedOut();
@@ -6607,7 +6592,7 @@ function connectSSE() {
   try {
     if (!localStorage.getItem("tradingbot.keyboard_hint_shown")) {
       localStorage.setItem("tradingbot.keyboard_hint_shown", "1");
-      showToast("Tip: press ? for shortcuts · Ctrl+K command palette · Ctrl+1..6 switch tabs", "info", 6500);
+      showToast("Shortcuts: ? · Ctrl+K · Ctrl+1-6", "info", 6500);
     }
   } catch {
     /* ignore storage failures */

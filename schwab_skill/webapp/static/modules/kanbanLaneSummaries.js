@@ -25,23 +25,23 @@ export function updateKanbanLaneSummaries(options = {}) {
   const scanBlocked = safeNum(diag.scan_blocked, 0) > 0;
 
   if (!hasScan) {
-    setLaneSummary("scanLaneSummary", "Step 1 — run scan to load the shortlist.", "empty");
+    setLaneSummary("scanLaneSummary", "Step 1 — run a scan.", "empty");
   } else if (scanBlocked || ["failed", "stale", "conflict", "blocked"].includes(dq)) {
     setLaneSummary(
       "scanLaneSummary",
-      `Step 1 — scan blocked or data ${dq}; fix before staging.`,
+      "Step 1 — scan blocked; fix before staging.",
       "error",
     );
   } else {
     setLaneSummary(
       "scanLaneSummary",
-      `Step 1 — ${scanCount} kept / ${screened} screened · data ${dq}.`,
+      `Step 1 — ${scanCount} kept / ${screened} screened.`,
       ["degraded", "partial", "unknown", "warning", "warn"].includes(dq) ? "partial" : "success",
     );
   }
 
   if (!selectedTicker) {
-    setLaneSummary("scanDetailLaneSummary", "Step 2 — select a row for chart + decision brief.", "empty");
+    setLaneSummary("scanDetailLaneSummary", "Step 2 — select a row.", "empty");
   } else {
     const sig =
       (state.latestShortlistSignals || []).find(
@@ -67,17 +67,17 @@ export function updateKanbanLaneSummaries(options = {}) {
   } else if (options.pendingState === "error") {
     setLaneSummary(
       "pendingLaneSummary",
-      safeText(options.pendingError || "Step 3 — queue unavailable; retry refresh."),
+      safeText(options.pendingError || "Step 3 — queue unavailable."),
       "error",
     );
   } else if (!pendingKnown) {
-    setLaneSummary("pendingLaneSummary", "Step 3 — queue count not loaded yet.", "loading");
+    setLaneSummary("pendingLaneSummary", "Step 3 — loading queue.", "loading");
   } else if (pendingCount === 0) {
-    setLaneSummary("pendingLaneSummary", "Step 3 — nothing staged; queue a tradeable setup.", "empty");
+    setLaneSummary("pendingLaneSummary", "Step 3 — nothing staged.", "empty");
   } else {
     setLaneSummary(
       "pendingLaneSummary",
-      `Step 3 — ${formatCount(pendingCount)} staged · approve or reject each.`,
+      `Step 3 — ${formatCount(pendingCount)} staged.`,
       "partial",
     );
   }

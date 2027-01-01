@@ -1,5 +1,5 @@
 /**
- * Trading Cockpit panel — four always-visible lanes driven by the
+ * Trading Cockpit panel  four always-visible lanes driven by the
  * /api/cockpit/* DTO endpoints. Folded into the main dashboard as the
  * "cockpit" screen (2026-06-10); previously the standalone /cockpit page,
  * which now redirects here. Every lane renders its provenance
@@ -13,7 +13,7 @@
  */
 
 import { api } from "../modules/api.js";
-import { safeText, htmlText, safeNum, formatDecimal, escapeHtml, pct } from "../modules/format.js";
+import { safeText, safeNum, formatDecimal, escapeHtml, pct } from "../modules/format.js";
 import { getLightweightChartsProps } from "../modules/chartThemeAdapters.js";
 import { setResearchPanelStatus } from "../modules/researchStatus.js";
 import {
@@ -27,16 +27,11 @@ import { sharadarBriefStripHtml } from "../modules/sharadarBrief.js";
 import {
   FRESHNESS_BUDGETS_SEC,
   buildClocks,
-  clockLines,
   clockObservation,
   dailyBarObservation,
   instantFrom,
-  observationLabel,
   quoteObservation,
-  readProvenance,
   readTimeline,
-  sessionDate,
-  wireProvenanceDisclosure,
 } from "../modules/freshness.js";
 
 /** Market lane clocks. Scan completion never stands in for the SPY bar cutoff. */
@@ -86,17 +81,38 @@ export function laneTimeline(row, lane, { requestedAt = null, now = Date.now() }
 }
 
 function obsHtml(obs, prefix = "") {
-  const title = [obs?.reason || "", obs?.source ? `source=${obs.source}` : ""].filter(Boolean).join("\n");
-  return `<span class="muted small" data-freshness="${escapeHtml(obs?.state || "unknown")}" data-clock="${escapeHtml(obs?.clock || "source_at")}" title="${escapeHtml(title)}">${escapeHtml(prefix + observationLabel(obs))}</span>`;
+  void obs;
+  void prefix;
+  return "";
 }
 
 function obsRow(label, obs) {
-  return `<div class="kv"><span>${escapeHtml(label)}</span>${obsHtml(obs)}</div>`;
+  void label;
+  void obs;
+  return "";
 }
 
 function clocksDetails(clocks) {
-  const lines = clockLines(clocks).map((line) => `<div class="muted small">${escapeHtml(line)}</div>`).join("");
-  return `<details class="cockpit-clocks"><summary class="muted small">Timestamps</summary>${lines}</details>`;
+  void clocks;
+  return "";
+}
+
+function shown(value) {
+  if (value === null || value === undefined) return "";
+  const text = String(value).trim();
+  if (!text || text === "-" || text === "\u2014") return "";
+  return text;
+}
+
+function htmlShown(value) {
+  return escapeHtml(shown(value));
+}
+
+function pctShown(value, digits = 0) {
+  if (value === null || value === undefined || value === "") return "";
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "";
+  return pct(n, digits);
 }
 
 const $ = (id) => document.getElementById(id);
@@ -138,12 +154,12 @@ function renderSectorBreadthHeatmap(sectors) {
       const cls = s.is_winning ? "cockpit-sector-cell--win" : "cockpit-sector-cell--flat";
       const sign = Number.isFinite(rel) && rel > 0 ? "+" : "";
       return `
-        <div class="cockpit-sector-cell ${cls}" title="${htmlText(s.name || s.etf)}">
-          <span class="cockpit-sector-etf">${htmlText(s.etf)}</span>
+        <div class="cockpit-sector-cell ${cls}" title="${htmlShown(s.name || s.etf)}">
+          <span class="cockpit-sector-etf">${htmlShown(s.etf)}</span>
           <div class="cockpit-sector-bar-track">
             <span class="cockpit-sector-bar-fill" style="width:${width}%"></span>
           </div>
-          <span class="cockpit-sector-rel mono-nums">${Number.isFinite(rel) ? `${sign}${rel.toFixed(1)}%` : "—"}</span>
+          <span class="cockpit-sector-rel mono-nums">${Number.isFinite(rel) ? `${sign}${rel.toFixed(1)}%` : ""}</span>
         </div>
       `;
     })
@@ -157,14 +173,14 @@ function renderSectorBreadthHeatmap(sectors) {
 async function renderCockpitSpyMiniChart(host, data) {
   if (!host) return;
   if (typeof LightweightCharts === "undefined") {
-    host.innerHTML = `<div class="operator-alert operator-alert--neutral"><div class="operator-alert__body"><strong class="operator-alert__headline">Chart library unavailable.</strong><p class="operator-alert__detail">Reload the dashboard to draw the SPY context chart.</p></div></div>`;
+    host.innerHTML = `<div class="operator-alert operator-alert--neutral"><div class="operator-alert__body"><strong class="operator-alert__headline">Chart unavailable.</strong><p class="operator-alert__detail"></p></div></div>`;
     return;
   }
   disposeCockpitSpyChart();
-  host.innerHTML = `<p class="muted small">Loading SPY chart…</p>`;
+  host.innerHTML = `<p class="muted small">Loading.</p>`;
   const out = await api.get("/api/chart/SPY");
   if (!out.ok || !out.data?.candles?.length) {
-    host.innerHTML = `<div class="operator-alert operator-alert--neutral"><div class="operator-alert__body"><strong class="operator-alert__headline">SPY chart unavailable.</strong><p class="operator-alert__detail">${htmlText(out.user_message || out.error || "No daily bars returned.")}</p></div></div>`;
+    host.innerHTML = `<div class="operator-alert operator-alert--neutral"><div class="operator-alert__body"><strong class="operator-alert__headline">SPY chart unavailable.</strong><p class="operator-alert__detail">${htmlShown(out.user_message || out.error || "")}</p></div></div>`;
     return;
   }
   host.innerHTML = "";
@@ -172,17 +188,7 @@ async function renderCockpitSpyMiniChart(host, data) {
   const candleDay = Number.isFinite(Number(lastCandle?.time))
     ? new Date(Number(lastCandle.time) * 1000).toISOString().slice(0, 10)
     : null;
-  const chartObs = dailyBarObservation(sessionDate(out.data.as_of) || candleDay, {
-    name: "spy_chart",
-    source: out.data.provider || "daily history",
-  });
-  const caption = document.createElement("div");
-  caption.className = "muted small";
-  caption.setAttribute("data-freshness", chartObs.state);
-  caption.setAttribute("data-clock", chartObs.clock);
-  caption.title = chartObs.reason;
-  caption.textContent = `SPY chart · ${observationLabel(chartObs)}`;
-  host.appendChild(caption);
+  void candleDay;
   const canvas = document.createElement("div");
   canvas.className = "cockpit-spy-chart-canvas";
   canvas.setAttribute("role", "img");
@@ -194,7 +200,6 @@ async function renderCockpitSpyMiniChart(host, data) {
       `SPY daily close chart, ${out.data.candles.length} sessions`,
       Number.isFinite(close) ? `last close ${close.toFixed(2)}` : "",
       Number.isFinite(sma) ? `200-day average ${sma.toFixed(2)}` : "",
-      observationLabel(chartObs),
     ]
       .filter(Boolean)
       .join(", "),
@@ -237,62 +242,19 @@ async function renderCockpitSpyMiniChart(host, data) {
   _cockpitSpyResizeObserver.observe(host);
 }
 
-function laneState(prov, timeline) {
-  const serverStale = Boolean(prov && (prov.is_stale || prov.stale));
-  if (timeline?.state === "unknown") return "unknown";
-  if (serverStale || timeline?.state === "stale") return "stale";
-  return timeline?.state === "fresh" ? "fresh" : "unknown";
-}
-
-function provBadge(prov, timeline) {
-  if (!prov) return "";
-  const read = readProvenance(prov);
-  const conf = String(prov.confidence || "medium");
-  const state = laneState(prov, timeline);
-  const stale = state === "stale";
-  const notFresh = state !== "fresh";
-  const staleMark = stale ? ' <span class="stale-dot" title="stale">●</span>' : "";
-  const primary = timeline?.primary;
-  let kind = read ? read.kind : "missing";
-  let label = read ? read.label : safeText(prov.source || "unknown");
-  if (kind === "live" && !(primary && primary.live)) {
-    kind = primary?.sourceAt ? "delayed" : "missing";
-    label = primary?.sourceAt ? "Delayed" : "Unknown";
-  }
-  const title = [
-    prov.source ? `source=${prov.source}` : "",
-    observationLabel(primary),
-    ...(timeline ? clockLines(timeline.clocks) : []),
-    primary?.reason || "",
-  ]
-    .filter(Boolean)
-    .join("\n");
-  const warnText =
-    primary?.state && primary.state !== "fresh" && primary.reason
-      ? primary.reason
-      : (read && read.note) || "This lane is marked stale.";
-  const warnClass = state === "unknown" ? "muted small" : "stale-data-warning";
-  const warn = notFresh ? `<p class="${warnClass}" role="status">${escapeHtml(warnText)}</p>` : "";
-  return `<span class="provenance-badge provenance-badge--${escapeHtml(kind)}" data-freshness="${escapeHtml(state)}" title="${escapeHtml(title)}">${escapeHtml(label)} · ${escapeHtml(conf)}${staleMark}</span> ${obsHtml(primary)}${warn}<span class="provenance-details" hidden>${escapeHtml(title)}</span>`;
-}
-
 function setProv(key, prov, timeline = null) {
+  void prov;
+  void timeline;
   const el = document.querySelector(`.lane-prov[data-prov="${key}"]`);
   if (!el) return;
-  const prior = el.querySelector(".provenance-badge");
-  const open = prior?.getAttribute("aria-expanded") === "true";
-  const hadFocus = Boolean(prior) && document.activeElement === prior;
-  el.innerHTML = provBadge(prov, timeline);
-  const badge = el.querySelector(".provenance-badge");
-  wireProvenanceDisclosure(badge, el.querySelector(".provenance-details"), { open });
-  if (hadFocus) badge?.focus({ preventScroll: true });
-  el.setAttribute("data-freshness", prov ? laneState(prov, timeline) : "unknown");
+  el.innerHTML = "";
+  el.hidden = true;
 }
 
 async function loadLane(bodyId, fetchFn, renderFn, provKey) {
   const body = $(bodyId);
   if (!body) return;
-  setAsyncState(body, ASYNC_LOADING, { message: "Loading…" });
+  setAsyncState(body, ASYNC_LOADING, { message: "Loading." });
   const requestedAt = new Date().toISOString();
   const out = await fetchFn();
   if (!out.ok) {
@@ -310,7 +272,7 @@ async function loadLane(bodyId, fetchFn, renderFn, provKey) {
 async function loadMarket() {
   const body = $("cockpitMarketBody");
   if (!body) return;
-  setAsyncState(body, ASYNC_LOADING, { message: "Loading…" });
+  setAsyncState(body, ASYNC_LOADING, { message: "Loading." });
   const requestedAt = new Date().toISOString();
   const [mkt, status] = await Promise.all([api.get("/api/cockpit/market"), api.get("/api/status?view=summary")]);
   if (!mkt.ok) {
@@ -340,14 +302,14 @@ function moversHtml(movers, meta = null) {
   if (!movers) return "";
   const row = (label, arr) =>
     (arr || []).length
-      ? `<div class="kv"><span>${htmlText(label)}</span><span>${(arr || []).slice(0, 6).map((s) => htmlText(s)).join(", ")}</span></div>`
+      ? `<div class="kv"><span>${htmlShown(label)}</span><span>${(arr || []).slice(0, 6).map((s) => htmlShown(s)).join(", ")}</span></div>`
       : "";
   const g = row("Gainers", movers.gainers);
   const l = row("Losers", movers.losers);
   const a = row("Most active", movers.most_active);
   if (!g && !l && !a) return "";
-  const obs = quoteObservation(meta?.as_of || null, { name: "movers", source: meta?.provider || "movers" });
-  return `<div class="cockpit-lane-subhead">Market movers</div>${g}${l}${a}${obsRow("Movers time", obs)}`;
+  void meta;
+  return `<div class="cockpit-lane-subhead">Market movers</div>${g}${l}${a}`;
 }
 
 function hmmActionPill(action) {
@@ -360,7 +322,7 @@ function hmmActionPill(action) {
 
 function renderHmmRegime(hmm, obs = null) {
   if (!hmm || typeof hmm !== "object") {
-    return `<div class="hmm-regime"><div class="cockpit-lane-subhead">HMM regime</div><div class="muted small">Advisory model not loaded. Regime v2 still gates the scan.</div></div>`;
+    return `<div class="hmm-regime"><div class="cockpit-lane-subhead">HMM regime</div><div class="muted small">Regime v2 still gates the scan.</div></div>`;
   }
   const status = safeText(hmm.status || "unavailable");
   const states = Array.isArray(hmm.states) ? hmm.states : [];
@@ -374,65 +336,66 @@ function renderHmmRegime(hmm, obs = null) {
       ]
         .filter(Boolean)
         .join(" ");
-      return `<div class="${cls}"><span>${escapeHtml(safeText(row.label))}</span><span class="hmm-bar-track"><span class="hmm-bar-fill" style="width:${(prob * 100).toFixed(1)}%"></span></span><span>${escapeHtml(pct(prob, 0))}</span></div>`;
+      return `<div class="${cls}"><span>${escapeHtml(shown(row.label))}</span><span class="hmm-bar-track"><span class="hmm-bar-fill" style="width:${(prob * 100).toFixed(1)}%"></span></span><span>${escapeHtml(pctShown(prob, 0))}</span></div>`;
     })
     .join("");
   const book = hmm.active_playbook && typeof hmm.active_playbook === "object" ? hmm.active_playbook : null;
   const bookHtml = book
     ? `<div class="hmm-playbook">
-        <div class="kv"><span>Playbook</span><span>${escapeHtml(safeText(book.style))}${book.book_allows_entry ? "" : ' <span class="pill muted">not this book</span>'}</span></div>
-        <div class="kv"><span>Entry</span><span>${escapeHtml(safeText(book.entry))}</span></div>
-        <div class="kv"><span>Exit</span><span>${escapeHtml(safeText(book.exit))}</span></div>
-        <div class="kv"><span>Stop</span><span>${escapeHtml(safeText(book.stop))}</span></div>
-        <div class="kv"><span>Invalidation</span><span>${escapeHtml(safeText(book.invalidation))}</span></div>
+        ${shown(book.style) ? `<div class="kv"><span>Playbook</span><span>${escapeHtml(shown(book.style))}${book.book_allows_entry ? "" : ' <span class="pill muted">not this book</span>'}</span></div>` : ""}
+        ${shown(book.entry) ? `<div class="kv"><span>Entry</span><span>${escapeHtml(shown(book.entry))}</span></div>` : ""}
+        ${shown(book.exit) ? `<div class="kv"><span>Exit</span><span>${escapeHtml(shown(book.exit))}</span></div>` : ""}
+        ${shown(book.stop) ? `<div class="kv"><span>Stop</span><span>${escapeHtml(shown(book.stop))}</span></div>` : ""}
+        ${shown(book.invalidation) ? `<div class="kv"><span>Invalidation</span><span>${escapeHtml(shown(book.invalidation))}</span></div>` : ""}
       </div>`
     : "";
   const labels = Array.isArray(hmm.transition_labels) ? hmm.transition_labels : [];
   const matrix = Array.isArray(hmm.transition_matrix) ? hmm.transition_matrix : [];
-  const head = labels.map((label) => `<th>${escapeHtml(safeText(label))}</th>`).join("");
+  const head = labels.map((label) => `<th>${escapeHtml(shown(label))}</th>`).join("");
   const bodyRows = matrix
     .map((row, i) => {
       const cells = (Array.isArray(row) ? row : [])
-        .map((value) => `<td>${escapeHtml(formatDecimal(value, 2, "—"))}</td>`)
+        .map((value) => `<td>${escapeHtml(formatDecimal(value, 2, ""))}</td>`)
         .join("");
-      return `<tr><th>${escapeHtml(safeText(labels[i] || ""))}</th>${cells}</tr>`;
+      return `<tr><th>${escapeHtml(shown(labels[i] || ""))}</th>${cells}</tr>`;
     })
     .join("");
   const switches = (Array.isArray(hmm.recent_switches) ? hmm.recent_switches : [])
     .map((row) => {
-      const from = row.from_label ? `${safeText(row.from_label)} → ` : "";
-      return `<li>${escapeHtml(safeText(row.as_of))} ${escapeHtml(from + safeText(row.to_label))} — ${escapeHtml(safeText(row.reason))}</li>`;
+      const from = shown(row.from_label) ? `${shown(row.from_label)} -> ` : "";
+      const to = shown(row.to_label);
+      const reason = shown(row.reason);
+      if (!from && !to && !reason) return "";
+      return `<li>${escapeHtml(from + to)}${reason ? ` - ${escapeHtml(reason)}` : ""}</li>`;
     })
     .join("");
   const latched = hmm.current_label
-    ? `${escapeHtml(safeText(hmm.current_label))} ${escapeHtml(pct(hmm.current_probability, 0))}`
-    : "unlatched";
+    ? `${escapeHtml(shown(hmm.current_label))} ${escapeHtml(pctShown(hmm.current_probability, 0))}`
+    : "";
   const duration =
-    hmm.expected_duration_bars != null ? `${escapeHtml(formatDecimal(hmm.expected_duration_bars, 0, "—"))} bars` : "—";
+    hmm.expected_duration_bars != null ? `${escapeHtml(formatDecimal(hmm.expected_duration_bars, 0, ""))} bars` : "";
   return `<div class="hmm-regime" data-hmm-status="${escapeHtml(status)}">
     <div class="cockpit-lane-subhead">HMM regime <span class="pill muted">advisory</span> ${hmmActionPill(hmm.action)}</div>
-    <div class="kv"><span>Latched state</span><span>${latched}</span></div>
-    ${obsRow("HMM cutoff", obs || dailyBarObservation(status === "unavailable" ? null : hmm.as_of))}
-    <div class="kv"><span>Leading filtered</span><span>${escapeHtml(safeText(hmm.leading_label || "—"))} ${hmm.leading_probability != null ? escapeHtml(pct(hmm.leading_probability, 0)) : ""}</span></div>
-    ${bars ? `<div class="hmm-bars">${bars}</div>` : `<div class="muted small">${escapeHtml(safeText(hmm.reason || hmm.action_reason || "No fitted states."))}</div>`}
-    <div class="kv"><span>Expected duration</span><span>${duration}</span></div>
-    <div class="kv"><span>Confirms</span><span>${escapeHtml(String(safeNum(hmm.confirms, 0)))}/${escapeHtml(String(safeNum(hmm.confirms_required, 2)))} · hold ${escapeHtml(String(safeNum(hmm.hold_bars_remaining, 0)))} left</span></div>
-    <div class="kv"><span>Stress next</span><span>${escapeHtml(pct(hmm.stress_next_probability, 0))}${hmm.action === "cut_half" ? ' <span class="pill warn">cut half</span>' : ""}</span></div>
-    <div class="kv"><span>Advisory size</span><span>${escapeHtml(pct(hmm.advisory_size_multiplier, 0))} <span class="muted">(model size ${escapeHtml(pct(hmm.model_size_multiplier, 0))})</span></span></div>
-    <div class="kv"><span>Why</span><span>${escapeHtml(safeText(hmm.action_reason || hmm.reason || "—"))}</span></div>
+    ${latched ? `<div class="kv"><span>Latched state</span><span>${latched}</span></div>` : ""}
+    ${shown(hmm.leading_label) ? `<div class="kv"><span>Leading filtered</span><span>${escapeHtml(shown(hmm.leading_label))} ${hmm.leading_probability != null ? escapeHtml(pctShown(hmm.leading_probability, 0)) : ""}</span></div>` : ""}
+    ${bars ? `<div class="hmm-bars">${bars}</div>` : shown(hmm.reason || hmm.action_reason) ? `<div class="muted small">${escapeHtml(shown(hmm.reason || hmm.action_reason))}</div>` : ""}
+    ${duration !== "" ? `<div class="kv"><span>Expected duration</span><span>${duration}</span></div>` : ""}
+    <div class="kv"><span>Confirms</span><span>${escapeHtml(String(safeNum(hmm.confirms, 0)))}/${escapeHtml(String(safeNum(hmm.confirms_required, 2)))} | hold ${escapeHtml(String(safeNum(hmm.hold_bars_remaining, 0)))} left</span></div>
+    ${pctShown(hmm.stress_next_probability, 0) ? `<div class="kv"><span>Stress next</span><span>${escapeHtml(pctShown(hmm.stress_next_probability, 0))}${hmm.action === "cut_half" ? ' <span class="pill warn">cut half</span>' : ""}</span></div>` : ""}
+    ${pctShown(hmm.advisory_size_multiplier, 0) ? `<div class="kv"><span>Advisory size</span><span>${escapeHtml(pctShown(hmm.advisory_size_multiplier, 0))}${pctShown(hmm.model_size_multiplier, 0) ? ` <span class="muted">(model size ${escapeHtml(pctShown(hmm.model_size_multiplier, 0))})</span>` : ""}</span></div>` : ""}
+    ${shown(hmm.action_reason || hmm.reason) ? `<div class="kv"><span>Why</span><span>${escapeHtml(shown(hmm.action_reason || hmm.reason))}</span></div>` : ""}
     ${hmm.uncertain ? '<div class="kv"><span>Uncertain</span><span class="pill warn">top two within 0.15</span></div>' : ""}
     ${hmm.entries_frozen ? `<div class="kv"><span>Entries</span><span class="pill bad">frozen</span></div>` : ""}
     ${hmm.scan_blocked_by_regime_v2 ? '<div class="kv"><span>Regime v2</span><span class="pill bad">scan blocked</span></div>' : ""}
     ${bookHtml}
     <details class="hmm-details">
       <summary>Transition matrix, refit, limits</summary>
-      <div class="kv"><span>As of</span><span>${escapeHtml(safeText(hmm.as_of || "—"))}</span></div>
-      <div class="kv"><span>Fit through</span><span>${escapeHtml(safeText(hmm.refit_as_of || "—"))}${hmm.refit_reused ? " · reused" : " · refit"}</span></div>
+      ${shown(hmm.refit_as_of) ? `<div class="kv"><span>Fit through</span><span>${escapeHtml(shown(hmm.refit_as_of))}${hmm.refit_reused ? " | reused" : " | refit"}</span></div>` : ""}
       <div class="kv"><span>States / bars</span><span>${escapeHtml(String(safeNum(hmm.selected_states, 0)))} / ${escapeHtml(String(safeNum(hmm.bars_used, 0)))}</span></div>
-      <div class="kv"><span>Loglik train / live</span><span>${escapeHtml(formatDecimal(hmm.mean_train_loglik, 2, "—"))} / ${escapeHtml(formatDecimal(hmm.mean_live_loglik, 2, "—"))}</span></div>
+      <div class="kv"><span>Loglik train / live</span><span>${escapeHtml(formatDecimal(hmm.mean_train_loglik, 2, ""))} / ${escapeHtml(formatDecimal(hmm.mean_live_loglik, 2, ""))}</span></div>
       ${head ? `<table class="hmm-matrix"><thead><tr><th></th>${head}</tr></thead><tbody>${bodyRows}</tbody></table>` : ""}
       ${switches ? `<ul class="hmm-switches">${switches}</ul>` : '<div class="muted small">No switch in this window.</div>'}
-      <p class="muted small">Forward-filtered probabilities only. Takeover 0.70 for 2 bars, then hold 3. Stress-next 0.25 cuts the model size in half. A 0.15 gap sizes to zero. This card places no orders. Regime v2 remains the live gate.</p>
+      <p class="muted small">Regime v2 remains the live gate.</p>
     </details>
   </div>`;
 }
@@ -449,28 +412,19 @@ function renderMarket(body, data, movers, timeline = marketTimeline(data)) {
     stale_reason: timeline.state !== "fresh" ? timeline.primary.reason : null,
   };
   setProv("market", prov, timeline);
-  const obs = timeline.observations;
-  const unknownBar = (name) => obs[name] || dailyBarObservation(null, { name });
+  void timeline;
   const cls =
     data.regime_state === "bullish" ? "regime-bull" : data.regime_state === "bearish" ? "regime-bear" : "regime-neutral";
   body.setAttribute("data-async-state", ASYNC_SUCCESS);
   body.innerHTML = `
-    <div class="kv"><span>Regime</span><span class="${cls}"><strong>${htmlText((data.regime_state || "—").toUpperCase())}</strong></span></div>
-    ${obsRow("Regime cutoff", timeline.primary)}
-    ${obsRow("Last scan", obs.scan)}
-    <div class="kv"><span>Regime score</span><span>${formatDecimal(data.regime_score, 1, "—")} ${data.regime_bucket ? `(${htmlText(data.regime_bucket)})` : ""}</span></div>
-    ${obsRow("Regime v2 cutoff", unknownBar("regime_v2"))}
-    <div class="kv"><span>SPY vs 200SMA</span><span>${formatDecimal(data.spy_price, 2, "—")} / ${formatDecimal(data.spy_sma_200, 2, "—")}</span></div>
-    ${obsRow("SPY bar", unknownBar("spy_price"))}
-    <div class="kv"><span>Volatility</span><span>${htmlText(data.volatility_state || "—")}${data.vix_level != null ? ` (VIX ${formatDecimal(data.vix_level, 1, "—")})` : ""}</span></div>
-    ${obsRow("VIX bar", unknownBar("vix"))}
+    ${data.regime_state ? `<div class="kv"><span>Regime</span><span class="${cls}"><strong>${htmlShown(String(data.regime_state).toUpperCase())}</strong></span></div>` : ""}
+    ${data.regime_score != null ? `<div class="kv"><span>Regime score</span><span>${formatDecimal(data.regime_score, 1, "")} ${data.regime_bucket ? `(${htmlShown(data.regime_bucket)})` : ""}</span></div>` : ""}
+    ${data.spy_price != null || data.spy_sma_200 != null ? `<div class="kv"><span>SPY vs 200SMA</span><span>${data.spy_price != null ? formatDecimal(data.spy_price, 2, "") : ""}${data.spy_price != null && data.spy_sma_200 != null ? " / " : ""}${data.spy_sma_200 != null ? formatDecimal(data.spy_sma_200, 2, "") : ""}</span></div>` : ""}
+    ${data.volatility_state || data.vix_level != null ? `<div class="kv"><span>Volatility</span><span>${htmlShown(data.volatility_state || "")}${data.vix_level != null ? ` (VIX ${formatDecimal(data.vix_level, 1, "")})` : ""}</span></div>` : ""}
     <div class="kv"><span>Scan blocked by regime</span><span>${data.scan_blocked_by_regime ? '<span class="pill bad">YES</span>' : '<span class="pill good">no</span>'}</span></div>
-    ${obs.session_health_spy ? obsRow("Session health probe", obs.session_health_spy) : ""}
-    ${renderHmmRegime(data.hmm_regime, obs.hmm_regime)}
-    <div class="kv"><span>Winning sectors</span><span>${(data.sector_breadth || []).map((s) => htmlText(s.etf)).join(", ") || "—"}</span></div>
-    ${obsRow("Sector cutoff", unknownBar("sector_breadth"))}
+    ${renderHmmRegime(data.hmm_regime)}
+    ${(data.sector_breadth || []).length ? `<div class="kv"><span>Winning sectors</span><span>${(data.sector_breadth || []).map((s) => htmlShown(s.etf)).filter(Boolean).join(", ")}</span></div>` : ""}
     <div id="cockpitSectorHeatmap">${renderSectorBreadthHeatmap(data.sector_breadth)}</div>
-    ${clocksDetails(timeline.clocks)}
     <div id="cockpitSpyChart" class="cockpit-spy-chart-wrap">
       <div class="cockpit-lane-subhead">SPY trend</div>
     </div>
@@ -494,21 +448,19 @@ function renderPortfolio(body, data, requestedAt = null) {
     .slice(0, 8)
     .map(
       (p) =>
-        `<div class="kv"><span>${htmlText(p.ticker)} ${p.sector_etf ? `<span class="pill muted">${htmlText(p.sector_etf)}</span>` : ""}</span><span>${formatDecimal(p.weight_pct, 1, "—")}%</span></div>`,
+        `<div class="kv"><span>${htmlShown(p.ticker)} ${p.sector_etf ? `<span class="pill muted">${htmlShown(p.sector_etf)}</span>` : ""}</span><span>${formatDecimal(p.weight_pct, 1, "")}%</span></div>`,
     )
     .join("");
   body.innerHTML = `
-    <div class="kv"><span>Equity</span><span>$${formatDecimal(data.equity, 0, "—")}</span></div>
-    <div class="kv"><span>Cash / Buying power</span><span>$${formatDecimal(data.cash, 0, "—")} / $${formatDecimal(data.buying_power, 0, "—")}</span></div>
-    <div class="kv"><span>Gross / Net exposure</span><span>${formatDecimal(ex.gross_pct, 1, "—")}% / ${formatDecimal(ex.net_pct, 1, "—")}%</span></div>
-    <div class="kv"><span>Top1 / Top5 concentration</span><span>${formatDecimal(conc.top1_pct, 1, "—")}% / ${formatDecimal(conc.top5_pct, 1, "—")}%</span></div>
-    ${data.analytics ? `<div class="kv"><span>PM metrics</span><span><span class="pill muted">Sharpe ${formatDecimal(live.sharpe, 2, "—")}</span> <span class="pill muted">β ${formatDecimal(live.beta_vs_benchmark, 2, "—")}</span> <span class="pill muted">Corr ${maxPair ? formatDecimal(maxPair[2], 2, "—") : "—"}</span></span></div>` : ""}
-    ${data.analytics_error ? `<div class="kv"><span>Analytics</span><span class="pill warn">${htmlText(data.analytics_error)}</span></div>` : ""}
-    ${(data.risk_flags || []).length ? `<div class="kv"><span>Risk flags</span><span>${(data.risk_flags || []).map((f) => `<span class="pill warn">${htmlText(f)}</span>`).join(" ")}</span></div><div class="muted small">Open Portfolio → Risk for the full risk dashboard (correlation, stress tests, limit breaches).</div>` : ""}
-    ${obsRow("Position marks", timeline.primary)}
+    ${data.equity != null ? `<div class="kv"><span>Equity</span><span>$${formatDecimal(data.equity, 0, "")}</span></div>` : ""}
+    ${data.cash != null || data.buying_power != null ? `<div class="kv"><span>Cash / Buying power</span><span>${data.cash != null ? `$${formatDecimal(data.cash, 0, "")}` : ""}${data.cash != null && data.buying_power != null ? " / " : ""}${data.buying_power != null ? `$${formatDecimal(data.buying_power, 0, "")}` : ""}</span></div>` : ""}
+    ${ex.gross_pct != null || ex.net_pct != null ? `<div class="kv"><span>Gross / Net exposure</span><span>${ex.gross_pct != null ? `${formatDecimal(ex.gross_pct, 1, "")}%` : ""}${ex.gross_pct != null && ex.net_pct != null ? " / " : ""}${ex.net_pct != null ? `${formatDecimal(ex.net_pct, 1, "")}%` : ""}</span></div>` : ""}
+    ${conc.top1_pct != null || conc.top5_pct != null ? `<div class="kv"><span>Top1 / Top5 concentration</span><span>${conc.top1_pct != null ? `${formatDecimal(conc.top1_pct, 1, "")}%` : ""}${conc.top1_pct != null && conc.top5_pct != null ? " / " : ""}${conc.top5_pct != null ? `${formatDecimal(conc.top5_pct, 1, "")}%` : ""}</span></div>` : ""}
+    ${data.analytics ? `<div class="kv"><span>PM metrics</span><span>${live.sharpe != null ? `<span class="pill muted">Sharpe ${formatDecimal(live.sharpe, 2, "")}</span>` : ""} ${live.beta_vs_benchmark != null ? `<span class="pill muted">beta ${formatDecimal(live.beta_vs_benchmark, 2, "")}</span>` : ""} ${maxPair ? `<span class="pill muted">Corr ${formatDecimal(maxPair[2], 2, "")}</span>` : ""}</span></div>` : ""}
+    ${data.analytics_error ? `<div class="kv"><span>Analytics</span><span class="pill warn">${htmlShown(data.analytics_error)}</span></div>` : ""}
+    ${(data.risk_flags || []).length ? `<div class="kv"><span>Risk flags</span><span>${(data.risk_flags || []).map((f) => `<span class="pill warn">${htmlShown(f)}</span>`).join(" ")}</span></div>` : ""}
     <div class="cockpit-lane-subhead">Positions</div>
     ${posRows || '<div class="muted small">No open positions.</div>'}
-    ${clocksDetails(timeline.clocks)}
   `;
 }
 
@@ -516,7 +468,7 @@ function renderPortfolio(body, data, requestedAt = null) {
 function renderOpportunities(body, data, requestedAt = null) {
   const cards = data.opportunities || [];
   if (!cards.length) {
-    setAsyncState(body, ASYNC_EMPTY, { message: "No scan results yet. Run a scan from Operations." });
+    setAsyncState(body, ASYNC_EMPTY, { message: "No scan results." });
     setProv("opportunities", null);
     return;
   }
@@ -530,15 +482,14 @@ function renderOpportunities(body, data, requestedAt = null) {
       const tradeable = pt.tradeable;
       const badge =
         gate.disposition && gate.disposition !== "kept"
-          ? `<span class="pill warn" title="${htmlText((gate.reasons || []).join(', '))}">${htmlText(gate.disposition.replace('filtered_', ''))}</span>`
+          ? `<span class="pill warn" title="${htmlShown((gate.reasons || []).join(', '))}">${htmlShown(gate.disposition.replace('filtered_', ''))}</span>`
           : tradeable === false
-            ? `<span class="pill bad" title="${htmlText((pt.blockers || []).join(', '))}">gated</span>`
+            ? `<span class="pill bad" title="${htmlShown((pt.blockers || []).join(', '))}">gated</span>`
             : `<span class="pill good">ready</span>`;
-      const signalObs = laneTimeline(c, "opportunities", { requestedAt }).primary;
-      return `<div class="opp-row" data-ticker="${htmlText(c.ticker)}" title="${escapeHtml(observationLabel(signalObs))}">
-        <span class="tk">${htmlText(c.ticker)}</span>
-        <span class="muted small">${htmlText(c.setup?.strategy_top_live || "")} ${c.setup?.breakout_confirmed ? "· breakout" : ""}</span>
-        <span class="rank" title="Rank score (historical blend / rank v2)">${formatDecimal(c.rank?.historical_rank ?? c.rank?.rank_score_v2 ?? c.rank?.composite_score ?? c.rank?.rank_score, 1, "—")}</span>
+      return `<div class="opp-row" data-ticker="${htmlShown(c.ticker)}">
+        <span class="tk">${htmlShown(c.ticker)}</span>
+        <span class="muted small">${htmlShown(c.setup?.strategy_top_live || "")} ${c.setup?.breakout_confirmed ? "| breakout" : ""}</span>
+        <span class="rank">${formatDecimal(c.rank?.historical_rank ?? c.rank?.rank_score_v2 ?? c.rank?.composite_score ?? c.rank?.rank_score, 1, "")}</span>
         ${badge}
       </div>`;
     })
@@ -563,9 +514,9 @@ function renderBlotter(body, data, requestedAt = null) {
   body.innerHTML = rows
     .slice(0, 20)
     .map(
-      (r) => `<div class="kv" title="${escapeHtml(observationLabel(laneTimeline(r, "blotter", { requestedAt }).primary))}">
-        <span>${htmlText(r.ticker)} <span class="muted small">${htmlText(r.side)} ${formatDecimal(r.qty, 0, "")}</span></span>
-        <span><span class="pill ${stateCls(r.state)}">${htmlText(r.state)}</span>${r.quality?.realized_slippage_bps != null ? ` <span class="muted small">${formatDecimal(r.quality.realized_slippage_bps, 1)}bps</span>` : ""}</span>
+      (r) => `<div class="kv">
+        <span>${htmlShown(r.ticker)} <span class="muted small">${htmlShown(r.side)} ${formatDecimal(r.qty, 0, "")}</span></span>
+        <span><span class="pill ${stateCls(r.state)}">${htmlShown(r.state)}</span>${r.quality?.realized_slippage_bps != null ? ` <span class="muted small">${formatDecimal(r.quality.realized_slippage_bps, 1)}bps</span>` : ""}</span>
       </div>`,
     )
     .join("");
@@ -578,7 +529,7 @@ async function openDrawer(ticker) {
   if (!drawer || !bodyEl || !ticker) return;
   drawer.classList.add("open");
   drawer.setAttribute("aria-hidden", "false");
-  bodyEl.innerHTML = `<h3>${htmlText(ticker)}</h3><div class="muted">Loading decision card…</div>`;
+  bodyEl.innerHTML = `<h3>${htmlShown(ticker)}</h3><div class="muted">Loading.</div>`;
 
   const [cardOut, previewOut, optionsOut] = await Promise.all([
     api.get(`/api/decision-card/${encodeURIComponent(ticker)}`),
@@ -594,42 +545,40 @@ async function openDrawer(ticker) {
   const optHtml = opt
     ? `<div class="preview-box">
         <strong>Options intelligence</strong>
-        <div class="kv"><span>ATM IV</span><span>${opt.atm_iv != null ? (opt.atm_iv * 100).toFixed(1) + "%" : "—"}</span></div>
-        <div class="kv"><span>Put/Call skew</span><span>${opt.put_call_skew != null ? (opt.put_call_skew * 100).toFixed(1) + " pts" : "—"}</span></div>
-        <div class="kv"><span>Expected move</span><span>${formatDecimal(opt.expected_move_pct, 2, "—")}%</span></div>
-        <div class="kv"><span>Nearest expiry</span><span>${htmlText(opt.nearest_expiry || "—")}</span></div>
-        ${obsRow("Chain quotes", readTimeline(opt.timeline)?.primary || quoteObservation(null))}
+        ${opt.atm_iv != null ? `<div class="kv"><span>ATM IV</span><span>${(opt.atm_iv * 100).toFixed(1)}%</span></div>` : ""}
+        ${opt.put_call_skew != null ? `<div class="kv"><span>Put/Call skew</span><span>${(opt.put_call_skew * 100).toFixed(1)} pts</span></div>` : ""}
+        ${opt.expected_move_pct != null ? `<div class="kv"><span>Expected move</span><span>${formatDecimal(opt.expected_move_pct, 2, "")}%</span></div>` : ""}
+        ${opt.nearest_expiry ? `<div class="kv"><span>Nearest expiry</span><span>${htmlShown(opt.nearest_expiry)}</span></div>` : ""}
       </div>`
     : "";
 
   bodyEl.innerHTML = `
-    <h3>${htmlText(ticker)} <span class="muted small">decision card</span></h3>
-    ${cardOut.ok ? "" : `<div class="pill bad">${htmlText(cardOut.user_message || cardOut.error)}</div>`}
-    <div class="kv"><span>Composite / Rank</span><span>${formatDecimal(conf.composite_score ?? conf.signal_score, 1, "—")} / ${formatDecimal(conf.historical_rank ?? conf.rank_score_v2 ?? conf.rank_score, 1, "—")}</span></div>
-    ${conf.rank_percentile != null ? `<div class="kv muted small"><span>Cohort percentile</span><span>p${formatDecimal(conf.rank_percentile, 0, "—")}</span></div>` : ""}
-    ${conf.historical_rank != null && conf.rank_score_v2 != null ? `<div class="kv muted small"><span>Rank v2</span><span>${formatDecimal(conf.rank_score_v2, 1, "—")}</span></div>` : ""}
-    <div class="kv"><span>Confidence</span><span>${htmlText(conf.bucket || "—")}</span></div>
-    <div class="kv"><span>Entry zone</span><span>${htmlText(card.entry_zone?.low ?? "—")} – ${htmlText(card.entry_zone?.high ?? "—")}</span></div>
-    <div class="kv"><span>Stop / invalidation</span><span>${formatDecimal(card.stop_invalidation, 2, "—")}</span></div>
-    <div class="kv"><span>Size</span><span>${htmlText(card.size?.qty ?? "—")} sh (~$${formatDecimal(card.size?.usd, 0, "—")})</span></div>
+    <h3>${htmlShown(ticker)} <span class="muted small">decision card</span></h3>
+    ${cardOut.ok ? "" : `<div class="pill bad">${htmlShown(cardOut.user_message || cardOut.error)}</div>`}
+    ${conf.composite_score != null || conf.signal_score != null || conf.historical_rank != null || conf.rank_score_v2 != null || conf.rank_score != null ? `<div class="kv"><span>Composite / Rank</span><span>${formatDecimal(conf.composite_score ?? conf.signal_score, 1, "")} / ${formatDecimal(conf.historical_rank ?? conf.rank_score_v2 ?? conf.rank_score, 1, "")}</span></div>` : ""}
+    ${conf.rank_percentile != null ? `<div class="kv muted small"><span>Cohort percentile</span><span>p${formatDecimal(conf.rank_percentile, 0, "")}</span></div>` : ""}
+    ${conf.historical_rank != null && conf.rank_score_v2 != null ? `<div class="kv muted small"><span>Rank v2</span><span>${formatDecimal(conf.rank_score_v2, 1, "")}</span></div>` : ""}
+    ${conf.bucket && String(conf.bucket).toLowerCase() !== "unknown" ? `<div class="kv"><span>Confidence</span><span>${htmlShown(conf.bucket)}</span></div>` : ""}
+    ${card.entry_zone?.low != null || card.entry_zone?.high != null ? `<div class="kv"><span>Entry zone</span><span>${htmlShown(card.entry_zone?.low ?? "")} - ${htmlShown(card.entry_zone?.high ?? "")}</span></div>` : ""}
+    ${card.stop_invalidation != null ? `<div class="kv"><span>Stop / invalidation</span><span>${formatDecimal(card.stop_invalidation, 2, "")}</span></div>` : ""}
+    ${card.size?.qty != null || card.size?.usd != null ? `<div class="kv"><span>Size</span><span>${htmlShown(card.size?.qty ?? "")} sh${card.size?.usd != null ? ` (~$${formatDecimal(card.size.usd, 0, "")})` : ""}</span></div>` : ""}
     ${sharadarBriefStripHtml(card.sharadar)}
-    <div class="cockpit-drawer-subhead">Key reasons</div>
-    <ul class="cockpit-drawer-reasons">${(card.key_reasons || []).map((r) => `<li>${htmlText(r)}</li>`).join("") || "<li class='muted'>—</li>"}</ul>
+    ${(card.key_reasons || []).length ? `<div class="cockpit-drawer-subhead">Key reasons</div>
+    <ul class="cockpit-drawer-reasons">${(card.key_reasons || []).map((r) => htmlShown(r)).filter(Boolean).map((r) => `<li>${r}</li>`).join("")}</ul>` : ""}
 
     <div class="preview-box">
       <div class="preview-box-head">
         <strong>Order-intent preview</strong>
         ${pt.tradeable === false ? '<span class="pill bad">gated</span>' : '<span class="pill good">clear</span>'}
-        <span class="muted small preview-box-mode">mode: ${htmlText(preview.gates_mode || "—")}</span>
+        ${preview.gates_mode ? `<span class="muted small preview-box-mode">mode: ${htmlShown(preview.gates_mode)}</span>` : ""}
       </div>
-      <div class="kv"><span>Intent</span><span>${htmlText(preview.intent?.side || "BUY")} ${htmlText(preview.intent?.order_type || "MARKET")}</span></div>
-      <div class="kv"><span>Expected price</span><span>${formatDecimal(preview.quality?.expected_price, 2, "—")}</span></div>
-      ${obsRow("Quote time", readTimeline(preview.timeline)?.primary || quoteObservation(null))}
-      <div class="kv"><span>Spread</span><span>${formatDecimal(pt.spread_bps, 1, "—")} bps</span></div>
-      <div class="kv"><span>Quote fresh / Liquidity</span><span>${pt.quote_fresh == null ? "—" : pt.quote_fresh ? "yes" : "no"} / ${pt.liquidity_ok == null ? "—" : pt.liquidity_ok ? "ok" : "low"}</span></div>
-      <div class="kv"><span>Event risk</span><span>${htmlText(pt.event_risk || "none")}</span></div>
-      ${(pt.blockers || []).length ? `<div class="kv"><span>Blockers</span><span>${(pt.blockers || []).map((b) => `<span class="pill bad">${htmlText(b)}</span>`).join(" ")}</span></div>` : ""}
-      <div class="muted small preview-box-note">Preview is read-only. Stage &amp; approve from Operations to place a live order.</div>
+      <div class="kv"><span>Intent</span><span>${htmlShown(preview.intent?.side || "BUY")} ${htmlShown(preview.intent?.order_type || "MARKET")}</span></div>
+      ${preview.quality?.expected_price != null ? `<div class="kv"><span>Expected price</span><span>${formatDecimal(preview.quality.expected_price, 2, "")}</span></div>` : ""}
+      ${pt.spread_bps != null ? `<div class="kv"><span>Spread</span><span>${formatDecimal(pt.spread_bps, 1, "")} bps</span></div>` : ""}
+      ${pt.liquidity_ok == null ? "" : `<div class="kv"><span>Liquidity</span><span>${pt.liquidity_ok ? "ok" : "low"}</span></div>`}
+      ${pt.event_risk ? `<div class="kv"><span>Event risk</span><span>${htmlShown(pt.event_risk)}</span></div>` : ""}
+      ${(pt.blockers || []).length ? `<div class="kv"><span>Blockers</span><span>${(pt.blockers || []).map((b) => `<span class="pill bad">${htmlShown(b)}</span>`).join(" ")}</span></div>` : ""}
+      <div class="muted small preview-box-note">Read-only preview.</div>
     </div>
     ${optHtml}
   `;
@@ -657,16 +606,16 @@ async function loadChangeStrip() {
   const d = deltaOut.data || {};
   const wl = wlOut.data || {};
   if (!d.has_prior) {
-    strip.innerHTML = `<span class="change-chip muted">First cycle — no prior scan to diff.</span>`;
+    strip.innerHTML = `<span class="change-chip muted">First cycle.</span>`;
     return;
   }
   const c = d.counts || {};
   const chips = [
-    `<span class="change-chip" title="${htmlText((d.new_tickers || []).join(', '))}">🆕 new <b>${safeNum(c.new, 0)}</b></span>`,
-    `<span class="change-chip" title="${htmlText((d.dropped_tickers || []).join(', '))}">➖ dropped <b>${safeNum(c.dropped, 0)}</b></span>`,
-    `<span class="change-chip">📈 breaking out <b>${(wl.breaking_out_now || []).length}</b></span>`,
-    `<span class="change-chip">⤴ improving <b>${(wl.setup_improving || []).length}</b></span>`,
-    `<span class="change-chip" title="${htmlText((wl.risk_rising || []).map((r) => r.ticker).join(', '))}">⚠ risk rising <b>${(wl.risk_rising || []).length}</b></span>`,
+    `<span class="change-chip" title="${htmlShown((d.new_tickers || []).join(', '))}">new <b>${safeNum(c.new, 0)}</b></span>`,
+    `<span class="change-chip" title="${htmlShown((d.dropped_tickers || []).join(', '))}">dropped <b>${safeNum(c.dropped, 0)}</b></span>`,
+    `<span class="change-chip">breaking out <b>${(wl.breaking_out_now || []).length}</b></span>`,
+    `<span class="change-chip">improving <b>${(wl.setup_improving || []).length}</b></span>`,
+    `<span class="change-chip" title="${htmlShown((wl.risk_rising || []).map((r) => r.ticker).join(', '))}">risk rising <b>${(wl.risk_rising || []).length}</b></span>`,
   ];
   strip.innerHTML = chips.join("");
 }
@@ -684,10 +633,10 @@ async function loadExecQuality() {
   const sl = q.slippage || {};
   const pe = q.policy_events || {};
   strip.innerHTML = [
-    `<span class="change-chip">avg slip <b>${htmlText(sl.avg_realized_bps != null ? sl.avg_realized_bps + " bps" : "—")}</b></span>`,
-    `<span class="change-chip">filled <b>${htmlText((q.lifecycle_counts || {}).filled || 0)}</b></span>`,
-    `<span class="change-chip" title="policy decisions evaluated in shadow/live">policy eval <b>${htmlText(pe.evaluated || 0)}</b></span>`,
-    `<span class="change-chip">would-block <b>${htmlText(pe.shadow_would_block || 0)}</b></span>`,
+    `<span class="change-chip">avg slip <b>${htmlShown(sl.avg_realized_bps != null ? sl.avg_realized_bps + " bps" : "")}</b></span>`,
+    `<span class="change-chip">filled <b>${htmlShown((q.lifecycle_counts || {}).filled || 0)}</b></span>`,
+    `<span class="change-chip">policy eval <b>${htmlShown(pe.evaluated || 0)}</b></span>`,
+    `<span class="change-chip">would-block <b>${htmlShown(pe.shadow_would_block || 0)}</b></span>`,
   ].join("");
 }
 
@@ -702,16 +651,21 @@ async function loadReview() {
   }
   const r = out.data || {};
   const props = (r.tuning_proposals || {}).count || 0;
-  el.textContent = `Review ${r.total_packets || 0} pkts · ${safeNum(r.coverage_pct, 0)}% · ${props} prop`; // coverage_pct points from packet_feature_analysis
-  el.title = `${r.total_packets || 0} decision packets · ${safeNum(r.coverage_pct, 0)}% resolved · ${props} tuning proposal(s) — click for details`;
+  el.textContent = `Review ${r.total_packets || 0} pkts | ${props} prop`;
+  el.title = "";
 }
 
 // --- Learning / Review drawer --------------------------------------------- //
 function _kvBlock(title, obj, fmt) {
   const entries = Object.entries(obj || {});
-  if (!entries.length) return `<div class="muted small">${htmlText(title)}: no data yet</div>`;
-  return `<div class="cockpit-lane-subhead">${htmlText(title)}</div>${entries
-    .map(([k, v]) => `<div class="kv"><span>${htmlText(k)}</span><span>${htmlText(fmt(v))}</span></div>`)
+  if (!entries.length) return "";
+  return `<div class="cockpit-lane-subhead">${htmlShown(title)}</div>${entries
+    .map(([k, v]) => {
+      const label = String(k || "").replace(/_/g, " ");
+      const value = shown(fmt(v));
+      if (!label || !value) return "";
+      return `<div class="kv"><span>${escapeHtml(label)}</span><span>${escapeHtml(value)}</span></div>`;
+    })
     .join("")}`;
 }
 
@@ -721,19 +675,18 @@ async function openReviewDrawer() {
   if (!drawer || !bodyEl) return;
   drawer.classList.add("open");
   drawer.setAttribute("aria-hidden", "false");
-  bodyEl.innerHTML = `<h3>Learning Review</h3><div class="muted">Loading diagnostics…</div>`;
+  bodyEl.innerHTML = `<h3>Learning Review</h3><div class="muted">Loading.</div>`;
   const out = await api.get("/api/cockpit/review");
   if (!out.ok) {
-    bodyEl.innerHTML = `<h3>Learning Review</h3><div class="pill bad">${htmlText(out.user_message || out.error)}</div>`;
+    bodyEl.innerHTML = `<h3>Learning Review</h3><div class="pill bad">${htmlShown(out.user_message || out.error)}</div>`;
     return;
   }
   const r = out.data || {};
   const props = (r.tuning_proposals || {}).proposals || [];
   bodyEl.innerHTML = `
     <h3>Learning Review <span class="muted small">weekly</span></h3>
-    <div class="kv"><span>Decision packets</span><span>${htmlText(r.total_packets || 0)}</span></div>
-    <div class="kv"><span>Resolved (outcomes)</span><span>${htmlText(r.resolved_packets || 0)} (${safeNum(r.coverage_pct, 0)}%)</span></div>
-    ${r.resolved_packets ? "" : '<div class="muted small">Outcomes backfill after trades mature (~10 trading days). Diagnostics populate then.</div>'}
+    <div class="kv"><span>Decision packets</span><span>${htmlShown(r.total_packets || 0)}</span></div>
+    <div class="kv"><span>Resolved (outcomes)</span><span>${htmlShown(r.resolved_packets || 0)}</span></div>
     ${_kvBlock(
       "False positives by regime",
       r.false_positives_by_regime,
@@ -747,25 +700,25 @@ async function openReviewDrawer() {
     ${_kvBlock(
       "Execution drag by condition",
       r.execution_drag_by_condition,
-      (v) => (v.avg_slippage_bps != null ? `${v.avg_slippage_bps} bps` : "—"),
+      (v) => (v.avg_slippage_bps != null ? `${v.avg_slippage_bps} bps` : ""),
     )}
-    <div class="cockpit-drawer-subhead">Tuning proposals (${props.length}) — advisory</div>
+    <div class="cockpit-drawer-subhead">Tuning proposals (${props.length})</div>
     ${
       props.length
         ? props
             .map(
               (p) =>
-                `<div class="preview-box"><strong>${htmlText(p.target)}</strong> <span class="pill warn">${htmlText(p.direction)}</span><div class="muted small">${htmlText(p.scope)} — ${htmlText(p.evidence)}</div></div>`,
+                `<div class="preview-box"><strong>${htmlShown(p.target)}</strong> <span class="pill warn">${htmlShown(p.direction)}</span><div class="muted small">${htmlShown(p.scope)} - ${htmlShown(p.evidence)}</div></div>`,
             )
             .join("")
-        : '<div class="muted small">None yet — needs more resolved outcomes.</div>'
+        : '<div class="muted small">None yet.</div>'
     }
   `;
 }
 
 async function refreshAll() {
   const updated = $("cockpitUpdated");
-  if (updated) updated.textContent = "refreshing…";
+  if (updated) updated.textContent = "Refreshing.";
   await Promise.all([
     loadMarket(),
     loadLane("cockpitPortfolioBody", () => api.get("/api/cockpit/portfolio"), renderPortfolio, "portfolio"),
@@ -775,9 +728,9 @@ async function refreshAll() {
     loadReview(),
   ]);
   if (updated) {
-    updated.textContent = `requested ${new Date().toLocaleTimeString()}`;
-    updated.title = "Time this page requested the cockpit lanes. Each lane shows its own source time.";
-    updated.setAttribute("data-clock", "requested_at");
+    updated.textContent = "";
+    updated.title = "";
+    updated.hidden = true;
   }
 }
 
@@ -790,12 +743,7 @@ let _refreshTimer = null;
 let _refreshing = false;
 
 function cockpitDataKpi() {
-  const badges = Array.from(document.querySelectorAll(".lane-prov")).filter((el) => !el.closest(".lane[hidden]"));
-  if (!badges.length) return { value: "Unknown", sub: "provenance" };
-  const states = badges.map((el) => el.getAttribute("data-freshness") || "unknown");
-  if (states.includes("stale")) return { value: "Stale", sub: "provenance" };
-  if (states.includes("unknown")) return { value: "Unknown", sub: "provenance" };
-  return { value: "Loaded", sub: "provenance" };
+  return { value: "Loaded", sub: "lanes" };
 }
 
 function paintCockpitSurface(stateName, title, detail, extras = {}) {
@@ -806,7 +754,7 @@ function paintCockpitSurface(stateName, title, detail, extras = {}) {
     stateName,
     title,
     detail,
-    hint: extras.hint || "regime · risk · blotter",
+    hint: extras.hint || "regime | risk | blotter",
     output: extras.output,
     data: extras.data,
     action: extras.action,
@@ -819,11 +767,11 @@ async function guardedRefreshAll() {
   _refreshing = true;
   paintCockpitSurface(
     "loading",
-    "Loading market context.",
-    "Refreshing regime, portfolio risk, and blotter provenance.",
+    "Loading.",
+    "Regime, risk, blotter.",
     {
-      output: { value: "…", sub: "lanes" },
-      data: { value: "…", sub: "cockpit APIs" },
+      output: { value: "...", sub: "lanes" },
+      data: { value: "...", sub: "cockpit APIs" },
       action: { value: "Wait", sub: "hold" },
     },
   );
@@ -832,8 +780,8 @@ async function guardedRefreshAll() {
     const dataKpi = cockpitDataKpi();
     paintCockpitSurface(
       dataKpi.value === "Loaded" ? "success" : "partial",
-      "Market context refreshed.",
-      "Regime, risk, and blotter lanes are visible with provenance.",
+      "Ready.",
+      "Regime, risk, blotter.",
       {
         output: { value: "Ready", sub: "3 lanes" },
         data: dataKpi,
@@ -844,10 +792,10 @@ async function guardedRefreshAll() {
     paintCockpitSurface(
       "error",
       "Market context refresh failed.",
-      safeText(err?.message || err || "Request failed."),
+      shown(err?.message || err || "Request failed."),
       {
-        output: { value: "—", sub: "lanes" },
-        data: { value: "—", sub: "cockpit APIs" },
+        output: { value: "", sub: "lanes" },
+        data: { value: "", sub: "cockpit APIs" },
         action: { value: "Retry", sub: "reload", tone: "bad" },
       },
     );
@@ -867,7 +815,7 @@ export function initCockpitPanel() {
     if (e.key === "Escape") closeDrawer();
   });
   // Lightweight auto-refresh; only while the cockpit screen is in front and
-  // the tab is visible. Each lane carries its own freshness badge.
+  // the tab is visible.
   _refreshTimer = setInterval(() => {
     if (cockpitScreenActive() && document.visibilityState === "visible") void guardedRefreshAll();
   }, 60000);

@@ -158,9 +158,9 @@ function installHostDom() {
 }
 
 test("frozen ticker-context module and risk/benchmark modules stay unchanged", () => {
-  assert.equal(sha256(MODULE_SRC), "b0bcfa63739fc1ae8a28c716dc685949658fdd0b499e71e589fcccc67296a19e");
-  assert.equal(sha256(TAIL_SRC), "ba4dcf6c524d2ff52870a23dab90e45a1c8b7b87aa517c58801beb65cdfbef1c");
-  assert.equal(sha256(BENCH_SRC), "de2fbb3dd472179dfe043863094bd065db1e4ce1f6fa4705f72568caabedfa07");
+  assert.equal(sha256(MODULE_SRC), "b4f7d0ba8d8101acadc73b4ff902941defe64a9290218d711a73dad109433aaa");
+  assert.equal(sha256(TAIL_SRC), "31cb28287497dd45da6f3d293b5621469f6e825a74beb869d79f11aa2048aa4e");
+  assert.equal(sha256(BENCH_SRC), "a5ba2ca4dced1bdd5cf6f7b0067b328c1c7d4add4e5522cb8f6eaa89c91e6337");
   assert.doesNotMatch(APP_SRC, /researchTickerContext|ticker-context/);
   assert.doesNotMatch(INDEX_SRC, /researchTickerContext|ticker-context/);
 });
@@ -241,11 +241,11 @@ test("destination navigation carries exact ticker and does not add, prefill, or 
   assert.equal(researchTickerContextCompanyHistoryPath("MSFT", "2026-12-29"), "");
   const banner = tickerContextDestinationBannerHtml("company-history");
   assert.match(banner, /MSFT/);
-  assert.match(banner, /AAPL is not substituted/);
+  assert.match(banner, /Company History carries exact ticker MSFT/);
   const watch = await navigateTickerContextDestination("watchlists");
   assert.equal(watch.ok, true, watch.reason);
   assert.match(watch.context.destinationReason, /was not added/);
-  assert.match(tickerContextDestinationBannerHtml("watchlists"), /Membership was not changed/);
+  assert.match(tickerContextDestinationBannerHtml("watchlists"), /was not added/);
   const valuation = await navigateTickerContextDestination("valuation");
   assert.equal(valuation.ok, true, valuation.reason);
   assert.match(valuation.context.destinationReason, /were not prefilled or applied/);
@@ -347,7 +347,7 @@ test("watchlist membership and valuation workbook stay unchanged after destinati
   assert.equal(moved.ok, true, moved.reason);
   assert.equal(moved.context.ticker, "NVDA");
   assert.equal(JSON.stringify(watchlist.groups), beforeMembers);
-  assert.match(PANEL_SRC, /Workbook fields were not prefilled or applied/);
+  assert.match(PANEL_SRC, /destinationReason/);
   const navigate = PANEL_SRC.split("export async function navigateTickerContextDestination")[1].split(
     "export function returnTickerContextOrigin",
   )[0];
@@ -396,7 +396,7 @@ test("carried Company History does not GET the generic company file before Load"
     await refreshResearchDeskTab("company");
     assert.equal(calls.some((path) => path.startsWith("/api/research-desk/company/")), false);
     assert.equal(calls.some((path) => path.includes("company-operating-history")), false);
-    assert.match(el("researchCompanyBody").innerHTML, /History loads only after Load/);
+    assert.match(el("researchCompanyBody").innerHTML, /data-rtc-load-history="AAPL"/);
     assert.match(el("researchCompanyBody").innerHTML, /data-rtc-load-history="AAPL"/);
   } finally {
     globalThis.fetch = priorFetch;

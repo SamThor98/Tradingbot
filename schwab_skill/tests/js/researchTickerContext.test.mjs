@@ -392,7 +392,7 @@ test("absent source cutoff envelope membership fail closed", () => {
   assert.equal(classifyResearchTickerContext({ ticker: "AAPL", source: "screener" }).reason, "fixed_cutoff_required");
   assert.equal(classifyResearchTickerContext({ ticker: "AAPL", asOf: "2026-12-29" }).reason, "explicit_source_required");
   const html = researchTickerContextHtml({ ticker: "AAPL", as_of: "2026-12-29" });
-  assert.match(html, /Source <strong>Unknown<\/strong>/);
+  assert.doesNotMatch(html, /Source <strong>/);
   assert.doesNotMatch(html, /data-rtc-source="screener"/);
 });
 

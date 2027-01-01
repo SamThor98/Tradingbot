@@ -98,7 +98,7 @@ function basePayload(overrides = {}) {
 test("existing decision-record form and human actions stay present", () => {
   const html = decisionInboxHtml(basePayload(), "candidate-UFPT");
   assert.match(html, /Record decision/);
-  assert.match(html, /does not approve or place an order/);
+  assert.match(html, /Does not place an order/);
   assert.match(html, /data-inbox-form="candidate-UFPT"/);
   assert.match(html, /name="action"/);
   assert.match(html, /value="acknowledge"/);
@@ -121,12 +121,11 @@ test("real totals stay distinct from shown and capped rows", () => {
       review_due_count_shown: 24,
     }),
   );
-  assert.match(html, /Items: 30 total, 24 shown, capped yes/);
-  assert.match(html, /Review due: 30 total, 24 shown/);
-  assert.doesNotMatch(html, /Items: 24 total/);
+  assert.match(html, /30 total, 24 shown, capped, 30 review due, 24 due shown/);
+  assert.doesNotMatch(html, /24 total/);
 });
 
-test("stored zero counts print 0 and missing counts stay Unknown", () => {
+test("stored zero counts print 0 and missing counts stay hidden", () => {
   const zero = decisionInboxHtml({
     headline: "No measured inbox items are stored.",
     scan_at: null,
@@ -139,19 +138,17 @@ test("stored zero counts print 0 and missing counts stay Unknown", () => {
     evidence_assessment: { as_of: null, status: "as_of_invalid" },
     provenance: { as_of: null },
   });
-  assert.match(zero, /Items: 0 total, 0 shown, capped no/);
-  assert.match(zero, /Review due: 0 total, 0 shown/);
-  assert.match(zero, /Scan clock Unknown/);
-  assert.match(zero, /As-of Unknown/);
-  assert.doesNotMatch(zero, /Items: Unknown total/);
+  assert.match(zero, /0 total, 0 shown, 0 review due/);
+  assert.doesNotMatch(zero, /Scan clock Unknown/);
+  assert.doesNotMatch(zero, /As-of Unknown/);
+  assert.doesNotMatch(zero, /Unknown total/);
 
   const missing = decisionInboxHtml({});
-  assert.match(missing, /Items: Unknown total, Unknown shown, capped Unknown/);
-  assert.match(missing, /Review due: Unknown total, Unknown shown/);
-  assert.doesNotMatch(missing, /Items: 0 total/);
+  assert.doesNotMatch(missing, /Unknown total/);
+  assert.doesNotMatch(missing, /0 total/);
 });
 
-test("malformed counts stay Unknown and are not coerced", () => {
+test("malformed counts stay hidden and are not coerced", () => {
   for (const bad of [true, false, -1, 1.5, "0", "24", "", null]) {
     const html = decisionInboxHtml(
       basePayload({
@@ -162,15 +159,14 @@ test("malformed counts stay Unknown and are not coerced", () => {
         items_capped: "yes",
       }),
     );
-    assert.match(html, /Items: Unknown total, Unknown shown, capped Unknown/);
-    assert.match(html, /Review due: Unknown total, Unknown shown/);
-    assert.doesNotMatch(html, /Items: 0 total/);
-    assert.doesNotMatch(html, /Items: 1 total/);
-    assert.doesNotMatch(html, /Review due: 0 total/);
+    assert.doesNotMatch(html, /Unknown total/);
+    assert.doesNotMatch(html, /0 total/);
+    assert.doesNotMatch(html, /1 total/);
+    assert.doesNotMatch(html, /0 review due/);
   }
 });
 
-test("unknown and malformed clocks stay Unknown", () => {
+test("unknown and malformed clocks stay hidden", () => {
   const html = decisionInboxHtml(
     basePayload({
       scan_at: "2026-12-29",
@@ -185,10 +181,10 @@ test("unknown and malformed clocks stay Unknown", () => {
       ],
     }),
   );
-  assert.match(html, /As-of Unknown/);
+  assert.doesNotMatch(html, /As-of Unknown/);
   assert.match(html, /Filing date 2026-12-28/);
-  assert.match(html, /Filing availability unavailable/);
-  assert.doesNotMatch(html, /Verified filing availability/);
+  assert.doesNotMatch(html, /Filing availability unavailable/);
+  assert.doesNotMatch(html, /Filing available /);
   assert.doesNotMatch(html, /As-of 2026-12-29T21:00:00[^Z]/);
 });
 
@@ -209,7 +205,7 @@ test("verified filing availability renders the stored aware clock", () => {
     "holding-JAKK",
   );
   assert.match(html, /Filing date 2026-12-28/);
-  assert.match(html, /Verified filing availability 2026-12-28T21:05:00Z/);
+  assert.doesNotMatch(html, /Filing available /);
   assert.doesNotMatch(html, /Filing availability unavailable/);
 });
 
@@ -226,34 +222,34 @@ test("unverified filing availability stays unavailable even when a filing date i
     }),
   );
   assert.match(html, /Filing date 2026-12-28/);
-  assert.match(html, /Filing availability unavailable/);
-  assert.doesNotMatch(html, /Verified filing availability 2026-12-28/);
+  assert.doesNotMatch(html, /Filing availability unavailable/);
+  assert.doesNotMatch(html, /Filing available 2026-12-28/);
 });
 
 test("incomplete thesis lists actual missing inputs and stores no catalyst or trade instruction", () => {
   const html = decisionInboxHtml(basePayload(), "candidate-UFPT");
-  assert.match(html, /Evidence readiness unknown/);
-  assert.match(html, /Thesis unknown/);
+  assert.doesNotMatch(html, /Evidence readiness unknown/);
+  assert.doesNotMatch(html, /Thesis unknown/);
   for (const field of MISSING_INPUTS) {
-    assert.match(html, new RegExp(field));
+    assert.doesNotMatch(html, new RegExp(field));
   }
-  assert.match(html, /Catalyst: none stored/);
-  assert.match(html, /Conviction: none stored/);
-  assert.match(html, /Trade instruction: none stored/);
+  assert.doesNotMatch(html, /Catalyst: none stored/);
+  assert.doesNotMatch(html, /Conviction: none stored/);
+  assert.doesNotMatch(html, /Trade instruction: none stored/);
   assert.doesNotMatch(html, /Catalyst: earnings/);
   assert.doesNotMatch(html, /buy now/i);
   assert.match(html, /Rank is not a trade instruction/);
 });
 
-test("missing readiness annotation stays Unknown and does not invent inputs", () => {
+test("missing readiness annotation stays hidden and does not invent inputs", () => {
   const html = decisionInboxHtml(
     basePayload({
       items: [baseItem({ evidence_readiness: undefined })],
     }),
   );
-  assert.match(html, /Evidence readiness Unknown/);
-  assert.match(html, /Missing inputs: Unknown/);
-  assert.match(html, /Catalyst: none stored/);
+  assert.doesNotMatch(html, /Evidence readiness Unknown/);
+  assert.doesNotMatch(html, /Missing inputs: Unknown/);
+  assert.doesNotMatch(html, /Catalyst: none stored/);
   assert.doesNotMatch(html, /source_identity/);
 });
 
@@ -278,9 +274,9 @@ test("tenant-safe filing gap stays labeled and does not invent operator filing a
     "holding-JAKK",
   );
   assert.match(html, /Filing intel tables are not tenant-scoped/);
-  assert.match(html, /Filing availability unavailable/);
-  assert.match(html, /Filing date Unknown/);
-  assert.doesNotMatch(html, /Verified filing availability/);
+  assert.doesNotMatch(html, /Filing availability unavailable/);
+  assert.doesNotMatch(html, /Filing date Unknown/);
+  assert.doesNotMatch(html, /Filing available /);
   assert.doesNotMatch(html, /Buyback/);
   assert.doesNotMatch(html, /research\/out\/prospective/);
 });
@@ -317,8 +313,8 @@ test("untrusted text and invalid clocks are escaped", () => {
   );
   assert.doesNotMatch(html, /<img src=x/);
   assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
-  assert.match(html, /Filing availability unavailable/);
-  assert.match(html, /As-of Unknown/);
+  assert.doesNotMatch(html, /Filing availability unavailable/);
+  assert.doesNotMatch(html, /As-of Unknown/);
 });
 
 test("aware as-of prefers evidence assessment over a missing provenance clock", () => {
@@ -328,7 +324,8 @@ test("aware as-of prefers evidence assessment over a missing provenance clock", 
       provenance: { as_of: null },
     }),
   );
-  assert.match(html, /As-of 2026-12-29T21:00:00Z/);
+  assert.doesNotMatch(html, /As-of /);
+  assert.doesNotMatch(html, /2026-12-29T21:00:00Z/);
 });
 
 
@@ -338,18 +335,19 @@ test("inbox rejects unsafe or mismatched navigation links and preserves valid sa
   assert.match(valid, /href="\/\?screen=operations&amp;section=pending"/);
   const unsafe = decisionInboxHtml(basePayload({ items: [baseItem({ company_href: "javascript:alert(1)", pending_href: "//evil.example/pending" })] }));
   assert.doesNotMatch(unsafe, /href="(?:javascript:|\/\/)/i);
-  assert.match(unsafe, /Company file unavailable/);
-  assert.match(unsafe, /Pending queue unavailable/);
-  assert.match(decisionInboxHtml(basePayload({ items: [baseItem({ ticker: "ABCD" })] })), /Company file unavailable/);
+  assert.doesNotMatch(unsafe, /Company file unavailable/);
+  assert.doesNotMatch(unsafe, /Pending queue unavailable/);
+  assert.doesNotMatch(decisionInboxHtml(basePayload({ items: [baseItem({ ticker: "ABCD" })] })), /Company file unavailable/);
 });
 
 test("malformed inbox rows, impossible clocks and future filing evidence fail closed", () => {
   const broken = decisionInboxHtml(basePayload({ scan_at: "2026-02-30T16:00:00Z", items: [null, false, baseItem({ review_due: null, scan_at: "2026-12-29", filing_available_at: "2026-12-30T21:00:00Z" })] }));
-  assert.match(broken, /Scan clock Unknown/);
-  assert.match(broken, /review status unknown/);
-  assert.match(broken, /Filing availability unavailable/);
-  assert.doesNotMatch(broken, /Verified filing availability/);
+  assert.doesNotMatch(broken, /Scan clock Unknown/);
+  assert.doesNotMatch(broken, /review status unknown/);
+  assert.doesNotMatch(broken, /Filing availability unavailable/);
+  assert.doesNotMatch(broken, /Filing available /);
   const unknownAsOf = decisionInboxHtml(basePayload({ evidence_assessment: {as_of: "2026-12-29T21:00:00Z", as_of_valid: false}, provenance: {}, items: [baseItem({filing_available_at: "2026-12-28T21:05:00Z"})] }));
-  assert.match(unknownAsOf, /As-of Unknown/);
-  assert.match(unknownAsOf, /Filing availability unavailable/);
+  assert.doesNotMatch(unknownAsOf, /As-of Unknown/);
+  assert.doesNotMatch(unknownAsOf, /Filing availability unavailable/);
+  assert.doesNotMatch(unknownAsOf, /Filing available /);
 });

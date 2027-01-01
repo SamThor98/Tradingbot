@@ -1,5 +1,5 @@
 /**
- * Research workspace sub-tabs — Portfolio, then the research desk loop,
+ * Research workspace sub-tabs - Portfolio, then the research desk loop,
  * then Quick check. Diligence (dossier / SEC) lives under Quick check Brief/Deep.
  * Backtest lives on its own top-level screen (Ctrl+5).
  *
@@ -277,6 +277,7 @@ function setResearchTab(tab, { checkMode, syncUrl = true } = {}) {
     });
   });
   hideParkedSections();
+  hideDataSourcesTabChrome();
   revealParkedFromUrl();
   const mode = checkMode != null ? normalizeCheckMode(checkMode) : readStoredCheckMode();
   applyCheckModeVisibility(key, mode);
@@ -303,6 +304,14 @@ function linkTabsToPanels(nav) {
 
 const TAB_KEY_STEP = Object.freeze({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 });
 
+function hideDataSourcesTabChrome() {
+  document.querySelectorAll('[data-research-tab-btn="sources"]').forEach((btn) => {
+    btn.hidden = true;
+    btn.setAttribute("aria-hidden", "true");
+    btn.tabIndex = -1;
+  });
+}
+
 export function initResearchTabs() {
   const nav = document.getElementById("researchTabNav");
   if (!nav || nav.dataset.wired) return;
@@ -310,6 +319,7 @@ export function initResearchTabs() {
 
   applyResearchDensity(readStoredDensity(), { persist: false });
   linkTabsToPanels(nav);
+  hideDataSourcesTabChrome();
 
   nav.querySelectorAll("[data-research-tab-btn]").forEach((btn) => {
     btn.addEventListener("click", () => {

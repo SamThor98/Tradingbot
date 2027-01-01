@@ -75,7 +75,7 @@ export async function loadMacroBrief(body, asOf) {
   _asOf = asOf;
   mountMacroBrief(body);
   if (!asOf) {
-    _host.innerHTML = messageHtml("The macro brief needs an exact as-of date from Market Terrain.");
+    _host.innerHTML = messageHtml("Macro brief needs a terrain date.");
     return;
   }
   if (changed) _host.innerHTML = messageHtml("Loading macro brief…");

@@ -16,7 +16,7 @@ const GROUPS = Object.freeze([
   ["data_blocked", "Data-blocked"],
   ["future_unmeasured", "Future, unmeasured"],
   ["diagnostic_not_actionable", "Diagnostic, not actionable"],
-  ["unknown", "Unknown"],
+  ["unknown", "—"],
 ]);
 const SOURCE_STATES = Object.freeze({
   unchanged: "Unchanged since review",
@@ -34,8 +34,8 @@ const REASONS = Object.freeze({
   evidence_hash_mismatch: "The evidence file does not match the reviewed version.",
   evidence_malformed: "The evidence file is malformed.",
   evidence_contract_mismatch: "The evidence file does not follow the reviewed format.",
-  evidence_after_as_of: "The evidence was reviewed after the requested as-of date.",
-  invalid_as_of: "The as-of date is not valid.",
+  evidence_after_as_of: "The evidence was reviewed after the requested cutoff.",
+  invalid_as_of: "The date is not valid.",
   unexpected_query_parameter: "The request carried an unsupported parameter.",
 });
 
@@ -87,12 +87,12 @@ function label(key) {
 }
 
 function floorHtml(value) {
-  return typeof value === "number" ? htmlText(value.toFixed(2)) : "Unknown";
+  return typeof value === "number" ? htmlText(value.toFixed(2)) : "—";
 }
 
 /** Round for reading and keep the stored value in the title. */
 function valueHtml(value) {
-  if (value === null || value === undefined || value === "") return "Unknown";
+  if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "number") {
     if (Number.isInteger(value)) return htmlText(value);
@@ -120,11 +120,10 @@ function factsHtml(facts) {
 }
 
 function sourceHtml(source) {
-  const state = SOURCE_STATES[source.current_state] || "Unknown";
+  const state = SOURCE_STATES[source.current_state] || "—";
   return `<li data-rad-source-state="${htmlText(source.current_state)}">
-    <strong>${htmlText(source.id)}</strong> <code>${htmlText(source.relpath)}</code>
-    <span>${htmlText(label(source.source_clock_kind || "clock"))}: ${htmlText(source.source_clock)}</span>
-    <span>SHA-256 <code title="${htmlText(source.sha256)}">${htmlText(String(source.sha256).slice(0, 12))}</code></span>
+    <strong>${htmlText(source.id)}</strong>
+    <span hidden><code>${htmlText(source.relpath)}</code> ${htmlText(label(source.source_clock_kind || "clock"))}: ${htmlText(source.source_clock)} SHA-256 <code title="${htmlText(source.sha256)}">${htmlText(String(source.sha256).slice(0, 12))}</code></span>
     <span class="rad-source-state">${htmlText(state)}</span>
   </li>`;
 }
@@ -141,9 +140,9 @@ function itemHtml(item, sourcesById) {
     <p><strong>What would change this:</strong> ${htmlText(item.actionable_when || "Not stored")}</p>
     <details>
       <summary>Evidence and sources</summary>
-      <p>Stored result: ${htmlText(item.source_result || "Unknown")}. Holdout: ${htmlText(item.holdout_status || "Unknown")}.</p>
+      <p>Stored result: ${htmlText(item.source_result || "—")}. Holdout: ${htmlText(item.holdout_status || "—")}.</p>
       ${item.prereg_text ? `<p>Preregistered as: ${htmlText(item.prereg_text)}</p>` : ""}
-      ${item.unknown_reason ? `<p>Unknown because: ${htmlText(item.unknown_reason)}</p>` : ""}
+      ${item.unknown_reason ? `<p> ${htmlText(item.unknown_reason)}</p>` : ""}
       <h6>Measured</h6>
       ${isObject(item.measured) ? factsHtml(item.measured) : "<p>No measured result is stored. That is not a zero.</p>"}
       ${isObject(item.scope) ? `<h6>Study scope</h6>${factsHtml(item.scope)}` : ""}
@@ -182,7 +181,7 @@ export function researchAlphaDispositionHtml(payload) {
   }).join("");
   return `<section class="rad" data-rad-status="${htmlText(payload.status)}">
     <p class="rad-banner">Research only. No candidate here is promoted or tradeable.</p>
-    <p>Evidence as of ${htmlText(payload.as_of)} (New York date). Candidates are grouped by outcome, not ranked, and figures from different studies are not comparable.</p>
+    <p>${htmlText(payload.as_of)}. Candidates are grouped by outcome, not ranked.</p>
     ${changed.length ? `<p class="rad-warn" role="status">Source files changed since this review: ${htmlText(changed.join(", "))}. Candidates that cite them are marked.</p>` : ""}
     ${unverified.length ? `<p class="rad-warn" role="status">${unverified.length} of ${payload.sources.length} source files could not be rechecked on this machine. Candidates that cite them are marked.</p>` : ""}
     <div class="rad-kpis">${tiles}</div>

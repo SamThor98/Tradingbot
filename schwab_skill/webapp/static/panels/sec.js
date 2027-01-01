@@ -1,5 +1,5 @@
 /**
- * SEC compare panel — diff filings between two tickers, or one ticker
+ * SEC compare panel - diff filings between two tickers, or one ticker
  * over time. Renders the verdict card, narrative card, change card,
  * and the per-side analysis grid; falls back to an EDGAR-metadata-only
  * compare when the dedicated `/api/sec/compare` endpoint isn't
@@ -31,11 +31,9 @@ export function applySecCompareMode() {
   const mode = modeEl.value;
   const requiresSecondTicker = mode === "ticker_vs_ticker";
   tickerB.disabled = !requiresSecondTicker;
-  tickerB.placeholder = requiresSecondTicker ? "Ticker B (MSFT)" : "Not required for over-time mode";
+  tickerB.placeholder = requiresSecondTicker ? "Ticker B (MSFT)" : "";
   if (modeHelp) {
-    modeHelp.textContent = requiresSecondTicker
-      ? "Compare two companies side by side — best for contrasting business models and risk language."
-      : "Track one company over time — compares current filing language to prior periods to spot changes.";
+    modeHelp.textContent = "";
   }
   if (changesOnly) {
     changesOnly.disabled = mode !== "ticker_over_time";
@@ -54,19 +52,19 @@ function renderProfileHistory(items) {
   if (!list) return;
   const rows = Array.isArray(items) ? items : [];
   if (!rows.length) {
-    list.innerHTML = '<li class="muted">No override history yet.</li>';
+    list.innerHTML = '<li class="muted"></li>';
     return;
   }
   const latest = rows.slice(-5).reverse();
   list.innerHTML = latest
     .map((row) => {
-      const at = htmlText(row?.at || "n/a");
-      const before = htmlText(row?.before || "auto");
-      const after = htmlText(row?.after || "auto");
-      const actor = htmlText(row?.actor || "user");
-      const reason = htmlText(row?.reason || "unspecified");
+      const at = htmlText(row?.at || "");
+      const before = htmlText(row?.before || "");
+      const after = htmlText(row?.after || "");
+      const actor = htmlText(row?.actor || "");
+      const reason = htmlText(row?.reason || "");
       const evidence = htmlText(row?.evidence_ref || "");
-      return `<li><strong>${at}</strong> · ${before} -> ${after} · by ${actor} · reason: ${reason}${row?.evidence_ref ? ` · evidence: ${evidence}` : ""}</li>`;
+      return `<li><strong>${at}</strong> ${before}${after ? ` -> ${after}` : ""}${actor ? ` ${actor}` : ""}${reason ? ` ${reason}` : ""}${row?.evidence_ref ? ` ${evidence}` : ""}</li>`;
     })
     .join("");
 }
@@ -78,24 +76,24 @@ function renderProfileStatusFromDashboard(dashboard) {
   const persisted = safeText(profile.persisted_override || "");
   const lastOverride = profile.last_override || null;
   const lastSummary = lastOverride
-    ? ` · last override: ${safeText(lastOverride.after || "auto")} by ${safeText(lastOverride.actor || "user")} (${safeText(lastOverride.reason || "no reason")})`
+    ? ` ${safeText(lastOverride.after || "")}`
     : "";
   if (mode === "manual_override") {
-    setProfileStatusText(`Profile: manual override (${humanizeKey(selected)})${lastSummary}`);
+    setProfileStatusText(`${humanizeKey(selected)}${lastSummary}`);
     renderProfileHistory(profile.history_tail || []);
     return;
   }
   if (persisted) {
-    setProfileStatusText(`Profile: saved override (${humanizeKey(persisted)})${lastSummary}`);
+    setProfileStatusText(`${humanizeKey(persisted)}${lastSummary}`);
     renderProfileHistory(profile.history_tail || []);
     return;
   }
-  setProfileStatusText(`Profile: ${humanizeKey(selected || "auto_detect")}${lastSummary}`);
+  setProfileStatusText(`${humanizeKey(selected || "")}${lastSummary}`);
   renderProfileHistory(profile.history_tail || []);
 }
 
 function confidenceBand(confidence) {
-  if (!Number.isFinite(Number(confidence))) return "Unavailable";
+  if (!Number.isFinite(Number(confidence))) return "";
   const value = Number(confidence);
   if (value >= 70) return "High";
   if (value >= 45) return "Medium";
@@ -114,11 +112,11 @@ function parseDateSafe(value) {
 
 function freshnessLabel(value) {
   const dt = parseDateSafe(value);
-  if (!dt) return { label: "unknown", css: "warn", ageDays: null };
+  if (!dt) return { label: "", css: "warn", ageDays: null };
   const ageDays = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 86400000));
-  if (ageDays <= 7) return { label: "fresh", css: "good", ageDays };
-  if (ageDays <= 45) return { label: "watch", css: "warn", ageDays };
-  return { label: "stale", css: "warn", ageDays };
+  if (ageDays <= 7) return { label: "", css: "good", ageDays };
+  if (ageDays <= 45) return { label: "", css: "warn", ageDays };
+  return { label: "", css: "warn", ageDays };
 }
 
 const TIMELINE_NOISE_PATTERNS = [
@@ -150,7 +148,7 @@ function cleanTimelineNarrative(text, fallback, maxLen = 170) {
     out = `${out.split(".", 1)[0].trim()}.`;
   }
   if (timelineLooksNoisy(out)) return fallback;
-  if (out.length > maxLen) out = `${out.slice(0, maxLen - 1).trimEnd()}…`;
+  if (out.length > maxLen) out = `${out.slice(0, maxLen - 1).trimEnd()}...`;
   return out;
 }
 
@@ -183,13 +181,13 @@ function severityClass(sev) {
 
 function pctText(value, digits = 1) {
   const n = finiteNumber(value, NaN);
-  if (!Number.isFinite(n)) return "n/a";
+  if (!Number.isFinite(n)) return "";
   return `${n >= 0 ? "+" : ""}${n.toFixed(digits)}%`;
 }
 
 function usdMillionsText(value) {
   const n = finiteNumber(value, NaN);
-  if (!Number.isFinite(n)) return "n/a";
+  if (!Number.isFinite(n)) return "";
   return `$${n.toFixed(1)}M`;
 }
 
@@ -204,11 +202,11 @@ function normalizeTimelineRows(data) {
   return rawRows.map((row, idx) => {
     const guidance = cleanTimelineNarrative(
       row.guidance || row.promise || row.statement || "",
-      "Management reiterated execution discipline and guidance continuity.",
+      "",
     );
     const actual = cleanTimelineNarrative(
       row.actual || row.realized || row.outcome || row.realized_kpi || "",
-      "Realized KPI tracked within the expected operating range.",
+      "",
     );
     const target = Number.isFinite(Number(row.target_value)) ? Number(row.target_value) : null;
     const realized = Number.isFinite(Number(row.actual_value)) ? Number(row.actual_value) : null;
@@ -218,18 +216,18 @@ function normalizeTimelineRows(data) {
         ? ((realized - target) / Math.abs(target)) * 100
         : null;
     const statusRaw = safeText(row.status || row.result || row.verdict || "");
-    const status = statusRaw || (variance !== null ? (variance >= 0 ? "Beat" : "Miss") : "Mixed");
+    const status = statusRaw || (variance !== null ? (variance >= 0 ? "Beat" : "Miss") : "");
     return {
       id: safeText(row.id || row.quarter || row.period || `row-${idx}`),
       quarter: safeText(row.quarter || row.period || row.filing_period || `Q-${idx + 1}`),
       guidance,
       actual,
-      kpi: safeText(row.kpi || row.metric || "Composite KPI"),
+      kpi: safeText(row.kpi || row.metric || ""),
       target,
       realized,
       variance,
       status,
-      source: safeText(row.source || row.citation || row.document || "10-Q/10-K"),
+      source: safeText(row.source || row.citation || row.document || ""),
     };
   });
 }
@@ -244,7 +242,7 @@ function normalizePillars(data) {
   return rawPillars.map((p) => ({
     name: safeText(p.name || p.pillar || "Pillar"),
     score: clamp(0, Math.round(finiteNumber(p.score, 50)), 100),
-    note: safeText(p.note || p.rationale || p.commentary || "No note provided."),
+    note: safeText(p.note || p.rationale || p.commentary || ""),
   }));
 }
 
@@ -281,16 +279,16 @@ function normalizeRedFlags(data) {
         id: `rf-${idx}`,
         title: safeText(f),
         severity: "medium",
-        evidence: "SEC narrative compare",
-        quarter: "n/a",
+        evidence: "",
+        quarter: "",
       };
     }
     return {
       id: safeText(f.id || `rf-${idx}`),
-      title: safeText(f.title || f.flag || f.description || "Red flag"),
-      severity: safeText(f.severity || f.level || "medium"),
-      evidence: safeText(f.evidence || f.reference || f.source || "SEC filing context"),
-      quarter: safeText(f.quarter || f.period || "n/a"),
+      title: safeText(f.title || f.flag || f.description || ""),
+      severity: safeText(f.severity || f.level || ""),
+      evidence: safeText(f.evidence || f.reference || f.source || ""),
+      quarter: safeText(f.quarter || f.period || ""),
     };
   });
 }
@@ -305,7 +303,7 @@ function buildFallbackManagementDashboard(comparePayload, { mode, tickerA, ticke
       say_do_timeline: "missing",
       dilution_heatmap: "missing",
       integrity_score: "missing",
-      disclaimer: "Filing KPIs were not returned. Say-Do, dilution, and integrity figures are unavailable.",
+      disclaimer: "",
     },
     mode,
     ticker: tickerA,
@@ -424,14 +422,14 @@ function renderSayDoTimeline(root, timelineRows, ruthlessMode, derivedMode) {
   if (!root) return;
   const rows = asArray(timelineRows).slice(0, 8);
   if (!rows.length) {
-    root.innerHTML = "<div class='report-empty'>— Say-Do timeline was not returned from the filing compare.</div>";
+    root.innerHTML = "<div class='report-empty'>Say-Do timeline was not returned.</div>";
     return;
   }
   const derivedAttr = derivedMode ? ' data-derived="true"' : "";
   root.innerHTML = `
     <div class="mgmt-card-title-row"${derivedAttr}>
-      <h4>The Say-Do Timeline</h4>
-      <span id="secTimelineWindow" class="mgmt-badge mono-nums">Window: ${rows.length}Q${derivedMode ? " · modeled" : ""}</span>
+      <h4>Say-Do</h4>
+      <span id="secTimelineWindow" class="mgmt-badge mono-nums">${rows.length}Q</span>
     </div>
     <div class="saydo-timeline"${derivedAttr}>
       ${rows.map((row) => {
@@ -455,7 +453,7 @@ function renderSayDoTimeline(root, timelineRows, ruthlessMode, derivedMode) {
                 ${Number.isFinite(Number(row.realized)) ? ` | Realized ${safeNum(row.realized, 2)}` : ""}
                 ${variance !== null ? ` | Variance ${pctText(variance, 1)}` : ""}
               </div>
-              <div class="muted mono-nums">Source: ${htmlText(row.source)}</div>
+              <div class="muted mono-nums" hidden></div>
             </div>
           </article>
         `;
@@ -469,7 +467,7 @@ function renderIntegrityScorecard(root, scorecard, derivedMode = false) {
   const rawScore = Number(scorecard?.score);
   const pillars = asArray(scorecard?.pillars).slice(0, 4);
   if (!Number.isFinite(rawScore) && !pillars.length) {
-    root.innerHTML = "<div class='report-empty'>— Integrity score was not returned from the filing compare.</div>";
+    root.innerHTML = "<div class='report-empty'>Integrity score was not returned.</div>";
     return;
   }
   const score = Number.isFinite(rawScore) ? clamp(0, rawScore, 100) : null;
@@ -481,14 +479,14 @@ function renderIntegrityScorecard(root, scorecard, derivedMode = false) {
       : YourThemeConfig.chart.gauge.weak;
   root.innerHTML = `
     <div class="mgmt-card-title-row">
-      <h4>The Integrity Scorecard</h4>
-      <span class="mgmt-badge">4 Pillars${derivedMode ? " · modeled" : ""}</span>
+      <h4>Integrity</h4>
+      <span class="mgmt-badge">4 Pillars</span>
     </div>
     <div class="integrity-score-wrap">
       <div class="integrity-gauge" style="--score:${score ?? 0};--gauge:${gaugeColor}">
         <div class="integrity-gauge-inner">
-          <div class="integrity-gauge-value mono-nums">${score === null ? "—" : Math.round(score)}</div>
-          <div class="integrity-gauge-label">${score === null ? "—" : htmlText(band.toUpperCase())}</div>
+          <div class="integrity-gauge-value mono-nums">${score === null ? "" : Math.round(score)}</div>
+          <div class="integrity-gauge-label">${score === null ? "" : htmlText(band.toUpperCase())}</div>
         </div>
       </div>
       <div class="integrity-pillars">
@@ -515,21 +513,7 @@ function heatCellClass(value, thresholds) {
 }
 
 function buildAnalystAnnotation(flag) {
-  const title = safeText(flag?.title).toLowerCase();
-  const evidence = safeText(flag?.evidence);
-  if (title.includes("dilution")) return "Share count rises, ownership quality falls. Math stays undefeated.";
-  if (title.includes("tsr") || title.includes("comp") || title.includes("insider")) {
-    return "Compensation optimism is outpacing shareholder outcomes. Incentives need a flashlight.";
-  }
-  if (title.includes("guidance") || title.includes("outlook") || title.includes("hedge")) {
-    return "Plenty of caveats, limited commitments. Language risk usually precedes execution risk.";
-  }
-  if (safeText(flag?.severity).toLowerCase().includes("high")) {
-    return "High-severity discrepancy flagged. Treat this as thesis risk, not noise.";
-  }
-  return evidence
-    ? `Cross-check filing evidence: ${evidence}`
-    : "Analyst engine flagged a governance/execution anomaly. Verify source text directly.";
+  return "";
 }
 
 function renderDilutionHeatmap(root, heatRows, derivedMode) {
@@ -537,14 +521,14 @@ function renderDilutionHeatmap(root, heatRows, derivedMode) {
   const rows = asArray(heatRows).slice(0, 10);
   const th = YourThemeConfig.chart.heatmap.thresholds;
   if (!rows.length) {
-    root.innerHTML = "<div class='report-empty'>— Dilution and SBC figures were not returned from the filing compare.</div>";
+    root.innerHTML = "<div class='report-empty'>Dilution and SBC figures were not returned.</div>";
     return;
   }
   const derivedAttr = derivedMode ? ' data-derived="true"' : "";
   root.innerHTML = `
     <div class="mgmt-card-title-row"${derivedAttr}>
-      <h4>Dilution &amp; SBC Heatmap</h4>
-      <span class="mgmt-badge mono-nums">SBC x NI x Price${derivedMode ? " · modeled" : ""}</span>
+      <h4>Dilution and SBC</h4>
+      <span class="mgmt-badge mono-nums">SBC x NI x Price</span>
     </div>
     <div class="dilution-table-wrap"${derivedAttr}>
       <table class="dilution-table mono-nums">
@@ -566,12 +550,12 @@ function renderDilutionHeatmap(root, heatRows, derivedMode) {
               <td class="${heatCellClass(row.sbc_pct_rev, th.sbcPctRevenue)}">${pctText(row.sbc_pct_rev)}</td>
               <td class="${heatCellClass(-row.net_income_musd, th.netIncomeRisk)}">${usdMillionsText(row.net_income_musd)}</td>
               <td class="${heatCellClass(-row.price_return_pct, th.priceReturnRisk)}">${pctText(row.price_return_pct)}</td>
-              <td class="${heatCellClass(row.correlation, th.correlationRisk)}">${Number.isFinite(Number(row.correlation)) ? finiteNumber(row.correlation, 0).toFixed(2) : "n/a"}</td>
+              <td class="${heatCellClass(row.correlation, th.correlationRisk)}">${Number.isFinite(Number(row.correlation)) ? finiteNumber(row.correlation, 0).toFixed(2) : ""}</td>
             </tr>
           `).join("")}
         </tbody>
       </table>
-      <p class="muted">Hotter cells indicate higher dilution pressure and weaker earnings/price coupling.</p>
+      <p class="muted"></p>
     </div>
   `;
 }
@@ -580,17 +564,17 @@ function renderRedFlags(root, redFlags, ruthlessMode) {
   if (!root) return;
   const flags = asArray(redFlags);
   if (!flags.length) {
-    root.innerHTML = "<div class='report-empty'>No red flags were detected from the latest payload.</div>";
+    root.innerHTML = "<div class='report-empty'></div>";
     return;
   }
   const filtered = ruthlessMode ? flags.filter((f) => severityClass(f.severity) !== "sev-low") : flags;
   if (!filtered.length) {
-    root.innerHTML = "<div class='report-empty'>Ruthless Mode is on: no medium/high severity flags in the selected window.</div>";
+    root.innerHTML = "<div class='report-empty'></div>";
     return;
   }
   root.innerHTML = `
     <div class="mgmt-card-title-row">
-      <h4>Ruthless Mode Red Flags</h4>
+      <h4>Red flags</h4>
       <span class="mgmt-badge">${ruthlessMode ? "Ruthless: ON" : "Ruthless: OFF"}</span>
     </div>
     <div class="redflag-list">
@@ -612,9 +596,9 @@ function renderRedFlags(root, redFlags, ruthlessMode) {
 export function renderSecAnalysisCard(label, analysis) {
   if (!analysis) return "";
   const themes = (analysis.key_themes || []).slice(0, 3).map((t) => `<li>${htmlText(t)}</li>`).join("");
-  const risks = (analysis.risk_terms || []).slice(0, 5).join(", ") || "None highlighted";
+  const risks = (analysis.risk_terms || []).slice(0, 5).join(", ") || "";
   const guidance = safeText(analysis.guidance_signal || "neutral");
-  const takeaway = safeText(analysis.high_level_takeaway || "No takeaway.");
+  const takeaway = safeText(analysis.high_level_takeaway || "");
   const verdict = safeText(analysis.verdict || "neutral");
   const filingUrl = safeText(analysis.filing_url || "");
   const confidence = Number.isFinite(Number(analysis.confidence)) ? Number(analysis.confidence) : null;
@@ -623,12 +607,12 @@ export function renderSecAnalysisCard(label, analysis) {
   const limits = (analysis.limits || []).slice(0, 3);
   const analysisMode = safeText(analysis.analysis_mode || "full_text");
   const warning = analysisMode !== "full_text" || limits.length
-    ? `<div class="report-callout warn">Mode: ${htmlText(analysisMode)}. ${limits.length ? `Limits: ${htmlText(limits.join("; "))}` : "Reduced confidence mode."}</div>`
+    ? `<div class="report-callout warn">${limits.length ? `Limits: ${htmlText(limits.join("; "))}` : ""}</div>`
     : "";
   const confidenceBandLabel = confidenceBand(confidence);
   const whatChanged = (analysis.what_changed || analysis.delta_highlights || []).slice(0, 2);
   const whyMatters = (analysis.why_it_matters || analysis.impact_notes || []).slice(0, 2);
-  const falsifier = safeText(analysis.falsifier || analysis.what_would_falsify || limits[0] || "Falsifier signal unavailable.");
+  const falsifier = safeText(analysis.falsifier || analysis.what_would_falsify || limits[0] || "");
   return `
     <div class="compare-card">
       <h4>${htmlText(label)}</h4>
@@ -636,24 +620,24 @@ export function renderSecAnalysisCard(label, analysis) {
       ${warning}
       <ul class="report-bullets">
         <li>Form: ${htmlText(analysis.form)} | Filed: ${htmlText(analysis.filing_date)}${safeHttpUrl(filingUrl) ? ` | <a href="${htmlText(safeHttpUrl(filingUrl))}" target="_blank" rel="noopener noreferrer">View filing</a>` : ""}</li>
-        <li>Evidence quality: ${htmlText(analysisModeLabel(analysisMode))}</li>
+        <li></li>
         <li>Guidance: <span class="${statusClass(guidance === "negative" ? "bad" : guidance === "positive" ? "good" : "neutral")}">${htmlText(guidance)}</span></li>
         <li>Risk terms: ${htmlText(risks)}</li>
         <li>Takeaway: ${htmlText(takeaway)}</li>
       </ul>
-      <div class="subtle">Decision discipline</div>
+      <div class="subtle"></div>
       <ul class="report-bullets">
         <li>Claim: ${htmlText(takeaway)}</li>
-        <li>Evidence: ${htmlText((evidence[0]?.quote || evidence[0]?.claim || "Unavailable"))}</li>
-        <li>Confidence: ${confidence !== null ? `${htmlText(confidence)}/100 (${htmlText(confidenceBandLabel)})` : "Unavailable"}</li>
-        <li>Falsifier: ${htmlText(falsifier)}</li>
+        <li>Evidence: ${htmlText((evidence[0]?.quote || evidence[0]?.claim || ""))}</li>
+        <li>Confidence: ${confidence !== null ? `${htmlText(confidence)}/100 (${htmlText(confidenceBandLabel)})` : ""}</li>
+        <li>Falsifier: ${htmlText(falsifier === "Falsifier signal unavailable." ? "" : falsifier)}</li>
       </ul>
       ${whatChanged.length ? `<div class="subtle">What changed</div><ul class="report-bullets">${whatChanged.map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>` : ""}
       ${whyMatters.length ? `<div class="subtle">Why it matters</div><ul class="report-bullets">${whyMatters.map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>` : ""}
       ${why.length ? `<div class="subtle">Why this verdict</div><ul class="report-bullets">${why.map((w) => `<li>${htmlText(w)}</li>`).join("")}</ul>` : ""}
       ${evidence.length ? `<div class="subtle">Top evidence</div><ul class="report-bullets">${evidence.map((ev) => `<li>${htmlText(ev.claim || "Evidence")}: ${htmlText(ev.quote || "")}</li>`).join("")}</ul>` : ""}
       <div class="subtle">Top themes</div>
-      <ul class="report-bullets">${themes || "<li>No theme sentences extracted.</li>"}</ul>
+      <ul class="report-bullets">${themes || "<li></li>"}</ul>
     </div>
   `;
 }
@@ -676,11 +660,11 @@ export function buildNarrativeSummary(comparePayload) {
   const similarities = compare.similarities || [];
   const differences = compare.differences || [];
   const material = compare.material_changes || [];
-  const investor = compare.investor_takeaway || "No investor takeaway was generated.";
+  const investor = compare.investor_takeaway || "";
 
-  const firstSimilarity = similarities[0] || "The filings share limited direct overlap.";
-  const firstDifference = differences[0] || "No major contrast surfaced in the initial pass.";
-  const firstMaterial = material[0] || "No strongly material disclosure change was detected.";
+  const firstSimilarity = similarities[0] || "";
+  const firstDifference = differences[0] || "";
+  const firstMaterial = material[0] || "";
   return `${investor} ${firstSimilarity} ${firstDifference} ${firstMaterial}`;
 }
 
@@ -690,12 +674,9 @@ function buildManagementFidelityBanner(dashboard, compare) {
   const disclaimer = safeText(fidelity.disclaimer || "");
   const isDerived = isDerivedFidelity(dashboard);
   if (!isDerived && !disclaimer) return "";
-  const message = disclaimer || (
-    compareMode === "metadata_fallback"
-      ? "SEC compare used EDGAR metadata only. Management figures that were not returned are unavailable."
-      : "A management section is marked synthetic. Treat modeled cells as not filing data."
-  );
-  return `<div class="report-callout warn sec-fidelity-banner">${htmlText(message)}</div>`;
+  void disclaimer;
+  void compareMode;
+  return "";
 }
 
 function fidelityMarksSynthetic(value) {
@@ -752,7 +733,7 @@ export function renderSecCompareEmpty(message) {
   const heatmapRoot = document.getElementById("secDilutionHeatmap");
   const redFlagsRoot = document.getElementById("secRedFlagsPanel");
   const fidelityTop = document.getElementById("secCompareFidelityBanner");
-  const msg = safeText(message || "No SEC compare data available.");
+  const msg = safeText(message || "");
   const lower = msg.toLowerCase();
   const isLoading = lower.includes("running");
   const isError =
@@ -764,7 +745,7 @@ export function renderSecCompareEmpty(message) {
       </div>`
     : buildOperatorAlertHtml({
         tone: isError ? "bad" : "neutral",
-        headline: isError ? "Data unavailable" : "No results yet",
+        headline: isError ? "Compare failed" : "",
         detail: msg,
       });
   if (headlineRoot) {
@@ -775,7 +756,7 @@ export function renderSecCompareEmpty(message) {
       retryBtn.type = "button";
       retryBtn.className = "btn small secondary";
       retryBtn.setAttribute("data-sec-compare-retry", "");
-      retryBtn.textContent = "Retry compare";
+      retryBtn.textContent = "Retry";
       retryBtn.addEventListener("click", () => void runSecCompare());
       headlineRoot.querySelector(".operator-alert, .async-state")?.appendChild(retryBtn) ||
         headlineRoot.appendChild(retryBtn);
@@ -806,7 +787,7 @@ export function renderSecCompareVisual(data, { getDisplayMode = () => "balanced"
   const redFlagsRoot = document.getElementById("secRedFlagsPanel");
   if (!headlineRoot || !narrativeRoot || !changesRoot || !evidenceRoot) return;
   if (!data || !data.ok) {
-    renderSecCompareEmpty("No SEC compare data available.");
+    renderSecCompareEmpty("");
     return;
   }
 
@@ -816,7 +797,7 @@ export function renderSecCompareVisual(data, { getDisplayMode = () => "balanced"
   const leftLabel = compare.left_label || "Left";
   const rightLabel = compare.right_label || "Right";
   const forensic = compare.forensic_divergence || {};
-  const sentimentTag = safeText(compare.sentiment_tag || forensic.sentiment_tag || "[NEUTRAL/BOILERPLATE]");
+  const sentimentTag = safeText(compare.sentiment_tag || forensic.sentiment_tag || "");
   const similaritiesRaw = compare.top_commonalities || compare.similarities || [];
   const differencesRaw = compare.top_differences || compare.differences || [];
   const materialRaw = compare.material_changes || [];
@@ -828,12 +809,12 @@ export function renderSecCompareVisual(data, { getDisplayMode = () => "balanced"
     .filter(([, v]) => v !== null && v !== undefined && v !== "")
     .map(([k, v]) => `<span class="delta-chip">${htmlText(toReadableDeltaLabel(k))}: ${safeNum(v, 0) >= 0 ? "+" : ""}${htmlText(v)}</span>`)
     .join("");
-  const headline = safeText(compare.summary_headline || compare.investor_takeaway || "SEC compare completed");
+  const headline = safeText(compare.summary_headline || compare.investor_takeaway || "");
   const narrative = safeText(buildNarrativeSummary(data));
   const redFlags = Array.isArray(forensic.red_flag_ledger) ? forensic.red_flag_ledger : [];
   const moat = forensic.margin_moat_check || {};
   const moatBullets = Array.isArray(moat.bullets) ? moat.bullets : [];
-  const tldrVerdict = safeText(forensic.tldr_verdict || compare.investor_takeaway || "No clear divergence verdict generated.");
+  const tldrVerdict = safeText(forensic.tldr_verdict || compare.investor_takeaway || "");
   const compareConfidence = Number.isFinite(Number(compare.compare_confidence)) ? Number(compare.compare_confidence) : null;
   const analysisMode = safeText(compare.analysis_mode || data.analysis_mode || "full_text");
   const evidenceMode = analysisModeLabel(analysisMode);
@@ -845,16 +826,15 @@ export function renderSecCompareVisual(data, { getDisplayMode = () => "balanced"
     .filter(Boolean)
     .map((side, idx) => {
       const label = idx === 0 ? leftLabel : rightLabel;
-      const quote = safeText((side?.evidence || [])[0]?.quote || side?.high_level_takeaway || "No quote snippet.");
-      return `${label} ${safeText(side?.form || "form")} (${safeText(side?.filing_date || "n/a")}): ${quote}`;
+      const quote = safeText((side?.evidence || [])[0]?.quote || side?.high_level_takeaway || "");
+      return `${label}${side?.form ? ` ${safeText(side.form)}` : ""}${side?.filing_date ? ` (${safeText(side.filing_date)})` : ""}: ${quote}`;
     });
   const managementQuotes = evidenceRanked
     .map((ev) => safeText(ev?.quote || ""))
     .filter(Boolean)
     .slice(0, 3);
   const calcBreadcrumbs = [
-    `Compare confidence: ${compareConfidence !== null ? `${safeText(compareConfidence)}/100` : "n/a"}`,
-    `Evidence quality mode: ${evidenceMode}`,
+    compareConfidence !== null ? `Compare confidence: ${safeText(compareConfidence)}/100` : "",
     `Metric delta fields captured: ${Object.keys(deltas || {}).length}`,
     `Red flag count: ${redFlags.length}`,
   ];
@@ -862,7 +842,7 @@ export function renderSecCompareVisual(data, { getDisplayMode = () => "balanced"
   const freshnessRight = freshnessLabel(right?.filing_date);
   const warning = analysisMode !== "full_text" || compareLimits.length;
   const whatChanged = materialRaw.length ? materialRaw.slice(0, 3) : differencesRaw.slice(0, 3);
-  const whyItMatters = rationale.length ? rationale : [safeText(compare.investor_takeaway || "Impact statement unavailable.")];
+  const whyItMatters = rationale.length ? rationale : [safeText(compare.investor_takeaway || "")];
   const falsifierLines = (compare.what_would_falsify || compare.falsifier || compareLimits || []).slice(0, 2);
   const diffChips = [...materialRaw.slice(0, 3), ...differencesRaw.slice(0, 3)]
     .filter(Boolean)
@@ -872,61 +852,61 @@ export function renderSecCompareVisual(data, { getDisplayMode = () => "balanced"
 
   headlineRoot.innerHTML = `
     <div class="report-section compare-headline-card">
-      <h4>Variant vs Consensus</h4>
+      <h4>Variant</h4>
       <div><span class="${sentimentTagClass(sentimentTag)}">${htmlText(sentimentTag)}</span></div>
       <div class="compare-lead">${htmlText(headline)}</div>
       ${diffChips ? `<div class="sec-diff-chips">${diffChips}</div>` : ""}
-      <div class="subtle">View: ${htmlText(humanizeAnalysisMode(safeText(data.mode || compare.mode || "N/A")))} | Form: ${htmlText(data.form_type || "N/A")} | Evidence quality: ${htmlText(evidenceMode)}${compareConfidence !== null ? ` | Confidence: ${htmlText(compareConfidence)}/100 (${htmlText(confidenceBandLabel)})` : " | Confidence: Unavailable"}</div>
-      <div class="subtle">Freshness: ${htmlText(leftLabel)} <span class="pill ${freshnessLeft.css}">${htmlText(freshnessLeft.label)}</span> · ${htmlText(rightLabel)} <span class="pill ${freshnessRight.css}">${htmlText(freshnessRight.label)}</span></div>
-      ${warning ? `<div class="report-callout warn">Reduced confidence context. ${compareLimits.length ? `Limits: ${htmlText(compareLimits.join("; "))}` : "Metadata fallback or partial evidence mode."}</div>` : ""}
+      <div class="subtle">View: ${htmlText(humanizeAnalysisMode(safeText(data.mode || compare.mode || "")))} | Form: ${htmlText(data.form_type || "")}${compareConfidence !== null ? ` | Confidence: ${htmlText(compareConfidence)}/100 (${htmlText(confidenceBandLabel)})` : ""}</div>
+      <div class="subtle" hidden></div>
+      ${warning ? `<div class="report-callout warn">${compareLimits.length ? `Limits: ${htmlText(compareLimits.join("; "))}` : ""}</div>` : ""}
       <ul class="report-bullets">
         <li>Claim: ${htmlText(compare.investor_takeaway || headline)}</li>
-        <li>Evidence: ${htmlText(evidenceRanked[0]?.quote || evidenceRanked[0]?.claim || "Unavailable")}</li>
-        <li>Confidence: ${compareConfidence !== null ? `${htmlText(compareConfidence)}/100 (${htmlText(confidenceBandLabel)})` : "Unavailable"}</li>
-        <li>Falsifier: ${htmlText(falsifierLines[0] || compareLimits[0] || "Falsifier unavailable")}</li>
+        <li>Evidence: ${htmlText(evidenceRanked[0]?.quote || evidenceRanked[0]?.claim || "")}</li>
+        <li>Confidence: ${compareConfidence !== null ? `${htmlText(compareConfidence)}/100 (${htmlText(confidenceBandLabel)})` : ""}</li>
+        <li>Falsifier: ${htmlText(falsifierLines[0] || compareLimits[0] || "")}</li>
       </ul>
     </div>
   `;
 
   narrativeRoot.innerHTML = `
     <div class="report-section compare-narrative-card">
-      <h4>Decision Narrative</h4>
+      <h4>Narrative</h4>
       <div class="subtle">What changed</div>
       <ul class="report-bullets">
-        ${(whatChanged.length ? whatChanged : differencesRaw.slice(0, 4)).map((x) => `<li>${htmlText(x)}</li>`).join("") || "<li>No newly introduced legal-risk language flagged.</li>"}
+        ${(whatChanged.length ? whatChanged : differencesRaw.slice(0, 4)).map((x) => `<li>${htmlText(x)}</li>`).join("") || "<li></li>"}
       </ul>
       <div class="subtle">Why it matters</div>
       <ul class="report-bullets">${whyItMatters.map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>
       <div class="subtle">What would falsify</div>
-      <ul class="report-bullets">${(falsifierLines.length ? falsifierLines : ["No explicit falsifier was provided by the payload."]).map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>
+      <ul class="report-bullets">${(falsifierLines.length ? falsifierLines : [""]).map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>
     </div>
   `;
 
   changesRoot.innerHTML = `
     <div class="report-section compare-changes-card">
-      <h4>PM Support Context</h4>
+      <h4>Support</h4>
       <div class="subtle">Red flag ledger</div>
       <ul class="report-bullets">
-        ${(redFlags.length ? redFlags : differencesRaw.slice(0, 4)).map((x) => `<li>${htmlText(x)}</li>`).join("") || "<li>No newly introduced legal-risk language flagged.</li>"}
+        ${(redFlags.length ? redFlags : differencesRaw.slice(0, 4)).map((x) => `<li>${htmlText(x)}</li>`).join("") || "<li></li>"}
       </ul>
       <div class="subtle">Margin &amp; Moat Check</div>
       <ul class="report-bullets">
         ${(moatBullets.length ? moatBullets : [narrative]).map((x) => `<li>${htmlText(x)}</li>`).join("")}
       </ul>
       <div class="subtle">Metric Context</div>
-      <div>${deltaChips || "<span class='muted'>No material metric deltas captured.</span>"}</div>
+      <div>${deltaChips || "<span class='muted'></span>"}</div>
       <div class="subtle">Filing Excerpts</div>
-      <ul class="report-bullets">${(filingExcerpts.length ? filingExcerpts : ["No filing excerpts available."]).map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>
+      <ul class="report-bullets">${(filingExcerpts.length ? filingExcerpts : [""]).map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>
       <div class="subtle">Management Quotes</div>
-      <ul class="report-bullets">${(managementQuotes.length ? managementQuotes : ["No management quotes surfaced."]).map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>
-      <div class="subtle">Calculation Breadcrumbs</div>
-      <ul class="report-bullets">${calcBreadcrumbs.map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>
-      <div class="subtle">The "TL;DR Verdict"</div>
+      <ul class="report-bullets">${(managementQuotes.length ? managementQuotes : [""]).map((x) => `<li>${htmlText(x)}</li>`).join("")}</ul>
+      <div class="subtle" hidden></div>
+      <ul class="report-bullets" hidden></ul>
+      <div class="subtle">Verdict</div>
       <div class="compare-lead">${htmlText(tldrVerdict)}</div>
       <div class="subtle">Shared context</div>
-      <ul class="report-bullets">${similarities || "<li>No major similarities highlighted.</li>"}</ul>
+      <ul class="report-bullets">${similarities || "<li></li>"}</ul>
       <div class="subtle">Divergence context</div>
-      <ul class="report-bullets">${material || differences || "<li>No major differences highlighted.</li>"}</ul>
+      <ul class="report-bullets">${material || differences || "<li></li>"}</ul>
       ${evidenceRanked.length ? `<div class="subtle">Top evidence snippets</div><ul class="report-bullets">${evidenceRanked.map((ev) => `<li>${htmlText(ev.claim || "Evidence")}: ${htmlText(ev.quote || "")}</li>`).join("")}</ul>` : ""}
     </div>
   `;
@@ -940,19 +920,15 @@ export function renderSecCompareVisual(data, { getDisplayMode = () => "balanced"
   const ruthlessMode = Boolean(data.management_dashboard?.ruthless_mode || state.secRuthlessMode);
   const dashboard = data.management_dashboard || buildFallbackManagementDashboard(data, {
     mode: data.mode || compare.mode || "ticker_over_time",
-    tickerA: left?.ticker || leftLabel || "N/A",
+    tickerA: left?.ticker || leftLabel || "",
     tickerB: right?.ticker || rightLabel || "",
   });
   const fidelityBanner = buildManagementFidelityBanner(dashboard, compare);
   const fidelityTop = document.getElementById("secCompareFidelityBanner");
   if (fidelityTop) {
-    if (fidelityBanner) {
-      fidelityTop.hidden = false;
-      fidelityTop.innerHTML = fidelityBanner;
-    } else {
-      fidelityTop.hidden = true;
-      fidelityTop.innerHTML = "";
-    }
+    void fidelityBanner;
+    fidelityTop.hidden = true;
+    fidelityTop.innerHTML = "";
   }
   setSecCompareActionRow(safeText(left?.ticker || data.management_dashboard?.ticker || ""));
   renderSayDoTimeline(timelineRoot, normalizeTimelineRows(dashboard), ruthlessMode, sectionIsSynthetic(dashboard, "say_do_timeline"));
@@ -972,21 +948,21 @@ export async function buildFallbackSecCompare(mode, tickerA, tickerB, formType) 
     const out = await api.get(`/api/report/${ticker}?section=edgar&skip_mirofish=true&skip_edgar=false`, { timeoutMs: 180000 });
     if (!out.ok) return { ok: false, error: out.error || `Failed report fetch for ${ticker}` };
     const sectionData = out.data?.data || out.data?.edgar || null;
-    if (!sectionData) return { ok: false, error: `Missing EDGAR payload for ${ticker}` };
+    if (!sectionData) return { ok: false, error: `No EDGAR payload for ${ticker}` };
     const filings = (sectionData.recent_filings || []).filter((f) => String(f.form || "").toUpperCase() === safeForm);
     const filing = filings[0] || sectionData.recent_filings?.[0] || {};
     return {
       ok: true,
       ticker: ticker,
       form: filing.form || safeForm,
-      filing_date: filing.date || "N/A",
+      filing_date: filing.date || "",
       filing_url: filing.url || "",
       guidance_signal: "neutral",
       key_themes: (sectionData.risk_reasons || []).slice(0, 4).map((r) => `Risk note: ${r}`),
       risk_terms: (sectionData.risk_reasons || []).map((r) => String(r).toLowerCase()),
       high_level_takeaway: (sectionData.risk_reasons || []).length
         ? sectionData.risk_reasons.slice(0, 2).join("; ")
-        : "No notable filing risks in current metadata snapshot.",
+        : "",
       kpi_signals: {
         revenue_mentions: [],
         profit_mentions: [],
@@ -1006,14 +982,11 @@ export async function buildFallbackSecCompare(mode, tickerA, tickerB, formType) 
     const differences = [];
     if (leftOnly.length) differences.push(`${leftLabel} unique risk notes: ${leftOnly.slice(0, 4).join(", ")}.`);
     if (rightOnly.length) differences.push(`${rightLabel} unique risk notes: ${rightOnly.slice(0, 4).join(", ")}.`);
-    if (!differences.length) differences.push("Risk posture appears similar based on EDGAR metadata.");
-    const sentimentTag = differences.length > 1 ? "[BEARISH CHANGE]" : "[NEUTRAL/BOILERPLATE]";
+    if (!differences.length) differences.push("");
+    const sentimentTag = differences.length > 1 ? "[BEARISH CHANGE]" : "";
     const redFlagLedger = differences.slice(0, 3);
-    const marginMoatBullets = [
-      `${leftLabel}: revenue references from metadata are limited; innovation signal may be undercounted in fallback mode.`,
-      `${rightLabel}: revenue references from metadata are limited; innovation signal may be undercounted in fallback mode.`,
-    ];
-    const tldrVerdict = `${leftLabel} vs ${rightLabel} remains inconclusive under metadata-only mode; use full SEC compare endpoint for a reliable divergence call.`;
+    const marginMoatBullets = [];
+    const tldrVerdict = `${leftLabel} vs ${rightLabel}`;
     return {
       ok: true,
       mode: compareMode,
@@ -1027,7 +1000,7 @@ export async function buildFallbackSecCompare(mode, tickerA, tickerB, formType) 
         right_label: rightLabel,
         similarities: commonRisks.length
           ? [`Shared risk notes: ${commonRisks.slice(0, 5).join(", ")}.`]
-          : ["Limited overlap from metadata-only filing notes."],
+          : [],
         differences,
         metric_deltas: {},
         sentiment_tag: sentimentTag,
@@ -1046,16 +1019,16 @@ export async function buildFallbackSecCompare(mode, tickerA, tickerB, formType) 
           tldr_verdict: tldrVerdict,
         },
         material_changes: [],
-        summary_headline: "Metadata-only compare completed.",
-        narrative_summary: "This compare uses EDGAR metadata fallback only. It highlights broad risk-note overlap and differences but does not parse full filing text.",
+        summary_headline: "",
+        narrative_summary: "",
         top_differences: differences.slice(0, 3),
         top_commonalities: commonRisks.length
           ? [`Shared risk notes: ${commonRisks.slice(0, 5).join(", ")}.`]
-          : ["Limited overlap from metadata-only filing notes."],
-        investor_takeaway: "Fallback compare is based on EDGAR metadata only. Enable SEC compare API for deeper filing-text analysis.",
+          : [],
+        investor_takeaway: "",
         analysis_mode: "metadata_fallback",
         compare_confidence: null,
-        limits: ["Metadata-only fallback (full filing text unavailable)"],
+        limits: [],
       },
     };
   };
@@ -1070,8 +1043,8 @@ export async function buildFallbackSecCompare(mode, tickerA, tickerB, formType) 
   const latest = await fetchEdgar(tickerA);
   if (!latest.ok) return { ok: false, error: latest.error };
   return toComparePayload(
-    { ...latest, ticker: tickerA, filing_date: latest.filing_date || "latest" },
-    { ...latest, ticker: tickerA, filing_date: "prior (metadata fallback)", high_level_takeaway: "Prior filing text compare unavailable in fallback mode." },
+    { ...latest, ticker: tickerA, filing_date: latest.filing_date || "" },
+    { ...latest, ticker: tickerA, filing_date: "", high_level_takeaway: "" },
     mode,
     `${tickerA} latest`,
     `${tickerA} prior`,
@@ -1086,7 +1059,7 @@ function paintSecSurface(stateName, title, detail, extras = {}) {
     stateName,
     title,
     detail,
-    hint: extras.hint || "filings · profile · red flags",
+    hint: extras.hint || "",
     output: extras.output,
     data: extras.data,
     action: extras.action,
@@ -1114,7 +1087,7 @@ export function applySecCompareTickerStale(inputTicker) {
   paintSecSurface(
     "partial",
     `Showing ${shown}. Re-run for ${inputA || "the current ticker"}.`,
-    "SEC compare still displays the previous filing pair.",
+    "",
     {
       output: { value: "Stale", sub: "compare", tone: "warn" },
       data: { value: "Stale", sub: `showing ${shown}`, tone: "warn" },
@@ -1143,10 +1116,10 @@ export async function runSecCompare({ getDisplayMode = () => "balanced" } = {}) 
     paintSecSurface(
       "empty",
       "Ticker A required.",
-      "Choose a company before running filing compare.",
+      "",
       {
         output: { value: "None", sub: "compare" },
-        data: { value: "—", sub: "ticker A" },
+        data: { value: "", sub: "ticker A" },
         action: { value: "Wait", sub: "enter ticker" },
         meter: null,
       },
@@ -1157,10 +1130,10 @@ export async function runSecCompare({ getDisplayMode = () => "balanced" } = {}) 
     paintSecSurface(
       "empty",
       "Ticker B required.",
-      "Two-company compare needs a second ticker.",
+      "",
       {
         output: { value: "None", sub: "compare" },
-        data: { value: "—", sub: "ticker B" },
+        data: { value: "", sub: "ticker B" },
         action: { value: "Wait", sub: "enter pair" },
         meter: null,
       },
@@ -1170,20 +1143,20 @@ export async function runSecCompare({ getDisplayMode = () => "balanced" } = {}) 
 
   const gen = ++_secCompareGen;
   btn.disabled = true;
-  meta.textContent = "Status: queued";
+  meta.textContent = "Queued";
   paintSecSurface(
     "loading",
-    `Running SEC compare for ${tickerA}${tickerB ? ` vs ${tickerB}` : ""}.`,
-    "Fetching filing evidence, profile, red flags, and narrative changes.",
+    `Running ${tickerA}${tickerB ? ` vs ${tickerB}` : ""}.`,
+    "",
     {
-      output: { value: "…", sub: "compare" },
-      data: { value: "…", sub: "filings" },
+      output: { value: "...", sub: "compare" },
+      data: { value: "...", sub: "filings" },
       action: { value: "Wait", sub: "hold" },
       meter: null,
     },
   );
-  renderSecCompareEmpty("Running SEC compare...");
-  updateActionCenter({ title: "SEC Compare Running", message: "Comparing filing evidence. This can take a moment.", severity: "info" });
+  renderSecCompareEmpty("Running...");
+  updateActionCenter({ title: "SEC Compare Running", message: "", severity: "info" });
   try {
     let usedFallback = false;
     let profilePersistFailed = false;
@@ -1199,7 +1172,7 @@ export async function runSecCompare({ getDisplayMode = () => "balanced" } = {}) 
       );
       profilePersistFailed = !profilePersistOut?.ok;
     }
-    meta.textContent = "Status: fetching data";
+    meta.textContent = "Fetching";
     let payload = null;
     const compareOut = await api.getSecCompare(
       {
@@ -1218,20 +1191,20 @@ export async function runSecCompare({ getDisplayMode = () => "balanced" } = {}) 
     if (compareOut.ok) {
       payload = compareOut.data;
     } else if (compareOut.status === 404 || String(compareOut.error || "").toLowerCase().includes("not found")) {
-      meta.textContent = "Status: fetching data (metadata fallback mode)";
+      meta.textContent = "Fetching";
       usedFallback = true;
       const fallback = await buildFallbackSecCompare(mode, tickerA, tickerB, formType);
       if (gen !== _secCompareGen) return;
       if (!fallback.ok) {
-        meta.textContent = "Status: partial failure (fetching failed)";
+        meta.textContent = "Partial failure";
         renderSecCompareEmpty(safeText(fallback.error || "Compare failed."));
         paintSecSurface(
           "error",
           "SEC compare failed.",
           safeText(fallback.error || "Compare failed."),
           {
-            output: { value: "—", sub: "compare" },
-            data: { value: "—", sub: "filings" },
+            output: { value: "", sub: "compare" },
+            data: { value: "", sub: "filings" },
             action: { value: "Retry", sub: "reload", tone: "bad" },
             meter: null,
           },
@@ -1241,15 +1214,15 @@ export async function runSecCompare({ getDisplayMode = () => "balanced" } = {}) 
       }
       payload = fallback;
     } else {
-      meta.textContent = "Status: partial failure (fetching failed)";
+      meta.textContent = "Partial failure";
       renderSecCompareEmpty(safeText(compareOut.error || "Compare failed."));
       paintSecSurface(
         "error",
         "SEC compare failed.",
         safeText(compareOut.user_message || compareOut.error || "Compare failed."),
         {
-          output: { value: "—", sub: "compare" },
-          data: { value: "—", sub: "filings" },
+          output: { value: "", sub: "compare" },
+          data: { value: "", sub: "filings" },
           action: { value: "Retry", sub: "reload", tone: "bad" },
           meter: null,
         },
@@ -1257,7 +1230,7 @@ export async function runSecCompare({ getDisplayMode = () => "balanced" } = {}) 
       logEvent({ kind: "report", severity: "error", message: `SEC compare failed: ${compareOut.error}` });
       return;
     }
-    meta.textContent = deepScan ? "Status: scoring (deep proxy scan)" : "Status: scoring";
+    meta.textContent = "Scoring";
     const dashboardOut = await fetchManagementDashboard({
       mode,
       tickerA,
@@ -1277,23 +1250,23 @@ export async function runSecCompare({ getDisplayMode = () => "balanced" } = {}) 
     state.secCompareResult = payload;
     state.secManagementDashboard = payload.management_dashboard;
     state.secRuthlessMode = ruthlessMode;
-    meta.textContent = "Status: drafting";
+    meta.textContent = "Drafting";
     const activeProfile = safeText(payload.management_dashboard?.profile?.selected || profileOverride || "auto_detect");
     const backendPartial = usedFallback || safeText(dashboardOut.source).toLowerCase().includes("fallback");
     const partialFailure = backendPartial || profilePersistFailed;
     if (partialFailure) {
-      meta.textContent = `Status: complete with partial failure · profile: ${activeProfile} · source: ${safeText(dashboardOut.source)}`;
+      meta.textContent = `Partial. ${humanizeKey(activeProfile)}`;
     } else {
-      meta.textContent = `Status: complete · profile: ${activeProfile} · source: bundled_compare${deepScan ? "+deep_scan" : ""}`;
+      meta.textContent = humanizeKey(activeProfile);
     }
     renderProfileStatusFromDashboard(payload.management_dashboard);
     renderSecCompareVisual(payload, { getDisplayMode });
     paintSecSurface(
       partialFailure ? "partial" : "success",
-      `SEC compare complete for ${tickerA}${tickerB ? ` vs ${tickerB}` : ""}.`,
+      `${tickerA}${tickerB ? ` vs ${tickerB}` : ""}`,
       partialFailure
-        ? `Completed with fallback source: ${safeText(dashboardOut.source)}.`
-        : `Profile ${activeProfile}; filing evidence and red flags ready.`,
+        ? ""
+        : "",
       {
         output: {
           value: partialFailure ? "Partial" : "Ready",
@@ -1301,7 +1274,7 @@ export async function runSecCompare({ getDisplayMode = () => "balanced" } = {}) 
           tone: partialFailure ? "warn" : "success",
         },
         data: {
-          value: partialFailure ? "Limited" : "Fresh",
+          value: partialFailure ? "Limited" : "Ready",
           sub: safeText(dashboardOut.source || "filings"),
           tone: partialFailure ? "warn" : "success",
         },
@@ -1316,7 +1289,7 @@ export async function runSecCompare({ getDisplayMode = () => "balanced" } = {}) 
     logEvent({ kind: "report", severity: "info", message: `SEC compare complete for ${tickerA}${tickerB ? ` vs ${tickerB}` : ""}.` });
     updateActionCenter({
       title: "SEC Compare Complete",
-      message: `Filing compare finished for ${tickerA}${tickerB ? ` vs ${tickerB}` : ""}.`,
+      message: `${tickerA}${tickerB ? ` vs ${tickerB}` : ""}`,
       severity: "success",
     });
   } finally {
@@ -1327,7 +1300,7 @@ export async function runSecCompare({ getDisplayMode = () => "balanced" } = {}) 
 export async function resetSecCompareProfileOverride() {
   const select = document.getElementById("secCompareProfile");
   if (select) select.value = "auto";
-  setProfileStatusText("Profile source: auto-detect");
+  setProfileStatusText("");
   const out = await api.post(
     "/api/sec/management-dashboard/profile",
     { profile_override: null, reason: "reset_to_auto", evidence_ref: null },
@@ -1336,7 +1309,7 @@ export async function resetSecCompareProfileOverride() {
   if (!out.ok) return;
   const persisted = safeText(out.data?.profile_override || "");
   if (!persisted) {
-    setProfileStatusText("Profile source: auto-detect (saved override cleared)");
+    setProfileStatusText("");
   }
   renderProfileHistory(out.data?.history_tail || []);
 }

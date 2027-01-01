@@ -27,7 +27,7 @@ function paintReviewSnapshot(stateName, opts = {}) {
     detail = "",
   } = opts;
   paintSystemPanelSnapshot("reviewLoopSnapshot", "reviewLoopSection", stateName, {
-    hint: "Closed loop: packets → resolve → false-positive diagnostics",
+    hint: "Packets, resolve, false positives",
     kpis: [
       {
         label: "PACKETS",
@@ -93,7 +93,7 @@ function renderFeatureLift(lift) {
   const l = lift || {};
   const eras = l.era_splits || {};
   const eraKeys = Object.keys(eras);
-  const coverage = `<small class="muted">Feature coverage: Mgmt integrity ${Number(l.management_integrity_packets) || 0} of ${Number(l.total_packets) || 0} packets.</small>`;
+  const coverage = "";
 
   let tables = "";
   for (const era of eraKeys) {
@@ -108,7 +108,7 @@ function renderFeatureLift(lift) {
       .join("");
     tables += sections;
   }
-  if (!tables) tables = '<div class="muted">No resolved shadow-feature cohorts yet — keep accumulating packets.</div>';
+  if (!tables) tables = '<div class="muted">No resolved cohorts yet.</div>';
 
   const pilot = l.pilot_recommendation || {};
   const ready = pilot.ready_for_single_era_pilot === true;
@@ -122,7 +122,7 @@ function renderFeatureLift(lift) {
 
 function renderProposals(tuning) {
   const proposals = (tuning || {}).proposals || [];
-  if (!proposals.length) return '<div class="muted">No tuning proposals — not enough resolved evidence yet.</div>';
+  if (!proposals.length) return '<div class="muted">No tuning proposals.</div>';
   const items = proposals
     .map(
       (p) => `<li>
@@ -138,7 +138,7 @@ function renderProposals(tuning) {
 
 function renderPackets(packets) {
   if (!Array.isArray(packets) || !packets.length) {
-    return '<div class="muted">No decision packets recorded yet — packets are written at trade execution.</div>';
+    return '<div class="muted">No decision packets yet.</div>';
   }
   const rows = packets
     .slice(0, 15)

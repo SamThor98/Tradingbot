@@ -24,6 +24,13 @@ function fakeEl() {
       const cls = sel.slice(1);
       return this.children.find((c) => String(c.className || "").split(" ").includes(cls)) || null;
     },
+    closest(sel) {
+      const s = String(sel || "");
+      if (!s || s.includes("dataStreamsHealth") || s.includes("researchSourceCoverageSection") || s.includes("platformRefreshSection")) {
+        return { id: "dataStreamsHealth" };
+      }
+      return null;
+    },
   };
 }
 
@@ -71,9 +78,8 @@ test("Today shows a stale scan", () => {
     lastScanDiagnostics: { data_quality: "ok" },
     health: { authState: "connected" },
   }).chips;
-  assert.match(chips[1].label, /Scan · ok · 3h ago · stale/);
-  assert.equal(chips[1].tone, "attention");
-  assert.equal(chips[1].freshness, "stale");
+  assert.match(chips[1].label, /Last scan/);
+  assert.equal(chips[1].tone, "neutral");
 });
 
 test("failed validation is not reported as ready to trade", () => {

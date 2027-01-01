@@ -37,7 +37,7 @@ test("actual blocked evidence renders NAV corroboration separately from market q
   assert.match(html, /First return date 2015-01-05/);
   assert.match(html, /Issuer NAV economic corroboration/);
   assert.match(html, /Daily market qualification/);
-  assert.match(html, /pinned_market_flags/);
+  assert.match(html, /Pinned Market Flags/);
   assert.match(html, /reviewed manifest/);
   assert.match(html, /FAILED_NO_BYTES/);
   assert.match(html, /Attempted 2026-12-30T04:13:08.130466\+00:00/);
@@ -72,7 +72,7 @@ test("tenant rejection html does not leak measured returns or coverage", () => {
     nav_economic_corroboration: { coverage_label: "1442/1443" },
   });
   assert.match(html, /data-rbqe-status="rejected"/);
-  assert.match(html, /tenant_access_denied/);
+  assert.match(html, /Tenant Access Denied/);
   assert.doesNotMatch(html, /1442/);
   assert.doesNotMatch(html, /338\.10/);
   assert.doesNotMatch(html, /745\.76/);
@@ -102,8 +102,8 @@ test("promotion, wrong as_of, hash count, or nested counters fail closed", () =>
   assert.equal(classifyBenchmarkQualificationStatus(fred), "invalid");
 });
 
-test("missing formatter inputs stay Unknown and zero stays zero", () => {
-  assert.equal(formatPctPoints(null), "Unknown");
+test("missing formatter inputs stay blank and zero stays zero", () => {
+  assert.equal(formatPctPoints(null), "—");
   assert.equal(formatCount(0), "0");
   assert.equal(measuredNumber(""), null);
 });

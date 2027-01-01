@@ -30,7 +30,7 @@ test("every candidate shows its disposition, reason, and cited sources", () => {
     assert.ok(row.includes(item.why), item.id);
     for (const id of item.source_ids) assert.ok(row.includes(`<strong>${id}</strong>`), `${item.id} cites ${id}`);
   }
-  assert.match(html, /Evidence as of 2026-12-29/);
+  assert.match(html, /2026-12-29/);
   assert.match(html, /No candidate here is promoted or tradeable/);
   assert.match(html, /mean profit factor 1\.20, worst-era profit factor 1\.00/);
 });
@@ -59,7 +59,7 @@ test("evidence that was not rechecked is flagged, not shown as current", () => {
 test("missing results are not shown as zero and stored precision is kept", () => {
   const html = researchAlphaDispositionHtml(payload());
   assert.match(itemSlice(html, "synthetic:blocked"), /No measured result is stored/);
-  assert.match(itemSlice(html, "synthetic:future"), /<dt>Verified<\/dt><dd>Unknown<\/dd>/);
+  assert.match(itemSlice(html, "synthetic:future"), /<dt>Verified<\/dt><dd>—<\/dd>/);
   assert.match(itemSlice(html, "synthetic:rejected"), /title="-0\.0123456">-0\.01235</);
 });
 

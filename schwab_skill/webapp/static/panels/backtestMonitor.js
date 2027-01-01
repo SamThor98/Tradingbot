@@ -21,7 +21,7 @@ export const METHODOLOGY_LABELS = {
   verified_same_close: "same-close",
   legacy_next_open: "legacy next-open",
   clock_unstamped: "clock unstamped",
-  methodology_unknown: "methodology unknown",
+  methodology_unknown: "methodology not recorded",
   superseded: "superseded",
   research_only: "research only",
 };

@@ -26,7 +26,7 @@ export async function refreshBenchHealth() {
   const host = document.getElementById("benchHealthBody");
   const section = document.getElementById("benchHealthSection");
   if (!host) return;
-  host.innerHTML = `<p class="muted">Checking Ready Bench health.</p>`;
+  host.innerHTML = `<p class="muted">Loading.</p>`;
   if (section) section.setAttribute("data-state", "loading");
   const envelope = await api.get(`/api/bench-health${currentFilters()}`, { timeoutMs: 30000 });
   paint(host, section, envelope);

@@ -65,17 +65,17 @@ const TICKER_RE = /^[A-Z][A-Z0-9.\-]{0,9}$/;
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ISO_RE =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
-const UNKNOWN = "Unknown";
+const UNKNOWN = "";
 const SECTOR_BY_TICKER = new Map(MARKET_TERRAIN_SECTORS.map((row) => [row.ticker, row]));
 const THEME_BY_TICKER = new Map(MARKET_TERRAIN_THEMES.map((row) => [row.ticker, row]));
 
 const STANDING_LIMITS = Object.freeze([
-  "Altitude is the matched SPY-relative return in percentage points from a dated price-only sample.",
-  "Height is not a measure of importance, not a cause, and not a forecast.",
+  "Altitude is SPY-relative return in percentage points.",
+  "Height is not importance, cause, or a forecast.",
   "Split-adjusted close is not dividend total return.",
-  "Missing values stay Unknown. A stored zero stays zero.",
-  "Sandbox arithmetic is hypothetical stress, not a live print, forecast, trading decision, or allocation.",
-  "Unspecified sandbox residuals stay Unknown. They are not filled with zero.",
+  "Missing values stay blank. A stored zero stays zero.",
+  "Sandbox arithmetic is hypothetical stress.",
+  "Unspecified sandbox residuals stay blank.",
 ]);
 
 function isPlainObject(value) {
@@ -614,7 +614,7 @@ function parseShockInput(value) {
 /**
  * Hypothetical arithmetic stress matching core.market_terrain.apply_market_terrain_scenario.
  * hypothetical_return_pct = market_shock_pct + residual_pp.
- * Blank market shock stays blank. Unspecified residuals stay Unknown and are not filled with zero.
+ * Blank market shock stays blank. Unspecified residuals stay blank and are not filled with zero.
  */
 export function applySandboxScenario(model, uiState = {}) {
   const market = parseShockInput(uiState.marketShock);
@@ -658,7 +658,7 @@ export function applySandboxScenario(model, uiState = {}) {
     spyReturnPct: market.value,
     sectors: model.sectors.map(shockRow),
     themes: model.themes.map(shockRow),
-    note: "HYPOTHETICAL arithmetic: return = market shock + residual. Unspecified residuals stay Unknown. Not a live print, not a forecast, not a trading decision, and not a portfolio allocation.",
+    note: "HYPOTHETICAL arithmetic: return = market shock + residual. Unspecified residuals stay blank. Not a live print, not a forecast, not a trading decision, and not a portfolio allocation.",
   };
 }
 
@@ -684,14 +684,14 @@ function visibleRows(model, uiState, sandbox) {
 }
 
 function statusBanner(status) {
-  if (status === "loading") return "Loading the dated sector ETF sample.";
-  if (status === "error") return "The terrain payload failed. No substitute prices are shown.";
-  if (status === "empty") return "No sector ETF sample is stored for this horizon.";
+  if (status === "loading") return "Loading.";
+  if (status === "error") return "Terrain payload failed.";
+  if (status === "empty") return "No sector ETF sample for this horizon.";
   if (status === "unavailable") return "Terrain data is unavailable.";
-  if (status === "stale") return "The stored sample is stale. Measured values stay labeled stale.";
-  if (status === "partial") return "Partial coverage. Missing sector ETFs stay Unknown.";
-  if (status === "unknown") return "Terrain status is Unknown.";
-  return "Measured price-only sample versus matched SPY. Not importance and not cause.";
+  if (status === "stale") return "";
+  if (status === "partial") return "";
+  if (status === "unknown") return "";
+  return "Price-only sample versus SPY.";
 }
 
 function kpiHtml(label, value, hint) {
@@ -699,7 +699,7 @@ function kpiHtml(label, value, hint) {
 }
 
 function flagHtml(status) {
-  return `<span class="mt-flag" data-terrain-state="${escapeHtml(status)}">${escapeHtml(status)}</span>`;
+  return `<span class="mt-flag" data-terrain-state="${escapeHtml(status)}"></span>`;
 }
 
 function controlsHtml(uiState) {
@@ -732,7 +732,7 @@ function controlsHtml(uiState) {
         <option value="positive"${sign === "positive" ? " selected" : ""}>Positive vs SPY</option>
         <option value="negative"${sign === "negative" ? " selected" : ""}>Negative vs SPY</option>
         <option value="flat"${sign === "flat" ? " selected" : ""}>Flat vs SPY</option>
-        <option value="unknown"${sign === "unknown" ? " selected" : ""}>Unknown</option>
+        <option value="unknown"${sign === "unknown" ? " selected" : ""}>Unlabeled</option>
       </select>
     </label>
     <label>View
@@ -980,7 +980,7 @@ function terrainSvg(rows, model, uiState, mode) {
   </svg>
   </div>${
     layout.hiddenLabelCount
-      ? `<p class="mt-label-note">Some map labels are hidden to prevent overlap. Hidden labels are not missing data. Every sector remains in the bars and table, and each prism keeps its title.</p>`
+      ? `<p class="mt-label-note">Some map labels are hidden to prevent overlap.</p>`
       : ""
   }`;
 }
@@ -1014,7 +1014,7 @@ function barsHtml(rows, model, uiState, extraClass = "") {
 
 function detailHtml(row, model, sandbox, mode) {
   if (!row) {
-    return `<aside class="mt-detail" aria-live="polite"><h3>Selected sample</h3><p>Select a sector ETF or theme proxy to read the dated price-only sample.</p></aside>`;
+    return `<aside class="mt-detail" aria-live="polite"><h3>Selected sample</h3><p>Select a name.</p></aside>`;
   }
   const geom = altitudeGeometry(row.relativePp, model.scale);
   const hypo = mode === "sandbox" && sandbox.ready;
@@ -1056,7 +1056,7 @@ function compareHtml(rows, compareTickers, mode) {
     .filter(Boolean);
   const selected = rows.filter((row) => wanted.includes(row.ticker));
   if (!selected.length) {
-    return `<section class="mt-compare" aria-labelledby="mtCompareHeading"><h3 id="mtCompareHeading">Compare</h3><p>Add two or more selected samples to compare actual returns and SPY-relative percentage points.</p></section>`;
+    return `<section class="mt-compare" aria-labelledby="mtCompareHeading"><h3 id="mtCompareHeading">Compare</h3><p>Add two or more names.</p></section>`;
   }
   const body = selected
     .map(
@@ -1098,11 +1098,11 @@ function tableHtml(rows, uiState) {
         <th scope="row">${escapeHtml(row.ticker)}</th>
         <td>${escapeHtml(row.name)}</td>
         <td>${escapeHtml(row.family)}</td>
-        <td class="mono-nums">${escapeHtml(formatSignedPct(row.returnPct))}</td>
-        <td class="mono-nums">${escapeHtml(formatSignedPp(row.relativePp))}</td>
+        <td class="mono-nums">${row.returnPct == null ? "" : escapeHtml(formatSignedPct(row.returnPct))}</td>
+        <td class="mono-nums">${row.relativePp == null ? "" : escapeHtml(formatSignedPp(row.relativePp))}</td>
         <td>${escapeHtml(measuredSign(row.relativePp))}</td>
-        <td>${row.startDate ? escapeHtml(row.startDate) : UNKNOWN}</td>
-        <td>${row.endDate ? escapeHtml(row.endDate) : UNKNOWN}</td>
+        <td>${row.startDate ? escapeHtml(row.startDate) : ""}</td>
+        <td>${row.endDate ? escapeHtml(row.endDate) : ""}</td>
         <td>${flagHtml(row.status)}</td>
       </tr>`;
     })
@@ -1113,8 +1113,8 @@ function tableHtml(rows, uiState) {
       <table class="mt-table">
         <caption>${
           hypo
-            ? "Hypothetical arithmetic scenario. Unspecified residuals stay Unknown. Not a forecast."
-            : "Exact dated price-only closes. Missing numbers stay Unknown. Zero stays zero."
+            ? "Hypothetical arithmetic scenario. Unspecified residuals stay blank. Not a forecast."
+            : "Exact dated price-only closes. Zero stays zero."
         }</caption>
         <thead><tr><th scope="col">Ticker</th><th scope="col">Name</th><th scope="col">Family</th><th scope="col">${actualHead}</th><th scope="col">${vsHead}</th><th scope="col">${signHead}</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Status</th></tr></thead>
         <tbody>${body || `<tr><td colspan="9">No rows match the current filters.</td></tr>`}</tbody>
@@ -1125,23 +1125,21 @@ function tableHtml(rows, uiState) {
 
 function macroHtml(rows) {
   const items = rows
+    .filter((row) => row && row.status !== "unavailable" && row.status !== "unknown" && row.value != null)
     .map((row) => {
-      const value =
-        row.value == null
-          ? UNKNOWN
-          : `${row.value}${row.unit ? ` ${row.unit}` : ""}`;
+      const value = `${row.value}${row.unit ? ` ${row.unit}` : ""}`;
       return `<li class="mt-macro-item" data-terrain-state="${escapeHtml(row.status)}">
         <strong>${escapeHtml(row.id)}</strong>
         <span>${escapeHtml(row.label)}</span>
-        <span class="mono-nums">${escapeHtml(row.status === "unavailable" || row.status === "unknown" ? "Unavailable" : value)}</span>
+        <span class="mono-nums">${escapeHtml(value)}</span>
         <span>${row.asOf ? clockHtml(row.asOf) : ""}</span>
-        <span class="mt-note">${escapeHtml(row.reason || (row.status === "unavailable" ? "Unavailable" : row.source || ""))}</span>
+        <span class="mt-note">${escapeHtml(row.source || "")}</span>
       </li>`;
     })
     .join("");
+  if (!items) return "";
   return `<section class="mt-macro" aria-labelledby="mtMacroHeading">
     <h3 id="mtMacroHeading">Macro evidence</h3>
-    <p class="mt-note">Only stored source fields are shown. Missing USO, GLD, rates, and related proxies stay Unavailable.</p>
     <ul class="mt-macro-list">${items}</ul>
   </section>`;
 }
@@ -1182,7 +1180,7 @@ function sandboxHtml(uiState, sandbox, model) {
       sandbox.ready
         ? `<p class="mono-nums">Hypothetical market ${escapeHtml(formatSignedPct(sandbox.spyReturnPct))} from entered shock ${escapeHtml(
             formatSignedPct(sandbox.marketShock),
-          )}. Formula: hypothetical return = market shock + residual. Unspecified residuals stay Unknown.</p>`
+          )}. Formula: hypothetical return = market shock + residual. Unspecified residuals stay blank.</p>`
         : ""
     }
   </section>`;
@@ -1264,7 +1262,7 @@ export function buildMarketTerrainExport(payload, uiState = {}) {
 }
 
 /**
- * Pure renderer. Missing numbers stay Unknown. Zero stays zero.
+ * Pure renderer. Missing numbers stay blank. Zero stays zero.
  */
 export function marketTerrainHtml(payload, uiState = {}) {
   const model = normalizeMarketTerrain(payload, uiState);
@@ -1292,9 +1290,9 @@ export function marketTerrainHtml(payload, uiState = {}) {
     <header class="mt-hero">
       <p class="mt-kicker">APEX Market Terrain</p>
       <h2>${html(MARKET_TERRAIN_HEADING)}</h2>
-      <p class="mt-lead">Eleven equal sector ETF families, optional theme proxies, and a fixed symmetric altitude scale of matched SPY-relative return in percentage points. Height is the dated price-only sample, not importance and not cause.</p>
+      <p class="mt-lead">Sector ETF families versus SPY. Height is not importance or cause.</p>
       <p class="mt-banner" data-terrain-state="${escapeHtml(model.status)}">${escapeHtml(statusBanner(model.status))}</p>
-      <p class="mt-meta">As of ${clockHtml(model.asOf)} · session ${clockHtml(model.sessionDate)} · window ${
+      <p class="mt-meta">${clockHtml(model.asOf)} · session ${clockHtml(model.sessionDate)} · window ${
         model.sessionStart ? clockHtml(model.sessionStart) : UNKNOWN
       } → ${model.sessionEnd ? clockHtml(model.sessionEnd) : UNKNOWN} · ${escapeHtml(String(model.horizon))} session horizon · ${
         model.priceOnly ? "price-only" : UNKNOWN
@@ -1317,7 +1315,7 @@ export function marketTerrainHtml(payload, uiState = {}) {
       ${kpiHtml(
         mode === "sandbox" ? "Historical measured baseline breadth down" : "Breadth down",
         escapeHtml(formatCount(model.breadth.negative)),
-        `${formatCount(model.breadth.unknown)} unknown${mode === "sandbox" ? " · historical measured baseline" : ""}`,
+        `${formatCount(model.breadth.unknown)} unlabeled${mode === "sandbox" ? " · historical measured baseline" : ""}`,
       )}
       ${kpiHtml(
         mode === "sandbox" ? "Historical measured baseline dispersion range" : "Dispersion range",

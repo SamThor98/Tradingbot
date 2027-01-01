@@ -128,7 +128,7 @@ test("measuredNumber keeps zero and drops missing", () => {
   assert.equal(measuredNumber(null), null);
   assert.equal(measuredNumber(""), null);
   assert.equal(formatCount(0), "0");
-  assert.equal(formatCount(null), "Unknown");
+  assert.equal(formatCount(null), "—");
 });
 
 test("actual locked artifacts render ordered versus membership counts and issuer receipts", NEEDS_LOCKED, () => {
@@ -242,7 +242,7 @@ test("tenant rejection html does not leak prior baseline or direction", () => {
     matched: { headline: { price_only_cagr_net: 0.006481466626434784 } },
   });
   assert.match(html, /data-itre-status="rejected"/);
-  assert.match(html, /tenant_access_denied/);
+  assert.match(html, /Tenant Access Denied/);
   assert.doesNotMatch(html, /178-month/);
   assert.doesNotMatch(html, /2012-02-29/);
   assert.doesNotMatch(html, /\+0\.6481%/);
@@ -267,13 +267,13 @@ test("qualification or promotion flags fail closed", NEEDS_LOCKED, () => {
   assert.doesNotMatch(html, /\+0\.6481%/);
 });
 
-test("missing CAGR stays Unknown", NEEDS_LOCKED, () => {
+test("missing CAGR stays blank", NEEDS_LOCKED, () => {
   const payload = actualPayload();
   payload.matched.price_only.cagr_net = null;
   payload.matched.headline.price_only_cagr_net = null;
   const html = industryTotalReturnEvidenceHtml(payload);
-  assert.match(html, /Unknown/);
-  assert.equal(formatSignedPctFromFraction(null), "Unknown");
+  assert.match(html, /—/);
+  assert.equal(formatSignedPctFromFraction(null), "—");
   assert.equal(formatDrawdownPctFromFraction(0), "0.0000%");
 });
 

@@ -1,13 +1,12 @@
 /**
- * Sharadar Bundle panel — PIT fundamentals, daily multiples, insiders, 13F.
+ * Sharadar Bundle panel - PIT fundamentals, daily multiples, insiders, 13F.
  *
  * Loads `/api/research/sharadar/<ticker>` in parallel with quick check.
  * Research only: does not change scan scores, ranking, sizing, or advisory.
  */
 
 import { api } from "../modules/api.js";
-import { escapeHtml, formatPercentPoints, pct } from "../modules/format.js";
-import { humanizeDataQualityLabel } from "../modules/humanize.js";
+import { escapeHtml } from "../modules/format.js";
 import { logEvent } from "../modules/logger.js";
 import { setAsyncState, ASYNC_ERROR, ASYNC_LOADING, ASYNC_EMPTY, ASYNC_SUCCESS } from "../modules/asyncState.js";
 
@@ -33,7 +32,7 @@ function finiteNum(value) {
 
 function fmtMoney(value) {
   const n = finiteNum(value);
-  if (!Number.isFinite(n)) return "—";
+  if (!Number.isFinite(n)) return "";
   const abs = Math.abs(n);
   const sign = n < 0 ? "-" : "";
   if (abs >= 1e12) return `${sign}$${(abs / 1e12).toFixed(2)}T`;
@@ -44,33 +43,34 @@ function fmtMoney(value) {
 
 function fmtNum(value, digits = 2) {
   const n = finiteNum(value);
-  if (!Number.isFinite(n)) return "—";
+  if (!Number.isFinite(n)) return "";
   return n.toFixed(digits);
 }
 
 function fmtRoe(value) {
   // ratio from sharadar_data.map_fundamentals_row (1.47 = 147%)
   const n = finiteNum(value);
-  if (!Number.isFinite(n)) return "—";
-  return pct(n, 1);
+  if (!Number.isFinite(n)) return "";
+  return `${(n * 100).toFixed(1)}%`;
 }
 
 function fmtOwnership(value) {
   // percent points: SF3 holder percent / pit_fields_from_parts sum (tests: 6.5)
   const n = finiteNum(value);
-  if (!Number.isFinite(n)) return "—";
-  return formatPercentPoints(n, 1);
+  if (!Number.isFinite(n)) return "";
+  return `${n.toFixed(1)}%`;
 }
 
 function fmtShares(value) {
   const n = finiteNum(value);
-  if (!Number.isFinite(n)) return "—";
+  if (!Number.isFinite(n)) return "";
   if (Math.abs(n) >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
   if (Math.abs(n) >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
   return String(Math.round(n));
 }
 
 function kpiTile(label, value, sub = "") {
+  if (!value) return "";
   return `<div class="sharadar-kpi">
     <span class="sharadar-kpi-label">${escapeHtml(label)}</span>
     <strong class="sharadar-kpi-value">${escapeHtml(value)}</strong>
@@ -87,7 +87,7 @@ function noticeHtml(headline, detail) {
 
 function tableRows(headers, rows) {
   if (!rows.length) {
-    return `<p class="muted">None in the latest Sharadar pull.</p>`;
+    return `<p class="muted"></p>`;
   }
   const head = headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("");
   const bodyRows = rows
@@ -142,7 +142,7 @@ function artSparklineHtml(history) {
     .filter((row) => row.datekey)
     .sort((a, b) => a.datekey.localeCompare(b.datekey));
   if (!rows.length) {
-    return `<p class="muted sharadar-sparkline-empty">No ART history in this snapshot.</p>`;
+    return `<p class="muted sharadar-sparkline-empty"></p>`;
   }
   const series = [
     { key: "revenue", label: "Revenue", fmt: fmtMoney },
@@ -155,7 +155,7 @@ function artSparklineHtml(history) {
       if (vals.length < 2) {
         return `<div class="sharadar-sparkline-cell">
           <span class="muted">${escapeHtml(s.label)}</span>
-          <p class="muted sharadar-sparkline-empty">Not enough ${escapeHtml(s.label)} points.</p>
+          <p class="muted sharadar-sparkline-empty"></p>
         </div>`;
       }
       const d = sparklinePath(vals);
@@ -171,9 +171,9 @@ function artSparklineHtml(history) {
     ["Filing date (datekey)", "Revenue", "FCF", "ROE"],
     [...rows].reverse().slice(0, 8).map((row) => [
       row.datekey,
-      Number.isFinite(row.revenue) ? fmtMoney(row.revenue) : "—",
-      Number.isFinite(row.fcf) ? fmtMoney(row.fcf) : "—",
-      Number.isFinite(row.roe) ? fmtRoe(row.roe) : "—",
+      Number.isFinite(row.revenue) ? fmtMoney(row.revenue) : "",
+      Number.isFinite(row.fcf) ? fmtMoney(row.fcf) : "",
+      Number.isFinite(row.roe) ? fmtRoe(row.roe) : "",
     ]),
   );
   return `<div class="sharadar-sparkline-grid">${charts}</div>${table}`;
@@ -183,7 +183,7 @@ function actionStripHtml(events) {
   if (!events.length) return "";
   const chips = events
     .slice(0, 8)
-    .map((row) => `<span class="sharadar-action-chip">${escapeHtml(row.date)} · ${escapeHtml(row.event)}</span>`)
+    .map((row) => `<span class="sharadar-action-chip">${escapeHtml(row.date)} ${escapeHtml(row.event)}</span>`)
     .join("");
   return `<div class="sharadar-action-strip" aria-label="Corporate actions">
     <span class="sharadar-kpi-label">Corporate actions</span>
@@ -205,12 +205,12 @@ export function sharadarBundleHtml(payload) {
     return noticeHtml(
       "Sharadar Bundle is off.",
       needsKey
-        ? "Sharadar is off. Add the Sharadar API key in System → Connect and restart the dashboard. Live scan ranking is unchanged."
-        : payload?.data_quality || "Enable Sharadar to load PIT fundamentals, 13F, and insiders.",
+        ? "Sharadar is off."
+        : "Enable Sharadar.",
     );
   }
   if (status === "error" && !payload?.profile && !payload?.daily && !payload?.fundamentals) {
-    return noticeHtml("Sharadar snapshot unavailable.", errors.join(" · ") || payload?.data_quality || "Request failed.");
+    return noticeHtml("Sharadar snapshot failed.", errors.join(" | ") || "Request failed.");
   }
 
   const profile = payload?.profile || {};
@@ -219,11 +219,8 @@ export function sharadarBundleHtml(payload) {
   const sp = payload?.sp500 || {};
   const pit = payload?.pit_fields || {};
   const member =
-    sp.is_member === true ? "S&P 500 member" : sp.is_member === false ? "Not in current S&P 500" : "S&P 500 n/a";
-  const name = profile.name || ticker || "This name";
-  const asOf = payload?.as_of || "n/a";
-  const cacheNote = payload?.from_cache ? "cached" : "live";
-  const sourceLine = `Sharadar Bundle · as-of ${asOf} · ${cacheNote} · Data quality: ${humanizeDataQualityLabel(payload?.data_quality || status)}`;
+    sp.is_member === true ? "S&P 500 member" : sp.is_member === false ? "Not in current S&P 500" : "";
+  const name = profile.name || ticker || "";
   const events = qualifyingEvents(payload);
 
   const insiderRows = (payload?.insiders || []).slice(0, 8).map((row) => [
@@ -237,27 +234,27 @@ export function sharadarBundleHtml(payload) {
     String(row.name || ""),
     fmtShares(row.units),
     fmtMoney(row.value),
-    row.percent == null ? "—" : fmtOwnership(row.percent),
+    row.percent == null ? "" : fmtOwnership(row.percent),
   ]);
   const eventRows = events.map((row) => [String(row.date || ""), String(row.event || "")]);
 
   return `
-    <p class="muted sharadar-provenance">${escapeHtml(sourceLine)}</p>
-    ${warnings.length ? noticeHtml("Partial snapshot", warnings.join(" · ")) : ""}
-    ${errors.length && status === "degraded" ? noticeHtml("Some Bundle tables failed", errors.join(" · ")) : ""}
+    <p class="muted sharadar-provenance" hidden></p>
+    ${warnings.length ? noticeHtml("", warnings.join(" | ")) : ""}
+    ${errors.length && status === "degraded" ? noticeHtml("", errors.join(" | ")) : ""}
     <p class="sharadar-identity">
       <strong>${escapeHtml(name)}</strong>
-      <span class="muted">${escapeHtml([profile.exchange, profile.sector, profile.industry].filter(Boolean).join(" · ") || "US equity")}</span>
-      <span class="sharadar-badge">${escapeHtml(member)}</span>
+      <span class="muted">${escapeHtml([profile.exchange, profile.sector, profile.industry].filter(Boolean).join(" | "))}</span>
+      ${member ? `<span class="sharadar-badge">${escapeHtml(member)}</span>` : ""}
     </p>
     ${actionStripHtml(events)}
     <div class="sharadar-kpis">
-      ${kpiTile("Market cap", fmtMoney(daily.marketcap ?? pit.market_cap), daily.date || "daily")}
-      ${kpiTile("EV / EBITDA", fmtNum(daily.evebitda), "daily")}
-      ${kpiTile("P/E", fmtNum(daily.pe), "daily")}
-      ${kpiTile("P/S", fmtNum(daily.ps), "daily")}
-      ${kpiTile("ROE TTM", fund.roe == null ? "—" : fmtRoe(fund.roe), fund.datekey || "ART")}
-      ${kpiTile("Revenue TTM", fmtMoney(fund.revenue), fund.datekey || "ART")}
+      ${kpiTile("Market cap", fmtMoney(daily.marketcap ?? pit.market_cap), "")}
+      ${kpiTile("EV / EBITDA", fmtNum(daily.evebitda), "")}
+      ${kpiTile("P/E", fmtNum(daily.pe), "")}
+      ${kpiTile("P/S", fmtNum(daily.ps), "")}
+      ${kpiTile("ROE TTM", fund.roe == null ? "" : fmtRoe(fund.roe), "")}
+      ${kpiTile("Revenue TTM", fmtMoney(fund.revenue), "")}
     </div>
     <details class="sharadar-details" open>
       <summary>Statements, holders, insiders</summary>
@@ -267,7 +264,7 @@ export function sharadarBundleHtml(payload) {
         <div><span class="muted">Shares (basic)</span><strong>${escapeHtml(fmtShares(fund.sharesbas || fund.shareswa))}</strong></div>
         <div><span class="muted">Debt / equity</span><strong>${escapeHtml(fmtNum(fund.de))}</strong></div>
         <div><span class="muted">Current ratio</span><strong>${escapeHtml(fmtNum(fund.currentratio))}</strong></div>
-        <div><span class="muted">Inst. ownership</span><strong>${escapeHtml(pit.institutional_ownership == null ? "—" : fmtOwnership(pit.institutional_ownership))}</strong></div>
+        <div><span class="muted">Inst. ownership</span><strong>${escapeHtml(pit.institutional_ownership == null ? "" : fmtOwnership(pit.institutional_ownership))}</strong></div>
       </div>
       <h4 class="sharadar-h4">ART history</h4>
       ${artSparklineHtml(payload?.fundamentals_history || [])}
@@ -281,9 +278,7 @@ export function sharadarBundleHtml(payload) {
           : ""
       }
     </details>
-    <p class="muted sharadar-footnote">
-      Point-in-time Sharadar Bundle for ${escapeHtml(ticker)}. This panel does not change scan scores or live ranking.
-    </p>
+    <p class="muted sharadar-footnote" hidden></p>
   `;
 }
 
@@ -299,7 +294,7 @@ export function applySharadarBundleTickerStale(ticker) {
   if (!sym || sym === _lastTicker) return;
   const host = body();
   if (host && _lastTicker) {
-    host.innerHTML = noticeHtml(`Ticker changed to ${sym}.`, "Run a quick check to reload Sharadar.");
+    host.innerHTML = noticeHtml(`Ticker changed to ${sym}.`, "");
   }
   _lastTicker = "";
 }
@@ -310,14 +305,14 @@ export async function loadSharadarBundle(ticker, { refresh = false } = {}) {
   const symbol = String(ticker || "").trim().toUpperCase();
   if (!symbol) {
     setAsyncState(host, ASYNC_EMPTY, {
-      headline: "No ticker selected.",
-      message: "Enter a ticker and press Check.",
+      headline: "",
+      message: "",
     });
     return;
   }
 
   const gen = ++_gen;
-  setAsyncState(host, ASYNC_LOADING, { message: `Loading Sharadar Bundle for ${symbol}…` });
+    setAsyncState(host, ASYNC_LOADING, { message: `Loading Sharadar for ${symbol}...` });
 
   const out = await api.getResearchSharadar(symbol, { refresh });
   if (!isCurrentGen(gen)) return;
@@ -325,7 +320,7 @@ export async function loadSharadarBundle(ticker, { refresh = false } = {}) {
   if (!out?.ok) {
     const reason = out?.error || out?.data?.recovery?.summary || "Request failed.";
     setAsyncState(host, ASYNC_ERROR, {
-      headline: "Sharadar snapshot unavailable.",
+      headline: "Sharadar snapshot failed.",
       message: String(reason),
       onRetry: () => void loadSharadarBundle(symbol, { refresh }),
     });

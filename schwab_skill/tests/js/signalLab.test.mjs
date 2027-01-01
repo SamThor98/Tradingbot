@@ -7,7 +7,7 @@ test("empty and error states stay research-only", () => {
   const empty = signalLabView({ ok: true, data: { status: "no data yet", reason: "no data yet: local bar cache is missing" } });
   assert.equal(empty.state, "empty");
   const html = signalLabHtml(empty);
-  assert.match(html, /No data yet/);
+  assert.doesNotMatch(html, /No data yet/);
   assert.doesNotMatch(html, /Place order|Approve|Buy /i);
 });
 
@@ -63,5 +63,5 @@ test("unavailable adapters stay disabled in the registry", () => {
   ]);
   assert.match(html, /value="volume_breakout"/);
   assert.match(html, /insider_cluster_buy"[^>]*disabled/);
-  assert.match(html, /no data yet/);
+  assert.doesNotMatch(html, /no data yet/);
 });

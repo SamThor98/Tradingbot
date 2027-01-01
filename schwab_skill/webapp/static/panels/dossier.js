@@ -57,7 +57,8 @@ function resolveDossierTicker() {
 }
 
 function pill(status) {
-  const safeStatus = safeText(status || "unknown");
+  const safeStatus = safeText(status || "");
+  if (!safeStatus || safeStatus === "unknown") return "";
   const cls = safeStatus === "ok" || safeStatus === "complete" ? "good" : safeStatus === "blocked" || safeStatus === "missing" ? "bad" : "warn";
   return `<span class="pill ${cls}">${escapeHtml(safeStatus)}</span>`;
 }
@@ -66,23 +67,9 @@ function renderDossierPreflight(data) {
   const panel = document.getElementById("dossierReadinessPanel");
   if (!panel) return;
   const items = Array.isArray(data?.items) ? data.items : [];
-  if (!items.length) {
-    panel.innerHTML = `<div class="report-empty">Run preflight to check dossier data sources.</div>`;
-    return;
-  }
-  const rows = items.map((item) => `
-    <li>
-      ${pill(item.status)}
-      <strong>${escapeHtml(item.label || item.id || "Source")}</strong>
-      <span class="muted">${escapeHtml(item.detail || "")}</span>
-    </li>
-  `).join("");
-  panel.innerHTML = `
-    <div class="dossier-provenance-banner">
-      <div class="dossier-provenance-title">Dossier readiness: ${escapeHtml(data.status || "unknown")}</div>
-      <ul class="report-bullets dossier-source-list">${rows}</ul>
-    </div>
-  `;
+  panel.hidden = true;
+  panel.innerHTML = `<div class="report-empty"></div>`;
+  void items;
 }
 
 export function syncDossierExportEnabled() {
@@ -92,8 +79,8 @@ export function syncDossierExportEnabled() {
   const title = ok
     ? ""
     : (loaded
-      ? `Regenerate dossier for ${input || "the current ticker"} before export. Showing ${loaded}.`
-      : "Generate a dossier first.");
+      ? `Generate for ${input || "the current ticker"}. Showing ${loaded}.`
+      : "");
   DOSSIER_EXPORT_BTN_IDS.forEach((id) => {
     const btn = document.getElementById(id);
     if (!btn) return;
@@ -113,7 +100,7 @@ export function applyDossierTickerStale(inputTicker) {
   const staleReport = reportShown && reportShown !== input;
   if (!staleDossier && !staleReport) return;
   const shownLabel = staleDossier ? shown : reportShown;
-  setDossierMeta(`Showing ${shownLabel} — regenerate for ${input || "the new ticker"}.`, "warn");
+  setDossierMeta(`Showing ${shownLabel}. Generate for ${input || "the new ticker"}.`, "warn");
   setResearchStatusStrip(
     "reportStatusStrip",
     "partial",
@@ -197,37 +184,12 @@ function markdownToPreviewHtml(markdown) {
   return out.join("");
 }
 
-function buildDossierProvenanceBanner(data) {
-  const trust = data?.report_trust || {};
-  const sources = Array.isArray(data?.source_metadata) ? data.source_metadata : [];
-  const fallbacks = Array.isArray(data?.fallback_notes) ? data.fallback_notes : [];
-  const sourceRows = sources.map((row) => {
-    const status = safeText(row.status || "unknown");
-    return `<li>${pill(status)} <strong>${escapeHtml(row.name || "source")}</strong> <span class="muted">${escapeHtml(row.detail || "")}</span></li>`;
-  }).join("");
-  const fallbackBlock = fallbacks.length
-    ? `<div class="subtle">Degraded sources</div><ul class="report-bullets">${fallbacks.map((note) => `<li>${escapeHtml(note)}</li>`).join("")}</ul>`
-    : "";
-  return `
-    <div class="dossier-provenance-banner">
-      <div class="dossier-provenance-title">Evidence trail</div>
-      <div class="subtle">Trust: ${pill(trust.trusted ? "ok" : "warn")} Data confidence ${safeNum((Number(trust.data_confidence) || 0) * 100, 0)}%</div>
-      <ul class="report-bullets dossier-source-list">${sourceRows || "<li>No source metadata returned.</li>"}</ul>
-      ${fallbackBlock}
-    </div>
-  `;
+function buildDossierProvenanceBanner() {
+  return `<div class="dossier-provenance-banner" hidden></div>`;
 }
 
-function buildDossierQualityBadge(data) {
-  const quality = data?.sections?.finnhub_catalysts_risks?.snapshot?.quality || null;
-  if (!quality || typeof quality !== "object") {
-    return `<div class="dossier-quality-badge dossier-quality-badge--unknown">Finnhub data quality: unknown</div>`;
-  }
-  const passed = Number(quality.core_checks_passed);
-  const total = Number(quality.core_checks_total);
-  const coverageText = Number.isFinite(passed) && Number.isFinite(total) && total > 0 ? ` (${passed}/${total} core checks)` : "";
-  if (quality.ok) return `<div class="dossier-quality-badge dossier-quality-badge--good">Finnhub data quality: good${coverageText}</div>`;
-  return `<div class="dossier-quality-badge dossier-quality-badge--degraded">Finnhub data quality: degraded${coverageText}</div>`;
+function buildDossierQualityBadge() {
+  return `<div class="dossier-quality-badge" hidden></div>`;
 }
 
 function sectionStatus(data) {
@@ -252,15 +214,15 @@ function buildStructuredCards(data) {
   const statusRows = sectionStatus(data).map((row) => `<li>${pill(row.status)} ${escapeHtml(row.label)}</li>`).join("");
   const grade = data?.debate_grade;
   const gradeCard = grade && grade.qual_letter
-    ? `<section class="mini-card"><h3>Shadow grade</h3><p>${escapeHtml(grade.qual_letter)} · ${escapeHtml(grade.label || "Uncalibrated shadow. Does not change rank.")}</p><p class="muted">${escapeHtml(grade.chair || "")}</p></section>`
+    ? `<section class="mini-card"><h3>Shadow grade</h3><p>${escapeHtml(grade.qual_letter)}${grade.label ? ` ${escapeHtml(grade.label)}` : ""}</p><p class="muted">${escapeHtml(grade.chair || "")}</p></section>`
     : "";
   return `
     <div class="report-grid">
       ${gradeCard}
-      <section class="mini-card"><h3>Executive Pitch</h3><p>${escapeHtml(pitch.recommendation || "WATCH")} / ${escapeHtml(pitch.confidence_label || "n/a")} (${escapeHtml(pitch.confidence_score || "n/a")}/100)</p></section>
-      <section class="mini-card"><h3>SEC Headline</h3><p>${escapeHtml(sec.summary_headline || sec.error || "SEC narrative unavailable.")}</p></section>
-      <section class="mini-card"><h3>Book context</h3><p>${escapeHtml(portfolio.concentration?.hhi_label || "Operator book context unavailable.")}</p></section>
-      <section class="mini-card"><h3>Section Status</h3><ul class="report-bullets">${statusRows}</ul></section>
+      <section class="mini-card"><h3>Executive Pitch</h3><p>${escapeHtml(pitch.recommendation || "")}${pitch.confidence_label ? ` / ${escapeHtml(pitch.confidence_label)}` : ""}${pitch.confidence_score != null && pitch.confidence_score !== "" ? ` (${escapeHtml(pitch.confidence_score)}/100)` : ""}</p></section>
+      <section class="mini-card"><h3>SEC Headline</h3><p>${escapeHtml(sec.summary_headline || sec.error || "")}</p></section>
+      <section class="mini-card"><h3>Book context</h3><p>${escapeHtml(portfolio.concentration?.hhi_label || "")}</p></section>
+      <section class="mini-card" hidden><h3>Section Status</h3><ul class="report-bullets">${statusRows}</ul></section>
     </div>
   `;
 }
@@ -269,7 +231,7 @@ function setDossierPreview(data, markdownText = "") {
   const writeup = document.getElementById("dossierWriteup");
   if (writeup) {
     writeup.classList.remove("hidden");
-    const html = markdownText ? markdownToPreviewHtml(markdownText) : `<div class="report-empty">Narrative preview unavailable. Use Download Markdown as fallback.</div>`;
+    const html = markdownText ? markdownToPreviewHtml(markdownText) : `<div class="report-empty"></div>`;
     writeup.innerHTML = `<article class="ir-document ir-dossier-preview">${buildDossierProvenanceBanner(data)}${buildDossierQualityBadge(data)}${buildStructuredCards(data)}${html}</article>`;
   }
 }
@@ -287,17 +249,17 @@ function triggerBlobDownload(blob, filename) {
 
 function handleDossierRuntimeUnavailable(responseLike) {
   if (!responseLike || responseLike.status !== 404) return false;
-  const msg = responseLike.error || "Dossier endpoint unavailable in this runtime. Update the API service and retry.";
+  const msg = responseLike.error || "Dossier request failed.";
   setDossierMeta(msg, "warn");
-  updateActionCenter({ title: "Dossier Unavailable", message: msg, severity: "warn" });
+  updateActionCenter({ title: "Dossier failed", message: msg, severity: "warn" });
   return true;
 }
 
 export async function runResearchDossier() {
   const ticker = resolveDossierTicker();
   if (!ticker) {
-    setDossierMeta("Enter a ticker in Full Report or SEC Compare first.", "warn");
-    updateActionCenter({ title: "Ticker Required", message: "Set a ticker before generating a dossier.", severity: "warn" });
+    setDossierMeta("Enter a ticker.", "warn");
+    updateActionCenter({ title: "Ticker required", message: "Enter a ticker.", severity: "warn" });
     return;
   }
   const gen = ++_dossierGen;
@@ -307,10 +269,10 @@ export async function runResearchDossier() {
   hideDossierRetry();
   if (btn) {
     btn.disabled = true;
-    btn.textContent = "Generating…";
+    btn.textContent = "Generating...";
   }
-  setDossierMeta(`Generating full report for ${ticker}…`);
-  setResearchStatusStrip("reportStatusStrip", "loading", `Generating full report for ${ticker}.`, "Building narrative preview, provenance, quality badge, and export package.");
+  setDossierMeta(`Generating ${ticker}...`);
+  setResearchStatusStrip("reportStatusStrip", "loading", `Generating ${ticker}.`, "");
   try {
     const out = await api.getResearchDossier(ticker, { timeoutMs: 300000, includeMarkdown: true });
     if (gen !== _dossierGen) return;
@@ -331,8 +293,8 @@ export async function runResearchDossier() {
     const mdPreview = safeText(out.data?.markdown_preview || "");
     setDossierPreview(out.data, mdPreview);
     const fallbackCount = Array.isArray(out.data?.fallback_notes) ? out.data.fallback_notes.length : 0;
-    setDossierMeta(fallbackCount ? `Dossier ready for ${shown} (${fallbackCount} fallback notes)` : `Dossier ready for ${shown}`, fallbackCount ? "warn" : "good");
-    setResearchStatusStrip("reportStatusStrip", fallbackCount ? "partial" : "success", `Dossier ready for ${shown}.`, fallbackCount ? "Review provenance before export." : "Narrative preview and exports are ready.");
+    setDossierMeta(`Dossier ready for ${shown}`, fallbackCount ? "warn" : "good");
+    setResearchStatusStrip("reportStatusStrip", fallbackCount ? "partial" : "success", `Dossier ready for ${shown}.`, "");
     syncDossierExportEnabled();
   } finally {
     if (gen === _dossierGen && btn) {
@@ -345,17 +307,12 @@ export async function runResearchDossier() {
 export async function downloadResearchDossier(format = "json") {
   const ticker = resolveDossierTicker();
   if (!ticker) {
-    setDossierMeta("Enter a ticker in Full Report or SEC Compare first.", "warn");
+    setDossierMeta("Enter a ticker.", "warn");
     return;
   }
   const loaded = payloadTicker(state.lastResearchDossier, "");
   if (!loaded || loaded !== ticker) {
-    setDossierMeta(
-      loaded
-        ? `Dossier is for ${loaded}. Generate for ${ticker} before export.`
-        : `Generate a dossier for ${ticker} before export.`,
-      "warn",
-    );
+    setDossierMeta(`Generate ${ticker} before export.`, "warn");
     syncDossierExportEnabled();
     return;
   }
@@ -380,17 +337,12 @@ export async function downloadResearchDossier(format = "json") {
 export async function downloadResearchFundamentalWorkbook() {
   const ticker = resolveDossierTicker();
   if (!ticker) {
-    setDossierMeta("Enter a ticker in Full Report or SEC Compare first.", "warn");
+    setDossierMeta("Enter a ticker.", "warn");
     return;
   }
   const loaded = payloadTicker(state.lastResearchDossier, "");
   if (!loaded || loaded !== ticker) {
-    setDossierMeta(
-      loaded
-        ? `Dossier is for ${loaded}. Generate for ${ticker} before export.`
-        : `Generate a dossier for ${ticker} before export.`,
-      "warn",
-    );
+    setDossierMeta(`Generate ${ticker} before export.`, "warn");
     syncDossierExportEnabled();
     return;
   }

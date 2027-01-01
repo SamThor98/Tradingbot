@@ -39,7 +39,7 @@ const REASONS = Object.freeze({
   original_filing_not_fetched: "The original filing has not been fetched.",
   original_filing_text_not_available_locally: "The original filing text is not available locally.",
   pin_content_mismatch: "The stored evidence no longer matches the reviewed version.",
-  pin_missing: "The stored evidence file is missing.",
+  pin_missing: "The stored evidence file is unavailable.",
   q4_component_filing_and_companyfacts_differ: "An amount needed for Q4 differs between the filing and companyfacts.",
   route_not_available: "This dashboard process does not serve the view yet. Restart it to load the route.",
   some_quarters_unavailable: "Some quarters are unavailable.",
@@ -196,7 +196,7 @@ function shellHtml(status, body, buttonLabel) {
 export function reconciledNetIncomePendingHtml(ticker) {
   return shellHtml(
     "pending",
-    `<p>Compare ${escapeHtml(symbolOf(ticker))} net income with its original 10-Q and 10-K filings, as of ${RECONCILED_NET_INCOME_AS_OF}.</p>`,
+    `<p>Compare ${escapeHtml(symbolOf(ticker))} net income with its original 10-Q and 10-K filings.</p>`,
     "Load reconciliation",
   );
 }
@@ -258,7 +258,7 @@ export function reconciledNetIncomeHtml(payload, ticker) {
     .join("");
   return shellHtml(
     payload.status,
-    `<p>${escapeHtml(payload.identity?.entity_name)} (${escapeHtml(payload.ticker)}), as of ${escapeHtml(payload.as_of)}. USD millions.</p>
+    `<p>${escapeHtml(payload.identity?.entity_name)} (${escapeHtml(payload.ticker)}). USD millions.</p>
     <p role="status"><strong>${escapeHtml(summaryText(payload))}</strong></p>
     ${tableHtml("Net income by quarter", mainHead, mainRows)}
     <details><summary>Net income sources by quarter</summary>

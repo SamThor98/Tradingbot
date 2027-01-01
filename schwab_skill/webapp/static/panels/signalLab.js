@@ -30,7 +30,7 @@ export async function refreshSignalLabRegistry() {
   host.innerHTML = `<p class="muted">Loading signals…</p>`;
   const envelope = await api.get("/api/signal-lab/signals", { timeoutMs: 20000 });
   if (!envelope.ok) {
-    host.innerHTML = `<p class="muted">No data yet. ${escapeHtml(envelope.error || "")}</p>`;
+    host.innerHTML = `<p class="muted">${escapeHtml(envelope.error || "")}</p>`;
     return;
   }
   host.innerHTML = registryHtml(envelope.data?.signals || []);
@@ -45,13 +45,13 @@ export async function runSignalLab() {
     body.innerHTML = signalLabHtml({
       state: "empty",
       headline: "Pick a signal.",
-      detail: "Choose one signal, or AND two or more, then run the study.",
+      detail: "Choose one or more signals.",
       retry: false,
     });
     return;
   }
   if (section) section.setAttribute("data-state", "loading");
-  body.innerHTML = `<p class="muted">Running the event study from the local bar cache…</p>`;
+  body.innerHTML = `<p class="muted">Running study.</p>`;
   const universe = document.getElementById("signalLabUniverse")?.value || "cached";
   const start = document.getElementById("signalLabStart")?.value || DEFAULT_START;
   const end = document.getElementById("signalLabEnd")?.value || DEFAULT_END;

@@ -14,7 +14,6 @@ import {
 test("formatFilterReasons maps known codes to English", () => {
   assert.deepEqual(formatFilterReasons(["low_signal_score", "bars_stale"]), [
     "Signal score below minimum",
-    "Data: price bars are stale",
   ]);
 });
 

@@ -39,136 +39,107 @@ export const PLATFORM_GLOSSARY = Object.freeze({
   four_pillars: Object.freeze({
     key: "four_pillars",
     term: "Four Pillars",
-    summary:
-      "A thesis checklist: capital flowing in, price action confirming, a meaningful catalyst, and a business that is about to inflect.",
-    whyItMatters:
-      "Use the four pillars to see whether independent facts agree. One strong chart or one headline is not a thesis by itself.",
+    summary: "Flow, price, catalyst, and inflection.",
+    whyItMatters: "Independent facts should agree before a thesis.",
     aliases: Object.freeze(["Four Pillars", "four pillars", "pillars"]),
   }),
   catalyst_tiers: Object.freeze({
     key: "catalyst_tiers",
     term: "Catalyst Tiers (1 Binary / 2 Major / 3 Minor / 4 Noise)",
-    summary:
-      "Tier 1 is binary (FDA/PDUFA, buyout, revenue-moving contract). Tier 2 is major (earnings, guidance, big customer, Phase 2). Tier 3 is minor (investor day). Tier 4 is noise (price-target change).",
-    whyItMatters:
-      "Pillar 3 only counts Tier 1 or Tier 2 events. A Tier 4 headline can move a quote without changing the business, so it should not carry a thesis.",
+    summary: "Tier 1 is binary. Tier 2 is major. Tier 3 is minor. Tier 4 is noise.",
+    whyItMatters: "Pillar 3 counts only Tier 1 or Tier 2 events.",
     aliases: Object.freeze(["Catalyst Tiers", "catalyst tiers", "Tier 1", "Tier 2"]),
   }),
   capital_flow_accumulation: Object.freeze({
     key: "capital_flow_accumulation",
     term: "Capital Flow & Accumulation",
-    summary:
-      "Evidence that buyers are absorbing supply: heavy up-day volume, key levels eaten with ease, and more accumulation days than distribution days.",
-    whyItMatters:
-      "Pillar 1 asks whether capital is actually arriving. A rising price on thin volume is weaker thesis evidence than a name that soaks up supply.",
+    summary: "Heavy up-day volume and more accumulation than distribution.",
+    whyItMatters: "Pillar 1 asks whether capital is arriving.",
     aliases: Object.freeze(["Capital Flow", "Accumulation", "capital flow"]),
   }),
   stock_personality: Object.freeze({
     key: "stock_personality",
     term: "Stock Personality",
-    summary:
-      "How this name usually behaves around levels, pullbacks, gaps, and closes, measured from its own recent bars rather than a generic story.",
-    whyItMatters:
-      "Personality tells you whether a setup matches how the stock actually trades. A thesis that ignores the name's usual pullback depth is easier to shake out.",
+    summary: "How this name usually trades around levels and pullbacks.",
+    whyItMatters: "A setup should match the name's usual behavior.",
     aliases: Object.freeze(["Stock Personality", "personality"]),
   }),
   business_about_to_inflect: Object.freeze({
     key: "business_about_to_inflect",
     term: "Business About to Inflect",
     summary:
-      "Pillar 4: revenue accelerating, margins turning up, or losses narrowing, using figures that were knowable on the as-of date.",
-    whyItMatters:
-      "An inflection is the business catching up to the story. Without it, a catalyst or a chart can still be a trade idea, but it is a thinner investment thesis.",
+      "Pillar 4: revenue accelerating, margins turning up, or losses narrowing.",
+    whyItMatters: "Without inflection, a catalyst or chart is a thinner thesis.",
     aliases: Object.freeze(["Business About to Inflect", "inflection", "Pillar 4"]),
   }),
   dilution_warning: Object.freeze({
     key: "dilution_warning",
     term: "Dilution Warning",
-    summary:
-      "Share count is rising through offerings, ATM sales, convertibles, or stock compensation, so each share owns less of the business.",
-    whyItMatters:
-      "Price can rise while ownership is being diluted. A breakout plus heavy dilution is a conflict to resolve before you trust the thesis.",
+    summary: "Share count is rising, so each share owns less of the business.",
+    whyItMatters: "A breakout plus heavy dilution is a conflict.",
     aliases: Object.freeze(["Dilution Warning", "dilution"]),
   }),
   point_in_time: Object.freeze({
     key: "point_in_time",
     term: "Point-in-Time (PIT)",
-    summary:
-      "A fact is used only after it was knowable: filing or publication time, never a later restatement or a period-end date treated as if it were already public.",
-    whyItMatters:
-      "Lookahead makes a backtest look smarter than a live thesis. If a number was not public yet, it cannot support the decision you are studying.",
+    summary: "Use a fact only after it was knowable.",
+    whyItMatters: "Lookahead makes a backtest look smarter than live.",
     aliases: Object.freeze(["Point-in-Time", "PIT", "point-in-time"]),
   }),
   holdout_seal_2020: Object.freeze({
     key: "holdout_seal_2020",
     term: "2020+ Holdout Seal",
-    summary:
-      "Development work uses earlier years. Returns from 2020 onward stay sealed until a locked check, so later history is not used to retune the idea.",
-    whyItMatters:
-      "If you keep peeking at 2020+ results, the holdout is spent and a later 'pass' is no longer independent evidence for the thesis.",
+    summary: "2020 onward stays sealed until a locked check.",
+    whyItMatters: "Peeking at 2020+ spends the holdout.",
     aliases: Object.freeze(["2020+ Holdout Seal", "holdout seal", "holdout"]),
   }),
   multiple_testing_bonferroni: Object.freeze({
     key: "multiple_testing_bonferroni",
     term: "Multiple-Testing / Bonferroni Warning",
-    summary:
-      "Trying many signals raises the chance that one looks good by luck. A Bonferroni haircut divides the usual 0.05 threshold by the number of tests tried.",
-    whyItMatters:
-      "A pretty chart after the twentieth variation is weaker evidence than the first pre-registered test. Count the tries before you trust a candidate.",
+    summary: "Many tests raise the chance one looks good by luck.",
+    whyItMatters: "Count the tries before you trust a candidate.",
     aliases: Object.freeze(["Multiple-Testing", "Bonferroni", "multiple testing"]),
   }),
   top5_removed_robustness: Object.freeze({
     key: "top5_removed_robustness",
     term: "Top-5-Removed Robustness",
-    summary:
-      "Recompute the result after dropping the five best winners. If the edge disappears, a few lottery tickets were carrying the average.",
-    whyItMatters:
-      "A thesis that only works because of five outliers is fragile. Robustness asks whether the typical event still helps after those names are gone.",
+    summary: "Recompute after dropping the five best winners.",
+    whyItMatters: "Five outliers can carry an average.",
     aliases: Object.freeze(["Top-5-Removed Robustness", "top-5-removed", "top 5 removed"]),
   }),
   form4_cluster_buy: Object.freeze({
     key: "form4_cluster_buy",
     term: "Form 4 Cluster Buy",
-    summary:
-      "Several insiders report open-market purchases on SEC Form 4 inside a short window, counted only after those filings were public.",
-    whyItMatters:
-      "A cluster can support Pillar 1, but insider buying is usually low weight and often noise. Treat it as a clue to inspect, not a standalone buy signal.",
+    summary: "Several insiders buy on Form 4 in a short window.",
+    whyItMatters: "A cluster is a clue, not a standalone buy signal.",
     aliases: Object.freeze(["Form 4 Cluster Buy", "Form 4", "cluster buy"]),
   }),
   institutional_13f_flow: Object.freeze({
     key: "institutional_13f_flow",
     term: "13F Institutional Flow",
-    summary:
-      "Quarterly 13F filings show which institutions reported holding the stock. They arrive late and describe the prior quarter, not today's tape.",
-    whyItMatters:
-      "13F flow can show whether large holders were adding or leaving, but the lag means it confirms a slower ownership story rather than a same-day entry.",
+    summary: "Quarterly 13F holdings arrive late and describe last quarter.",
+    whyItMatters: "13F lag confirms ownership, not a same-day entry.",
     aliases: Object.freeze(["13F Institutional Flow", "13F", "institutional flow"]),
   }),
   finra_days_to_cover: Object.freeze({
     key: "finra_days_to_cover",
     term: "FINRA Days-to-Cover",
-    summary:
-      "Short interest divided by average daily volume: how many typical sessions it would take short sellers to buy back the reported short shares.",
-    whyItMatters:
-      "High days-to-cover can mean a crowded short. A drop in short interest with accumulation is a different story from a squeeze headline with no volume.",
+    summary: "Short interest divided by average daily volume.",
+    whyItMatters: "High days-to-cover can mean a crowded short.",
     aliases: Object.freeze(["FINRA Days-to-Cover", "days-to-cover", "days to cover"]),
   }),
   iwm_200_day_gate: Object.freeze({
     key: "iwm_200_day_gate",
     term: "IWM 200-Day Gate",
-    summary:
-      "A small-cap regime check: IWM versus its 200-day average. Below that line, the small-cap tape is treated as risk-off for new thesis work.",
-    whyItMatters:
-      "Start here. A strong single-name story in a risk-off small-cap tape deserves a smaller, more skeptical thesis until the gate reopens.",
+    summary: "IWM versus its 200-day average.",
+    whyItMatters: "Below the 200-day, treat new ideas as research-only.",
     aliases: Object.freeze(["IWM 200-Day Gate", "IWM gate", "IWM 200"]),
   }),
   ready_bench_zones: Object.freeze({
     key: "ready_bench_zones",
     term: "Ready-Bench Zones & Wider Tier-1 Stop",
-    summary:
-      "Ready Bench is the short watch list. Zones are the price areas where the thesis is still intact. A Tier 1 binary event can gap, so the research stop is wider than a noise-day stop.",
-    whyItMatters:
-      "Zones keep you from rewriting the thesis on every tick. A wider Tier 1 stop is a risk note for gap-prone catalysts, not an instruction to place an order.",
+    summary: "Ready Bench zones and a wider Tier 1 research stop.",
+    whyItMatters: "A wider Tier 1 stop is a risk note, not an order.",
     aliases: Object.freeze(["Ready-Bench", "Ready Bench", "Tier-1 Stop"]),
   }),
 });
@@ -177,27 +148,27 @@ export const ONBOARDING_STEPS = Object.freeze([
   Object.freeze({
     id: "macro_iwm",
     title: "Check macro and the IWM gate",
-    body: "Open Market Terrain and the IWM 200-day gate. If small caps are below the 200-day average, treat new ideas as research-only until the tape improves.",
+    body: "Open Market Terrain and the IWM 200-day gate. Below the 200-day, treat new ideas as research-only.",
   }),
   Object.freeze({
     id: "candidates",
     title: "Spot candidates via Idea, Bench, and Synapses",
-    body: "Use the scanner, Ready Bench, and cross-stream synapse findings as a starting list. A candidate is a question, not a proven edge.",
+    body: "Scanner, Ready Bench, and synapses. A candidate is a question.",
   }),
   Object.freeze({
     id: "ticker_hub",
     title: "Deep-dive in Ticker Hub",
-    body: "Open one ticker and read every stream together: price, capital flow, personality, filings, catalysts, dilution, insiders, and 13F. Look for agreement and for conflicts.",
+    body: "Open one ticker in Ticker Hub. Read price, flow, filings, catalysts, dilution, insiders, and 13F.",
   }),
   Object.freeze({
     id: "signal_lab",
     title: "Stress-test the signal in Signal Lab",
-    body: "Run the idea with point-in-time dates, the 2020+ holdout seal, the multiple-testing counter, and the top-5-removed check. A candidate still needs a forward test.",
+    body: "Signal Lab: holdout seal, multiple-testing, top-5-removed.",
   }),
   Object.freeze({
     id: "journal",
     title: "Log conviction and the four-pillar score",
-    body: "Write Took or Passed, the four-pillar score, and why. The journal is how you learn whether the thesis process is honest over time.",
+    body: "Write Took or Passed, the four-pillar score, and why.",
   }),
 ]);
 
@@ -205,86 +176,86 @@ export const SCREEN_PURPOSES = Object.freeze({
   operations: Object.freeze({
     key: "operations",
     title: "Today",
-    purpose: "See what changed, what is waiting on you, and whether the tape and data are healthy enough to research.",
-    thesisUse: "Start the session here, then move a name into Research or Ticker Hub only after the blockers and clocks are visible.",
+    purpose: "What changed and what is waiting.",
+    thesisUse: "Start here.",
   }),
   today: Object.freeze({
     key: "today",
     title: "Today",
-    purpose: "See what changed, what is waiting on you, and whether the tape and data are healthy enough to research.",
-    thesisUse: "Start the session here, then move a name into Research or Ticker Hub only after the blockers and clocks are visible.",
+    purpose: "What changed and what is waiting.",
+    thesisUse: "Start here.",
   }),
   research: Object.freeze({
     key: "research",
     title: "Research",
-    purpose: "Inspect portfolio, company files, filings, map, edge evidence, and valuation without placing an order.",
-    thesisUse: "Use Research to gather the facts behind a name. Missing data stays blank; do not fill gaps with a story.",
+    purpose: "Book, filings, map, edge, valuation. No orders.",
+    thesisUse: "Facts behind a name.",
   }),
   intel: Object.freeze({
     key: "intel",
     title: "Intel",
-    purpose: "Read conviction, volatility, and options context for names already on the desk.",
-    thesisUse: "Use Intel as a risk and positioning check after the equity thesis, not as a substitute for the four pillars.",
+    purpose: "Conviction, volatility, and options.",
+    thesisUse: "Risk check after the equity thesis.",
   }),
   diagnostics: Object.freeze({
     key: "diagnostics",
     title: "System",
-    purpose: "Check health, calibration, job heartbeat, and settings, including Schwab connect.",
-    thesisUse: "If System shows stale or degraded data, pause thesis work. A broken clock is not a market signal.",
+    purpose: "Health, calibration, heartbeat, Schwab connect.",
+    thesisUse: "Pause if a check fails.",
   }),
   system: Object.freeze({
     key: "system",
     title: "System",
-    purpose: "Check health, calibration, job heartbeat, and settings, including Schwab connect.",
-    thesisUse: "If System shows stale or degraded data, pause thesis work. A broken clock is not a market signal.",
+    purpose: "Health, calibration, heartbeat, Schwab connect.",
+    thesisUse: "Pause if a check fails.",
   }),
   backtest: Object.freeze({
     key: "backtest",
     title: "Backtest",
-    purpose: "Review historical studies, the research OS, and the catalyst journal. This screen never places an order.",
-    thesisUse: "Use Backtest to see whether a rule survived honest history. A pretty equity curve is not live proof.",
+    purpose: "Historical studies, research OS, catalyst journal. No orders.",
+    thesisUse: "Did the rule survive history?",
   }),
   ticker: Object.freeze({
     key: "ticker",
     title: "Ticker Hub",
-    purpose: "Join every cached stream for one ticker on a single page, each with an as-of stamp.",
-    thesisUse: "This is the deep-dive step: look for streams that agree and for warnings such as dilution against a breakout.",
+    purpose: "Every cached stream for one ticker.",
+    thesisUse: "Look for agreement and warnings.",
   }),
   "ticker-hub": Object.freeze({
     key: "ticker-hub",
     title: "Ticker Hub",
-    purpose: "Join every cached stream for one ticker on a single page, each with an as-of stamp.",
-    thesisUse: "This is the deep-dive step: look for streams that agree and for warnings such as dilution against a breakout.",
+    purpose: "Every cached stream for one ticker.",
+    thesisUse: "Look for agreement and warnings.",
   }),
   ideas: Object.freeze({
     key: "ideas",
     title: "Ideas",
-    purpose: "Collect scanner, Ready Bench, pillar, catalyst, and synapse candidates in one place.",
-    thesisUse: "Treat every row as a research lead. Rank is not a recommendation and not proven alpha.",
+    purpose: "Scanner, Ready Bench, pillars, catalysts, synapses.",
+    thesisUse: "Research leads. Rank is not a recommendation.",
   }),
   "signal-lab": Object.freeze({
     key: "signal-lab",
     title: "Signal Lab",
-    purpose: "Measure forward returns for a signal or a combination of signals against SPY, IWM, and RSP.",
-    thesisUse: "Read sample size, holdout seal, multiple-testing, and top-5-removed before you keep the idea.",
+    purpose: "Forward returns versus SPY, IWM, and RSP.",
+    thesisUse: "Sample size, holdout, multiple-testing, top-5-removed.",
   }),
   lab: Object.freeze({
     key: "lab",
     title: "Signal Lab",
-    purpose: "Measure forward returns for a signal or a combination of signals against SPY, IWM, and RSP.",
-    thesisUse: "Read sample size, holdout seal, multiple-testing, and top-5-removed before you keep the idea.",
+    purpose: "Forward returns versus SPY, IWM, and RSP.",
+    thesisUse: "Sample size, holdout, multiple-testing, top-5-removed.",
   }),
   journal: Object.freeze({
     key: "journal",
     title: "Catalyst Journal",
-    purpose: "Record Took or Passed, the reason, and later the four-pillar score for each catalyst call.",
-    thesisUse: "The journal is the scoreboard for your process. Log the call before the outcome is known.",
+    purpose: "Took or Passed, reason, four-pillar score.",
+    thesisUse: "Log the call before the outcome.",
   }),
   home: Object.freeze({
     key: "home",
     title: "Home",
-    purpose: "Land on the research desk, see the decision inbox, and choose the next thesis step.",
-    thesisUse: "Home is orientation. It does not replace Ticker Hub, Signal Lab, or the journal.",
+    purpose: "Decision inbox and next step.",
+    thesisUse: "Orientation only.",
   }),
 });
 
@@ -389,8 +360,8 @@ export function renderPurposeBanner(screenKey) {
   return (
     `<aside class="platform-help-banner" data-purpose-screen="${escapeHtml(entry.key)}" role="note">` +
     `<p class="platform-help-banner-kicker">${escapeHtml(entry.title)}</p>` +
-    `<p class="platform-help-banner-purpose"><strong>What this tells you.</strong> ${escapeHtml(entry.purpose)}</p>` +
-    `<p class="platform-help-banner-use"><strong>How to use it for a thesis.</strong> ${escapeHtml(entry.thesisUse)}</p>` +
+    `<p class="platform-help-banner-purpose">${escapeHtml(entry.purpose)}</p>` +
+    `<p class="platform-help-banner-use">${escapeHtml(entry.thesisUse)}</p>` +
     `</aside>`
   );
 }
@@ -399,13 +370,13 @@ export function renderGlossaryEntryHtml(entry) {
   if (!entry) {
     return (
       `<p class="platform-help-popover-term">Help unavailable</p>` +
-      `<p class="platform-help-popover-summary">No plain-language note is stored for this control.</p>`
+      `<p class="platform-help-popover-summary"></p>`
     );
   }
   return (
     `<p class="platform-help-popover-term">${escapeHtml(entry.term)}</p>` +
     `<p class="platform-help-popover-summary">${escapeHtml(entry.summary)}</p>` +
-    `<p class="platform-help-popover-why"><strong>Why it matters for your thesis.</strong> ${escapeHtml(entry.whyItMatters)}</p>`
+    `<p class="platform-help-popover-why">Why it matters for your thesis: ${escapeHtml(entry.whyItMatters)}</p>`
   );
 }
 
@@ -421,10 +392,10 @@ export function renderOnboardingGuideHtml() {
   }).join("");
   return (
     `<div class="platform-help-drawer-header">` +
-    `<h2 id="platformHelpOnboardingTitle">How to uncover alpha here (3-minute thesis workflow)</h2>` +
+    `<h2 id="platformHelpOnboardingTitle">Thesis workflow</h2>` +
     `<button type="button" class="platform-help-drawer-close" data-platform-help-dismiss="1">Close</button>` +
     `</div>` +
-    `<p class="platform-help-drawer-lead">This platform is a research desk. Nothing here is proven live alpha, and nothing here places an order.</p>` +
+    `<p class="platform-help-drawer-lead">Research desk. Nothing here is proven live alpha. No orders.</p>` +
     `<ol class="platform-help-steps">${steps}</ol>` +
     `<div class="platform-help-drawer-actions">` +
     `<button type="button" class="platform-help-drawer-dismiss" data-platform-help-dismiss="1">Dismiss and remember</button>` +

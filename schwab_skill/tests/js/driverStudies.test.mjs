@@ -126,7 +126,7 @@ test("heading, tabs, and measured source clocks render without invented names", 
   assert.match(html, /Driver sensitivity/);
   assert.match(html, /Industry strategy backtest/);
   assert.match(html, /Source: stored_bars/);
-  assert.match(html, /As of: 2026-12-29T21:00:00Z/);
+  assert.doesNotMatch(html, /As of:/);
   assert.match(html, /AAA/);
   assert.match(html, /\+0\.44%/);
   assert.match(html, /−0\.14%|-0\.14%/);
@@ -136,10 +136,10 @@ test("heading, tabs, and measured source clocks render without invented names", 
   assert.match(html, /Weekly/);
 });
 
-test("null stays Unknown and stored zero stays zero", () => {
+test("null stays blank and stored zero stays zero", () => {
   assert.equal(measuredNumber(null), null);
   assert.equal(measuredNumber(0), 0);
-  assert.equal(formatSignedPct(null), "Unknown");
+  assert.equal(formatSignedPct(null), "—");
   assert.equal(formatSignedPct(0), "0.00%");
   assert.equal(formatVarianceShare(0), "0.0%");
   const html = driverStudiesHtml({
@@ -148,8 +148,8 @@ test("null stays Unknown and stored zero stays zero", () => {
   });
   assert.match(html, /0\.00%/);
   assert.match(html, /0\.0%/);
-  assert.match(html, /95% confidence interval<\/dt><dd class="mono-nums">Unknown/);
-  assert.doesNotMatch(html, /Unknown% /);
+  assert.match(html, /95% confidence interval<\/dt><dd class="mono-nums">—/);
+  assert.doesNotMatch(html, /—% /);
 });
 
 test("empty, unknown, stale, and error stay distinct", () => {
@@ -166,11 +166,12 @@ test("empty, unknown, stale, and error stay distinct", () => {
 
   const unknown = driverStudiesHtml(null);
   assert.match(unknown, /data-study-status="unknown"/);
-  assert.match(unknown, /Study status is Unknown/);
+  assert.doesNotMatch(unknown, /Study status is Unknown/);
 
   const stale = driverStudiesHtml({ ...MEASURED, stale: true });
   assert.match(stale, /data-study-status="stale"/);
-  assert.match(stale, /Stored study is stale/);
+  assert.match(stale, /data-study-status="stale"/);
+  assert.doesNotMatch(stale, /Stored study is stale/);
   assert.match(stale, /\+0\.44%/);
 
   const error = driverStudiesHtml({ status: "error", error: "cache read failed" });
@@ -221,7 +222,7 @@ test("coefficient bars diverge around zero and omit missing intervals", () => {
   const missingCi = driverStudiesHtml({
     exposures: [{ ticker: "AAA", coefficient: 0.2 }],
   });
-  assert.match(missingCi, /95 percent interval Unknown/);
+  assert.doesNotMatch(missingCi, /95 percent interval Unknown/);
 });
 
 test("rolling chart keeps a zero line and unavailable state", () => {
@@ -233,7 +234,7 @@ test("rolling chart keeps a zero line and unavailable state", () => {
   assert.equal(geom.points.length, 2);
   assert.ok(geom.zeroY > 0);
   const html = driverStudiesHtml(MEASURED);
-  assert.match(html, /Does the exposure hold over time/);
+  assert.match(html, /Rolling sensitivity/);
   assert.match(html, /Rolling market-controlled sensitivity/);
   const empty = driverStudiesHtml({ exposures: [{ ticker: "AAA", coefficient: 0.2, rolling: [] }] });
   assert.match(empty, /Rolling sensitivity is unavailable/);
@@ -461,7 +462,7 @@ test("engine envelopes map exposure, holdout, rolling, and industry months", () 
   assert.match(industry, /value="0"/);
   assert.match(industry, /Stored industry result series/);
   assert.match(industry, /1\.0200/);
-  assert.match(industry, /Unknown/);
+  assert.match(industry, /—/);
   assert.match(industry, /0\.0%/);
   assert.doesNotMatch(industry, /profitable|live-ready|promotion approved/i);
 });
@@ -484,10 +485,10 @@ test("css covers both themes, focus, and 390px layout", () => {
 test("equity and RMSE keep measured precision without a plus on error", () => {
   assert.equal(formatEquity(0.8834003081789282), "0.8834");
   assert.equal(formatEquity(0), "0.0000");
-  assert.equal(formatEquity(null), "Unknown");
+  assert.equal(formatEquity(null), "—");
   assert.equal(formatRmse(1.60495377), "1.6050 pp");
   assert.equal(formatRmse(0), "0.0000 pp");
-  assert.equal(formatRmse(null), "Unknown");
+  assert.equal(formatRmse(null), "—");
   assert.doesNotMatch(formatRmse(2.11), /^\+/);
 });
 
@@ -554,7 +555,7 @@ test("industry tab uses industry source, ETF proxy scope, and four-decimal equit
   );
   const header = html.match(/<header[\s\S]*?<\/header>/)?.[0] || "";
   assert.match(header, /Source: ETF proxy/);
-  assert.match(header, /As of: 2026-12-29/);
+  assert.doesNotMatch(header, /As of:/);
   assert.match(header, /ETF proxy · 2012-02-29 — 2026-11-30/);
   assert.doesNotMatch(header, /WTI|XLE energy-equity|eodhd_compact|fixed selected tickers/);
   assert.match(html, /0\.8834/);
@@ -563,9 +564,9 @@ test("industry tab uses industry source, ETF proxy scope, and four-decimal equit
   assert.match(html, /not a profitability claim/);
 });
 
-test("missing source stays Unknown and price-only caveats stay visible", () => {
+test("missing source stays blank and price-only caveats stay visible", () => {
   const missing = driverStudiesHtml({ status: "ok", exposures: [{ ticker: "AAA", coefficient: 0.2 }] });
-  assert.match(missing, /Source: Unknown/);
+  assert.match(missing, /Source:/);
   assert.doesNotMatch(missing, /eodhd_compact|XLE energy-equity|WTI spot/);
   const priced = driverStudiesHtml({
     status: "ok",
@@ -596,7 +597,7 @@ test("dense rolling series uses an envelope and discloses display versus full co
   assert.match(html, /data-rolling-display-count="240"/);
   assert.match(html, /data-rolling-full-count="240"/);
   assert.match(html, /driver-studies-roll-band/);
-  assert.match(html, /Individual markers are omitted for readability/);
+  assert.match(html, /Rolling sensitivity/);
   assert.match(html, /Interactive chart shows 240 of 240 rolling windows/);
   assert.match(html, /Raw full export is available/);
   assert.doesNotMatch(html, /All 240 stored windows are drawn/);

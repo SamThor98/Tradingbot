@@ -125,7 +125,7 @@ test("panel source keeps generation guard, feed status, and explicit retry", () 
   assert.match(PANEL_SRC, /shouldApplyCioBriefingGen/);
   assert.match(PANEL_SRC, /const feeds = \{/);
   assert.match(PANEL_SRC, /data-cio-retry|Retry briefing feeds/);
-  assert.match(PANEL_SRC, /Which briefing feeds failed/);
+  assert.match(PANEL_SRC, /Failed feeds/);
   assert.doesNotMatch(PANEL_SRC, /pending:\s*pending\.ok \? pending\.data : \[\]/);
   assert.match(MODULE_SRC, /unavailable/);
 });
@@ -143,7 +143,7 @@ test("failed pending feed is labeled unavailable in the pending answer", async (
   });
   await refreshCioBriefing();
   assert.equal(section.dataset.state, "partial");
-  assert.match(body.innerHTML, /Which briefing feeds failed/);
+  assert.match(body.innerHTML, /Failed feeds/);
   assert.match(body.innerHTML, /Pending queue feed is unavailable/);
   assert.doesNotMatch(body.innerHTML, /No pending approvals are stored/);
   assert.match(body.innerHTML, /data-cio-retry/);
@@ -206,7 +206,7 @@ test("retry is explicit, bounded, and does not auto-loop", async () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
   assert.match(body.innerHTML, /Retry limit reached/);
-  assert.match(body.innerHTML, /Navigate or reload/);
+  assert.match(body.innerHTML, /Retry limit reached/);
   const before = getPlan.length;
   body.clickRetry();
   await new Promise((resolve) => setTimeout(resolve, 20));

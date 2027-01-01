@@ -144,20 +144,19 @@ test("heading, citations, clocks, and non-equivalence render from measured paylo
   assert.match(html, /DGS10/);
   assert.match(html, /5.04/);
   assert.match(html, /datetime="2026-12-28"/);
-  assert.match(html, /datetime="2026-12-30T03:36:56Z"/);
-  assert.match(html, /latest_vintage_non_pit/);
+  assert.doesNotMatch(html, /Retrieval clock/);
   assert.match(html, /0 bp/);
   assert.match(html, /Not equivalent to TLT/);
   assert.match(html, /Not equivalent to USO, XLE/);
   assert.match(html, /Not equivalent to UUP/);
   assert.match(html, /public domain: citation requested/);
   assert.match(html, /https:\/\/fred.stlouisfed.org\/series\/DGS10/);
-  assert.match(html, /Missing dates not imputed: 2026-12-25/);
+  assert.match(html, /2026-12-25/);
   assert.match(html, /tabindex="0"/);
   assert.match(html, /role="region"/);
 });
 
-test("unknown stays Unknown and stored zero stays zero", () => {
+test("unknown stays blank and stored zero stays zero", () => {
   assert.equal(measuredNumber(null), null);
   assert.equal(measuredNumber(0), 0);
   assert.equal(formatMeasured(null), UNKNOWN);
@@ -184,9 +183,9 @@ test("unknown stays Unknown and stored zero stays zero", () => {
   assert.match(html, /<td class="mono-nums">0<\/td>/);
   assert.match(html, /<dd class="mono-nums">0 <\/dd>/);
   assert.match(html, /0%/);
-  assert.match(html, /Observed \/ missing<\/dt><dd class="mono-nums">0 \/ Unknown<\/dd>/);
+  assert.match(html, /Observed<\/dt><dd class="mono-nums">0<\/dd>/);
   const missing = researchMacroSourcesHtml(null);
-  assert.match(missing, /Measured series<\/span><strong class="mono-nums">Unknown<\/strong>/);
+  assert.match(missing, /Measured series<\/span><strong class="mono-nums">—<\/strong>/);
   assert.doesNotMatch(missing, /Measured series<\/span><strong class="mono-nums">0<\/strong>/);
 });
 
@@ -200,7 +199,8 @@ test("unavailable payload stays blocked and does not invent prints", () => {
     reason: "tenant_local_reads_forbidden",
     series: [],
   });
-  assert.match(html, /tenant_local_reads_forbidden/);
+  assert.match(html, /Tenant Local Reads Forbidden/);
+  assert.doesNotMatch(html, /tenant_local_reads_forbidden/);
   assert.match(html, /data-rms-status="unavailable"/);
   assert.doesNotMatch(html, /5.04/);
   assert.doesNotMatch(html, /86.64/);
@@ -215,7 +215,7 @@ test("malicious labels and urls fail closed and do not render prints", () => {
         : row,
     ),
   });
-  assert.match(html, /malformed_macro_series/);
+  assert.match(html, /Malformed Macro Series/);
   assert.match(html, /data-rms-status="unavailable"/);
   assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
   assert.doesNotMatch(html, /javascript:alert/);
@@ -246,7 +246,7 @@ test("supplemental FRED rows render beside the pinned series", () => {
   assert.match(html, /Yield curve, credit, activity, claims, and the dollar/);
   assert.match(html, /T10Y2Y/);
   assert.match(html, /0.22/);
-  assert.match(html, /Unknown/);
+  assert.match(html, /—/);
   assert.match(html, /DGS10/);
 });
 

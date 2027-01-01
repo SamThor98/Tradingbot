@@ -4,7 +4,6 @@
  */
 
 import { api } from "../modules/api.js";
-import { applyProvenance } from "../modules/freshness.js";
 import { escapeHtml } from "../modules/format.js";
 import { renderPeadCanaryForward } from "./peadCanary.js";
 
@@ -75,7 +74,7 @@ function renderSettledLessons(data) {
     const book = gate.source ? `phase-1 ${gate.source}` : "phase-1 book";
     meta.textContent = gate.on_file
       ? `${label} · ${book} · ${proposalBit} · base PF ${pf} (need ${fmtPf(gate.pf_mean_min)}) · worst era ${worst} (need ${fmtPf(gate.worst_era_pf_min)})`
-      : `${label} · ${proposalBit} · Base-signal profit factor is not on file.`;
+      : `${label} · ${proposalBit}`;
   }
 
   const proposalText = proposal
@@ -83,14 +82,8 @@ function renderSettledLessons(data) {
     : "No proposal waiting.";
   const pocketName = pocket.name ? ` ${escapeHtml(String(pocket.name))}` : "";
 
-  let provenanceHost = document.getElementById("settledLessonsProvenance");
-  if (!provenanceHost) {
-    provenanceHost = document.createElement("div");
-    provenanceHost.id = "settledLessonsProvenance";
-    provenanceHost.className = "provenance-host";
-    body.parentElement?.insertBefore(provenanceHost, body);
-  }
-  applyProvenance(provenanceHost, data.provenance);
+  const provenanceHost = document.getElementById("settledLessonsProvenance");
+  if (provenanceHost) provenanceHost.hidden = true;
 
   body.innerHTML = `
     <ol class="settled-lessons-lines">

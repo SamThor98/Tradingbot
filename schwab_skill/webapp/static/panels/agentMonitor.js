@@ -15,7 +15,8 @@ import {
 } from "../modules/asyncState.js";
 
 function pill(status) {
-  return `<span class="pill agent-monitor-pill" data-status="${escapeHtml(status || "")}">${escapeHtml(status || "unknown")}</span>`;
+  const shown = status === "stale" ? "quiet" : status || "";
+  return `<span class="pill agent-monitor-pill" data-status="${escapeHtml(status || "")}">${escapeHtml(shown)}</span>`;
 }
 
 function flagsHtml(flags) {
@@ -26,7 +27,7 @@ function flagsHtml(flags) {
 
 function decisionsHtml(rows) {
   const list = Array.isArray(rows) ? rows : [];
-  if (!list.length) return "<p class='muted small'>No scored replay decisions stored for this prompt.</p>";
+  if (!list.length) return "<p class='muted small'>No scored decisions.</p>";
   const body = list
     .map((row) => {
       const ret = row.realized_return_pct == null ? "—" : Number(row.realized_return_pct).toFixed(2);
@@ -39,7 +40,7 @@ function decisionsHtml(rows) {
     })
     .join("");
   return `<div class="table-wrap"><table>
-    <thead><tr><th>Ticker</th><th>As of</th><th>Decision</th><th>Replay return %</th></tr></thead>
+    <thead><tr><th>Ticker</th><th>Date</th><th>Decision</th><th>Replay return %</th></tr></thead>
     <tbody>${body}</tbody>
   </table></div>`;
 }
@@ -109,7 +110,6 @@ function render(data) {
   const attention = (summary.attention || []).map((row) => `<li>${escapeHtml(row)}</li>`).join("");
   const workers = (data.workers || []).map(workerCard).join("");
   const notes = (data.notes || []).map((row) => `<p class="muted small">${escapeHtml(row)}</p>`).join("");
-  const provenance = data.provenance || {};
   return `<div class="agent-monitor-summary">
       <p>${pill("on_task")} ${summary.on_task ?? 0}
         ${pill("waiting_for_you")} ${summary.waiting_for_you ?? 0}
@@ -117,7 +117,7 @@ function render(data) {
         ${pill("stale")} ${summary.stale ?? 0}
         ${pill("off")} ${summary.off ?? 0}</p>
       <p class="muted small">${escapeHtml(objective.statement || "")}</p>
-      ${attention ? `<ul class="agent-monitor-attention">${attention}</ul>` : "<p class='muted small'>No wait, drift, or stale flags.</p>"}
+      ${attention ? `<ul class="agent-monitor-attention">${attention}</ul>` : "<p class='muted small'>No wait or drift flags.</p>"}
     </div>
     <div class="agent-monitor-side">
       <article class="agent-monitor-card" data-status="${escapeHtml(lab.status || "")}">
@@ -139,7 +139,6 @@ function render(data) {
     <h4>Recent decision packets</h4>
     ${packetsHtml(data.recent_packets)}
     ${notes}
-    <p class="muted small">Source ${escapeHtml(provenance.source || "")} · ${escapeHtml(provenance.as_of || data.as_of || "")}</p>
     <p class="muted small"><a href="#tabAgentsSection">Open Tab agents to approve or reject</a></p>`;
 }
 
