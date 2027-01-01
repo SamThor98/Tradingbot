@@ -32,13 +32,44 @@ import {
   BENCH_SEED, PILLAR_KEYS, PILLAR_META, apiGet, normalizeBenchRow,
   zoneMeta, zonePositionPct, fmtPrice, fmtPct, esc, renderSvgSparkline, mountLightweightChart,
   readCache, readyRowsOf, healthRowsOf, attachBrief, syncPillarStates, pillarInfo, pillarBadgeText,
-  pillarTitle, pillarScoreText, buyDistance, fetchCached, tickPrice, REDUCED_MOTION
+  pillarTitle, pillarScoreText, buyDistance, fetchCached, tickPrice, REDUCED_MOTION,
+  applySecDerived, compactSec
 } from "./data.js";
 import { SNAPSHOT } from "./snapshot.js";
 // Bench hydration shared by boot: cached snapshot first, then live ready-bench / bench-health as each resolves.
 const benchLive = { health: null, ready: null };
 const briefStore = {};
 const chartLast = {};
+// SEC per-ticker store (fundamentals/XBRL inflection, filed earnings 8-Ks, Form 4). Snapshot seed first, live refresh after.
+const secStore = JSON.parse(JSON.stringify(SNAPSHOT.sec || {}));
+const SEC_KINDS = ["fundamentals", "earnings", "insiders"];
+for (const s0 of BENCH_SEED) {
+  for (const kind of SEC_KINDS) {
+    const c = readCache("/api/data/" + kind + "/" + s0.ticker);
+    if (c && c.data) { secStore[s0.ticker] = secStore[s0.ticker] || {}; const cc = compactSec(kind, c.data); if (cc) secStore[s0.ticker][kind] = cc; }
+  }
+}
+async function loadSecData(rows) {
+  const queue = [...rows];
+  const worker = async () => {
+    while (queue.length) {
+      const r = queue.shift();
+      for (const kind of SEC_KINDS) {
+        const res = await apiGet("/api/data/" + kind + "/" + encodeURIComponent(r.ticker), 180000);
+        if (res && res.ok && res.data) {
+          const cc = compactSec(kind, res.data);
+          if (cc) {
+            secStore[r.ticker] = secStore[r.ticker] || {};
+            secStore[r.ticker][kind] = cc;
+            const m = mergedBenchRows();
+            if (m && benchApply) benchApply(m, "sec");
+          }
+        }
+      }
+    }
+  };
+  await Promise.all([worker(), worker()]);
+}
 let benchApply = null;
 async function loadBriefs(rows) {
   const queue = [...rows];
@@ -91,6 +122,7 @@ function mergedBenchRows() {
     const row = normalizeBenchRow(BENCH_SEED.find((s) => s.ticker === sym), hMap[sym], rMap[sym]);
     syncPillarStates(row);
     if (briefStore[sym]) attachBrief(row, briefStore[sym]);
+    if (secStore[sym]) applySecDerived(row, secStore[sym]);
     if (!row.last && chartLast[sym]) row.last = chartLast[sym];
     return row;
   });
@@ -111,9 +143,9 @@ function startBenchHydration(apply) {
   }
   const cached = mergedBenchRows();
   if (cached) apply(cached, "cached");
-  else { const seed = BENCH_SEED.map((s) => { const r = normalizeBenchRow(s, null, null); syncPillarStates(r); if (briefStore[s.ticker]) attachBrief(r, briefStore[s.ticker]); if (chartLast[s.ticker]) r.last = chartLast[s.ticker]; return r; }); apply(seed, "seed"); }
+  else { const seed = BENCH_SEED.map((s) => { const r = normalizeBenchRow(s, null, null); syncPillarStates(r); if (briefStore[s.ticker]) attachBrief(r, briefStore[s.ticker]); if (secStore[s.ticker]) applySecDerived(r, secStore[s.ticker]); if (chartLast[s.ticker]) r.last = chartLast[s.ticker]; return r; }); apply(seed, "seed"); }
   let deferredStarted = false;
-  const startDeferred = () => { if (deferredStarted) return; deferredStarted = true; loadBriefs(BENCH_SEED); fillPricesFromCharts(BENCH_SEED); };
+  const startDeferred = () => { if (deferredStarted) return; deferredStarted = true; loadBriefs(BENCH_SEED); fillPricesFromCharts(BENCH_SEED); loadSecData(BENCH_SEED); };
   setTimeout(startDeferred, 20000);
   apiGet("/api/ready-bench", 240000).then((res) => {
     startDeferred();
@@ -221,7 +253,7 @@ function renderTable() {
     const leds = PILLAR_KEYS.map((k) => {
       const info = pillarInfo(r, k);
       const st = info.state || "unmeasured";
-      return `<span class="pled ${st}" title="${esc(pillarTitle(r, k))}">${PILLAR_META[k].short}${info.score !== null && info.score !== undefined ? `<i class="pscore">${info.score}</i>` : ""}</span>`;
+      return `<span class="pled ${st}${info.derived ? " derived" : ""}" title="${esc(pillarTitle(r, k))}">${PILLAR_META[k].short}${info.score !== null && info.score !== undefined ? `<i class="pscore">${info.score}</i>` : ""}</span>`;
     }).join("");
     const daysTxt = r.calDays !== null ? `${r.calDays}d` : "—";
     return `<tr class="${i === state.selectedIdx ? "selected" : ""}" data-idx="${i}" data-ticker="${esc(r.ticker)}">
@@ -255,7 +287,35 @@ function renderTable() {
     });
   });
 
+  renderBenchCards(rows);
   renderPreview(rows[state.selectedIdx] || state.rows[0]);
+}
+
+// Mobile: compact cards instead of the wide matrix (CSS shows them under 760px).
+function renderBenchCards(rows) {
+  const host = $("benchCards");
+  if (!host) return;
+  host.innerHTML = rows.map((r, i) => {
+    const leds = PILLAR_KEYS.map((k) => {
+      const info = pillarInfo(r, k);
+      const st = info.state || "unmeasured";
+      return `<span class="pled ${st}${info.derived ? " derived" : ""}" title="${esc(pillarTitle(r, k))}">${PILLAR_META[k].short}${info.score !== null && info.score !== undefined ? `<i class="pscore">${info.score}</i>` : ""}</span>`;
+    }).join("");
+    const bd = buyDistance(r);
+    const zm = zoneMeta(r.zoneStatus);
+    return `<article class="bench-card ${i === state.selectedIdx ? "selected" : ""}" data-idx="${i}" data-ticker="${esc(r.ticker)}">
+      <div class="bc-top">
+        <div class="bc-sym"><span class="sym-name mono">${esc(r.ticker)}</span><span class="tier-badge ${r.tier === 1 ? "t1" : ""}">T${r.tier}</span><span class="zone-pill ${zm.cls}">${zm.label}</span></div>
+        <div class="bc-px mono"><strong>${fmtPrice(r.last)}</strong><span class="bd-${bd.kind}">${esc(bd.text)}</span></div>
+      </div>
+      ${renderZoneBar(r)}
+      <div class="bc-bottom">
+        <div class="pillar-leds">${leds}</div>
+        <span class="bc-cat"><span class="cat-days ${r.calDays !== null && r.calDays <= 35 ? "soon" : ""}">${r.calDays !== null ? r.calDays + "d" : "—"}</span> ${esc(r.actionLabel)}</span>
+      </div>
+    </article>`;
+  }).join("");
+  host.querySelectorAll(".bench-card").forEach((el) => el.addEventListener("click", () => openTickerHub(el.dataset.ticker)));
 }
 
 function renderPreview(r) {
@@ -338,7 +398,7 @@ function renderConviction(sym) {
     const stt = info.state || "unmeasured";
     const ev = (info.evidence || []).map((l) => "<li>" + esc(l) + "</li>").join("");
     return '<div class="info-card pillar-card ' + stt + '" title="' + esc(pillarTitle(row, k)) + '">' +
-      '<div class="info-head"><strong>' + PILLAR_META[k].short + ' • ' + PILLAR_META[k].name + '</strong><span class="zone-pill ' + (stt === "pass" ? "zone-buy" : stt === "fail" ? "zone-stop" : "zone-muted") + '">' + esc(pillarBadgeText(info)) + '</span></div>' +
+      '<div class="info-head"><strong>' + PILLAR_META[k].short + ' • ' + PILLAR_META[k].name + '</strong><span class="zone-pill ' + (stt === "pass" ? "zone-buy" : stt === "fail" ? "zone-stop" : "zone-muted") + '">' + esc(pillarBadgeText(info)) + '</span>' + (info.derived ? '<span class="derived-tag">DERIVED</span>' : '') + '</div>' +
       '<p class="info-body">' + PILLAR_META[k].desc + '</p>' +
       (ev ? '<ul class="evidence-list">' + ev + '</ul>' : "") +
       '</div>';

@@ -407,7 +407,7 @@ export function pillarInfo(row, k) {
 
 export function pillarBadgeText(info) {
   const st = (info.state || "unmeasured").toUpperCase();
-  if (info.score !== null && info.score !== undefined) return `${info.score}/5 ${st}`;
+  if (info.score !== null && info.score !== undefined) return `${info.score}/5 ${st}${info.derived ? " · DERIVED" : ""}`;
   if (info.state === "unmeasured" && info.source === "pending") return "SCORING…";
   return st;
 }
@@ -478,3 +478,104 @@ export function tickPrice(el, value, formatter = fmtPrice) {
   }
 }
 
+
+
+/* ===== GB-85 polish: P3/P4 derived from the local SEC per-ticker store ===== */
+const money = (v) => {
+  const n = n2(v);
+  if (n === null) return "—";
+  const a = Math.abs(n);
+  if (a >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
+  if (a >= 1e6) return "$" + (n / 1e6).toFixed(1) + "M";
+  return "$" + n.toFixed(0);
+};
+const pctOf = (v) => (n2(v) === null ? "—" : (Number(v) * 100).toFixed(1) + "%");
+const yn = (v) => (v === true ? "yes" : v === false ? "no" : "n/a");
+
+export function compactSec(kind, data) {
+  if (!data) return null;
+  if (kind === "fundamentals") {
+    const qs = (data.quarters || []).slice(-8).map((q) => ({ period_end: q.period_end, revenue: q.revenue, revenue_yoy: q.revenue_yoy, revenue_qoq: q.revenue_qoq, gross_margin: q.gross_margin, operating_margin: q.operating_margin, net_income: q.net_income, form: q.form, filed: q.filed }));
+    return { status: data.status, as_of: data.as_of, quarters: qs, inflection: data.inflection || null };
+  }
+  if (kind === "earnings") {
+    return { as_of: data.as_of, history: (data.history || []).slice(-6).map((h) => ({ date: h.date, form: h.form, items: h.items })), next_earnings_date: data.next_earnings_date, next_earnings_status: data.next_earnings_status };
+  }
+  if (kind === "insiders") {
+    const tx = data.transactions || [];
+    const buys = tx.filter((x) => x.code === "P");
+    return { as_of: data.as_of, buys: buys.length, sells: tx.filter((x) => x.code === "S").length, cluster_buy: Boolean(data.cluster_buy && data.cluster_buy.detected), latest_buy: buys.length ? buys.map((x) => x.transaction_date).sort().pop() : null };
+  }
+  return null;
+}
+
+function deriveP4(fund) {
+  const inf = fund && fund.inflection;
+  const qs = (fund && fund.quarters) || [];
+  if (!inf || n2(inf.score) === null || !qs.length) return null;
+  const max = n2(inf.max_score) || 4;
+  const raw = n2(inf.score);
+  const score = Math.max(1, Math.min(5, Math.round((raw / max) * 5)));
+  const rev = qs.filter((q) => n2(q.revenue) !== null);
+  const ev = [];
+  if (rev.length) {
+    ev.push("Revenue by quarter: " + rev.slice(-4).map((q) => `${q.period_end.slice(2, 7)} ${money(q.revenue)}${n2(q.revenue_yoy) !== null ? " (" + pctS(q.revenue_yoy * 100) + " YoY)" : ""}`).join(" → "));
+  } else {
+    ev.push(`${qs.length} quarters stored, but no revenue tagged in XBRL`);
+  }
+  const gm = qs.filter((q) => n2(q.gross_margin) !== null).slice(-4);
+  if (gm.length) ev.push("Gross margin: " + gm.map((q) => pctOf(q.gross_margin)).join(" → "));
+  const om = qs.filter((q) => n2(q.operating_margin) !== null).slice(-4);
+  if (om.length) ev.push("Operating margin: " + om.map((q) => pctOf(q.operating_margin)).join(" → "));
+  ev.push(`SEC inflection ${raw}/${max}: revenue growth accelerating ${yn(inf.revenue_growth_accelerating)} · margins turning up ${yn(inf.margins_turning_up)} · losses narrowing ${yn(inf.losses_narrowing)} · dilution ok ${yn(inf.dilution_ok)}`);
+  ev.push("Derived from SEC XBRL company facts (brief had no quarterly history).");
+  return { state: raw >= 3 ? "pass" : "fail", score, derived: true, status: "derived", evidence: ev, asOf: (fund.as_of || "").slice(0, 10) || null, source: "derived · SEC XBRL" };
+}
+
+function deriveP3(row, earn, fund) {
+  const hist = (earn && earn.history) || [];
+  const tier = Number(row.tier) || null;
+  if (!hist.length && !tier) return null;
+  const ev = [];
+  ev.push(`Bench catalyst (Tier ${tier ?? "?"}): ${row.actionLabel}${row.nextDate ? " · " + row.nextDate : ""}${row.calDays !== null && row.calDays !== undefined ? " (T-" + row.calDays + "d)" : ""}`);
+  if (hist.length) {
+    const last = hist[hist.length - 1];
+    ev.push(`Filed earnings 8-Ks (Item 2.02): ${hist.slice(-4).map((h) => h.date).join(", ")} · last ${last.date}`);
+  }
+  const rev = ((fund && fund.quarters) || []).filter((q) => n2(q.revenue_yoy) !== null);
+  if (rev.length) {
+    const q = rev[rev.length - 1];
+    ev.push(`Latest filed quarter ${q.period_end}: revenue ${money(q.revenue)}, ${pctS(q.revenue_yoy * 100)} YoY (${q.form || "SEC"} filed ${q.filed || ""})`);
+  }
+  let score, state;
+  if (tier === 1) { score = 5; state = "pass"; }
+  else if (tier === 2) { score = 3; state = "fail"; }
+  else { score = 1; state = "fail"; }
+  ev.push(tier === 1 ? "Tier 1 filed/dated catalyst → derived pass." : "Tier 2 earnings-type catalyst: eligible, scored like the brief's measured Tier 2 names (3/5, not a pass).");
+  return { state, score, derived: true, status: "derived", evidence: ev, asOf: (earn && earn.as_of ? String(earn.as_of).slice(0, 10) : null), source: "derived · SEC filings + bench catalyst" };
+}
+
+export function applySecDerived(row, sec) {
+  if (!row) return row;
+  if (sec) row.sec = sec;
+  const s = row.sec;
+  if (!s) return row;
+  row.pillars = row.pillars || {};
+  const p4 = row.pillars.p4_inflect;
+  if (!p4 || (p4.state === "unmeasured" && !p4.derived)) {
+    const d4 = deriveP4(s.fundamentals);
+    if (d4) row.pillars.p4_inflect = d4;
+  }
+  const p3 = row.pillars.p3_catalyst;
+  if (!p3 || (p3.state === "unmeasured" && !p3.derived)) {
+    const d3 = deriveP3(row, s.earnings, s.fundamentals);
+    if (d3) row.pillars.p3_catalyst = d3;
+  }
+  let pass = 0;
+  for (const k of PILLAR_KEYS) {
+    if (row.pillars[k]) row.pillarStates[k] = row.pillars[k].state;
+    if (row.pillars[k] && row.pillars[k].state === "pass") pass++;
+  }
+  row.passCount = pass;
+  return row;
+}
