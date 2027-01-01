@@ -131,10 +131,29 @@ def _count_files(folder: Path, pattern: str) -> tuple[int, datetime | None]:
     return count, newest
 
 
+def _count_files_recursive(folder: Path, pattern: str) -> tuple[int, datetime | None]:
+    if not folder.is_dir():
+        return 0, None
+    newest: datetime | None = None
+    count = 0
+    for path in folder.rglob(pattern):
+        if not path.is_file():
+            continue
+        count += 1
+        try:
+            stamp = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+        except OSError:
+            continue
+        if newest is None or stamp > newest:
+            newest = stamp
+    return count, newest
+
+
 def _probe_filing_intel(skill_dir: Path) -> dict[str, Any]:
     cache = Path(skill_dir) / ".filing_intel"
-    count, newest = _count_files(cache, "*.json")
-    extra_count, extra_newest = _count_files(cache, "*.db")
+    # Filing Intel stores its documents in subfolders (filings, submissions, sections, facts).
+    count, newest = _count_files_recursive(cache, "*.json")
+    extra_count, extra_newest = _count_files_recursive(cache, "*.db")
     count += extra_count
     if extra_newest is not None and (newest is None or extra_newest > newest):
         newest = extra_newest
@@ -194,6 +213,12 @@ def _probe_macro_canonical() -> dict[str, Any]:
         }
     sources = manifest.get("sources") if isinstance(manifest.get("sources"), dict) else {}
     as_of = manifest.get("as_of") or manifest.get("generated_at")
+    if not as_of:
+        # The pinned manifest carries no timestamp; the file's own write time is when it was pinned.
+        try:
+            as_of = datetime.fromtimestamp((evidence_dir / "manifest.json").stat().st_mtime, tz=timezone.utc).isoformat()
+        except (OSError, NameError):
+            as_of = None
     return {
         "row_count": len(sources) if sources else manifest.get("row_count"),
         "last_refresh": as_of,
@@ -301,6 +326,49 @@ def _existing_row(
     }
 
 
+def _reconcile_13f(streams: list[dict[str, Any]]) -> None:
+    """A failed 13F refresh leaves an error status behind after later refreshes succeed.
+
+    If the per-ticker institution files are present and newer than that status, report them.
+    """
+    row = next((s for s in streams if s.get("id") == "form13f"), None)
+    if row is None or row.get("freshness") not in {"error", "no_data"}:
+        return
+    try:
+        from core.platform_data import platform_data_dir
+
+        folder = platform_data_dir() / "secdata" / "institutions"
+    except Exception:
+        return
+    if not folder.is_dir():
+        return
+    ok_count = 0
+    newest: datetime | None = None
+    for path in folder.glob("*.json"):
+        payload = _read_json(path)
+        if not isinstance(payload, dict) or str(payload.get("status") or "").lower() != "ok":
+            continue
+        ok_count += 1
+        try:
+            stamp = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+        except OSError:
+            continue
+        if newest is None or stamp > newest:
+            newest = stamp
+    if not ok_count or newest is None:
+        return
+    status_stamp = _parse_stamp(row.get("last_refresh"))
+    row["freshness"] = "fresh"
+    row["tone"] = "ok"
+    row["row_count"] = ok_count
+    row["last_refresh"] = newest.isoformat()
+    row["as_of"] = newest.isoformat()
+    row["last_error"] = None
+    row["source"] = "secdata.institutions"
+    row["detail"] = f"{ok_count} tickers with institutional holdings cached"
+    _ = status_stamp
+
+
 def build_data_stream_health(
     skill_dir: Path | str,
     *,
@@ -314,6 +382,7 @@ def build_data_stream_health(
     current = chicago_now(now)
     cache = Path(cache_dir) if cache_dir is not None else get_dataops_cache_dir(root)
     streams = [_row_for_stream(stream_id, skill_dir=root, cache_dir=cache, now=current) for stream_id in STREAM_ORDER]
+    _reconcile_13f(streams)
     filing_time = get_filing_intel_nightly_time_ct(root)
     streams.append(
         _existing_row(

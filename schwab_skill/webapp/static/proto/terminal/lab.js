@@ -7,7 +7,7 @@ import { mountHeader as mountKitHeader } from "/static/proto/terminal/kit.js";
 mountKitHeader({ activePage: "lab", bindPalette: false });
 
 const CACHE_VER = "ol_lab_cache_v1:";
-const FETCH_MS = 6000;
+const FETCH_MS = 45000;
 const TABS = [
   { id: "today", name: "Today", role: "Scan analysis prompts" },
   { id: "debate", name: "Debate", role: "Committee long / cash" },
@@ -359,6 +359,38 @@ function flashEl(el, next) {
     void el.offsetWidth;
     el.classList.add("flash");
   }
+}
+
+function renderLabNote(boardR, monR, boardLive, monLive) {
+  let note = document.getElementById("labOfflineNote");
+  if (!note) {
+    const strip = document.getElementById("kpiStrip");
+    if (!strip || !strip.parentNode) return;
+    note = document.createElement("p");
+    note.id = "labOfflineNote";
+    note.className = "prev-note";
+    note.setAttribute("role", "status");
+    strip.parentNode.insertBefore(note, strip.nextSibling);
+  }
+  const why = (res) => {
+    if (!res) return "no response";
+    if (res.error === "timeout") return "timed out";
+    if (res.status === 401) return "unauthorized";
+    if (res.status) return "HTTP " + res.status;
+    return res.error || "no response";
+  };
+  if (boardLive && monLive) {
+    note.hidden = true;
+    note.textContent = "";
+    return;
+  }
+  note.hidden = false;
+  const parts = [];
+  if (!boardLive) parts.push("/api/tab-agents " + why(boardR));
+  if (!monLive) parts.push("/api/tab-agents/monitor " + why(monR));
+  const shown = boardLive || monLive ? "Showing the part that answered." : (state.src === "cached" ? "Showing the last saved lab snapshot." : "Showing the roster layout only; no lab results are loaded.");
+  note.textContent = "Lab data incomplete: " + parts.join("; ") + ". " + shown +
+    " The tab-agent lab runner (tab_agent_lab.py) is not started by this page, and nothing here approves or changes prompts.";
 }
 
 function setSrcBadge(kind) {
@@ -744,6 +776,7 @@ async function refreshAll({ silent } = {}) {
   if (boardLive || monLive) setSrcBadge("live");
   else if (state.src === "cached" || readStore("/api/tab-agents") || readStore("/api/tab-agents/monitor")) setSrcBadge("cached");
   else setSrcBadge("offline");
+  renderLabNote(boardR, monR, boardLive, monLive);
   for (const tabId of Object.keys(state.detailSrc)) {
     if (state.detailSrc[tabId] === "live") state.detailSrc[tabId] = "cached";
   }

@@ -490,7 +490,7 @@ async function hydrate() {
   const [flow, pillars, bench, clusters, screener] = await Promise.all([
     apiFetch("/api/capital-flow-scanner?limit=80", { timeoutMs: 6000 }),
     apiFetch("/api/four-pillar-screener", { timeoutMs: 6000 }),
-    apiFetch("/api/bench-health", { timeoutMs: 6000 }),
+    apiFetch("/api/bench-health", { timeoutMs: 90000 }),
     apiFetch("/api/data/insiders/cluster-buys", { timeoutMs: 6000 }),
     apiFetch("/api/research-desk/cached-screener?as_of=2026-12-29", { timeoutMs: 6000 }),
   ]);
@@ -517,6 +517,50 @@ async function hydrate() {
   }
   applyLive();
   setStreamStatus(anyLive ? "live" : "cached");
+  fillMissingPrices();
+}
+
+// Scanner, cluster and pillar rows carry no price. Use the same daily chart close Home uses.
+const chartPriceTried = new Set();
+function lastChartClose(data) {
+  const arr = (data && (data.candles || data.bars)) || [];
+  let best = null;
+  for (const c of arr) {
+    if (!c || c.close === null || c.close === undefined) continue;
+    const v = Number(c.close);
+    const day = String(c.time ?? c.date ?? "").slice(0, 10);
+    if (!Number.isFinite(v) || v <= 0) continue;
+    const key = typeof c.time === "number" ? c.time : day;
+    if (!best || key >= best.key) best = { key, v, day };
+  }
+  return best;
+}
+async function fillMissingPrices() {
+  const missing = state.rows.filter((r) => (r.last === null || r.last === undefined) && !chartPriceTried.has(r.ticker)).map((r) => r.ticker);
+  if (!missing.length) return;
+  missing.forEach((t) => chartPriceTried.add(t));
+  const queue = [...missing];
+  let changed = false;
+  const worker = async () => {
+    while (queue.length) {
+      const sym = queue.shift();
+      const res = await apiFetch("/api/chart/" + encodeURIComponent(sym) + "?days=180", { timeoutMs: 60000 });
+      if (!res || !res.ok || !res.data) continue;
+      const best = lastChartClose(res.data);
+      if (!best) continue;
+      const row = state.rows.find((r) => r.ticker === sym);
+      if (row && (row.last === null || row.last === undefined)) {
+        row.last = best.v;
+        row.lastSource = "Daily chart";
+        changed = true;
+      }
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  if (changed) {
+    renderKpis();
+    renderTable();
+  }
 }
 
 async function runRefresh() {

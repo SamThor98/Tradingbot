@@ -185,6 +185,29 @@ function seedPrices() {
     if (!priceBook[sd.ticker]?.chart) offerChartPrice(sd.ticker, { candles: SNAPSHOT.charts[sd.ticker] || [] }, false);
   }
 }
+// The tier stop rule (Tier 1 -25% at 0.48x, Tiers 2-4 -12%) is measured from the planned entry,
+// the buy-zone low. pctToStop is the distance from the latest close, which differs once price moves.
+function stopVsEntry(row) {
+  const stop = Number(row?.stop), basis = Number(row?.buyLow);
+  if (!Number.isFinite(stop) || !Number.isFinite(basis) || basis <= 0 || stop <= 0) return null;
+  return ((stop - basis) / basis) * 100;
+}
+function stopRuleLabel(row) {
+  const tier = Number(row?.tier);
+  return tier === 1 ? "Tier 1 rule -25%" : "Tier " + (tier || "?") + " rule -12%";
+}
+function stopEntryText(row) {
+  const v = stopVsEntry(row);
+  if (v === null) return fmtPct(row?.pctToStop);
+  return fmtPct(v) + " vs entry";
+}
+function stopTitle(row) {
+  const v = stopVsEntry(row);
+  const fromLast = "Distance from last close " + fmtPct(row?.pctToStop);
+  if (v === null) return fromLast;
+  return "Stop " + fmtPrice(row.stop) + " is " + fmtPct(v) + " from the planned entry " + fmtPrice(row.buyLow) + " (" + stopRuleLabel(row) + "). " + fromLast + ".";
+}
+
 function renderSyncStatus() {
   const charts = Object.values(sync.charts);
   const done = charts.filter((x) => x === "ok").length;
@@ -536,7 +559,7 @@ function renderPreview(r) {
     </div>
     <div class="prev-grid mono">
       <div class="prev-stat"><span>LAST PRICE</span><strong>${fmtPrice(r.last)}</strong><span class="price-asof" title="${esc(priceTitle(r))}">${esc(priceStamp(r))}</span></div>
-      <div class="prev-stat"><span>STOP (${fmtPct(r.pctToStop)})</span><strong style="color:var(--crimson)">${fmtPrice(r.stop)}</strong></div>
+      <div class="prev-stat" title="${esc(stopTitle(r))}"><span>STOP (${stopEntryText(r)})</span><strong style="color:var(--crimson)">${fmtPrice(r.stop)}</strong></div>
       <div class="prev-stat"><span>BUY ZONE</span><strong style="color:var(--emerald)">${fmtPrice(r.buyLow)}–${fmtPrice(r.buyHigh)}</strong></div>
       <div class="prev-stat"><span>TRIM (${fmtPct(r.pctToTrim)})</span><strong style="color:var(--amber)">${fmtPrice(r.trim)}</strong></div>
     </div>
@@ -594,10 +617,10 @@ function renderConviction(sym) {
   $("dhStory").textContent = row.actionLabel;
   tickPrice($("hubPrice"), row.last);
   renderPriceStamp(row);
-  $("dhDeltas").textContent = buyDistance(row).text + " • Stop " + fmtPrice(row.stop) + " (" + fmtPct(row.pctToStop) + ") • Buy " + fmtPrice(row.buyLow) + "–" + fmtPrice(row.buyHigh) + " • Trim " + fmtPrice(row.trim) + " (" + fmtPct(row.pctToTrim) + ")";
+  $("dhDeltas").textContent = buyDistance(row).text + " • Stop " + fmtPrice(row.stop) + " (" + stopEntryText(row) + ", " + fmtPct(row.pctToStop) + " from last) • Buy " + fmtPrice(row.buyLow) + "–" + fmtPrice(row.buyHigh) + " • Trim " + fmtPrice(row.trim) + " (" + fmtPct(row.pctToTrim) + ")";
   $("dossierZone").innerHTML = renderZoneBar(row);
   $("levelChips").innerHTML =
-    '<div class="lv"><span>STOP</span><strong style="color:var(--crimson)">' + fmtPrice(row.stop) + '</strong><em>' + fmtPct(row.pctToStop) + '</em></div>' +
+    '<div class="lv" title="' + esc(stopTitle(row)) + '"><span>STOP</span><strong style="color:var(--crimson)">' + fmtPrice(row.stop) + '</strong><em>' + stopEntryText(row) + '</em></div>' +
     '<div class="lv"><span>BUY ZONE</span><strong style="color:var(--emerald)">' + fmtPrice(row.buyLow) + ' – ' + fmtPrice(row.buyHigh) + '</strong><em>' + esc(buyDistance(row).text) + '</em></div>' +
     '<div class="lv"><span>TRIM</span><strong style="color:var(--amber)">' + fmtPrice(row.trim) + '</strong><em>' + fmtPct(row.pctToTrim) + '</em></div>' +
     (() => { const ev = cdNext(row.ticker); if (ev) return '<div class="lv cd-lv cd-' + esc(ev.urgency || urgencyForDays(ev.days_until)) + '"><span>NEXT CATALYST</span><strong class="cd-strong">' + esc(daysLabel(ev.days_until)) + '</strong><em>' + esc(typeLabel(ev) + " · " + ev.date) + '</em></div>'; return '<div class="lv"><span>NEXT CATALYST</span><strong>' + (row.calDays !== null ? row.calDays + "d" : "—") + '</strong><em>' + esc(row.nextDate || "TBD") + '</em></div>'; })();

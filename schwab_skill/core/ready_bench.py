@@ -404,6 +404,34 @@ def _stop_level(entry: dict[str, Any], rails: dict[str, Any]) -> tuple[float | N
     return (derived if derived > 0 else None), True
 
 
+def tier_stop_floor(entry: dict[str, Any], rails: dict[str, Any]) -> tuple[float | None, float | None]:
+    """Lowest stop the tier rule allows, measured from the planned entry (starter low).
+
+    Tier 1: -25% at 0.48x size. Tiers 2-4: -12%. Returns (floor_price, hard_stop_pct).
+    """
+    basis = _positive(entry.get("starter_low"))
+    pct = _finite(_tier_plan(entry, rails).get("hard_stop_pct"))
+    if basis is None or pct is None:
+        return None, pct
+    floor = basis * (1.0 + pct / 100.0)
+    return (round(floor, 2) if floor > 0 else None), pct
+
+
+def apply_tier_stop_rule(
+    entry: dict[str, Any], rails: dict[str, Any], stop: float | None
+) -> tuple[float | None, bool]:
+    """Raise a configured stop that sits wider than the tier hard stop below the entry basis.
+
+    A tighter structural stop is kept. Returns (stop, adjusted).
+    """
+    floor, _pct = tier_stop_floor(entry, rails)
+    if stop is None or floor is None:
+        return stop, False
+    if stop < floor - 0.005:
+        return floor, True
+    return stop, False
+
+
 def _add_levels(entry: dict[str, Any]) -> list[float]:
     levels: list[float] = []
     raw_adds = entry.get("adds")
@@ -640,6 +668,7 @@ def build_row(entry: dict[str, Any], rails: dict[str, Any], as_of: date) -> dict
     last_close = series.get("last_close")
     floor = _floor_level(entry)
     stop, stop_derived = _stop_level(entry, rails)
+    stop, stop_rule_adjusted = apply_tier_stop_rule(entry, rails, stop)
     adds = _add_levels(entry)
     starter_low = _positive(entry.get("starter_low"))
     starter_high = _positive(entry.get("starter_high"))
@@ -687,6 +716,7 @@ def build_row(entry: dict[str, Any], rails: dict[str, Any], as_of: date) -> dict
         "stop_high": _finite(entry.get("stop_high")),
         "stop_used": stop,
         "stop_derived": stop_derived,
+        "stop_rule_adjusted": stop_rule_adjusted,
         "adds": [level for level in (_positive(item) for item in (entry.get("adds") or [])) if level is not None]
         if isinstance(entry.get("adds"), list)
         else [],

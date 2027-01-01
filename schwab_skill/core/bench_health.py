@@ -337,6 +337,15 @@ def load_ready_bench_config(path: str | Path | None = None) -> dict[str, Any]:
                         row["stop_price"] = stop
                     except Exception as exc:
                         LOG.warning("Ready Bench stop unavailable for %s: %s", ticker, exc)
+                try:
+                    from core.ready_bench import apply_tier_stop_rule
+
+                    stop_now = _finite(row.get("stop_price"))
+                    stop_fixed, _adj = apply_tier_stop_rule(mapping, rails, stop_now)
+                    if stop_fixed is not None:
+                        row["stop_price"] = stop_fixed
+                except Exception as exc:
+                    LOG.warning("Tier stop rule unavailable for %s: %s", ticker, exc)
                 rows.append(row)
             source = str(target)
     if not rows:
@@ -766,7 +775,8 @@ def compute_bench_health(
     load_pillars = pillar_loader or default_pillar_loader(snapshot)
     items: list[dict[str, Any]] = []
     today_snapshot: dict[str, dict[str, str]] = {}
-    for bench_row in config["rows"]:
+
+    def _build(bench_row: dict[str, Any]) -> tuple[str, dict[str, Any]]:
         ticker = str(bench_row.get("ticker") or "")
         yesterday = None
         compared_to = None
@@ -782,6 +792,17 @@ def compute_bench_health(
             compared_to_date=compared_to,
             labels=labels,
         )
+        return ticker, item
+
+    bench_rows = list(config["rows"])
+    if len(bench_rows) > 1 and bars_loader is None and pillar_loader is None:
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=min(6, len(bench_rows)), thread_name_prefix="bench-health") as pool:
+            built = list(pool.map(_build, bench_rows))
+    else:
+        built = [_build(row) for row in bench_rows]
+    for ticker, item in built:
         items.append(item)
         today_snapshot[ticker] = dict(item.get("pillar_states") or {})
     if persist_history:
