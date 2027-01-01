@@ -458,6 +458,52 @@ def get_backtest_entry_fill(skill_dir: Path | None = None) -> str:
     return "next_open"
 
 
+_BACKTEST_STOP_EVAL_MODES = frozenset({"resting", "close_only"})
+_BACKTEST_STOP_MODELS = frozenset({"adaptive_5_12", "tier1_25", "tiers2_4_12"})
+
+
+def get_backtest_stop_eval_mode(skill_dir: Path | None = None) -> str:
+    """How a replay evaluates a protective stop on each bar.
+
+    ``resting`` (default): a resting stop. If the open is through the stop,
+    fill at the open (``gap_through_stop``). Else if the session low is
+    through the stop, fill at the stop price (``resting_stop``), even when
+    the close recovers. ``close_only`` keeps the legacy rule: gap-through
+    on the open, otherwise a close through the stop fills at the close.
+    Intraday lows that recover by the close do not stop the trade.
+    """
+    env = _load_env(skill_dir)
+    raw = _env_value("BACKTEST_STOP_EVAL_MODE", env).strip().lower()
+    if raw in _BACKTEST_STOP_EVAL_MODES:
+        return raw
+    return "resting"
+
+
+def get_backtest_stop_model(skill_dir: Path | None = None) -> str:
+    """Stop-distance model used at entry.
+
+    ``adaptive_5_12`` (default): ATR adaptive stop clamped to 5%–12%
+    (base 7% when ATR inputs are missing). ``tier1_25``: fixed 25% stop
+    (Sam's tier 1). ``tiers2_4_12``: fixed 12% stop (Sam's tiers 2–4).
+    """
+    env = _load_env(skill_dir)
+    raw = _env_value("BACKTEST_STOP_MODEL", env).strip().lower()
+    if raw in _BACKTEST_STOP_MODELS:
+        return raw
+    return "adaptive_5_12"
+
+
+def get_backtest_regime_ticker(skill_dir: Path | None = None) -> str:
+    """Benchmark whose close versus 200-day SMA gates new backtest entries.
+
+    Default ``IWM`` (Sam's locked rule: long-only when IWM is above its
+    200-day SMA). Set ``SPY`` only when a legacy comparison is requested.
+    """
+    env = _load_env(skill_dir)
+    raw = _env_value("BACKTEST_REGIME_TICKER", env).strip().upper()
+    return raw or "IWM"
+
+
 def get_backtest_price_cache_dir(skill_dir: Path | None = None) -> str:
     """Directory of per-ticker daily bars for replay. Empty means Schwab only.
 
@@ -4250,6 +4296,7 @@ def get_signal_lab_xbrl_revenue_enabled(skill_dir: Path | None = None) -> bool:
 def get_signal_lab_filing_intel_enabled(skill_dir: Path | None = None) -> bool:
     return _get_bool("SIGNAL_LAB_FILING_INTEL_ENABLED", False, skill_dir)
 
+
 def get_ready_bench_config_path(skill_dir: Path | None = None) -> str:
     """Ready Bench JSON path. ``READY_BENCH_CONFIG_PATH`` overrides the repo file."""
     env = _load_env(skill_dir)
@@ -4281,6 +4328,7 @@ def get_catalyst_calendar_cache_path(skill_dir: Path | None = None) -> str:
     root = skill_dir or SKILL_DIR
     return str(root / "state" / "catalyst_calendar_cache.json")
 
+
 def get_feature_store_dir(skill_dir: Path | None = None) -> str:
     """Partitioned universe feature parquet. Default is outside the repo."""
     env = _load_env(skill_dir)
@@ -4292,6 +4340,7 @@ def get_feature_precompute_bar_dir(skill_dir: Path | None = None) -> str:
     """Optional override for the local daily-bar cache used by universe precompute."""
     env = _load_env(skill_dir)
     return _env_value("FEATURE_PRECOMPUTE_BAR_DIR", env).strip()
+
 
 def _hhmm_or_default(raw: str, default: str) -> str:
     text = (raw or "").strip() or default

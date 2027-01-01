@@ -94,7 +94,7 @@ def write_fixture_universe(root: Path) -> tuple[Path, Path]:
     etfs = sorted(SECTOR_ETFS)
     for i, ticker in enumerate(FIXTURE_TICKERS):
         _fixture_bars(100 + i, 0.0016).to_parquet(cache_dir / f"{ticker}.parquet")
-    for i, symbol in enumerate([*etfs, "SPY"]):
+    for i, symbol in enumerate([*etfs, "SPY", "IWM"]):
         _fixture_bars(500 + i, 0.0006).to_parquet(cache_dir / f"{symbol}.parquet")
     # An unmapped ticker is looked up through yfinance, so every fixture name is mapped.
     mapping = {ticker: etfs[i % len(etfs)] for i, ticker in enumerate(FIXTURE_TICKERS)}
