@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ticker Research // Terminal Pro</title>
+  <link rel="stylesheet" href="./tokens.css" />
+  <link rel="stylesheet" href="./kit.css" />
+  <link rel="stylesheet" href="./ticker.css" />
+  <script src="/static/vendor/lightweight-charts-4.1.3.standalone.production.js"></script>
+</head>
+<body>
+  <div id="kitHeader"></div>
+
+  <main class="workspace view-enter" id="tickerWorkspace">
+    <div class="switcher-bar">
+      <div class="switcher-pills" id="benchPills"></div>
+      <div class="switcher-tools">
+        <button class="btn-ghost" id="prevTickerBtn" title="Previous ticker ([)">[ Prev</button>
+        <button class="btn-ghost" id="nextTickerBtn" title="Next ticker (])">Next ]</button>
+        <input class="ticker-search mono" id="tickerSearch" type="text" maxlength="10" placeholder="Ticker ↵" autocomplete="off" />
+        <button class="btn-primary" id="tickerGoBtn">Go</button>
+      </div>
+    </div>
+
+    <section class="hero-strip" id="heroStrip">
+      <div class="hero-left">
+        <div class="dh-badges">
+          <span class="tier-pill" id="heroTier">T2</span>
+          <span class="zone-pill" id="heroZone">ZONE</span>
+          <span class="sector-pill" id="heroSector">—</span>
+          <span class="badge-seed" id="heroFresh">CACHED</span>
+        </div>
+        <div class="hero-id">
+          <h1 class="hero-sym mono" id="heroSym">ETON</h1>
+          <div>
+            <div class="hero-name" id="heroName">Eton Pharmaceuticals, Inc.</div>
+            <div class="hero-action" id="heroAction"></div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-price-box mono">
+        <span class="kicker">LAST CLOSE</span>
+        <strong class="hero-price" id="heroPrice">—</strong>
+        <div class="hero-deltas" id="heroDeltas"></div>
+      </div>
+      <div class="hero-levels" id="heroLevels"></div>
+      <div class="hero-zone" id="heroZoneBar"></div>
+    </section>
+
+    <section class="workstation">
+      <div class="chart-card">
+        <div class="chart-top">
+          <span class="kicker">CANDLES + STOP / BUY / TRIM</span>
+          <div class="tf-pills" id="tfGroup">
+            <button class="tf" data-tf="1M">1M</button>
+            <button class="tf" data-tf="3M">3M</button>
+            <button class="tf active" data-tf="6M">6M</button>
+            <button class="tf" data-tf="1Y">1Y</button>
+            <button class="tf" data-tf="2Y">2Y</button>
+          </div>
+        </div>
+        <div class="ohlc-bar mono" id="ohlcBar">OHLCV · crosshair readout</div>
+        <div class="tv-mount" id="hubChart"></div>
+      </div>
+      <aside class="pillar-card-col">
+        <span class="kicker">FOUR-PILLAR CONVICTION</span>
+        <div class="radar-hero" id="hubRadar"></div>
+        <div class="pillar-score mono" id="pillarScore"></div>
+        <div class="pillar-list" id="hubPillarList"></div>
+      </aside>
+    </section>
+
+    <section class="sec-grid">
+      <article class="panel" id="panelInsiders">
+        <div class="panel-head">
+          <span class="kicker">INSIDERS · FORM 4</span>
+          <span class="badge-seed" id="insFresh">CACHED</span>
+        </div>
+        <div class="sum-strip mono" id="insSummary"></div>
+        <div class="term-table-wrap">
+          <table class="term-table" id="insTable">
+            <thead><tr><th>DATE</th><th>INSIDER</th><th>TYPE</th><th class="num">SHARES</th><th class="num">PRICE</th><th class="num">VALUE</th></tr></thead>
+            <tbody id="insBody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel" id="panelFund">
+        <div class="panel-head">
+          <span class="kicker">FUNDAMENTALS · INFLECTION</span>
+          <span class="badge-seed" id="fundFresh">CACHED</span>
+        </div>
+        <div class="fund-chart" id="fundChart"></div>
+        <div class="sum-strip mono" id="fundInflect"></div>
+        <div class="term-table-wrap">
+          <table class="term-table" id="fundTable">
+            <thead><tr><th>QUARTER</th><th class="num">REVENUE</th><th class="num">YOY</th><th class="num">GM</th><th class="num">OP INC</th><th class="num">CASH/DEBT</th></tr></thead>
+            <tbody id="fundBody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel" id="panelInst">
+        <div class="panel-head">
+          <span class="kicker">INSTITUTIONS · 13F</span>
+          <span class="badge-seed" id="instFresh">CACHED</span>
+        </div>
+        <div class="sum-strip mono" id="instSummary"></div>
+        <div class="term-table-wrap">
+          <table class="term-table" id="instTable">
+            <thead><tr><th>HOLDER</th><th class="num">SHARES</th><th class="num">VALUE</th><th>QOQ</th><th>AS-OF</th></tr></thead>
+            <tbody id="instBody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel" id="panelProfile">
+        <div class="panel-head">
+          <span class="kicker">PROFILE · KEY STATS</span>
+          <span class="badge-seed" id="profFresh">CACHED</span>
+        </div>
+        <p class="profile-desc" id="profDesc"></p>
+        <div class="stat-grid mono" id="profStats"></div>
+        <div class="range-wrap" id="range52"></div>
+      </article>
+    </section>
+
+    <section class="bottom-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <span class="kicker">FILINGS &amp; CATALYSTS</span>
+          <span class="badge-seed" id="filFresh">CACHED</span>
+        </div>
+        <div id="catTimeline"></div>
+        <div class="term-table-wrap" style="margin-top:10px">
+          <table class="term-table">
+            <thead><tr><th>DATE</th><th>FORM</th><th>EVENT</th></tr></thead>
+            <tbody id="filBody"></tbody>
+          </table>
+        </div>
+      </article>
+      <article class="panel">
+        <div class="panel-head">
+          <span class="kicker">TICKER JOURNAL</span>
+          <a class="btn-ghost" id="journalLink" href="./journal.html?ticker=ETON">Log call</a>
+        </div>
+        <div class="term-table-wrap">
+          <table class="term-table">
+            <thead><tr><th>DATE</th><th>TIER</th><th>THESIS / CALL</th><th>STATUS</th><th class="num">VS SPY</th></tr></thead>
+            <tbody id="jnlBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script type="module" src="./ticker.js"></script>
+</body>
+</html>

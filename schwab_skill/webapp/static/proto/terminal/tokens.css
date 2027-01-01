@@ -1,0 +1,49 @@
+/* Old Logan Terminal Pro — shared design tokens (dir-ab lineage, v3 obsidian) */
+:root {
+  --bg: #070b12;
+  --surface: #0b111b;
+  --elevated: #101826;
+  --surface-hover: #152033;
+  --border: #1d293d;
+  --border-bright: rgba(56, 189, 248, 0.42);
+  --text: #e6edf7;
+  --muted: #8b9bb4;
+  --faint: #64748b;
+  --emerald: #10b981;
+  --cyan: #38bdf8;
+  --amber: #f59e0b;
+  --crimson: #f43f5e;
+  --violet: #a78bfa;
+  --mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --glow-emerald: 0 0 18px rgba(16, 185, 129, 0.35);
+  --glow-cyan: 0 0 16px rgba(56, 189, 248, 0.28);
+  --radius: 10px;
+  --header-h: 52px;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+kbd {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+a { color: var(--cyan); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button, input { font-family: inherit; }
