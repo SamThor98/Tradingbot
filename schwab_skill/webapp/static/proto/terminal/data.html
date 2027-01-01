@@ -45,90 +45,46 @@
     <div class="detail-bar" id="detailBar"></div>
 
     
-    <!-- UNIFIED PIT DATA LAYER: VERDICTS, STREAM CONTRACTS & READ-ONLY SQL -->
-    <section class="panel dl-panel" id="dlVerdictsPanel">
-      <div class="panel-head">
-        <div>
-          <h2 class="kicker">SINGULAR-CONCLUSION VERDICTS (v_verdicts)</h2>
-          <span class="dl-sub">4-question edge synthesis · IWM&lt;200d cash rule with hard-catalyst override · missing/stale never treated as pass</span>
-        </div>
-        <div class="dl-badges">
-          <span class="dl-disclaimer mono">RULES-BASED · NOT STATISTICALLY PROVEN</span>
-          <div class="filter-group" id="verdictScope">
-            <button class="chip active" data-scope="bench" type="button">Ready Bench</button>
-            <button class="chip" data-scope="universe" type="button">Top Universe</button>
-          </div>
-        </div>
-      </div>
-      <div class="term-table-wrap" style="margin-top:10px">
-        <table class="term-table dl-table" id="verdictsTable">
-          <thead>
-            <tr>
-              <th style="width:9%">TICKER</th>
-              <th style="width:14%">VERDICT</th>
-              <th style="width:8%">Q1 FLOW</th>
-              <th style="width:8%">Q2 PRICE</th>
-              <th style="width:8%">Q3 CAT</th>
-              <th style="width:8%">Q4 INFL</th>
-              <th>REASON &amp; MISSING / STALE STREAMS</th>
-            </tr>
-          </thead>
-          <tbody id="verdictsBody"><tr><td colspan="7" class="mono muted">Loading verdicts from tb.duckdb…</td></tr></tbody>
+    <section class="panel dl-panel" id="dlHealthPanel">
+      <div class="panel-head"><h2 class="kicker">DATA LAYER STREAMS</h2></div>
+      <div class="term-table-wrap">
+        <table class="term-table dl-table" id="dlHealthTable">
+          <thead><tr><th>STREAM</th><th>FRESHNESS</th><th>COVERAGE</th><th>LAST CHECK</th><th>STATUS</th><th>ISSUES</th></tr></thead>
+          <tbody id="dlHealthBody"></tbody>
         </table>
       </div>
     </section>
 
-    <section class="panel dl-panel" id="dlHealthPanel">
+    <section class="panel dl-panel" id="dlVerdictsPanel">
       <div class="panel-head">
-        <div>
-          <h2 class="kicker">UNIFIED DATA LAYER — STREAM CONTRACTS &amp; CHECKS</h2>
-          <span class="dl-sub" id="dlHealthMeta">C:\TB_data\datalayer\tb.duckdb · nightly 7:00 PM CT contract runner</span>
+        <h2 class="kicker">VERDICTS</h2>
+        <div class="dl-badges">
+          <span class="dl-disclaimer mono">RULES-BASED, NOT STATISTICALLY PROVEN</span>
+          <div class="filter-group" id="verdictScope">
+            <button class="chip active" data-scope="bench" type="button">Bench</button>
+            <button class="chip" data-scope="universe" type="button">Universe</button>
+          </div>
         </div>
-        <div class="dl-badges mono" id="dlHealthBadges"></div>
       </div>
-      <div class="term-table-wrap" style="margin-top:10px">
-        <table class="term-table dl-table" id="dlHealthTable">
-          <thead>
-            <tr>
-              <th style="width:20%">STREAM</th>
-              <th style="width:15%">FRESHNESS / AS-OF</th>
-              <th style="width:13%">COVERAGE</th>
-              <th style="width:13%">LAST CHECK</th>
-              <th style="width:9%">STATUS</th>
-              <th>ISSUES / CONTRACT NOTES</th>
-            </tr>
-          </thead>
-          <tbody id="dlHealthBody"><tr><td colspan="6" class="mono muted">Loading data layer stream health…</td></tr></tbody>
+      <div class="term-table-wrap">
+        <table class="term-table dl-table" id="verdictsTable">
+          <thead><tr><th>TICKER</th><th>VERDICT</th><th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th><th>REASON</th></tr></thead>
+          <tbody id="verdictsBody"></tbody>
         </table>
       </div>
     </section>
 
     <section class="panel dl-panel" id="dlQueryPanel">
-      <div class="panel-head">
-        <div>
-          <h2 class="kicker">READ-ONLY DUCKDB SQL QUERY (tb.duckdb)</h2>
-          <span class="dl-sub">Enforced read_only=True + SELECT-only guard · views: v_prices, v_fundamentals_pit, v_surprise, v_pillars, v_signals, v_catalysts, v_forward_ledger, v_experiments, v_ticker_day, v_verdicts</span>
-        </div>
-        <span class="dl-hook-badge mono" title="API accepts { nl_query } for future plain-English to SQL translation">NL→SQL HOOK READY</span>
-      </div>
-      <div class="dl-presets" id="dlPresets">
-        <button class="chip" type="button" data-preset="bench_pit">Bench + PIT Surprise + Catalyst</button>
-        <button class="chip" type="button" data-preset="top_flow">Top Flow + Positive SUE</button>
-        <button class="chip" type="button" data-preset="experiments">Truth Engine Families (463)</button>
-        <button class="chip" type="button" data-preset="ledger">Forward Ledger Sources</button>
-      </div>
+      <div class="panel-head"><h2 class="kicker">QUERY</h2></div>
       <div class="dl-query-bar">
-        <textarea id="dlSqlInput" class="dl-sql mono" rows="4" spellcheck="false" placeholder="SELECT ticker, verdict, reason_line FROM v_verdicts WHERE is_bench ORDER BY pass_count DESC"></textarea>
+        <textarea id="dlSqlInput" class="dl-sql mono" rows="3" spellcheck="false" placeholder="SELECT ticker, verdict, reason_line FROM v_verdicts WHERE is_bench"></textarea>
         <div class="dl-query-actions">
-          <button class="btn-primary" id="dlRunBtn" type="button">Run SELECT (Ctrl+Enter)</button>
-          <span class="mono muted" id="dlQueryStatus">Ready · read-only</span>
+          <button class="btn-primary" id="dlRunBtn" type="button">Run</button>
+          <span class="mono muted" id="dlQueryStatus"></span>
         </div>
       </div>
-      <div class="term-table-wrap dl-results-wrap" id="dlResultsWrap" style="margin-top:10px;display:none">
-        <table class="term-table dl-table" id="dlResultsTable">
-          <thead id="dlResultsHead"></thead>
-          <tbody id="dlResultsBody"></tbody>
-        </table>
+      <div class="term-table-wrap dl-results-wrap" id="dlResultsWrap" style="display:none">
+        <table class="term-table dl-table" id="dlResultsTable"><thead id="dlResultsHead"></thead><tbody id="dlResultsBody"></tbody></table>
       </div>
     </section>
 
