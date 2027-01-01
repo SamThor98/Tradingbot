@@ -1,0 +1,124 @@
+/* Catalyst Journal workstation */
+
+.journal-split {
+  display: grid;
+  grid-template-columns: minmax(0, 66%) minmax(0, 34%);
+  gap: 12px;
+  align-items: start;
+  max-width: 100%;
+}
+.journal-split > * { min-width: 0; }
+
+.ledger-card, .form-card, .tier-strip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.ledger-card { overflow: hidden; }
+.ledger-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.ledger-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.tier-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  margin-top: 10px;
+}
+.tier-cell { min-width: 0; background: var(--elevated); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.tier-cell .k { font-size: 10px; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+.tier-cell .v { font-size: 14px; font-weight: 700; }
+.hit-bar { height: 6px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); margin-top: 6px; overflow: hidden; }
+.hit-bar > span { display: block; height: 100%; background: var(--emerald); }
+
+.form-card {
+  padding: 12px;
+  position: sticky;
+  top: 64px;
+}
+.form-card h2 { margin: 4px 0 10px; font-size: 16px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.form-grid .full { grid-column: 1 / -1; }
+.form-card label { display: flex; flex-direction: column; gap: 4px; font-size: 10px; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+.form-card input, .form-card textarea, .form-card select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 7px 8px;
+  font-size: 12px;
+  outline: none;
+  width: 100%;
+}
+.form-card input:focus, .form-card textarea:focus { border-color: var(--border-bright); }
+.ticker-row { display: flex; gap: 6px; }
+.ticker-row input { flex: 1; }
+.pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill-row .chip { padding: 4px 8px; font-size: 11px; }
+.form-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
+.form-msg { font-size: 11px; color: var(--muted); min-height: 16px; }
+.form-msg.ok { color: var(--emerald); }
+.form-msg.err { color: var(--crimson); }
+
+.detail-pane { padding: 10px 12px 12px; display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px; }
+.detail-pane p { margin: 0 0 6px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.detail-levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+.detail-levels div { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
+.detail-levels span { display: block; font-size: 10px; color: var(--muted); }
+.alpha-strong { font-weight: 700; }
+
+.journal-cards { display: none; }
+
+@media (max-width: 1100px) {
+  .journal-split { grid-template-columns: 1fr; }
+  .form-card { position: static; }
+}
+
+@media (max-width: 768px) {
+  .tier-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-grid { grid-template-columns: 1fr; }
+  .detail-pane { grid-template-columns: 1fr; }
+  .detail-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .journal-table-wrap { display: none; }
+  .journal-cards { display: flex; flex-direction: column; gap: 10px; padding: 10px; }
+  .ledger-toolbar { padding: 8px; }
+}
+
+/* v3 polish: keep 4-pillar chips on one line on desktop and wrap mobile header cleanly */
+.pillar-row, .pillars, td .pillar-chips, td .pillars-cell {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+  gap: 4px !important;
+}
+.pillar-chip, .p-chip {
+  white-space: nowrap !important;
+  padding: 2px 6px !important;
+  font-size: 11px !important;
+}
+@media (max-width: 768px) {
+  .cmd-bar {
+    height: auto !important;
+    min-height: 52px;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    padding: 8px 10px !important;
+  }
+  .cmd-left {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .cmd-right {
+    width: 100%;
+    justify-content: flex-end;
+    margin-left: 0 !important;
+  }
+}

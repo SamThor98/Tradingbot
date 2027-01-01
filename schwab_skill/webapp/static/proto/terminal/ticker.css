@@ -1,0 +1,137 @@
+/* Ticker Research Hub — dense workstation layout */
+
+.switcher-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.switcher-pills { display: flex; gap: 6px; overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
+.ts-btn {
+  display: flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ts-btn.active { background: rgba(56, 189, 248, 0.14); border-color: var(--cyan); color: var(--text); font-weight: 700; }
+.switcher-tools { display: flex; align-items: center; gap: 6px; }
+.ticker-search {
+  width: 110px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.hero-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) auto;
+  gap: 10px 18px;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.06), transparent 60%), var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.hero-id { display: flex; align-items: flex-end; gap: 12px; }
+.hero-sym { margin: 0; font-size: 36px; line-height: 1; letter-spacing: -0.02em; }
+.hero-name { font-size: 13px; color: var(--text); }
+.hero-action { font-size: 12px; color: var(--muted); margin-top: 3px; max-width: 640px; }
+.hero-price-box { text-align: right; }
+.hero-price { font-size: 34px; display: block; color: var(--emerald); text-shadow: var(--glow-emerald); }
+.hero-price.down { color: var(--crimson); text-shadow: 0 0 18px rgba(244, 63, 94, 0.35); }
+.hero-deltas { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.hero-levels { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.hero-levels .lv {
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hero-levels .lv span { font-size: 10px; color: var(--muted); letter-spacing: 0.08em; }
+.hero-levels .lv strong { font-size: 14px; }
+.hero-levels .lv em { font-style: normal; font-size: 11px; color: var(--muted); }
+.hero-zone { grid-column: 1 / -1; margin-top: 2px; }
+.hero-zone .zone-track { height: 12px; }
+.dh-badges { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+
+.workstation {
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(280px, 1fr);
+  gap: 12px;
+  align-items: start;
+  margin-bottom: 12px;
+}
+.chart-card, .pillar-card-col, .panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  min-width: 0;
+}
+.chart-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+.tf-pills { display: flex; gap: 4px; background: var(--bg); padding: 3px; border-radius: 8px; border: 1px solid var(--border); }
+.tf { background: none; border: none; color: var(--muted); font-family: var(--mono); font-size: 11px; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
+.tf.active { background: var(--elevated); color: var(--cyan); font-weight: 700; }
+.ohlc-bar { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.tv-mount { width: 100%; height: 440px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: #070b12; }
+.pillar-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.info-card { background: var(--elevated); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+.info-card.pass { border-color: rgba(16, 185, 129, 0.35); }
+.info-card.fail { border-color: rgba(244, 63, 94, 0.30); }
+.info-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 12px; flex-wrap: wrap; }
+.evidence-list { margin: 6px 0 4px 0; padding-left: 16px; color: #b8c4d8; font-size: 11.5px; line-height: 1.45; }
+.evidence-src { display: block; font-size: 10px; color: #64748b; margin-top: 4px; letter-spacing: 0.04em; }
+
+.sec-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sum-strip { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+.sum-strip strong { color: var(--text); }
+.fund-chart { height: 72px; margin-bottom: 8px; }
+.profile-desc { margin: 0 0 10px; color: var(--muted); font-size: 12px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.stat-grid div { background: var(--elevated); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
+.stat-grid span { display: block; font-size: 10px; color: var(--muted); letter-spacing: 0.06em; }
+.stat-grid strong { font-size: 12px; }
+.range-wrap { margin-top: 10px; }
+.range-track { position: relative; height: 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); margin: 6px 0; }
+.range-dot { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); background: #fff; border: 2px solid var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+.range-lbl { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
+
+.bottom-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; }
+.panel .term-table-wrap { max-height: 280px; overflow: auto; }
+
+@media (max-width: 1100px) {
+  .workstation, .sec-grid, .bottom-grid { grid-template-columns: 1fr; }
+  .hero-strip { grid-template-columns: 1fr; }
+  .hero-price-box { text-align: left; }
+  .tv-mount { height: 320px; }
+}
+@media (max-width: 768px) {
+  .hero-sym { font-size: 28px; }
+  .hero-price { font-size: 26px; }
+  .hero-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .switcher-tools { width: 100%; }
+  .ticker-search { flex: 1; width: auto; }
+  .tv-mount { height: 280px; }
+  .stat-grid { grid-template-columns: 1fr 1fr; }
+}
