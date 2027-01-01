@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Old Logan Capital // Terminal Pro + Conviction</title>
   <link rel="stylesheet" href="/static/terminal/styles.css" />
+  <link rel="stylesheet" href="/static/terminal/countdown.css" />
   <script src="/static/vendor/lightweight-charts-4.1.3.standalone.production.js"></script>
   <script>window.appVersion = "__APP_VERSION__";</script>
 </head>
@@ -62,6 +63,8 @@
         <div class="kpi-card kpi-crimson"><span class="kpi-lbl">IWM vs 200D SMA</span><strong class="kpi-val mono" id="kpiGap">—</strong><span class="kpi-sub" id="kpiGateSub">Regime gate</span></div>
         <div class="kpi-card kpi-cyan"><span class="kpi-lbl">DATA STREAMS</span><strong class="kpi-val mono" id="kpiLive">LOADING</strong><span class="kpi-sub" id="kpiSyncSub">Syncing APIs…</span></div>
       </div>
+
+      <section class="cd-next-strip" id="nextUpStrip" aria-label="Next up catalyst countdown" hidden></section>
 
       <div class="toolbar">
         <div class="filter-group" id="zoneFilters">

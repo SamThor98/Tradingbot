@@ -36,6 +36,7 @@ import {
   applySecDerived, compactSec, barDay
 } from "/static/terminal/data.js";
 import { SNAPSHOT } from "/static/terminal/snapshot.js";
+import { countdownChipHtml, nextUpStripHtml, eventTimelineHtml, refreshDays, daysLabel, urgencyForDays, typeLabel, escHtml as cdEsc, shortDate } from "/static/terminal/countdown.js";
 // Bench hydration shared by boot: cached snapshot first, then live ready-bench / bench-health as each resolves.
 const benchLive = { health: null, ready: null };
 const briefStore = {};
@@ -349,6 +350,7 @@ const state = {
   rows: BENCH_SEED.map((s) => normalizeBenchRow(s, null, null)),
   iwm: null,
   catalysts: [],
+  countdown: null,
   impacts: [],
   synapses: [],
   hubData: {},
@@ -358,6 +360,30 @@ const state = {
 };
 
 const $ = (id) => document.getElementById(id);
+
+// Dated catalyst countdown (config/ready_bench.json dated_catalysts via /api/catalyst-countdown).
+function cdNext(ticker) {
+  const cd = state.countdown;
+  return (cd && cd.next_by_ticker && cd.next_by_ticker[String(ticker || "").toUpperCase()]) || null;
+}
+function cdEventsFor(ticker) {
+  const cd = state.countdown;
+  if (!cd || !Array.isArray(cd.events)) return [];
+  return cd.events.filter((e) => e.ticker === String(ticker || "").toUpperCase());
+}
+function cdRowDays(r) {
+  const ev = cdNext(r.ticker);
+  return ev && ev.days_until !== null && ev.days_until !== undefined ? ev.days_until : r.calDays;
+}
+function renderNextUpStrip() {
+  const host = $("nextUpStrip");
+  if (!host) return;
+  const cd = state.countdown;
+  const html = cd ? nextUpStripHtml(cd.next_up, cd.client_as_of || cd.as_of) : "";
+  host.innerHTML = html;
+  host.hidden = !html;
+  host.querySelectorAll(".cd-next-item").forEach((b) => b.addEventListener("click", () => openTickerHub(b.dataset.ticker)));
+}
 
 function filteredRows() {
   let list = [...state.rows];
@@ -391,10 +417,12 @@ function renderKpis() {
   $("kpiTotal").textContent = String(state.rows.length);
   const buyCnt = state.rows.filter((r) => r.zoneStatus === "in_buy_zone").length;
   $("kpiBuy").textContent = String(buyCnt);
-  const soon = [...state.rows].filter((r) => r.calDays !== null).sort((a, b) => a.calDays - b.calDays)[0];
+  const soon = [...state.rows].map((r) => ({ r, d: cdRowDays(r) })).filter((x) => x.d !== null && x.d !== undefined).sort((a, b) => a.d - b.d)[0];
   if (soon) {
-    $("kpiCat").textContent = `${soon.ticker} • ${soon.calDays}d`;
-    $("kpiCatSub").textContent = soon.actionLabel;
+    const ev = cdNext(soon.r.ticker);
+    $("kpiCat").textContent = `${soon.r.ticker} • ${soon.d}d`;
+    $("kpiCat").className = "kpi-val mono cd-kpi cd-" + urgencyForDays(soon.d);
+    $("kpiCatSub").textContent = ev ? `${typeLabel(ev)} · ${ev.event} · ${shortDate(ev.date)}` : soon.r.actionLabel;
   }
 }
 
@@ -427,7 +455,6 @@ function renderTable() {
       const st = info.state || "unmeasured";
       return `<span class="pled ${st}${info.derived ? " derived" : ""}" title="${esc(pillarTitle(r, k))}">${PILLAR_META[k].short}${info.score !== null && info.score !== undefined ? `<i class="pscore">${info.score}</i>` : ""}</span>`;
     }).join("");
-    const daysTxt = r.calDays !== null ? `${r.calDays}d` : "—";
     return `<tr class="${i === state.selectedIdx ? "selected" : ""}" data-idx="${i}" data-ticker="${esc(r.ticker)}">
       <td>
         <div class="sym-cell">
@@ -440,8 +467,7 @@ function renderTable() {
       <td>${renderZoneBar(r)}</td>
       <td><div class="pillar-leds">${leds}</div></td>
       <td class="cat-cell">
-        <span class="cat-days ${r.calDays !== null && r.calDays <= 35 ? "soon" : ""}">${daysTxt}</span>
-        <span class="cat-txt" title="${esc(r.actionLabel)}">${esc(r.actionLabel)}</span>
+        ${countdownChipHtml(cdNext(r.ticker), r.calDays, r.actionLabel)}
       </td>
       <td class="num"><button class="btn-ghost open-hub-btn" data-ticker="${esc(r.ticker)}">Card →</button></td>
     </tr>`;
@@ -483,7 +509,7 @@ function renderBenchCards(rows) {
       ${renderZoneBar(r)}
       <div class="bc-bottom">
         <div class="pillar-leds">${leds}</div>
-        <span class="bc-cat"><span class="cat-days ${r.calDays !== null && r.calDays <= 35 ? "soon" : ""}">${r.calDays !== null ? r.calDays + "d" : "—"}</span> ${esc(r.actionLabel)}</span>
+        <span class="bc-cat">${countdownChipHtml(cdNext(r.ticker), r.calDays, r.actionLabel)}</span>
       </div>
     </article>`;
   }).join("");
@@ -515,7 +541,7 @@ function renderPreview(r) {
       <div class="prev-stat"><span>TRIM (${fmtPct(r.pctToTrim)})</span><strong style="color:var(--amber)">${fmtPrice(r.trim)}</strong></div>
     </div>
     <div class="prev-block"><h4>4-Pillar Scorecard</h4>${pillarsHtml}</div>
-    <div class="prev-block"><h4>Next Catalyst</h4><p class="stream-txt">${esc(r.actionLabel)}</p></div>
+    <div class="prev-block"><h4>Next Catalyst</h4><p class="stream-txt cd-prev">${cdNext(r.ticker) ? countdownChipHtml(cdNext(r.ticker)) : esc(r.actionLabel)}</p>${cdEventsFor(r.ticker).length > 1 ? '<ul class="cd-prev-list">' + cdEventsFor(r.ticker).map((e) => '<li>' + countdownChipHtml(e) + '</li>').join("") + '</ul>' : ""}</div>
   `;
 }
 
@@ -574,7 +600,7 @@ function renderConviction(sym) {
     '<div class="lv"><span>STOP</span><strong style="color:var(--crimson)">' + fmtPrice(row.stop) + '</strong><em>' + fmtPct(row.pctToStop) + '</em></div>' +
     '<div class="lv"><span>BUY ZONE</span><strong style="color:var(--emerald)">' + fmtPrice(row.buyLow) + ' – ' + fmtPrice(row.buyHigh) + '</strong><em>' + esc(buyDistance(row).text) + '</em></div>' +
     '<div class="lv"><span>TRIM</span><strong style="color:var(--amber)">' + fmtPrice(row.trim) + '</strong><em>' + fmtPct(row.pctToTrim) + '</em></div>' +
-    '<div class="lv"><span>NEXT CATALYST</span><strong>' + (row.calDays !== null ? row.calDays + "d" : "—") + '</strong><em>' + esc(row.nextDate || "TBD") + '</em></div>';
+    (() => { const ev = cdNext(row.ticker); if (ev) return '<div class="lv cd-lv cd-' + esc(ev.urgency || urgencyForDays(ev.days_until)) + '"><span>NEXT CATALYST</span><strong class="cd-strong">' + esc(daysLabel(ev.days_until)) + '</strong><em>' + esc(typeLabel(ev) + " · " + ev.date) + '</em></div>'; return '<div class="lv"><span>NEXT CATALYST</span><strong>' + (row.calDays !== null ? row.calDays + "d" : "—") + '</strong><em>' + esc(row.nextDate || "TBD") + '</em></div>'; })();
   $("hubRadar").innerHTML = pillarRadarSvg(row, 210);
   $("pillarScore").textContent = pillarScoreText(row) + (row.briefVerdict ? " • " + row.briefVerdict : "");
   $("hubPillarList").innerHTML = PILLAR_KEYS.map((k) => {
@@ -591,12 +617,16 @@ function renderConviction(sym) {
 }
 
 function renderCatalystTimeline(sym) {
-  const sorted = [...state.rows].sort((a, b) => (a.calDays ?? 999) - (b.calDays ?? 999));
-  $("timelineRail").innerHTML = sorted.map((r) =>
-    '<div class="tl-node ' + (r.tier === 1 ? "t1" : "") + (r.ticker === sym ? " current" : "") + '" data-t="' + esc(r.ticker) + '" title="' + esc(r.actionLabel) + '">' +
-    '<div class="tl-top"><strong class="mono">' + esc(r.ticker) + '</strong><span class="tl-days">' + (r.calDays !== null ? "T-" + r.calDays + "d" : "TBD") + '</span></div>' +
-    '<span class="tl-desc">' + esc(r.actionLabel) + '</span>' +
-    '<span class="tl-date mono">' + esc(r.nextDate || "") + ' • T' + r.tier + '</span></div>').join("");
+  const sorted = [...state.rows].sort((a, b) => (cdRowDays(a) ?? 999) - (cdRowDays(b) ?? 999));
+  const own = cdEventsFor(sym);
+  const ownHtml = eventTimelineHtml(own, sym);
+  const meta = $("timelineMeta");
+  if (meta) meta.textContent = own.length ? sym + " dated catalysts, then Ready Bench by next catalyst" : "Ready Bench catalysts by date";
+  $("timelineRail").innerHTML = ownHtml + sorted.filter((r) => !(own.length && r.ticker === sym)).map((r) =>
+    (() => { const ev = cdNext(r.ticker); const d = cdRowDays(r); const u = urgencyForDays(d); return '<div class="tl-node cd-node cd-' + u + (r.tier === 1 ? " t1" : "") + (r.ticker === sym ? " current" : "") + '" data-t="' + esc(r.ticker) + '" title="' + esc(ev ? ev.event : r.actionLabel) + '">' +
+    '<div class="tl-top"><strong class="mono">' + esc(r.ticker) + '</strong><span class="tl-days cd-days cd-' + u + '">' + (d !== null && d !== undefined ? "T-" + d + "d" : "TBD") + '</span></div>' +
+    '<span class="tl-desc">' + (ev ? '<b class="cd-type">' + esc(typeLabel(ev)) + '</b> ' + esc(ev.event) + (ev.estimated ? ' <span class="cd-flag cd-est">EST</span>' : "") : esc(r.actionLabel)) + '</span>' +
+    '<span class="tl-date mono">' + esc(ev ? ev.date : (r.nextDate || "")) + ' • T' + r.tier + '</span></div>'; })()).join("");
   $("timelineRail").querySelectorAll(".tl-node").forEach((n) => n.addEventListener("click", () => openTickerHub(n.dataset.t)));
   const cur = $("timelineRail").querySelector(".tl-node.current");
   if (cur) $("timelineRail").scrollLeft = Math.max(0, cur.offsetLeft - $("timelineRail").offsetLeft - 20);
@@ -747,8 +777,9 @@ async function hydrate() {
   const qs = new URLSearchParams(window.location.search);
   if (qs.get("ticker")) openTickerHub(qs.get("ticker"));
 
-  const [iwmR, calR, impR, synR] = await Promise.allSettled([
+  const [iwmR, cdR, calR, impR, synR] = await Promise.allSettled([
     fetchCached("/api/iwm-gate", 120000, (c) => { if (c.data?.close) { state.iwm = c.data; renderRegime(); } }),
+    apiGet("/api/catalyst-countdown", 15000),
     apiGet("/api/catalyst-calendar", 15000),
     apiGet("/api/catalyst-impact", 15000),
     apiGet("/api/platform/synapses/", 20000),
@@ -757,6 +788,13 @@ async function hydrate() {
   if (iwmR.status === "fulfilled" && iwmR.value.ok) { state.iwm = iwmR.value.data; renderRegime(); }
   else if (!state.iwm) { const rb = readCache("/api/ready-bench")?.data?.iwm_gate; if (rb) { state.iwm = { ...rb, close: rb.last_close, gap_pct: rb.pct_gap }; renderRegime(); } }
   if (calR.status === "fulfilled" && calR.value.ok) state.catalysts = calR.value.data?.events || [];
+  if (cdR.status === "fulfilled" && cdR.value.ok && cdR.value.data) {
+    state.countdown = refreshDays(cdR.value.data);
+    renderNextUpStrip();
+    renderKpis();
+    renderTable();
+    if (state.view === "ticker") renderConviction(state.activeTicker);
+  }
   if (impR.status === "fulfilled" && impR.value.ok) state.impacts = impR.value.data?.items || [];
   if (synR.status === "fulfilled" && synR.value.ok) state.synapses = synR.value.data?.findings || synR.value.data?.synapses || [];
 

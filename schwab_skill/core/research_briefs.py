@@ -1189,6 +1189,12 @@ def build_research_brief(
         compact_dir=Path(compact_override) if compact_override else None,
         skill_dir=Path(skill_override) if skill_override else skill_root(),
     )
+    try:
+        from core.dated_catalysts import apply_scheduled_catalysts_to_pillar3
+
+        pillars = apply_scheduled_catalysts_to_pillar3(symbol, pillars)
+    except Exception:
+        pass
     catalyst_pillar = next((row for row in pillars if row.get("id") == "catalyst_significance"), {})
     catalyst_tier = catalyst_pillar.get("catalyst_tier")
     if catalyst_tier not in (1, 2, 3, 4):
