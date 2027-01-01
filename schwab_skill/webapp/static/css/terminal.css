@@ -530,3 +530,84 @@ body[data-nav-group="journal"] .journal-terminal .mono-nums {
     transform: none;
   }
 }
+/* === WAVE 3 POLISH: Topbar overlap fix, dark-first surfaces, zero horizontal overflow === */
+html, body[data-theme="editorial"] {
+  background: var(--bg, #080B11) !important;
+  color: var(--text, #E6EDF7) !important;
+}
+header.app-topbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 50 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 6px 14px !important;
+  background: rgba(8, 11, 17, 0.95) !important;
+  backdrop-filter: blur(12px) !important;
+  border-bottom: 1px solid var(--border, rgba(148, 163, 184, 0.14)) !important;
+  overflow: hidden !important;
+}
+header.app-topbar .app-topbar-brand {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+}
+header.app-topbar #workspaceTabs.app-topbar-tabs {
+  position: static !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 4px !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+  margin: 0 !important;
+}
+header.app-topbar #workspaceTabs.app-topbar-tabs::-webkit-scrollbar {
+  display: none !important;
+}
+header.app-topbar #workspaceTabs.app-topbar-tabs > * {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+}
+header.app-topbar .app-topbar-actions {
+  position: static !important;
+  flex: 0 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-left: auto !important;
+}
+header.app-topbar .app-topbar-actions select {
+  background: var(--surface-2, #141B29) !important;
+  color: var(--text, #E6EDF7) !important;
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.16)) !important;
+  border-radius: 6px !important;
+  padding: 3px 6px !important;
+  font-size: 11px !important;
+  max-width: 92px !important;
+}
+header.app-topbar .topbar-detail {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  margin: 0 !important;
+}
+html body[data-theme="editorial"] .shadow-workbench-teaser,
+html body[data-theme="editorial"] .platform-nav-destinations,
+html body[data-theme="editorial"] .platform-ticker-search input {
+  background: var(--surface, #0E131D) !important;
+  color: var(--text, #E6EDF7) !important;
+  border-color: var(--border, rgba(148, 163, 184, 0.16)) !important;
+}
+html body[data-theme="editorial"] .shadow-workbench-teaser-inner strong,
+html body[data-theme="editorial"] .shadow-workbench-teaser-inner span {
+  color: var(--text, #E6EDF7) !important;
+}
+@media (max-width: 768px) {
+  header.app-topbar .topbar-detail { display: none !important; }
+  header.app-topbar { padding: 6px 10px !important; gap: 6px !important; }
+}
+
