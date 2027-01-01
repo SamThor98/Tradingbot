@@ -332,8 +332,11 @@ class SchwabSession:
         stamped = _stamp_refresh_at(tokens)
         key = _get_encryption_key(self.client_secret)
         self.token_path.parent.mkdir(parents=True, exist_ok=True)
+        encrypted = _encrypt(stamped, key)
         with open(self.token_path, "wb") as f:
-            f.write(_encrypt(stamped, key))
+            f.write(encrypted)
+        if self._token_sync_enabled:
+            self._synced_raw = encrypted
         # Reflect the stamp into the in-memory cache so callers reading
         # `self._tokens["_last_refresh_at"]` see the persisted value.
         self._tokens = stamped
@@ -367,11 +370,92 @@ class SchwabSession:
         self._tokens = data
         return True
 
+    _token_sync_enabled = False
+
+    def enable_token_sync(self) -> None:
+        """Keep a long-lived session consistent with token files written by other processes."""
+        self._sync_lock = threading.RLock()
+        self._synced_raw: bytes | None = None
+        self._synced_started = False
+        self._token_sync_enabled = True
+
+    def _sync_tokens_from_disk(self) -> None:
+        try:
+            with open(self.token_path, "rb") as f:
+                raw = f.read()
+        except OSError:
+            return
+        if raw == self._synced_raw and self._tokens:
+            return
+        key = _get_encryption_key(self.client_secret)
+        data = _decrypt(raw, key)
+        # Another process may be midway through a write; retry on the next call.
+        if not isinstance(data, dict) or "access_token" not in data:
+            return
+        with self._lock:
+            self._tokens = data
+            self._synced_raw = raw
+
+    def _refresh_synced_locked(self) -> bool:
+        t = self._tokens
+        if not t or "refresh_token" not in t:
+            return False
+        new = refresh_tokens(self.client_id, self.client_secret, t["refresh_token"])
+        merged = {**t, **new}
+        with self._lock:
+            self._tokens = merged
+        self._save_tokens(merged)
+        return True
+
+    def _refresh_synced(self, rejected_token: str | None = None) -> bool:
+        with self._sync_lock:
+            try:
+                self._sync_tokens_from_disk()
+                t = self._tokens
+                current = t.get("access_token") if t else None
+                # Another thread or process already replaced the rejected token.
+                if rejected_token and current and current != rejected_token:
+                    return True
+                return self._refresh_synced_locked()
+            except Exception as e:
+                try:
+                    maybe_trip_breaker(e, schwab_circuit)
+                except Exception as inner:
+                    LOG.debug("Circuit breaker hook failed during force_refresh: %s", inner)
+                return False
+
+    def _synced_background_refresh(self) -> float:
+        """Refresh unless the saved token is still fresh; return seconds until the next check."""
+        with self._sync_lock:
+            if self._stop.is_set():
+                return REFRESH_INTERVAL_SEC
+            self._sync_tokens_from_disk()
+            t = self._tokens
+            if not t or "refresh_token" not in t:
+                return REFRESH_INTERVAL_SEC
+            last = _parse_refresh_at(t)
+            if last is not None:
+                age = (datetime.now(timezone.utc) - last).total_seconds()
+                if 0 <= age < REFRESH_INTERVAL_SEC - 60:
+                    return max(1.0, REFRESH_INTERVAL_SEC - age)
+            self._refresh_synced_locked()
+            LOG.debug("Token refresh succeeded for %s", self.session_name)
+            return REFRESH_INTERVAL_SEC
+
     def _refresh_loop(self) -> None:
         import logging
 
         log = logging.getLogger(f"schwab_auth.{self.session_name}")
-        while not self._stop.wait(timeout=REFRESH_INTERVAL_SEC):
+        wait_sec: float = REFRESH_INTERVAL_SEC
+        while not self._stop.wait(timeout=wait_sec):
+            wait_sec = REFRESH_INTERVAL_SEC
+            if self._token_sync_enabled:
+                try:
+                    wait_sec = self._synced_background_refresh()
+                except Exception as e:
+                    maybe_trip_breaker(e, schwab_circuit)
+                    log.warning("Token refresh failed for %s: %s", self.session_name, e)
+                continue
             with self._lock:
                 t = self._tokens
             if t and "refresh_token" in t:
@@ -404,6 +488,15 @@ class SchwabSession:
             LOG.debug("stop_refresh signal failed (%s): %s", self.session_name, exc)
 
     def get_access_token(self) -> str | None:
+        if self._token_sync_enabled:
+            with self._sync_lock:
+                self._sync_tokens_from_disk()
+                with self._lock:
+                    t = self._tokens
+                if t and not self._synced_started:
+                    self._synced_started = True
+                    self._start_refresh()
+                return t.get("access_token") if t else None
         with self._lock:
             t = self._tokens
         if not t:
@@ -416,6 +509,8 @@ class SchwabSession:
 
     def force_refresh(self) -> bool:
         """Refresh token now (for 401 recovery during long operations). Returns True if successful."""
+        if self._token_sync_enabled:
+            return self._refresh_synced()
         with self._lock:
             t = self._tokens
         if not t or "refresh_token" not in t:

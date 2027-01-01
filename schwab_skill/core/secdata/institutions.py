@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import contextlib
 import csv
-import io
 import logging
+import os
 import re
+import sqlite3
+import tempfile
+import threading
 import zipfile
 from collections import defaultdict
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -232,14 +237,9 @@ def holders_for_symbol(
     cusip = str(mapping.get("cusip") or "")
     title = normalize_issuer_name(str(mapping.get("title") or ""))
     holders: dict[str, dict[str, Any]] = {}
-    for row in _iter_period_rows(period, skill_dir):
+    for row in _iter_period_rows(period, skill_dir, cusip=cusip, issuer=title):
         filing_date = str(row.get("filing_date") or "")[:10]
         if cutoff is not None and not available_as_of(row.get("accepted_at"), cutoff, filing_date=filing_date):
-            continue
-        row_cusip = str(row.get("cusip") or "")
-        row_name = normalize_issuer_name(str(row.get("issuer") or ""))
-        matched = bool(cusip and row_cusip == cusip) or (not cusip and title and row_name == title)
-        if not matched:
             continue
         manager = str(row.get("manager_cik") or row.get("manager") or "")
         if not manager:
@@ -360,7 +360,13 @@ def _materialize_period_index(dest_dir: Path) -> None:
     write_json(dest_dir / "periods.json", {"periods": periods})
 
 
-def _iter_period_rows(period: str, skill_dir: Path | None) -> list[dict[str, Any]]:
+def _iter_period_rows(
+    period: str,
+    skill_dir: Path | None,
+    *,
+    cusip: str = "",
+    issuer: str = "",
+) -> list[dict[str, Any]]:
     root = cache_dir(skill_dir)
     index = read_json(safe_cache_path(root, "13f", "index.json")) or {}
     rows: list[dict[str, Any]] = []
@@ -374,7 +380,11 @@ def _iter_period_rows(period: str, skill_dir: Path | None) -> list[dict[str, Any
         info_path = dest / "INFOTABLE.tsv"
         if not info_path.is_file():
             continue
-        for raw in _read_tsv(info_path):
+        if cusip or issuer:
+            source = _lookup_info_rows(info_path, cusip=cusip, issuer=issuer)
+        else:
+            source = _iter_tsv(info_path)
+        for raw in source:
             accession = str(raw.get("ACCESSION_NUMBER") or "")
             meta = wanted.get(accession)
             if meta is None:
@@ -416,11 +426,10 @@ def _name_match_cusips(title: str, skill_dir: Path | None) -> list[str]:
         info_path = dest / "INFOTABLE.tsv"
         if not info_path.is_file():
             continue
-        for raw in _read_tsv(info_path):
-            if normalize_issuer_name(str(raw.get("NAMEOFISSUER") or "")) == target:
-                cusip = str(raw.get("CUSIP") or "").strip().upper()
-                if cusip:
-                    found.add(cusip)
+        for raw in _lookup_info_rows(info_path, issuer=target):
+            cusip = str(raw.get("CUSIP") or "").strip().upper()
+            if cusip:
+                found.add(cusip)
     return sorted(found)
 
 
@@ -442,12 +451,135 @@ def _cusip_from_cached_filings(cik: str, skill_dir: Path | None) -> str | None:
     return None
 
 
-def _read_tsv(path: Path) -> list[dict[str, str]]:
+def _iter_tsv(path: Path) -> Iterator[dict[str, str]]:
+    """Stream a TSV so quarterly 13F files (hundreds of MB) are not loaded at once."""
     if not path.is_file():
-        return []
-    text = path.read_text(encoding="utf-8", errors="replace")
-    reader = csv.DictReader(io.StringIO(text), delimiter="\t")
-    return [{str(k): str(v or "") for k, v in row.items() if k} for row in reader]
+        return
+    with path.open("r", encoding="utf-8", errors="replace") as handle:
+        reader = csv.reader(handle, delimiter="\t")
+        header = next(reader, None)
+        if header is None:
+            return
+        for values in reader:
+            if not values:
+                continue
+            row: dict[str, str] = {}
+            for i, key in enumerate(header):
+                if key:
+                    row[str(key)] = str(values[i] or "") if i < len(values) else ""
+            yield row
+
+
+def _index_signature(path: Path) -> str:
+    st = path.stat()
+    return f"1:{st.st_mtime_ns}:{st.st_size}"
+
+
+_INDEX_LOCK = threading.Lock()
+_INDEX_COLUMNS = (
+    "ACCESSION_NUMBER",
+    "NAMEOFISSUER",
+    "TITLEOFCLASS",
+    "CUSIP",
+    "PUTCALL",
+    "SSHPRNAMTTYPE",
+    "SSHPRNAMT",
+    "VALUE",
+)
+
+
+def _ensure_info_index(info_path: Path) -> Path:
+    """Build a reusable on-disk lookup index for one quarterly INFOTABLE file."""
+    index_path = info_path.with_name("INFOTABLE_lookup_v1.sqlite")
+    signature = _index_signature(info_path)
+    with _INDEX_LOCK:
+        if index_path.is_file():
+            try:
+                with contextlib.closing(sqlite3.connect(index_path, timeout=30)) as conn:
+                    saved = conn.execute("SELECT signature FROM meta").fetchone()
+                if saved and saved[0] == signature:
+                    return index_path
+            except sqlite3.Error:
+                pass
+
+        fd, tmp_name = tempfile.mkstemp(prefix=".infotable_lookup_", suffix=".sqlite", dir=str(info_path.parent))
+        os.close(fd)
+        tmp = Path(tmp_name)
+        try:
+            with contextlib.closing(sqlite3.connect(tmp)) as conn:
+                conn.execute("PRAGMA journal_mode=OFF")
+                conn.execute("PRAGMA synchronous=OFF")
+                conn.execute(
+                    "CREATE TABLE holdings (accession TEXT, issuer TEXT, class_title TEXT, cusip TEXT, "
+                    "put_call TEXT, share_type TEXT, shares TEXT, value TEXT, cusip_key TEXT, issuer_key TEXT)"
+                )
+                conn.execute("CREATE TABLE meta (signature TEXT)")
+                names: dict[str, str] = {}
+                batch: list[tuple[str, ...]] = []
+                insert = "INSERT INTO holdings VALUES (?,?,?,?,?,?,?,?,?,?)"
+                for raw in _iter_tsv(info_path):
+                    issuer = raw.get("NAMEOFISSUER", "")
+                    name = names.get(issuer)
+                    if name is None:
+                        name = normalize_issuer_name(issuer)
+                        if len(names) < 50000:
+                            names[issuer] = name
+                    batch.append(
+                        tuple(raw.get(column, "") for column in _INDEX_COLUMNS)
+                        + (str(raw.get("CUSIP", "") or "").strip().upper(), name)
+                    )
+                    if len(batch) >= 20000:
+                        conn.executemany(insert, batch)
+                        batch.clear()
+                if batch:
+                    conn.executemany(insert, batch)
+                conn.execute("CREATE INDEX holdings_cusip ON holdings (cusip_key)")
+                conn.execute("CREATE INDEX holdings_issuer ON holdings (issuer_key)")
+                if _index_signature(info_path) != signature:
+                    raise OSError("13F information table changed while indexing")
+                conn.execute("INSERT INTO meta VALUES (?)", (signature,))
+                conn.commit()
+            os.replace(tmp, index_path)
+            return index_path
+        finally:
+            with contextlib.suppress(OSError):
+                tmp.unlink(missing_ok=True)
+
+
+def _lookup_info_rows(info_path: Path, *, cusip: str = "", issuer: str = "") -> Iterator[dict[str, str]]:
+    """Return matching INFOTABLE rows in source order, using the on-disk index when possible."""
+    result: list[tuple[Any, ...]] | None = None
+    try:
+        index_path = _ensure_info_index(info_path)
+        with _INDEX_LOCK:
+            with contextlib.closing(sqlite3.connect(index_path, timeout=30)) as conn:
+                saved = conn.execute("SELECT signature FROM meta").fetchone()
+                if saved and saved[0] == _index_signature(info_path):
+                    column, value = ("cusip_key", cusip) if cusip else ("issuer_key", issuer)
+                    result = conn.execute(
+                        "SELECT accession, issuer, class_title, cusip, put_call, share_type, shares, value "
+                        f"FROM holdings WHERE {column} = ? ORDER BY rowid",
+                        (value,),
+                    ).fetchall()
+    except (sqlite3.Error, OSError) as exc:
+        LOG.warning("13F lookup index unavailable for %s; streaming the table: %s", info_path, exc)
+        result = None
+
+    if result is not None:
+        for values in result:
+            yield dict(zip(_INDEX_COLUMNS, values))
+        return
+
+    for raw in _iter_tsv(info_path):
+        if cusip:
+            if str(raw.get("CUSIP") or "").strip().upper() == cusip:
+                yield raw
+        elif issuer and normalize_issuer_name(str(raw.get("NAMEOFISSUER") or "")) == issuer:
+            yield raw
+
+
+def _read_tsv(path: Path) -> list[dict[str, str]]:
+    return list(_iter_tsv(path))
 
 
 _MONTHS = {"JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6, "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12}
