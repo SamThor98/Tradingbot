@@ -2116,7 +2116,7 @@ def _dated_through(payload: dict[str, Any] | None, stamp_keys: Sequence[str], as
     if payload is None:
         return None
     days = [_local_day(payload.get(key)) for key in stamp_keys]
-    if as_of < date.today() and None in days:
+    if as_of < date.fromisoformat(market_today()) and None in days:
         return None
     return None if any(day is not None and day > as_of for day in days) else payload
 

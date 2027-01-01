@@ -24,7 +24,7 @@ import requests
 
 from circuit_breaker import is_transient_network_error, maybe_trip_breaker, schwab_circuit
 from config import get_schwab_only_data
-from schwab_auth import DualSchwabAuth
+from schwab_auth import DualSchwabAuth, SchwabSession
 
 LOG = logging.getLogger(__name__)
 
@@ -163,6 +163,9 @@ def shared_market_auth(skill_dir: Path | str | None = None) -> DualSchwabAuth:
         auth = _SHARED_MARKET_AUTH.get(key)
         if auth is None:
             auth = DualSchwabAuth(skill_dir=Path(skill_dir) if skill_dir else SKILL_DIR)
+            session = getattr(auth, "market_session", None)
+            if isinstance(session, SchwabSession):
+                session.enable_token_sync()
             _SHARED_MARKET_AUTH[key] = auth
         return auth
 
@@ -252,7 +255,12 @@ def _request_with_backoff(
         if resp.status_code >= 400:
             _emit_obs("record_request_error", None, endpoint, resp.status_code)
         if resp.status_code == 401 and not refreshed_on_401:
-            if auth.market_session.force_refresh():
+            session = auth.market_session
+            if isinstance(session, SchwabSession) and session._token_sync_enabled:
+                refreshed = session._refresh_synced(token)
+            else:
+                refreshed = session.force_refresh()
+            if refreshed:
                 refreshed_on_401 = True
                 token = auth.get_market_token()
                 kwargs["headers"] = dict(kwargs.get("headers", {}))
