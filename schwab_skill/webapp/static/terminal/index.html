@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Old Logan Capital // Terminal Pro + Conviction</title>
+  <link rel="stylesheet" href="/static/terminal/styles.css" />
+  <script src="/static/vendor/lightweight-charts-4.1.3.standalone.production.js"></script>
+</head>
+<body>
+  <header class="cmd-bar">
+    <div class="cmd-left">
+      <button class="brand-btn" id="brandHome" title="Return to Ready Bench (Esc)">
+        <span class="brand-mark">OL</span>
+        <span class="brand-text">OLD LOGAN <span class="brand-sep">//</span> <strong>TERMINAL PRO</strong> <span class="brand-sep">+</span> CONVICTION</span>
+      </button>
+      <nav class="mode-tabs" role="tablist">
+        <button class="mode-tab active" data-view="home" role="tab">Ready Bench <kbd>1</kbd></button>
+        <button class="mode-tab" data-view="ticker" role="tab">Conviction <kbd>2</kbd></button>
+      </nav>
+    </div>
+      <nav class="desk-nav" aria-label="Dashboard sections">
+        <a href="/" class="active" aria-current="page">Home</a>
+        <a href="/classic?screen=ticker">Ticker</a>
+        <a href="/classic?screen=research">Research Desk</a>
+        <a href="/classic?screen=ideas">Ideas</a>
+        <a href="/classic?screen=journal">Journal</a>
+        <a href="/classic?screen=data">Data</a>
+        <a href="/classic?screen=intel">Intel</a>
+        <a href="/classic?screen=backtest">Lab</a>
+        <a href="/classic?screen=diagnostics">System</a>
+        <a href="/classic" class="desk-nav-classic" title="The previous Home dashboard">Classic Home</a>
+      </nav>
+    <div class="cmd-center">
+      <button class="palette-trigger" id="paletteTrigger" title="Open Command Palette (Ctrl+K or /)">
+        <span class="search-ico">⌘</span>
+        <span>Jump to ticker, catalyst, or action…</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+    </div>
+    <div class="cmd-right">
+      <div class="regime-pill" id="regimePill">
+        <span class="pulse-dot"></span>
+        <span class="regime-state" id="regimeState">IWM GATE</span>
+        <span class="regime-meta mono" id="regimeMeta">Loading…</span>
+        <span id="regimeSpark"></span>
+      </div>
+      <div class="live-clock mono" id="liveStatus">LIVE</div>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <!-- HOME VIEW: READY BENCH MATRIX + INSTANT PREVIEW -->
+    <section class="view view-home active" id="viewHome">
+      <div class="kpi-strip" id="kpiStrip">
+        <div class="kpi-card"><span class="kpi-lbl">READY BENCH</span><strong class="kpi-val mono" id="kpiTotal">10</strong><span class="kpi-sub">B0_IWM 4–6 slots</span></div>
+        <div class="kpi-card kpi-emerald"><span class="kpi-lbl">IN BUY ZONE</span><strong class="kpi-val mono" id="kpiBuy">—</strong><span class="kpi-sub">Starter entry ready</span></div>
+        <div class="kpi-card kpi-amber"><span class="kpi-lbl">NEXT CATALYST</span><strong class="kpi-val mono" id="kpiCat">—</strong><span class="kpi-sub" id="kpiCatSub">Scanning calendar</span></div>
+        <div class="kpi-card kpi-crimson"><span class="kpi-lbl">IWM vs 200D SMA</span><strong class="kpi-val mono" id="kpiGap">—</strong><span class="kpi-sub" id="kpiGateSub">Regime gate</span></div>
+        <div class="kpi-card kpi-cyan"><span class="kpi-lbl">DATA STREAMS</span><strong class="kpi-val mono" id="kpiLive">LIVE</strong><span class="kpi-sub" id="kpiSyncSub">Syncing APIs…</span></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-group" id="zoneFilters">
+          <button class="chip active" data-filter="all">All (10)</button>
+          <button class="chip" data-filter="in_buy_zone">In Buy Zone</button>
+          <button class="chip" data-filter="tier1">Tier 1</button>
+          <button class="chip" data-filter="urgent">Urgent Catalyst</button>
+        </div>
+        <div class="kbd-hints mono">
+          <span><kbd>j</kbd>/<kbd>k</kbd> select</span>
+          <span><kbd>Enter</kbd> Conviction card</span>
+          <span><kbd>/</kbd> palette</span>
+        </div>
+      </div>
+
+      <div class="terminal-split">
+        <div class="matrix-wrap">
+          <table class="bench-table" id="benchTable">
+            <thead>
+              <tr>
+                <th data-sort="ticker">TICKER</th>
+                <th data-sort="last" class="num">LAST</th>
+                <th>PRICE VS STOP / BUY / TRIM ZONE</th>
+                <th>4 PILLARS (P1–P4)</th>
+                <th data-sort="calDays">NEXT CATALYST</th>
+                <th class="num">ACTION</th>
+              </tr>
+            </thead>
+            <tbody id="benchTbody"></tbody>
+          </table>
+        </div>
+
+        <div class="bench-cards" id="benchCards" aria-label="Ready bench cards"></div>
+
+        <aside class="preview-rail" id="previewRail">
+          <div class="preview-head">
+            <div>
+              <span class="eyebrow">INSTANT PREVIEW</span>
+              <h2 class="preview-ticker mono" id="prevTicker">ETON</h2>
+            </div>
+            <button class="btn-primary" id="prevOpenBtn">Open Hub ↵</button>
+          </div>
+          <div id="previewBody" class="preview-body"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- CONVICTION CARD VIEW (Direction B dossier) -->
+    <section class="view view-ticker" id="viewTicker">
+      <div class="dossier-nav">
+        <button class="nav-btn" id="backHomeBtn">← Ready Bench</button>
+        <div class="carousel-ctrl">
+          <button class="nav-btn" id="prevBtn">← Prev</button>
+          <span class="mono carousel-pos" id="carouselPos">1 / 10</span>
+          <button class="nav-btn" id="nextBtn">Next →</button>
+        </div>
+      </div>
+
+          <div class="timeline-card timeline-strip">
+            <div class="timeline-head">
+              <span class="kicker">CATALYST TIMELINE</span>
+              <span class="mono timeline-meta" id="timelineMeta">Ready Bench catalysts by date</span>
+            </div>
+            <div class="timeline-rail" id="timelineRail"></div>
+          </div>
+
+      <div class="dossier-hero">
+        <div class="dh-left">
+          <div class="dh-badges">
+            <span class="tier-pill" id="dhTier">TIER 1</span>
+            <span class="zone-pill" id="dhZone">—</span>
+            <span class="sector-pill" id="dhSector">Biotech</span>
+          </div>
+          <h1 class="dh-sym mono" id="dhSym">ETON</h1>
+          <p class="dh-story" id="dhStory"></p>
+        </div>
+        <div class="dh-price-box mono">
+          <span class="kicker">LAST CLOSE</span>
+          <strong class="dh-price" id="hubPrice">—</strong>
+          <div class="dh-deltas" id="dhDeltas"></div>
+        </div>
+      </div>
+
+      <div class="dossier-grid">
+        <div class="dossier-main">
+          <div class="chart-card">
+            <div class="chart-top">
+              <span class="kicker">TRADINGVIEW CANDLES + STOP / BUY / TRIM LEVELS</span>
+              <div class="tf-pills" id="tfGroup">
+                <button class="tf tf-btn" data-days="45">1M</button>
+                <button class="tf tf-btn" data-days="90">3M</button>
+                <button class="tf tf-btn active" data-days="180">6M</button>
+                <button class="tf tf-btn" data-days="365">1Y</button>
+              </div>
+            </div>
+            <div class="ohlc-bar mono" id="ohlcBar">Hover chart for OHLC • Stop / Buy Zone / Trim levels plotted</div>
+            <div class="tv-mount" id="hubChart"></div>
+            <div class="zone-cell dossier-zone" id="dossierZone"></div>
+            <div class="level-chips mono" id="levelChips"></div>
+          </div>
+        </div>
+
+        <aside class="dossier-panel">
+          <span class="kicker">FOUR-PILLAR SCORECARD</span>
+          <div class="radar-hero" id="hubRadar"></div>
+          <div class="pillar-score mono" id="pillarScore"></div>
+          <div class="pillar-list" id="hubPillarList"></div>
+          <span class="kicker" style="display:block;margin-top:16px">DATA STREAMS</span>
+          <div class="streams-stack" id="hubStreams"></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- COMMAND PALETTE MODAL -->
+  <div class="palette-backdrop" id="paletteModal" aria-hidden="true">
+    <div class="palette-box" role="dialog" aria-label="Command Palette">
+      <div class="palette-input-row">
+        <span class="palette-ico">⌘</span>
+        <input type="text" id="paletteInput" placeholder="Type ticker (ETON, KLIC, VCEL…) or command…" autocomplete="off" />
+        <kbd>Esc</kbd>
+      </div>
+      <div class="palette-list" id="paletteList"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/terminal/app.js"></script>
+</body>
+</html>
