@@ -2187,6 +2187,13 @@ def classic_home():
     return render_dashboard_html(STATIC_DIR / "index.html")
 
 
+@app.get("/intel", response_model=None)
+@app.get("/intel/", response_model=None)
+def intel_page():
+    """Terminal Pro Intel tape (read-only research streams)."""
+    return render_versioned_html(STATIC_DIR / "terminal" / "intel.html")
+
+
 @app.get("/os", response_model=None)
 @app.get("/os/", response_model=None)
 @app.get("/OS", response_model=None)

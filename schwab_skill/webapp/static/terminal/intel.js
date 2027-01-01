@@ -1,0 +1,851 @@
+/* Intel live tape — read-only Terminal Pro client. No order or execution calls. */
+import {
+  BENCH_SEED,
+  fmtPct,
+  fmtPrice,
+  readCache as readHomeCache,
+  renderSvgSparkline,
+} from "/static/terminal/data.js";
+import { SNAPSHOT } from "/static/terminal/snapshot.js";
+
+const CACHE_PREFIX = "ol_intel_cache_v1:";
+const TIMEOUT_MS = 6000;
+const STREAMS = ["all", "filings", "insiders", "inst", "catalysts", "news"];
+const PAGES = [
+  { href: "/", label: "Home", sub: "Ready Bench terminal" },
+  { href: "/classic?screen=ticker", label: "Ticker", sub: "Classic ticker hub" },
+  { href: "/research", label: "Research Desk", sub: "Research workspace" },
+  { href: "/classic?screen=ideas", label: "Ideas", sub: "Idea book" },
+  { href: "/classic?screen=journal", label: "Journal", sub: "Trade journal" },
+  { href: "/classic?screen=data", label: "Data", sub: "Data streams" },
+  { href: "/intel", label: "Intel", sub: "Live terminal tape" },
+  { href: "/lab", label: "Lab", sub: "Backtest lab" },
+  { href: "/system", label: "System", sub: "Diagnostics" },
+  { href: "/classic", label: "Classic Home", sub: "Previous dashboard" },
+];
+
+const $ = (id) => document.getElementById(id);
+const REDUCED = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+const state = {
+  stream: "all",
+  benchOnly: false,
+  highMat: false,
+  query: "",
+  live: true,
+  selectedIdx: 0,
+  expanded: false,
+  drawerOpen: false,
+  paletteOpen: false,
+  paletteIdx: 0,
+  iwm: SNAPSHOT?.iwm || null,
+  bench: new Set(BENCH_SEED.map((r) => r.ticker)),
+  filings: [],
+  filingStatus: null,
+  watchlist: null,
+  clusters: [],
+  catalysts: [],
+  impacts: [],
+  news: [],
+  newsMeta: {},
+  instByTicker: {},
+  instPending: new Set(),
+  tape: [],
+  source: "seed",
+  lastKpi: {},
+};
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[c]));
+}
+
+function safeHttpUrl(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  try {
+    const parsed = new URL(raw, window.location.origin);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.href;
+  } catch {
+    return "";
+  }
+  return "";
+}
+
+function readCache(path) {
+  try {
+    const raw = window.localStorage?.getItem(CACHE_PREFIX + path);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.data !== undefined) return parsed;
+    }
+  } catch {
+    /* ignore quota / parse */
+  }
+  return readHomeCache(path);
+}
+
+function writeCache(path, out) {
+  try {
+    window.localStorage?.setItem(
+      CACHE_PREFIX + path,
+      JSON.stringify({ ok: out.ok, status: out.status, data: out.data, saved_at: Date.now() }),
+    );
+  } catch {
+    /* ignore quota */
+  }
+}
+
+async function intelGet(path) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const headers = { Accept: "application/json" };
+    const savedKey = window.localStorage?.getItem("tradingbot.api_key") || window.localStorage?.getItem("tb_operator_key");
+    if (savedKey) headers["X-API-Key"] = savedKey;
+    const res = await fetch(path, { credentials: "same-origin", headers, signal: ctrl.signal });
+    if (res.status === 401) return { ok: false, status: 401, data: null };
+    if (!res.ok) return { ok: false, status: res.status, data: null };
+    const json = await res.json();
+    const out = { ok: Boolean(json?.ok ?? true), status: res.status, data: json?.data ?? json };
+    if (out.ok) writeCache(path, out);
+    return out;
+  } catch (err) {
+    return { ok: false, status: 0, error: String(err?.name || err), data: null };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function fmtUsd(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "";
+  const sign = n < 0 ? "-" : "";
+  const abs = Math.abs(n);
+  if (abs >= 1e9) return `${sign}$${(abs / 1e9).toFixed(2)}B`;
+  if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(2)}M`;
+  if (abs >= 1e3) return `${sign}$${(abs / 1e3).toFixed(1)}K`;
+  return `${sign}$${abs.toFixed(0)}`;
+}
+
+function fmtShares(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "—";
+  const sign = n > 0 ? "+" : "";
+  if (Math.abs(n) >= 1e6) return `${sign}${(n / 1e6).toFixed(2)}M sh`;
+  if (Math.abs(n) >= 1e3) return `${sign}${(n / 1e3).toFixed(1)}K sh`;
+  return `${sign}${n.toFixed(0)} sh`;
+}
+
+function ageLabel(iso) {
+  if (!iso) return "—";
+  const t = Date.parse(iso.length <= 10 ? `${iso}T00:00:00` : iso);
+  if (!Number.isFinite(t)) return String(iso).slice(0, 16);
+  const delta = Date.now() - t;
+  const abs = Math.abs(delta);
+  const mins = Math.round(abs / 60000);
+  if (mins < 60) return delta >= 0 ? `${mins}m` : `in ${mins}m`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 48) return delta >= 0 ? `${hrs}h` : `in ${hrs}h`;
+  const days = Math.round(hrs / 24);
+  return delta >= 0 ? `${days}d` : `in ${days}d`;
+}
+
+function formBadge(event) {
+  const src = String(event?.source || event?.form || event?.form_type || "").toLowerCase();
+  if (src.includes("form4") || src === "4") return "FORM 4";
+  if (src.includes("10-k") || src === "10k") return "10-K";
+  if (src.includes("10-q") || src === "10q") return "10-Q";
+  if (src.includes("8") || src === "8k") return "8-K";
+  if (src.includes("shelf")) return "SHELF";
+  if (src.includes("diff")) return "DIFF";
+  return (event?.source || "SEC").toString().toUpperCase().slice(0, 8);
+}
+
+function filingUrl(event) {
+  const direct = safeHttpUrl(event?.url || event?.filing_url || event?.source_url);
+  if (direct) return direct;
+  const cik = String(event?.cik || "").replace(/^0+/, "");
+  const acc = String(event?.accession || "").trim();
+  if (!cik || !acc) return "";
+  return `https://www.sec.gov/Archives/edgar/data/${encodeURIComponent(cik)}/${encodeURIComponent(acc.replace(/-/g, ""))}/${encodeURIComponent(acc)}-index.html`;
+}
+
+function dirClass(direction) {
+  const d = String(direction || "").toLowerCase();
+  if (["up", "buy", "positive", "add", "new", "in"].includes(d)) return "dir-up";
+  if (["down", "sell", "negative", "trim", "exit", "out"].includes(d)) return "dir-down";
+  return "dir-flat";
+}
+
+function dirGlyph(direction) {
+  const cls = dirClass(direction);
+  if (cls === "dir-up") return "▲";
+  if (cls === "dir-down") return "▼";
+  return "●";
+}
+
+function isHighMat(item) {
+  if (item.stream === "filings") return Number(item.severity) >= 4 || [1, 2].includes(Number(item.tier));
+  if (item.stream === "insiders") return Number(item.raw?.insider_count) >= 2 || Number(item.raw?.value_usd) >= 100000;
+  if (item.stream === "inst") return Math.abs(Number(item.raw?.shares_change || item.raw?.shares || 0)) > 0;
+  if (item.stream === "catalysts") {
+    const band = String(item.materiality || "").toLowerCase();
+    return ["transformative", "material"].includes(band) || Number(item.tier) === 1;
+  }
+  if (item.stream === "news") return (item.raw?.subjects || []).length > 0;
+  return false;
+}
+
+function impactFor(event) {
+  const ticker = String(event.ticker || "").toUpperCase();
+  const date = String(event.event_date || "");
+  const title = String(event.title || "");
+  return state.impacts.find((row) =>
+    String(row.ticker || "").toUpperCase() === ticker
+    && (!date || String(row.event_date || "") === date)
+    && (!title || String(row.title || "") === title),
+  ) || state.impacts.find((row) => String(row.ticker || "").toUpperCase() === ticker && String(row.event_date || "") === date);
+}
+
+function instTapeRows() {
+  const rows = [];
+  for (const [ticker, payload] of Object.entries(state.instByTicker)) {
+    if (!payload || payload.status === "no_data_yet") continue;
+    const changes = payload.changes || {};
+    const period = payload.period || "";
+    const push = (kind, holder, direction) => {
+      rows.push({
+        id: `inst:${ticker}:${kind}:${holder.manager || ""}:${period}`,
+        stream: "inst",
+        ts: holder.filing_date || payload.accepted_at || period,
+        ticker,
+        badge: "13F",
+        headline: `${kind} · ${holder.manager || "Holder"}`,
+        chip: holder.shares_change != null ? fmtShares(holder.shares_change) : fmtUsd(holder.value_usd) || fmtShares(holder.shares),
+        direction,
+        severity: 3,
+        tier: null,
+        materiality: kind,
+        url: "",
+        raw: { ...holder, period, prior_period: payload.prior_period, kind, symbol: ticker },
+      });
+    };
+    for (const h of changes.new_holders || []) push("NEW", h, "new");
+    for (const h of changes.increased || []) push("ADD", h, "add");
+    for (const h of changes.decreased || []) push("TRIM", h, "trim");
+    for (const h of changes.exited_holders || []) push("EXIT", h, "exit");
+  }
+  return rows;
+}
+
+function buildTape() {
+  const rows = [];
+  for (const ev of state.filings) {
+    const ticker = String(ev.ticker || "").toUpperCase();
+    rows.push({
+      id: `fil:${ev.event_key || ev.id || ticker + ev.event_date + ev.summary}`,
+      stream: "filings",
+      ts: ev.event_date || ev.created_at,
+      ticker,
+      badge: formBadge(ev),
+      headline: ev.summary || ev.change_type || "Filing event",
+      chip: ev.amount_usd != null ? fmtUsd(ev.amount_usd) : (ev.catalyst_tier_label || `sev ${ev.severity ?? "—"}`),
+      direction: ev.direction,
+      severity: ev.severity,
+      tier: ev.catalyst_tier,
+      materiality: ev.catalyst_tier_label,
+      url: filingUrl(ev),
+      raw: ev,
+    });
+  }
+  for (const row of state.clusters) {
+    const ticker = String(row.symbol || row.ticker || "").toUpperCase();
+    rows.push({
+      id: `ins:${ticker}:${row.window_start || ""}:${row.accepted_at || ""}`,
+      stream: "insiders",
+      ts: row.accepted_at || row.as_of || row.window_end,
+      ticker,
+      badge: "FORM 4",
+      headline: `Cluster buy · ${row.insider_count || "?"} insiders${row.owners?.length ? " · " + row.owners.slice(0, 3).join(", ") : ""}`,
+      chip: fmtUsd(row.value_usd) || `${row.insider_count || "—"} buyers`,
+      direction: "buy",
+      severity: 4,
+      tier: null,
+      materiality: "cluster",
+      url: "",
+      raw: row,
+    });
+  }
+  rows.push(...instTapeRows());
+  for (const ev of state.catalysts) {
+    const days = Number(ev.days_until);
+    if (Number.isFinite(days) && days > 30) continue;
+    const impact = impactFor(ev);
+    const ticker = String(ev.ticker || "").toUpperCase();
+    rows.push({
+      id: `cat:${ticker}:${ev.event_date || ""}:${ev.title || ""}`,
+      stream: "catalysts",
+      ts: ev.event_date,
+      ticker,
+      badge: "CATALYST",
+      headline: ev.title || ev.short_label || "Catalyst",
+      chip: impact?.materiality_band || ev.short_label || ev.tier_label || `T${ev.tier ?? "—"}`,
+      direction: Number(ev.tier) === 1 ? "up" : "neutral",
+      severity: Number(ev.tier) === 1 ? 5 : 3,
+      tier: ev.tier,
+      materiality: impact?.materiality_band || "",
+      url: safeHttpUrl(ev.source_url),
+      raw: { ...ev, impact },
+    });
+  }
+  for (const item of state.news) {
+    rows.push({
+      id: `news:${item.id || item.headline}`,
+      stream: "news",
+      ts: item.published_at,
+      ticker: (item.sectors && item.sectors[0]?.etf) || "",
+      badge: "NEWS",
+      headline: item.headline || "Headline",
+      chip: (item.subjects && item.subjects[0]?.label) || item.outlet || "macro",
+      direction: "neutral",
+      severity: 2,
+      tier: null,
+      materiality: "",
+      url: safeHttpUrl(item.url),
+      raw: item,
+    });
+  }
+  rows.sort((a, b) => String(b.ts || "").localeCompare(String(a.ts || "")));
+  state.tape = rows;
+}
+
+function filteredTape() {
+  const q = state.query.trim().toUpperCase();
+  return state.tape.filter((row) => {
+    if (state.stream !== "all" && row.stream !== state.stream) return false;
+    if (state.benchOnly && row.ticker && !state.bench.has(row.ticker)) return false;
+    if (state.benchOnly && !row.ticker) return false;
+    if (state.highMat && !isHighMat(row)) return false;
+    if (q) {
+      const blob = `${row.ticker} ${row.headline} ${row.badge}`.toUpperCase();
+      if (!blob.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function flashKpi(id, value) {
+  const el = $(id);
+  if (!el) return;
+  const next = String(value);
+  const prev = state.lastKpi[id];
+  el.textContent = next;
+  if (prev !== undefined && prev !== next && !REDUCED) {
+    el.classList.remove("flash");
+    void el.offsetWidth;
+    el.classList.add("flash");
+  }
+  state.lastKpi[id] = next;
+}
+
+function renderRegime() {
+  const g = state.iwm;
+  const pill = $("regimePill");
+  if (!g || g.close == null) {
+    $("regimeState").textContent = "IWM GATE";
+    $("regimeMeta").textContent = "Cache empty";
+    $("regimeSpark").innerHTML = renderSvgSparkline([], { width: 64, height: 20, fill: false });
+    return;
+  }
+  const isOpen = Boolean(g.gate_open);
+  pill.classList.toggle("open", isOpen);
+  $("regimeState").textContent = `IWM ${g.state || (isOpen ? "OPEN" : "CASH")}`;
+  $("regimeMeta").textContent = `${fmtPrice(g.close)} vs ${fmtPrice(g.sma200)} (${fmtPct(g.gap_pct)})`;
+  const closes = (g.history || []).map((h) => Number(h.close)).filter(Number.isFinite);
+  $("regimeSpark").innerHTML = renderSvgSparkline(closes, {
+    width: 64,
+    height: 20,
+    color: isOpen ? "#00D09C" : "#FFB020",
+    fill: false,
+  });
+}
+
+function renderKpis() {
+  const latestForm = state.filings[0] ? formBadge(state.filings[0]) : "—";
+  flashKpi("kpiFilings", state.filings.length);
+  $("kpiFilingsSub").textContent = state.filingStatus?.counts
+    ? `${state.filingStatus.counts.events ?? state.filings.length} stored · latest ${latestForm}`
+    : `Latest ${latestForm}`;
+
+  flashKpi("kpiInsiders", state.clusters.length);
+  const topCluster = state.clusters[0];
+  $("kpiInsidersSub").textContent = topCluster
+    ? `${topCluster.symbol} · ${topCluster.insider_count || "?"} insiders`
+    : "No cluster buys in cache";
+
+  const instCount = Object.values(state.instByTicker).filter((p) => p && p.status === "ok").length;
+  const shiftCount = instTapeRows().length;
+  flashKpi("kpiInst", instCount ? shiftCount : "—");
+  $("kpiInstSub").textContent = instCount
+    ? `${instCount} names · ${shiftCount} holder shifts`
+    : "Loads on demand for bench names";
+
+  const soon = state.catalysts.filter((e) => {
+    const d = Number(e.days_until);
+    return !Number.isFinite(d) || (d >= 0 && d <= 30);
+  });
+  flashKpi("kpiCat", soon.length);
+  $("kpiCatSub").textContent = soon[0] ? `${soon[0].ticker} · ${soon[0].event_date}` : "No ≤30d catalysts";
+
+  flashKpi("kpiNews", state.news.length);
+  $("kpiNewsSub").textContent = state.newsMeta.freshness
+    ? `${state.newsMeta.freshness} · ${state.newsMeta.source || "stream"}`
+    : (state.news[0]?.headline ? state.news[0].headline.slice(0, 42) : "Stream idle");
+}
+
+function setSync(label) {
+  const pill = $("syncPill");
+  if (pill) pill.textContent = label;
+}
+
+function setBadge(kind, copy) {
+  const badge = $("streamBadge");
+  badge.className = `status-badge ${kind}`;
+  badge.textContent = kind.toUpperCase();
+  $("streamStatus").textContent = copy;
+}
+
+function tickerHtml(ticker) {
+  if (!ticker) return `<span class="ticker-badge">—</span>`;
+  const bench = state.bench.has(ticker);
+  return `<span class="ticker-badge${bench ? " bench" : ""}">${escapeHtml(ticker)}${bench ? `<span class="bench-ring">BENCH</span>` : ""}</span>`;
+}
+
+function renderTape() {
+  const rows = filteredTape();
+  if (state.selectedIdx >= rows.length) state.selectedIdx = Math.max(0, rows.length - 1);
+  const tbody = $("tapeTbody");
+  const cards = $("tapeCards");
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-tape">No tape rows for this filter. Streams stay read-only and fill from cache or live GET APIs.</td></tr>`;
+    cards.innerHTML = `<div class="intel-card"><div class="ic-head">No tape rows for this filter. Try All Tape or clear search.</div></div>`;
+    renderPreview(null);
+    return;
+  }
+  tbody.innerHTML = rows.map((row, i) => `
+    <tr class="${i === state.selectedIdx ? "selected" : ""}" data-idx="${i}">
+      <td class="tape-time mono">${escapeHtml(ageLabel(row.ts))}<span class="sector-sub">${escapeHtml(String(row.ts || "").slice(0, 16))}</span></td>
+      <td><span class="stream-badge ${escapeHtml(row.stream)}">${escapeHtml(row.badge)}</span></td>
+      <td>${tickerHtml(row.ticker)}</td>
+      <td class="tape-head">${escapeHtml(row.headline)}</td>
+      <td><span class="tape-chip">${escapeHtml(row.chip || "—")}</span></td>
+      <td class="${dirClass(row.direction)}">${dirGlyph(row.direction)}</td>
+    </tr>`).join("");
+  cards.innerHTML = rows.map((row, i) => `
+    <article class="intel-card${i === state.selectedIdx ? " selected" : ""}" data-idx="${i}">
+      <div class="ic-top">
+        <span class="stream-badge ${escapeHtml(row.stream)}">${escapeHtml(row.badge)}</span>
+        ${tickerHtml(row.ticker)}
+        <span class="tape-time mono">${escapeHtml(ageLabel(row.ts))}</span>
+      </div>
+      <div class="ic-head">${escapeHtml(row.headline)}</div>
+      <div class="ic-bot">
+        <span class="tape-chip">${escapeHtml(row.chip || "—")}</span>
+        <span class="${dirClass(row.direction)}">${dirGlyph(row.direction)}</span>
+      </div>
+    </article>`).join("");
+  tbody.querySelectorAll("tr[data-idx]").forEach((tr) => {
+    tr.addEventListener("click", () => selectIdx(Number(tr.dataset.idx), false));
+    tr.addEventListener("dblclick", () => selectIdx(Number(tr.dataset.idx), true));
+  });
+  cards.querySelectorAll(".intel-card").forEach((card) => {
+    card.addEventListener("click", () => selectIdx(Number(card.dataset.idx), true));
+  });
+  renderPreview(rows[state.selectedIdx] || null);
+}
+
+function instBlock(ticker) {
+  if (!ticker) return "";
+  const payload = state.instByTicker[ticker];
+  if (!payload) {
+    return `<div class="prev-block"><h4>13F / Institutional</h4><p class="stream-txt">Holder changes load on demand for ${escapeHtml(ticker)}.</p></div>`;
+  }
+  if (payload.status === "no_data_yet") {
+    return `<div class="prev-block"><h4>13F / Institutional</h4><p class="stream-txt">${escapeHtml(payload.message || "No data yet")}</p></div>`;
+  }
+  const ch = payload.changes || {};
+  const line = (label, list, key) => {
+    const rows = (list || []).slice(0, 5).map((h) =>
+      `<div class="inst-row"><span>${escapeHtml(h.manager || "Holder")}</span><span class="mono">${escapeHtml(h[key] != null ? fmtShares(h[key]) : fmtUsd(h.value_usd) || fmtShares(h.shares))}</span></div>`,
+    ).join("");
+    return rows ? `<div class="prev-block"><h4>${escapeHtml(label)}</h4><div class="inst-list">${rows}</div></div>` : "";
+  };
+  return `
+    <div class="prev-block">
+      <h4>13F / Institutional</h4>
+      <p class="stream-txt">Period ${escapeHtml(payload.period || "—")} vs ${escapeHtml(payload.prior_period || "—")} · holders ${escapeHtml(payload.holder_count ?? "—")} (${escapeHtml(payload.holder_count_change ?? "—")})</p>
+    </div>
+    ${line("New positions", ch.new_holders, "shares")}
+    ${line("Adds", ch.increased, "shares_change")}
+    ${line("Trims", ch.decreased, "shares_change")}
+    ${line("Exits", ch.exited_holders, "shares")}`;
+}
+
+function previewHtml(row) {
+  if (!row) {
+    return `<div class="stream-card"><div class="stream-head"><strong>No selection</strong><span class="fresh-badge empty">EMPTY</span></div><p class="stream-txt">Select a tape row to inspect filing, insider, 13F, catalyst, or news detail.</p></div>`;
+  }
+  const href = safeHttpUrl(row.url);
+  const hub = row.ticker
+    ? `/classic?screen=ticker&symbol=${encodeURIComponent(row.ticker)}`
+    : "/classic?screen=ticker";
+  const raw = row.raw || {};
+  const impact = raw.impact || {};
+  const stats = [
+    ["Stream", row.badge],
+    ["When", row.ts || "—"],
+    ["Materiality", row.materiality || row.chip || "—"],
+    ["Direction", row.direction || "neutral"],
+  ];
+  let extra = "";
+  if (row.stream === "filings") {
+    extra = `<div class="prev-block"><h4>Filing</h4><p class="stream-txt">${escapeHtml(raw.summary || "")}</p><p class="stream-txt">Source ${escapeHtml(raw.source || "—")} · ${escapeHtml(raw.change_type || "")} · sev ${escapeHtml(raw.severity ?? "—")} · ${escapeHtml(raw.catalyst_tier_label || "")}</p>${raw.amount_usd != null ? `<p class="stream-txt">Amount ${escapeHtml(fmtUsd(raw.amount_usd))}</p>` : ""}</div>`;
+  } else if (row.stream === "insiders") {
+    extra = `<div class="prev-block"><h4>Form 4 cluster</h4><p class="stream-txt">${escapeHtml((raw.owners || []).join(", ") || "Owners unlisted")}</p><p class="stream-txt">Window ${escapeHtml(raw.window_start || "—")} → ${escapeHtml(raw.window_end || "—")} · ${escapeHtml(fmtUsd(raw.value_usd) || "value unmeasured")}</p></div>`;
+  } else if (row.stream === "inst") {
+    extra = `<div class="prev-block"><h4>Holder change</h4><p class="stream-txt">${escapeHtml(raw.kind || "")} · ${escapeHtml(raw.manager || "")}</p><p class="stream-txt">Shares ${escapeHtml(fmtShares(raw.shares))} · delta ${escapeHtml(raw.shares_change != null ? fmtShares(raw.shares_change) : "—")} · ${escapeHtml(fmtUsd(raw.value_usd) || "value unmeasured")}</p><p class="stream-txt">Quarter ${escapeHtml(raw.period || "—")} vs ${escapeHtml(raw.prior_period || "—")}</p></div>`;
+  } else if (row.stream === "catalysts") {
+    extra = `<div class="prev-block"><h4>Catalyst</h4><p class="stream-txt">${escapeHtml(raw.title || row.headline)}</p><p class="stream-txt">${escapeHtml(raw.tier_label || raw.short_label || "")} · ${escapeHtml(impact.materiality_band || "unmeasured")} · ${escapeHtml(impact.confidence || "")}</p><p class="stream-txt">${escapeHtml(impact.notes || raw.event_type || "")}</p></div>`;
+  } else if (row.stream === "news") {
+    extra = `<div class="prev-block"><h4>Macro / gov</h4><p class="stream-txt">${escapeHtml(raw.summary || raw.headline || "")}</p><p class="stream-txt">${escapeHtml(raw.outlet || "")} · ${(raw.subjects || []).map((s) => escapeHtml(s.label)).join(", ")}</p></div>`;
+  }
+  return `
+    <div class="preview-meta">
+      ${stats.map(([k, v]) => `<div class="prev-stat"><span>${escapeHtml(k)}</span><strong>${escapeHtml(v)}</strong></div>`).join("")}
+    </div>
+    <div class="prev-block"><h4>Brief</h4><p class="stream-txt">${escapeHtml(row.headline)}</p></div>
+    ${extra}
+    ${row.ticker ? instBlock(row.ticker) : ""}
+    <div class="prev-block">
+      ${href ? `<a class="preview-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Open source</a> · ` : ""}
+      <a class="preview-link" href="${escapeHtml(hub)}">Ticker Hub ${escapeHtml(row.ticker || "")}</a>
+    </div>`;
+}
+
+function renderPreview(row) {
+  const rail = $("previewRail");
+  rail.classList.add("updating");
+  $("prevTicker").textContent = row?.ticker || row?.badge || "TAPE";
+  const hub = $("prevHubBtn");
+  hub.href = row?.ticker ? `/classic?screen=ticker&symbol=${encodeURIComponent(row.ticker)}` : "/classic?screen=ticker";
+  const html = previewHtml(row);
+  $("previewBody").innerHTML = html;
+  if (state.drawerOpen) {
+    $("drawerTitle").textContent = row?.ticker || row?.badge || "Preview";
+    $("drawerBody").innerHTML = html;
+  }
+  requestAnimationFrame(() => rail.classList.remove("updating"));
+  if (row?.ticker) void loadInstitutions(row.ticker);
+}
+
+function selectIdx(idx, open) {
+  const rows = filteredTape();
+  if (!rows.length) return;
+  state.selectedIdx = Math.max(0, Math.min(rows.length - 1, idx));
+  if (open) {
+    state.expanded = true;
+    if (window.matchMedia("(max-width: 768px)").matches) openDrawer();
+  }
+  renderTape();
+  const selected = document.querySelector(".intel-tape tbody tr.selected, .intel-card.selected");
+  selected?.scrollIntoView({ block: "nearest" });
+}
+
+function openDrawer() {
+  state.drawerOpen = true;
+  $("detailDrawer").classList.add("open");
+  $("detailDrawer").setAttribute("aria-hidden", "false");
+  const rows = filteredTape();
+  renderPreview(rows[state.selectedIdx] || null);
+}
+
+function closeDrawer() {
+  state.drawerOpen = false;
+  $("detailDrawer").classList.remove("open");
+  $("detailDrawer").setAttribute("aria-hidden", "true");
+}
+
+function applyCached() {
+  const filings = readCache("/api/filing-intel/events?min_severity=1&limit=120");
+  if (filings?.data?.events) state.filings = filings.data.events;
+  const status = readCache("/api/filing-intel/status");
+  if (status?.data) state.filingStatus = status.data;
+  const watch = readCache("/api/filing-intel/watchlist");
+  if (watch?.data) applyWatchlist(watch.data);
+  const clusters = readCache("/api/data/insiders/cluster-buys");
+  if (clusters?.data?.items) state.clusters = clusters.data.items;
+  const cal = readCache("/api/catalyst-calendar?days_ahead=30");
+  if (cal?.data?.events) state.catalysts = cal.data.events;
+  const impact = readCache("/api/catalyst-impact");
+  if (impact?.data?.items) state.impacts = impact.data.items;
+  const news = readCache("/api/government-news");
+  if (news?.data) {
+    state.news = news.data.items || [];
+    state.newsMeta = news.data;
+  }
+  const bench = readCache("/api/ready-bench");
+  if (bench?.data) applyBench(bench.data);
+  const iwm = readCache("/api/iwm-gate");
+  if (iwm?.data?.close != null) state.iwm = iwm.data;
+  for (const ticker of state.bench) {
+    const inst = readCache(`/api/data/institutions/${ticker}`);
+    if (inst?.data) state.instByTicker[ticker] = inst.data;
+  }
+  const hadCache = Boolean(filings || clusters || cal || news || bench);
+  state.source = hadCache ? "cached" : "seed";
+  buildTape();
+  renderAll();
+  setBadge(hadCache ? "cached" : "seed", hadCache ? "Painted last saved Intel snapshot; revalidating." : "No Intel cache yet. Showing structured empty tape.");
+  setSync(hadCache ? "CACHED" : "SEED");
+}
+
+function applyWatchlist(data) {
+  state.watchlist = data;
+  for (const row of [...(data.bench || []), ...(data.watch || [])]) {
+    if (row?.ticker) state.bench.add(String(row.ticker).toUpperCase());
+  }
+}
+
+function applyBench(data) {
+  const rows = data.rows || data.bench || [];
+  for (const row of rows) {
+    const t = String(row.ticker || "").toUpperCase();
+    if (t) state.bench.add(t);
+  }
+  if (data.iwm_gate?.close != null && !state.iwm?.close) {
+    state.iwm = { ...data.iwm_gate, close: data.iwm_gate.close ?? data.iwm_gate.last_close, gap_pct: data.iwm_gate.gap_pct ?? data.iwm_gate.pct_gap };
+  }
+}
+
+function renderAll() {
+  renderRegime();
+  renderKpis();
+  renderTape();
+}
+
+async function loadInstitutions(ticker) {
+  const symbol = String(ticker || "").toUpperCase();
+  if (!symbol || state.instByTicker[symbol] || state.instPending.has(symbol)) return;
+  state.instPending.add(symbol);
+  const cached = readCache(`/api/data/institutions/${symbol}`);
+  if (cached?.data) {
+    state.instByTicker[symbol] = cached.data;
+    buildTape();
+    renderKpis();
+    const rows = filteredTape();
+    if (rows[state.selectedIdx]?.ticker === symbol) renderPreview(rows[state.selectedIdx]);
+  }
+  const res = await intelGet(`/api/data/institutions/${encodeURIComponent(symbol)}`);
+  state.instPending.delete(symbol);
+  if (res.ok && res.data) {
+    state.instByTicker[symbol] = res.data;
+    buildTape();
+    renderKpis();
+    renderTape();
+  }
+}
+
+async function loadBenchInstitutions() {
+  const names = [...state.bench].slice(0, 10);
+  for (const ticker of names) {
+    await loadInstitutions(ticker);
+  }
+}
+
+async function refreshLive({ force = false } = {}) {
+  if (!state.live && !force) return;
+  const paths = {
+    filings: "/api/filing-intel/events?min_severity=1&limit=120",
+    status: "/api/filing-intel/status",
+    watch: "/api/filing-intel/watchlist",
+    clusters: "/api/data/insiders/cluster-buys",
+    cal: "/api/catalyst-calendar?days_ahead=30",
+    impact: "/api/catalyst-impact",
+    news: "/api/government-news",
+    bench: "/api/ready-bench",
+    iwm: "/api/iwm-gate",
+  };
+  const results = await Promise.allSettled(Object.values(paths).map((p) => intelGet(p)));
+  const got = {};
+  Object.keys(paths).forEach((k, i) => {
+    got[k] = results[i].status === "fulfilled" ? results[i].value : { ok: false, status: 0 };
+  });
+
+  let liveHits = 0;
+  let authFail = false;
+  let timeout = false;
+  for (const res of Object.values(got)) {
+    if (res.ok) liveHits += 1;
+    if (res.status === 401) authFail = true;
+    if (res.status === 0) timeout = true;
+  }
+
+  if (got.filings.ok) state.filings = got.filings.data?.events || [];
+  if (got.status.ok) state.filingStatus = got.status.data;
+  if (got.watch.ok) applyWatchlist(got.watch.data || {});
+  if (got.clusters.ok) state.clusters = got.clusters.data?.items || [];
+  if (got.cal.ok) state.catalysts = got.cal.data?.events || [];
+  if (got.impact.ok) state.impacts = got.impact.data?.items || [];
+  if (got.news.ok) {
+    state.news = got.news.data?.items || [];
+    state.newsMeta = got.news.data || {};
+  }
+  if (got.bench.ok) applyBench(got.bench.data || {});
+  if (got.iwm.ok && got.iwm.data) state.iwm = got.iwm.data;
+
+  buildTape();
+  renderAll();
+
+  if (liveHits) {
+    state.source = "live";
+    setSync(state.live ? "LIVE" : "PAUSED");
+    setBadge("live", `Live GET streams synced (${liveHits}/9). Read-only tape.`);
+  } else if (state.source === "cached" || state.tape.length) {
+    setSync(authFail || timeout ? "OFFLINE" : "CACHED");
+    setBadge(authFail || timeout ? "offline" : "cached", authFail ? "Auth required; showing cached tape." : "Live refresh timed out; showing cached tape.");
+  } else {
+    setSync("OFFLINE");
+    setBadge("offline", "Streams unavailable. Empty tape stays structured; retry with r.");
+  }
+  void loadBenchInstitutions();
+}
+
+function setStream(stream) {
+  state.stream = STREAMS.includes(stream) ? stream : "all";
+  $("streamTabs").querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c.dataset.stream === state.stream));
+  state.selectedIdx = 0;
+  if (state.stream === "inst") void loadBenchInstitutions();
+  renderTape();
+}
+
+function paletteItems(q) {
+  const s = q.trim().toLowerCase();
+  const items = [
+    ...[...state.bench].map((t) => ({
+      label: t,
+      sub: "Ready Bench ticker",
+      run: () => { state.query = t; $("tickerSearch").value = t; renderTape(); },
+    })),
+    ...PAGES.map((p) => ({ label: p.label, sub: p.sub, run: () => { window.location.href = p.href; } })),
+    { label: "Filter: All Tape", sub: "Show every stream", run: () => setStream("all") },
+    { label: "Filter: SEC Filings", sub: "Filing intel events", run: () => setStream("filings") },
+    { label: "Filter: Insiders", sub: "Form 4 cluster buys", run: () => setStream("insiders") },
+    { label: "Filter: 13F / Inst", sub: "Institutional holder shifts", run: () => setStream("inst") },
+    { label: "Filter: Catalysts", sub: "Upcoming catalysts", run: () => setStream("catalysts") },
+    { label: "Filter: News", sub: "Macro / government news", run: () => setStream("news") },
+    { label: "Toggle: Ready Bench Only", sub: "Highlight bench names", run: () => { state.benchOnly = !state.benchOnly; $("benchOnlyBtn").classList.toggle("active", state.benchOnly); renderTape(); } },
+    { label: "Toggle: High Materiality", sub: "Keep high-severity rows", run: () => { state.highMat = !state.highMat; $("highMatBtn").classList.toggle("active", state.highMat); renderTape(); } },
+    { label: "Refresh tape", sub: "Background revalidate", run: () => { void refreshLive({ force: true }); } },
+  ];
+  return s ? items.filter((x) => `${x.label} ${x.sub}`.toLowerCase().includes(s)) : items;
+}
+
+function openPalette() {
+  state.paletteOpen = true;
+  state.paletteIdx = 0;
+  $("paletteModal").classList.add("open");
+  $("paletteModal").setAttribute("aria-hidden", "false");
+  $("paletteInput").value = "";
+  renderPalette("");
+  setTimeout(() => $("paletteInput").focus(), 20);
+}
+
+function closePalette() {
+  state.paletteOpen = false;
+  $("paletteModal").classList.remove("open");
+  $("paletteModal").setAttribute("aria-hidden", "true");
+}
+
+function renderPalette(q) {
+  const items = paletteItems(q);
+  if (state.paletteIdx >= items.length) state.paletteIdx = 0;
+  $("paletteList").innerHTML = items.map((it, i) =>
+    `<div class="pal-item ${i === state.paletteIdx ? "active" : ""}" data-i="${i}"><strong>${escapeHtml(it.label)}</strong><span class="pal-sub">${escapeHtml(it.sub)}</span></div>`,
+  ).join("") || `<div class="pal-item"><strong>No matches</strong><span class="pal-sub">Try a ticker or page name</span></div>`;
+  $("paletteList").querySelectorAll(".pal-item[data-i]").forEach((el) => {
+    el.addEventListener("click", () => { items[Number(el.dataset.i)].run(); closePalette(); });
+  });
+}
+
+function typingTarget(el) {
+  const tag = String(el?.tagName || "").toLowerCase();
+  return tag === "input" || tag === "textarea" || el?.isContentEditable;
+}
+
+function bind() {
+  $("brandHome").addEventListener("click", () => { window.location.href = "/"; });
+  $("paletteTrigger").addEventListener("click", openPalette);
+  $("paletteModal").addEventListener("click", (e) => { if (e.target === $("paletteModal")) closePalette(); });
+  $("paletteInput").addEventListener("input", (e) => { state.paletteIdx = 0; renderPalette(e.target.value); });
+  $("streamTabs").querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => setStream(c.dataset.stream)));
+  $("benchOnlyBtn").addEventListener("click", () => {
+    state.benchOnly = !state.benchOnly;
+    $("benchOnlyBtn").classList.toggle("active", state.benchOnly);
+    renderTape();
+  });
+  $("highMatBtn").addEventListener("click", () => {
+    state.highMat = !state.highMat;
+    $("highMatBtn").classList.toggle("active", state.highMat);
+    renderTape();
+  });
+  $("tickerSearch").addEventListener("input", (e) => { state.query = e.target.value; state.selectedIdx = 0; renderTape(); });
+  $("tapeLiveBtn").addEventListener("click", () => {
+    state.live = !state.live;
+    $("tapeLiveBtn").setAttribute("aria-pressed", state.live ? "true" : "false");
+    $("tapeLiveBtn").textContent = state.live ? "Live" : "Paused";
+    setSync(state.live ? (state.source === "live" ? "LIVE" : state.source.toUpperCase()) : "PAUSED");
+    if (state.live) void refreshLive({ force: true });
+  });
+  $("drawerClose").addEventListener("click", closeDrawer);
+  $("detailDrawer").addEventListener("click", (e) => { if (e.target === $("detailDrawer")) closeDrawer(); });
+
+  window.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      state.paletteOpen ? closePalette() : openPalette();
+      return;
+    }
+    if (state.paletteOpen) {
+      const items = paletteItems($("paletteInput").value);
+      if (e.key === "Escape") closePalette();
+      else if (e.key === "ArrowDown") { e.preventDefault(); state.paletteIdx = (state.paletteIdx + 1) % Math.max(1, items.length); renderPalette($("paletteInput").value); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); state.paletteIdx = (state.paletteIdx - 1 + items.length) % Math.max(1, items.length); renderPalette($("paletteInput").value); }
+      else if (e.key === "Enter" && items[state.paletteIdx]) { e.preventDefault(); items[state.paletteIdx].run(); closePalette(); }
+      return;
+    }
+    if (typingTarget(e.target) && e.key !== "Escape") return;
+    if (e.key === "/") { e.preventDefault(); openPalette(); }
+    else if (e.key === "Escape") { closePalette(); closeDrawer(); }
+    else if (e.key === "r") { void refreshLive({ force: true }); }
+    else if (e.key >= "1" && e.key <= "6") setStream(STREAMS[Number(e.key) - 1]);
+    else if (e.key === "j" || e.key === "ArrowDown") { e.preventDefault(); selectIdx(state.selectedIdx + 1, false); }
+    else if (e.key === "k" || e.key === "ArrowUp") { e.preventDefault(); selectIdx(state.selectedIdx - 1, false); }
+    else if (e.key === "Enter") { e.preventDefault(); selectIdx(state.selectedIdx, true); $("previewRail")?.focus?.(); }
+  });
+}
+
+function boot() {
+  bind();
+  renderRegime();
+  applyCached();
+  void refreshLive();
+  setInterval(() => { if (state.live) void refreshLive(); }, 45000);
+}
+
+boot();
