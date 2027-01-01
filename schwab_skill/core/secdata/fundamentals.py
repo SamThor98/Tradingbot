@@ -12,7 +12,7 @@ from core.filing_intel.fundamentals import REVENUE_TAGS, _facts_ns, _units
 
 from .cache import load_stream, store_stream
 from .client import COMPANYFACTS_URL, JsonFetcher, download_bytes, facts_cache_path, get_json
-from .clocks import available_as_of, latest_stamp, parse_as_of, stamp_block
+from .clocks import available_as_of, latest_stamp, parse_as_of, stamp_block, stores_current_summary
 from .identity import lookup_identity, ticker_index_ready
 from .settings import cache_dir, offline
 from .submissions import acceptance_by_accession, load_submissions
@@ -61,7 +61,7 @@ def build_fundamentals(
     if not quarters:
         payload = _empty(ticker, "No data yet")
         payload["cik"] = identity["cik"]
-        if not as_of:
+        if stores_current_summary(as_of):
             store_stream(cache_dir(skill_dir), "fundamentals", ticker, payload)
         return payload
     _attach_trends(quarters)
@@ -83,7 +83,7 @@ def build_fundamentals(
             "Point-in-time uses the filing acceptance datetime when submissions can be joined, else the filed date.",
         ],
     }
-    if not as_of:
+    if stores_current_summary(as_of):
         store_stream(cache_dir(skill_dir), "fundamentals", ticker, payload)
     return payload
 
