@@ -586,3 +586,16 @@ details.ol-details > summary:hover {
 }
 table .cat-cell .cat-days { display: block; margin-bottom: 3px; }
 table .cat-cell .cat-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; color: var(--muted); font-size: 11px; }
+/* Keep Home prices, stop odds and trade levels visually separate. */
+#benchTbody td.num.mono .stop-odds-20d {
+  display: block;
+  width: fit-content;
+  margin: 3px 0 0 auto;
+}
+#benchTbody .zone-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 3px 8px;
+}
+#benchTbody .zone-meta-row > * { white-space: nowrap; flex-shrink: 0; }

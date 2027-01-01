@@ -716,7 +716,7 @@ function rowCells(r) {
       <td>${statusPill(r.status)}</td>
       <td class="num mono">${escapeHtml(pair(fmtNum(r.sharpe, 2), fmtPctNum(r.ret)))}</td>
       <td class="num mono">${escapeHtml(fmtPctNum(r.spy))}</td>
-      <td class="mono">${escapeHtml((r.updated || "").slice(0, 10))}</td>`;
+      <td class="mono" style="white-space:nowrap">${escapeHtml((r.updated || "").slice(0, 10))}</td>`;
   }
   if (state.view === "studies") {
     const winCls = r.windowDev ? "window-dev" : "window-warn";
@@ -861,7 +861,7 @@ function renderPreview(row) {
       : "";
 
   const paramLine = params.length
-    ? `<p class="preview-sub mono">${params.map((p) => escapeHtml(p)).join(" · ")}</p>`
+    ? '<ul class="preview-params">' + params.map((p) => '<li>' + escapeHtml(p) + '</li>').join('') + '</ul>'
     : "";
 
   body.innerHTML =

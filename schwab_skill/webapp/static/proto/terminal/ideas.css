@@ -39,3 +39,9 @@
   .ideas-toolbar-row { align-items: stretch; }
   .mode-switch { width: 100%; }
 }
+@media (min-width: 769px) {
+  .ideas-table th:first-child, .ideas-table td:first-child { min-width: 96px; }
+  .ideas-table td:first-child .sym-cell { flex-wrap: wrap; gap: 4px 6px; }
+  .ideas-table td:first-child .sector-sub { overflow-wrap: normal; word-break: normal; }
+  .ideas-table td:nth-child(3) { min-width: 76px; }
+}
