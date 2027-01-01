@@ -3,6 +3,7 @@
  */
 
 import { escapeHtml, formatDecimal } from "./format.js";
+import { displayReason } from "./humanize.js";
 import { tickerHubAnchor } from "./tickerHub.js";
 
 const ZONE_COLORS = new Set(["red", "amber", "green", "blue", "teal", "muted"]);
@@ -189,7 +190,7 @@ function railsStrip(rails) {
   );
   return `<dl class="ready-bench-rails" aria-label="B0 IWM rails">
     ${shown(rails.system) ? `<div><dt>System</dt><dd>${escapeHtml(shown(rails.system))}</dd></div>` : ""}
-    ${shown(rails.direction) ? `<div><dt>Direction</dt><dd>${escapeHtml(shown(rails.direction))}</dd></div>` : ""}
+    ${shown(rails.direction) ? `<div><dt>Direction</dt><dd>${escapeHtml(displayReason(shown(rails.direction)) || shown(rails.direction))}</dd></div>` : ""}
     <div><dt>Slots</dt><dd>${escapeHtml(shown(rails.max_slots_label || `${rails.min_slots}-${rails.max_slots}`))}</dd></div>
     <div><dt>Hard stop</dt><dd>${escapeHtml(pct(rails.default_hard_stop_pct ?? rails.hard_stop_pct))}</dd></div>
     <div><dt>Tier 1 stop</dt><dd>${escapeHtml(pct(rails.tier1_hard_stop_pct ?? -25))}</dd></div>

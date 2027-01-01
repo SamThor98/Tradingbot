@@ -13,7 +13,7 @@
  */
 
 import { api } from "../modules/api.js";
-import { safeText, safeNum, formatDecimal, escapeHtml, pct } from "../modules/format.js";
+import { safeText, safeNum, formatDecimal, escapeHtml, htmlText, pct } from "../modules/format.js";
 import { getLightweightChartsProps } from "../modules/chartThemeAdapters.js";
 import { setResearchPanelStatus } from "../modules/researchStatus.js";
 import {
@@ -302,7 +302,7 @@ function moversHtml(movers, meta = null) {
   if (!movers) return "";
   const row = (label, arr) =>
     (arr || []).length
-      ? `<div class="kv"><span>${htmlShown(label)}</span><span>${(arr || []).slice(0, 6).map((s) => htmlShown(s)).join(", ")}</span></div>`
+      ? `<div class="kv"><span>${htmlShown(label)}</span><span>${(arr || []).slice(0, 6).map((s) => htmlText(s)).join(", ")}</span></div>`
       : "";
   const g = row("Gainers", movers.gainers);
   const l = row("Losers", movers.losers);
@@ -395,6 +395,7 @@ function renderHmmRegime(hmm, obs = null) {
       <div class="kv"><span>Loglik train / live</span><span>${escapeHtml(formatDecimal(hmm.mean_train_loglik, 2, ""))} / ${escapeHtml(formatDecimal(hmm.mean_live_loglik, 2, ""))}</span></div>
       ${head ? `<table class="hmm-matrix"><thead><tr><th></th>${head}</tr></thead><tbody>${bodyRows}</tbody></table>` : ""}
       ${switches ? `<ul class="hmm-switches">${switches}</ul>` : '<div class="muted small">No switch in this window.</div>'}
+      <p class="muted small">This card places no orders.</p>
       <p class="muted small">Regime v2 remains the live gate.</p>
     </details>
   </div>`;
@@ -611,7 +612,7 @@ async function loadChangeStrip() {
   }
   const c = d.counts || {};
   const chips = [
-    `<span class="change-chip" title="${htmlShown((d.new_tickers || []).join(', '))}">new <b>${safeNum(c.new, 0)}</b></span>`,
+    `<span class="change-chip" title="${htmlText((d.new_tickers || []).join(', '))}">new <b>${safeNum(c.new, 0)}</b></span>`,
     `<span class="change-chip" title="${htmlShown((d.dropped_tickers || []).join(', '))}">dropped <b>${safeNum(c.dropped, 0)}</b></span>`,
     `<span class="change-chip">breaking out <b>${(wl.breaking_out_now || []).length}</b></span>`,
     `<span class="change-chip">improving <b>${(wl.setup_improving || []).length}</b></span>`,
@@ -635,7 +636,7 @@ async function loadExecQuality() {
   strip.innerHTML = [
     `<span class="change-chip">avg slip <b>${htmlShown(sl.avg_realized_bps != null ? sl.avg_realized_bps + " bps" : "")}</b></span>`,
     `<span class="change-chip">filled <b>${htmlShown((q.lifecycle_counts || {}).filled || 0)}</b></span>`,
-    `<span class="change-chip">policy eval <b>${htmlShown(pe.evaluated || 0)}</b></span>`,
+    `<span class="change-chip">policy eval <b>${htmlText(pe.evaluated || 0)}</b></span>`,
     `<span class="change-chip">would-block <b>${htmlShown(pe.shadow_would_block || 0)}</b></span>`,
   ].join("");
 }

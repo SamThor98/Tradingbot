@@ -5,9 +5,10 @@ import { buildCioBriefing, cioBriefingHtml, quoteClockVerdict } from "../../weba
 
 test("briefing keeps unknown clocks and does not invent a lead name", () => {
   const brief = buildCioBriefing({});
-  assert.match(brief.headline, /No scan name stored/);
+  assert.equal(brief.headline, "");
   assert.equal(brief.lead, "");
   const html = cioBriefingHtml(brief);
+  assert.doesNotMatch(html, /No scan name stored/);
   assert.doesNotMatch(html, /Unknown/);
   assert.doesNotMatch(html, /Last scan time is Unknown/);
   assert.doesNotMatch(html, /Portfolio coverage is Unknown/);

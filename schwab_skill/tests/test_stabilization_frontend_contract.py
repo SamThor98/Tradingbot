@@ -9,11 +9,11 @@ CSS = STATIC / "readability.css"
 APP = STATIC / "app.js"
 
 
-def test_desktop_topbar_stays_one_row_from_1440() -> None:
+def test_desktop_topbar_wraps_from_1440() -> None:
     css = CSS.read_text(encoding="utf-8")
     assert "@media (min-width: 1440px)" in css
     block = css.split("@media (min-width: 1440px)", 1)[1]
-    assert 'grid-template-areas: "brand tabs actions"' in block
+    assert "flex-wrap: wrap !important;" in block
     assert "#scanBtn" in block
     assert "#deskCommandBtn" in block
     assert 'data-screen-mode="backtest"' in block

@@ -635,7 +635,7 @@ export function buildCioBriefing(input = {}) {
         ? `${pendingOpen.length} pending decision${pendingOpen.length === 1 ? "" : "s"}.`
         : lead
           ? `${lead} is the first scan name.`
-          : "No scan name stored.";
+          : "";
 
   // Same measured values as the detailed answers; missing is never zero.
   const metrics = [
@@ -737,7 +737,7 @@ export function cioBriefingHtml(brief, options = {}) {
   return `<header class="cio-briefing-header">
     <div class="cio-briefing-eyebrow"><p class="cio-briefing-kicker">CIO briefing</p>
       ${brief?.evidenceState ? cioHrefHtml("/?screen=diagnostics&section=health", brief.evidenceState) : ""}</div>
-    <h2 class="cio-briefing-headline">${htmlText(brief?.headline || "Loading.")}</h2>
+    <h2 class="cio-briefing-headline">${htmlText(brief?.headline || "CIO briefing")}</h2>
     <p class="muted cio-briefing-subtitle"></p>
     </header>
     ${statusHtml}

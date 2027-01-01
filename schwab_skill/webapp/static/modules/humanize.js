@@ -55,6 +55,8 @@ const KEY_LABELS = {
   mirofish: "AI sentiment",
   metadata_fallback: "Filing summary only",
   full_text: "Full filing text",
+  long_only: "Long only",
+  thesis_hold: "Thesis hold",
   challenger_better: "New settings look better",
   champion_better: "Current settings look better",
   stage2_fail: "Did not pass uptrend check",

@@ -418,6 +418,10 @@ function scrubDeskChrome(root) {
     const next = asciiDeskText(raw);
     const trimmed = next.trim();
     if (/^(unknown|unavailable|unmeasured|n\/a|incomplete)$/i.test(trimmed)) {
+      const host = node.parentElement;
+      if (host?.closest("h1, h2, h3, h4, h5, h6, button, a, label, summary, legend, [role='button']")) {
+        return;
+      }
       node.nodeValue = "";
       return;
     }

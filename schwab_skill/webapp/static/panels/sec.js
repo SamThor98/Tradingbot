@@ -75,9 +75,8 @@ function renderProfileStatusFromDashboard(dashboard) {
   const mode = safeText(profile.mode || "");
   const persisted = safeText(profile.persisted_override || "");
   const lastOverride = profile.last_override || null;
-  const lastSummary = lastOverride
-    ? ` ${safeText(lastOverride.after || "")}`
-    : "";
+  const lastAfter = lastOverride ? safeText(lastOverride.after || "") : "";
+  const lastSummary = lastOverride ? " " + lastAfter : "";
   if (mode === "manual_override") {
     setProfileStatusText(`${humanizeKey(selected)}${lastSummary}`);
     renderProfileHistory(profile.history_tail || []);
@@ -827,7 +826,9 @@ export function renderSecCompareVisual(data, { getDisplayMode = () => "balanced"
     .map((side, idx) => {
       const label = idx === 0 ? leftLabel : rightLabel;
       const quote = safeText((side?.evidence || [])[0]?.quote || side?.high_level_takeaway || "");
-      return `${label}${side?.form ? ` ${safeText(side.form)}` : ""}${side?.filing_date ? ` (${safeText(side.filing_date)})` : ""}: ${quote}`;
+      const form = side?.form ? safeText(side.form) : "";
+      const filed = side?.filing_date ? safeText(side.filing_date) : "";
+      return `${label}${form ? " " + form : ""}${filed ? " (" + filed + ")" : ""}: ${quote}`;
     });
   const managementQuotes = evidenceRanked
     .map((ev) => safeText(ev?.quote || ""))
@@ -856,7 +857,7 @@ export function renderSecCompareVisual(data, { getDisplayMode = () => "balanced"
       <div><span class="${sentimentTagClass(sentimentTag)}">${htmlText(sentimentTag)}</span></div>
       <div class="compare-lead">${htmlText(headline)}</div>
       ${diffChips ? `<div class="sec-diff-chips">${diffChips}</div>` : ""}
-      <div class="subtle">View: ${htmlText(humanizeAnalysisMode(safeText(data.mode || compare.mode || "")))} | Form: ${htmlText(data.form_type || "")}${compareConfidence !== null ? ` | Confidence: ${htmlText(compareConfidence)}/100 (${htmlText(confidenceBandLabel)})` : ""}</div>
+      <div class="subtle">View: ${htmlText(humanizeAnalysisMode(safeText(data.mode || compare.mode || "N/A")))} | Form: ${htmlText(data.form_type || "")}${compareConfidence !== null ? ` | Confidence: ${htmlText(compareConfidence)}/100 (${htmlText(confidenceBandLabel)})` : ""}</div>
       <div class="subtle" hidden></div>
       ${warning ? `<div class="report-callout warn">${compareLimits.length ? `Limits: ${htmlText(compareLimits.join("; "))}` : ""}</div>` : ""}
       <ul class="report-bullets">

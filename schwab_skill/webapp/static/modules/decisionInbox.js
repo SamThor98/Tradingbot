@@ -3,6 +3,7 @@
  */
 
 import { escapeHtml, htmlText, safeText } from "./format.js";
+import { displayReason } from "./humanize.js";
 
 function text(value, fallback = "Unknown") {
   const raw = safeText(value);
@@ -122,6 +123,14 @@ function inboxLink(href, kind, ticker) {
   return "";
 }
 
+function readableLimitation(value) {
+  const raw = safeText(value);
+  if (raw === "Item rows are capped for display. item_count and review_due_count report totals.") {
+    return "Item rows are capped for display. Totals still include every item.";
+  }
+  return raw.replace(/\b[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+\b/g, (token) => displayReason(token) || token);
+}
+
 function countsHtml(data) {
   const total = measuredCount(data.item_count);
   const shown = measuredCount(data.items_shown);
@@ -146,7 +155,7 @@ export function decisionInboxHtml(payload = {}, selectedId = "") {
     ? `<ol class="decision-inbox-list">${items
         .map((item) => {
           const due = item.review_due === true ? "review due" : item.review_due === false ? "recorded" : "";
-          const kindDue = [item.kind, due].filter(Boolean).join(" · ");
+          const kindDue = [displayReason(item.kind) || item.kind, due].filter(Boolean).join(" · ");
           return `<li>
             <button type="button" class="decision-inbox-item${selected && selected.id === item.id ? " active" : ""}" data-inbox-id="${escapeHtml(item.id)}"${selected && selected.id === item.id ? ' aria-current="true"' : ""}>
               <strong>${htmlText(item.ticker)}</strong>
@@ -158,7 +167,7 @@ export function decisionInboxHtml(payload = {}, selectedId = "") {
     : `<div class="research-desk-empty-state"><p class="muted">No inbox items.</p></div>`;
   const detail = selected
     ? `<article class="decision-inbox-detail" data-inbox-detail="${escapeHtml(selected.id)}">
-        <p class="cio-briefing-kicker">${htmlText(selected.kind)}</p>
+        <p class="cio-briefing-kicker">${htmlText(displayReason(selected.kind) || selected.kind)}</p>
         <h3>${htmlText(selected.ticker)}</h3>
         ${factHtml("Market change", selected.market_change)}
         ${factHtml("Thesis", selected.thesis)}
@@ -173,7 +182,7 @@ export function decisionInboxHtml(payload = {}, selectedId = "") {
         </p>
         <p class="muted decision-inbox-last">Last decision: ${
           selected.last_decision
-            ? `${htmlText(selected.last_decision.action)} · ${htmlText(selected.last_decision.created_at)}`
+            ? `${htmlText(displayReason(selected.last_decision.action) || selected.last_decision.action)} · ${htmlText(selected.last_decision.created_at)}`
             : "none stored"
         }</p>
         <form class="decision-inbox-form" data-inbox-form="${escapeHtml(selected.id)}">
@@ -202,5 +211,5 @@ export function decisionInboxHtml(payload = {}, selectedId = "") {
     <h2 class="cio-briefing-headline">${htmlText(data.headline || "Decision inbox")}</h2>
     ${countsHtml(data)}
     <div class="decision-inbox-grid${selected ? "" : " decision-inbox-grid--empty"}">${list}${detail}</div>
-    ${limits.length ? `<ul class="muted decision-inbox-limits">${limits.map((item) => `<li>${htmlText(item)}</li>`).join("")}</ul>` : ""}`;
+    ${limits.length ? `<ul class="muted decision-inbox-limits">${limits.map((item) => `<li>${htmlText(readableLimitation(item))}</li>`).join("")}</ul>` : ""}`;
 }

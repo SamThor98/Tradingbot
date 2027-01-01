@@ -23,7 +23,7 @@ function versionLine(row, actions) {
     ? `<span class="pill">${escapeHtml(row.review.verdict)}</span> <span class="muted small">${escapeHtml(row.review.reviewer || "")}</span>`
     : "";
   const bits = [];
-  if (row.n != null) bits.push(`n=${row.n}`);
+  if (row.n != null) bits.push(`n=${escapeHtml(row.n ?? "—")}`);
   if (row.n_live != null) bits.push(`live ${row.n_live}`);
   if (row.n_replay != null) bits.push(`replay ${row.n_replay}`);
   if (Number.isFinite(Number(row.primary_score))) bits.push(`${human(row.primary_metric) || "score"} ${num(row.primary_score)}`);

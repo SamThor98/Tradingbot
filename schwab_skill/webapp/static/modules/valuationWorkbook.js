@@ -623,13 +623,18 @@ function xPos(value, scale) {
   return Math.max(0, Math.min(100, ((number - scale.min) / span) * 100));
 }
 
+function companyDisplayName(company) {
+  const name = String(company?.draft?.identity?.name || "").trim();
+  return name || "Untitled company";
+}
+
 function hurdleChartHtml(state, uiState) {
   const companies = Array.isArray(state.companies) ? state.companies : [];
   const points = companies.map((company) => {
     const view = companyView(company, uiState);
     return {
       id: company.id,
-      name: company.draft?.identity?.name || UNKNOWN,
+      name: companyDisplayName(company),
       implied: view.marketImplied.solved ? view.marketImplied.impliedRevenueCagr : null,
       market: finiteOrNull(company.draft?.marketCase?.revenueCagr),
       inside: finiteOrNull(company.draft?.insideView?.revenueCagr),
@@ -689,7 +694,7 @@ function comparisonTableHtml(state, uiState) {
     .map((company) => {
       const view = companyView(company, uiState);
       const multiples = view.valuation.result?.market?.multiples;
-      const name = company.draft?.identity?.name || UNKNOWN;
+      const name = companyDisplayName(company);
       return `<tr aria-selected="${company.id === state.selectedId ? "true" : "false"}">
         <td><button type="button" data-vw-select="${escapeHtml(company.id)}">${escapeHtml(name)}</button></td>
         <td class="mono-nums">${escapeHtml(formatMultiple(multiples?.evToRevenue))}</td>
@@ -838,7 +843,7 @@ function selectedDetailHtml(state, uiState) {
   const insideModelEv = result?.cases?.insideView?.enterpriseValue;
   const money = scaleMoney(company.draft);
   const bridge = result?.cases?.insideView?.equityBridge;
-  const name = company.draft?.identity?.name || UNKNOWN;
+  const name = companyDisplayName(company);
   return `<section class="vw-panel" aria-labelledby="vwSelectedHeading">
     <h3 id="vwSelectedHeading">${escapeHtml(name)}</h3>
     <p class="vw-meta">
@@ -1307,7 +1312,7 @@ export function valuationWorkbookHtml(state, uiState = defaultUiState()) {
   const demo = workbook.illustrative === true || workbook.fictional === true;
   const list = companies
     .map(
-      (company) => `<button type="button" data-vw-select="${escapeHtml(company.id)}" aria-pressed="${company.id === workbook.selectedId ? "true" : "false"}">${escapeHtml(company.draft?.identity?.name || "Untitled company")}</button>`,
+      (company) => `<button type="button" data-vw-select="${escapeHtml(company.id)}" aria-pressed="${company.id === workbook.selectedId ? "true" : "false"}">${escapeHtml(companyDisplayName(company))}</button>`,
     )
     .join("");
   return `<article class="valuation-workbook" data-workbook-kind="${demo ? "illustrative" : "custom"}" data-vw-selected="${escapeHtml(selected?.id || "")}">

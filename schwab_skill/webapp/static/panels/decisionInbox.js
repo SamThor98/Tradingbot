@@ -49,7 +49,7 @@ function restoreDraft(body, payload) {
     if (field) field.value = values[name];
   });
   if (values.scanAt !== scanClock(payload, id)) {
-    showStatus("Scan changed. Recheck before recording.");
+    showStatus("The scan changed after you started this note. Recheck before recording.");
   }
 }
 
@@ -97,7 +97,7 @@ function bind(body, payload) {
       showStatus(out.user_message || out.error || "Record failed.", true);
       return;
     }
-    showStatus("Recorded. No order.");
+    showStatus("Decision recorded. No order was placed.");
     form.reset();
     drafts.delete(item.id);
     void refreshDecisionInbox();
