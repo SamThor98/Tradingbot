@@ -7,7 +7,7 @@ from typing import Any
 
 from .cache import load_stream, store_stream
 from .client import JsonFetcher
-from .clocks import latest_stamp, stamp_block
+from .clocks import latest_stamp, stamp_block, stores_current_summary
 from .identity import lookup_identity, ticker_index_ready
 from .settings import cache_dir
 from .submissions import filing_rows, load_submissions
@@ -77,7 +77,7 @@ def build_profile(
         **stamp_block(source="sec_edgar_submissions", as_of=accepted, accepted_at=accepted),
         "query_as_of": as_of,
     }
-    if not as_of:
+    if stores_current_summary(as_of):
         store_stream(cache_dir(skill_dir), "profile", ticker, payload)
     return payload
 
