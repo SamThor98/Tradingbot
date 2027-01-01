@@ -548,3 +548,174 @@ renderAll();
 bindUi();
 registerPaletteTickers(state.events.map((e) => e.ticker));
 hydrate();
+
+
+/* ================= UNIFIED PIT DATA LAYER (HEALTH, VERDICTS, SQL) ================= */
+const DL_PRESETS = {
+  bench_pit: `SELECT v.ticker, v.verdict, v.pass_count || '/4' AS pillars,
+       ROUND(td.flow_score, 1) AS flow_score, ROUND(td.sue_eps, 2) AS sue_eps,
+       td.next_catalyst_date, LEFT(td.next_catalyst, 52) AS next_catalyst
+FROM v_verdicts v
+JOIN v_ticker_day td USING (ticker, session_date)
+WHERE v.is_bench
+ORDER BY v.pass_count DESC, td.flow_score DESC NULLS LAST`,
+  top_flow: `SELECT v.ticker, v.verdict, ROUND(td.flow_score, 1) AS flow_score,
+       ROUND(td.up_down_vol_ratio_20d, 2) AS up_dn_vol,
+       ROUND(td.sue_eps, 2) AS sue_eps, v.q1_capital_flow, v.q4_business_inflect
+FROM v_verdicts v
+JOIN v_ticker_day td USING (ticker, session_date)
+WHERE td.flow_score >= 70 AND td.sue_eps > 1.0
+ORDER BY td.flow_score DESC
+LIMIT 20`,
+  experiments: `SELECT family_id, COUNT(*) AS trials,
+       ROUND(MAX(pf), 3) AS best_pf,
+       SUM(CASE WHEN decision LIKE 'PASS%' THEN 1 ELSE 0 END) AS passed
+FROM v_experiments
+GROUP BY 1 ORDER BY trials DESC LIMIT 20`,
+  ledger: `SELECT source, COUNT(*) AS rows, COUNT(DISTINCT ticker) AS tickers,
+       MIN(session_date) AS first_session, MAX(session_date) AS last_session
+FROM v_forward_ledger
+GROUP BY 1 ORDER BY rows DESC`,
+};
+
+function dlPill(val) {
+  const v = String(val || "MISSING").toUpperCase();
+  let cls = "dl-pill-miss";
+  if (v === "PASS" || v === "BUY-ELIGIBLE") cls = "dl-pill-buy";
+  else if (v === "WARN" || v === "WATCH") cls = "dl-pill-watch";
+  else if (v === "FAIL" || v.startsWith("AVOID")) cls = "dl-pill-avoid";
+  return `<span class="dl-pill mono ${cls}">${escapeHtml(v)}</span>`;
+}
+
+async function hydrateDataLayerHealth() {
+  const body = $("dlHealthBody");
+  const badges = $("dlHealthBadges");
+  const meta = $("dlHealthMeta");
+  if (!body) return;
+  const res = await apiFetch("/api/datalayer/health", { timeoutMs: 8000 });
+  if (!res?.ok || !res.data?.available) {
+    body.innerHTML = `<tr><td colspan="6" class="mono muted">${escapeHtml(res?.error || res?.data?.error || "Data layer health unavailable")}</td></tr>`;
+    return;
+  }
+  const d = res.data;
+  const t = d.totals || {};
+  if (meta) meta.textContent = `${d.duckdb_path || "tb.duckdb"} · checked ${d.checked_at || "—"} CT`;
+  if (badges) {
+    badges.innerHTML = [
+      `<span class="dl-pill dl-pill-pass">${t.pass ?? 0} PASS</span>`,
+      `<span class="dl-pill dl-pill-warn">${t.warn ?? 0} WARN</span>`,
+      `<span class="dl-pill dl-pill-fail">${t.fail ?? 0} FAIL</span>`,
+      `<span class="dl-pill ${(t.pit_leaks ?? 1) === 0 ? "dl-pill-pass" : "dl-pill-fail"}">PIT LEAKS: ${t.pit_leaks ?? "?"}</span>`,
+      `<span class="dl-pill ${t.ledger_chain_ok ? "dl-pill-pass" : "dl-pill-fail"}">LEDGER: ${t.ledger_chain_ok ? "CHAIN OK" : "ERR"}</span>`,
+    ].join("");
+  }
+  const rows = Array.isArray(d.streams) ? d.streams : [];
+  body.innerHTML = rows.map((s) => {
+    const dr = Array.isArray(s.date_range) ? `${s.date_range[0] || "—"} → ${s.date_range[1] || "—"}` : "—";
+    const age = s.age_hours != null ? `${s.age_hours}h / ${s.freshness_sla_hours}h SLA` : "—";
+    const cov = `${formatInt(s.row_count || 0)} rows${s.ticker_count != null ? ` · ${formatInt(s.ticker_count)} tkrs` : ""}`;
+    const iss = (s.issues || []).length ? s.issues.map((x) => `<div>• ${escapeHtml(x)}</div>`).join("") : '<span class="muted">All contracts passing</span>';
+    return `<tr>
+      <td><strong>${escapeHtml(s.name)}</strong><div class="mono muted" style="font-size:10px">${escapeHtml(s.id)}</div></td>
+      <td class="mono">${escapeHtml(dr)}<div class="muted" style="font-size:10px">${escapeHtml(age)}</div></td>
+      <td class="mono">${escapeHtml(cov)}</td>
+      <td class="mono">${escapeHtml(String(s.last_check || "").replace("T", " ").slice(0, 16))}</td>
+      <td>${dlPill(s.status)}</td>
+      <td class="dl-issues">${iss}</td>
+    </tr>`;
+  }).join("");
+}
+
+let dlVerdictScope = "bench";
+async function hydrateDataLayerVerdicts(scope = dlVerdictScope) {
+  dlVerdictScope = scope;
+  const body = $("verdictsBody");
+  if (!body) return;
+  const res = await apiFetch(`/api/datalayer/verdicts?scope=${encodeURIComponent(scope)}&limit=50`, { timeoutMs: 10000 });
+  if (!res?.ok || !res.data) {
+    body.innerHTML = `<tr><td colspan="7" class="mono muted">${escapeHtml(res?.error || "Verdicts unavailable")}</td></tr>`;
+    return;
+  }
+  const items = Array.isArray(res.data.items) ? res.data.items : [];
+  if (!items.length) {
+    body.innerHTML = '<tr><td colspan="7" class="mono muted">No verdict rows found.</td></tr>';
+    return;
+  }
+  body.innerHTML = items.map((v) => `<tr>
+    <td class="mono"><a href="/ticker/${encodeURIComponent(v.ticker)}" style="color:inherit;text-decoration:underline;font-weight:700">${escapeHtml(v.ticker)}</a>${v.is_bench ? ' <span class="muted" style="font-size:10px">BENCH</span>' : ""}</td>
+    <td>${dlPill(v.verdict)}</td>
+    <td>${dlPill(v.q1_capital_flow)}</td>
+    <td>${dlPill(v.q2_price_action)}</td>
+    <td>${dlPill(v.q3_catalyst)}</td>
+    <td>${dlPill(v.q4_business_inflect)}</td>
+    <td class="dl-issues">${escapeHtml(v.reason_line || "")}</td>
+  </tr>`).join("");
+}
+
+async function runDataLayerQuery() {
+  const input = $("dlSqlInput");
+  const status = $("dlQueryStatus");
+  const wrap = $("dlResultsWrap");
+  const thead = $("dlResultsHead");
+  const tbody = $("dlResultsBody");
+  if (!input || !status) return;
+  const sql = input.value.trim();
+  if (!sql) return;
+  status.textContent = "Running read-only query…";
+  const res = await apiFetch("/api/datalayer/query", {
+    method: "POST",
+    body: { sql, limit: 200 },
+    timeoutMs: 15000,
+  });
+  if (!res?.ok || !res.data) {
+    status.textContent = `Error: ${res?.error || "Query failed"}`;
+    if (wrap) wrap.style.display = "none";
+    return;
+  }
+  const d = res.data;
+  status.textContent = `${d.row_count} rows${d.truncated ? " (truncated at " + d.limit + ")" : ""} · ${d.elapsed_ms ?? 0} ms · read-only`;
+  if (thead && tbody && wrap) {
+    thead.innerHTML = `<tr>${(d.columns || []).map((c) => `<th class="mono">${escapeHtml(c)}</th>`).join("")}</tr>`;
+    tbody.innerHTML = (d.rows || []).map((r) => `<tr>${r.map((cell) => `<td class="mono">${escapeHtml(cell === null || cell === undefined ? "—" : String(cell))}</td>`).join("")}</tr>`).join("");
+    wrap.style.display = "block";
+  }
+}
+
+function bindDataLayerUi() {
+  const scopeEl = $("verdictScope");
+  if (scopeEl) {
+    scopeEl.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        scopeEl.querySelectorAll(".chip").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        hydrateDataLayerVerdicts(btn.dataset.scope || "bench");
+      });
+    });
+  }
+  const presetsEl = $("dlPresets");
+  const sqlInput = $("dlSqlInput");
+  if (presetsEl && sqlInput) {
+    sqlInput.value = DL_PRESETS.bench_pit;
+    presetsEl.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.preset;
+        if (DL_PRESETS[key]) {
+          sqlInput.value = DL_PRESETS[key];
+          runDataLayerQuery();
+        }
+      });
+    });
+    sqlInput.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        runDataLayerQuery();
+      }
+    });
+  }
+  const runBtn = $("dlRunBtn");
+  if (runBtn) runBtn.addEventListener("click", runDataLayerQuery);
+}
+
+bindDataLayerUi();
+hydrateDataLayerHealth();
+hydrateDataLayerVerdicts("bench");
