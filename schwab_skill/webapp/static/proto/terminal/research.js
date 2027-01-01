@@ -51,7 +51,201 @@ function isBlank(v) {
   const s = String(v).trim();
   if (!s) return true;
   const low = s.toLowerCase();
-  return low === "-" || low === "--" || low === "unknown" || low === "missing" || low === "n/a" || low === "null" || low === "undefined";
+  return low === "-" || low === "--" || low === "unknown" || low === "missing" || low === "n/a" || low === "null" || low === "undefined" || low === "none";
+}
+
+const KNOB_LABELS = {
+  quality_gates_mode: "Quality gates",
+  quality_min_signal_score: "Min signal score",
+  quality_require_breakout_volume: "Require breakout volume",
+  quality_breakout_volume_min_ratio: "Breakout volume vs 50-day avg",
+  breakout_confirm_enabled: "Breakout confirm",
+  pead_enabled: "PEAD",
+  signal_universe_mode: "Signal universe",
+  signal_universe_target_size: "Universe size",
+  quality_watchlist_prefilter_enabled: "Watchlist prefilter",
+  quality_watchlist_prefilter_max: "Watchlist prefilter max",
+  backtest_portfolio_starting_equity: "Starting equity",
+  backtest_portfolio_max_positions: "Max positions",
+  backtest_position_size_pct: "Position size",
+  backtest_risk_per_trade_pct: "Risk per trade",
+  adaptive_stop_enabled: "Adaptive stop",
+  adaptive_stop_base_pct: "Adaptive stop",
+  backtest_adaptive_guardrails_enabled: "Adaptive guardrails",
+  meta_policy_mode: "Meta policy",
+  event_risk_mode: "Event risk",
+  exit_manager_mode: "Exit manager",
+  exec_quality_mode: "Exec quality",
+  stage2_52w_pct: "Near 52-week high",
+  stage2_sma_upward_days: "200 SMA rising days",
+  vcp_days: "VCP quiet days",
+  scan_vcp_gate_mode: "VCP gate",
+  backtest_hold_days: "Hold days",
+  backtest_min_hold_days_before_trail: "Min hold before trail",
+  rank_filter_shadow_min_percentile_rank_v2: "Rank filter percentile",
+  sma_days: "SMA days",
+};
+
+const HIDDEN_KNOBS = new Set(["skip_mirofish", "forensic_enabled", "forensic_filter_mode"]);
+
+const KNOB_LABEL_SET = new Set(
+  [
+    ...Object.values(KNOB_LABELS),
+    "Breakout Confirm Enabled",
+    "PEAD Enabled",
+    "Signal Universe Mode",
+    "Signal Universe Target Size",
+    "Quality Watchlist Prefilter Enabled",
+    "Quality Watchlist Prefilter Max",
+    "Backtest Portfolio Starting Equity",
+    "Backtest Portfolio Max Positions",
+    "Backtest Position Size Pct",
+    "Backtest Risk Per Trade Pct",
+    "Adaptive Stop Enabled",
+    "Adaptive Stop Base Pct",
+    "Backtest Adaptive Guardrails Enabled",
+    "Meta Policy Mode",
+    "Event Risk Mode",
+    "Exit Manager Mode",
+    "Exec Quality Mode",
+    "VCP gate",
+    "Backtest Hold Days",
+    "Backtest Min Hold Days Before Trail",
+    "Rank Filter Shadow Min Percentile Rank V2",
+  ].map((s) => s.toLowerCase()),
+);
+
+function knobLabel(key) {
+  const raw = String(key || "");
+  if (KNOB_LABELS[raw]) return KNOB_LABELS[raw];
+  return humanizeKey(raw).replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatKnobValue(value) {
+  if (value === true) return "on";
+  if (value === false) return "off";
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return String(value);
+  }
+  const text = String(value).trim();
+  const low = text.toLowerCase();
+  if (low === "true" || low === "on") return "on";
+  if (low === "false" || low === "off") return "off";
+  return text;
+}
+
+function isParamBit(bit) {
+  const text = String(bit || "").trim();
+  if (!text) return false;
+  if (/\s(none|null|unknown|n\/a)$/i.test(text)) return true;
+  const low = text.toLowerCase();
+  for (const label of KNOB_LABEL_SET) {
+    if (low === label || low.startsWith(label + " ")) return true;
+  }
+  return false;
+}
+
+function splitSubtitle(sub) {
+  return String(sub || "")
+    .split(/\s·\s/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function noteFromSubtitle(sub) {
+  return splitSubtitle(sub)
+    .filter((bit) => !isParamBit(bit))
+    .join(" · ");
+}
+
+function paramsFromOverrides(overrides) {
+  if (!overrides || typeof overrides !== "object") return [];
+  const out = [];
+  for (const [key, value] of Object.entries(overrides)) {
+    if (HIDDEN_KNOBS.has(key) || isBlank(value)) continue;
+    const label = knobLabel(key);
+    const rendered = formatKnobValue(value);
+    if (isBlank(rendered)) continue;
+    out.push(rendered === "on" && (value === true || String(value).toLowerCase() === "true") ? `${label} on` : `${label} ${rendered}`.trim());
+  }
+  return out;
+}
+
+const DUMP_LABEL_SHORT = [
+  ["quality watchlist prefilter enabled", "Watchlist prefilter"],
+  ["quality watchlist prefilter max", "Watchlist prefilter max"],
+  ["backtest portfolio starting equity", "Starting equity"],
+  ["backtest portfolio max positions", "Max positions"],
+  ["backtest position size pct", "Position size"],
+  ["backtest risk per trade pct", "Risk per trade"],
+  ["backtest adaptive guardrails enabled", "Adaptive guardrails"],
+  ["backtest min hold days before trail", "Min hold before trail"],
+  ["rank filter shadow min percentile rank v2", "Rank filter percentile"],
+  ["quality require breakout volume", "Require breakout volume"],
+  ["quality breakout volume vs 50-day avg", "Breakout volume vs 50-day avg"],
+  ["breakout volume vs 50-day avg", "Breakout volume vs 50-day avg"],
+  ["breakout confirm enabled", "Breakout confirm"],
+  ["adaptive stop enabled", "Adaptive stop"],
+  ["adaptive stop base pct", "Adaptive stop"],
+  ["signal universe target size", "Universe size"],
+  ["signal universe mode", "Signal universe"],
+  ["quality min signal score", "Min signal score"],
+  ["quality gates", "Quality gates"],
+  ["pead enabled", "PEAD"],
+  ["meta policy mode", "Meta policy"],
+  ["event risk mode", "Event risk"],
+  ["exit manager mode", "Exit manager"],
+  ["exec quality mode", "Exec quality"],
+  ["near 52-week high", "Near 52-week high"],
+  ["200 sma rising days", "200 SMA rising days"],
+  ["vcp quiet days", "VCP quiet days"],
+  ["vcp gate", "VCP gate"],
+  ["backtest hold days", "Hold days"],
+];
+
+function shortenParamBit(bit) {
+  const text = String(bit || "").trim();
+  const low = text.toLowerCase();
+  for (const [long, short] of DUMP_LABEL_SHORT) {
+    if (low === long) return short;
+    if (low.startsWith(long + " ")) return `${short} ${text.slice(long.length).trim()}`.trim();
+  }
+  return text;
+}
+
+function paramsFromSubtitle(sub) {
+  return splitSubtitle(sub)
+    .filter((bit) => isParamBit(bit) && !/\s(none|null|unknown|n\/a)$/i.test(bit))
+    .map(shortenParamBit);
+}
+
+function configuredParams(row) {
+  const raw = row?.raw || {};
+  const spec = raw.spec || raw._spec || {};
+  const fromSpec = paramsFromOverrides(spec.overrides);
+  if (fromSpec.length) return fromSpec;
+  return paramsFromSubtitle(raw.display_subtitle || row?.subtitle || "");
+}
+
+function fmtWindowRange(start, end) {
+  const s = String(start || "").slice(0, 10);
+  const e = String(end || "").slice(0, 10);
+  if (!s || !e) return "";
+  return `${s} to ${e}`;
+}
+
+function hideSyncChrome() {
+  const pill = document.getElementById("liveStatus") || document.getElementById("syncPill");
+  if (pill) {
+    pill.hidden = true;
+    pill.setAttribute("aria-hidden", "true");
+    pill.textContent = "";
+  }
+  const badge = document.getElementById("pageSyncBadge");
+  if (badge) {
+    badge.hidden = true;
+    badge.textContent = "";
+  }
 }
 
 function shown(v) {
@@ -321,13 +515,15 @@ function normalizeQueueRows(hub, runsList) {
     if (st === "success") kind = "passing";
     else if (st === "queued" || st === "running") kind = "active";
     else if (st === "failed" || st === "cancelled") kind = "killed";
+    const note = noteFromSubtitle(r.display_subtitle || "");
     return {
       key: String(r.id || r.celery_task_id || Math.random()),
       view: "queue",
       kind,
       title: r.display_label || spec.theory_name || String(r.id || "Run"),
-      subtitle: r.display_subtitle || "",
-      window: dev ? "2012-2019 DEV" : spec.start_date && spec.end_date ? `${spec.start_date}-${spec.end_date}` : "",
+      subtitle: note,
+      params: configuredParams({ raw: r, subtitle: r.display_subtitle || "" }),
+      window: dev ? "2012-2019 DEV" : fmtWindowRange(spec.start_date, spec.end_date),
       windowDev: dev,
       status: r.status,
       sharpe: sum.sharpe_ratio ?? sum.sharpe ?? null,
@@ -343,16 +539,18 @@ function normalizeStudyRows(hub, drivers, study) {
   const lb = hub?.leaderboard || {};
   const rows = [...(lb.qualified || []), ...(lb.thin || []), ...(lb.legacy || [])];
   const fromLb = rows.map((r) => {
-    const spec = r._spec || {};
+    const spec = r._spec || r.spec || {};
     const dev = isDevWindow(spec) || /2012/.test(String(r.window_label || ""));
     const clears = Number(r.profit_factor_net) >= 1.2;
+    const studyNote = noteFromSubtitle(r.display_subtitle || "") || shown(r.trust_label);
     return {
       key: "lb:" + String(r.id),
       view: "studies",
       kind: clears ? "passing" : "other",
       title: r.display_label || r.cluster_label || "Study",
-      subtitle: r.trust_label || r.display_subtitle || "",
-      window: dev ? "2012-2019 dev only" : r.window_label || "",
+      subtitle: studyNote,
+      params: configuredParams({ raw: r, subtitle: r.display_subtitle || "" }),
+      window: dev ? "2012-2019 dev only" : r.window_label || fmtWindowRange(spec.start_date, spec.end_date),
       windowDev: dev,
       status: clears ? "pass" : r.status || "review",
       cagr: r.cagr_net_pct ?? r.total_return_net_pct,
@@ -373,7 +571,7 @@ function normalizeStudyRows(hub, drivers, study) {
           kind: "other",
           title: `Driver ${labelOf(drivers.driver) || ""}`.trim(),
           subtitle: labelOf(drivers.cohort) || labelOf(drivers.period) || "",
-          window: drivers.sample_start && drivers.sample_end ? `${drivers.sample_start}-${drivers.sample_end}` : "2012-2019 dev only",
+          window: drivers.sample_start && drivers.sample_end ? fmtWindowRange(drivers.sample_start, drivers.sample_end) : "2012-2019 dev only",
           windowDev: true,
           status: drivers.status || "ok",
           cagr: null,
@@ -422,6 +620,7 @@ function normalizeHypothesisRows(disposition) {
       kind: ui.kind,
       title: String(it.id).split(":").pop() || it.id,
       subtitle: it.why || "",
+      params: [],
       pillar: it.scope?.benchmark || it.scope?.factor || "",
       evidence: it.measured?.mean_excess ?? it.measured?.clears_floors,
       status: ui.status,
@@ -444,6 +643,7 @@ function normalizeSignalRows(signalsPayload) {
       kind: ready ? "passing" : "other",
       title: s.label || humanizeKey(s.id),
       subtitle: s.description || s.reason || "",
+      params: [],
       ticker: "",
       signalType: humanizeKey(s.id),
       regime: humanizeKey(s.category || "signal"),
@@ -470,7 +670,7 @@ function rowsForView() {
   const q = state.search.trim().toLowerCase();
   if (q) {
     rows = rows.filter((r) => {
-      const blob = [r.title, r.subtitle, r.window, r.pillar, r.signalType, r.status]
+      const blob = [r.title, r.subtitle, r.window, r.pillar, r.signalType, r.status, ...(r.params || [])]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
@@ -512,7 +712,7 @@ function rowCells(r) {
     return `
       <td class="mono">${escapeHtml(String(r.raw?.id || "").slice(0, 10))}</td>
       <td><strong>${escapeHtml(r.title)}</strong>${r.subtitle ? `<span class="sector-sub">${escapeHtml(r.subtitle)}</span>` : ""}</td>
-      <td class="mono ${winCls}">${escapeHtml(r.window)}</td>
+      <td class="mono ${winCls}" style="white-space:nowrap">${escapeHtml(r.window)}</td>
       <td>${statusPill(r.status)}</td>
       <td class="num mono">${escapeHtml(pair(fmtNum(r.sharpe, 2), fmtPctNum(r.ret)))}</td>
       <td class="num mono">${escapeHtml(fmtPctNum(r.spy))}</td>
@@ -523,7 +723,7 @@ function rowCells(r) {
     const winPf = pair(r.win != null && Number.isFinite(Number(r.win)) ? fmtNum(r.win, 1) + "%" : "", fmtNum(r.pf, 2));
     return `
       <td><strong>${escapeHtml(r.title)}</strong>${r.subtitle ? `<span class="sector-sub">${escapeHtml(r.subtitle)}</span>` : ""}</td>
-      <td class="mono ${winCls}">${escapeHtml(r.window)}</td>
+      <td class="mono ${winCls}" style="white-space:nowrap">${escapeHtml(r.window)}</td>
       <td class="num mono">${escapeHtml(fmtPctNum(r.cagr))}</td>
       <td class="num mono">${escapeHtml(fmtPctNum(r.alpha))}</td>
       <td class="num mono">${escapeHtml(winPf)}</td>
@@ -616,6 +816,7 @@ function renderPreview(row) {
 
   let metrics = "";
   let bullets = [];
+  const params = Array.isArray(row.params) ? row.params : configuredParams(row);
   if (state.view === "queue") {
     const r = row.raw || {};
     metrics =
@@ -651,6 +852,7 @@ function renderPreview(row) {
       metricCell("Status", shown(row.score)) +
       metricCell("Dev window", "2012-2019");
     if (s.description) bullets.push(s.description);
+    if (s.reason && s.reason !== s.description) bullets.push(s.reason);
   }
 
   const hubLink =
@@ -658,9 +860,14 @@ function renderPreview(row) {
       ? `<p><a class="btn-ghost" href="/ticker/${encodeURIComponent(row.ticker)}">Ticker Hub</a></p>`
       : "";
 
+  const paramLine = params.length
+    ? `<p class="preview-sub mono">${params.map((p) => escapeHtml(p)).join(" · ")}</p>`
+    : "";
+
   body.innerHTML =
     devBanner +
     `<div class="preview-metrics">${metrics}</div>` +
+    paramLine +
     (bullets.length ? `<ul class="preview-evidence">${bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>` : "") +
     hubLink;
 
@@ -682,23 +889,7 @@ function closeMobilePreview() {
 
 function setSyncMode(mode) {
   state.syncMode = mode;
-  const pill = $("syncPill");
-  const badge = $("pageSyncBadge");
-  if (pill) pill.classList.remove("sync-pill-cached", "sync-pill-offline");
-  if (badge) {
-    badge.hidden = true;
-    badge.textContent = "";
-  }
-  if (!pill) return;
-  if (mode === "cached") {
-    pill.textContent = "CACHED";
-    pill.classList.add("sync-pill-cached");
-  } else if (mode === "offline") {
-    pill.textContent = "OFFLINE";
-    pill.classList.add("sync-pill-offline");
-  } else {
-    pill.textContent = "LIVE";
-  }
+  hideSyncChrome();
 }
 
 function flashKpi(id, text) {
@@ -932,6 +1123,7 @@ function typingInField() {
 }
 
 function boot() {
+  hideSyncChrome();
   const params = new URLSearchParams(window.location.search);
   const fromUrl = resolveView(params.get("view") || params.get("tab") || window.location.hash);
   if (fromUrl) {

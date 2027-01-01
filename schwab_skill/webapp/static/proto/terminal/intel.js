@@ -12,7 +12,7 @@ import { mountHeader as mountKitHeader } from "/static/proto/terminal/kit.js";
 mountKitHeader({ activePage: "intel", bindPalette: false });
 
 const CACHE_PREFIX = "ol_intel_cache_v1:";
-const TIMEOUT_MS = 6000;
+const TIMEOUT_MS = 12000;
 const STREAMS = ["all", "filings", "insiders", "inst", "catalysts", "news"];
 const STREAM_ALIASES = {
   all: "all",
@@ -127,6 +127,7 @@ function writeCache(path, out) {
 }
 
 async function intelGet(path) {
+  const cached = readCache(path);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
@@ -134,13 +135,18 @@ async function intelGet(path) {
     const savedKey = window.localStorage?.getItem("tradingbot.api_key") || window.localStorage?.getItem("tb_operator_key");
     if (savedKey) headers["X-API-Key"] = savedKey;
     const res = await fetch(path, { credentials: "same-origin", headers, signal: ctrl.signal });
-    if (res.status === 401) return { ok: false, status: 401, data: null };
-    if (!res.ok) return { ok: false, status: res.status, data: null };
+    if (res.status === 401) {
+      return cached?.data ? { ok: true, status: 401, data: cached.data, fromCache: true } : { ok: false, status: 401, data: null };
+    }
+    if (!res.ok) {
+      return cached?.data ? { ok: true, status: res.status, data: cached.data, fromCache: true } : { ok: false, status: res.status, data: null };
+    }
     const json = await res.json();
     const out = { ok: Boolean(json?.ok ?? true), status: res.status, data: json?.data ?? json };
     if (out.ok) writeCache(path, out);
     return out;
   } catch (err) {
+    if (cached?.data) return { ok: true, status: 0, data: cached.data, fromCache: true, error: String(err?.name || err) };
     return { ok: false, status: 0, error: String(err?.name || err), data: null };
   } finally {
     clearTimeout(timer);
@@ -429,9 +435,17 @@ function renderKpis() {
   $("kpiNewsSub").textContent = state.news[0]?.headline ? state.news[0].headline.slice(0, 42) : "";
 }
 
-function setSync(label) {
-  const pill = $("syncPill");
-  if (pill) pill.textContent = label;
+function hideSyncChrome() {
+  const pill = document.getElementById("liveStatus") || document.getElementById("syncPill");
+  if (pill) {
+    pill.hidden = true;
+    pill.setAttribute("aria-hidden", "true");
+    pill.textContent = "";
+  }
+}
+
+function setSync(_label) {
+  hideSyncChrome();
 }
 
 function setBadge(kind, copy) {
@@ -875,6 +889,7 @@ function bind() {
 }
 
 function boot() {
+  hideSyncChrome();
   const params = new URLSearchParams(window.location.search);
   const fromUrl = resolveStream(params.get("stream") || params.get("tab") || window.location.hash);
   if (fromUrl) state.stream = fromUrl;

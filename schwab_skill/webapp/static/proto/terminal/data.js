@@ -572,7 +572,7 @@ async function hydrate() {
     });
   }
   state.liveTried = urls.length;
-  const results = await Promise.all(urls.map((u) => apiFetch(u, { timeoutMs: 6000 })));
+  const results = await Promise.all(urls.map((u) => apiFetch(u, { timeoutMs: 12000 })));
   const bag = Object.fromEntries(urls.map((u, i) => [u, results[i]]));
   state.liveHits = results.filter((r) => r && r.ok && r.data).length;
 
@@ -655,7 +655,7 @@ function dlPill(val) {
 async function hydrateDataLayerHealth() {
   const body = $("dlHealthBody");
   if (!body) return;
-  const res = await apiFetch("/api/datalayer/health", { timeoutMs: 8000 });
+  const res = await apiFetch("/api/datalayer/health", { timeoutMs: 12000 });
   const rows = res?.ok && Array.isArray(res.data?.streams) ? res.data.streams : [];
   if (!rows.length) {
     body.innerHTML = `<tr><td colspan="6" class="mono muted"></td></tr>`;
@@ -680,7 +680,7 @@ async function hydrateDataLayerHealth() {
 async function hydrateDataLayerVerdicts(scope = "bench") {
   const body = $("verdictsBody");
   if (!body) return;
-  const res = await apiFetch(`/api/datalayer/verdicts?scope=${encodeURIComponent(scope)}&limit=50`, { timeoutMs: 10000 });
+  const res = await apiFetch(`/api/datalayer/verdicts?scope=${encodeURIComponent(scope)}&limit=50`, { timeoutMs: 12000 });
   const items = res?.ok && Array.isArray(res.data?.items) ? res.data.items : [];
   if (!items.length) {
     body.innerHTML = `<tr><td colspan="7" class="mono muted"></td></tr>`;
