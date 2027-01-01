@@ -459,6 +459,7 @@ def normalize_journal_entry(row: dict[str, Any]) -> dict[str, Any]:
         "event": detail,
         "call": _text(row, "bought", "call", "side"),
         "sessions": sessions,
+        "sidecar_only": bool(row.get("sidecar_only") in (True, "true", "True", "1", 1)),
         **_pillar_fields(row, theme_watch=theme_watch),
     }
 
@@ -652,12 +653,13 @@ def _finalize(
     source: str | None,
     source_kind: str | None,
 ) -> dict[str, Any]:
-    resolved = [row for row in scored if row.get("resolved") and row.get("excess_return_20d") is not None]
+    aggregate_rows = [row for row in scored if not row.get("sidecar_only")]
+    resolved = [row for row in aggregate_rows if row.get("resolved") and row.get("excess_return_20d") is not None]
     ready = len(resolved) >= FIRST_READ_RESOLVED
     mean = None
     if ready:
         mean = sum(float(row["excess_return_20d"]) for row in resolved) / len(resolved)
-    brier, brier_count = _brier(scored)
+    brier, brier_count = _brier(aggregate_rows)
     public_entries = [_public_entry(row) for row in scored]
     public_themes = [_public_entry(row) for row in theme_watches]
     calls = [_call_from_entry(row) if "date_logged" in row else row for row in scored]
@@ -703,7 +705,7 @@ def _finalize(
         "entries": public_entries,
         "theme_watches": {"count": len(public_themes), "entries": public_themes},
         "theme_watch_count": len(public_themes),
-        "all_four_high_split": _all_four_high_split(scored),
+        "all_four_high_split": _all_four_high_split(aggregate_rows),
     }
 
 
@@ -798,6 +800,12 @@ def _read_csv(path: Path) -> dict[str, Any]:
         result["empty"] = False
         result["error"] = f"Could not read {path.name}."
         return result
+    try:
+        from core.discretionary_calls import merged_journal_rows
+
+        rows = merged_journal_rows(csv_path=path)
+    except Exception:
+        pass
     return summarize_journal(rows, source=path.name, source_kind="csv")
 
 

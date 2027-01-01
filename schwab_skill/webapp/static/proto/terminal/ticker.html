@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/static/proto/terminal/tokens.css" />
   <link rel="stylesheet" href="/static/proto/terminal/kit.css" />
   <link rel="stylesheet" href="/static/proto/terminal/ticker.css" />
+  <link rel="stylesheet" href="/static/proto/terminal/callForm.css" />
   <link rel="stylesheet" href="/static/terminal/countdown.css" />
   <script src="/static/vendor/lightweight-charts-4.1.3.standalone.production.js"></script>
 </head>
@@ -58,6 +59,14 @@
       <div class="hero-levels" id="heroLevels" hidden></div>
       <div class="hero-zone" id="heroZoneBar" hidden></div>
     </section>
+
+    <details class="ol-details dcf-details" id="discretionaryCallDetails">
+      <summary><span>Log call</span></summary>
+      <div class="ol-details-body">
+        <div id="discretionaryCallHost" class="dcf-host"></div>
+      </div>
+    </details>
+    <div id="discretionaryScoreHost" class="dcf-host" hidden></div>
 
     <section class="workstation">
       <div class="chart-card">
@@ -157,7 +166,7 @@
       <article class="panel">
         <div class="panel-head">
           <span class="kicker">JOURNAL</span>
-          <a class="btn-ghost" id="journalLink" href="/journal?ticker=ETON">Log call</a>
+          <a class="btn-ghost" id="journalLink" href="#discretionaryCallDetails">Log call</a>
         </div>
         <div class="term-table-wrap">
           <table class="term-table">
