@@ -6,6 +6,8 @@ import { api } from "../modules/api.js";
 import { installHelpPopovers } from "../modules/platformHelp.js";
 import {
   attachTickerDeepLinks,
+  bindTickerHubChartControls,
+  bindTickerHubPanels,
   buildTickerHubUrl,
   drawTickerHubChart,
   escapeHtml,
@@ -13,7 +15,9 @@ import {
   renderTickerHub,
   renderTickerHubSection,
   renderTickerHubSkeleton,
+  setTickerHubChartLevels,
   TICKER_HUB_SECTION_ORDER,
+  zoneBarHtml,
 } from "../modules/tickerHub.js";
 
 function symbolFromUrl() {
@@ -30,6 +34,11 @@ function setStatus(text) {
   if (status) status.textContent = text;
 }
 
+function num(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
 export function createTickerHubController() {
   let wired = false;
   let searchTimer = null;
@@ -37,6 +46,8 @@ export function createTickerHubController() {
   let results = [];
   let activeListId = "tickerHubSearchList";
   let activeInputId = "tickerHubSearchInput";
+  let benchRows = [];
+  let loaded = {};
 
   function host() {
     return document.getElementById("tickerHubBody");
@@ -93,6 +104,89 @@ export function createTickerHubController() {
     renderResults(rows);
   }
 
+  function headerEls() {
+    return {
+      company: document.getElementById("tickerHubCompany"),
+      sector: document.getElementById("tickerHubSector"),
+      tier: document.getElementById("tickerHubTier"),
+      price: document.getElementById("tickerHubLivePrice"),
+      zone: document.getElementById("tickerHubZoneBar"),
+      pos: document.getElementById("tickerHubBenchPos"),
+    };
+  }
+
+  function levelsFromLoaded() {
+    const bench = loaded.bench?.data || {};
+    const price = loaded.price_action?.data || {};
+    const health = benchRows.find((row) => String(row.ticker || "").toUpperCase() === String(loaded._ticker || "").toUpperCase()) || {};
+    const buyLow = num(health.entry_zone_low ?? health.starter_low ?? bench.starter_low);
+    const buyHigh = num(health.entry_zone_high ?? health.starter_high ?? bench.starter_high);
+    const stop = num(health.stop_price ?? health.stop ?? bench.stop_price);
+    const adds = health.adds || health.adds_zone || [];
+    const trim = num(health.trim_target ?? health.target_price ?? (Array.isArray(adds) && adds.length ? adds[adds.length - 1] : bench.add_trigger));
+    return {
+      last: num(price.last_close ?? health.last_close),
+      stop,
+      buyLow,
+      buyHigh,
+      trim,
+    };
+  }
+
+  function paintHeader(ticker) {
+    const els = headerEls();
+    const cmdSym = document.getElementById("tickerHubCmdSymbol");
+    if (cmdSym) cmdSym.textContent = ticker || "—";
+    const profile = loaded.sic_profile?.data || {};
+    const history = loaded.company_history?.data || {};
+    const filing = loaded.filing_intel?.data?.company || {};
+    const bench = loaded.bench?.data || {};
+    const name = profile.name || history.name || filing.name || "";
+    if (els.company) els.company.textContent = name || "Company name pending";
+    if (els.sector) els.sector.textContent = profile.sic_description || profile.sic_division || bench.role || "Sector pending";
+    if (els.tier) {
+      const tier = bench.tier || benchRows.find((row) => String(row.ticker).toUpperCase() === ticker)?.catalyst_tier;
+      els.tier.textContent = tier ? `TIER ${tier}` : "TIER —";
+      els.tier.classList.toggle("t1", String(tier) === "1" || Number(tier) === 1);
+    }
+    const levels = levelsFromLoaded();
+    if (els.price && levels.last != null) {
+      if (window.TerminalShell?.flashPrice) window.TerminalShell.flashPrice(els.price, levels.last);
+      else els.price.textContent = `$${levels.last.toFixed(2)}`;
+    }
+    if (els.zone) els.zone.innerHTML = zoneBarHtml(levels);
+    setTickerHubChartLevels(levels);
+    const list = benchRows.map((row) => String(row.ticker || "").toUpperCase()).filter(Boolean);
+    window.TerminalShell?.setBenchNav?.(list, ticker);
+    if (els.pos) {
+      const idx = list.indexOf(ticker);
+      els.pos.textContent = idx >= 0 ? `${idx + 1} / ${list.length}` : "—";
+    }
+    const prev = document.getElementById("tickerHubPrevBtn");
+    const next = document.getElementById("tickerHubNextBtn");
+    if (prev) prev.disabled = list.length < 2;
+    if (next) next.disabled = list.length < 2;
+  }
+
+  async function hydrateBench() {
+    const [ready, health] = await Promise.all([
+      api.get("/api/ready-bench", { timeoutMs: 20000 }),
+      api.get("/api/bench-health", { timeoutMs: 30000 }),
+    ]);
+    const readyRows = ready?.ok ? ready.data?.bench || ready.data?.rows || ready.data || [] : [];
+    const healthRows = health?.ok ? health.data?.rows || health.data?.bench || health.data || [] : [];
+    const map = new Map();
+    for (const row of Array.isArray(readyRows) ? readyRows : []) {
+      if (row?.ticker) map.set(String(row.ticker).toUpperCase(), { ...row });
+    }
+    for (const row of Array.isArray(healthRows) ? healthRows : []) {
+      if (!row?.ticker) continue;
+      const key = String(row.ticker).toUpperCase();
+      map.set(key, { ...(map.get(key) || {}), ...row });
+    }
+    benchRows = [...map.values()];
+  }
+
   async function loadSymbol(symbol, { updateUrl = true } = {}) {
     const ticker = normalizeTicker(symbol);
     const body = host();
@@ -105,7 +199,10 @@ export function createTickerHubController() {
     setStatus(`Loading ${ticker}…`);
     body.setAttribute("aria-busy", "true");
     body.innerHTML = renderTickerHubSkeleton(ticker);
-    const loaded = {};
+    bindTickerHubPanels(body);
+    loaded = { _ticker: ticker };
+    await hydrateBench();
+    paintHeader(ticker);
     await Promise.all(
       TICKER_HUB_SECTION_ORDER.map(async (sectionId) => {
         const envelope = await api.get(
@@ -128,8 +225,14 @@ export function createTickerHubController() {
         const card = body.querySelector(`[data-ticker-hub-section="${sectionId}"]`);
         if (card) card.outerHTML = renderTickerHubSection(section);
         if (sectionId === "price_action") {
-          drawTickerHubChart({ sections: { price_action: section } });
+          drawTickerHubChart({ sections: { price_action: section }, levels: levelsFromLoaded() });
+          bindTickerHubChartControls(body);
         }
+        if (sectionId === "bench" || sectionId === "sic_profile" || sectionId === "company_history") {
+          paintHeader(ticker);
+          if (sectionId === "bench") drawTickerHubChart({ levels: levelsFromLoaded() });
+        }
+        bindTickerHubPanels(body);
       }),
     );
     body.setAttribute("aria-busy", "false");
@@ -140,6 +243,9 @@ export function createTickerHubController() {
     }
     attachTickerDeepLinks(body);
     installHelpPopovers(body);
+    bindTickerHubChartControls(body);
+    bindTickerHubPanels(body);
+    paintHeader(ticker);
     setStatus(`${ticker} hub loaded.`);
     const field = input();
     if (field) field.value = ticker;
@@ -153,6 +259,14 @@ export function createTickerHubController() {
     if (!ticker) return;
     closeList();
     window.location.assign(buildTickerHubUrl(ticker));
+  }
+
+  function stepBench(dir) {
+    const ticker = normalizeTicker(document.getElementById("tickerHubSearchInput")?.value) || symbolFromUrl();
+    const list = benchRows.map((row) => String(row.ticker || "").toUpperCase()).filter(Boolean);
+    if (!list.length) return;
+    const idx = Math.max(0, list.indexOf(ticker));
+    openTicker(list[(idx + dir + list.length) % list.length]);
   }
 
   function initSearch(fieldId, listId) {
@@ -222,6 +336,8 @@ export function createTickerHubController() {
       activeListId = "navTickerSearchList";
       openTicker(document.getElementById("platformTickerInput")?.value);
     });
+    document.getElementById("tickerHubPrevBtn")?.addEventListener("click", () => stepBench(-1));
+    document.getElementById("tickerHubNextBtn")?.addEventListener("click", () => stepBench(1));
     attachTickerDeepLinks(document);
     window.addEventListener("ticker-hub-open", (event) => {
       const ticker = normalizeTicker(event?.detail?.ticker);

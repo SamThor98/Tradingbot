@@ -52,6 +52,7 @@
     <link rel="stylesheet" href="/static/catalystImpact.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/signalLab.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/dataStreamsHealth.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/css/terminal.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/tickerHub.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/platformHelp.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/helpContent.css?v=__APP_VERSION__" />
@@ -1692,31 +1693,50 @@
       </div>
 
       <div class="platform-help-purpose-host ticker-surface" data-purpose-screen="ticker"></div>
-      <section id="tickerHubSection" class="card ticker-surface" aria-labelledby="tickerHubTitle">
+      <section id="tickerHubSection" class="card ticker-surface term-root" aria-labelledby="tickerHubTitle">
         <div data-purpose-screen="ticker"></div>
-        <div class="section-title">
-          <h2 id="tickerHubTitle">Ticker Hub</h2>
-          <small class="muted">One page per name. Each stream loads on its own and fails closed.</small>
-          <button type="button" class="btn small secondary" data-help-key="four_pillars" aria-expanded="false">Four pillars</button>
-          <button type="button" class="btn small secondary" data-help-key="point_in_time" aria-expanded="false">Point-in-time</button>
-        </div>
-        <form id="tickerHubSearchForm" class="ticker-hub-search" role="search" aria-label="Search ticker hub">
-          <label class="field-label" for="tickerHubSearchInput">Ticker</label>
-          <input
-            id="tickerHubSearchInput"
-            type="text"
-            maxlength="10"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="AAPL"
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded="false"
-            aria-controls="tickerHubSearchList"
-          />
-          <button type="submit" class="btn small">Open hub</button>
-          <ul id="tickerHubSearchList" class="ticker-hub-search-list" role="listbox" hidden></ul>
-        </form>
+        <h2 id="tickerHubTitle">Ticker Hub</h2>
+        <header class="ticker-hub-cmd term-cmd-bar" id="tickerHubCommandHeader">
+          <div class="ticker-hub-id">
+            <div class="ticker-hub-id-row">
+              <strong class="mono" id="tickerHubCmdSymbol">—</strong>
+              <span class="term-badge" id="tickerHubTier">TIER —</span>
+              <span class="term-pill info" id="tickerHubSector">Sector pending</span>
+            </div>
+            <p id="tickerHubCompany">Search a ticker to open the command header.</p>
+            <div id="tickerHubZoneBar" class="term-zone-bar ticker-hub-zone"></div>
+          </div>
+          <div class="ticker-hub-id">
+            <span class="kicker">LAST</span>
+            <strong class="ticker-hub-live-price mono" id="tickerHubLivePrice">—</strong>
+          </div>
+          <form id="tickerHubSearchForm" class="ticker-hub-search" role="search" aria-label="Search ticker hub">
+            <label class="field-label visually-hidden" for="tickerHubSearchInput">Ticker</label>
+            <input
+              id="tickerHubSearchInput"
+              type="text"
+              maxlength="10"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Switch ticker"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              aria-controls="tickerHubSearchList"
+            />
+            <button type="submit" class="term-btn">Open</button>
+            <ul id="tickerHubSearchList" class="ticker-hub-search-list" role="listbox" hidden></ul>
+          </form>
+          <div class="ticker-hub-nav-btns">
+            <button type="button" class="term-btn" id="tickerHubPrevBtn" title="Previous bench ticker ([)">Prev</button>
+            <span class="mono" id="tickerHubBenchPos">—</span>
+            <button type="button" class="term-btn" id="tickerHubNextBtn" title="Next bench ticker (])">Next</button>
+          </div>
+          <div class="ticker-hub-help">
+            <button type="button" class="btn small secondary" data-help-key="four_pillars" aria-expanded="false">Four pillars</button>
+            <button type="button" class="btn small secondary" data-help-key="point_in_time" aria-expanded="false">Point-in-time</button>
+          </div>
+        </header>
         <p id="tickerHubStatus" class="muted" role="status">Enter a ticker to open its hub.</p>
         <div id="tickerHubBody" aria-live="polite">
           <p class="muted">Search a ticker to join price, flow, filings, fundamentals, journal, and bench data.</p>
@@ -3780,6 +3800,7 @@
     <script src="/static/panels/catalystJournalEntry.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/researchCompanyEvidence.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/decisionInbox.js?v=__APP_VERSION__" type="module"></script>
+    <script src="/static/js/terminal-shell.js?v=__APP_VERSION__"></script>
     <script src="/static/app.js?v=__APP_VERSION__" type="module"></script>
   </body>
 </html>
