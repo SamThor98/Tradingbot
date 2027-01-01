@@ -2187,6 +2187,13 @@ def classic_home():
     return render_dashboard_html(STATIC_DIR / "index.html")
 
 
+@app.get("/lab", response_model=None)
+@app.get("/lab/", response_model=None)
+def lab_page():
+    """Tab-agent lab status and results (read-only Terminal Pro)."""
+    return render_versioned_html(STATIC_DIR / "terminal" / "lab.html")
+
+
 @app.get("/os", response_model=None)
 @app.get("/os/", response_model=None)
 @app.get("/OS", response_model=None)
