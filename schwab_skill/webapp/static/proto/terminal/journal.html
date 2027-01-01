@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catalyst Journal // Terminal Pro</title>
+  <link rel="stylesheet" href="./tokens.css" />
+  <link rel="stylesheet" href="./kit.css" />
+  <link rel="stylesheet" href="./journal.css" />
+  <script src="/static/vendor/lightweight-charts-4.1.3.standalone.production.js"></script>
+</head>
+<body>
+  <header class="cmd-bar" id="cmdBar"></header>
+
+  <main class="workspace page" id="workspace">
+    <div class="kpi-strip" id="kpiStrip">
+      <div class="kpi-card kpi-cyan">
+        <span class="kpi-lbl">TOTAL CALLS</span>
+        <strong class="kpi-val mono" id="kpiTotal">—</strong>
+        <span class="kpi-sub" id="kpiTotalSub">open vs resolved</span>
+      </div>
+      <div class="kpi-card" id="kpiHitCard">
+        <span class="kpi-lbl">HIT RATE</span>
+        <strong class="kpi-val mono" id="kpiHit">—</strong>
+        <span class="kpi-sub" id="kpiHitSub">resolved N</span>
+      </div>
+      <div class="kpi-card" id="kpiAlphaCard">
+        <span class="kpi-lbl">AVG ALPHA vs SPY</span>
+        <strong class="kpi-val mono" id="kpiAlpha">—</strong>
+        <span class="kpi-sub" id="kpiAlphaSub">20-session excess</span>
+      </div>
+      <div class="kpi-card kpi-amber">
+        <span class="kpi-lbl">TIER 1 HIT RATE</span>
+        <strong class="kpi-val mono" id="kpiT1">—</strong>
+        <span class="kpi-sub" id="kpiT1Sub">PDUFA / binary</span>
+      </div>
+      <div class="kpi-card kpi-emerald">
+        <span class="kpi-lbl">NEXT CATALYST RESOLUTION</span>
+        <strong class="kpi-val mono" id="kpiNext">—</strong>
+        <span class="kpi-sub" id="kpiNextSub">soonest open date</span>
+      </div>
+    </div>
+
+    <section class="timeline-card">
+      <div class="timeline-head">
+        <span class="kicker">CATALYST TIMELINE</span>
+        <span class="mono timeline-meta" id="timelineMeta">CACHED</span>
+      </div>
+      <div class="timeline-rail" id="timelineRail"></div>
+    </section>
+
+    <div class="journal-split">
+      <section class="ledger-card">
+        <div class="ledger-toolbar">
+          <div class="filter-group" id="journalFilters">
+            <button class="chip active" data-filter="all" type="button">All</button>
+            <button class="chip" data-filter="open" type="button">Open</button>
+            <button class="chip" data-filter="resolved" type="button">Resolved</button>
+            <button class="chip" data-filter="t1" type="button">Tier 1</button>
+            <button class="chip" data-filter="t2" type="button">Tier 2</button>
+            <button class="chip" data-filter="beat" type="button">Beat SPY</button>
+            <button class="chip" data-filter="miss" type="button">Missed SPY</button>
+          </div>
+          <div class="ledger-tools">
+            <input class="search-input mono" id="ledgerSearch" type="search" placeholder="Search ticker / catalyst" autocomplete="off" />
+            <button class="btn-primary" id="newCallBtn" type="button">New Call <kbd>n</kbd></button>
+          </div>
+        </div>
+        <div class="journal-table-wrap matrix-wrap">
+          <table class="bench-table" id="ledgerTable">
+            <thead>
+              <tr>
+                <th data-sort="ticker">TICKER</th>
+                <th data-sort="tier">TIER</th>
+                <th data-sort="catalystDate">CATALYST &amp; DATE</th>
+                <th data-sort="status">STATUS</th>
+                <th data-sort="entry" class="num">ENTRY / CURRENT</th>
+                <th data-sort="ret" class="num">RETURN %</th>
+                <th data-sort="alpha" class="num">vs SPY ALPHA</th>
+                <th>4-PILLAR SNAPSHOT</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerBody"></tbody>
+          </table>
+        </div>
+        <div class="journal-cards" id="ledgerCards"></div>
+        <div class="tier-strip" id="tierStrip"></div>
+      </section>
+
+      <aside class="form-card" id="quickEntry">
+        <span class="eyebrow">QUICK ENTRY</span>
+        <h2>Log catalyst call</h2>
+        <form id="callForm">
+          <div class="form-grid">
+            <label class="full">TICKER
+              <div class="ticker-row">
+                <input id="fTicker" class="mono" maxlength="10" autocomplete="off" spellcheck="false" placeholder="ETON" />
+                <button class="btn-ghost" id="prefillBtn" type="button">Prefill</button>
+              </div>
+            </label>
+            <div class="full">
+              <span class="kpi-lbl">CATALYST TIER</span>
+              <div class="pill-row" id="tierPills">
+                <button class="chip" data-tier="1" type="button">T1 −25% stop</button>
+                <button class="chip active" data-tier="2" type="button">T2 −12%</button>
+                <button class="chip" data-tier="3" type="button">T3 −12%</button>
+                <button class="chip" data-tier="4" type="button">T4 −12%</button>
+              </div>
+            </div>
+            <label>CATALYST TYPE
+              <select id="fType">
+                <option>PDUFA</option>
+                <option selected>Earnings</option>
+                <option>Clinical Readout</option>
+                <option>Contract</option>
+                <option>Investor Day</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <label>CATALYST DATE
+              <input id="fDate" type="date" />
+            </label>
+            <label>ENTRY PRICE
+              <input id="fEntry" class="mono" inputmode="decimal" />
+            </label>
+            <label>STOP
+              <input id="fStop" class="mono" inputmode="decimal" />
+            </label>
+            <label>TARGET
+              <input id="fTarget" class="mono" inputmode="decimal" />
+            </label>
+            <div>
+              <span class="kpi-lbl">CONFIDENCE</span>
+              <div class="pill-row" id="confPills">
+                <button class="chip" data-conf="high" type="button">High</button>
+                <button class="chip active" data-conf="medium" type="button">Medium</button>
+                <button class="chip" data-conf="low" type="button">Low</button>
+              </div>
+            </div>
+            <div class="full">
+              <span class="kpi-lbl">4-PILLAR PASS</span>
+              <div class="pill-row" id="pillarPills">
+                <button class="chip" data-pillar="0" type="button">P1</button>
+                <button class="chip" data-pillar="1" type="button">P2</button>
+                <button class="chip" data-pillar="2" type="button">P3</button>
+                <button class="chip" data-pillar="3" type="button">P4</button>
+              </div>
+            </div>
+            <label class="full">THESIS / INFLECTION NOTE
+              <textarea id="fThesis" rows="3" maxlength="500" placeholder="Catalyst detail"></textarea>
+            </label>
+          </div>
+          <div class="form-actions">
+            <span class="form-msg" id="formMsg"></span>
+            <button class="btn-primary" id="submitBtn" type="submit">Log Call</button>
+          </div>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <div class="palette-backdrop" id="paletteModal" aria-hidden="true">
+    <div class="palette-box" role="dialog" aria-label="Command Palette">
+      <div class="palette-input-row">
+        <span class="palette-ico">⌘</span>
+        <input type="text" id="paletteInput" placeholder="Jump to ticker, page, or action…" autocomplete="off" />
+        <kbd>Esc</kbd>
+      </div>
+      <div class="palette-list" id="paletteList"></div>
+    </div>
+  </div>
+  <div class="toast-host" id="toastHost"></div>
+
+  <script type="module" src="./journal.js"></script>
+</body>
+</html>
