@@ -7,7 +7,7 @@ import { mountHeader as mountKitHeader } from "/static/proto/terminal/kit.js";
 mountKitHeader({ activePage: "system", bindPalette: false });
 
 const CACHE_PREFIX = "ol_system_cache_v1:";
-const TIMEOUT_MS = 6000;
+const TIMEOUT_MS = 45000;
 const REDUCED_MOTION = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const ENDPOINTS = [

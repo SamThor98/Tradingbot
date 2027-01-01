@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -132,20 +133,38 @@ def _count_files(folder: Path, pattern: str) -> tuple[int, datetime | None]:
 
 
 def _count_files_recursive(folder: Path, pattern: str) -> tuple[int, datetime | None]:
+    """Count matching files under folder with scandir. pathlib.rglob took minutes on the live Filing Intel tree."""
     if not folder.is_dir():
         return 0, None
+    suffix = pattern[1:] if pattern.startswith("*") else None
     newest: datetime | None = None
     count = 0
-    for path in folder.rglob(pattern):
-        if not path.is_file():
-            continue
-        count += 1
+    stack = [str(folder)]
+    while stack:
+        current = stack.pop()
         try:
-            stamp = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+            entries = os.scandir(current)
         except OSError:
             continue
-        if newest is None or stamp > newest:
-            newest = stamp
+        with entries:
+            for entry in entries:
+                try:
+                    if entry.is_dir(follow_symlinks=False):
+                        stack.append(entry.path)
+                        continue
+                    if not entry.is_file(follow_symlinks=False):
+                        continue
+                    if suffix is not None:
+                        if not entry.name.endswith(suffix):
+                            continue
+                    elif not Path(entry.name).match(pattern):
+                        continue
+                    count += 1
+                    stamp = datetime.fromtimestamp(entry.stat(follow_symlinks=False).st_mtime, tz=timezone.utc)
+                except OSError:
+                    continue
+                if newest is None or stamp > newest:
+                    newest = stamp
     return count, newest
 
 
