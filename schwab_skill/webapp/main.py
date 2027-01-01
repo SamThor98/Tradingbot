@@ -5729,3 +5729,69 @@ def decision_card(ticker: str, db: Session = Depends(get_db)) -> ApiResponse:
             size_usd=size_usd,
         )
     )
+
+
+# --- Unified Read-Only PIT Data Layer & Verdict Endpoints -----------------------
+class DataLayerQueryRequest(BaseModel):
+    sql: str = ""
+    nl_query: str = ""
+    limit: int = 200
+
+
+@app.get("/api/datalayer/health", response_model=ApiResponse)
+def datalayer_health() -> ApiResponse:
+    """Return per-stream data contract checks and freshness from the unified data layer."""
+    from .datalayer_service import get_datalayer_health
+
+    try:
+        return _ok(get_datalayer_health())
+    except Exception as exc:
+        return ApiResponse(ok=False, error=str(exc))
+
+
+@app.get("/api/datalayer/verdicts", response_model=ApiResponse)
+def datalayer_verdicts(scope: str = "bench", limit: int = 50) -> ApiResponse:
+    """Return singular-conclusion verdicts (rules-based, not statistically proven)."""
+    from .datalayer_service import get_verdicts
+
+    norm_scope = "universe" if str(scope).lower().strip() == "universe" else "bench"
+    try:
+        return _ok(get_verdicts(scope=norm_scope, limit=limit))
+    except FileNotFoundError as exc:
+        return ApiResponse(ok=False, error=str(exc))
+    except Exception as exc:
+        return ApiResponse(ok=False, error=str(exc))
+
+
+@app.get("/api/datalayer/verdict/{symbol}", response_model=ApiResponse)
+def datalayer_ticker_verdict(symbol: str) -> ApiResponse:
+    """Return singular-conclusion verdict for a single ticker."""
+    from .datalayer_service import get_ticker_verdict
+
+    try:
+        return _ok(get_ticker_verdict(symbol))
+    except FileNotFoundError as exc:
+        return ApiResponse(ok=False, error=str(exc))
+    except Exception as exc:
+        return ApiResponse(ok=False, error=str(exc))
+
+
+@app.post("/api/datalayer/query", response_model=ApiResponse)
+def datalayer_query(req: DataLayerQueryRequest) -> ApiResponse:
+    """Execute a strictly read-only SQL query against tb.duckdb (SELECT-only)."""
+    from .datalayer_service import execute_readonly_query
+
+    try:
+        return _ok(
+            execute_readonly_query(
+                sql=req.sql,
+                nl_query=req.nl_query,
+                limit=req.limit,
+            )
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        return ApiResponse(ok=False, error=str(exc))
+    except Exception as exc:
+        return ApiResponse(ok=False, error=f"Query failed: {exc}")

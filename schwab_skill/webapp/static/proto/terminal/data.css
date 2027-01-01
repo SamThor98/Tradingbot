@@ -222,3 +222,24 @@
   .event-cards { display: flex; }
   .search-input { width: 100%; }
 }
+
+
+/* Unified Data Layer panels (Verdicts, Stream Contracts, Read-Only SQL) */
+.dl-panel { margin-top: 14px; }
+.dl-sub { display: block; font-size: 11px; color: var(--text-muted, #8a96a8); margin-top: 2px; }
+.dl-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dl-disclaimer { font-size: 10px; padding: 3px 8px; border-radius: 4px; background: rgba(245, 158, 11, 0.14); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); letter-spacing: 0.04em; }
+.dl-hook-badge { font-size: 10px; padding: 3px 8px; border-radius: 4px; background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+.dl-pill { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; letter-spacing: 0.04em; text-transform: uppercase; }
+.dl-pill-pass, .dl-pill-buy { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.38); }
+.dl-pill-warn, .dl-pill-watch { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.38); }
+.dl-pill-fail, .dl-pill-avoid { background: rgba(244, 63, 94, 0.16); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.38); }
+.dl-pill-miss { background: rgba(148, 163, 184, 0.14); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); }
+.dl-presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.dl-query-bar { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+.dl-sql { width: 100%; background: rgba(9, 13, 22, 0.85); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 6px; padding: 10px; font-size: 12px; line-height: 1.45; resize: vertical; }
+.dl-sql:focus { outline: none; border-color: #38bdf8; }
+.dl-query-actions { display: flex; align-items: center; gap: 12px; }
+.dl-table td { vertical-align: top; font-size: 12px; }
+.dl-issues { font-size: 11px; color: var(--text-muted, #94a3b8); line-height: 1.4; }
+.dl-results-wrap { max-height: 340px; overflow: auto; }
