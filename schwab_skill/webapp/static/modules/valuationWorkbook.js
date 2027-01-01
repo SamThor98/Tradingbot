@@ -61,6 +61,7 @@
  */
 
 import { escapeHtml } from "./format.js";
+import { displayReason } from "./humanize.js";
 import {
   WORKBOOK_KIND,
   WORKBOOK_SCHEMA_VERSION,
@@ -107,7 +108,7 @@ export const PREFILL_PAYLOAD_CONTRACT = Object.freeze({
   ]),
 });
 
-const UNKNOWN = "Unknown";
+const UNKNOWN = "";
 const CASE_KEYS = Object.freeze(["marketCase", "insideView"]);
 const RATE_PATHS = new Set([
   "actuals.operatingMargin",
@@ -479,12 +480,12 @@ function sourceLabelFor(company, path) {
   const value = path.startsWith("display.")
     ? getPath(company, path)
     : getPath(company?.draft, path);
-  if (value == null || value === "") return "Unknown";
+  if (value == null || value === "") return "";
   return "Manual";
 }
 
 function sourceAttr(label) {
-  if (label === "Unknown") return "unknown";
+  if (!label || label === "Unknown") return "unknown";
   if (label === "Illustrative") return "illustrative";
   if (label === "Local measured") return "local_measured";
   return "manual";
@@ -622,13 +623,18 @@ function xPos(value, scale) {
   return Math.max(0, Math.min(100, ((number - scale.min) / span) * 100));
 }
 
+function companyDisplayName(company) {
+  const name = String(company?.draft?.identity?.name || "").trim();
+  return name || "Untitled company";
+}
+
 function hurdleChartHtml(state, uiState) {
   const companies = Array.isArray(state.companies) ? state.companies : [];
   const points = companies.map((company) => {
     const view = companyView(company, uiState);
     return {
       id: company.id,
-      name: company.draft?.identity?.name || UNKNOWN,
+      name: companyDisplayName(company),
       implied: view.marketImplied.solved ? view.marketImplied.impliedRevenueCagr : null,
       market: finiteOrNull(company.draft?.marketCase?.revenueCagr),
       inside: finiteOrNull(company.draft?.insideView?.revenueCagr),
@@ -678,7 +684,7 @@ function hurdleChartHtml(state, uiState) {
       <span data-series="inside">Inside view</span>
     </p>
     <div class="vw-chart">${rows || `<p class="vw-muted">${UNKNOWN}</p>`}</div>
-    <p class="vw-note">Each hurdle holds that company’s other market-input assumptions fixed. Missing inputs stay Unknown. These are not interchangeable forecasts.</p>
+    <p class="vw-note">Each hurdle holds the other assumptions fixed.</p>
   </section>`;
 }
 
@@ -688,7 +694,7 @@ function comparisonTableHtml(state, uiState) {
     .map((company) => {
       const view = companyView(company, uiState);
       const multiples = view.valuation.result?.market?.multiples;
-      const name = company.draft?.identity?.name || UNKNOWN;
+      const name = companyDisplayName(company);
       return `<tr aria-selected="${company.id === state.selectedId ? "true" : "false"}">
         <td><button type="button" data-vw-select="${escapeHtml(company.id)}">${escapeHtml(name)}</button></td>
         <td class="mono-nums">${escapeHtml(formatMultiple(multiples?.evToRevenue))}</td>
@@ -720,7 +726,7 @@ function comparisonTableHtml(state, uiState) {
         <tbody>${body}</tbody>
       </table>
     </div>
-    <p class="vw-scroll-hint">Scroll sideways to read every column. P/E and gross margin stay Unknown unless those optional figures are entered.</p>
+    <p class="vw-scroll-hint"></p>
   </section>`;
 }
 
@@ -754,7 +760,7 @@ function assumptionsHtml(company) {
     <h3>Two manual assumption columns</h3>
     <div class="vw-assumption-row vw-muted"><div>Assumption</div><div>Market input</div><div>Inside view</div></div>
     <div class="vw-assumptions">${rows}</div>
-    <p class="vw-note">Market input is a user-entered case. It is not a live consensus feed. Blank cells stay Unknown; the workbook does not invent missing assumptions.</p>
+    <p class="vw-note">Market input is a user-entered case. It is not a live consensus feed.</p>
     <p class="vw-note">${escapeHtml(caseMarginCaption(company.draft?.marketCase, "Market input"))}</p>
     <p class="vw-note">${escapeHtml(caseMarginCaption(company.draft?.insideView, "Inside view"))}</p>
   </section>`;
@@ -797,7 +803,7 @@ function sensitivityHtml(company, uiState) {
     return `<section class="vw-panel vw-sensitivity">
       <h3>Growth required at other margins and discount rates</h3>
       <p>${UNKNOWN}</p>
-      <p class="vw-note">The sensitivity grid stays Unknown until the selected case has a complete manual input set.</p>
+      <p class="vw-note"></p>
     </section>`;
   }
   const header = (grid.matrix.endMarginValues || [])
@@ -819,7 +825,7 @@ function sensitivityHtml(company, uiState) {
         <tbody>${body}</tbody>
       </table>
     </div>
-    <p class="vw-note">Rows vary WACC. Columns vary end-period operating margin. Mature terminal margin stays fixed at ${escapeHtml(formatPercentRatio(grid.matrix.terminalMarginHeldFixed))}. Unsolved cells stay Unknown.</p>
+    <p class="vw-note">Rows vary WACC. Columns vary end-period operating margin. Mature terminal margin stays fixed at ${escapeHtml(formatPercentRatio(grid.matrix.terminalMarginHeldFixed))}.</p>
   </section>`;
 }
 
@@ -837,13 +843,13 @@ function selectedDetailHtml(state, uiState) {
   const insideModelEv = result?.cases?.insideView?.enterpriseValue;
   const money = scaleMoney(company.draft);
   const bridge = result?.cases?.insideView?.equityBridge;
-  const name = company.draft?.identity?.name || UNKNOWN;
+  const name = companyDisplayName(company);
   return `<section class="vw-panel" aria-labelledby="vwSelectedHeading">
     <h3 id="vwSelectedHeading">${escapeHtml(name)}</h3>
     <p class="vw-meta">
       <span class="vw-flag" data-source="${company.draft?.illustrative ? "illustrative" : "manual"}">${company.draft?.fictional ? "Fictional" : "Manual workbook"}</span>
-      <span>As of ${escapeHtml(company.draft?.asOf || UNKNOWN)}</span>
-      <span>Source ${escapeHtml(company.draft?.source?.sourceLabel || UNKNOWN)}</span>
+      ${company.draft?.asOf ? `<span>${escapeHtml(company.draft.asOf)}</span>` : ""}
+      ${company.draft?.source?.sourceLabel ? `<span>${escapeHtml(company.draft.source.sourceLabel)}</span>` : ""}
     </p>
     <div class="vw-identity-grid">
       ${fieldHtml(company, "identity.name", "Company name", "text")}
@@ -964,7 +970,7 @@ export function normalizePrefillPayload(payload) {
       field: candidates.otherClaims,
       applyable: false,
       kind: "money",
-      unsafeReason: "Other claims stay unmeasured. Missing claims are not assumed to be zero.",
+      unsafeReason: "Other claims stay unmeasured.",
     },
   ].map((row) => {
     const field = isPlainObject(row.field) ? row.field : null;
@@ -1041,12 +1047,12 @@ function prefillPanelHtml(company, uiState) {
         </td>
         <td class="mono-nums">${escapeHtml(row.missing ? UNKNOWN : row.kind === "margin" ? formatPercentRatio(row.value) : String(row.value))}</td>
         <td>${escapeHtml(row.partial ? `${row.status || UNKNOWN} / partial` : row.status || UNKNOWN)}</td>
-        <td>${escapeHtml(row.tag || UNKNOWN)}</td>
-        <td>${escapeHtml(row.period || UNKNOWN)}</td>
-        <td>${escapeHtml(row.filed || UNKNOWN)}</td>
-        <td>${escapeHtml(row.accn || UNKNOWN)}</td>
-        <td>${escapeHtml(row.basis || UNKNOWN)}</td>
-        <td>${escapeHtml(occupied ? "Existing value kept" : row.unsafeReason || (row.missing ? "Missing or partial" : "Review before apply"))}</td>
+        <td hidden>${escapeHtml(row.tag || UNKNOWN)}</td>
+        <td hidden>${escapeHtml(row.period || UNKNOWN)}</td>
+        <td hidden>${escapeHtml(row.filed || UNKNOWN)}</td>
+        <td hidden>${escapeHtml(row.accn || UNKNOWN)}</td>
+        <td hidden>${escapeHtml(displayReason(row.basis) || row.basis || UNKNOWN)}</td>
+        <td>${escapeHtml(occupied ? "Existing value kept" : row.unsafeReason || (row.missing ? "" : "Review before apply"))}</td>
       </tr>`;
     })
     .join("");
@@ -1054,7 +1060,7 @@ function prefillPanelHtml(company, uiState) {
   const fictional = company?.draft?.fictional === true || company?.draft?.illustrative === true;
   return `<section class="vw-panel vw-prefill" aria-labelledby="vwPrefillHeading">
     <h3 id="vwPrefillHeading">Optional local measured prefill</h3>
-    <p class="vw-note">Request local SEC/price candidates for an explicit ticker and as-of date. Candidates never replace assumptions or existing actuals. This is not consensus. Host binds source identity to the selected company.</p>
+    <p class="vw-note">Local SEC and price candidates. This is not consensus.</p>
     ${fictional ? `<p class="vw-note">Measured facts cannot be applied to a fictional demo company. Start a blank workbook first.</p>` : ""}
     <form class="vw-prefill-form" data-vw-prefill-form>
       <label class="vw-field" for="vwPrefillTicker">
@@ -1073,7 +1079,7 @@ function prefillPanelHtml(company, uiState) {
     ${(preview?.caveats || []).map((item) => `<p class="vw-note">${escapeHtml(item)}</p>`).join("")}
     ${preview ? `<div class="vw-table-wrap" tabindex="0" role="region" aria-label="Local measured prefill candidates">
       <table class="vw-table" aria-label="Local measured prefill candidates">
-        <thead><tr><th scope="col">Candidate</th><th scope="col">Value</th><th scope="col">Status</th><th scope="col">Source tag</th><th scope="col">Period</th><th scope="col">Filed</th><th scope="col">Accession</th><th scope="col">Basis</th><th scope="col">Review</th></tr></thead>
+        <thead><tr><th scope="col">Candidate</th><th scope="col">Value</th><th scope="col">Status</th><th scope="col" hidden>Source tag</th><th scope="col" hidden>Period</th><th scope="col" hidden>Filed</th><th scope="col" hidden>Accession</th><th scope="col" hidden>Basis</th><th scope="col">Review</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>
@@ -1217,15 +1223,15 @@ function receiptsHtml(company) {
         <td>${escapeHtml(receipt.filed || UNKNOWN)}</td>
         <td>${escapeHtml(receipt.accession || UNKNOWN)}</td>
         <td>${escapeHtml(receipt.tag || UNKNOWN)}</td>
-        <td>${escapeHtml(receipt.basis || UNKNOWN)}</td>
+        <td>${escapeHtml(displayReason(receipt.basis) || receipt.basis || UNKNOWN)}</td>
         <td>${escapeHtml(receipt.sourceLabel || UNKNOWN)}</td>
         <td>${escapeHtml((receipt.warnings || []).join("; ") || UNKNOWN)}</td>
       </tr>`;
     })
     .join("");
-  return `<details class="vw-receipts">
+  return `<details class="vw-receipts" hidden>
     <summary>Measured field receipts</summary>
-    <p class="vw-note">These receipts keep the reviewed source tag, accession, filed date, period, and cutoff after the preview is cleared. Manual edits clear the matching receipt.</p>
+    <p class="vw-note">Manual edits clear the matching receipt.</p>
     <div class="vw-table-wrap" tabindex="0" role="region" aria-label="Measured field receipts">
       <table class="vw-table" aria-label="Measured field receipts">
         <thead><tr><th scope="col">Field</th><th scope="col">Workbook value</th><th scope="col">Workbook unit</th><th scope="col">Raw source unit</th><th scope="col">Ticker</th><th scope="col">CIK</th><th scope="col">Cutoff</th><th scope="col">Period</th><th scope="col">Filed</th><th scope="col">Accession</th><th scope="col">Tag</th><th scope="col">Basis</th><th scope="col">Source</th><th scope="col">Warnings</th></tr></thead>
@@ -1306,7 +1312,7 @@ export function valuationWorkbookHtml(state, uiState = defaultUiState()) {
   const demo = workbook.illustrative === true || workbook.fictional === true;
   const list = companies
     .map(
-      (company) => `<button type="button" data-vw-select="${escapeHtml(company.id)}" aria-pressed="${company.id === workbook.selectedId ? "true" : "false"}">${escapeHtml(company.draft?.identity?.name || "Untitled company")}</button>`,
+      (company) => `<button type="button" data-vw-select="${escapeHtml(company.id)}" aria-pressed="${company.id === workbook.selectedId ? "true" : "false"}">${escapeHtml(companyDisplayName(company))}</button>`,
     )
     .join("");
   return `<article class="valuation-workbook" data-workbook-kind="${demo ? "illustrative" : "custom"}" data-vw-selected="${escapeHtml(selected?.id || "")}">
@@ -1329,7 +1335,7 @@ export function valuationWorkbookHtml(state, uiState = defaultUiState()) {
       <span class="vw-flag">${demo ? "ILLUSTRATIVE" : "CUSTOM"}</span>
       <p>${demo
         ? "Fictional businesses and invented figures. This example is not the user portfolio, a live quote, or licensed analyst consensus."
-        : "Blank or custom workbook. Enter every figure manually. Unknown stays Unknown."}</p>
+        : "Blank or custom workbook. Enter every figure manually."}</p>
     </section>
     ${importPreviewHtml(ui)}
     <div class="vw-company-list" role="group" aria-label="Companies in this workbook">${list}</div>

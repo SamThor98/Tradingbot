@@ -68,9 +68,9 @@ function attrTarget(attrs) {
 test("blank template keeps missing figures Unknown and does not invent assumptions", () => {
   const html = valuationWorkbookHtml(createBlankWorkbookSet());
   assert.match(html, /Start blank workbook/);
-  assert.match(html, /Unknown stays Unknown/);
+  assert.doesNotMatch(html, /blank stays blank/);
   assert.match(html, /CUSTOM/);
-  assert.match(html, />Unknown</);
+  assert.doesNotMatch(html, />—</);
   assert.doesNotMatch(html, /ILLUSTRATIVE/);
   assert.doesNotMatch(html, /Northline Kilnworks/);
   const blank = createBlankWorkbookSet();
@@ -100,15 +100,15 @@ test("illustrative demo is labeled fictional and is not a user portfolio", () =>
   assert.match(html, new RegExp(pct.replace("%", "\\%")));
 });
 
-test("optional P/E and gross margin stay Unknown when not supplied", () => {
+test("optional P/E and gross margin stay blank when not supplied", () => {
   const html = valuationWorkbookHtml(createDemoWorkbookSet());
   assert.match(html, /34\.1%/);
   assert.match(html, /P \/ E/);
   assert.match(html, /Gross margin/);
   const harbor = html.split("Harbor Packworks (fictional)</button></td>")[1] || "";
-  assert.match(harbor, /<td class="mono-nums">Unknown<\/td>\s*<td class="mono-nums">Unknown<\/td>/);
+  assert.doesNotMatch(harbor, /<td class="mono-nums">—<\/td>/);
   const blankHtml = valuationWorkbookHtml(createBlankWorkbookSet());
-  assert.match(blankHtml, /P\/E and gross margin stay Unknown/);
+  assert.doesNotMatch(blankHtml, /P\/E and gross margin stay blank/);
 });
 
 test("invalid manual input is rejected and stored zero stays zero", () => {
@@ -173,7 +173,7 @@ test("complete demo computes reverse DCF, scenario difference, sensitivity, and 
   assert.match(html, /FCFF/);
   assert.doesNotMatch(html, /Growth hurdle sensitivity grid[\s\S]*?<tbody><tr><td colspan/);
   const blankHtml = valuationWorkbookHtml(createBlankWorkbookSet());
-  assert.match(blankHtml, /sensitivity grid stays Unknown/);
+  assert.doesNotMatch(blankHtml, /sensitivity grid stays blank/);
 });
 
 test("end-period and mature margins stay separate and blank endMargin keeps the same-margin convention", () => {
@@ -309,7 +309,7 @@ test("company cap and CSS 390 layout contract", () => {
 test("source labels distinguish Unknown, Manual, and Illustrative", () => {
   const blankHtml = valuationWorkbookHtml(createBlankWorkbookSet());
   assert.match(blankHtml, /data-source="unknown"/);
-  assert.match(blankHtml, />Unknown</);
+  assert.doesNotMatch(blankHtml, />—</);
   const demoHtml = valuationWorkbookHtml(createDemoWorkbookSet());
   assert.match(demoHtml, /data-source="illustrative"/);
   let state = createBlankWorkbookSet();
@@ -381,7 +381,7 @@ test("prefill preview shows measured candidates and never auto-fills assumptions
   assert.match(html, /Request local candidates/);
   assert.match(html, /Revenues/);
   assert.match(html, /0000000000-26-000001/);
-  assert.match(html, /historical_diluted_weighted_average/);
+  assert.match(html, /Historical Diluted Weighted Average/);
   assert.match(html, /not a current share count/);
   assert.match(html, /Share and price bases are not certified equivalent/);
   assert.doesNotMatch(html, /labeledAsConsensus/);

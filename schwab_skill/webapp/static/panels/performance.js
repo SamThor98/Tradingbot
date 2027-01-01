@@ -24,9 +24,9 @@ import { humanizeEnvParam, humanizeVerdict } from "../modules/humanize.js";
 import { buildOperatorAlertHtml } from "../modules/asyncState.js";
 
 function prettifySourceName(rawSource) {
-  if (!rawSource && rawSource !== 0) return "Unavailable";
+  if (!rawSource && rawSource !== 0) return "";
   const raw = String(rawSource).trim();
-  if (!raw) return "Unavailable";
+  if (!raw) return "";
   const lastPathToken = raw.split(/[\\/]/).pop() || raw;
   const withoutExtension = lastPathToken.replace(/\.(json|csv|txt|md)$/i, "");
   const normalized = withoutExtension
@@ -34,7 +34,7 @@ function prettifySourceName(rawSource) {
     .replace(/[_-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  if (!normalized) return "Unavailable";
+  if (!normalized) return "";
   return normalized
     .split(" ")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -43,7 +43,7 @@ function prettifySourceName(rawSource) {
 
 function formatRunStatus(rawStatus) {
   const status = String(rawStatus || "").trim().toLowerCase();
-  if (!status) return "Unknown";
+  if (!status) return "";
   if (status === "running" || status === "in_progress") return "Running";
   if (status === "completed" || status === "success") return "Completed";
   if (status === "idle") return "Idle";
@@ -145,13 +145,13 @@ function renderAttributionAccountability(data) {
   ].filter(Boolean);
 
   if (!cards.length) {
-    return `<p class="muted perf-attribution-placeholder">Attribution view unavailable until thesis-outcome data is captured.</p>`;
+    return "";
   }
 
   return `
     <div class="perf-attribution-wrap">
       <h3>Thesis Accountability</h3>
-      <div class="subtle">Post-trade attribution by setup, conviction, drawdown profile, and realized thesis quality.</div>
+      <div class="subtle"></div>
       <div class="perf-attribution-grid">${cards.join("")}</div>
     </div>
   `;
@@ -173,7 +173,7 @@ export function renderPerformancePanel(rootEl, data, { error, getDisplayMode = (
     rootEl.innerHTML = buildOperatorAlertHtml({
       tone: "neutral",
       headline: "No performance snapshot yet",
-      detail: "Run self-study or refresh once trade outcomes are recorded.",
+      detail: "",
     });
     return;
   }
@@ -188,7 +188,7 @@ export function renderPerformancePanel(rootEl, data, { error, getDisplayMode = (
   const runStatus = formatRunStatus(vstat.run_status);
   const passed = vstat.passed;
   let valBadgeClass = "bg-slate-900";
-  let valBadgeText = runStatus || "Unknown";
+  let valBadgeText = runStatus || "—";
   if (passed === true) {
     valBadgeClass = "bg-green-900";
     valBadgeText = "Passed";
@@ -207,7 +207,7 @@ export function renderPerformancePanel(rootEl, data, { error, getDisplayMode = (
   if (vstat.progress_pct != null && vstat.progress_pct !== "") valMetaParts.push(`Progress: ${htmlText(vstat.progress_pct)}%`);
   if (vstat.generated_at) valMetaParts.push(`Updated: ${htmlText(formatGeneratedAt(vstat.generated_at))}`);
   const valMeta = valMetaParts.length ? `<span class="muted">${valMetaParts.join(" · ")}</span>` : "";
-  const artifacts = val.artifacts_present === true ? "Available" : val.artifacts_present === false ? "Missing" : "Unknown";
+  const artifacts = val.artifacts_present === true ? "Available" : "";
 
   const outcomes = Array.isArray(lv.latest_outcomes) ? lv.latest_outcomes : [];
   let outcomesTable = "";
@@ -285,7 +285,7 @@ export function renderPerformancePanel(rootEl, data, { error, getDisplayMode = (
     </div>
     <div class="performance-validation">
       <span class="health-badge ${valBadgeClass}">${htmlText(valBadgeText)}</span>
-      <span class="muted">Validation artifacts: <strong>${htmlText(artifacts)}</strong></span>
+      ${artifacts ? `<span class="muted">Validation artifacts: <strong>${htmlText(artifacts)}</strong></span>` : ""}
       ${valMeta}
     </div>
     ${callout}
@@ -420,7 +420,7 @@ export async function refreshPerformance({ getDisplayMode = () => "balanced" } =
   if (card) card.setAttribute("data-async-state", "loading");
   panel.innerHTML = `<div class="async-state async-state--loading muted" role="status">
     <span class="async-spinner" aria-hidden="true"></span>
-    <span>Loading performance snapshot…</span>
+    <span>Loading performance.</span>
   </div>`;
   const out = await api.get("/api/performance");
   if (!out.ok) {
@@ -452,7 +452,7 @@ export async function refreshPerformance({ getDisplayMode = () => "balanced" } =
     evolveBtn.disabled = !canRunEvolve;
     evolveBtn.title = canRunEvolve
       ? ""
-      : "No persisted trade outcomes yet. Execute trades first, then run analysis.";
+      : "No persisted trade outcomes yet.";
   }
   const canRunChallenger = Boolean(out.data?.challenger?.can_run);
   if (challengerBtn) {

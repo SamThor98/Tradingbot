@@ -62,7 +62,7 @@ export function humanizeToken(raw) {
 
 export function statusLabel(status) {
   const key = String(status || "").trim().toLowerCase();
-  return STATUS_LABELS[key] || humanizeToken(key) || "Unknown";
+  return STATUS_LABELS[key] || humanizeToken(key) || "—";
 }
 
 export function exitReasonLabel(reason) {

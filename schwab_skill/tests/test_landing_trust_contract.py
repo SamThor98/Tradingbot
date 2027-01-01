@@ -46,7 +46,7 @@ def test_app_delegates_landing_chips_and_scan_blockers() -> None:
     assert "Book / risk tools" not in src
     assert "Quick check ready" not in src
     assert "Stack check" not in src
-    assert "Last scan data is" in src
+    assert "Last scan blocked" in src
     assert "chip.title" in src
     assert "intel_summary_refresh" in src
     assert "looksLikeTimingKey" in src
@@ -58,8 +58,6 @@ def test_intel_freshness_and_ticker_rail() -> None:
     freshness = FRESHNESS.read_text(encoding="utf-8")
     ticker = TICKER.read_text(encoding="utf-8")
     html = INDEX.read_text(encoding="utf-8")
-    assert "applyFreshness" in intel
-    assert 'surface: "intel"' in intel
     assert "stampIntelState" in intel
     assert "intel_summary_refresh" in intel
     assert "intelFresh" in html

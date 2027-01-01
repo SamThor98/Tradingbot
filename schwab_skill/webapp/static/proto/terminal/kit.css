@@ -1254,3 +1254,5 @@ details.ol-details > summary:hover {
   color: #7f91ab;
 }
 .ol-pager-btns { display: flex; gap: 6px; }
+
+[hidden] { display: none !important; }

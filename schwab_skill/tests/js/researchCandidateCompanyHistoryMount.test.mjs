@@ -160,7 +160,7 @@ test("direct Company search renders candidate history for each of the eight revi
   }
 });
 
-test("unknown candidate metrics stay Unknown and are not drawn as zero", async () => {
+test("unknown candidate metrics stay blank and are not drawn as zero", async () => {
   const { el } = installHostDom();
   invalidateTickerContextForDirectCompany();
   el("researchCompanyTicker").value = "WMT";
@@ -173,7 +173,7 @@ test("unknown candidate metrics stay Unknown and are not drawn as zero", async (
     await refreshCompanyDesk("WMT");
     await settle();
     const html = historyHtml(el);
-    assert.match(html, /Unknown/);
+    assert.match(html, /—/);
     assert.doesNotMatch(html, />\s*0m\s*</);
   } finally {
     mock.restore();

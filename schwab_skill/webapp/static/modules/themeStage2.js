@@ -8,12 +8,12 @@ import { escapeHtml, safeText } from "./format.js";
 const STATUS_LABEL = {
   stage_2: "Stage 2",
   not_stage_2: "Not Stage 2",
-  unavailable: "No price data",
+  unavailable: "",
   placeholder: "Not a ticker basket",
 };
 
 function statusLabel(status) {
-  return STATUS_LABEL[status] || "No price data";
+  return STATUS_LABEL[status] || "";
 }
 
 function basisLabel(row) {
@@ -21,15 +21,15 @@ function basisLabel(row) {
   if (row?.basis === "equal_weight") return "Equal-weighted members";
   if (row?.basis === "member") return `Member ${safeText((row.symbols || [])[0] || "")}`;
   if (row?.basis === "placeholder") return "Placeholder";
-  return "No priced members";
+  return "";
 }
 
 export function themeStage2View(envelope) {
   if (!envelope || envelope.ok === false) {
     return {
       state: "error",
-      headline: "Theme Stage 2 is unavailable.",
-      detail: safeText(envelope?.error || "Could not read theme and sector Stage 2."),
+      headline: "Theme Stage 2 failed.",
+      detail: safeText(envelope?.error || ""),
       retry: true,
       themes: [],
       sectors: [],
@@ -41,8 +41,8 @@ export function themeStage2View(envelope) {
   if (!themes.length && !sectors.length) {
     return {
       state: "empty",
-      headline: "No themes or sector ETFs to show.",
-      detail: "The theme file and the sector ETF list were both empty.",
+      headline: "",
+      detail: "",
       retry: false,
       themes: [],
       sectors: [],
@@ -50,8 +50,8 @@ export function themeStage2View(envelope) {
   }
   return {
     state: "success",
-    headline: "Stage 2, read only.",
-    detail: "Each theme is its reference ETF, or an equal-weighted blend of resolved members. Sector rows use the existing sector ETF list. This panel does not scan or trade.",
+    headline: "Stage 2",
+    detail: "",
     retry: false,
     themes,
     sectors,
@@ -68,16 +68,14 @@ function themeRows(themes) {
   if (!themes.length) return "";
   const rows = themes
     .map((row) => {
-      const unresolved = Array.isArray(row?.unresolved) && row.unresolved.length
-        ? ` Unresolved: ${row.unresolved.join(", ")}.`
-        : "";
+      const unresolved = "";
       const note = row?.note ? ` ${row.note}` : "";
       return `<tr>
-        <td>${escapeHtml(safeText(row?.name || "—"))}</td>
+        <td>${escapeHtml(safeText(row?.name || ""))}</td>
         <td>${escapeHtml(basisLabel(row))}</td>
-        <td>${escapeHtml((row?.symbols || []).join(", ") || "—")}</td>
+        <td>${escapeHtml((row?.symbols || []).join(", ") || "")}</td>
         <td><span class="pill ${tone(row?.status)}">${escapeHtml(statusLabel(row?.status))}</span></td>
-        <td class="muted small">${escapeHtml(`${note}${unresolved}`.trim() || "—")}</td>
+        <td class="muted small">${escapeHtml(`${note}${unresolved}`.trim() || "")}</td>
       </tr>`;
     })
     .join("");
@@ -93,7 +91,7 @@ function sectorRows(sectors) {
   const rows = sectors
     .map(
       (row) => `<tr>
-        <td>${escapeHtml(safeText(row?.symbol || "—"))}</td>
+        <td>${escapeHtml(safeText(row?.symbol || ""))}</td>
         <td><span class="pill ${tone(row?.status)}">${escapeHtml(statusLabel(row?.status))}</span></td>
       </tr>`,
     )

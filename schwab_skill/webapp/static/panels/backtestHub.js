@@ -399,13 +399,13 @@ function renderLiveMonitor(runs) {
     ${renderTapeBlock("Best and worst closes", finishedNote, finishedTape.best, finishedTape.worst, { showRun: true })}
     ${
       !liveTape && !finishedTape.sources
-        ? `<p class="muted small">Best and worst trades appear as closes land. Replays finished before this tape do not include a rank.</p>`
+        ? `<p class="muted small">Best and worst trades appear as closes land.</p>`
         : ""
     }
     <div class="bt-live-charts">
       <div>
         <p class="bt-live-kicker">Profit factor · last ${escapeHtml(stats.sampleSize)} runs</p>
-        <p class="muted small">Campaign jobs in this slice: ${escapeHtml(camp.total)}. PF is summarized separately for each methodology family. Single-window PF is not LIVE-ready.</p>
+        <p class="muted small">Campaign jobs: ${escapeHtml(camp.total)}. Single-window PF is not LIVE-ready.</p>
         ${familyLines ? `<ul class="bt-recent-list" aria-label="Campaign PF by methodology family">${familyLines}</ul>` : ""}
         ${shownFamily ? `<p class="muted small">Chart: ${escapeHtml(familyLabel(shownFamily.family))}</p>` : ""}
         <div class="bt-spark" role="img" aria-label="Recent campaign profit factors for one methodology family, scale 0 to 2.4, gate 1.20">${pfSpark || `<span class="muted">No verified campaign family in this slice yet.</span>`}</div>
@@ -414,7 +414,7 @@ function renderLiveMonitor(runs) {
       </div>
       <div>
         <p class="bt-live-kicker">Indexes in this slice</p>
-        <p class="muted small">Throughput about ${escapeHtml(thru)} from recent campaign finishes. API lists at most ${MONITOR_RUN_CAP} runs.</p>
+        <p class="muted small">Throughput about ${escapeHtml(thru)}.</p>
         <div class="bt-bar-list">${
           stats.universes.length
             ? stats.universes.map((u) =>
@@ -552,21 +552,9 @@ function renderLanding(hub) {
     provenanceHost.className = "provenance-host";
     detailEl.insertAdjacentElement("afterend", provenanceHost);
   }
-  applyProvenance(provenanceHost, hub?.provenance);
-  const staleWarning =
-    hub?.freshness === "stale" ? provenanceHost?.querySelector(".stale-data-warning") : null;
-  if (staleWarning) {
-    staleWarning.textContent = `${staleWarning.textContent} Backtest home is showing a stale snapshot while a refresh runs.`;
-  } else if (provenanceHost && (hub?.freshness === "stale" || hub?.freshness === "cached")) {
-    provenanceHost.hidden = false;
-    const freshnessNote = document.createElement("p");
-    freshnessNote.className = hub.freshness === "stale" ? "stale-data-warning" : "muted small";
-    freshnessNote.setAttribute("role", "status");
-    freshnessNote.textContent =
-      hub.freshness === "stale"
-        ? "Backtest home is showing a stale snapshot while a refresh runs."
-        : "Backtest home is showing a cached snapshot.";
-    provenanceHost.appendChild(freshnessNote);
+  if (provenanceHost) {
+    provenanceHost.hidden = true;
+    provenanceHost.innerHTML = "";
   }
   if (verdictEl) {
     verdictEl.textContent = outcome.headline || (running ? "Worker busy" : stats.queued.length ? `${stats.queued.length} waiting` : "Queue idle");
@@ -578,7 +566,7 @@ function renderLanding(hub) {
     } else if (outcome.summary) {
       detailEl.textContent = outcome.summary;
     } else {
-      detailEl.textContent = "Ranked by trust, then robustness, then PF. Not LIVE-ready.";
+      detailEl.textContent = "Not LIVE-ready.";
     }
   }
   const universeEl = document.getElementById("btMethodUniverse");
@@ -598,7 +586,7 @@ function renderLanding(hub) {
   if (fillsEl) {
     const split = hub?.sample_split || {};
     const method = latest?.result_summary ? ` · ${familyLabel(runFamily(latest))}` : "";
-    fillsEl.textContent = `${summary.entry_fill || split.entry_fill || "unknown"} entry · ${split.stop_fill || "gap_open_else_close"}${method}`;
+    fillsEl.textContent = `${summary.entry_fill || split.entry_fill || ""} entry · ${split.stop_fill || "gap_open_else_close"}${method}`;
   }
   if (sampleEl) {
     const trades = summary.total_trades;
@@ -783,14 +771,14 @@ function renderLeaderboard(hub) {
   const minTrades = board.criteria?.min_trades ?? 35;
   const largeN = board.criteria?.large_n_trades ?? LARGE_N_TRADES;
   if (note) {
-    note.textContent = "Ranked pending next-open books only, within each methodology family. Unstamped and same-close books are listed separately. Not LIVE-ready.";
+    note.textContent = "Not LIVE-ready.";
   }
   syncBoardFilterButtons();
   if (!qualified.length && !thin.length && !legacy.length) {
     const hint =
       _boardSample === "large"
-        ? `No ${largeN}+ trade clusters in this filter. Switch to All qualified or another index.`
-        : `No ranked runs in this filter. Finished jobs need at least ${minTrades} trades to make the board.`;
+        ? `No ${largeN}+ trade clusters in this filter.`
+        : `No ranked runs in this filter.`;
     host.innerHTML = `<p class="muted">${escapeHtml(hint)}</p>`;
     return;
   }
@@ -908,11 +896,11 @@ function renderQueue(hub, extraRuns = _monitorRuns) {
   const shown = !_queueShowAll && visible.length > QUEUE_VISIBLE_CAP ? visible.slice(0, QUEUE_VISIBLE_CAP) : visible;
   if (note) {
     const live = filterQueueRows(rows, "live").length;
-    note.textContent = `One worker. Showing ${shown.length} of ${visible.length} in this filter · ${rows.length} recent · ${live} in line.`;
+    note.textContent = `${shown.length} of ${visible.length} · ${live} in line.`;
   }
   if (!list) return;
   if (!visible.length) {
-    list.innerHTML = `<li class="bt-queue-empty muted">Nothing in this view. Switch filter or queue a window.</li>`;
+    list.innerHTML = `<li class="bt-queue-empty muted">Nothing in this view.</li>`;
     return;
   }
   const more =

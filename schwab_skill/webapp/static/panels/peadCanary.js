@@ -129,21 +129,10 @@ function paintPeadCanaryForward() {
     .join("");
   const n = Number(pead.n ?? slices.all?.n ?? 0);
   const minN = Number(pead.min_n ?? 40);
-  const extMissing = Number(splits.extension_unmeasured || 0);
-  const surMissing = Number(splits.surprise_unmeasured || 0);
   const hold =
     n < minN
       ? `Forward sample is ${n} of ${minN} at T+${escapeHtml(String(pead.horizon || splits.horizon || "5"))}.`
       : `Forward sample has reached ${n} at T+${escapeHtml(String(pead.horizon || "5"))}.`;
-  let missing = "";
-  if (extMissing > 0 && extMissing === surMissing) {
-    missing = ` ${extMissing} scored rows were saved before these flags and stay in All five only.`;
-  } else if (extMissing > 0 || surMissing > 0) {
-    const bits = [];
-    if (extMissing > 0) bits.push(`${extMissing} without an extension flag`);
-    if (surMissing > 0) bits.push(`${surMissing} without a surprise flag`);
-    missing = ` ${bits.join(", ")}. Those rows stay in All five only.`;
-  }
   host.innerHTML = `<div class="table-wrap pead-canary-table-wrap pead-canary-forward">
     <table>
       <thead>
@@ -157,7 +146,7 @@ function paintPeadCanaryForward() {
       <tbody>${rows}</tbody>
     </table>
   </div>
-  <p class="muted small pead-canary-footnote">${hold}${missing} Slices are recorded only. They do not change the top 5 or Stage 2 orders.</p>`;
+  <p class="muted small pead-canary-footnote">${hold}</p>`;
 }
 
 /**
@@ -175,7 +164,7 @@ export function renderPeadCanarySleeve(diag = {}) {
 
   if (sleeve.mode === "off" && sleeve.evaluated <= 0 && !sleeve.n_names) {
     if (meta) meta.textContent = "Paper sleeve is off.";
-    body.innerHTML = `<p class="muted small">Paper sleeve is off. Turn on PEAD shadow in System → Connect, then run a scan to see the top-${DEFAULT_TOP_N}.</p><div id="peadCanaryForward"></div>`;
+    body.innerHTML = `<p class="muted small">Paper sleeve is off.</p><div id="peadCanaryForward"></div>`;
     root.dataset.state = "off";
     paintPeadCanaryForward();
     return;
@@ -189,13 +178,13 @@ export function renderPeadCanarySleeve(diag = {}) {
     `eval ${sleeve.evaluated}`,
     `admit ${sleeve.admitted}`,
     `overlap ${sleeve.overlap}`,
-    `dq ${dq || "—"}`,
+    "",
   ];
   if (sleeve.truncated > 0) parts.push(`truncated ${sleeve.truncated}`);
-  if (meta) meta.textContent = parts.join(" · ");
+  if (meta) meta.textContent = parts.filter(Boolean).join(" · ");
 
   if (!sleeve.n_names) {
-    body.innerHTML = `<p class="muted small">No PEAD capacity top-${sleeve.rank_top_n} yet on the last scan. Run a dual-admit scan during RTH (earnings warm on) to populate the sleeve.</p><div id="peadCanaryForward"></div>`;
+    body.innerHTML = `<p class="muted small">No PEAD names yet.</p><div id="peadCanaryForward"></div>`;
     root.dataset.state = "empty";
     paintPeadCanaryForward();
     return;
@@ -234,7 +223,7 @@ export function renderPeadCanarySleeve(diag = {}) {
     </table>
   </div>
   <div id="peadCanaryForward"></div>
-  <p class="muted small pead-canary-footnote">Canary sleeve = PEAD-primary capacity top-${sleeve.rank_top_n} by edge score. Extension and surprise are recorded beside the name. Stage2 remains the only executable entry family.</p>`;
+  <p class="muted small pead-canary-footnote">Paper only. Stage 2 remains the executable book.</p>`;
   root.dataset.state = "ready";
   paintPeadCanaryForward();
 }

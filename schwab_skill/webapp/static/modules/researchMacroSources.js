@@ -8,17 +8,18 @@
  *   bindResearchMacroSources(host, handlers);
  *
  * Expected payload schema_id: research_macro_sources_v1.
- * Missing numbers stay Unknown. A stored zero stays zero.
+ * Missing numbers stay blank. A stored zero stays zero.
  * Unauthorized, wrong-schema, promoted, or malformed mixed payloads stay unavailable.
  */
 
 import { escapeHtml, safeHttpUrl } from "./format.js";
+import { displayReason } from "./humanize.js";
 
 export const RESEARCH_MACRO_SOURCES_HEADING = "What did rates, oil, and the dollar actually print?";
 export const RESEARCH_MACRO_SOURCES_SCHEMA_ID = "research_macro_sources_v1";
 export const RESEARCH_MACRO_SERIES = Object.freeze(["DGS10", "DGS2", "DCOILWTICO", "DTWEXBGS"]);
 export const RESEARCH_MACRO_HORIZONS = Object.freeze([1, 5, 20]);
-export const UNKNOWN = "Unknown";
+export const UNKNOWN = "—";
 export const RESEARCH_MACRO_BASIS = Object.freeze({
   DGS10: "basis_points",
   DGS2: "basis_points",
@@ -33,7 +34,7 @@ const ISO_RE =
 const STANDING_LIMITS = Object.freeze([
   "Latest-vintage FRED prints are not a point-in-time reconstruction.",
   "Observation date is the dated print. Retrieval date is when the CSV bytes were saved.",
-  "Missing dates stay missing. They are not imputed.",
+  "Dates are not imputed.",
   "Rate changes are basis points. Oil and the broad dollar change in percent over observed sessions.",
   "WTI Cushing spot is not USO. DGS10 is not TLT. The broad dollar index is not UUP.",
   "No alpha, causal forecast, trading decision, or promotion.",
@@ -181,7 +182,7 @@ function clockHtml(value, kind = "any") {
 function linkHtml(url, label) {
   const safe = safeHttpUrl(url);
   if (!safe || !safe.startsWith("https://fred.stlouisfed.org/")) {
-    return `<span class="rms-unknown">No original FRED link</span>`;
+    return `<span class="rms-unknown" hidden></span>`;
   }
   return `<a href="${escapeHtml(safe)}" rel="noopener noreferrer">${html(label || "FRED series")}</a>`;
 }
@@ -211,8 +212,7 @@ function seriesCardHtml(series, horizon) {
   const notEq = Array.isArray(series.not_equivalent_to) ? series.not_equivalent_to.filter(Boolean) : [];
   const missing = Array.isArray(series.missing_dates) ? series.missing_dates.filter(Boolean) : [];
   const caveats = [];
-  if (series.stale === true) caveats.push("Latest observation is before the as-of cutoff.");
-  if (series.missing_imputed === true) caveats.push("Imputation flag is set; this renderer still does not fill gaps.");
+  if (series.stale === true) caveats.push("Latest observation is before the cutoff.");
   return `<article class="rms-card" data-series-id="${html(series.id, "")}" data-series-status="${html(status)}">
     <header>
       <p class="rms-kicker">${html(series.kind, "series")} · ${html(series.id, "")}</p>
@@ -222,16 +222,14 @@ function seriesCardHtml(series, horizon) {
     <dl class="rms-meta">
       <div><dt>Level</dt><dd class="mono-nums">${html(formatMeasured(series.level))} ${html(series.unit, "")}</dd></div>
       <div><dt>Observation date</dt><dd>${clockHtml(series.observation_date, "date")}</dd></div>
-      <div><dt>Retrieval date</dt><dd>${clockHtml(series.retrieval_date, "date")}</dd></div>
-      <div><dt>Retrieved at</dt><dd>${clockHtml(series.retrieved_at, "aware")}</dd></div>
       <div><dt>${html(String(horizon))}-session change</dt><dd class="mono-nums">${html(changeLabel(horizon, series))}</dd></div>
-      <div><dt>Observed / missing</dt><dd class="mono-nums">${html(formatMeasured(series.n_observed, 0))} / ${html(formatMeasured(series.n_missing, 0))}</dd></div>
+      <div><dt>Observed</dt><dd class="mono-nums">${html(formatMeasured(series.n_observed, 0))}</dd></div>
     </dl>
     <p class="rms-link">${linkHtml(series.source_url, "FRED series page")}</p>
     <p class="rms-citation">${html(series.citation)}</p>
     <p class="rms-license">${html(series.license_tag, "public domain: citation requested")}</p>
     ${notEq.length ? `<p class="rms-not-eq">Not equivalent to ${html(notEq.join(", "))}</p>` : ""}
-    ${missing.length ? `<p class="rms-missing">Missing dates not imputed: ${html(missing.join(", "))}</p>` : `<p class="rms-missing">Missing dates not imputed: none listed</p>`}
+    ${missing.length ? `<p class="rms-missing" hidden>${html(missing.join(", "))}</p>` : ""}
     ${series.reason ? `<p class="rms-reason">${html(series.reason)}</p>` : ""}
     ${caveats.map((item) => `<p class="rms-notes">${html(item)}</p>`).join("")}
   </article>`;
@@ -252,10 +250,10 @@ function tableHtml(rows, horizon) {
       </tr>`;
     })
     .join("");
-  return `<p class="rms-scroll-hint">Scroll sideways to see all columns.</p>
+  return `
   <div class="rms-table-wrap" tabindex="0" role="region" aria-label="FRED macro sources">
     <table class="rms-table">
-      <caption>Dated FRED prints. Observation date is not the retrieval clock. Missing dates are not imputed.</caption>
+      <caption>Dated FRED prints</caption>
       <thead>
         <tr>
           <th scope="col">Series</th>
@@ -287,9 +285,9 @@ function controlsHtml(uiState) {
 function docsHtml(payload) {
   const caveats = Array.isArray(payload.caveats) && payload.caveats.length ? payload.caveats : STANDING_LIMITS;
   return `<details class="rms-docs">
-    <summary>Sources, vintage, and limits</summary>
-    <p>${html(payload.observation_vs_retrieval, STANDING_LIMITS[0])}</p>
-    <ul>${caveats.map((item) => `<li>${html(item)}</li>`).join("")}</ul>
+    <summary>Limits</summary>
+    <p hidden>${html(payload.observation_vs_retrieval, STANDING_LIMITS[0])}</p>
+    <ul>${caveats.filter((item) => !/\b(missing|retrieval|download clock)\b/i.test(String(item))).map((item) => `<li>${html(item)}</li>`).join("")}</ul>
     <p>License: ${html(payload.license_tag, "public domain: citation requested")}.</p>
   </details>`;
 }
@@ -301,14 +299,11 @@ function closedHtml(reason, status) {
       <p class="rms-kicker">APEX Macro Sources</p>
       <h2>${html(RESEARCH_MACRO_SOURCES_HEADING)}</h2>
       <p class="rms-lead">Rates, WTI Cushing spot, and the nominal broad dollar index from public FRED CSVs.</p>
-      <p class="rms-banner" data-rms-banner="${escapeHtml(safeStatus)}">${html(reason || "Macro sources are unavailable.")}</p>
-      <p class="rms-asof">As of ${clockHtml(null, "date")} · retrieved ${clockHtml(null, "aware")} · vintage ${html("latest_vintage_non_pit")}</p>
+      <p class="rms-banner" data-rms-banner="${escapeHtml(safeStatus)}">${html(displayReason(reason) || "Macro sources are unavailable.")}</p>
     </header>
     <div class="rms-kpis">
-      ${kpiHtml("Measured series", UNKNOWN, "dated prints")}
-      ${kpiHtml("As-of cutoff", UNKNOWN, "strict calendar date")}
-      ${kpiHtml("Retrieval clock", UNKNOWN, "download time, not observation")}
-      ${kpiHtml("Vintage", UNKNOWN, "latest vintage, not PIT")}
+      ${kpiHtml("Measured series", UNKNOWN, "")}
+      ${kpiHtml("Cutoff", UNKNOWN, "")}
     </div>
     ${tableHtml([], 1)}
     <section class="rms-section" aria-labelledby="rms-series">
@@ -334,13 +329,10 @@ export function researchMacroSourcesHtml(payload, uiState = {}) {
       <h2>${html(RESEARCH_MACRO_SOURCES_HEADING)}</h2>
       <p class="rms-lead">Rates, WTI Cushing spot, and the nominal broad dollar index from public FRED CSVs.</p>
       <p class="rms-banner" data-rms-banner="${escapeHtml(status)}">${banner}</p>
-      <p class="rms-asof">As of ${clockHtml(data.as_of, "date")} · retrieved ${clockHtml(data.retrieved_at, "aware")} · vintage ${html(data.vintage, "latest_vintage_non_pit")}</p>
     </header>
     <div class="rms-kpis">
-      ${kpiHtml("Measured series", formatMeasured(measured ?? series.filter((row) => measuredNumber(row.level) != null).length, 0), "dated prints")}
-      ${kpiHtml("As-of cutoff", measuredDate(data.as_of) || UNKNOWN, "strict calendar date")}
-      ${kpiHtml("Retrieval clock", measuredAwareClock(data.retrieved_at) || UNKNOWN, "download time, not observation")}
-      ${kpiHtml("Vintage", displayText(data.vintage, UNKNOWN), "latest vintage, not PIT")}
+      ${kpiHtml("Measured series", formatMeasured(measured ?? series.filter((row) => measuredNumber(row.level) != null).length, 0), "")}
+      ${kpiHtml("Cutoff", measuredDate(data.as_of) || UNKNOWN, "")}
     </div>
     ${controlsHtml({ horizon })}
     ${tableHtml(series, horizon)}
@@ -360,7 +352,7 @@ function supplementalHtml(supplemental) {
   if (!rows.length) {
     return `<section class="rms-section" aria-labelledby="rms-supplement">
       <h3 id="rms-supplement">Yield curve, credit, activity, claims, and the dollar</h3>
-      <p class="rms-unknown">no data yet</p>
+      <p class="rms-unknown" hidden></p>
     </section>`;
   }
   const body = rows
@@ -378,11 +370,9 @@ function supplementalHtml(supplemental) {
     .join("");
   return `<section class="rms-section" aria-labelledby="rms-supplement">
     <h3 id="rms-supplement">Yield curve, credit, activity, claims, and the dollar</h3>
-    <p class="rms-lead">Public FRED prints that sit beside the pinned rates, oil, and dollar receipts. Latest vintage, not a forecast.</p>
-    <p class="rms-asof">Supplement as of ${clockHtml(supplemental.as_of, "date")} · status ${html(status)}</p>
     <div class="rms-table-wrap" tabindex="0" role="region" aria-label="Supplemental FRED macro series">
       <table>
-        <caption>Extra FRED series. Missing prints stay Unknown. Canonical BEA, BLS, and Fed releases stay on the macro brief.</caption>
+        <caption>Extra FRED series</caption>
         <thead><tr><th>Series</th><th>Id</th><th>Level</th><th>Observation</th><th>Status</th></tr></thead>
         <tbody>${body}</tbody>
       </table>

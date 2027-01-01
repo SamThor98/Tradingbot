@@ -11,24 +11,20 @@ import {
   readCache,
   renderPillarChips,
   renderPillarRadar,
-  renderTimeline,
-  renderZoneBar,
   setStreamStatus,
   showToast,
 } from "./kit.js";
 
-const SEED_AS_OF = "2026-12-30";
-
 const SEED_CALLS = [
-  { id: "seed-ETON", ticker: "ETON", tier: 1, type: "PDUFA", catalyst: "Libervant PDUFA Mar 23 & Mar 29, 2027 — trim by Mar 19", date: "2027-03-23", entry: 62.43, current: 62.43, stop: 44.5, target: 75.37, resolved: false, ret: null, alpha: null, notes: "Tier 1 PDUFA. Watchlist while IWM < 200d.", pillars: [{ score: 4, passed: true }, { score: 3, passed: false }, { score: null, passed: false }, { score: null, passed: false }] },
+  { id: "seed-ETON", ticker: "ETON", tier: 1, type: "PDUFA", catalyst: "Libervant PDUFA Mar 23 & Mar 29, 2027 - trim by Mar 19", date: "2027-03-23", entry: 62.43, current: 62.43, stop: 44.5, target: 75.37, resolved: false, ret: null, alpha: null, notes: "Tier 1 PDUFA. Watchlist while IWM < 200d.", pillars: [{ score: 4, passed: true }, { score: 3, passed: false }, { score: null, passed: false }, { score: null, passed: false }] },
   { id: "seed-KLIC", ticker: "KLIC", tier: 2, type: "Earnings", catalyst: "Earnings ~Feb 3 (est.)", date: "2027-02-03", entry: 54.6, current: 54.6, stop: 49.3, target: 66.19, resolved: false, ret: null, alpha: null, notes: "Cyclical exception.", pillars: [{ score: 2, passed: false }, { score: 1, passed: false }, { score: 3, passed: false }, { score: null, passed: false }] },
   { id: "seed-USLM", ticker: "USLM", tier: 2, type: "Earnings", catalyst: "Trim before ~Feb 3 (est.)", date: "2027-02-03", entry: 101.37, current: 101.37, stop: 90.5, target: 117.97, resolved: false, ret: null, alpha: null, notes: "", pillars: [{ score: 4, passed: true }, { score: 1, passed: false }, { score: 3, passed: false }, { score: null, passed: false }] },
   { id: "seed-NTCT", ticker: "NTCT", tier: 2, type: "Earnings", catalyst: "Earnings ~Feb 4 (est.)", date: "2027-02-04", entry: 41.56, current: 41.56, stop: 30.27, target: 40.88, resolved: false, ret: null, alpha: null, notes: "", pillars: [{ score: 5, passed: true }, { score: 4, passed: true }, { score: 3, passed: false }, { score: null, passed: false }] },
-  { id: "seed-QNST", ticker: "QNST", tier: 2, type: "Earnings", catalyst: "Fiscal Q2 earnings ~early Feb (est.) — pre-earnings trim", date: "2027-02-05", entry: 20.27, current: 20.27, stop: 16.5, target: 22.64, resolved: false, ret: null, alpha: null, notes: "Watchlist (IWM < 200d)", pillars: [{ score: 4, passed: true }, { score: 5, passed: true }, { score: null, passed: false }, { score: null, passed: false }] },
+  { id: "seed-QNST", ticker: "QNST", tier: 2, type: "Earnings", catalyst: "Fiscal Q2 earnings ~early Feb (est.) - pre-earnings trim", date: "2027-02-05", entry: 20.27, current: 20.27, stop: 16.5, target: 22.64, resolved: false, ret: null, alpha: null, notes: "Watchlist (IWM < 200d)", pillars: [{ score: 4, passed: true }, { score: 5, passed: true }, { score: null, passed: false }, { score: null, passed: false }] },
   { id: "seed-PEGA", ticker: "PEGA", tier: 2, type: "Earnings", catalyst: "Trim before ~Feb 9 (est.)", date: "2027-02-09", entry: 28.39, current: 28.39, stop: 24.95, target: 31.17, resolved: false, ret: null, alpha: null, notes: "", pillars: [{ score: 2, passed: false }, { score: 1, passed: false }, { score: 3, passed: false }, { score: null, passed: false }] },
   { id: "seed-PLAB", ticker: "PLAB", tier: 2, type: "Earnings", catalyst: "Trim before ~Feb 24 (est.)", date: "2027-02-24", entry: 19.68, current: 19.68, stop: 16.26, target: 25.38, resolved: false, ret: null, alpha: null, notes: "", pillars: [{ score: 3, passed: false }, { score: 1, passed: false }, { score: 3, passed: false }, { score: null, passed: false }] },
-  { id: "seed-DCTH", ticker: "DCTH", tier: 2, type: "Earnings", catalyst: "Q4 earnings ~late Feb (est.) — pre-earnings trim", date: "2027-02-25", entry: 18.97, current: 18.97, stop: 16.4, target: 22.51, resolved: false, ret: null, alpha: null, notes: "Watchlist (IWM < 200d)", pillars: [{ score: 4, passed: true }, { score: 3, passed: false }, { score: null, passed: false }, { score: null, passed: false }] },
-  { id: "seed-VCEL", ticker: "VCEL", tier: 2, type: "Earnings", catalyst: "Q4 earnings ~late Feb (est.) — pre-earnings trim", date: "2027-02-25", entry: 62.51, current: 62.51, stop: 52, target: 64.5, resolved: false, ret: null, alpha: null, notes: "Extended vs 50d. Watchlist (IWM < 200d)", pillars: [{ score: 3, passed: false }, { score: 5, passed: true }, { score: null, passed: false }, { score: null, passed: false }] },
+  { id: "seed-DCTH", ticker: "DCTH", tier: 2, type: "Earnings", catalyst: "Q4 earnings ~late Feb (est.) - pre-earnings trim", date: "2027-02-25", entry: 18.97, current: 18.97, stop: 16.4, target: 22.51, resolved: false, ret: null, alpha: null, notes: "Watchlist (IWM < 200d)", pillars: [{ score: 4, passed: true }, { score: 3, passed: false }, { score: null, passed: false }, { score: null, passed: false }] },
+  { id: "seed-VCEL", ticker: "VCEL", tier: 2, type: "Earnings", catalyst: "Q4 earnings ~late Feb (est.) - pre-earnings trim", date: "2027-02-25", entry: 62.51, current: 62.51, stop: 52, target: 64.5, resolved: false, ret: null, alpha: null, notes: "Extended vs 50d. Watchlist (IWM < 200d)", pillars: [{ score: 3, passed: false }, { score: 5, passed: true }, { score: null, passed: false }, { score: null, passed: false }] },
   { id: "seed-STAA", ticker: "STAA", tier: 2, type: "Earnings", catalyst: "Earnings ~Mar 2 (est.)", date: "2027-03-02", entry: 24.17, current: 24.17, stop: 22.1, target: 29.57, resolved: false, ret: null, alpha: null, notes: "", pillars: [{ score: 3, passed: false }, { score: 2, passed: false }, { score: 3, passed: false }, { score: null, passed: false }] },
 ];
 
@@ -58,6 +54,28 @@ function n(value) {
   if (value === null || value === undefined || value === "") return null;
   const num = Number(value);
   return Number.isFinite(num) ? num : null;
+}
+
+function shown(txt) {
+  const s = String(txt ?? "");
+  return !s || s === "-" || s === "\u2014" ? "" : s;
+}
+function moneyText(v) {
+  return shown(formatMoney(v));
+}
+function pctText(v, digits) {
+  return shown(formatPct(v, digits));
+}
+function dateText(v) {
+  return shown(formatDate(v));
+}
+function cleanCopy(s) {
+  return String(s ?? "")
+    .replace(/_/g, " ")
+    .replace(/\s*\((?:aggregator only|unverified)\)/gi, "")
+    .replace(/\baggregator only\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function pillarsFromAny(row) {
@@ -109,7 +127,7 @@ function normalizeCall(raw) {
     ticker,
     tier: Number(raw.tier ?? raw.catalyst_tier ?? 2) || 2,
     type: raw.type || raw.catalyst_type || "",
-    catalyst: raw.catalyst || raw.catalyst_detail || raw.event || "",
+    catalyst: cleanCopy(raw.catalyst || raw.catalyst_detail || raw.event || ""),
     date,
     entry,
     current,
@@ -220,25 +238,25 @@ function renderKpis() {
     .sort((a, b) => a.days - b.days)[0];
 
   $("kpiTotal").textContent = String(sc?.call_count ?? calls.length);
-  $("kpiTotalSub").textContent = `${open} open · ${resolved} resolved`;
-  $("kpiHit").textContent = hit === null ? "—" : `${(hit * 100).toFixed(0)}%`;
-  $("kpiHitSub").textContent = hitN ? `${hitN} resolved` : "no resolved calls";
+  $("kpiTotalSub").textContent = `${open} open | ${resolved} resolved`;
+  $("kpiHit").textContent = hit === null ? "" : `${(hit * 100).toFixed(0)}%`;
+  $("kpiHitSub").textContent = hitN ? `${hitN} resolved` : "";
   $("kpiHitCard").classList.toggle("kpi-emerald", hit !== null && hit >= 0.55);
   $("kpiHitCard").classList.toggle("glow", hit !== null && hit >= 0.55);
   $("kpiHitCard").classList.toggle("kpi-crimson", hit !== null && hit < 0.55);
-  $("kpiAlpha").textContent = alpha === null ? "—" : formatPct(alpha, 2);
+  $("kpiAlpha").textContent = alpha === null ? "" : pctText(alpha, 2);
   $("kpiAlpha").className = `kpi-val mono ${alpha === null ? "" : alpha >= 0 ? "pos" : "neg"}`;
   $("kpiAlphaCard").classList.toggle("kpi-emerald", alpha !== null && alpha >= 0);
   $("kpiAlphaCard").classList.toggle("kpi-crimson", alpha !== null && alpha < 0);
-  $("kpiAlphaSub").textContent = sc?.first_read_ready ? "first-read ready" : `${sc?.remaining_for_first_read ?? "—"} to first read`;
-  $("kpiT1").textContent = t1.rate === null ? "—" : `${(t1.rate * 100).toFixed(0)}%`;
-  $("kpiT1Sub").textContent = t1.n ? `${t1.n} T1 resolved` : "no T1 resolutions";
+  $("kpiAlphaSub").textContent = "";
+  $("kpiT1").textContent = t1.rate === null ? "" : `${(t1.rate * 100).toFixed(0)}%`;
+  $("kpiT1Sub").textContent = t1.n ? `${t1.n} resolved` : "";
   if (upcoming) {
-    $("kpiNext").textContent = `${upcoming.ticker} · T-${upcoming.days}d`;
-    $("kpiNextSub").textContent = formatDate(upcoming.date);
+    $("kpiNext").textContent = `${upcoming.ticker} T-${upcoming.days}d`;
+    $("kpiNextSub").textContent = dateText(upcoming.date);
   } else {
-    $("kpiNext").textContent = "—";
-    $("kpiNextSub").textContent = "no dated open catalyst";
+    $("kpiNext").textContent = "";
+    $("kpiNextSub").textContent = "";
   }
 }
 
@@ -263,7 +281,7 @@ function timelineItems() {
       date: ev.event_date,
       days: ev.days_until ?? daysUntil(ev.event_date),
       tier: ev.tier ?? ev.catalyst_tier,
-      title: ev.title || ev.short_label || ev.event_type || "",
+      title: cleanCopy(ev.title || ev.short_label || ev.event_type || ""),
       resolved: false,
       alpha: null,
     });
@@ -274,10 +292,27 @@ function timelineItems() {
 }
 
 function renderRail() {
-  $("timelineMeta").textContent = state.stream === "live" ? "LIVE" : state.stream === "syncing" ? "SYNCING" : `CACHED ${SEED_AS_OF}`;
-  renderTimeline($("timelineRail"), timelineItems(), {
-    selectedId: state.selectedId,
-    onSelect: (id, ticker) => {
+  $("timelineMeta").textContent = "";
+  const rail = $("timelineRail");
+  const rows = timelineItems();
+  rail.innerHTML = rows.map((item) => {
+    const days = item.days;
+    const resolved = Boolean(item.resolved);
+    const dayLabel = resolved ? "RESOLVED" : days === null || days === undefined ? "" : days < 0 ? `T+${Math.abs(days)}d` : `T-${days}d`;
+    const alpha = item.alpha;
+    const alphaPill = alpha === null || alpha === undefined || !Number.isFinite(Number(alpha))
+      ? ""
+      : `<span class="status-pill ${Number(alpha) >= 0 ? "status-win" : "status-loss"}">${pctText(alpha, 1)}</span>`;
+    return `<div class="tl-node ${Number(item.tier) === 1 ? "t1" : ""} ${item.id === state.selectedId ? "current" : ""}" data-id="${escapeHtml(item.id || item.ticker)}" data-ticker="${escapeHtml(item.ticker || "")}">
+      <div class="tl-top"><strong class="mono">${escapeHtml(item.ticker || "")}</strong><span class="tl-days ${resolved ? "resolved" : ""}">${dayLabel}</span></div>
+      <span class="tl-desc">${escapeHtml(cleanCopy(item.title || ""))}</span>
+      <span class="tl-date mono">${escapeHtml(dateText(item.date))}${item.tier ? " T" + escapeHtml(item.tier) : ""} ${alphaPill}</span>
+    </div>`;
+  }).join("");
+  rail.querySelectorAll(".tl-node").forEach((node) => {
+    node.addEventListener("click", () => {
+      const id = node.dataset.id;
+      const ticker = node.dataset.ticker;
       const match = state.calls.find((c) => c.id === id) || state.calls.find((c) => c.ticker === ticker);
       if (match) {
         state.selectedId = match.id;
@@ -288,7 +323,7 @@ function renderRail() {
         $("fTicker").value = ticker;
         $("fTicker").focus();
       }
-    },
+    });
   });
 }
 
@@ -296,16 +331,15 @@ function detailHtml(call) {
   return `<div class="detail-pane">
     <div>${renderPillarRadar(call.pillars, 128)}</div>
     <div>
-      <p><strong class="mono">${escapeHtml(call.ticker)}</strong> · ${escapeHtml(call.type || "catalyst")} · ${escapeHtml(call.catalyst)}</p>
-      <p>${escapeHtml(call.notes || "No post-mortem note on file.")}</p>
+      <p><strong class="mono">${escapeHtml(call.ticker)}</strong>${call.type ? " | " + escapeHtml(call.type) : ""}</p>
+      ${call.notes ? `<p>${escapeHtml(call.notes)}</p>` : ""}
       <div class="detail-levels mono">
-        <div><span>STOP</span><strong>${formatMoney(call.stop)}</strong></div>
-        <div><span>ENTRY</span><strong>${formatMoney(call.entry)}</strong></div>
-        <div><span>CURRENT</span><strong>${formatMoney(call.current)}</strong></div>
-        <div><span>TARGET</span><strong>${formatMoney(call.target)}</strong></div>
+        ${call.stop != null ? `<div><span>STOP</span><strong>${moneyText(call.stop)}</strong></div>` : ""}
+        ${call.entry != null ? `<div><span>ENTRY</span><strong>${moneyText(call.entry)}</strong></div>` : ""}
+        ${call.current != null ? `<div><span>LAST</span><strong>${moneyText(call.current)}</strong></div>` : ""}
+        ${call.target != null ? `<div><span>TARGET</span><strong>${moneyText(call.target)}</strong></div>` : ""}
       </div>
-      ${renderZoneBar({ stop: call.stop, entry: call.entry, buyLow: call.entry, buyHigh: call.entry, trim: call.target, target: call.target, last: call.current, current: call.current })}
-      <p class="mono">Return ${formatPct(call.ret, 2)} · vs SPY ${formatPct(call.alpha, 2)} · ${escapeHtml(call.status)}</p>
+      <p class="mono">${[pctText(call.ret, 2) ? "Return " + pctText(call.ret, 2) : "", pctText(call.alpha, 2) ? "vs SPY " + pctText(call.alpha, 2) : "", call.status].filter(Boolean).join(" | ")}</p>
     </div>
   </div>`;
 }
@@ -313,8 +347,8 @@ function detailHtml(call) {
 function renderLedger() {
   const rows = filteredCalls();
   if (!rows.length) {
-    $("ledgerBody").innerHTML = `<tr><td colspan="8"><span class="empty-badge">NO CALLS IN THIS FILTER</span></td></tr>`;
-    $("ledgerCards").innerHTML = `<span class="empty-badge">NO CALLS IN THIS FILTER</span>`;
+    $("ledgerBody").innerHTML = "";
+    $("ledgerCards").innerHTML = "";
     renderTiers();
     return;
   }
@@ -332,14 +366,14 @@ function renderLedger() {
       </td>
       <td><span class="tier-badge ${c.tier === 1 ? "t1" : ""}">T${c.tier}</span></td>
       <td>
-        <span class="cat-days ${c.days !== null && c.days <= 10 && c.status === "OPEN" ? "soon" : ""}">${c.status === "OPEN" ? (c.days !== null ? (c.days < 0 ? `T+${-c.days}d` : `T-${c.days}d`) : "TBD") : "RESOLVED"}</span>
-        <span class="cat-txt" title="${escapeHtml(c.catalyst)}">${escapeHtml(c.catalyst)}</span>
-        <span class="sector-sub mono">${escapeHtml(formatDate(c.date))}</span>
+        <span class="cat-days ${c.days !== null && c.days <= 10 && c.status === "OPEN" ? "soon" : ""}">${c.status === "OPEN" ? (c.days !== null ? (c.days < 0 ? `T+${-c.days}d` : `T-${c.days}d`) : "") : "RESOLVED"}</span>
+        <span class="cat-txt">${escapeHtml(cleanCopy(c.catalyst))}</span>
+        <span class="sector-sub mono">${escapeHtml(dateText(c.date))}</span>
       </td>
       <td><span class="status-pill ${statusCls}">${c.status}</span></td>
-      <td class="num mono">${formatMoney(c.entry)}<span class="sector-sub">${formatMoney(c.current)}</span></td>
-      <td class="num mono ${retCls}">${formatPct(c.ret, 2)}</td>
-      <td class="num mono alpha-strong ${alphaCls}">${formatPct(c.alpha, 2)}</td>
+      <td class="num mono">${moneyText(c.entry)}${c.current != null && c.current !== c.entry ? `<span class="sector-sub">${moneyText(c.current)}</span>` : ""}</td>
+      <td class="num mono ${retCls}">${pctText(c.ret, 2)}</td>
+      <td class="num mono alpha-strong ${alphaCls}">${pctText(c.alpha, 2)}</td>
       <td>${renderPillarChips(c.pillars)}</td>
     </tr>`;
     const detail = state.expandedId === c.id ? `<tr class="detail-row"><td colspan="8">${detailHtml(c)}</td></tr>` : "";
@@ -365,10 +399,10 @@ function renderLedger() {
           <span class="tier-badge ${c.tier === 1 ? "t1" : ""}">T${c.tier}</span>
           <span class="status-pill ${c.status === "WIN" ? "status-win" : c.status === "LOSS" ? "status-loss" : "status-open"}">${c.status}</span>
         </div>
-        <strong class="mono ${c.alpha !== null && c.alpha < 0 ? "neg" : "pos"}">${formatPct(c.alpha, 2)}</strong>
+        <strong class="mono ${c.alpha !== null && c.alpha < 0 ? "neg" : "pos"}">${pctText(c.alpha, 2)}</strong>
       </div>
-      <span class="sector-sub">${escapeHtml(c.catalyst)} · ${escapeHtml(formatDate(c.date))}</span>
-      <div class="mono">${formatMoney(c.entry)} → ${formatMoney(c.current)} · ${formatPct(c.ret, 2)}</div>
+      <span class="sector-sub">${escapeHtml(cleanCopy(c.catalyst))}${c.date ? " | " + escapeHtml(dateText(c.date)) : ""}</span>
+      <div class="mono">${[moneyText(c.entry), moneyText(c.current), pctText(c.ret, 2)].filter(Boolean).join(" | ")}</div>
       ${renderPillarChips(c.pillars)}
       ${state.expandedId === c.id ? detailHtml(c) : ""}
     </article>`).join("");
@@ -392,8 +426,8 @@ function renderTiers() {
     const width = hit.rate === null ? 0 : Math.round(hit.rate * 100);
     return `<div class="tier-cell">
       <div class="k">T${tier}</div>
-      <div class="v mono">${rows.length} · ${hit.rate === null ? "—" : `${width}%`}</div>
-      <div class="kpi-sub mono">${alpha === null ? "alpha —" : `α ${formatPct(alpha, 1)}`}</div>
+      <div class="v mono">${rows.length}${hit.rate === null ? "" : " | " + width + "%"}</div>
+      <div class="kpi-sub mono">${alpha === null ? "" : pctText(alpha, 1)}</div>
       <div class="hit-bar"><span style="width:${width}%"></span></div>
     </div>`;
   }).join("");
@@ -444,7 +478,7 @@ async function prefillTicker() {
     setFormMsg("Invalid ticker", "err");
     return;
   }
-  setFormMsg("Prefill…");
+  setFormMsg("");
   const catalyst = $("fThesis").value.trim();
   const qs = catalyst ? `?catalyst=${encodeURIComponent(catalyst)}` : "";
   const res = await apiFetch(`/api/catalyst-journal/prefill/${encodeURIComponent(ticker)}${qs}`, { timeoutMs: 6000 });
@@ -461,10 +495,10 @@ async function prefillTicker() {
       state.form.pillars = seed.pillars.map((p) => Boolean(p.passed));
       state.form.scores = seed.pillars.map((p) => p.score);
       syncPillPills();
-      setFormMsg(`Prefill fallback · ${ticker} cached bench`, "ok");
+      setFormMsg(ticker, "ok");
       return;
     }
-    setFormMsg(res.error || "Prefill unavailable", "err");
+    setFormMsg(res.error || "Prefill failed", "err");
     return;
   }
   const p = res.data;
@@ -482,7 +516,7 @@ async function prefillTicker() {
     return Boolean(row.passed);
   });
   syncPillPills();
-  setFormMsg(`Prefill ${ticker} · ${p.tier_label || "brief"}`, "ok");
+  setFormMsg(ticker, "ok");
 }
 
 function payloadFromForm() {
@@ -515,11 +549,11 @@ async function submitCall(event) {
   event.preventDefault();
   const payload = payloadFromForm();
   if (!payload.ticker || !payload.catalyst) {
-    setFormMsg("Ticker and thesis required", "err");
+    setFormMsg("Ticker and thesis", "err");
     return;
   }
   $("submitBtn").disabled = true;
-  setFormMsg("Logging…");
+  setFormMsg("");
   const res = await apiFetch("/api/catalyst-journal/entries", { method: "POST", body: payload, timeoutMs: 6000 });
   $("submitBtn").disabled = false;
   if (!res.ok) {
@@ -546,7 +580,7 @@ async function submitCall(event) {
   state.scorecard = null;
   paintAll();
   setFormMsg(`Logged ${appended.ticker}`, "ok");
-  showToast(`Logged ${appended.ticker} · ${saved.logged_at || "now"}`);
+  showToast("Logged " + appended.ticker);
 }
 
 function applyScorecard(data) {
@@ -575,7 +609,7 @@ function applyCalendar(data) {
 async function hydrate() {
   setStreamStatus("syncing");
   state.stream = "syncing";
-  $("timelineMeta").textContent = "SYNCING";
+  $("timelineMeta").textContent = "";
 
   const cachedScore = readCache("/api/catalyst-scorecard");
   const cachedJournal = readCache("/api/catalyst-journal");
@@ -695,9 +729,9 @@ mountHeader({
   activePage: "journal",
   getTickers: () => state.calls.map((c) => ({ ticker: c.ticker, sub: c.catalyst })),
   actions: [
-    { label: "New catalyst call", sub: "Focus quick-entry form", run: () => $("fTicker").focus() },
-    { label: "Filter: Open calls", sub: "Ledger", run: () => { state.filter = "open"; paintAll(); } },
-    { label: "Filter: Resolved calls", sub: "Ledger", run: () => { state.filter = "resolved"; paintAll(); } },
+    { label: "New call", sub: "", run: () => $("fTicker").focus() },
+    { label: "Open", sub: "", run: () => { state.filter = "open"; paintAll(); } },
+    { label: "Resolved", sub: "", run: () => { state.filter = "resolved"; paintAll(); } },
   ],
 });
 

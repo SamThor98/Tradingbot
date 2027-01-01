@@ -38,8 +38,8 @@ export function adaptLocalBacktestChatUi() {
   const sub = document.querySelector("#strategyChatPanel .backtest-chat-subhead, #strategyChatPanel .chat-subhead");
   if (sub) {
     sub.textContent = local
-      ? "Chat is not on this computer. These buttons queue a 5-year or 8-year replay the same way the form does."
-      : "The assistant validates your settings and can queue the same backtest job as the form. Tool details stay collapsed unless you expand them.";
+      ? "Buttons queue a 5-year or 8-year replay."
+      : "Chat can queue the same backtest as the form.";
   }
   const inputRow = document.querySelector("#strategyChatPanel .chat-input-row");
   if (inputRow) inputRow.classList.toggle("hidden", local);
@@ -77,8 +77,8 @@ export function renderStrategyChatMessages() {
     const hint = document.createElement("div");
     hint.className = "chat-empty-hint";
     hint.textContent = state.publicConfig?.saas_mode
-      ? "Describe the universe, date range, and any rule tweaks. Examples below."
-      : "Use a Queue button below. Typing here cannot start a backtest on this computer.";
+      ? "Describe the universe and date range."
+      : "Use a Queue button below.";
     el.appendChild(hint);
     if (chips) chips.classList.remove("hidden");
     return;
@@ -166,8 +166,7 @@ export async function sendStrategyChat({ refreshBacktestRuns = async () => {}, s
     state.strategyChatMessages.push({
       role: "assistant",
       content:
-        "Strategy chat requires the hosted (SaaS) backend and is not available on this local install. " +
-        "Use Queue last 5 years / Queue last 8 years on Backtest home, or the Shortcuts buttons in Edit settings.",
+        "Chat is not available here. Queue last 5 years or last 8 years on Backtest home.",
     });
     input.value = "";
     renderStrategyChatMessages();

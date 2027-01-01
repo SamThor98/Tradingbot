@@ -5,8 +5,6 @@
 
 import { state } from "../modules/state.js";
 import { api } from "../modules/api.js";
-import { applyProvenance } from "../modules/freshness.js";
-
 const CONTEXT_KEYS = [
   "ticker",
   "signal_score",
@@ -14,7 +12,6 @@ const CONTEXT_KEYS = [
   "stop_pct",
   "sma_50",
   "volume_ratio",
-  "_data_quality",
   "strategy",
   "strategy_id",
   "rank",
@@ -84,7 +81,7 @@ function plainLanguage(text) {
       .replaceAll("volume_ratio", "volume ratio")
       .replaceAll("signal_score", "signal score")
       .replaceAll("stop_pct", "stop")
-      .replaceAll("_data_quality", "data quality")
+      .replaceAll("_data_quality", "")
       .replaceAll("specialist_briefs", "specialist notes"),
   );
 }
@@ -195,11 +192,6 @@ function renderResult(data) {
   advisory.textContent = "Advisory. Not an order.";
   head.appendChild(advisory);
   host.appendChild(head);
-  const provenance = document.createElement("div");
-  provenance.className = "provenance-host";
-  host.appendChild(provenance);
-  applyProvenance(provenance, data?.provenance);
-
   const reason = sentences(plainLanguage(review?.summary))
     .filter((line) => !isBoilerplate(line))
     .slice(0, 2);
@@ -272,23 +264,8 @@ function renderResult(data) {
     }
   }
 
-  const sources = (Array.isArray(result.citations) ? result.citations : []).map(citationLabel).filter(Boolean);
-  if (sources.length) {
-    const section = document.createElement("section");
-    section.className = "grok-review-block";
-    const title = document.createElement("h4");
-    title.textContent = "Sources";
-    section.appendChild(title);
-    const list = document.createElement("ul");
-    list.className = "grok-review-citations";
-    sources.forEach((source) => {
-      const li = document.createElement("li");
-      li.textContent = source;
-      list.appendChild(li);
-    });
-    section.appendChild(list);
-    host.appendChild(section);
-  }
+  void citationLabel;
+  void result.citations;
 
   const cursor = stages.find((stage) => stage.stage === "cursor");
   const github = stages.find((stage) => stage.stage === "github");
@@ -305,7 +282,7 @@ function renderResult(data) {
   if (notes.length) addParagraph(host, notes.join(" "), "muted small");
 
   const tokens = Number(usage.total_tokens) || 0;
-  const cost = usage.cost_usd == null ? "" : ` · about $${Number(usage.cost_usd).toFixed(4)}`;
+  const cost = usage.cost_usd == null ? "" : ` | about $${Number(usage.cost_usd).toFixed(4)}`;
   if (tokens || cost) {
     addParagraph(host, `${tokens} tokens${cost}`, "grok-review-meta");
   }
@@ -323,23 +300,19 @@ async function loadCapabilities() {
   const out = await api.get("/api/agents/grok/capabilities");
   const mode = document.getElementById("grokReviewMode");
   if (!out.ok) {
-    if (mode) mode.textContent = "Capabilities unavailable.";
+    if (mode) mode.textContent = "";
     return;
   }
   const data = out.data || {};
   if (mode) {
     const key = data.key_configured ? "key set" : "no xAI key";
-    const gate = data.mode === "off" ? " Off does not call xAI." : " Ask Grok writes the answer in Output.";
-    mode.textContent = `Mode ${data.mode || "off"} · ${data.model || "grok-4.7"} · ${key}.${gate}`;
+    mode.textContent = `Mode ${data.mode || "off"} | ${data.model || "grok-4.7"} | ${key}`;
   }
-  let host = document.getElementById("grokReviewProvenance");
-  if (!host && mode?.parentElement) {
-    host = document.createElement("div");
-    host.id = "grokReviewProvenance";
-    host.className = "provenance-host";
-    mode.insertAdjacentElement("afterend", host);
+  const host = document.getElementById("grokReviewProvenance");
+  if (host) {
+    host.hidden = true;
+    host.replaceChildren();
   }
-  applyProvenance(host, data.provenance);
 }
 
 function selectedRole() {
@@ -369,7 +342,7 @@ async function askGrok() {
   const ticker = String(document.getElementById("grokReviewTicker")?.value || "").trim().toUpperCase();
   const effort = document.getElementById("grokReviewEffort")?.value || "";
   if (btn) btn.disabled = true;
-  setStatus("Asking Grok. A reasoning call can take a minute.");
+  setStatus("Asking Grok.");
   const body = {
     prompt,
     role: selectedRole(),
@@ -388,7 +361,7 @@ async function askGrok() {
     return;
   }
   const grok = (out.data?.stages || []).find((stage) => stage.stage === "grok");
-  setStatus(grok?.status === "skipped" ? "Skipped. Grok mode is off, so xAI was not called." : "Output is below. This is not an order.");
+  setStatus(grok?.status === "skipped" ? "Skipped. Grok is off." : "Advisory. Not an order.");
   rememberOutput(out.data);
   renderResult(out.data);
   document.getElementById("grokReviewResult")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -408,7 +381,7 @@ export function bindGrokReview() {
   document.getElementById("grokReviewRole")?.addEventListener("change", applySearchDefault);
   document.getElementById("grokReviewUseScanBtn")?.addEventListener("click", () => {
     const ticker = fillFromScan(tickerFromDetail());
-    setStatus(ticker.ticker ? `Using ${ticker.ticker} from the open setup.` : "Select a scan row first.");
+    setStatus(ticker.ticker ? `Using ${ticker.ticker}.` : "Select a scan row.");
   });
   document.getElementById("grokReviewAskBtn")?.addEventListener("click", () => {
     void askGrok();
@@ -421,7 +394,7 @@ export function bindGrokReview() {
     const saved = sessionStorage.getItem(LAST_OUTPUT_KEY);
     if (saved) {
       renderResult(JSON.parse(saved));
-      setStatus("Last review is in Output. This is not an order.");
+      setStatus("Last review. Not an order.");
     }
   } catch {
     /* Ignore a stale saved output. */

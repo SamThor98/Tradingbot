@@ -82,7 +82,7 @@ export function createOperationsController(ctx) {
       if (!btn || btn.disabled) return;
       if (
         !confirm(
-          "Reject all pending trades? They will move to rejected status and disappear from the pending queue.",
+          "Reject all pending trades?",
         )
       ) {
         return;
@@ -103,14 +103,14 @@ export function createOperationsController(ctx) {
       logEvent({ kind: "trade", severity: "info", message: `Cleared ${n} pending trade(s).` });
       updateActionCenter({
         title: n ? "Pending queue cleared" : "Nothing to clear",
-        message: n ? `Rejected ${n} pending trade(s).` : "There were no pending trades.",
+        message: n ? `Rejected ${n} pending trade(s).` : "No pending trades.",
         severity: n ? "warn" : "info",
       });
       await refreshPending();
     });
 
     document.getElementById("deleteAllTradesBtn")?.addEventListener("click", async () => {
-      if (!confirm("Permanently delete ALL trades from history? This cannot be undone.")) return;
+      if (!confirm("Delete ALL trades from history?")) return;
       const btn = document.getElementById("deleteAllTradesBtn");
       if (btn) btn.disabled = true;
       const out = await api.post("/api/pending-trades/delete-all", {});

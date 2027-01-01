@@ -23,7 +23,7 @@ function renderHealth(data) {
   if (!banner || !data) return;
   const level = data.level || "unknown";
   banner.dataset.level = level;
-  if (levelEl) levelEl.textContent = `Data health: ${level}`;
+  if (levelEl) levelEl.textContent = level && level !== "unknown" ? `Health: ${level}` : "";
   const auth = data.auth || {};
   const bars = data.bars || {};
   const refresh = data.last_successful_market_refresh_at || "Pending";
@@ -32,7 +32,7 @@ function renderHealth(data) {
     detail.innerHTML = [
       `Last market refresh: ${escapeHtml(refresh)}`,
       `Bars: ${escapeHtml(bars.label || "Pending")}`,
-      `Schwab market auth: ${escapeHtml(auth.status || "unknown")}`,
+      auth.status ? `Schwab market auth: ${escapeHtml(auth.status)}` : "",
       auth.usable ? "" : `<a href="${escapeHtml(reauth)}">Reconnect market data</a>`,
     ]
       .filter(Boolean)

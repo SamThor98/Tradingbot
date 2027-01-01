@@ -1,8 +1,5 @@
 /**
- * Data Streams & Freshness panel. Read-only. Does not fetch vendor data.
- *
- * Shows every platform stream, how fresh it is, universe coverage,
- * point-in-time safety, $0 cost, and which features depend on it.
+ * Data Streams panel. Read-only. Does not fetch vendor data.
  */
 
 import { api } from "../modules/api.js";
@@ -37,13 +34,6 @@ function statusLabel(status) {
   return STATUS_LABEL[status] || safeText(status);
 }
 
-function completenessPercent(summary) {
-  const total = Number(summary?.total) || 0;
-  const live = Number(summary?.live) || 0;
-  if (!total) return 0;
-  return Math.round((live / total) * 100);
-}
-
 export function filterStreams(streams, filterId) {
   const rows = Array.isArray(streams) ? streams : [];
   if (!filterId || filterId === "all") return rows;
@@ -69,7 +59,6 @@ function streamRow(row) {
     <td>${badge(pit, row.pit_safe ? "pit" : "warn")} ${badge("$0", "cost")}</td>
     <td>${escapeHtml(feeds)}</td>
     <td>
-      <p>${escapeHtml(safeText(row.why_it_matters))}</p>
       <p class="dsh-muted">${escapeHtml(safeText(row.next_action))}</p>
     </td>
   </tr>`;
@@ -86,7 +75,6 @@ function streamCard(row) {
     <p class="dsh-muted">${escapeHtml(safeText(row.category))} · as of ${escapeHtml(safeText(row.as_of))} · coverage ${escapeHtml(String(row.coverage_count ?? 0))}</p>
     <p>${badge(row.pit_safe ? "PIT safe" : "Not PIT", row.pit_safe ? "pit" : "warn")} ${badge("$0", "cost")}</p>
     <p><strong>Feeds:</strong> ${escapeHtml(feeds)}</p>
-    <p>${escapeHtml(safeText(row.why_it_matters))}</p>
     <p class="dsh-muted">${escapeHtml(safeText(row.next_action))}</p>
   </article>`;
 }
@@ -98,12 +86,11 @@ export function renderDataStreamsHealthHtml(payload, filterId = "all") {
     return buildOperatorAlertHtml({
       tone: "neutral",
       headline: "No data streams to show.",
-      detail: "The completeness inspector returned an empty list.",
+      detail: "",
     });
   }
   const summary = data.summary || {};
   const visible = filterStreams(streams, filterId);
-  const pct = completenessPercent(summary);
   const pills = FILTERS.map((item) => {
     const pressed = item.id === filterId ? "true" : "false";
     return `<button type="button" class="dsh-pill" data-dsh-filter="${escapeHtml(item.id)}" aria-pressed="${pressed}">${escapeHtml(item.label)}</button>`;
@@ -122,16 +109,11 @@ export function renderDataStreamsHealthHtml(payload, filterId = "all") {
         ${escapeHtml(String(summary.fail_closed ?? 0))} fail closed
       </p>
     </div>
-    <div class="dsh-progress-wrap">
-      <label for="dataStreamsHealthProgress">Completeness</label>
-      <progress id="dataStreamsHealthProgress" max="100" value="${pct}">${pct}%</progress>
-      <span class="dsh-nums">${pct}% live</span>
-    </div>
-    <p class="dsh-help">${escapeHtml(safeText(data.help))}</p>
+    ${data.help ? `<p class="dsh-help">${escapeHtml(safeText(data.help))}</p>` : ""}
     ${emptyFilter}
     <div class="dsh-table-wrap">
       <table class="dsh-table">
-        <caption>Platform data streams, freshness, coverage, and dependent features</caption>
+        <caption>Platform data streams</caption>
         <thead>
           <tr>
             <th scope="col">Stream</th>
@@ -140,7 +122,7 @@ export function renderDataStreamsHealthHtml(payload, filterId = "all") {
             <th scope="col">Coverage</th>
             <th scope="col">Trust</th>
             <th scope="col">Feeds</th>
-            <th scope="col">Why it matters / next action</th>
+            <th scope="col">Next action</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
@@ -170,7 +152,7 @@ export async function refreshDataStreamsHealth() {
   const body = document.getElementById(BODY_ID);
   if (!body) return;
   body.setAttribute("data-async-state", "loading");
-  body.innerHTML = `<p class="dsh-muted" role="status">Reading local data-stream caches…</p>`;
+  body.innerHTML = `<p class="dsh-muted" role="status">Loading streams.</p>`;
   const out = await api.get(DATA_STREAMS_HEALTH_PATH);
   if (!out?.ok) {
     body.setAttribute("data-async-state", "error");

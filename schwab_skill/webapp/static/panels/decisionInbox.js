@@ -49,7 +49,7 @@ function restoreDraft(body, payload) {
     if (field) field.value = values[name];
   });
   if (values.scanAt !== scanClock(payload, id)) {
-    showStatus("The scan changed after you started this note. Check the evidence above before recording.");
+    showStatus("The scan changed after you started this note. Recheck before recording.");
   }
 }
 
@@ -117,7 +117,7 @@ export async function refreshDecisionInbox() {
     if (section) section.dataset.state = "error";
     const missing = Number(out.status) === 404;
     const message = missing
-      ? "Decision inbox API is not on this running process. Static UI can load, but records stay unavailable until the operator restarts the dashboard."
+      ? "Decision inbox unavailable."
       : out.user_message || out.error || "Decision inbox failed.";
     stashDraft(body);
     const focus = captureFocus(body);

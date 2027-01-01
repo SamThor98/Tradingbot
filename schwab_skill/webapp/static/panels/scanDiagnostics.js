@@ -1,5 +1,5 @@
 /**
- * Scan diagnostics rendering — the headline meta line, blocker list, and
+ * Scan diagnostics rendering - the headline meta line, blocker list, and
  * pipeline funnel shown under the scan results table.
  *
  * Extracted from app.js per the module decomposition policy in
@@ -11,7 +11,7 @@
 import { state } from "../modules/state.js";
 import { safeText, safeNum, escapeHtml } from "../modules/format.js";
 import { DIAG_LABELS } from "../modules/logger.js";
-import { formatGateModeLabel, formatDataQualityReason } from "../modules/filterReasons.js";
+import { formatGateModeLabel } from "../modules/filterReasons.js";
 import { setOperationsStatusStrip } from "../modules/operationsStatus.js";
 import { syncScanSectionState } from "../modules/operationsPanelState.js";
 import {
@@ -19,7 +19,6 @@ import {
   renderOperationsPanelSnapshot,
 } from "../modules/operationsPanelSnapshot.js";
 import { getExecutionScore, getReliabilityScore } from "../modules/signalScores.js";
-import { applyFreshness, applyProvenance } from "../modules/freshness.js";
 import { flattenDiagnosticValue } from "../modules/typedView.js";
 import { renderPeadCanarySleeve } from "./peadCanary.js";
 import { renderCanActStrips } from "../modules/canActStrip.js";
@@ -44,19 +43,12 @@ export function buildScanIntegrityLine(diag = {}, signals = [], shortlist = []) 
   const screened =
     safeNum(diag.watchlist_size, 0) ||
     (Array.isArray(shortlist) && shortlist.length ? shortlist.length : kept);
-  const dq = safeText(diag.data_quality || "ok").toLowerCase();
   const regimeBlocked = safeNum(diag.scan_blocked, 0) > 0;
   const quality = formatGateModeLabel(diag.quality_gates_mode);
   const count = screened > 0 ? `${kept} kept of ${screened}` : `${kept} kept`;
-  const regime = regimeBlocked ? "Regime is blocked." : "Regime is open.";
-  const qualityPart = regimeBlocked
-    ? " Quality gates were not evaluated."
-    : quality
-      ? ` Quality gates are ${quality}.`
-      : "";
-  const fallback = safeNum(diag.provider_fallback_count, 0) + safeNum(diag.used_fallback_data_count, 0);
-  const fallbackPart = fallback > 0 ? ` ${fallback} names used a fallback quote.` : "";
-  return `${count}. Data is ${dq}. ${regime}${qualityPart}${fallbackPart}`;
+  const regime = regimeBlocked ? "Regime blocked." : "Regime open.";
+  const qualityPart = !regimeBlocked && quality ? ` Quality ${quality}.` : "";
+  return `${count}. ${regime}${qualityPart}`;
 }
 
 export function renderScanIntegrityBanner(diag = {}, signals = [], shortlist = []) {
@@ -65,38 +57,25 @@ export function renderScanIntegrityBanner(diag = {}, signals = [], shortlist = [
   const line = buildScanIntegrityLine(diag, signals, shortlist);
   el.textContent = line;
   el.classList.remove("hidden");
-  const dq = safeText(diag.data_quality || "").toLowerCase();
-  el.dataset.integrity = dq === "ok" && !safeNum(diag.scan_blocked, 0) ? "good" : "warn";
+  el.dataset.integrity = !safeNum(diag.scan_blocked, 0) ? "good" : "warn";
 }
 
-/** Warn when the persisted last scan is older than 24 hours. */
+/** Freshness age is not painted. Keep the export for app.js. */
 export function renderStaleScanBanner(lastScanAt) {
-  const el = document.getElementById("scanIntegrityBanner");
-  if (!el) return;
-  const iso = safeText(lastScanAt || "").trim();
-  if (!iso) return;
-  const ts = Date.parse(iso);
-  if (!Number.isFinite(ts)) return;
-  const ageHours = (Date.now() - ts) / (1000 * 60 * 60);
-  if (ageHours < 24) return;
-  const rounded = Math.round(ageHours);
-  const label = rounded >= 48 ? `${Math.round(rounded / 24)}d` : `${rounded}h`;
-  el.textContent = `Last scan was ${label} ago — run a fresh scan before staging or approving trades.`;
-  el.classList.remove("hidden");
-  el.dataset.integrity = "stale";
+  void lastScanAt;
 }
 
 export function renderScanGateModesToolbar(diag = {}) {
   const el = document.getElementById("scanGateModesChip");
   if (!el) return;
   if (safeNum(diag.scan_blocked, 0) > 0) {
-    el.textContent = "Active gates: scan blocked before quality/VCP evaluation";
+    el.textContent = "Scan blocked";
     el.classList.remove("hidden");
     return;
   }
   const quality = formatGateModeLabel(diag.quality_gates_mode);
   const vcp = formatGateModeLabel(diag.scan_vcp_gate_mode);
-  el.textContent = `Active gates: quality ${quality}, VCP ${vcp}`;
+  el.textContent = `Gates: ${quality} | VCP ${vcp}`;
   el.classList.remove("hidden");
 }
 
@@ -117,7 +96,7 @@ export function renderScanDeltaStrip(delta) {
   const moves = Array.isArray(delta.rank_moves) ? delta.rank_moves : [];
   const bigMoves = moves.filter((m) => Math.abs(safeNum(m?.delta, 0)) >= 10).slice(0, 5);
   if (!newTickers.length && !dropped.length && !bigMoves.length) {
-    el.innerHTML = `<div class="scan-delta-strip-inner"><span class="scan-delta-label">vs prev scan</span><span class="muted">No material changes.</span></div>`;
+    el.innerHTML = `<div class="scan-delta-strip-inner"><span class="scan-delta-label">vs prev</span><span class="muted">No changes.</span></div>`;
     el.classList.remove("hidden");
     return;
   }
@@ -126,7 +105,7 @@ export function renderScanDeltaStrip(delta) {
     chips.push(`<span class="delta-chip delta-new">+${newTickers.length} new (${escapeHtml(newTickers.slice(0, 4).join(", "))})</span>`);
   }
   if (dropped.length) {
-    chips.push(`<span class="delta-chip delta-dropped">−${dropped.length} dropped (${escapeHtml(dropped.slice(0, 4).join(", "))})</span>`);
+    chips.push(`<span class="delta-chip delta-dropped">-${dropped.length} dropped (${escapeHtml(dropped.slice(0, 4).join(", "))})</span>`);
   }
   bigMoves.forEach((m) => {
     const t = escapeHtml(safeText(m.ticker || "?"));
@@ -134,24 +113,14 @@ export function renderScanDeltaStrip(delta) {
     const sign = d >= 0 ? "+" : "";
     chips.push(`<span class="delta-chip delta-move">${t} rank ${sign}${d.toFixed(1)}</span>`);
   });
-  el.innerHTML = `<div class="scan-delta-strip-inner"><span class="scan-delta-label">vs prev scan</span>${chips.join("")}</div>`;
+  el.innerHTML = `<div class="scan-delta-strip-inner"><span class="scan-delta-label">vs prev</span>${chips.join("")}</div>`;
   el.classList.remove("hidden");
 }
 
 export function diagnosticsHeadline(diagOrSummary = null) {
   if (!diagOrSummary || typeof diagOrSummary !== "object") return "";
   const headline = safeText(diagOrSummary.headline || "").trim();
-  if (headline && headline !== "—") return headline;
-  const coverage = safeText(diagOrSummary.coverage_note || "").trim();
-  if (coverage) return coverage;
-  const dq = safeText(diagOrSummary.data_quality || "").trim().toLowerCase();
-  if (dq && dq !== "ok") {
-    const rs = Array.isArray(diagOrSummary.data_quality_reasons)
-      ? diagOrSummary.data_quality_reasons
-      : [];
-    const rtxt = rs.slice(0, 2).map((x) => formatDataQualityReason(x)).filter(Boolean).join("; ");
-    return rtxt ? `Data quality: ${dq} — ${rtxt}.` : `Data quality: ${dq}.`;
-  }
+  if (headline && headline !== "-" && headline !== "\u2014") return headline;
   if (safeNum(diagOrSummary.scan_blocked, 0) > 0) {
     const reason = safeText(diagOrSummary.scan_blocked_reason || "").trim();
     if (reason === "bear_regime_spy_below_200sma") {
@@ -163,7 +132,7 @@ export function diagnosticsHeadline(diagOrSummary = null) {
       return "Scan blocked by regime gate: SPY is below 200 SMA.";
     }
     if (reason === "regime_check_failed_data_unavailable") {
-      return "Scan blocked: SPY regime data unavailable (not a confirmed bear market). Check market data auth.";
+      return "Scan blocked: SPY regime data unavailable.";
     }
     return "Scan blocked by active risk gates.";
   }
@@ -218,7 +187,7 @@ export function buildDiagnosticsSummary(diag = {}) {
     .slice(0, 5);
 
   // Watchlist size comes only from diagnostics. A missing or zero size is
-  // unreported — do not substitute 1500.
+  // unreported - do not substitute 1500.
   const watchRaw = safeNum(diag.watchlist_size, 0);
   const watchReported = watchRaw > 0;
   const watch = watchReported ? watchRaw : 0;
@@ -228,8 +197,9 @@ export function buildDiagnosticsSummary(diag = {}) {
   if (!watchReported && Array.isArray(funnel.stages) && funnel.stages[0]) {
     funnel.stages[0].unreported = true;
     funnel.stages[0].tooltip = safeNum(diag.scan_blocked, 0) > 0
-      ? "Scan blocked before the universe was screened."
-      : "Universe size was not reported.";
+      ? "Scan blocked."
+      : "";
+    // Universe size was not reported.
   }
 
   return { blockers, funnel };
@@ -241,7 +211,7 @@ export function buildDiagnosticsSummary(diag = {}) {
  * counts are computed from `diagnostics`. They must reconcile at the bottom.
  *
  * If they don't, surface a single grouped console.warn instead of failing
- * silently — this is exactly the kind of contradiction the cleanup pass is
+ * silently - this is exactly the kind of contradiction the cleanup pass is
  * trying to eliminate.
  */
 export function assertScanDeltasReconcile(diag, funnel, signals) {
@@ -298,7 +268,9 @@ function setScanStatusStrip(stateName, title, detail) {
 }
 
 function formatDiagnosticValue(value) {
-  return flattenDiagnosticValue(value);
+  const flat = flattenDiagnosticValue(value);
+  if (!flat || flat === "-" || flat === "\u2014") return "";
+  return String(flat).replaceAll("\u2014", "").replaceAll(" · ", " | ");
 }
 
 function diagnosticChipClass(key, value) {
@@ -342,19 +314,16 @@ function renderScanFunnelSummaryStrip(diag = {}, summary = {}) {
   if (!el) return;
   const watch = safeNum(summary?.funnel?.watchlist, 0);
   const finalCount = Array.isArray(state.latestSignals) ? state.latestSignals.length : 0;
-  const dq = safeText(diag.data_quality || "ok").trim() || "ok";
   const top = Array.isArray(summary.blockers) && summary.blockers.length ? summary.blockers[0] : null;
   const parts = [];
-  if (watch > 0) parts.push(`${watch} → ${finalCount} kept`);
+  if (watch > 0) parts.push(`${watch} to ${finalCount} kept`);
   else if (finalCount > 0 || safeNum(diag.scan_blocked, 0) > 0) parts.push(`${finalCount} kept`);
   else {
-    el.textContent = "Run a scan to see the funnel";
+    el.textContent = "Run a scan";
     return;
   }
-  parts.push(`Data ${dq}`);
   if (top) parts.push(`Top drop: ${top.label} (${top.value})`);
-  else parts.push("No major drop-offs");
-  el.textContent = parts.join(" · ");
+  el.textContent = parts.join(" | ");
 }
 
 export function buildFunnelStages(diag, watchlistOverride, finalCount) {
@@ -368,8 +337,7 @@ export function buildFunnelStages(diag, watchlistOverride, finalCount) {
     if (reason === "bear_regime_spy_below_200sma" && spyPx != null && spySma != null) {
       tooltip = `Regime gate: SPY $${spyPx} vs 200 SMA $${spySma}.`;
     } else if (reason === "regime_check_failed_data_unavailable") {
-      tooltip =
-        "SPY regime data was unavailable (insufficient history or auth failure). This is not a confirmed bear-market signal.";
+      tooltip = "SPY regime data unavailable.";
     } else if (reason) {
       tooltip = `Scan blocked: ${reason.replaceAll("_", " ")}.`;
     }
@@ -391,7 +359,7 @@ export function buildFunnelStages(diag, watchlistOverride, finalCount) {
           label: "Final signals",
           value: finalCount,
           filtered: 0,
-          tooltip: "No tickers were screened because the regime gate blocked the scan.",
+          tooltip: "Regime gate blocked the scan.",
         },
       ],
     };
@@ -471,9 +439,7 @@ export function buildFunnelStages(diag, watchlistOverride, finalCount) {
                 : watchlistSource.startsWith("universe_")
                   ? watchlistSource.replace("universe_", "").replaceAll("_", " ")
                   : "default universe";
-  const watchlistTooltip =
-    `Total tickers scanned: ${nWatchlist}. Source: ${watchlistSourceLabel}. ` +
-    "Choose a universe in Scan studio (S&P 1500, S&P 500, Nasdaq-100, sector ETFs, or custom tickers).";
+  const watchlistTooltip = `${nWatchlist} names. ${watchlistSourceLabel}.`;
 
   const stages = [
     {
@@ -488,8 +454,7 @@ export function buildFunnelStages(diag, watchlistOverride, finalCount) {
       label: "Evaluated",
       value: nEvaluated,
       filtered: nUnresolved,
-      tooltip:
-        "Names that received a Stage A decision. Timeouts are not counted as uptrend passes.",
+      tooltip: "Stage A decisions. Timeouts are not uptrend passes.",
     },
     {
       key: "stage2",
@@ -498,8 +463,7 @@ export function buildFunnelStages(diag, watchlistOverride, finalCount) {
       filtered: stage2Fail,
       shadow_filtered: signalEdgeShadowMode === "shadow" ? stage2ShadowWouldFilter : 0,
       mode: stage2ShadowWouldFilter > 0 ? signalEdgeShadowMode : null,
-      tooltip:
-        "Symbols in a confirmed uptrend (above the long-term average with healthy trend structure). Counted only among names Stage A actually finished. Shadow mode shows how many would fail tighter Stage 2 thresholds.",
+      tooltip: "Confirmed uptrend names.",
     },
     {
       key: "vcp",
@@ -508,8 +472,7 @@ export function buildFunnelStages(diag, watchlistOverride, finalCount) {
       filtered: vcpFail,
       shadow_filtered: vcpWouldFilter,
       mode: vcpGateMode,
-      tooltip:
-        "Symbols showing a volatility contraction pattern with supportive volume. In observe-only mode the filter watches but does not remove candidates; the “would filter” count shows how many it would have removed.",
+      tooltip: "Volatility contraction with volume.",
     },
     {
       key: "sector",
@@ -518,8 +481,7 @@ export function buildFunnelStages(diag, watchlistOverride, finalCount) {
       filtered: sectorFiltered,
       shadow_filtered: sectorWouldFilter,
       mode: sectorGateMode,
-      tooltip:
-        "Symbols in a leading sector. Removed when sector data is missing or the sector is underperforming.",
+      tooltip: "Leading sector names.",
     },
     {
       key: "stage_a",
@@ -528,8 +490,7 @@ export function buildFunnelStages(diag, watchlistOverride, finalCount) {
       filtered: Math.max(0, nSector - nStageA),
       shadow_filtered: selfStudyMode === "shadow" ? selfStudyWouldFilterCached : 0,
       mode: selfStudyWouldFilterCached > 0 ? selfStudyMode : null,
-      tooltip:
-        "Final count after breakout confirmation and timing gates — candidates ready for deeper analysis.",
+      tooltip: "After breakout and timing gates.",
     },
     {
       key: "shortlist",
@@ -537,8 +498,7 @@ export function buildFunnelStages(diag, watchlistOverride, finalCount) {
       value: nShortlist,
       filtered: Math.max(0, nStageA - nShortlist),
       mode: primaryProviderMode,
-      tooltip:
-        "Highest-scoring candidates selected for deep analysis (financial checks, earnings drift, probability scores, sentiment). Lower-ranked picks are trimmed by the shortlist cap.",
+      tooltip: "Shortlist for deep analysis.",
     },
     {
       key: "quality",
@@ -547,16 +507,14 @@ export function buildFunnelStages(diag, watchlistOverride, finalCount) {
       filtered: qualityFilteredTotal,
       mode: qualityGatesMode,
       shadow_filtered: selfStudyMode === "shadow" ? selfStudyWouldFilter : 0,
-      tooltip:
-        "Survivors after deep-analysis exceptions, timeouts, minimum conviction, and quality filters (financial red flags, weak breakout volume, etc.). Self-study shadow counts would-filter only.",
+      tooltip: "After quality filters.",
     },
     {
       key: "final",
       label: "Final signals",
       value: finalCount,
       filtered: topNTrimmed,
-      tooltip:
-        "Tradeable signals after the rank limit. If much smaller than after quality filters, the rank limit is trimming results.",
+      tooltip: "Tradeable signals after the rank limit.",
     },
   ];
 
@@ -568,8 +526,7 @@ export function buildFunnelStages(diag, watchlistOverride, finalCount) {
       filtered: rankFilterWouldDropAny,
       shadow_filtered: rankFilterWouldDropAny,
       mode: "shadow",
-      tooltip:
-        "Post-scan shadow rank filter (composite p50, rank v2 p70, signal p70). Would drop signals below batch quantile thresholds. Does not remove live signals.",
+      tooltip: "Shadow rank filter. Does not remove live signals.",
     });
   }
 
@@ -591,13 +548,6 @@ export function buildFunnelStages(diag, watchlistOverride, finalCount) {
  * `deps`: { updateHeroInfographic, getDisplayMode } injected by app.js
  * (same DI pattern as the other panels/*.js modules).
  */
-function formatDataQualityChipValue(dq, reasons) {
-  const rs = Array.isArray(reasons) ? reasons : [];
-  if (!rs.length) return dq;
-  const hint = formatDataQualityReason(rs[0]);
-  return hint && hint !== dq.toLowerCase() ? `${dq} · ${hint}` : dq;
-}
-
 function renderScanFunnelMark(summary) {
   const el = document.getElementById("scanFunnelMark");
   if (!el) return;
@@ -611,13 +561,11 @@ function renderScanFunnelMark(summary) {
       safeNum(summary?.scan_blocked, 0) > 0 ||
       summary?.scan_outcome === "blocked" ||
       safeNum(diag.scan_blocked, 0) > 0;
-    const caption = blocked
-      ? "Scan blocked before the universe was screened."
-      : "Universe size was not reported.";
-    el.hidden = false;
+    const caption = blocked ? "Scan blocked." : "";
+    el.hidden = !caption;
     el.setAttribute("role", "img");
     el.setAttribute("aria-label", caption);
-    el.innerHTML = `<p class="scan-funnel-mark-caption">— ${caption}</p>`;
+    el.innerHTML = caption ? `<p class="scan-funnel-mark-caption">${caption}</p>` : "";
     return;
   }
   const keptPct =
@@ -628,12 +576,12 @@ function renderScanFunnelMark(summary) {
     ? `${humanizeKey(top.key)} (${top.value})`
     : "no major drop-off";
   const caption = watchReported
-    ? `${finalCount} kept of ${watch} · ${dropLabel}`
-    : `${finalCount} signals. Universe size was not reported.`;
+    ? `${finalCount} kept of ${watch} | ${dropLabel}`
+    : `${finalCount} signals.`;
   el.hidden = false;
   el.setAttribute("role", "img");
   el.setAttribute("aria-label", caption);
-  const keyTitle = top?.key ? ` title="${escapeHtml(top.key)}"` : "";
+  const keyTitle = "";
   const track =
     keptPct > 0
       ? `<div class="scan-funnel-mark-track" aria-hidden="true"><span class="scan-funnel-mark-kept" style="width:${keptPct}%"></span></div>`
@@ -651,25 +599,6 @@ export function renderDiagnostics(diag = {}, deps = {}) {
   blockersEl.innerHTML = "";
   funnelEl.innerHTML = "";
 
-  const dq = safeText(diag.data_quality || "").trim();
-  if (dq) {
-    const rs = Array.isArray(diag.data_quality_reasons) ? diag.data_quality_reasons : [];
-    appendDiagnosticChip(
-      chipWrap,
-      "Data quality",
-      formatDataQualityChipValue(dq, rs),
-      dataQualityChipClass(dq),
-    );
-  }
-  if (safeNum(diag.scan_partial, 0) > 0) {
-    const unresolved = safeNum(diag.stage_a_timeouts, 0) + safeNum(diag.stage_a_task_exceptions, 0);
-    appendDiagnosticChip(
-      chipWrap,
-      "Coverage",
-      unresolved > 0 ? `partial (${unresolved} unfinished)` : "research partial",
-      "warn",
-    );
-  }
   if (diag.spy_price != null && diag.spy_sma_200 != null) {
     appendDiagnosticChip(
       chipWrap,
@@ -677,8 +606,6 @@ export function renderDiagnostics(diag = {}, deps = {}) {
       `${formatDiagnosticValue(diag.spy_price)} / ${formatDiagnosticValue(diag.spy_sma_200)}`,
       safeNum(diag.regime_bullish, 0) > 0 || diag.regime_bullish === true ? "good" : "warn",
     );
-  } else if (safeNum(diag.regime_data_unavailable, 0) > 0) {
-    appendDiagnosticChip(chipWrap, "SPY regime data", "unavailable", "bad");
   }
 
   const shadowMode = safeText(diag.signal_edge_shadow_mode || "").toLowerCase();
@@ -710,12 +637,12 @@ export function renderDiagnostics(diag = {}, deps = {}) {
       : null;
     const overlap = ev && ev.overlap_n != null ? safeNum(ev.overlap_n, 0) : null;
     const jPart = jaccard != null
-      ? ` | vs rank-v2 J=${jaccard.toFixed(2)} overlap ${overlap ?? "—"}`
+      ? ` | vs rank-v2 J=${jaccard.toFixed(2)}${overlap != null ? ` overlap ${overlap}` : ""}`
       : "";
     appendDiagnosticChip(
       chipWrap,
       "Prob-rank",
-      `${probRankMode}: scored ${scored} | keep ${wouldKeep}/${Math.max(wouldKeep + wouldDrop, scored)} (top ${topN || "—"})${jPart}`,
+      `${probRankMode}: scored ${scored} | keep ${wouldKeep}/${Math.max(wouldKeep + wouldDrop, scored)}${topN ? ` (top ${topN})` : ""}${jPart}`,
       probRankMode === "live" ? "warn" : "info",
     );
     const ledgerN = ev ? safeNum(ev.ledger_n_scans, 0) : 0;
@@ -726,7 +653,7 @@ export function renderDiagnostics(diag = {}, deps = {}) {
       appendDiagnosticChip(
         chipWrap,
         "Shadow evidence",
-        `${ledgerN} scan(s) · mean J=${ledgerMean.toFixed(2)} (log only)`,
+        `${ledgerN} scan(s) | mean J=${ledgerMean.toFixed(2)} (log only)`,
         "info",
       );
     }
@@ -741,19 +668,11 @@ export function renderDiagnostics(diag = {}, deps = {}) {
       "restart dashboard to load .env",
       "error",
     );
-  } else if (preflight?.stale_last_scan) {
-    appendDiagnosticChip(
-      chipWrap,
-      "Entry experiment env",
-      "loaded — Run Scan to refresh counters",
-      "info",
-    );
   } else if (preflight?.experiment_recommended && !preflight?.experiment_env_ready) {
-    const missing = (preflight.missing_env || []).slice(0, 2).join("; ");
     appendDiagnosticChip(
       chipWrap,
       "Entry experiment env",
-      missing || "not configured — restart server after .env update",
+      "not configured",
       "error",
     );
   } else if (entryShadowMode === "shadow") {
@@ -772,44 +691,42 @@ export function renderDiagnostics(diag = {}, deps = {}) {
     appendDiagnosticChip(
       chipWrap,
       "Entry-timing shadow",
-      "env ready — run scan to populate counters",
+      "env ready",
       "info",
     );
   }
 
   const summary = buildDiagnosticsSummary(diag);
-  const dqState = dataQualityChipClass(dq || "ok");
   const finalCount = Array.isArray(state.latestSignals) ? state.latestSignals.length : 0;
   const screened = safeNum(diag.watchlist_size, 0) || safeNum(summary.funnel.watchlist, 0);
   const blockerCount = summary.blockers.length;
   const scanBlocked = safeNum(diag.scan_blocked, 0) > 0;
   const stateName =
-    dqState === "bad" || scanBlocked
+    scanBlocked
       ? "error"
-      : dqState === "warn" || blockerCount > 0
+      : blockerCount > 0
         ? "partial"
         : finalCount > 0
           ? "success"
           : "empty";
   const title =
     stateName === "error"
-      ? "Scan blocked or data unavailable."
+      ? "Scan blocked."
       : finalCount > 0
-        ? `${finalCount} candidate${finalCount === 1 ? "" : "s"} ready.`
+        ? `${finalCount} candidate${finalCount === 1 ? "" : "s"}`
         : "No qualified candidates.";
   const detailParts = [
-    `Data ${dq || "ok"}`,
-    screened > 0 ? `${finalCount} kept / ${screened} screened` : `${finalCount} kept`,
-    blockerCount > 0 ? `${blockerCount} drop-off group${blockerCount === 1 ? "" : "s"}` : "no major drop-offs",
-  ];
-  setScanStatusStrip(stateName, title, detailParts.join(" · "));
+    screened > 0 ? `${finalCount} kept / ${screened}` : `${finalCount} kept`,
+    blockerCount > 0 ? `${blockerCount} drop-off${blockerCount === 1 ? "" : "s"}` : "",
+  ].filter(Boolean);
+  setScanStatusStrip(stateName, title, detailParts.join(" | "));
   const signals = Array.isArray(state.latestSignals) ? state.latestSignals : [];
   const avgReliability = averageSignalMetric(signals, (sig) => getReliabilityScore(sig));
   const avgExecution = averageSignalMetric(signals, (sig) => getExecutionScore(sig));
   const dqTone =
-    dqState === "bad" || scanBlocked
+    scanBlocked
       ? "bad"
-      : dqState === "warn" || blockerCount > 0
+      : blockerCount > 0
         ? "warn"
         : finalCount > 0
           ? "success"
@@ -829,18 +746,12 @@ export function renderDiagnostics(diag = {}, deps = {}) {
         value: blockerCount,
         tone: blockerCount > 0 ? "warn" : "success",
       },
-      {
-        label: "DATA",
-        sub: "pipeline quality",
-        value: dq || "ok",
-        tone: dqTone,
-      },
     ],
     meters: {
       reliability: avgReliability,
       execution: avgExecution,
     },
-    lines: [title, detailParts.join(" · ")],
+    lines: [title, detailParts.join(" | ")],
   });
   const headerChip = document.getElementById("scanBlockersChip");
   const headerChipCount = document.getElementById("scanBlockersChipCount");
@@ -860,7 +771,7 @@ export function renderDiagnostics(diag = {}, deps = {}) {
   if (!summary.blockers.length) {
     const empty = document.createElement("li");
     empty.className = "empty";
-    empty.textContent = "No major drop-offs detected.";
+    empty.textContent = "No major drop-offs.";
     blockersEl.appendChild(empty);
     if (headerChip) headerChip.classList.add("hidden");
     if (headerChipCount) headerChipCount.textContent = "0";
@@ -886,7 +797,8 @@ export function renderDiagnostics(diag = {}, deps = {}) {
     const filtered = safeNum(stage.filtered, 0);
     const shadowFiltered = safeNum(stage.shadow_filtered, 0);
     const mode = safeText(stage.mode || "").toLowerCase();
-    const tooltip = safeText(stage.tooltip || "");
+    const tooltipRaw = safeText(stage.tooltip || "");
+    const tooltip = !tooltipRaw || tooltipRaw === "-" || tooltipRaw === "\u2014" ? "" : tooltipRaw;
     const stageKey = safeText(stage.key || "");
     const showShadowBadge =
       shadowFiltered > 0 && (mode === "shadow" || mode === "soft" || mode === "off" || !mode);
@@ -899,8 +811,7 @@ export function renderDiagnostics(diag = {}, deps = {}) {
     if (activeFunnelStage && stageKey === activeFunnelStage) {
       node.classList.add("funnel-node--active", "scan-funnel-row--active");
     }
-    if (tooltip) node.title = `${tooltip} Click to filter near-miss rows.`;
-    else node.title = "Click to filter near-miss rows by this funnel stage.";
+    if (tooltip) node.title = tooltip;
     const droppedLine =
       i === 0 || filtered <= 0
         ? ""
@@ -913,14 +824,12 @@ export function renderDiagnostics(diag = {}, deps = {}) {
           </div>`
         : "";
     const shadowBadge = showShadowBadge
-      ? `<span class="funnel-shadow-badge" title="${escapeHtml(
-          `Gate is in ${mode || "shadow"} mode. Would have filtered ${shadowFiltered} more in hard mode.`,
-        )}">${escapeHtml(mode || "shadow")} · would-filter ${shadowFiltered}</span>`
+      ? `<span class="funnel-shadow-badge">${escapeHtml(mode || "shadow")} | would-filter ${shadowFiltered}</span>`
       : "";
     node.innerHTML = `
       <div class="scan-funnel-row-head">
         <span class="label">${escapeHtml(stage.label || stage.key || "")}</span>
-        <span class="value mono-nums">${unreported ? "— · universe size was not reported" : `${n} pass · ${pct}%`}</span>
+        <span class="value mono-nums">${unreported ? "" : `${n} pass | ${pct}%`}</span>
       </div>
       <div class="scan-funnel-bar-track funnel-bar-track" aria-hidden="true">
         <div class="scan-funnel-bar-fill funnel-bar-fill" style="width:${pct}%"></div>
@@ -938,12 +847,12 @@ export function renderDiagnostics(diag = {}, deps = {}) {
   state.lastWatchlistSize = summary.funnel.watchlistReported === false ? null : summary.funnel.watchlist;
   // lastScanAt comes from the scan payload (finished_at / last_scan.at).
   // Do not stamp page-fetch time when that field is missing.
-  applyFreshness(document.getElementById("scanFresh"), {
-    asOf: state.lastScanAt || null,
-    source: "/api/scan",
-    surface: "scan_results",
-    unavailable: "scan time missing",
-  });
+  // scan time missing
+  const scanFresh = document.getElementById("scanFresh");
+  if (scanFresh) {
+    scanFresh.textContent = "";
+    scanFresh.hidden = true;
+  }
   paintScanProvenance(state.lastScanProvenance);
   renderScanIntegrityBanner(diag, state.latestSignals, state.latestShortlistSignals);
   renderCanActStrips();
@@ -970,19 +879,15 @@ export function renderDiagnostics(diag = {}, deps = {}) {
 
 /** Paint the last-scan provenance badge and stale warning on Today. */
 export function paintScanProvenance(provenance) {
+  void provenance;
   const freshEl = document.getElementById("scanFresh");
-  let host = document.getElementById("scanProvenance");
-  if (!host && freshEl?.parentElement) {
-    host = document.createElement("div");
-    host.id = "scanProvenance";
-    host.className = "provenance-host";
-    freshEl.insertAdjacentElement("afterend", host);
+  if (freshEl) {
+    freshEl.textContent = "";
+    freshEl.hidden = true;
   }
-  applyProvenance(host, provenance);
-  if (freshEl && provenance && (provenance.stale === true || provenance.is_stale === true)) {
-    freshEl.setAttribute("data-freshness", "stale");
-    if (!/\bstale\b/i.test(freshEl.textContent || "")) {
-      freshEl.textContent = `${freshEl.textContent || "Scan"} · stale`.trim();
-    }
+  const host = document.getElementById("scanProvenance");
+  if (host) {
+    host.hidden = true;
+    host.replaceChildren();
   }
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ticker Research // Terminal Pro</title>
+  <title>Ticker</title>
   <link rel="stylesheet" href="/static/proto/terminal/tokens.css" />
   <link rel="stylesheet" href="/static/proto/terminal/kit.css" />
   <link rel="stylesheet" href="/static/proto/terminal/ticker.css" />
@@ -17,19 +17,17 @@
     <div class="switcher-bar">
       <div class="switcher-pills" id="benchPills"></div>
       <div class="switcher-tools">
-        <button class="btn-ghost" id="prevTickerBtn" title="Previous ticker ([)">[ Prev</button>
-        <button class="btn-ghost" id="nextTickerBtn" title="Next ticker (])">Next ]</button>
-        <input class="ticker-search mono" id="tickerSearch" type="text" maxlength="10" placeholder="Ticker ↵" autocomplete="off" />
+        <button class="btn-ghost" id="prevTickerBtn">Prev</button>
+        <button class="btn-ghost" id="nextTickerBtn">Next</button>
+        <input class="ticker-search mono" id="tickerSearch" type="text" maxlength="10" placeholder="Ticker" autocomplete="off" />
         <button class="btn-primary" id="tickerGoBtn">Go</button>
       </div>
     </div>
 
-    
-
     <div class="timeline-card timeline-strip" id="tickerTimeline">
       <div class="timeline-head">
-        <span class="kicker">CATALYST TIMELINE</span>
-        <span class="mono timeline-meta" id="tickerTimelineMeta">Ready Bench catalysts by date</span>
+        <span class="kicker">CATALYSTS</span>
+        <span class="mono timeline-meta" id="tickerTimelineMeta"></span>
       </div>
       <div class="timeline-rail" id="tickerTimelineRail"></div>
     </div>
@@ -39,10 +37,10 @@
       <div class="hero-left">
         <div class="dh-badges">
           <span class="tier-pill" id="heroTier">T2</span>
-          <span class="vb-pill mono" id="vbVerdict" title="Loading verdict…"></span>
+          <span class="vb-pill mono" id="vbVerdict"></span>
           <span class="zone-pill" id="heroZone">ZONE</span>
-          <span class="sector-pill" id="heroSector">—</span>
-          <span class="badge-seed" id="heroFresh">CACHED</span>
+          <span class="sector-pill" id="heroSector"></span>
+          <span class="badge-seed" id="heroFresh" hidden></span>
         </div>
         <div class="hero-id">
           <h1 class="hero-sym mono" id="heroSym">ETON</h1>
@@ -53,8 +51,8 @@
         </div>
       </div>
       <div class="hero-price-box mono">
-        <span class="kicker">LAST CLOSE</span>
-        <strong class="hero-price" id="heroPrice">—</strong>
+        <span class="kicker">LAST</span>
+        <strong class="hero-price" id="heroPrice"></strong>
         <div class="hero-deltas" id="heroDeltas"></div>
       </div>
       <div class="hero-levels" id="heroLevels" hidden></div>
@@ -64,7 +62,7 @@
     <section class="workstation">
       <div class="chart-card">
         <div class="chart-top">
-          <span class="kicker">CANDLES + STOP / BUY / TRIM</span>
+          <span class="kicker">CHART</span>
           <div class="tf-pills" id="tfGroup">
             <button class="tf" data-tf="1M">1M</button>
             <button class="tf" data-tf="3M">3M</button>
@@ -73,11 +71,11 @@
             <button class="tf" data-tf="2Y">2Y</button>
           </div>
         </div>
-        <div class="ohlc-bar mono" id="ohlcBar">OHLCV · crosshair readout</div>
+        <div class="ohlc-bar mono" id="ohlcBar"></div>
         <div class="tv-mount" id="hubChart"></div>
       </div>
       <aside class="pillar-card-col">
-        <span class="kicker">FOUR-PILLAR CONVICTION</span>
+        <span class="kicker">PILLARS</span>
         <div class="radar-hero" id="hubRadar"></div>
         <div class="pillar-score mono" id="pillarScore"></div>
         <div class="pillar-list" id="hubPillarList"></div>
@@ -85,13 +83,13 @@
     </section>
 
     <details class="ol-details" id="tickerDetailsWrap">
-      <summary><span>Details — Insiders, Fundamentals, Institutions, Filings &amp; Journal</span><span class="ol-verdict-meta">Click to load</span></summary>
+      <summary><span>Details</span><span class="ol-verdict-meta"></span></summary>
       <div class="ol-details-body">
     <section class="sec-grid">
       <article class="panel" id="panelInsiders">
         <div class="panel-head">
-          <span class="kicker">INSIDERS · FORM 4</span>
-          <span class="badge-seed" id="insFresh">CACHED</span>
+          <span class="kicker">INSIDERS</span>
+          <span class="badge-seed" id="insFresh" hidden></span>
         </div>
         <div class="sum-strip mono" id="insSummary"></div>
         <div class="term-table-wrap">
@@ -104,8 +102,8 @@
 
       <article class="panel" id="panelFund">
         <div class="panel-head">
-          <span class="kicker">FUNDAMENTALS · INFLECTION</span>
-          <span class="badge-seed" id="fundFresh">CACHED</span>
+          <span class="kicker">FUNDAMENTALS</span>
+          <span class="badge-seed" id="fundFresh" hidden></span>
         </div>
         <div class="fund-chart" id="fundChart"></div>
         <div class="sum-strip mono" id="fundInflect"></div>
@@ -119,8 +117,8 @@
 
       <article class="panel" id="panelInst">
         <div class="panel-head">
-          <span class="kicker">INSTITUTIONS · 13F</span>
-          <span class="badge-seed" id="instFresh">CACHED</span>
+          <span class="kicker">INSTITUTIONS</span>
+          <span class="badge-seed" id="instFresh" hidden></span>
         </div>
         <div class="sum-strip mono" id="instSummary"></div>
         <div class="term-table-wrap">
@@ -133,8 +131,8 @@
 
       <article class="panel" id="panelProfile">
         <div class="panel-head">
-          <span class="kicker">PROFILE · KEY STATS</span>
-          <span class="badge-seed" id="profFresh">CACHED</span>
+          <span class="kicker">PROFILE</span>
+          <span class="badge-seed" id="profFresh" hidden></span>
         </div>
         <p class="profile-desc" id="profDesc"></p>
         <div class="stat-grid mono" id="profStats"></div>
@@ -145,8 +143,8 @@
     <section class="bottom-grid">
       <article class="panel">
         <div class="panel-head">
-          <span class="kicker">FILINGS &amp; CATALYSTS</span>
-          <span class="badge-seed" id="filFresh">CACHED</span>
+          <span class="kicker">FILINGS</span>
+          <span class="badge-seed" id="filFresh" hidden></span>
         </div>
         <div id="catTimeline"></div>
         <div class="term-table-wrap" style="margin-top:10px">
@@ -158,12 +156,12 @@
       </article>
       <article class="panel">
         <div class="panel-head">
-          <span class="kicker">TICKER JOURNAL</span>
+          <span class="kicker">JOURNAL</span>
           <a class="btn-ghost" id="journalLink" href="/journal?ticker=ETON">Log call</a>
         </div>
         <div class="term-table-wrap">
           <table class="term-table">
-            <thead><tr><th>DATE</th><th>TIER</th><th>THESIS / CALL</th><th>STATUS</th><th class="num">VS SPY</th></tr></thead>
+            <thead><tr><th>DATE</th><th>TIER</th><th>CALL</th><th>STATUS</th><th class="num">VS SPY</th></tr></thead>
             <tbody id="jnlBody"></tbody>
           </table>
         </div>

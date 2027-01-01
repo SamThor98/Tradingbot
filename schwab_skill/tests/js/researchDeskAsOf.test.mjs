@@ -192,7 +192,7 @@ test("a watchlist request after the selected as_of says it was withheld", async 
   assert.equal(await loadWatchlistMarketData({ tickers: ["AAPL"], asOf: "2026-12-29" }), null);
   await refreshResearchDeskTab("following");
   assert.deepEqual(only(desk.requests, "/watchlist-market-data"), []);
-  assert.match(desk.el("researchFollowingWatchlistHost").innerHTML, /Withheld: this evidence is dated 2026-12-29/);
+  assert.match(desk.el("researchFollowingWatchlistHost").innerHTML, /Withheld after 2026-11-20/);
   await loadWatchlistMarketData({ tickers: ["AAPL"], asOf: "2026-11-20" });
   await refreshResearchDeskTab("following");
   assert.equal(only(desk.requests, "/watchlist-market-data").length, 1);

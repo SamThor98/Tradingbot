@@ -115,7 +115,7 @@ test("renderer keeps Sam's five criteria in order", () => {
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
   assert.match(html, /1\. Sector Tailwind/);
   assert.match(html, /5\. Price Action/);
-  assert.match(html, /0 instant-pass flags/);
+  assert.doesNotMatch(html, /instant-pass flags/);
 });
 
 test("instant-pass banner lists triggered rules in red styling hook", () => {
@@ -134,7 +134,7 @@ test("instant-pass banner lists triggered rules in red styling hook", () => {
     }),
   );
   assert.match(html, /INSTANT PASS/);
-  assert.match(html, /extended_above_50d/);
+  assert.match(html, /Extended Above 50d/);
   assert.match(html, /rb-banner--pass/);
 });
 
@@ -147,8 +147,8 @@ test("four-pillar scorecard shows Pillar 1 sub-items, noise badge, and intraday 
   assert.match(html, /eaten with ease/);
   assert.match(html, /usually noise/);
   assert.match(html, /low weight/);
-  assert.match(html, /daily_fallback/);
-  assert.match(html, /TODO: wire read-only intraday\/minute bar history when available/);
+  assert.doesNotMatch(html, /daily_fallback/);
+  assert.doesNotMatch(html, /TODO: wire read-only intraday\/minute bar history when available/);
   assert.match(html, /Business about to inflect/);
   assert.match(html, /data-pillar="business_about_to_inflect"/);
   assert.doesNotMatch(html, /Quality growth/i);
@@ -240,7 +240,7 @@ test("stop and sizing plan is labeled display and planning only", () => {
   );
   assert.match(briefHtml, /Stop and sizing plan/);
   const md = researchBriefMarkdown(sampleBrief({ stop_and_sizing_plan: { hard_stop_pct: -25, size_scale_vs_normal: 0.48 } }));
-  assert.match(md, /Display & planning only — no order execution/);
+  assert.doesNotMatch(md, /Display & planning only/);
   assert.match(md, /Business about to inflect/);
   assert.doesNotMatch(md, /Quality growth/i);
 });
@@ -303,7 +303,7 @@ test("instant-pass banner shows the Tier 1 shrinking-revenue exemption", () => {
       ],
     }),
   );
-  assert.match(html, /0 instant-pass flags/);
+  assert.doesNotMatch(html, /instant-pass flags/);
   assert.match(html, /Exempted: Tier 1 catalyst pending/);
 });
 
@@ -335,8 +335,8 @@ test("list badges instant-pass flags instead of an unset-confidence verdict", ()
       { ticker: "<b>X</b>", verdict: "NOT_ALL_FOUR_HIGH", instant_pass_reasons: [] },
     ],
   });
-  assert.match(html, /INSTANT PASS: extended_above_50d/);
-  assert.match(html, /0 instant-pass flags/);
+  assert.match(html, /INSTANT PASS: Extended Above 50d/);
+  assert.doesNotMatch(html, /instant-pass flags/);
   assert.equal(html.includes("<b>X</b>"), false);
   assert.match(html, /&lt;b&gt;X&lt;\/b&gt;/);
 });

@@ -28,10 +28,10 @@ export function formatDecisionReason(raw) {
 
 export function formatConfidenceBucket(bucket) {
   const b = safeText(bucket).trim().toLowerCase();
-  if (!b || b === "unknown") return "Unknown";
+  if (!b || b === "unknown") return "";
   return b.charAt(0).toUpperCase() + b.slice(1);
 }
 
 export function formatStrategyName(raw) {
-  return safeText(raw).trim().replace(/_/g, " ") || "Unknown";
+  return safeText(raw).trim().replace(/_/g, " ");
 }

@@ -40,13 +40,13 @@ export async function loadCalendar() {
   const body = byId("researchSecCalendarBody");
   const path = withDeskAsOf(CALENDAR_PATH);
   if (!body || (path === calendarPath && calendarState !== "idle")) return;
-  if (path !== calendarPath) body.innerHTML = noticeHtml("Loading the earnings calendar.", "loading");
+  if (path !== calendarPath) body.innerHTML = noticeHtml("Loading...", "loading");
   calendarPath = path;
   calendarState = "loading";
   body.setAttribute("aria-busy", "true");
   const { payload, error } = await fetchPayload(path);
   if (path !== calendarPath) return; // the cutoff changed while this was loading
-  body.innerHTML = error ? noticeHtml(`Could not load. ${error}`, "error") : calendarHtml(payload);
+  body.innerHTML = error ? noticeHtml(error, "error") : calendarHtml(payload);
   body.removeAttribute("aria-busy");
   // Errors and closed payloads retry the next time the tab opens.
   calendarState = ["ok", "partial"].includes(payload?.status) ? "done" : "idle";
@@ -60,7 +60,7 @@ export async function loadUniverse() {
   const { payload, error } = await fetchPayload(UNIVERSE_PATH);
   if (error || payload?.status !== "ok") {
     universeState = "idle";
-    body.innerHTML = noticeHtml(error ? `Could not load. ${error}` : `Unavailable. ${reasonText(payload?.reason)}`, "error");
+    body.innerHTML = noticeHtml(error || reasonText(payload?.reason), "error");
     return;
   }
   select.innerHTML = companyOptionsHtml(payload.rows);
@@ -82,10 +82,10 @@ export async function loadCompanyView() {
   const gen = ++companyGen;
   companyAsOf = deskAsOf();
   body.setAttribute("aria-busy", "true");
-  body.innerHTML = noticeHtml(`Loading ${ticker} ${view.label.toLowerCase()}.`, "loading");
+  body.innerHTML = noticeHtml(`Loading ${ticker}...`, "loading");
   const { payload, error } = await fetchPayload(withDeskAsOf(`${view.path}?ticker=${encodeURIComponent(ticker)}`, companyAsOf));
   if (gen !== companyGen) return; // a newer request owns the panel
-  body.innerHTML = error ? noticeHtml(`Could not load. ${error}`, "error") : companyViewHtml(view.id, payload);
+  body.innerHTML = error ? noticeHtml(error, "error") : companyViewHtml(view.id, payload);
   body.removeAttribute("aria-busy");
 }
 

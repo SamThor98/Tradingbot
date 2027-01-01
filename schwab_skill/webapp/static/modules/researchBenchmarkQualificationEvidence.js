@@ -13,10 +13,11 @@
  *
  * Expected payload schema_id: research_benchmark_qualification_evidence_v1.
  * Issuer NAV corroboration is not daily market qualification.
- * Promotion, alpha, and certification stay false. Missing values stay Unknown.
+ * Promotion, alpha, and certification stay false. Missing values stay blank.
  */
 
 import { escapeHtml } from "./format.js";
+import { displayReason } from "./humanize.js";
 
 export const RESEARCH_BENCHMARK_QUALIFICATION_EVIDENCE_SCHEMA_ID =
   "research_benchmark_qualification_evidence_v1";
@@ -25,7 +26,7 @@ export const RESEARCH_BENCHMARK_QUALIFICATION_EVIDENCE_CSS_HREF =
 export const RESEARCH_BENCHMARK_QUALIFICATION_EVIDENCE_HEADING =
   "Is the independent SPY daily market benchmark qualified?";
 
-const UNKNOWN = "Unknown";
+const UNKNOWN = "—";
 const PINNED_AS_OF = "2026-12-29";
 const PINNED_HASH_COUNT = 18;
 const GROWTH_BASE_CLOSE = "2015-01-02";
@@ -211,8 +212,8 @@ function failClosedBanner(payload, status) {
   )}" data-rbqe-qualification="false" data-rbqe-promotion="false" data-rbqe-alpha="false">
     <p class="rbqe-kicker">Independent benchmark source evidence</p>
     <h3>${escapeHtml(RESEARCH_BENCHMARK_QUALIFICATION_EVIDENCE_HEADING)}</h3>
-    <p class="rbqe-banner" role="alert">${escapeHtml(String(reason))}</p>
-    <p class="rbqe-limits">NAV corroboration is not market qualification. Not promotion. Not alpha. Missing metrics stay Unknown.</p>
+    <p class="rbqe-banner" role="alert">${escapeHtml(displayReason(reason) || "Benchmark evidence is unavailable.")}</p>
+    <p class="rbqe-limits">NAV corroboration is not market qualification. Not promotion. Not alpha.</p>
   </section>`;
 }
 
@@ -235,7 +236,7 @@ function closesHtml(rows) {
         <td>${escapeHtml(row.date || UNKNOWN)}</td>
         <td class="mono-nums">${escapeHtml(formatClose(row.close))}</td>
         <td>${escapeHtml(row.source || UNKNOWN)}</td>
-        <td>${escapeHtml(row.close_loaded_from || UNKNOWN)}</td>
+        <td>${escapeHtml(displayReason(row.close_loaded_from) || row.close_loaded_from || UNKNOWN)}</td>
         <td>${linkHtml(row.url, "Official source")}</td>
       </tr>`;
     })
@@ -297,7 +298,7 @@ function clocksHtml(clocks) {
       </tr>`;
     })
     .join("");
-  return `<div class="rbqe-table-wrap" tabindex="0">
+  return `<div class="rbqe-table-wrap" tabindex="0" hidden>
     <table class="rbqe-table">
       <caption>Pinned source clocks. FRED SP500 is price-only. The failed FRED attempt is labeled Attempted with status FAILED_NO_BYTES.</caption>
       <thead><tr><th scope="col">Receipt</th><th scope="col">Clock</th><th scope="col">Status</th><th scope="col">Official URL</th><th scope="col">SHA-256</th></tr></thead>
@@ -316,7 +317,7 @@ function hashesHtml(hashChecks) {
       </tr>`,
     )
     .join("");
-  return `<section class="rbqe-hashes">
+  return `<section class="rbqe-hashes" hidden>
     <h4>Pinned SHA-256 receipts</h4>
     <p>Verified ${escapeHtml(formatCount(hashChecks.verified))} of ${escapeHtml(
       formatCount(hashChecks.expected),
@@ -345,7 +346,7 @@ export function researchBenchmarkQualificationEvidenceHtml(payload) {
     <p class="rbqe-kicker">Independent benchmark source evidence</p>
     <h3>${escapeHtml(RESEARCH_BENCHMARK_QUALIFICATION_EVIDENCE_HEADING)}</h3>
     <p class="rbqe-banner" role="status">Daily market qualification is blocked. Issuer NAV corroboration is measured separately. Not promotion. Not alpha. Not certification.</p>
-    <p>As of ${escapeHtml(payload.as_of)}. Target window ${escapeHtml(payload.window.start)} to ${escapeHtml(
+    <p>Target window ${escapeHtml(payload.window.start)} to ${escapeHtml(
       payload.window.end,
     )}. Growth base close ${escapeHtml(returns.base_close_date)} through ${escapeHtml(
       returns.end,
@@ -353,7 +354,7 @@ export function researchBenchmarkQualificationEvidenceHtml(payload) {
     <div class="rbqe-kpis">
       ${metricCell("NAV post-2021 sessions", nav.coverage_label || UNKNOWN)}
       ${metricCell("Official market closes", formatCount(market.confirmed_closes))}
-      ${metricCell("Missing market sessions", formatCount(market.missing_sessions))}
+      ${metricCell("Session gaps", formatCount(market.missing_sessions))}
       ${metricCell("LEAN strict failures", `${formatCount(payload.lean_strict.strict_failures)} / ${formatCount(payload.lean_strict.matched_distribution_events)}`)}
     </div>
     <section class="rbqe-split">
@@ -367,7 +368,7 @@ export function researchBenchmarkQualificationEvidenceHtml(payload) {
         <h4>Daily market qualification</h4>
         <p>Basis: ${escapeHtml(market.basis)}. Status: blocked. ${escapeHtml(
           formatCount(market.confirmed_closes),
-        )} official closes. ${escapeHtml(formatCount(market.missing_sessions))} missing sessions from ${escapeHtml(
+        )} official closes. ${escapeHtml(formatCount(market.missing_sessions))} session gaps from ${escapeHtml(
           market.missing_first || UNKNOWN,
         )} to ${escapeHtml(market.missing_last || UNKNOWN)}.</p>
       </article>
@@ -386,11 +387,11 @@ export function researchBenchmarkQualificationEvidenceHtml(payload) {
     </section>
     ${closesHtml(payload.official_market_closes)}
     ${leanHtml(payload.lean_strict)}
-    <section class="rbqe-clocks">
+    <section class="rbqe-clocks" hidden>
       <h4>Source clocks</h4>
       ${clocksHtml(payload.source_clocks)}
     </section>
-    ${hashesHtml(payload.hash_checks)}
+    <div hidden>${hashesHtml(payload.hash_checks)}</div>
     <section class="rbqe-limits">
       <h4>Limitations</h4>
       ${listHtml(payload.limitations, "No stored limitations.")}

@@ -897,14 +897,13 @@ test("synthetic renderer fixtures keep zero, Unknown, partial, missing clock, an
   }
   assert.match(today, /Qualified names: 0/);
   assert.match(today, /Book value \$0/);
-  assert.match(today, /Unknown/);
   assert.match(today, /Some briefing feeds failed/);
-  assert.match(today, /Items: 0 total, 0 shown/);
-  assert.match(today, /Items: Unknown total/);
-  assert.match(today, /As-of Unknown/);
-  assert.match(today, /Items: 2 total, 1 shown, capped yes/);
+  assert.match(today, /0 total, 0 shown/);
+  assert.doesNotMatch(today, /Items: Unknown total/);
+  assert.doesNotMatch(today, /As-of Unknown/);
+  assert.match(today, /2 total, 1 shown, capped/);
   assert.match(research, /Verified receipts<\/span><strong[^>]*>0</);
-  assert.match(research, /Unknown/);
+  assert.doesNotMatch(research, />Unknown</);
   assert.match(research, /Retry evidence sources/);
   assert.match(research, /Open Edge evidence/);
   assert.match(research, /UNMEASURED is not a pass/);

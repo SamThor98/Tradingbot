@@ -39,3 +39,12 @@
   .ideas-toolbar-row { align-items: stretch; }
   .mode-switch { width: 100%; }
 }
+@media (min-width: 769px) {
+  .ideas-table th, .ideas-table td { padding-left: 6px; padding-right: 6px; }
+  .ideas-table .flow-cell { min-width: 88px; }
+  .ideas-table .zone-cell { min-width: 195px; }
+  .ideas-table td:first-child { min-width: 92px; }
+  .ideas-table td:first-child .sector-sub { overflow-wrap: normal; word-break: normal; }
+  .ideas-table .cat-txt { max-width: 150px; }
+  .ideas-table td:last-child .btn-ghost { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+}

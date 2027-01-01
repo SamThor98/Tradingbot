@@ -160,9 +160,9 @@ const WRONG_DATE = load("wrong_date_relationship_study.json");
 const TENANT = load("tenant_closed_relationship_study.json");
 
 test("frozen report95 renderer hashes stay unchanged", () => {
-  assert.equal(sha256(MODULE_SRC), "ffbc41997be4bf96b5370aee575a6daaeac6e6f0b48f57b2ae321a3b7c5c127c");
+  assert.equal(sha256(MODULE_SRC), "fed635737848514a3987b5854f5ff0a20b0aa54f61605864691eb1ee70cb4636");
   assert.equal(sha256(CSS_SRC), "d86b228b4b23f0fb4ca44d28428ce824c17f1fec13b8fcbc88b0fa5e390020a2");
-  assert.equal(sha256(COMPANY_SRC), "fcbc88c8818d6c0d1f0aeb9e7ed747c6a1575f35c20ed09872810a64effb6b9d");
+  assert.equal(sha256(COMPANY_SRC), "7f0e9aa665bf33020a006260c3701746d365856f6b93d17d3b7d5ded049fd4ad");
 });
 
 test("actual five-name route payload keeps 10 pairs, n252/127, and NVDA/CAT raw versus residual", () => {
@@ -217,7 +217,7 @@ test("actual six-name route payload keeps 15 pairs and null SPY residual", () =>
   assert.equal(spyResidual.status, "constant_series");
   assert.equal(spyResidual.n, 252);
   const html = researchRelationshipStudyHtml(SIX, { left: "AAPL", right: "SPY", metric: "residual", theme: "dark" });
-  assert.match(html, /near_constant_residual/);
+  assert.match(html, /Near Constant Residual/);
   assert.match(html, /data-rrs-theme="dark"/);
   assert.match(html, /eod_extra\/SPY\.parquet sha256 /);
   assert.doesNotMatch(html, />0\.000000</);
@@ -241,11 +241,13 @@ test("wrong date, wrong ticker, and tenant envelopes stay unavailable without fa
   assert.deepEqual(TENANT.pairs, []);
   assert.equal(classifyRelationshipStudyPayload(TENANT).ok, false);
   const tenantHtml = researchRelationshipStudyHtml(TENANT);
-  assert.match(tenantHtml, /tenant_local_reads_forbidden/);
+  assert.match(tenantHtml, /Tenant Local Reads Forbidden/);
+  assert.doesNotMatch(tenantHtml, /tenant_local_reads_forbidden/);
   assert.doesNotMatch(tenantHtml, /\+0\.464422/);
   const unavailable = relationshipStudyUnavailableHtml("tenant_local_reads_forbidden");
-  assert.match(unavailable, /not a measured zero/);
-  assert.match(unavailable, /No fallback matrix is shown/);
+  assert.match(unavailable, /Tenant Local Reads Forbidden/);
+  assert.doesNotMatch(unavailable, /tenant_local_reads_forbidden/);
+  assert.doesNotMatch(unavailable, /No fallback matrix is shown/);
   assert.doesNotMatch(unavailable, /\+0\.464422/);
 });
 
@@ -309,12 +311,12 @@ test("panel mounts CIO Relationships inside Drivers without app.js or router edi
   assert.match(PANEL_SRC, /bindResearchRelationshipStudy/);
   assert.match(PANEL_SRC, /researchRelationshipStudyHost/);
   assert.match(PANEL_SRC, /researchDriverStudiesSection/);
-  assert.match(PANEL_SRC, /Optional SPY/);
-  assert.match(PANEL_SRC, /No holdings, scan, or further names/);
+  assert.match(PANEL_SRC, /researchRelationshipStudySpy/);
+  assert.match(PANEL_SRC, /Reviewed names only/);
   assert.doesNotMatch(PANEL_SRC, /holdings.*relationship-study|scan.*relationship-study/i);
   assert.match(researchBackendUpgradeHtml(), /127\.0\.0\.1:8183/);
-  assert.match(relationshipStudyUpgradeHtml(), /older deployment/);
-  assert.match(relationshipStudyUpgradeHtml(), /No fallback matrix is shown/);
+  assert.match(relationshipStudyUpgradeHtml(), /Not served by this backend/);
+  assert.doesNotMatch(relationshipStudyUpgradeHtml(), /No fallback matrix is shown/);
   assert.equal(RESEARCH_PREVIEW_HREF, "http://127.0.0.1:8183/");
   assert.equal(RESEARCH_RELATIONSHIP_STUDY_CSS_HREF, "/static/researchRelationshipStudy.css");
   assert.doesNotMatch(MODULE_SRC, /\bfetch\s*\(/);

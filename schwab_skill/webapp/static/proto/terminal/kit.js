@@ -6,21 +6,22 @@ export const PAGES = [
   { id: "research", label: "Research", href: "/research", key: "3" },
   { id: "ideas", label: "Ideas", href: "/ideas", key: "4" },
   { id: "journal", label: "Journal", href: "/journal", key: "5" },
-  { id: "data", label: "Data", href: "/data", key: "6" },
-  { id: "intel", label: "Intel", href: "/intel", key: "7" },
-  { id: "lab", label: "Lab", href: "/lab", key: "8" },
-  { id: "system", label: "System", href: "/system", key: "9" },
+  { id: "intel", label: "Intel", href: "/intel", key: "6" },
+  { id: "lab", label: "Lab", href: "/lab", key: "7" },
+  { id: "system", label: "System", href: "/system", key: "8" },
   { id: "classic", label: "Classic", href: "/classic", key: "" },
 ];
+
+export const DATA_HEALTH_LINK = { id: "data", label: "Data health", href: "/data" };
 
 export const BENCH_TICKERS = ["ETON", "KLIC", "USLM", "NTCT", "QNST", "PEGA", "PLAB", "DCTH", "VCEL", "STAA"];
 
 export const PILLAR_KEYS = ["p1_flow", "p2_price", "p3_catalyst", "p4_inflect"];
 export const PILLAR_META = {
-  p1_flow: { short: "P1", name: "Capital Flows In", desc: "Heavy volume on up days, key levels eaten with ease" },
-  p2_price: { short: "P2", name: "Price Action Confirms", desc: "Stage 2 structure, constructive consolidation and breakout" },
-  p3_catalyst: { short: "P3", name: "Catalyst Significance", desc: "Tiered business-hitting catalyst (PDUFA > Earnings > PT)" },
-  p4_inflect: { short: "P4", name: "Business Inflection", desc: "Fundamental trajectory about to inflect" },
+  p1_flow: { short: "P1", name: "Capital Flows In", desc: "Up-day volume and key levels" },
+  p2_price: { short: "P2", name: "Price Action Confirms", desc: "Stage 2 and breakout" },
+  p3_catalyst: { short: "P3", name: "Catalyst Significance", desc: "PDUFA, earnings, PT" },
+  p4_inflect: { short: "P4", name: "Business Inflection", desc: "Fundamentals inflecting" },
 };
 export const BRIEF_ID_TO_KEY = {
   capital_flows: "p1_flow",
@@ -56,9 +57,9 @@ export function escapeHtml(s) {
 }
 
 export function formatMoney(v, digits = 2) {
-  if (v === null || v === undefined || v === "") return "—";
+  if (v === null || v === undefined || v === "") return "";
   const n = Number(v);
-  if (!Number.isFinite(n)) return "—";
+  if (!Number.isFinite(n)) return "";
   const a = Math.abs(n);
   if (a >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
   if (a >= 1e6) return "$" + (n / 1e6).toFixed(1) + "M";
@@ -67,19 +68,19 @@ export function formatMoney(v, digits = 2) {
 }
 
 export function formatPrice(v) {
-  if (v === null || v === undefined || v === "") return "—";
+  if (v === null || v === undefined || v === "") return "";
   const n = Number(v);
-  return Number.isFinite(n) ? "$" + n.toFixed(2) : "—";
+  return Number.isFinite(n) ? "$" + n.toFixed(2) : "";
 }
 
 export function formatPct(v, digits = 1) {
-  if (v === null || v === undefined || !Number.isFinite(Number(v))) return "—";
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return "";
   const n = Number(v);
   return (n > 0 ? "+" : "") + n.toFixed(digits) + "%";
 }
 
 export function formatDate(v) {
-  if (!v) return "—";
+  if (!v) return "";
   const s = String(v);
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
   const d = new Date(s);
@@ -198,7 +199,7 @@ export function zoneMeta(status) {
     near_stop: { label: "NEAR STOP", cls: "zone-warn", color: "#f59e0b" },
     below_stop: { label: "BELOW STOP", cls: "zone-stop", color: "#f43f5e" },
     at_trim_target: { label: "AT TRIM", cls: "zone-trim", color: "#a78bfa" },
-    unmeasured: { label: "ZONE PENDING", cls: "zone-muted", color: "#64748b" },
+    unmeasured: { label: "", cls: "zone-muted", color: "#64748b" },
   };
   return map[status] || map.unmeasured;
 }
@@ -236,11 +237,11 @@ export function classifyZone(row) {
 export function renderZoneBar(row) {
   if (row && !row.stop && !row.buyLow && !row.trim && (row.rsRank !== undefined || row.stage2 !== undefined)) {
     const rs = Number(row.rsRank);
-    const stage = row.stage2 ? "STAGE 2" : "STAGE —";
+    const stage = row.stage2 ? "STAGE 2" : "";
     const pct = Number.isFinite(rs) ? Math.max(4, Math.min(100, 50 + rs)) : (row.stage2 ? 72 : 28);
     return `<div class="zone-cell">
       <div class="rs-bar" title="RS / Stage 2"><span style="width:${pct}%"></span></div>
-      <div class="zone-meta-row mono"><span class="zone-pill ${row.stage2 ? "zone-buy" : "zone-muted"}">${stage}</span><span>RS ${Number.isFinite(rs) ? formatPct(rs) : "—"}</span></div>
+      <div class="zone-meta-row mono">${stage ? `<span class="zone-pill ${row.stage2 ? "zone-buy" : "zone-muted"}">${stage}</span>` : ""}${Number.isFinite(rs) ? `<span>RS ${formatPct(rs)}</span>` : ""}</div>
     </div>`;
   }
   const pos = zonePositionPct(row || {});
@@ -253,10 +254,10 @@ export function renderZoneBar(row) {
       ${pos.pricePct !== null ? `<div class="zone-price-dot" style="left:${pos.pricePct}%;border-color:${zm.color};box-shadow:0 0 10px ${zm.color}"></div>` : ""}
     </div>
     <div class="zone-meta-row mono">
-      <span class="zone-pill ${zm.cls}">${zm.label}</span>
-      <span>S ${formatPrice(row.stop)}</span>
-      <span>B ${formatPrice(row.buyLow)}–${formatPrice(row.buyHigh)}</span>
-      <span>T ${formatPrice(row.trim)}</span>
+      ${zm.label ? `<span class="zone-pill ${zm.cls}">${zm.label}</span>` : ""}
+      ${row.stop ? `<span>S ${formatPrice(row.stop)}</span>` : ""}
+      ${row.buyLow || row.buyHigh ? `<span>B ${formatPrice(row.buyLow)}-${formatPrice(row.buyHigh)}</span>` : ""}
+      ${row.trim ? `<span>T ${formatPrice(row.trim)}</span>` : ""}
     </div>
   </div>`;
 }
@@ -293,7 +294,7 @@ function asPillarRow(input) {
 }
 
 export function pillarInfo(row, k) {
-  return row?.pillars?.[k] || { state: row?.pillarStates?.[k] || "unmeasured", score: null, evidence: [], source: "pending" };
+  return row?.pillars?.[k] || { state: row?.pillarStates?.[k] || "unmeasured", score: null, evidence: [], source: "" };
 }
 
 export function renderPillarChips(input) {
@@ -351,7 +352,7 @@ export function renderCandleChart(container, candles, row, { height = 420, onCro
   container.innerHTML = "";
   const LWC = window.LightweightCharts;
   if (!LWC) {
-    container.innerHTML = '<div class="chart-fallback">Chart library unavailable. Levels: Stop ' + formatPrice(row?.stop) + " · Buy " + formatPrice(row?.buyLow) + "–" + formatPrice(row?.buyHigh) + " · Trim " + formatPrice(row?.trim) + "</div>";
+    container.innerHTML = '<div class="chart-fallback">Chart unavailable. Stop ' + formatPrice(row?.stop) + " Buy " + formatPrice(row?.buyLow) + "-" + formatPrice(row?.buyHigh) + " Trim " + formatPrice(row?.trim) + "</div>";
     return null;
   }
   const chart = LWC.createChart(container, {
@@ -452,9 +453,9 @@ export function renderTimeline(items, maybeItems, opts = {}) {
         ? ""
         : `<span class="status-pill ${Number(alpha) >= 0 ? "status-win" : "status-loss"}">${formatPct(alpha, 1)}</span>`;
       return `<div class="tl-node ${Number(item.tier) === 1 ? "t1" : ""} ${item.id === selectedId ? "current" : ""}" data-id="${escapeHtml(item.id || item.ticker)}" data-ticker="${escapeHtml(item.ticker || "")}">
-      <div class="tl-top"><strong class="mono">${escapeHtml(item.ticker || "—")}</strong><span class="tl-days ${resolved ? "resolved" : ""}">${dayLabel}</span></div>
+      <div class="tl-top"><strong class="mono">${escapeHtml(item.ticker || "")}</strong><span class="tl-days ${resolved ? "resolved" : ""}">${dayLabel}</span></div>
       <span class="tl-desc" title="${escapeHtml(item.title || "")}">${escapeHtml(item.title || "")}</span>
-      <span class="tl-date mono">${escapeHtml(formatDate(item.date))} · T${escapeHtml(item.tier ?? "—")} ${alphaPill}</span>
+      <span class="tl-date mono">${escapeHtml(formatDate(item.date))}${item.tier != null && item.tier !== "" ? " T" + escapeHtml(item.tier) : ""} ${alphaPill}</span>
     </div>`;
     }).join("");
     container.querySelectorAll(".tl-node").forEach((node) => {
@@ -465,7 +466,7 @@ export function renderTimeline(items, maybeItems, opts = {}) {
     return;
   }
   if (!items || !items.length) {
-    return '<div class="empty-panel"><span class="badge-empty">NO CATALYSTS CACHED</span></div>';
+    return '<div class="empty-panel"><span class="badge-empty">NO CATALYSTS</span></div>';
   }
   return `<div class="timeline-rail">${items.map((it) => {
     const days = it.days;
@@ -473,7 +474,7 @@ export function renderTimeline(items, maybeItems, opts = {}) {
     return `<div class="tl-node ${it.tier === 1 ? "t1" : ""} ${it.current ? "current" : ""}">
       <div class="tl-top"><strong class="mono">${escapeHtml(it.ticker || it.form || "")}</strong><span class="tl-days">${escapeHtml(chip)}</span></div>
       <span class="tl-desc">${escapeHtml(it.title || "")}</span>
-      <span class="tl-date mono">${escapeHtml(it.date || "")}${it.tier ? " · T" + it.tier : ""}</span>
+      <span class="tl-date mono">${escapeHtml(it.date || "")}${it.tier ? " T" + it.tier : ""}</span>
     </div>`;
   }).join("")}</div>`;
 }
@@ -501,16 +502,16 @@ export function renderSparkline(values, { width = 64, height = 20, color = "#10b
 }
 
 const n2 = (v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
-const f2 = (v, d = 2) => (n2(v) === null ? "—" : Number(v).toFixed(d));
-const pctS = (v) => (n2(v) === null ? "—" : (Number(v) > 0 ? "+" : "") + Number(v).toFixed(1) + "%");
-const yn = (v) => (v === true ? "yes" : v === false ? "no" : "n/a");
-const pctOf = (v) => (n2(v) === null ? "—" : (Number(v) * 100).toFixed(1) + "%");
+const f2 = (v, d = 2) => (n2(v) === null ? "" : Number(v).toFixed(d));
+const pctS = (v) => (n2(v) === null ? "" : (Number(v) > 0 ? "+" : "") + Number(v).toFixed(1) + "%");
+const yn = (v) => (v === true ? "yes" : v === false ? "no" : "");
+const pctOf = (v) => (n2(v) === null ? "" : (Number(v) * 100).toFixed(1) + "%");
 
 function evidenceLines(key, p, row) {
   const ev = p?.evidence || {};
   const out = [];
   if (key === "p1_flow") {
-    if (n2(ev.up_down_vol_ratio_20d) !== null) out.push(`Up/down volume 20d ${f2(ev.up_down_vol_ratio_20d)}x · 50d ${f2(ev.up_down_vol_ratio_50d)}x`);
+    if (n2(ev.up_down_vol_ratio_20d) !== null) out.push(`Up/down volume 20d ${f2(ev.up_down_vol_ratio_20d)}x` + (n2(ev.up_down_vol_ratio_50d) !== null ? ` 50d ${f2(ev.up_down_vol_ratio_50d)}x` : ""));
     const lv = Array.isArray(ev.absorbed_levels) ? ev.absorbed_levels : [];
     if (lv.length) {
       const ease = lv.filter((l) => /ease/i.test(l.ease_label || "")).length;
@@ -520,10 +521,10 @@ function evidenceLines(key, p, row) {
     }
     const sub = ev.sub_item_scores || {};
     const bits = Object.entries(sub).filter(([, v]) => n2(v) !== null).map(([k, v]) => `${k.replace(/_/g, " ")} ${v}/5`);
-    if (bits.length) out.push(bits.join(" · "));
+    if (bits.length) out.push(bits.join(", "));
   } else if (key === "p2_price") {
-    if (n2(ev.close) !== null) out.push(`Close $${f2(ev.close)} · 50d $${f2(ev.sma50)} · 200d $${f2(ev.sma200)}`);
-    out.push(`Stage 2 structure: ${ev.stage2 ? "yes" : "no"}`);
+    if (n2(ev.close) !== null) out.push([`Close $${f2(ev.close)}`, n2(ev.sma50) !== null ? `50d $${f2(ev.sma50)}` : "", n2(ev.sma200) !== null ? `200d $${f2(ev.sma200)}` : ""].filter(Boolean).join(" "));
+    if (ev.stage2 === true || ev.stage2 === false) out.push(`Stage 2: ${ev.stage2 ? "yes" : "no"}`);
     if (n2(ev.excess_20d_vs_spy_pct) !== null) out.push(`20d vs SPY ${pctS(ev.excess_20d_vs_spy_pct)}`);
     const c = ev.checks || {};
     const names = { close_above_sma50: "above 50d", close_above_sma200: "above 200d", sma50_above_sma200: "50d>200d", rs_vs_spy_20d_positive: "RS vs SPY > 0", clv_20d_constructive: "closes near highs", pullback_contained: "contained pullbacks" };
@@ -533,17 +534,15 @@ function evidenceLines(key, p, row) {
     if (bad.length) out.push("Not yet: " + bad.join(", "));
   } else if (key === "p3_catalyst") {
     for (const line of Array.isArray(ev.scheduled_catalysts) ? ev.scheduled_catalysts : []) out.push(String(line));
-    if (row) out.push(`Bench catalyst (Tier ${row.tier}): ${row.actionLabel}`);
+    if (row && row.actionLabel) out.push(`Tier ${row.tier ?? ""}: ${row.actionLabel}`.trim());
     if (p?.catalyst_tier_label) out.push(`${ev.scheduled_catalysts ? "Catalyst" : "Filing"} tier: ${p.catalyst_tier_label}`);
     const hits = Array.isArray(ev.direct_hits) ? ev.direct_hits : [];
-    if (ev.event_count) out.push(`${ev.event_count} filing events · ${hits.length} direct hits on revenue/earnings`);
+    if (ev.event_count) out.push(`${ev.event_count} filings, ${hits.length} hits`);
     const top = hits.find((h) => h.counts_as_catalyst) || hits[0];
     if (top) out.push(`${top.event_date} ${top.change_type || ""}: ${String(top.summary || "").slice(0, 120)}`);
-    if (p?.status === "unmeasured" && ev.reason) out.push(`Unmeasured: ${ev.reason}`);
   } else if (key === "p4_inflect") {
-    if (ev.quarter_count) out.push(`${ev.quarter_count} quarters of history · ${ev.revenue_quarters || 0} revenue quarters`);
-    if (ev.hard_catalyst?.hard_catalyst) out.push(`Hard catalyst on file: ${ev.hard_catalyst.catalyst_tier_label || "yes"}`);
-    if (p?.status === "unmeasured") out.push(`Unmeasured: ${String(ev.reason || "not scored").replace(/_/g, " ")}`);
+    if (ev.quarter_count) out.push(`${ev.quarter_count} quarters` + (ev.revenue_quarters ? `, ${ev.revenue_quarters} revenue` : ""));
+    if (ev.hard_catalyst?.hard_catalyst) out.push(`Hard catalyst: ${ev.hard_catalyst.catalyst_tier_label || "yes"}`);
     if (ev.note) out.push(ev.note);
   }
   return out;
@@ -557,7 +556,7 @@ export function pillarsFromBrief(brief, row) {
     const score = n2(p.score);
     let state = "unmeasured";
     if (p.status === "measured" || score !== null) state = p.passed ? "pass" : "fail";
-    res[key] = { state, score, status: p.status || state, evidence: evidenceLines(key, p, row), asOf: brief.as_of || null, source: "research brief" };
+    res[key] = { state, score, status: p.status || state, evidence: evidenceLines(key, p, row), asOf: brief.as_of || null, source: "" };
   }
   return res;
 }
@@ -572,17 +571,20 @@ function deriveP4(fund) {
   const rev = qs.filter((q) => n2(q.revenue) !== null);
   const ev = [];
   if (rev.length) {
-    ev.push("Revenue by quarter: " + rev.slice(-4).map((q) => `${String(q.period_end).slice(2, 7)} ${formatMoney(q.revenue)}${n2(q.revenue_yoy) !== null ? " (" + pctS(q.revenue_yoy * 100) + " YoY)" : ""}`).join(" → "));
-  } else {
-    ev.push(`${qs.length} quarters stored, but no revenue tagged in XBRL`);
+    ev.push("Revenue by quarter: " + rev.slice(-4).map((q) => `${String(q.period_end).slice(2, 7)} ${formatMoney(q.revenue)}${n2(q.revenue_yoy) !== null ? " (" + pctS(q.revenue_yoy * 100) + " YoY)" : ""}`).join(" -> "));
   }
   const gm = qs.filter((q) => n2(q.gross_margin) !== null).slice(-4);
-  if (gm.length) ev.push("Gross margin: " + gm.map((q) => pctOf(q.gross_margin)).join(" → "));
+  if (gm.length) ev.push("Gross margin: " + gm.map((q) => pctOf(q.gross_margin)).join(" -> "));
   const om = qs.filter((q) => n2(q.operating_margin) !== null).slice(-4);
-  if (om.length) ev.push("Operating margin: " + om.map((q) => pctOf(q.operating_margin)).join(" → "));
-  ev.push(`SEC inflection ${raw}/${max}: revenue growth accelerating ${yn(inf.revenue_growth_accelerating)} · margins turning up ${yn(inf.margins_turning_up)} · losses narrowing ${yn(inf.losses_narrowing)} · dilution ok ${yn(inf.dilution_ok)}`);
-  ev.push("Derived from SEC XBRL company facts (brief had no quarterly history).");
-  return { state: raw >= 3 ? "pass" : "fail", score, derived: true, status: "derived", evidence: ev, asOf: (fund.as_of || "").slice(0, 10) || null, source: "derived · SEC XBRL" };
+  if (om.length) ev.push("Operating margin: " + om.map((q) => pctOf(q.operating_margin)).join(" -> "));
+  const infBits = [
+    yn(inf.revenue_growth_accelerating) ? "revenue growth " + yn(inf.revenue_growth_accelerating) : "",
+    yn(inf.margins_turning_up) ? "margins " + yn(inf.margins_turning_up) : "",
+    yn(inf.losses_narrowing) ? "losses narrowing " + yn(inf.losses_narrowing) : "",
+    yn(inf.dilution_ok) ? "dilution ok " + yn(inf.dilution_ok) : "",
+  ].filter(Boolean);
+  ev.push(`Inflection ${raw}/${max}` + (infBits.length ? ": " + infBits.join(", ") : ""));
+  return { state: raw >= 3 ? "pass" : "fail", score, derived: true, status: "derived", evidence: ev, asOf: (fund.as_of || "").slice(0, 10) || null, source: "" };
 }
 
 function deriveP3(row, earn, fund) {
@@ -590,22 +592,21 @@ function deriveP3(row, earn, fund) {
   const tier = Number(row.tier) || null;
   if (!hist.length && !tier) return null;
   const ev = [];
-  ev.push(`Bench catalyst (Tier ${tier ?? "?"}): ${row.actionLabel}${row.nextDate ? " · " + row.nextDate : ""}${row.calDays !== null && row.calDays !== undefined ? " (T-" + row.calDays + "d)" : ""}`);
+  if (row.actionLabel) ev.push(`Tier ${tier ?? ""}: ${row.actionLabel}${row.nextDate ? " " + row.nextDate : ""}${row.calDays !== null && row.calDays !== undefined ? " (T-" + row.calDays + "d)" : ""}`.trim());
   if (hist.length) {
     const last = hist[hist.length - 1];
-    ev.push(`Filed earnings 8-Ks (Item 2.02): ${hist.slice(-4).map((h) => h.date).join(", ")} · last ${last.date}`);
+    ev.push(`Earnings 8-Ks: ${hist.slice(-4).map((h) => h.date).join(", ")} last ${last.date}`);
   }
   const rev = ((fund && fund.quarters) || []).filter((q) => n2(q.revenue_yoy) !== null);
   if (rev.length) {
     const q = rev[rev.length - 1];
-    ev.push(`Latest filed quarter ${q.period_end}: revenue ${formatMoney(q.revenue)}, ${pctS(q.revenue_yoy * 100)} YoY (${q.form || "SEC"} filed ${q.filed || ""})`);
+    ev.push(`${q.period_end}: revenue ${formatMoney(q.revenue)}, ${pctS(q.revenue_yoy * 100)} YoY`);
   }
   let score, state;
   if (tier === 1) { score = 5; state = "pass"; }
   else if (tier === 2) { score = 3; state = "fail"; }
   else { score = 1; state = "fail"; }
-  ev.push(tier === 1 ? "Tier 1 filed/dated catalyst → derived pass." : "Tier 2 earnings-type catalyst: eligible, scored like the brief's measured Tier 2 names (3/5, not a pass).");
-  return { state, score, derived: true, status: "derived", evidence: ev, asOf: (earn && earn.as_of ? String(earn.as_of).slice(0, 10) : null), source: "derived · SEC filings + bench catalyst" };
+  return { state, score, derived: true, status: "derived", evidence: ev, asOf: (earn && earn.as_of ? String(earn.as_of).slice(0, 10) : null), source: "" };
 }
 
 export function applyBriefAndSec(row, brief, sec) {
@@ -637,7 +638,7 @@ export function applyBriefAndSec(row, brief, sec) {
   let pass = 0;
   row.pillarStates = row.pillarStates || {};
   for (const k of PILLAR_KEYS) {
-    if (!row.pillars[k]) row.pillars[k] = { state: "unmeasured", score: null, evidence: [], source: "pending" };
+    if (!row.pillars[k]) row.pillars[k] = { state: "unmeasured", score: null, evidence: [], source: "" };
     row.pillarStates[k] = row.pillars[k].state;
     if (row.pillars[k].state === "pass") pass++;
   }
@@ -652,7 +653,7 @@ export function tickPrice(el, value, formatter = formatPrice) {
   const prev = _lastShown.get(el);
   el.textContent = txt;
   _lastShown.set(el, txt);
-  if (prev !== undefined && prev !== txt && prev !== "—" && txt !== "—" && !REDUCED_MOTION) {
+  if (prev !== undefined && prev !== txt && prev !== "" && txt !== "" && prev !== "-" && txt !== "-" && !REDUCED_MOTION) {
     const up = Number(String(value)) >= Number(String(prev).replace(/[^0-9.-]/g, ""));
     el.classList.remove("tick-up", "tick-down");
     void el.offsetWidth;
@@ -669,7 +670,7 @@ function renderRegime(g) {
   const metaEl = document.getElementById("regimeMeta");
   const spark = document.getElementById("regimeSpark");
   if (stateEl) stateEl.textContent = `IWM ${g.state || (isOpen ? "OPEN" : "CASH")}`;
-  if (metaEl) metaEl.textContent = `${formatPrice(g.close)} vs ${formatPrice(g.sma200)} (${formatPct(g.gap_pct)})`;
+  if (metaEl) metaEl.textContent = [formatPrice(g.close), formatPrice(g.sma200) ? "vs " + formatPrice(g.sma200) : "", formatPct(g.gap_pct) ? "(" + formatPct(g.gap_pct) + ")" : ""].filter(Boolean).join(" ");
   const closes = (g.history || []).map((h) => Number(h.close)).filter(Number.isFinite);
   if (spark) spark.innerHTML = renderSparkline(closes, { width: 64, height: 20, color: isOpen ? "#10b981" : "#f59e0b", fill: false });
 }
@@ -677,18 +678,10 @@ function renderRegime(g) {
 export function setSyncState(mode) {
   const el = document.getElementById("liveStatus");
   if (!el) return;
-  mode = String(mode || "cached").toLowerCase();
+  el.hidden = true;
+  el.textContent = "";
   el.classList.remove("cached", "syncing", "live-flash");
-  if (mode === "cached") {
-    el.classList.add("cached");
-    el.innerHTML = '<span class="live-dot"></span>CACHED';
-  } else if (mode === "syncing") {
-    el.classList.add("syncing");
-    el.innerHTML = '<span class="live-dot"></span>SYNCING';
-  } else {
-    el.innerHTML = '<span class="live-dot"></span>LIVE';
-    if (!REDUCED_MOTION) el.classList.add("live-flash");
-  }
+  void mode;
 }
 
 function headerHtml(activePage) {
@@ -702,9 +695,9 @@ function headerHtml(activePage) {
       <nav class="mode-tabs" role="navigation">${tabs}</nav>
     </div>
     <div class="cmd-center">
-      <button class="palette-trigger" id="paletteTrigger" title="Open Command Palette (Ctrl+K or /)">
+      <button class="palette-trigger" id="paletteTrigger" title="Command palette">
         <span class="search-ico">⌘</span>
-        <span>Jump to ticker, page, or action…</span>
+        <span>Jump</span>
         <kbd>Ctrl K</kbd>
       </button>
     </div>
@@ -712,17 +705,17 @@ function headerHtml(activePage) {
       <div class="regime-pill" id="regimePill">
         <span class="pulse-dot"></span>
         <span class="regime-state" id="regimeState">IWM GATE</span>
-        <span class="regime-meta mono" id="regimeMeta">CACHED</span>
+        <span class="regime-meta mono" id="regimeMeta"></span>
         <span id="regimeSpark"></span>
       </div>
-      <div class="live-clock mono cached" id="liveStatus" data-sync-pill="syncPill"><span class="live-dot"></span>CACHED</div>
+      <div class="live-clock mono cached" id="liveStatus" data-sync-pill="syncPill" hidden></div>
     </div>
   </header>
   <div class="palette-backdrop" id="paletteModal" aria-hidden="true">
     <div class="palette-box" role="dialog" aria-label="Command Palette">
       <div class="palette-input-row">
         <span class="palette-ico">⌘</span>
-        <input type="text" id="paletteInput" placeholder="Type ticker (ETON, KLIC, VCEL…) or command…" autocomplete="off" />
+        <input type="text" id="paletteInput" placeholder="Ticker or command" autocomplete="off" />
         <kbd>Esc</kbd>
       </div>
       <div class="palette-list" id="paletteList"></div>
@@ -754,6 +747,14 @@ export function mountHeader({ activePage = "home", onTicker = null, extraActions
     nodes.reverse().forEach((n) => document.body.insertBefore(n, document.body.firstChild));
   }
 
+  if (!document.getElementById("kitFooter")) {
+    const foot = document.createElement("footer");
+    foot.id = "kitFooter";
+    foot.setAttribute("style", "padding:8px 16px 14px;font-size:11px;text-align:right;opacity:0.7");
+    foot.innerHTML = '<a href="/data" style="color:inherit;text-decoration:none">Data health</a>';
+    document.body.appendChild(foot);
+  }
+
   const palette = { open: false, idx: 0, remote: [] };
   const $ = (id) => document.getElementById(id);
 
@@ -776,7 +777,7 @@ export function mountHeader({ activePage = "home", onTicker = null, extraActions
       }
     } catch (e) { /* ignore */ }
     const bench = [...BENCH_TICKERS.map((t) => ({ t, sub: "Ready Bench" })), ...extraTickers].map(({ t, sub }) => ({
-      label: t + " — Ticker research",
+      label: t + " Ticker",
       sub,
       run: () => {
         if (typeof onTicker === "function") onTicker(t);
@@ -784,8 +785,8 @@ export function mountHeader({ activePage = "home", onTicker = null, extraActions
       },
     }));
     const remote = (palette.remote || []).map((r) => ({
-      label: (r.ticker || "") + (r.name ? " — " + r.name : ""),
-      sub: r.source || "search",
+      label: (r.ticker || "") + (r.name ? " " + r.name : ""),
+      sub: "",
       run: () => {
         const t = String(r.ticker || "").toUpperCase();
         if (typeof onTicker === "function") onTicker(t);
@@ -867,7 +868,7 @@ export function mountHeader({ activePage = "home", onTicker = null, extraActions
     if (typing) return;
     if (e.key === "/") { e.preventDefault(); openPalette(); }
     else if (e.key >= "1" && e.key <= "9") {
-      const page = PAGES[Number(e.key) - 1];
+      const page = PAGES.find((p) => p.key === e.key);
       if (page && page.id !== activePage) window.location.href = page.href;
     }
   });
@@ -877,10 +878,6 @@ export function mountHeader({ activePage = "home", onTicker = null, extraActions
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.ctrlKey || e.metaKey || e.altKey) return;
     const modal = document.getElementById("paletteModal");
     if (modal && modal.classList.contains("open")) return;
-    if (e.key >= "1" && e.key <= "9") {
-      const page = PAGES[Number(e.key) - 1];
-      if (page && page.id !== activePage) window.location.href = page.href;
-    }
   });
 
   _headerApi = {
@@ -948,9 +945,9 @@ export function isPaletteOpen() {
   return Boolean(modal && modal.classList.contains("open"));
 }
 export function formatAge(v) {
-  if (!v) return "—";
+  if (!v) return "";
   const d = new Date(String(v).length <= 10 ? String(v) + "T00:00:00" : v);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "";
   const ms = Date.now() - d.getTime();
   if (ms < 0) return "now";
   const mins = Math.round(ms / 60000);
@@ -961,7 +958,7 @@ export function formatAge(v) {
 }
 export function formatInt(v) {
   const n = Number(v);
-  if (!Number.isFinite(n)) return "—";
+  if (!Number.isFinite(n)) return "";
   return Math.round(n).toLocaleString("en-US");
 }
 

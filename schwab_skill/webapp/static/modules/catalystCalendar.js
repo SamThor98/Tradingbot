@@ -1,6 +1,7 @@
 /** Pure renderer for the read-only forward catalyst calendar. XSS-safe. */
 
 import { safeHttpUrl } from "./format.js";
+import { displayReason } from "./humanize.js";
 
 export function escapeHtml(value) {
   return String(value ?? "")
@@ -16,7 +17,7 @@ const TIER_BADGE_LABELS = {
   2: "T2 Major",
 };
 
-export const CALENDAR_HEADER = "Tier 1 & 2 only · $0 public sources · Read-only";
+export const CALENDAR_HEADER = "Tier 1 and 2";
 
 export function pillar4LabelFromEnvelope(envelope) {
   const data = envelope?.data || envelope || {};
@@ -78,23 +79,23 @@ function universeTagsHtml(tags) {
 
 function sourceLinkHtml(event) {
   const href = safeHttpUrl(event?.source_url);
-  const label = escapeHtml(event?.source || "source");
+  const label = escapeHtml(displayReason(event?.source) || event?.source || "source");
   if (!href) {
-    return `${label} · as of ${escapeHtml(event?.as_of || "unknown")}`;
+    return label;
   }
-  return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${label}</a> · as of ${escapeHtml(event?.as_of || "unknown")}`;
+  return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${label}</a>`;
 }
 
 export function catalystCalendarHtml(view) {
   const header = `<p class="catalyst-calendar-kicker">${escapeHtml(CALENDAR_HEADER)}</p>`;
   const pillar = pillar4BadgeHtml(view?.pillar4Label);
-  const stamp = view.asOf ? `<p class="muted">Snapshot as of ${escapeHtml(view.asOf)}${view.cacheHit ? " · cache" : ""}</p>` : "";
+  const stamp = "";
   const note = view.note ? `<p class="muted">${escapeHtml(view.note)}</p>` : "";
   if (view.state === "error") {
     return `${header}${pillar}${stamp}${note}<p class="error">${escapeHtml(view.note || "Catalyst calendar could not be loaded.")}</p>`;
   }
   if (view.state === "empty") {
-    return `${header}${pillar}${stamp}${note}<p class="muted">No Tier 1 or Tier 2 upcoming catalysts in this window.</p>`;
+    return `${header}${pillar}${stamp}${note}<p class="muted">No upcoming catalysts.</p>`;
   }
   const rows = view.events
     .map((event) => {
@@ -111,11 +112,8 @@ export function catalystCalendarHtml(view) {
       </tr>`;
     })
     .join("");
-  const sourceBits = (view.sources || [])
-    .map((row) => `${escapeHtml(row.source)} ${escapeHtml(row.status)} (${escapeHtml(row.event_count ?? 0)})`)
-    .join(" · ");
   return `${header}${pillar}${stamp}${note}
-    <p class="muted">Dropped Tier 3/4: ${escapeHtml(view.dropped)}${sourceBits ? ` · ${sourceBits}` : ""}</p>
+    <p class="muted" hidden>Dropped Tier 3/4: ${escapeHtml(view.dropped)}</p>
     <table class="catalyst-calendar-table">
       <thead><tr><th>Tier</th><th>Date</th><th>Days</th><th>Ticker</th><th>Event</th><th>Universe</th><th>Source</th></tr></thead>
       <tbody>${rows}</tbody>

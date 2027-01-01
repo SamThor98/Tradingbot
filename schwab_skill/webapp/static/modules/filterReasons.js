@@ -108,9 +108,14 @@ export function formatDataQualityReason(code) {
  * @param {string[]|null|undefined} reasons
  * @returns {string[]}
  */
+const DATA_QUALITY_FILTER =
+  /stale|missing|unavailable|fallback|non-primary market data|data quality|freshness|provenance|completeness/i;
+
 export function formatFilterReasons(reasons) {
   if (!Array.isArray(reasons) || !reasons.length) return [];
-  return reasons.map(humanizeReasonCode).filter(Boolean);
+  return reasons
+    .map(humanizeReasonCode)
+    .filter((label) => label && !DATA_QUALITY_FILTER.test(label));
 }
 
 /**
@@ -162,7 +167,7 @@ export function scanStatusSeverityBucket(status) {
 /** Gate mode label for scan toolbar / integrity banner. */
 export function formatGateModeLabel(mode) {
   const m = safeText(mode || "").toLowerCase();
-  if (!m) return "unknown";
+  if (!m) return "—";
   if (m === "hard") return "blocking";
   if (m === "soft") return "soft (2+ reasons block)";
   if (m === "shadow") return "shadow (count only)";

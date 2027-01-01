@@ -1,5 +1,5 @@
 /**
- * Liquid positioning panel — funding / open interest for Liquid's xyz
+ * Liquid positioning panel - funding / open interest for Liquid's xyz
  * perp markets (the same markets the Liquid plugin trades), collected
  * server-side from the public Hyperliquid info API.
  *
@@ -26,7 +26,7 @@ function body() {
 
 function fmtUsd(value) {
   const n = Number(value);
-  if (!Number.isFinite(n)) return "—";
+  if (!Number.isFinite(n)) return "";
   if (Math.abs(n) >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
   if (Math.abs(n) >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
   if (Math.abs(n) >= 1e3) return `$${(n / 1e3).toFixed(1)}K`;
@@ -36,18 +36,19 @@ function fmtUsd(value) {
 function fmtFunding(value) {
   // hourly funding rate (decimal) -> annualized % is the readable form
   const n = Number(value);
-  if (!Number.isFinite(n)) return "—";
+  if (!Number.isFinite(n)) return "";
   const ann = n * 24 * 365 * 100;
   return `${ann >= 0 ? "+" : ""}${ann.toFixed(1)}%/yr`;
 }
 
 function fmtPx(value) {
   const n = Number(value);
-  if (!Number.isFinite(n)) return "—";
+  if (!Number.isFinite(n)) return "";
   return `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 }
 
 function kpiTile(label, value, sub = "") {
+  if (!value) return "";
   return `<div class="event-risk-kpi">
     <span class="event-risk-kpi-label">${escapeHtml(label)}</span>
     <strong class="event-risk-kpi-value">${escapeHtml(value)}</strong>
@@ -57,11 +58,11 @@ function kpiTile(label, value, sub = "") {
 
 function snapshotRow(s) {
   const thin = s.is_thin
-    ? ` <span class="pill small">thin — no signal</span>`
+    ? ` <span class="pill small">thin - no signal</span>`
     : "";
   return `<tr>
-    <td><strong>${escapeHtml(s.ticker || "—")}</strong>${thin}
-      <div class="muted event-risk-meta">${escapeHtml(s.source_coin || "")}</div></td>
+    <td><strong>${escapeHtml(s.ticker || "")}</strong>${thin}
+      <div class="muted event-risk-meta" hidden></div></td>
     <td class="event-risk-num">${escapeHtml(fmtPx(s.mark_px))}</td>
     <td class="event-risk-num">${escapeHtml(fmtFunding(s.funding_rate))}</td>
     <td class="event-risk-num">${escapeHtml(fmtUsd(s.open_interest_usd))}</td>
@@ -83,54 +84,49 @@ function snapshotsTable(title, rows) {
 export function liquidOverviewHtml(payload) {
   const cov = payload?.coverage || {};
   if (!cov.rows) {
-    return `<div class="event-risk-notice"><strong>No Liquid snapshots collected yet.</strong>
-      <span class="muted">Run scripts/collect_liquid_snapshots.py --force, or enable LIQUID_COLLECT_ENABLED for the hourly bot-loop job.</span></div>`;
+    return `<div class="event-risk-notice"><strong></strong></div>`;
   }
   const top = payload.top_open_interest || [];
   const extremes = payload.funding_extremes || [];
   return `
     <div class="event-risk-kpis">
-      ${kpiTile("Markets tracked", String(cov.tickers ?? "—"), `${Number(cov.rows ?? 0).toLocaleString()} snapshots stored`)}
-      ${kpiTile("Thin / no-signal", String(payload.thin_count ?? "—"), `under ${fmtUsd(payload.min_oi_usd)} open interest`)}
-      ${kpiTile("Mode", String(payload.mode || "shadow"), "shadow = display only, no rank influence")}
-      ${kpiTile("Latest snapshot", cov.latest_ts ? String(cov.latest_ts).replace("T", " ").slice(0, 16) + " UTC" : "—", "collector runs hourly at :05")}
+      ${kpiTile("Markets tracked", cov.tickers == null ? "" : String(cov.tickers), "")}
+      ${kpiTile("Thin / no-signal", payload.thin_count == null ? "" : String(payload.thin_count), payload.min_oi_usd != null ? `under ${fmtUsd(payload.min_oi_usd)} open interest` : "")}
+      ${kpiTile("Mode", String(payload.mode || "shadow"), "")}
+      ${kpiTile("", "", "")}
     </div>
     ${snapshotsTable("Largest open interest", top.slice(0, 10))}
     ${snapshotsTable("Funding extremes (liquid markets only)", extremes)}
-    <p class="muted event-risk-footnote">
-      Funding is what leveraged longs pay shorts (annualized). Near-zero funding = no crowding either way.
-      Perp positioning from Liquid's xyz markets — not Schwab order flow. Research only; does not change scan scores or ranking.
-    </p>`;
+    <p class="muted event-risk-footnote" hidden></p>`;
 }
 
 export function liquidTickerHtml(payload) {
   const ticker = payload?.ticker || "";
   if (payload?.status === "not_on_liquid") {
-    return `<div class="event-risk-notice"><strong>${escapeHtml(ticker)} is not listed on Liquid.</strong>
-      <span class="muted">Liquid covers ~137 xyz markets, mostly mega-caps. No positioning data exists for this name — that is a coverage fact, not a signal.</span></div>`;
+    return `<div class="event-risk-notice"><strong>${escapeHtml(ticker)} is not listed on Liquid.</strong></div>`;
   }
   const s = payload.snapshot || {};
   const f = payload.features || {};
   const thinNote = payload.status === "thin_no_signal"
-    ? `<div class="event-risk-notice"><strong>Thin market — no signal.</strong><span class="muted">Open interest is under the floor; treat positioning as absent, not neutral.</span></div>`
+    ? `<div class="event-risk-notice"><strong>Thin market - no signal.</strong></div>`
     : "";
   const z = Number(f.liquid_funding_z90);
   const pctRank = Number(f.liquid_funding_pct_rank);
   return `${thinNote}
     <div class="event-risk-kpis">
-      ${kpiTile(`${ticker} mark`, fmtPx(s.mark_px), s.source_coin || "")}
-      ${kpiTile("Funding (ann.)", fmtFunding(s.funding_rate), "current hourly rate annualized")}
-      ${kpiTile("Open interest", fmtUsd(s.open_interest_usd), `24h volume ${fmtUsd(s.day_volume_usd)}`)}
-      ${kpiTile("Funding history", `${payload.history_days ?? 0} days`, Number.isFinite(z) ? `z90 ${z.toFixed(2)} · pct rank ${Number.isFinite(pctRank) ? Math.round(pctRank * 100) + "%" : "—"}` : "z90 needs 20+ days")}
+      ${kpiTile(`${ticker} mark`, fmtPx(s.mark_px), "")}
+      ${kpiTile("Funding (ann.)", fmtFunding(s.funding_rate), "")}
+      ${kpiTile("Open interest", fmtUsd(s.open_interest_usd), fmtUsd(s.day_volume_usd) ? `24h volume ${fmtUsd(s.day_volume_usd)}` : "")}
+      ${kpiTile("Funding history", payload.history_days == null ? "" : `${payload.history_days} days`, Number.isFinite(z) ? `z90 ${z.toFixed(2)}${Number.isFinite(pctRank) ? ` rank ${Math.round(pctRank * 100)}%` : ""}` : "")}
     </div>
     ${fundingSparkline(payload.funding_daily || [])}
-    <p class="muted event-risk-footnote">Daily mean funding, last ${Math.min(180, (payload.funding_daily || []).length)} days. Positive = longs paying shorts (crowded-long pressure).</p>`;
+    <p class="muted event-risk-footnote" hidden></p>`;
 }
 
 /** Inline SVG bars for daily mean funding. Pure string builder. */
 export function fundingSparkline(daily) {
   const rows = (daily || []).filter((r) => Number.isFinite(Number(r.funding_mean)));
-  if (!rows.length) return `<p class="muted">No funding history backfilled for this ticker yet (scripts/backfill_liquid_funding.py).</p>`;
+  if (!rows.length) return `<p class="muted"></p>`;
   const w = 640, h = 90, mid = h / 2;
   const maxAbs = Math.max(...rows.map((r) => Math.abs(Number(r.funding_mean))), 1e-9);
   const bw = w / rows.length;
@@ -151,7 +147,7 @@ function renderOverview(payload) {
     <div class="inline-form compact liquid-lookup">
       <input id="liquidTickerInput" type="text" placeholder="Ticker (e.g. AAPL)" aria-label="Liquid ticker lookup" />
       <button id="liquidTickerBtn" class="btn small secondary" type="button">Look up</button>
-      <small class="muted">Funding / OI history for one Liquid-listed name.</small>
+      <small class="muted"></small>
     </div>
     <div id="liquidTickerResult"></div>
     <div id="liquidOverviewResult">${liquidOverviewHtml(payload)}</div>`;
@@ -167,7 +163,7 @@ export async function loadLiquidTicker(ticker) {
   if (!host) return;
   const symbol = String(ticker || "").trim().toUpperCase();
   const gen = ++_gen;
-  host.innerHTML = `<p class="muted">Loading ${escapeHtml(symbol)}…</p>`;
+  host.innerHTML = `<p class="muted">Loading ${escapeHtml(symbol)}...</p>`;
   let out;
   try {
     out = await api.get(`/api/liquid/${encodeURIComponent(symbol)}`);
@@ -188,13 +184,13 @@ export async function loadLiquidTicker(ticker) {
 export async function loadLiquidOverview() {
   const host = body();
   if (!host) return;
-  setAsyncState(host, ASYNC_LOADING, { message: "Loading Liquid positioning…" });
+  setAsyncState(host, ASYNC_LOADING, { message: "Loading Liquid positioning..." });
   let out;
   try {
     out = await api.get("/api/liquid/overview");
   } catch (err) {
     setAsyncState(host, ASYNC_ERROR, {
-      headline: "Liquid positioning unavailable.",
+      headline: "Liquid positioning failed.",
       message: String(err),
       onRetry: () => void loadLiquidOverview(),
     });
@@ -202,7 +198,7 @@ export async function loadLiquidOverview() {
   }
   if (!out?.ok) {
     setAsyncState(host, ASYNC_ERROR, {
-      headline: "Liquid positioning unavailable.",
+      headline: "Liquid positioning failed.",
       message: String(out?.error || "Request failed."),
       onRetry: () => void loadLiquidOverview(),
     });

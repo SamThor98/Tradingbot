@@ -97,8 +97,6 @@ function writePriorSnapshot(data) {
 
 function renderPromotionLegend() {
   return `<div class="shadow-scoreboard-legend muted">
-    <strong>How to read a card:</strong>
-    <span><em>Last scan</em> = what this guardrail would have done · <em>Evidence</em> = good shadow sessions · <em>Backtest</em> = offline PF / retention when an artifact exists.</span>
     <span>${escapeHtml(PROMOTION_GATES_PLAIN)}</span>
   </div>`;
 }
@@ -130,8 +128,7 @@ function renderRestartBanner(data) {
   if (!data?.restart_required) return "";
   return `<div class="banner warn shadow-workbench-restart" role="alert">
     <strong>Restart required.</strong>
-    <span>${escapeHtml(data.restart_detail || "Last mode write did not verify in-process. Restart the dashboard, then refresh.")}</span>
-    <span class="muted">Further toggles are frozen until modes match.</span>
+    <span>${escapeHtml(data.restart_detail || "Restart the dashboard, then refresh.")}</span>
   </div>`;
 }
 
@@ -143,7 +140,7 @@ function renderChecklist(p) {
       const ok = Boolean(it.ok);
       return `<li class="${ok ? "good" : "warn"}">
         <strong>${escapeHtml(it.label || it.id)}</strong>
-        — ${escapeHtml(String(it.detail || (ok ? "ok" : "missing")))}
+        — ${escapeHtml(String(it.detail || (ok ? "ok" : "")))}
       </li>`;
     })
     .join("");
@@ -242,12 +239,12 @@ function renderTier(data, { canWrite, frozen }) {
   return (
     section(
       "Still testing",
-      "Observe-only or off. Read Last scan / Evidence / Backtest before turning anything on.",
+      "Observe-only or off.",
       working,
     ) +
     section(
       "Already enforcing",
-      "These change live scan or trade behavior. Demote only if you intend to turn enforcement off.",
+      "Live enforcement.",
       live,
     )
   );

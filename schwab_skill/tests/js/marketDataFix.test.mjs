@@ -27,24 +27,16 @@ test("parseSecCacheReason reads the hour stamp", () => {
   assert.equal(parsed.limit, 72);
 });
 
-test("stale SEC cache says Schwab is live and names the refresh command", () => {
+test("stale SEC cache stays off the operator screens", () => {
   const view = buildMarketDataFix({
     authState: "connected",
     quoteOk: true,
     diag: LAST_SCAN,
   });
-  assert.equal(view.state, "fix");
-  assert.equal(view.card.title, "Schwab market data is live.");
-  assert.match(view.card.why, /1,503 names with Schwab/);
-  assert.match(view.card.why, /0 with the yfinance fallback/);
-  assert.match(view.card.why, /36 minutes past the 72-hour limit/);
-  assert.match(view.card.why, /Reconnecting Schwab will not clear/);
-  assert.equal(view.card.steps[0].command, "python scripts/refresh_sec_cache.py");
-  assert.equal(view.card.ctaHref, "#scanSection");
-  assert.equal(view.card.ctaLane, "");
-  assert.equal(dataQualityChip(LAST_SCAN).label, "SEC cache stale");
-  assert.match(scanQualityBlocker(LAST_SCAN), /SEC filing cache/);
-  assert.doesNotMatch(scanQualityBlocker(LAST_SCAN), /provenance/);
+  assert.equal(view.state, "ok");
+  assert.equal(view.card, null);
+  assert.equal(dataQualityChip(LAST_SCAN), null);
+  assert.equal(scanQualityBlocker(LAST_SCAN), "");
 });
 
 test("quote failure points at Connect Market Data, including a 401 entitlement", () => {

@@ -40,12 +40,12 @@ export function renderCalibrationPanel(panel, data, error) {
     return;
   }
   if (!data) {
-    panel.innerHTML = `<div class="report-empty">No data.</div>`;
+    panel.innerHTML = `<div class="report-empty"></div>`;
     return;
   }
   renderCalibrationChrome(data);
   if (data.empty) {
-    panel.innerHTML = `<div class="report-empty">${escapeHtml(data.hint || "No calibration snapshot yet.")}</div>`;
+    panel.innerHTML = `<div class="report-empty">No calibration snapshot yet.</div>`;
     return;
   }
 
@@ -56,7 +56,7 @@ export function renderCalibrationPanel(panel, data, error) {
 
   if (data.demo_seed || data.provenance?.kind === "example") {
     parts.push(`
-      <p class="stale-data-warning" role="status">Example seed. These calibration numbers are not live round trips.</p>
+      <p class="stale-data-warning" role="status">Example seed. Not live round trips.</p>
     `);
   }
   if (ss) {
@@ -111,7 +111,7 @@ export async function refreshCalibration() {
   if (card) card.setAttribute("data-async-state", "loading");
   panel.innerHTML = `<div class="async-state async-state--loading muted" role="status">
     <span class="async-spinner" aria-hidden="true"></span>
-    <span>Loading calibration snapshot…</span>
+    <span>Loading calibration.</span>
   </div>`;
   renderCalibrationSummaryStrip(document.getElementById("calibrationSummaryStrip"), {});
   const out = await api.get("/api/calibration/summary");

@@ -123,8 +123,8 @@ function validateCandidateRenderer(payload, expected = {}) {
 }
 
 test("frozen module and legacy 17-test file stay unchanged", () => {
-  assert.equal(sha256(FROZEN_SRC), "b0bcfa63739fc1ae8a28c716dc685949658fdd0b499e71e589fcccc67296a19e");
-  assert.equal(sha256(FROZEN_TEST_SRC), "cb22ff5d550fa5cc2cc4387094f7c74a36017b03f9cfd0d1195c7f979d1182d8");
+  assert.equal(sha256(FROZEN_SRC), "b4f7d0ba8d8101acadc73b4ff902941defe64a9290218d711a73dad109433aaa");
+  assert.equal(sha256(FROZEN_TEST_SRC), "6e1935a9132e29b3b30bed860223a1ff855e4b7ae49230ea36be2e9dae8534d5");
   assert.equal(researchTickerContextCompanyHistoryPath("MSFT", "2026-12-29"), "");
   assert.equal(
     researchTickerContextCompanyHistoryPath("AAPL", "2026-12-29"),

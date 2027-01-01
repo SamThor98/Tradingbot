@@ -6,15 +6,15 @@ import { htmlText } from "./format.js";
 
 export function noDataMessage(payload) {
   if (!payload || payload.status === "no_data_yet") {
-    return payload?.message || "No data yet";
+    return "";
   }
   return "";
 }
 
 export function stampLine(payload) {
   const source = payload?.source || "sec_edgar";
-  const asOf = payload?.accepted_at || payload?.as_of || "Unknown";
-  return `${source} · accepted ${asOf}`;
+  const asOf = payload?.accepted_at || payload?.as_of || "";
+  return asOf ? `${source} · accepted ${asOf}` : source;
 }
 
 export function secDataHtml(view) {
@@ -24,7 +24,6 @@ export function secDataHtml(view) {
   const institutions = view?.institutions || {};
   const clusters = view?.clusters || {};
   return `
-    <p class="muted">Research only. Point-in-time SEC EDGAR streams for thesis work. Missing cache stays "No data yet".</p>
     ${sectionHtml("Profile", profile, profileBody(profile))}
     ${sectionHtml("Fundamentals", fundamentals, fundamentalsBody(fundamentals))}
     ${sectionHtml("Insiders", insiders, insidersBody(insiders))}
@@ -34,10 +33,8 @@ export function secDataHtml(view) {
 }
 
 function sectionHtml(title, payload, body) {
-  const empty = noDataMessage(payload);
-  return `<section class="secdata-block"><h4>${htmlText(title)}</h4><p class="muted">${htmlText(stampLine(payload))}</p>${
-    empty ? `<p class="muted">${htmlText(empty)}</p>` : body
-  }</section>`;
+  const empty = !payload || payload.status === "no_data_yet" || Boolean(noDataMessage(payload));
+  return `<section class="secdata-block"><h4>${htmlText(title)}</h4>${empty ? "" : body}</section>`;
 }
 
 function profileBody(profile) {
@@ -75,7 +72,7 @@ function insidersBody(insiders) {
     ? `Cluster buy: ${htmlText(insiders.cluster_buy.latest?.insider_count)} insiders`
     : "No cluster buy in the cached window.";
   return `<p>${cluster}</p><table class="filing-intel-table"><thead><tr><th>Filed</th><th>Insider</th><th>Role</th><th>Code</th><th>Shares</th><th>Price</th><th>Value</th></tr></thead><tbody>${
-    rows || "<tr><td colspan='7' class='muted'>No data yet</td></tr>"
+    rows || "<tr><td colspan='7' class='muted'>—</td></tr>"
   }</tbody></table>`;
 }
 
@@ -89,7 +86,7 @@ function institutionsBody(institutions) {
 
 function clustersBody(clusters) {
   const items = clusters.items || [];
-  if (!items.length) return `<p class="muted">No data yet</p>`;
+  if (!items.length) return "";
   return `<ul>${items
     .slice(0, 12)
     .map(
@@ -102,12 +99,12 @@ function clustersBody(clusters) {
 }
 
 function fmtPct(value) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return "Unknown";
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return "";
   return `${(Number(value) * 100).toFixed(1)}%`;
 }
 
 function yesNo(value) {
   if (value === true) return "yes";
   if (value === false) return "no";
-  return "Unknown";
+  return "";
 }

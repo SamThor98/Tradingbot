@@ -126,7 +126,7 @@ function paintPendingSnapshot(statusState, opts = {}) {
     rows = [],
     title = "",
     detail = "",
-    hint = "Queue path: scan stage → approval → execution",
+    hint = "Scan, approve, execute",
   } = opts;
   syncPendingSectionState(statusState);
   const avgReliability = averageSignalMetric(rows, (sig) => getReliabilityScore(sig));
@@ -148,8 +148,8 @@ function paintPendingSnapshot(statusState, opts = {}) {
       },
       {
         label: "DATA",
-        sub: "quality state",
-        value: dataLabel,
+        sub: "queue",
+        value: dataLabel === "ok" || dataLabel === "Clear" ? dataLabel : dataLabel,
         tone: pendingDataTone(degradedStaged, statusState),
       },
     ],
@@ -189,11 +189,11 @@ export async function refreshPendingBoard(deps = {}) {
     "pendingStatusStrip",
     "loading",
     "Pending queue loading.",
-    "Counts remain unavailable until /api/pending-trades answers.",
+    "Loading queue.",
   );
   paintPendingSnapshot("loading", {
     title: "Pending queue loading.",
-    detail: "Counts remain unavailable until /api/pending-trades answers.",
+    detail: "Loading queue.",
   });
   const query = new URLSearchParams({ status: filter, sort });
   const pendingOnlyQuery = new URLSearchParams({ status: "pending", sort });
@@ -219,12 +219,12 @@ export async function refreshPendingBoard(deps = {}) {
       "pendingStatusStrip",
       "error",
       "Pending queue unavailable.",
-      safeText(msg || "Fetch failed. Retry keeps the same filter and sort."),
+      safeText(msg || "Fetch failed."),
     );
     paintPendingSnapshot("error", {
       dataLabel: "Unavailable",
       title: "Pending queue unavailable.",
-      detail: safeText(msg || "Fetch failed. Retry keeps the same filter and sort."),
+      detail: safeText(msg || "Fetch failed."),
     });
     updateKanbanLaneSummaries({ pendingState: "error", pendingError: safeText(msg || "Queue unavailable.") });
     if (typeof updateHeroInfographic === "function") updateHeroInfographic();
@@ -248,7 +248,7 @@ export async function refreshPendingBoard(deps = {}) {
     asOf: state.lastPendingAt,
     source: "/api/pending-trades",
     surface: "pending_queue",
-    unavailable: pendingN > 0 ? "pending time missing" : "no pending trades",
+    unavailable: pendingN > 0 ? "" : "no pending trades",
   });
   if (pendingN > 0 && typeof trackFunnelMilestoneOnce === "function" && FUNNEL_EVENTS) {
     void trackFunnelMilestoneOnce(FUNNEL_EVENTS.FIRST_PENDING_TRADE, {
@@ -272,15 +272,15 @@ export async function refreshPendingBoard(deps = {}) {
   if (!rows.length) {
     board.dataset.state = "empty";
     board.innerHTML = pendingN === 0
-      ? `<div class="task-empty muted">Nothing staged. Queue a clear tradeable name from the scan table.</div>`
+      ? `<div class="task-empty muted">Nothing staged.</div>`
       : `<div class="task-empty muted">No trades match this filter.</div>`;
     setOperationsStatusStrip(
       "pendingStatusStrip",
       "empty",
       pendingN === 0 ? "No staged trades." : "No trades match this filter.",
       pendingN === 0
-        ? "Stage from Scan results or add a manual trade when needed."
-        : `${pendingN} pending trade(s) exist outside the current filter.`,
+        ? "Stage from Scan."
+        : `${pendingN} pending outside this filter.`,
     );
     paintPendingSnapshot("empty", {
       pendingN,
@@ -325,19 +325,17 @@ export async function refreshPendingBoard(deps = {}) {
   const detailParts = [];
   if (blockedN > 0) detailParts.push(`${blockedN} blocked`);
   if (filteredStaged > 0) {
-    detailParts.push(
-      `${filteredStaged} filtered at scan time (approve blocked until re-staged)`,
-    );
+    detailParts.push(`${filteredStaged} filtered`);
   }
-  if (degradedStaged > 0) detailParts.push(`${degradedStaged} with degraded data quality`);
+  if (degradedStaged > 0) detailParts.push(`${degradedStaged} blocked`);
   setOperationsStatusStrip(
     "pendingStatusStrip",
     statusState,
     `${pendingN} pending approval${pendingN === 1 ? "" : "s"}.`,
-    detailParts.length ? detailParts.join("; ") + "." : "R, book heat, and data quality are on each row.",
+    detailParts.length ? detailParts.join("; ") + "." : "",
   );
   const dataLabel =
-    degradedStaged > 0 ? `${degradedStaged} degraded` : rows.length ? "ok" : "Clear";
+    degradedStaged > 0 ? `${degradedStaged} blocked` : rows.length ? "ok" : "Clear";
   paintPendingSnapshot(statusState, {
     pendingN,
     blockers: blockedN,
@@ -347,7 +345,7 @@ export async function refreshPendingBoard(deps = {}) {
     title: `${pendingN} pending approval${pendingN === 1 ? "" : "s"}.`,
     detail: detailParts.length
       ? detailParts.join("; ") + "."
-      : "R, book heat, and data quality are on each row.",
+      : "",
   });
   board.dataset.state = statusState;
 
@@ -468,7 +466,7 @@ export async function refreshPendingBoard(deps = {}) {
       pushPriorityItem({
         key: "pending_decision",
         title: "Pending trades need a decision",
-        message: `${pendingN} staged trade(s) are waiting for approval or rejection.`,
+        message: `${pendingN} waiting.`,
         severity: "warn",
         href: "#pendingSection",
         hrefLabel: "Review pending",

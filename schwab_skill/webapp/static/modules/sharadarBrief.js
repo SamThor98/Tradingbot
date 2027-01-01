@@ -4,7 +4,6 @@
  */
 
 import { escapeHtml, formatPercentPoints } from "./format.js";
-import { humanizeProvenanceLine } from "./humanize.js";
 
 function finiteNum(value) {
   const n = Number(value);
@@ -108,10 +107,8 @@ export function sharadarBriefStripHtml(overlay) {
         .join("")}</div>`
     : "";
   if (!chipHtml && !holderRows && !insiderRows && !actionHtml) return "";
-  const provenance = humanizeProvenanceLine(overlay.provenance);
   return `
     <div class="sharadar-brief-strip">
-      ${provenance ? `<p class="muted small sharadar-brief-provenance">${escapeHtml(provenance)}</p>` : ""}
       ${chipHtml ? `<div class="scan-brief-triage-chips sharadar-brief-chips">${chipHtml}</div>` : ""}
       ${
         holderRows

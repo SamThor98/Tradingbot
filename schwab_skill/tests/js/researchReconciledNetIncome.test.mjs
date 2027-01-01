@@ -35,7 +35,7 @@ test("each reviewed ticker has one path and other tickers have none", () => {
 test("the table shows amounts, status, and the filing behind each one", () => {
   const html = reconciledNetIncomeHtml(PAYLOAD, "CAT");
   assert.match(html, /4 of 4 quarters match the original filing/);
-  assert.match(html, /as of 2026-12-29/);
+  assert.doesNotMatch(html, /as of 2026-12-29/);
   assert.match(html, /Q4 FY2025/);
   assert.match(html, />130</);
   assert.match(html, /Calculated: full year less Q1 to Q3/);

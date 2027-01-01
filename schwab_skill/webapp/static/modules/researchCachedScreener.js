@@ -1,10 +1,11 @@
 /**
  * Pure cached S&P 1500 screener filters, sort, export, HTML, and local binder.
  * No fetch, no live quotes, no recommendations, no promotion.
- * Missing metrics stay unknown and cannot match a condition.
+ * Missing metrics stay blank and cannot match a condition.
  */
 
 import { escapeHtml, htmlText } from "./format.js";
+import { displayReason, humanizeKey } from "./humanize.js";
 
 export const CACHED_SCREENER_SCHEMA = "research_cached_screener_v1";
 export const CACHED_SCREENER_FIXED_AS_OF = "2026-12-29";
@@ -25,7 +26,7 @@ export const CACHED_SCREENER_FIELDS = Object.freeze([
   { id: "median_dollar_vol_20", label: "20-day median dollar volume", type: "number", unit: "", scale: 1 },
   { id: "realized_vol_20_pct", label: "20-session realized volatility", type: "number", unit: "%", scale: 1 },
   { id: "close", label: "Cached close", type: "number", unit: "", scale: 1 },
-  { id: "unknown_start", label: "Unknown membership start", type: "boolean" },
+  { id: "unknown_start", label: "Blank membership start", type: "boolean" },
 ]);
 const FIELD_BY_ID = new Map(CACHED_SCREENER_FIELDS.map((field) => [field.id, field]));
 const NUMERIC_OPS = Object.freeze([
@@ -472,18 +473,33 @@ function rejectedState(payload) {
   return { known: true, rows: payload.rejected.filter((row) => row && typeof row === "object") };
 }
 
+const HIDDEN_DETAIL_KEYS = new Set([
+  "provenance",
+  "sha256",
+  "relpath",
+  "abspath_omitted",
+  "source",
+  "bytes",
+]);
+
 function displayValue(value) {
-  if (value === null || value === undefined) return "Unknown";
+  if (value === null || value === undefined) return "";
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "number") return Number.isFinite(value) ? String(value) : "Unknown";
-  if (Array.isArray(value)) return value.map((item) => displayValue(item)).join(", ");
+  if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
+  if (Array.isArray(value)) return value.map((item) => displayValue(item)).filter(Boolean).join(", ");
   if (typeof value === "object") {
     return Object.entries(value)
-      .map(([key, item]) => `${key}: ${displayValue(item)}`)
+      .filter(([key]) => !HIDDEN_DETAIL_KEYS.has(key))
+      .map(([key, item]) => {
+        const shown = displayValue(item);
+        return shown ? `${humanizeKey(key)}: ${shown}` : "";
+      })
+      .filter(Boolean)
       .join("; ");
   }
   const text = String(value);
-  return ABS_PATH_RE.test(text) ? "omitted" : text;
+  if (!text || ABS_PATH_RE.test(text) || /unknown|missing/i.test(text)) return "";
+  return displayReason(text) || text;
 }
 
 function tickerButton(symbol, selected) {
@@ -504,14 +520,15 @@ function detailHtml(payload, selectedTicker) {
   const found = findDetailRow(payload, selectedTicker);
   if (!found) return "";
   const entries = Object.entries(found.row)
+    .filter(([key, value]) => !HIDDEN_DETAIL_KEYS.has(key) && displayValue(value))
     .map(
       ([key, value]) =>
-        `<div class="research-cached-screener-detail-row"><dt>${htmlText(key)}</dt><dd>${htmlText(displayValue(value))}</dd></div>`,
+        `<div class="research-cached-screener-detail-row"><dt>${htmlText(humanizeKey(key))}</dt><dd>${htmlText(displayValue(value))}</dd></div>`,
     )
     .join("");
   const reason =
     found.kind === "rejected"
-      ? `<p class="research-cached-screener-exclusion">Exclusion reason: ${htmlText(found.row.reason || "rejected")}</p>`
+      ? `<p class="research-cached-screener-exclusion">Exclusion reason: ${htmlText(displayReason(found.row.reason) || found.row.reason || "rejected")}</p>`
       : `<p class="muted">Accepted cached snapshot row. Descriptive research detail only.</p>`;
   return `<aside class="research-cached-screener-detail" data-cached-screener-detail-pane="${escapeHtml(selectedTicker)}" tabindex="-1">
     <header>
@@ -531,14 +548,14 @@ function provenanceIssue(row) {
   const provenance = row.provenance;
   if (provenance == null) return "";
   if (!provenance || typeof provenance !== "object" || Array.isArray(provenance)) {
-    return "Cached screener provenance is inconsistent.";
+    return "Cached screener data is inconsistent.";
   }
   if (provenance.price_basis != null && provenance.price_basis !== "split_adjusted_close") {
-    return "Cached screener provenance is inconsistent.";
+    return "Cached screener data is inconsistent.";
   }
-  if (provenance.abspath_omitted === false) return "Cached screener provenance is inconsistent.";
+  if (provenance.abspath_omitted === false) return "Cached screener data is inconsistent.";
   const blob = JSON.stringify(provenance);
-  if (ABS_PATH_RE.test(blob)) return "Cached screener provenance is inconsistent.";
+  if (ABS_PATH_RE.test(blob)) return "Cached screener data is inconsistent.";
   return "";
 }
 
@@ -556,7 +573,7 @@ export function inspectCachedScreenerIdentity(payload) {
     if (row.close_date !== CACHED_SCREENER_FIXED_AS_OF) {
       return "Cached screener close_date is not the pinned cutoff.";
     }
-    if (row.status !== "ok" && row.status !== "partial") return "Cached screener row status is unknown.";
+    if (row.status !== "ok" && row.status !== "partial") return "Cached screener row status is unrecognized.";
     const provenance = provenanceIssue(row);
     if (provenance) return provenance;
   }
@@ -588,7 +605,7 @@ export function classifyCachedScreenerPayload(payload) {
     return { ok: false, unavailable: true, reason: "Cached screener schema is unrecognized." };
   }
   if (payload.as_of !== CACHED_SCREENER_FIXED_AS_OF) {
-    return { ok: false, unavailable: true, reason: "Cached screener as-of is not the fixed 2026-12-29 cutoff." };
+    return { ok: false, unavailable: true, reason: "Cached screener cutoff does not match." };
   }
   if (payload.audience !== "operator" || payload.authorized !== true || payload.authorization !== "operator") {
     return { ok: false, unavailable: true, reason: payload.reason || "Cached screener authorization is not operator." };
@@ -735,7 +752,6 @@ export function cachedScreenerUnavailableHtml(reason, { retry = true } = {}) {
     <p class="research-desk-kicker">Research desk</p>
     <h2>Cached S&amp;P 1500 screener</h2>
     <p>Cached screener is unavailable. ${htmlText(reason || "No snapshot was loaded.")}</p>
-    <p class="muted">Unavailable is not a measured zero. No fallback names are shown.</p>
     ${retry ? '<button type="button" data-cached-screener-retry>Retry cached screener</button>' : ""}
   </section>`;
 }
@@ -745,7 +761,7 @@ export function cachedScreenerErrorHtml(reason) {
     <p class="research-desk-kicker">Research desk</p>
     <h2>Cached S&amp;P 1500 screener</h2>
     <p>Cached screener request failed. ${htmlText(reason || "Request failed.")}</p>
-    <p class="muted">The last-scan screener is unchanged. No fallback names are shown.</p>
+    <p class="muted">Last-scan screener unchanged.</p>
     <button type="button" data-cached-screener-retry>Retry cached screener</button>
   </section>`;
 }
@@ -754,8 +770,7 @@ export function cachedScreenerUpgradeHtml() {
   return `<section class="research-cached-screener" data-cached-screener-state="upgrade" role="status">
     <p class="research-desk-kicker">Research desk</p>
     <h2>Cached S&amp;P 1500 screener</h2>
-    <p>This dashboard backend is an older deployment and does not expose GET /api/research-desk/cached-screener.</p>
-    <p class="muted">No fallback names are shown. The last-scan screener is unchanged.</p>
+    <p>Cached screener is not served by this backend.</p>
   </section>`;
 }
 
@@ -778,20 +793,18 @@ export function renderCachedScreener(data, rawState = {}) {
     .join("");
   const rejectedCount = rejected.known ? (counts.rejected_rows ?? rejected.rows.length) : null;
   const tiles = [
-    ["Observed names", result.observed, "accepted snapshot rows"],
-    ["Eligible", result.eligible, result.combinator === "or" ? "OR: at least one selected field measured true, or all measured false" : "AND: every selected comparison measured"],
-    ["Matches", result.matchCount, "three-valued " + result.combinator.toUpperCase() + " result"],
-    ["Unknown", result.unknown, "selected comparison cannot be decided"],
-    ["Rejected", rejectedCount, rejected.known ? "flagged, identity, stale, or invalid dates" : "rejected list unavailable"],
-    ["Unknown starts", counts.unknown_start_tickers ?? null, "blank membership start; partial PIT"],
+    ["Observed names", result.observed, ""],
+    ["Eligible", result.eligible, ""],
+    ["Matches", result.matchCount, ""],
+    ["Rejected", rejectedCount, ""],
   ];
   const tableRows = page.rows
     .map((row) => {
       const cells = CACHED_SCREENER_FIELDS.map(
         (field) =>
-          `<td class="mono-nums" data-measured="${row[field.id] !== null}">${escapeHtml(formatMetric(field, row[field.id]))}</td>`,
+          `<td class="mono-nums" data-measured="${row[field.id] !== null}">${escapeHtml(formatMetric(field, row[field.id]).replace(/^—$/, ""))}</td>`,
       ).join("");
-      return `<tr data-cached-screener-row="${escapeHtml(row.ticker)}"><td>${tickerButton(row.ticker, selectedTicker)}</td><td>${htmlText(row.close_date || "—")}</td>${cells}</tr>`;
+      return `<tr data-cached-screener-row="${escapeHtml(row.ticker)}"><td>${tickerButton(row.ticker, selectedTicker)}</td><td>${htmlText(row.close_date || "")}</td>${cells}</tr>`;
     })
     .join("");
   const sortHeader = (id, label) => {
@@ -800,18 +813,15 @@ export function renderCachedScreener(data, rawState = {}) {
     return `<th scope="col" aria-sort="${aria}"><button type="button" data-cached-screener-sort="${escapeHtml(id)}">${htmlText(label)}${active ? (result.sortDir === "desc" ? " ↓" : " ↑") : ""}</button></th>`;
   };
   const rejectedHtml = !rejected.known
-    ? '<p class="muted">Rejected current-member list is unavailable. Absence is unknown, not zero.</p>'
+    ? '<p class="muted">Rejected current-member list is unavailable.</p>'
     : rejected.rows.length
       ? `<ul>${rejected.rows
           .map((row) => {
             const symbol = ticker(row.ticker) || String(row.ticker || "");
-            return `<li>${tickerButton(symbol, selectedTicker)} — ${htmlText(row.reason || "rejected")}</li>`;
+            return `<li>${tickerButton(symbol, selectedTicker)} — ${htmlText(displayReason(row.reason) || row.reason || "rejected")}</li>`;
           })
           .join("")}</ul>`
       : '<p class="muted" data-cached-screener-measured-zero="rejected">Rejected count is measured at zero.</p>';
-  const unknownBits = CACHED_SCREENER_FIELDS.map(
-    (field) => `${htmlText(field.label)} unknown ${escapeHtml(String(result.fieldUnknown[field.id] ?? "—"))}`,
-  ).join(" · ");
   const sortOptions = ["ticker", ...CACHED_SCREENER_FIELDS.filter((field) => field.type === "number").map((field) => field.id)]
     .map((id) => {
       const label = id === "ticker" ? "Ticker" : cachedScreenerField(id).label;
@@ -842,21 +852,19 @@ export function renderCachedScreener(data, rawState = {}) {
     <header>
       <p class="research-desk-kicker">Research desk</p>
       <h2>Cached S&amp;P 1500 screener</h2>
-      <p class="research-cached-screener-badges">
-        <span class="research-cached-screener-badge" data-cached-screener-asof>As of ${htmlText(payload.as_of || "unknown")}</span>
-        <span class="research-cached-screener-badge" data-cached-screener-basis>Basis ${htmlText(payload.price_basis || "unknown")}</span>
-        <span class="research-cached-screener-badge" data-cached-screener-pit>Partial PIT · not certified</span>
+      <p class="research-cached-screener-badges" hidden>
+        ${payload.as_of ? `<span class="research-cached-screener-badge" data-cached-screener-asof>${htmlText(payload.as_of)}</span>` : ""}
+        ${payload.price_basis ? `<span class="research-cached-screener-badge" data-cached-screener-basis>Basis ${htmlText(displayReason(payload.price_basis) || payload.price_basis)}</span>` : ""}
+        <span class="research-cached-screener-badge" data-cached-screener-pit hidden></span>
       </p>
-      <p class="muted">Descriptive current membership as of ${htmlText(payload.as_of || "unknown")}. Not historical qualification, not present-certified membership, not a live quote, and not a recommendation.</p>
     </header>
-    <p class="muted">Partial PIT. Unknown starts are reported. Missing metrics stay unknown and cannot match. CIK master flags may be stale. Stage, PEAD, scores, and fundamentals are not shown. Table order is a local sort, not a trade rank.</p>
+    <p class="muted" hidden>Table order is a local sort, not a trade rank.</p>
     <div class="research-desk-kpis">${tiles
       .map(
         ([title, value, copy]) =>
           `<div class="research-desk-kpi"><span>${htmlText(title)}</span><strong class="mono-nums">${escapeHtml(count(value))}</strong><small class="muted">${htmlText(copy)}</small></div>`,
       )
       .join("")}</div>
-    <p class="muted research-desk-source-note">${unknownBits}</p>
     <section class="research-screener-builder" aria-label="Cached screener condition builder">
       <form data-cached-screener-add>
         <label>Combinator
@@ -877,7 +885,6 @@ export function renderCachedScreener(data, rawState = {}) {
         <button type="button" data-cached-screener-export>Export filtered CSV</button>
       </form>
       <div class="research-screener-condition-list">${pills || '<span class="muted">add a condition</span>'}</div>
-      <p class="muted">AND requires every selected field measured. OR matches any measured true. If OR has no measured true and any selected field is missing, the row stays unknown. Unknown stays unknown.</p>
       <div class="research-cached-screener-sort">
         <label>Sort
           <select data-cached-screener-sort-field>${sortOptions}</select>

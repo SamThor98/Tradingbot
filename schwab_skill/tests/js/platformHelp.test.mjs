@@ -200,8 +200,8 @@ test("glossary covers every required thesis term with summary and why-it-matters
 test("purpose banners cover primary screens and escape text", () => {
   for (const key of ["operations", "research", "intel", "diagnostics", "backtest", "ticker", "signal-lab", "journal"]) {
     const html = renderPurposeBanner(key);
-    assert.match(html, /What this tells you/);
-    assert.match(html, /How to use it for a thesis/);
+    assert.match(html, /platform-help-banner-purpose/);
+    assert.match(html, /platform-help-banner-use/);
     assert.equal(html.includes("<script>"), false);
   }
   assert.equal(renderPurposeBanner("not-a-screen"), "");
@@ -211,7 +211,7 @@ test("purpose banners cover primary screens and escape text", () => {
 test("onboarding copy walks the five thesis steps and never claims proven alpha", () => {
   assert.equal(ONBOARDING_STEPS.length, 5);
   const html = renderOnboardingGuideHtml();
-  assert.match(html, /How to uncover alpha here \(3-minute thesis workflow\)/);
+  assert.match(html, /Thesis workflow/);
   assert.match(html, /IWM gate/);
   assert.match(html, /Ticker Hub/);
   assert.match(html, /Signal Lab/);
@@ -267,7 +267,7 @@ test("unknown help keys fail closed with a stored-note message", () => {
   installHelpPopovers(document);
   button.dispatchEvent({ type: "click", preventDefault() {} });
   const popover = document.getElementById(button.getAttribute("aria-describedby"));
-  assert.match(popover.innerHTML, /No plain-language note is stored/);
+  assert.match(popover.innerHTML, /Help unavailable/);
 });
 
 test("onboarding drawer is dismissible, labelled, and remembered", () => {

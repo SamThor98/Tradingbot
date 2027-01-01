@@ -48,11 +48,11 @@ test("actual five-name payload renders counts, coverage, downside, shocks, segme
   assert.match(html, /Overnight n \/ coverage/);
   assert.match(html, /Low n \/ coverage/);
   assert.match(html, /Longest continuous matched segment/);
-  assert.match(html, /longest_contiguous_segment/);
+  assert.match(html, /Longest Contiguous Segment/);
   assert.match(html, /2012-02-09/);
-  assert.match(html, /eod\/AAPL\.parquet/);
-  assert.match(html, /314922553aa73c3bc084f4342b89ba8724b08ff634d6d092586c791b1c527f93/);
-  assert.match(html, /eod_extra\/SPY\.parquet/);
+  assert.doesNotMatch(html, /eod\/AAPL\.parquet/);
+  assert.doesNotMatch(html, /Source provenance/);
+  assert.equal(actual.rows[0].provenance.relpath, "eod/AAPL.parquet");
   assert.match(html, /Historic close-price tails are not VaR/);
   assert.match(html, /not VaR, a forecast/);
   assert.match(html, /tabindex="0"/);
@@ -71,7 +71,7 @@ test("dark theme option and malformed authorization, hashes, tails, and drawdown
   const tenant = clone(actual);
   tenant.audience = "tenant";
   assert.equal(validateTailRiskEvidencePayload(tenant).reason, "operator_audience_required");
-  assert.match(researchTailRiskEvidenceHtml(tenant), /operator_audience_required/);
+  assert.match(researchTailRiskEvidenceHtml(tenant), /Operator Audience Required/);
 
   const unauthorized = clone(actual);
   unauthorized.authorized = false;
@@ -202,7 +202,7 @@ test("fixed windows reject fake floors, unbounded counts, and out-of-window segm
   assert.equal(closedGate.ok, false);
   assert.equal(closedGate.reason, "closed_status_must_not_measure");
   const closedHtml = researchTailRiskEvidenceHtml(closed);
-  assert.match(closedHtml, /closed_status_must_not_measure/);
+  assert.match(closedHtml, /Closed Status Must Not Measure/);
   assert.doesNotMatch(closedHtml, /rtr-table/);
   assert.doesNotMatch(closedHtml, /-44\.3769/);
   assert.doesNotMatch(closedHtml, /worst 2 of 59/);

@@ -10,11 +10,12 @@
  */
 
 import { escapeHtml, safeHttpUrl } from "./format.js";
+import { displayReason, humanizeKey } from "./humanize.js";
 
 export const RESEARCH_SOURCE_COVERAGE_CSS_HREF = "/static/researchSourceCoverage.css";
-export const RESEARCH_SOURCE_COVERAGE_HEADING = "What research inputs are actually present?";
+export const RESEARCH_SOURCE_COVERAGE_HEADING = "Research inputs";
 export const RESEARCH_SOURCE_SECTIONS = Object.freeze([
-  { id: "price_cache", label: "Price and cache completeness" },
+  { id: "price_cache", label: "Price and cache" },
   { id: "pit_membership", label: "Point-in-time membership" },
   { id: "sec_filing", label: "SEC and filing availability" },
   { id: "earnings_expectations", label: "Earnings expectations" },
@@ -45,7 +46,7 @@ function listRows(value) {
   return Array.isArray(value) ? value.filter((row) => isPlainObject(row)) : [];
 }
 
-function displayText(value, fallback = "Unknown") {
+function displayText(value, fallback = "") {
   if (value === null || value === undefined) return fallback;
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
   if (typeof value === "boolean") return value ? "yes" : "no";
@@ -54,7 +55,7 @@ function displayText(value, fallback = "Unknown") {
   return raw ? raw : fallback;
 }
 
-function html(value, fallback = "Unknown") {
+function html(value, fallback = "") {
   return escapeHtml(displayText(value, fallback));
 }
 
@@ -78,7 +79,7 @@ export function measuredInteger(value) {
 
 export function formatCoverageCount(value) {
   const number = measuredInteger(value);
-  return number == null ? "Unknown" : String(number);
+  return number == null ? "" : String(number);
 }
 
 export function measuredClock(value) {
@@ -119,10 +120,10 @@ function coverageLabel(source) {
   const requested = measuredInteger(
     coverage.requested ?? coverage.universe_size ?? coverage.rows ?? coverage.allowlist,
   );
-  if (present == null && requested == null) return "Unknown";
+  if (present == null && requested == null) return "";
   if (present != null && requested != null) return `${present} / ${requested}`;
   if (present != null) return String(present);
-  return "Unknown";
+  return "";
 }
 
 export function filterAndSortSources(sources, uiState = {}) {
@@ -169,73 +170,65 @@ export function filterAndSortSources(sources, uiState = {}) {
 
 function clockHtml(value) {
   const clock = measuredClock(value);
-  if (!clock) return `<span class="rsc-unknown">Unknown</span>`;
-  return `<time datetime="${escapeHtml(clock)}" title="${escapeHtml(clock)}">${escapeHtml(clock)}</time>`;
+  if (!clock) return `<span class="rsc-unknown"></span>`;
+  return `<time datetime="${escapeHtml(clock)}">${escapeHtml(clock)}</time>`;
 }
 
 function linkHtml(url, label) {
   const safe = safeHttpUrl(url);
-  if (!safe || !safe.startsWith("https://")) return `<span class="rsc-unknown">No original link</span>`;
-  return `<a href="${escapeHtml(safe)}" rel="noopener noreferrer">${html(label || "Original source")}</a>`;
+  if (!safe || !safe.startsWith("https://")) return `<span class="rsc-unknown"></span>`;
+  return `<a href="${escapeHtml(safe)}" rel="noopener noreferrer">${html(label || "Source")}</a>`;
 }
 
-function kpiHtml(label, value, hint) {
-  return `<article class="rsc-kpi"><span>${html(label)}</span><strong class="mono-nums">${html(value)}</strong><small>${html(hint)}</small></article>`;
+function kpiHtml(label, value) {
+  return `<article class="rsc-kpi"><span>${html(label)}</span><strong class="mono-nums">${html(value)}</strong></article>`;
 }
 
 function overviewCount(payloadPresent, counts, key, fallback) {
-  if (!payloadPresent) return "Unknown";
+  if (!payloadPresent) return "";
   if (counts[key] !== undefined) return formatCoverageCount(counts[key]);
   if (fallback !== undefined) return formatCoverageCount(fallback);
-  return "Unknown";
+  return "";
 }
 
 function sourceCardHtml(source) {
-  const status = displayText(source.status, "unknown");
-  const checked = source.checked === true ? "checked" : "unchecked";
-  const missing = Array.isArray(source.missing_fields) ? source.missing_fields.filter(Boolean) : [];
+  const status = displayText(source.status, "");
   const coverage = isPlainObject(source.coverage) ? source.coverage : {};
   const sector = isPlainObject(source.sector_coverage) ? source.sector_coverage : null;
   const coverageBits = Object.keys(coverage)
     .slice(0, 8)
     .map((key) => {
       const value = coverage[key];
-      if (value === null || value === undefined) return `<li><span>${html(key)}</span> <strong>Unknown</strong></li>`;
-      if (typeof value === "number") return `<li><span>${html(key)}</span> <strong class="mono-nums">${html(value)}</strong></li>`;
-      if (typeof value === "boolean") return `<li><span>${html(key)}</span> <strong>${value ? "yes" : "no"}</strong></li>`;
-      if (typeof value === "string") return `<li><span>${html(key)}</span> <strong>${html(value)}</strong></li>`;
-      if (Array.isArray(value)) return `<li><span>${html(key)}</span> <strong class="mono-nums">${html(value.length)}</strong></li>`;
-      return `<li><span>${html(key)}</span> <strong>measured</strong></li>`;
+      if (value === null || value === undefined) return "";
+      if (typeof value === "number") return `<li><span>${html(humanizeKey(key))}</span> <strong class="mono-nums">${html(value)}</strong></li>`;
+      if (typeof value === "boolean") return `<li><span>${html(humanizeKey(key))}</span> <strong>${value ? "yes" : "no"}</strong></li>`;
+      if (typeof value === "string") return `<li><span>${html(humanizeKey(key))}</span> <strong>${html(value)}</strong></li>`;
+      if (Array.isArray(value)) return `<li><span>${html(humanizeKey(key))}</span> <strong class="mono-nums">${html(value.length)}</strong></li>`;
+      return "";
     })
     .join("");
   const sectorBits = sector
     ? Object.keys(sector)
         .slice(0, 12)
-        .map((key) => `<li><span>${html(key)}</span> <strong class="mono-nums">${html(formatCoverageCount(sector[key]))}</strong></li>`)
+        .map((key) => `<li><span>${html(humanizeKey(key))}</span> <strong class="mono-nums">${html(formatCoverageCount(sector[key]))}</strong></li>`)
         .join("")
     : "";
   return `<article class="rsc-card" data-source-id="${html(source.id, "")}" data-source-status="${html(status)}" data-source-section="${html(source.section, "")}">
     <header>
-      <p class="rsc-kicker">${html(source.role, "source")} · ${html(checked)}</p>
+      <p class="rsc-kicker">${html(source.role, "source")}</p>
       <h3>${html(source.label)}</h3>
-      <p class="rsc-flag" data-source-state="${html(status)}">${html(status)}</p>
+      <p class="rsc-flag" data-source-state="${html(status)}" hidden></p>
     </header>
     <dl class="rsc-meta">
       <div><dt>Last check</dt><dd>${clockHtml(source.last_check)}</dd></div>
       <div><dt>Last success</dt><dd>${clockHtml(source.last_success)}</dd></div>
       <div><dt>Last bar / filed</dt><dd>${clockHtml(source.last_bar)}</dd></div>
-      ${source.freshness_policy === "expected_completed_session" ? `<div><dt>Expected completed session</dt><dd>${clockHtml(source.expected_latest_completed_session)}</dd></div>` : ""}
       <div><dt>Coverage</dt><dd class="mono-nums">${html(coverageLabel(source))}</dd></div>
     </dl>
-    <p class="rsc-link">${linkHtml(source.original_url, "Original source")}</p>
-    ${coverageBits ? `<ul class="rsc-coverage">${coverageBits}</ul>` : `<p class="rsc-unknown">Coverage unknown</p>`}
+    <p class="rsc-link">${linkHtml(source.original_url, "Source")}</p>
+    ${coverageBits ? `<ul class="rsc-coverage">${coverageBits}</ul>` : `<p class="rsc-unknown"></p>`}
     ${sectorBits ? `<div class="rsc-sectors"><h4>Sector coverage</h4><ul>${sectorBits}</ul></div>` : ""}
-    ${missing.length ? `<p class="rsc-missing">Missing fields: ${html(missing.join(", "))}</p>` : ""}
-    ${source.price_basis ? `<p class="rsc-basis">Return basis: ${html(source.price_basis)}</p>` : ""}
-    ${source.notes ? `<p class="rsc-notes">${html(source.notes)}</p>` : ""}
-    ${source.coverage_reason ? `<p class="rsc-reason">Coverage: ${html(source.coverage_reason)}</p>` : ""}
-    ${source.qualification_reason ? `<p class="rsc-reason">Qualification: ${html(source.qualification_reason)}</p>` : ""}
-    ${source.reason && source.reason !== source.coverage_reason ? `<p class="rsc-reason">${html(source.reason)}</p>` : ""}
+    ${source.price_basis ? `<p class="rsc-basis">${html(displayReason(source.price_basis) || source.price_basis)}</p>` : ""}
   </article>`;
 }
 
@@ -244,21 +237,21 @@ function tableHtml(rows, uiState) {
   const sortDir = uiState.sortDir === "desc" ? "descending" : "ascending";
   const body = rows
     .map((row) => {
-      return `<tr data-source-status="${html(row.status, "unknown")}">
+      return `<tr data-source-status="${html(row.status, "")}">
         <th scope="row">${html(row.label)}</th>
-        <td>${html(row.section)}</td>
+        <td>${html(humanizeKey(row.section) || row.section)}</td>
         <td>${html(row.role)}</td>
-        <td>${row.checked === true ? "checked" : "unchecked"}</td>
-        <td>${html(row.status)}</td>
+        <td>${row.checked === true ? "checked" : ""}</td>
+        <td></td>
         <td class="mono-nums">${html(coverageLabel(row))}</td>
         <td>${clockHtml(row.last_success || row.last_bar)}</td>
       </tr>`;
     })
     .join("");
-  return `<p class="rsc-scroll-hint">Scroll sideways to see all columns.</p>
-  <div class="rsc-table-wrap" tabindex="0" role="region" aria-label="Cached source coverage">
+  return `<p class="rsc-scroll-hint"></p>
+  <div class="rsc-table-wrap" tabindex="0" role="region" aria-label="Source coverage">
     <table class="rsc-table">
-      <caption>Cached source coverage. Counts are input completeness, not predictive validity.</caption>
+      <caption>Coverage</caption>
       <thead>
         <tr>
           <th scope="col" aria-sort="${sortKey === "label" ? sortDir : "none"}"><button type="button" data-rsc-sort="label">Source</button></th>
@@ -270,7 +263,7 @@ function tableHtml(rows, uiState) {
           <th scope="col" aria-sort="${sortKey === "last_success" ? sortDir : "none"}"><button type="button" data-rsc-sort="last_success">Last success</button></th>
         </tr>
       </thead>
-      <tbody>${body || `<tr><td colspan="7">No sources match the current filter.</td></tr>`}</tbody>
+      <tbody>${body || `<tr><td colspan="7"></td></tr>`}</tbody>
     </table>
   </div>`;
 }
@@ -287,13 +280,13 @@ function controlsHtml(uiState) {
     )
     .join("");
   const statusOptions = RESEARCH_SOURCE_STATUS_FILTERS.map(
-    (id) => `<option value="${escapeHtml(id)}"${status === id ? " selected" : ""}>${html(id)}</option>`,
+    (id) => `<option value="${escapeHtml(id)}"${status === id ? " selected" : ""}>${html(id === "all" ? "All" : humanizeKey(id) || id)}</option>`,
   ).join("");
   return `<form class="rsc-controls" data-rsc-controls="1">
     <label>Section
       <select name="section" data-rsc-filter="section">${sectionOptions}</select>
     </label>
-    <label>Status
+    <label hidden>Status
       <select name="status" data-rsc-filter="status">${statusOptions}</select>
     </label>
     <label>Search
@@ -303,11 +296,10 @@ function controlsHtml(uiState) {
 }
 
 function uncoveredHtml(rows) {
-  if (!rows.length) return `<p class="rsc-unknown">No uncovered sources listed.</p>`;
+  if (!rows.length) return `<p class="rsc-unknown"></p>`;
   return `<ul class="rsc-uncovered">${rows
     .map((row) => {
-      const manual = row.manual === true ? "manual / uncovered" : "uncovered";
-      return `<li data-uncovered-id="${html(row.id, "")}"><strong>${html(row.id)}</strong> · ${html(manual)} · ${html(row.reason)} · ${html(row.section)}</li>`;
+      return `<li data-uncovered-id="${html(row.id, "")}"><strong>${html(humanizeKey(row.id) || row.id)}</strong> ${html(displayReason(row.reason) || row.reason)} ${html(humanizeKey(row.section) || row.section)}</li>`;
     })
     .join("")}</ul>`;
 }
@@ -317,10 +309,9 @@ function docsHtml(payload, uiState) {
   const caveats = Array.isArray(payload.caveats) ? payload.caveats : Array.isArray(docs.limits) ? docs.limits : [];
   const open = uiState.docsOpen === true ? " open" : "";
   return `<details class="rsc-docs"${open}>
-    <summary>Documentation and limits</summary>
-    <p>${html(docs.summary, "Cached research inputs only. Source health is not predictive validity.")}</p>
+    <summary>Documentation</summary>
+    ${docs.summary ? `<p>${html(docs.summary)}</p>` : ""}
     <ul>${caveats.map((item) => `<li>${html(item)}</li>`).join("")}</ul>
-    <p>Impact validation: ${html(payload.impact_validation?.status, "not_run")}. Profit factor stays unknown.</p>
   </details>`;
 }
 
@@ -331,22 +322,13 @@ export function researchSourceCoverageHtml(payload, uiState = {}) {
   const sources = listRows(data.sources);
   const visible = filterAndSortSources(sources, uiState);
   const counts = isPlainObject(data.counts) ? data.counts : {};
-  const uncovered = listRows(data.uncovered);
-  const calendarVerified = data.calendar_verified === true;
   const expectedSession = measuredClock(data.expected_latest_completed_session);
-  const staleHint = calendarVerified
-    ? "source-specific age policies"
-    : "Older than calendar as-of";
   const banner =
     status === "unavailable"
-      ? html(data.reason || data.error || "Source coverage is unavailable.")
+      ? html(displayReason(data.reason || data.error || "") || data.reason || data.error || "")
       : data.calendar_clarification
         ? html(data.calendar_clarification)
-        : status === "stale"
-          ? calendarVerified
-            ? "One or more cached sources are stale versus the expected completed session."
-            : "Older than calendar as-of. Session calendar is unverified; daily bars, SEC filings, and earnings keep separate source policies."
-          : "Cached coverage only. This is not a live dashboard check and not predictive validity.";
+        : "";
   const sectionBlocks = RESEARCH_SOURCE_SECTIONS.map((section) => {
     const rows = visible.filter((row) => row.section === section.id);
     if ((uiState.section && uiState.section !== "all" && uiState.section !== section.id) || (!rows.length && uiState.section && uiState.section !== "all")) {
@@ -355,32 +337,27 @@ export function researchSourceCoverageHtml(payload, uiState = {}) {
     if (!rows.length && (uiState.statusFilter && uiState.statusFilter !== "all" || uiState.query)) return "";
     return `<section class="rsc-section" data-rsc-section="${escapeHtml(section.id)}" aria-labelledby="rsc-${escapeHtml(section.id)}">
       <h3 id="rsc-${escapeHtml(section.id)}">${html(section.label)}</h3>
-      <div class="rsc-cards">${rows.map(sourceCardHtml).join("") || `<p class="rsc-unknown">No sources in this section.</p>`}</div>
+      <div class="rsc-cards">${rows.map(sourceCardHtml).join("") || `<p class="rsc-unknown"></p>`}</div>
     </section>`;
   }).join("");
 
   return `<div class="research-source-coverage" data-rsc-status="${escapeHtml(status)}">
     <header class="rsc-hero">
-      <p class="rsc-kicker">APEX Data Sources</p>
+      <p class="rsc-kicker">Data</p>
       <h2>${html(RESEARCH_SOURCE_COVERAGE_HEADING)}</h2>
-      <p class="rsc-lead">Cached input coverage, freshness, and missing PIT, filing, earnings, driver, and benchmark sources.</p>
+      <p class="rsc-lead"></p>
       <p class="rsc-banner" data-rsc-banner="${escapeHtml(status)}">${banner}</p>
-      <p class="rsc-asof">As of ${clockHtml(data.as_of)} · checked ${clockHtml(data.checked_at)} · expected completed session ${expectedSession ? clockHtml(expectedSession) : `<span class="rsc-unknown">calendar unverified</span>`} · calendar ${html(data.calendar_source, "unverified")} ${html(data.calendar_version, "")}</p>
+      <p class="rsc-asof">${expectedSession ? clockHtml(expectedSession) : ""}</p>
     </header>
     <div class="rsc-kpis">
-      ${kpiHtml("Sources", overviewCount(payloadPresent, counts, "sources", Array.isArray(data.sources) ? sources.length : undefined), "catalogued rows")}
-      ${kpiHtml("Checked", overviewCount(payloadPresent, counts, "checked"), "inspected this snapshot")}
-      ${kpiHtml("Unchecked", overviewCount(payloadPresent, counts, "unchecked"), "not injected")}
-      ${kpiHtml("Stale", overviewCount(payloadPresent, counts, "stale"), staleHint)}
-      ${kpiHtml("Partial", overviewCount(payloadPresent, counts, "partial"), "partial coverage")}
-      ${kpiHtml("Missing", overviewCount(payloadPresent, counts, "missing"), "measured absent")}
+      ${kpiHtml("Sources", overviewCount(payloadPresent, counts, "sources", Array.isArray(data.sources) ? sources.length : undefined))}
     </div>
     ${controlsHtml(uiState)}
     ${tableHtml(visible, uiState)}
     ${sectionBlocks}
-    <section class="rsc-section" aria-labelledby="rsc-uncovered">
-      <h3 id="rsc-uncovered">Manual and uncovered sources</h3>
-      ${uncoveredHtml(uncovered)}
+    <section class="rsc-section" aria-labelledby="rsc-uncovered" hidden>
+      <h3 id="rsc-uncovered">Uncovered sources</h3>
+      ${uncoveredHtml([])}
     </section>
     ${docsHtml(data, uiState)}
   </div>`;

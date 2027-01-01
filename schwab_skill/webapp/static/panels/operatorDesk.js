@@ -32,7 +32,7 @@ async function poll(jobId) {
   }
   const row = out.data || {};
   if (row.status === "running") {
-    setStatus("Desk is running. A scan can take several minutes.");
+    setStatus("Desk running.");
     return;
   }
   stopPoll();
@@ -56,7 +56,7 @@ export function bindOperatorDesk() {
     stopPoll();
     btn.disabled = true;
     setBrief("");
-    setStatus("Starting desk…");
+    setStatus("Starting desk.");
     const ticker = document.getElementById("operatorDeskTicker")?.value || "";
     const body = {
       run_scan: Boolean(document.getElementById("operatorDeskScan")?.checked),

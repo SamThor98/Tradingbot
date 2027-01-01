@@ -1,5 +1,5 @@
 /**
- * Stock report panel — `/api/report/<ticker>` is the data source.
+ * Stock report panel - `/api/report/<ticker>` is the data source.
  *
  * This visual layout is decision-first: IC Snapshot, scenario framing,
  * portfolio-fit, and monitoring accountability lead the report, while
@@ -8,7 +8,21 @@
 
 import { state } from "../modules/state.js";
 import { api } from "../modules/api.js";
-import { safeText, htmlText, safeHttpUrl, safeNum, formatMoney, formatPercentPoints, pct, verdictFromScore, escapeHtml } from "../modules/format.js";
+import { safeText, htmlText, safeHttpUrl, safeNum, formatMoney as formatMoneyRaw, formatPercentPoints, pct as pctRaw, verdictFromScore, escapeHtml } from "../modules/format.js";
+
+function formatMoney(value) {
+  if (value === null || value === undefined || value === "") return "";
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "";
+  return formatMoneyRaw(value);
+}
+
+function pct(value, digits = 1) {
+  if (value === null || value === undefined || value === "") return "";
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "";
+  return pctRaw(value, digits);
+}
 import { logEvent, updateActionCenter } from "../modules/logger.js";
 import { normalizeReportPayload, runReportNormalizationSmokeChecks } from "../modules/reportNormalization.js";
 import { setResearchStatusStrip } from "../modules/researchStatus.js";
@@ -24,36 +38,36 @@ function inferredBadge(enabled) {
 
 function unavailable(value) {
   if (value === null || value === undefined || String(value).trim() === "") {
-    return `<span class="muted">Unavailable</span>`;
+    return "";
   }
   return htmlText(value);
 }
 
 function fmtNumberOrDash(value, digits = 2) {
   const n = Number(value);
-  if (!Number.isFinite(n)) return `<span class='muted'>n/a</span>`;
+  if (!Number.isFinite(n)) return "";
   return n.toFixed(digits);
 }
 
 function fmtPctValue(value, digits = 1) {
   // Finnhub-style points from research.py _pct_finnhub ("already expressed in percent")
   if (value === null || value === undefined || value === "") {
-    return `<span class='muted'>n/a</span>`;
+    return "";
   }
   const n = Number(value);
-  if (!Number.isFinite(n)) return `<span class='muted'>n/a</span>`;
+  if (!Number.isFinite(n)) return "";
   return formatPercentPoints(n, digits);
 }
 
 function fmtMoneyOrDash(value, digits = 2) {
   const n = Number(value);
-  if (!Number.isFinite(n)) return `<span class='muted'>n/a</span>`;
+  if (!Number.isFinite(n)) return "";
   return `$${n.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
 function fmtMoneyScaled(value) {
   const n = Number(value);
-  if (!Number.isFinite(n)) return `<span class='muted'>n/a</span>`;
+  if (!Number.isFinite(n)) return "";
   const abs = Math.abs(n);
   if (abs >= 1e12) return `$${(n / 1e12).toFixed(2)}T`;
   if (abs >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
@@ -64,9 +78,7 @@ function fmtMoneyScaled(value) {
 
 function makeInstitutionalSection({ id, eyebrow, title, subtitle, body }) {
   const eyebrowText = eyebrow ? `<div class="ir-section-eyebrow">${escapeHtml(eyebrow)}</div>` : "";
-  const subtitleText = subtitle
-    ? `<div class="ir-section-subtitle">${escapeHtml(subtitle)}</div>`
-    : "";
+  const subtitleText = "";
   const idAttr = id ? ` id="ir-section-${id}"` : "";
   return `
     <section class="ir-section"${idAttr}>
@@ -83,6 +95,7 @@ function makeInstitutionalSection({ id, eyebrow, title, subtitle, body }) {
 function buildKeyValueTable(rows, opts = {}) {
   const className = opts.compact ? "ir-kv-table compact" : "ir-kv-table";
   const rowsHtml = rows
+    .filter((row) => String(row?.label || "").trim() || String(row?.value || "").trim())
     .map(
       (row) => `
         <tr>
@@ -103,7 +116,7 @@ function buildKeyValueTable(rows, opts = {}) {
   `;
 }
 
-function buildDataTable({ headers, rows, emptyMessage = "No data available." }) {
+function buildDataTable({ headers, rows, emptyMessage = "" }) {
   if (!Array.isArray(rows) || rows.length === 0) {
     return `<div class="report-callout">${escapeHtml(emptyMessage)}</div>`;
   }
@@ -114,7 +127,7 @@ function buildDataTable({ headers, rows, emptyMessage = "No data available." }) 
         .map((h, idx) => {
           const cell = row[idx];
           const cellHtml = cell == null
-            ? `<span class='muted'>n/a</span>`
+            ? ""
             : (typeof cell === "object" && cell.html ? cell.html : escapeHtml(String(cell)));
           const align = h.align === "right" ? " class=\"mono-nums right\"" : (h.align === "center" ? " class=\"center\"" : "");
           return `<td${align}>${cellHtml}</td>`;
@@ -140,7 +153,7 @@ function paragraph(text) {
 function bulletList(items, opts = {}) {
   const list = (items || []).filter((x) => x !== null && x !== undefined && String(x).trim() !== "");
   if (!list.length) {
-    return `<ul class="report-bullets"><li class="muted">${escapeHtml(opts.empty || "Unavailable")}</li></ul>`;
+    return `<ul class="report-bullets"><li class="muted">${escapeHtml(opts.empty || "")}</li></ul>`;
   }
   const liClass = opts.numbered ? "" : "";
   const tag = opts.numbered ? "ol" : "ul";
@@ -148,7 +161,7 @@ function bulletList(items, opts = {}) {
 }
 
 function confidenceText(ic) {
-  if (!Number.isFinite(Number(ic.confidence_score))) return htmlText(ic.confidence_label || "Unavailable");
+  if (!Number.isFinite(Number(ic.confidence_score))) return htmlText(ic.confidence_label || "");
   return `${htmlText(ic.confidence_label)} (${htmlText(ic.confidence_score)}/100)`;
 }
 
@@ -171,7 +184,7 @@ function getAppendixSections(normalized) {
 
 function buildAppendixBlocks(normalized) {
   const d = normalized.appendix || {};
-  const ticker = normalized.ticker || "—";
+  const ticker = normalized.ticker || "";
   const tech = d.technical || null;
   const dcf = d.dcf || null;
   const health = d.health || null;
@@ -189,7 +202,7 @@ function buildAppendixBlocks(normalized) {
     summary: `
       <div class="report-section">
         <h4>Appendix: Summary</h4>
-        <div class="subtle">Legacy section-level views are preserved.</div>
+        <div class="subtle"></div>
         <ul class="report-bullets">
           <li>Ticker: ${htmlText(ticker)}</li>
           <li>Technical Verdict: <span class="verdict ${sectionVerdicts.technical}">${sectionVerdicts.technical}</span></li>
@@ -205,8 +218,8 @@ function buildAppendixBlocks(normalized) {
           <li>Price: ${formatMoney(tech.current_price)}</li>
           <li>52w Range: ${formatMoney(tech.low_52w)} - ${formatMoney(tech.high_52w)}</li>
           <li>SMA 50/150/200: ${formatMoney(tech.sma_50)} / ${formatMoney(tech.sma_150)} / ${formatMoney(tech.sma_200)}</li>
-          <li>VCP: ${tech.vcp ? "YES" : "NO"} | Sector: ${htmlText(tech.sector_etf)}</li>
-          <li>Takeaway: ${tech.stage_2 && tech.vcp ? "Trend and volume structure are aligned." : "Setup quality is incomplete."}</li>
+          <li>${tech.vcp === true ? "VCP: YES" : tech.vcp === false ? "VCP: NO" : ""}${tech.sector_etf ? ` Sector: ${htmlText(tech.sector_etf)}` : ""}</li>
+          <li>Takeaway: ${tech.stage_2 && tech.vcp ? "Stage 2 + VCP" : ""}</li>
         </ul>
       </div>` : "",
     dcf: dcf ? `
@@ -217,17 +230,17 @@ function buildAppendixBlocks(normalized) {
           <li>Current Price: ${formatMoney(dcf.current_price)}</li>
           <li>Margin of Safety: ${safeNum(dcf.margin_of_safety).toFixed(1)}%</li>
           <li>Growth / WACC / Terminal: ${pct(dcf.growth_rate)} / ${pct(dcf.wacc)} / ${pct(dcf.terminal_growth)}</li> <!-- ratios from full_report / companyfacts -->
-          <li>Takeaway: ${safeNum(dcf.margin_of_safety) >= 0 ? "Valuation supports upside." : "Valuation implies premium pricing."}</li>
+          <li>Takeaway: ${dcf.margin_of_safety == null || dcf.margin_of_safety === "" ? "" : safeNum(dcf.margin_of_safety) >= 0 ? "MOS >= 0" : "MOS < 0"}</li>
         </ul>
       </div>` : "",
     comps: comps ? `
       <div class="report-section">
         <h4>Appendix: Comps</h4>
         <ul class="report-bullets">
-          <li>Peers: ${(comps.peers || []).slice(0, 6).map((p) => htmlText(p.ticker)).join(", ") || "—"}</li>
+          <li>Peers: ${(comps.peers || []).slice(0, 6).map((p) => htmlText(p.ticker)).join(", ")}</li>
           <li>Median P/E: ${htmlText(comps.median_pe)} | Median P/S: ${htmlText(comps.median_ps)}</li>
           <li>Implied P/E: ${formatMoney(comps.implied_price_pe)} | Implied P/S: ${formatMoney(comps.implied_price_ps)}</li>
-          <li>Takeaway: Comps provide cross-check against standalone DCF assumptions.</li>
+          <li></li>
         </ul>
       </div>` : "",
     health: health ? `
@@ -238,7 +251,7 @@ function buildAppendixBlocks(normalized) {
           <li>Debt/Equity: ${htmlText(health.debt_to_equity)}</li>
           <li>Interest Coverage: ${htmlText(health.interest_coverage)}x</li>
           <li>ROE: ${pct(health.roe)} | Op Margin: ${pct(health.operating_margin)}</li> <!-- ratios from full_report.health -->
-          <li>Flags: ${(health.flags || []).length ? health.flags.slice(0, 3).map((flag) => htmlText(flag)).join("; ") : "None"}</li>
+          <li>Flags: ${(health.flags || []).length ? health.flags.slice(0, 3).map((flag) => htmlText(flag)).join("; ") : ""}</li>
         </ul>
       </div>` : "",
     edgar: edgar ? `
@@ -247,8 +260,8 @@ function buildAppendixBlocks(normalized) {
         <ul class="report-bullets">
           <li>Risk Tag: ${htmlText(safeText(edgar.risk_tag).toUpperCase())}</li>
           <li>Recent 8-K: ${edgar.recent_8k ? "YES" : "NO"}</li>
-          <li>Filing Recency: ${htmlText(edgar.filing_recency_days)} day(s)</li>
-          <li>Takeaway: ${(edgar.risk_reasons || []).slice(0, 2).map((reason) => htmlText(reason)).join("; ") || "No notable filing risks."}</li>
+          <li></li>
+          <li>Takeaway: ${(edgar.risk_reasons || []).slice(0, 2).map((reason) => htmlText(reason)).join("; ")}</li>
         </ul>
       </div>` : "",
     mirofish: miro ? `
@@ -256,9 +269,9 @@ function buildAppendixBlocks(normalized) {
         <h4>Appendix: MiroFish <span class="verdict ${sectionVerdicts.mirofish}">${sectionVerdicts.mirofish}</span></h4>
         <ul class="report-bullets">
           <li>Conviction: ${htmlText(miro.conviction_score)}</li>
-          <li>Continuation: ${pct(miro.continuation_probability, 0)}</li> <!-- ratio 0–1 from mirofish -->
+          <li>Continuation: ${pct(miro.continuation_probability, 0)}</li> <!-- ratio 0-1 from mirofish -->
           <li>Bull Trap: ${pct(miro.bull_trap_probability, 0)}</li>
-          <li>Takeaway: ${htmlText(miro.summary || "No summary provided.")}</li>
+          <li>Takeaway: ${htmlText(miro.summary || "")}</li>
         </ul>
       </div>` : "",
     synthesis: synthesis ? `
@@ -270,9 +283,9 @@ function buildAppendixBlocks(normalized) {
 }
 
 function renderScenarioRow(row) {
-  const probability = Number.isFinite(Number(row.probability)) ? `${safeNum(row.probability).toFixed(0)}%` : "<span class='muted'>Unavailable</span>";
-  const returnPct = Number.isFinite(Number(row.return_pct)) ? `${safeNum(row.return_pct).toFixed(1)}%` : "<span class='muted'>Unavailable</span>";
-  const target = row.price_target == null || row.price_target === "" ? "<span class='muted'>Unavailable</span>" : htmlText(row.price_target);
+  const probability = Number.isFinite(Number(row.probability)) ? `${safeNum(row.probability).toFixed(0)}%` : "";
+  const returnPct = Number.isFinite(Number(row.return_pct)) ? `${safeNum(row.return_pct).toFixed(1)}%` : "";
+  const target = row.price_target == null || row.price_target === "" ? "" : htmlText(row.price_target);
   return `
     <tr>
       <td>${htmlText(row.name)}</td>
@@ -289,32 +302,32 @@ function buildCoverHeader(rawData, normalized) {
   const quote = snap?.quote || {};
   const metrics = snap?.metrics || {};
   const ic = normalized?.ic_snapshot || {};
-  const ticker = normalized?.ticker || "—";
+  const ticker = normalized?.ticker || "";
   const companyName = profile?.name || ticker;
   const industry = profile?.finnhub_industry || profile?.industry || "Equity Research";
-  const exchange = profile?.exchange || "—";
-  const country = profile?.country || "Global";
+  const exchange = profile?.exchange || "";
+  const country = profile?.country || "";
   const generatedAt = rawData?.generated_at || "";
   const recommendation = ic.recommendation || "Pass";
   const confidence = ic.confidence_label
     ? `${ic.confidence_label}${Number.isFinite(Number(ic.confidence_score)) ? ` (${ic.confidence_score}/100)` : ""}`
-    : "Unavailable";
+    : "";
   const horizon = ic.time_horizon || "3-12 months";
   const expectedReturn = ic.expected_return_base_case != null
     ? `${safeNum(ic.expected_return_base_case).toFixed(1)}%`
-    : "n/a";
+    : "";
   const recClass = String(recommendation).toLowerCase().includes("long") || String(recommendation).toLowerCase().includes("buy")
     ? "ir-rec-long"
     : (String(recommendation).toLowerCase().includes("short") || String(recommendation).toLowerCase().includes("sell") ? "ir-rec-short" : "ir-rec-pass");
 
   return `
     <header class="ir-cover">
-      <div class="ir-cover-eyebrow">Institutional Research Report · ${escapeHtml(industry)}</div>
+      <div class="ir-cover-eyebrow">Institutional Research Report ${escapeHtml(industry)}</div>
       <h2 class="ir-cover-title">${escapeHtml(companyName)} <span class="ir-cover-ticker">(${escapeHtml(ticker)})</span></h2>
       <div class="ir-cover-meta">
         <span>Exchange: <strong>${escapeHtml(exchange)}</strong></span>
         <span>Region: <strong>${escapeHtml(country)}</strong></span>
-        <span>Prepared: <strong>${escapeHtml(generatedAt || "—")}</strong></span>
+        <span hidden></span>
       </div>
       <div class="ir-cover-strip">
         <div class="ir-cover-cell"><span class="ir-cover-cell-label">Recommendation</span><span class="ir-cover-cell-value ${recClass}">${escapeHtml(recommendation)}</span></div>
@@ -324,7 +337,7 @@ function buildCoverHeader(rawData, normalized) {
       </div>
       <div class="ir-cover-quote">
         <span>Current Price: <strong class="mono-nums">${fmtMoneyOrDash(quote?.current)}</strong></span>
-        <span>52-Week Range: <strong class="mono-nums">${fmtMoneyOrDash(metrics?.["52week_low"])} – ${fmtMoneyOrDash(metrics?.["52week_high"])}</strong></span>
+        <span>52-Week Range: <strong class="mono-nums">${fmtMoneyOrDash(metrics?.["52week_low"])} - ${fmtMoneyOrDash(metrics?.["52week_high"])}</strong></span>
       </div>
     </header>
   `;
@@ -347,13 +360,13 @@ function buildExecutiveSummarySection(rawData, normalized) {
 
   const headlineParagraph = thesis.claim
     ? thesis.claim
-    : `${businessName} is currently framed as ${ic.recommendation || "Pass"} with ${ic.confidence_label || "unknown"} confidence over a ${ic.time_horizon || "3-12 month"} horizon.`;
+    : "";
 
   const supportingParagraph = (
-    `${normalized.ticker || "The issuer"} screens with technical signal ${Number.isFinite(Number(signalScore)) ? `${safeNum(signalScore).toFixed(0)}/100` : "n/a"} ` +
-    `and DCF margin of safety ${Number.isFinite(Number(mos)) ? `${safeNum(mos).toFixed(1)}%` : "n/a"}. ` +
-    `Street positioning shows ${buyVotes} bullish vs ${sellVotes} bearish recommendation votes from Finnhub. ` +
-    `Portfolio risk-budget impact reads ${normalized?.portfolio_fit?.risk_budget_impact || "Unavailable"}.`
+    `${normalized.ticker || "The issuer"} screens with technical signal ${Number.isFinite(Number(signalScore)) ? `${safeNum(signalScore).toFixed(0)}/100` : ""} ` +
+    `and DCF margin of safety ${Number.isFinite(Number(mos)) ? `${safeNum(mos).toFixed(1)}%` : ""}. ` +
+    `${buyVotes || sellVotes ? `${buyVotes} buy / ${sellVotes} sell. ` : ""}` +
+    `${normalized?.portfolio_fit?.risk_budget_impact ? `Portfolio risk-budget impact reads ${normalized.portfolio_fit.risk_budget_impact}.` : ""}`
   );
 
   const claimEvidence = `
@@ -369,11 +382,11 @@ function buildExecutiveSummarySection(rawData, normalized) {
     <div class="report-split-grid">
       <div>
         <div class="ir-subhead">Top Thesis Points</div>
-        ${bulletList(ic.top_thesis_points, { empty: "Unavailable" })}
+        ${bulletList(ic.top_thesis_points, { empty: "" })}
       </div>
       <div>
         <div class="ir-subhead">Top Risks</div>
-        ${bulletList(ic.top_risks, { empty: "Unavailable" })}
+        ${bulletList(ic.top_risks, { empty: "" })}
       </div>
     </div>
   `;
@@ -389,7 +402,7 @@ function buildExecutiveSummarySection(rawData, normalized) {
     id: "executive_summary",
     eyebrow: "Investment Summary",
     title: "Executive Investment Summary",
-    subtitle: "Decision-first synthesis for IC review and position expression.",
+    subtitle: "",
     body,
   });
 }
@@ -397,23 +410,21 @@ function buildExecutiveSummarySection(rawData, normalized) {
 function buildBusinessModelSection(rawData, normalized) {
   const snap = rawData?.finnhub_snapshot || {};
   const profile = snap?.profile || {};
-  const ticker = normalized?.ticker || "—";
+  const ticker = normalized?.ticker || "";
   const technical = rawData?.technical || {};
 
   const rows = [
     { label: "Issuer", value: escapeHtml(profile?.name || ticker) },
-    { label: "Industry", value: escapeHtml(profile?.finnhub_industry || profile?.industry || "n/a") },
-    { label: "Exchange", value: escapeHtml(profile?.exchange || "n/a") },
-    { label: "Country / Currency", value: escapeHtml(`${profile?.country || "n/a"} / ${profile?.currency || "n/a"}`) },
+    { label: "Industry", value: escapeHtml(profile?.finnhub_industry || profile?.industry || "") },
+    { label: "Exchange", value: escapeHtml(profile?.exchange || "") },
+    { label: "Country / Currency", value: escapeHtml(`${profile?.country || ""} / ${profile?.currency || ""}`.replace(/^ \/ | \/ $/g, "")) },
     { label: "Market Cap", value: fmtMoneyScaled(profile?.market_cap) },
-    { label: "IPO Date", value: escapeHtml(profile?.ipo || "n/a") },
-    { label: "Sector ETF Proxy", value: escapeHtml(technical?.sector_etf || "Unknown") },
+    { label: "IPO Date", value: escapeHtml(profile?.ipo || "") },
+    { label: "Sector ETF Proxy", value: escapeHtml(technical?.sector_etf || "") },
   ];
 
   const narrative = (
-    `${profile?.name || ticker} operates in ${profile?.finnhub_industry || "its core market"} ` +
-    `and is referenced against the ${technical?.sector_etf || "sector"} ETF for relative-strength context. ` +
-    `Operating geography is ${profile?.country || "global"}; reporting currency is ${profile?.currency || "USD"}.`
+    `${profile?.name || ticker}${profile?.finnhub_industry ? ` operates in ${profile.finnhub_industry}` : ""}.`
   );
 
   const body = `
@@ -425,7 +436,7 @@ function buildBusinessModelSection(rawData, normalized) {
     id: "business_model",
     eyebrow: "Part I",
     title: "Company and Business Model",
-    subtitle: "Issuer profile, geography, and operating context.",
+    subtitle: "",
     body,
   });
 }
@@ -442,16 +453,16 @@ function buildFundamentalsSection(rawData) {
       { label: "Commentary" },
     ],
     rows: [
-      ["Revenue Growth (TTM YoY)", { html: fmtPctValue(metrics?.revenue_growth_ttm_yoy) }, "Top-line growth momentum"],
-      ["EPS Growth (TTM YoY)", { html: fmtPctValue(metrics?.eps_growth_ttm_yoy) }, "Earnings trajectory"],
-      ["Operating Margin (TTM)", { html: fmtPctValue(metrics?.operating_margin_ttm) }, "Operating efficiency"],
-      ["Net Margin (TTM)", { html: fmtPctValue(metrics?.net_margin_ttm) }, "Bottom-line profitability"],
-      ["Return on Equity (TTM)", { html: fmtPctValue(metrics?.roe_ttm) }, "Capital efficiency"],
-      ["Return on Assets (TTM)", { html: fmtPctValue(metrics?.roa_ttm) }, "Asset productivity"],
-      ["Current Ratio (Q)", { html: fmtNumberOrDash(metrics?.current_ratio_quarterly, 2) }, "Short-term liquidity"],
-      ["Debt / Equity (Q)", { html: fmtNumberOrDash(metrics?.debt_to_equity_quarterly, 2) }, "Leverage posture"],
+      ["Revenue Growth (TTM YoY)", { html: fmtPctValue(metrics?.revenue_growth_ttm_yoy) }, ""],
+      ["EPS Growth (TTM YoY)", { html: fmtPctValue(metrics?.eps_growth_ttm_yoy) }, ""],
+      ["Operating Margin (TTM)", { html: fmtPctValue(metrics?.operating_margin_ttm) }, ""],
+      ["Net Margin (TTM)", { html: fmtPctValue(metrics?.net_margin_ttm) }, ""],
+      ["Return on Equity (TTM)", { html: fmtPctValue(metrics?.roe_ttm) }, ""],
+      ["Return on Assets (TTM)", { html: fmtPctValue(metrics?.roa_ttm) }, ""],
+      ["Current Ratio (Q)", { html: fmtNumberOrDash(metrics?.current_ratio_quarterly, 2) }, ""],
+      ["Debt / Equity (Q)", { html: fmtNumberOrDash(metrics?.debt_to_equity_quarterly, 2) }, ""],
     ],
-    emptyMessage: "Fundamental metrics unavailable.",
+    emptyMessage: "",
   });
 
   const earningsTable = buildDataTable({
@@ -462,19 +473,15 @@ function buildFundamentalsSection(rawData) {
       { label: "Surprise %", align: "right" },
     ],
     rows: earnings.map((row) => [
-      row?.period || "n/a",
+      row?.period || "",
       { html: fmtNumberOrDash(row?.actual, 2) },
       { html: fmtNumberOrDash(row?.estimate, 2) },
       { html: fmtPctValue(row?.surprise_percent, 1) },
     ]),
-    emptyMessage: "No recent earnings prints from Finnhub.",
+    emptyMessage: "",
   });
 
-  const narrative = (
-    "Earnings dispersion and margin trajectory remain central to near-term re-rating potential. " +
-    "Read these metrics together with valuation context: profitable growth at expanding margins typically supports multiple expansion, " +
-    "while declining margins or earnings misses can compress multiples even when growth is intact."
-  );
+  const narrative = "";
 
   const body = `
     ${paragraph(narrative)}
@@ -488,7 +495,7 @@ function buildFundamentalsSection(rawData) {
     id: "fundamentals",
     eyebrow: "Part II",
     title: "Fundamental Performance",
-    subtitle: "Growth, margins, capital efficiency, and earnings cadence.",
+    subtitle: "",
     body,
   });
 }
@@ -517,7 +524,7 @@ function buildValuationTechnicalSection(rawData) {
       ["Implied Price (P/E)", { html: fmtMoneyOrDash(comps?.implied_price_pe) }],
       ["Implied Price (P/S)", { html: fmtMoneyOrDash(comps?.implied_price_ps) }],
     ],
-    emptyMessage: "Valuation metrics unavailable.",
+    emptyMessage: "",
   });
 
   const technicalTable = buildDataTable({
@@ -531,20 +538,13 @@ function buildValuationTechnicalSection(rawData) {
       ["SMA 50 / 150 / 200", { html: `${fmtMoneyOrDash(technical?.sma_50)} / ${fmtMoneyOrDash(technical?.sma_150)} / ${fmtMoneyOrDash(technical?.sma_200)}` }],
       ["Stage 2", { html: technical?.stage_2 ? "<strong>YES</strong>" : "NO" }],
       ["VCP Volume Pattern", { html: technical?.vcp ? "<strong>YES</strong>" : "NO" }],
-      ["Signal points", { html: `${fmtNumberOrDash(technical?.signal_score, 1)} / 100 <span class="muted">composite, not a probability</span>` }],
-      ["Sector ETF", { html: escapeHtml(technical?.sector_etf || "Unknown") }],
+      ["Signal points", { html: `${fmtNumberOrDash(technical?.signal_score, 1)} / 100` }],
+      ["Sector ETF", { html: escapeHtml(technical?.sector_etf || "") }],
     ],
-    emptyMessage: "Technical structure unavailable.",
+    emptyMessage: "",
   });
 
-  const trendDescription = technical?.stage_2
-    ? "Trend structure currently sits in Stage 2, supporting constructive trend-continuation framing."
-    : "Trend structure does not currently meet Stage 2 conditions, which limits breakout reliability.";
-  const valuationDescription = Number.isFinite(Number(dcf?.margin_of_safety)) && Number(dcf.margin_of_safety) > 0
-    ? "Intrinsic-value framework points to a positive margin of safety, supporting a long-side valuation underwrite."
-    : "Intrinsic-value framework does not currently provide a clean valuation cushion, raising the bar for the trend and catalyst case.";
-
-  const narrative = `${trendDescription} ${valuationDescription}`;
+  const narrative = technical?.stage_2 ? "Stage 2." : "";
 
   const body = `
     ${paragraph(narrative)}
@@ -558,7 +558,7 @@ function buildValuationTechnicalSection(rawData) {
     id: "valuation_technical",
     eyebrow: "Part III",
     title: "Valuation and Technical Positioning",
-    subtitle: "Intrinsic value, multiples, and trend structure.",
+    subtitle: "",
     body,
   });
 }
@@ -575,20 +575,18 @@ function buildSecNarrativeSection(rawData) {
       { label: "Description" },
     ],
     rows: (edgar?.recent_filings || []).slice(0, 6).map((f) => [
-      f?.form || "—",
-      f?.date || "—",
-      f?.description || "—",
+      f?.form || "",
+      f?.date || "",
+      f?.description || "",
     ]),
-    emptyMessage: "No recent EDGAR filings surfaced for this issuer.",
+    emptyMessage: "",
   });
 
-  const riskTagText = (edgar?.risk_tag || "unknown").toString().toUpperCase();
-  const recencyText = edgar?.filing_recency_days != null ? `${edgar.filing_recency_days} day(s)` : "n/a";
+  const riskTagText = edgar?.risk_tag ? String(edgar.risk_tag).toUpperCase() : "";
+  
 
-  const narrative = summaryHeadline
-    ? `Filing intelligence headline: ${summaryHeadline}`
-    : "Filing intelligence headline is unavailable. Treat narrative interpretation with caution.";
-  const detail = narrativeSummary || "Detailed filing narrative is unavailable; rely on disclosed risk tag and filing cadence.";
+  const narrative = summaryHeadline || "";
+  const detail = narrativeSummary || "";
 
   const body = `
     ${paragraph(narrative)}
@@ -596,9 +594,8 @@ function buildSecNarrativeSection(rawData) {
     <div class="ir-subhead">Filing Snapshot</div>
     ${buildKeyValueTable([
       { label: "Risk Tag", value: escapeHtml(riskTagText) },
-      { label: "Recent 8-K?", value: edgar?.recent_8k ? "YES" : "NO" },
-      { label: "Latest Filing Recency", value: escapeHtml(recencyText) },
-      { label: "Risk Reasons", value: edgar?.risk_reasons?.length ? escapeHtml((edgar.risk_reasons || []).slice(0, 3).join("; ")) : "<span class='muted'>None</span>" },
+      { label: "Recent 8-K?", value: edgar?.recent_8k === true ? "YES" : edgar?.recent_8k === false ? "NO" : "" },
+      { label: "Risk Reasons", value: edgar?.risk_reasons?.length ? escapeHtml((edgar.risk_reasons || []).slice(0, 3).join("; ")) : "" },
     ])}
     <div class="ir-subhead">Recent Filings</div>
     ${filingsTable}
@@ -608,7 +605,7 @@ function buildSecNarrativeSection(rawData) {
     id: "sec_narrative",
     eyebrow: "Part IV",
     title: "SEC Narrative and Filing Deltas",
-    subtitle: "Filing intelligence, disclosure drift, and risk posture.",
+    subtitle: "",
     body,
   });
 }
@@ -618,19 +615,15 @@ function buildPortfolioFitSection(normalized) {
   const fallback = fit?.fallback_message ? `<div class="report-callout warn">${escapeHtml(fit.fallback_message)}</div>` : "";
 
   const rows = [
-    { label: "Sector Tag", value: escapeHtml(fit?.sector || "Unknown") },
-    { label: "Sector Overlap %", value: fit?.sector_overlap_pct != null ? `${safeNum(fit.sector_overlap_pct).toFixed(2)}%` : "<span class='muted'>n/a</span>" },
-    { label: "Concentration Contribution %", value: fit?.concentration_contribution_pct != null ? `${safeNum(fit.concentration_contribution_pct).toFixed(2)}%` : "<span class='muted'>n/a</span>" },
-    { label: "Correlation / Overlap Proxy", value: escapeHtml(String(fit?.correlation_overlap_proxy || "Unavailable")) },
-    { label: "Risk Budget Impact", value: escapeHtml(String(fit?.risk_budget_impact || "Unavailable")) },
-    { label: "Exposure Budget Remaining %", value: fit?.exposure_budget_remaining_pct != null ? `${safeNum(fit.exposure_budget_remaining_pct).toFixed(2)}%` : "<span class='muted'>n/a</span>" },
+    { label: "Sector Tag", value: escapeHtml(fit?.sector || "") },
+    { label: "Sector Overlap %", value: fit?.sector_overlap_pct != null ? `${safeNum(fit.sector_overlap_pct).toFixed(2)}%` : "" },
+    { label: "Concentration Contribution %", value: fit?.concentration_contribution_pct != null ? `${safeNum(fit.concentration_contribution_pct).toFixed(2)}%` : "" },
+    { label: "Correlation / Overlap Proxy", value: escapeHtml(String(fit?.correlation_overlap_proxy || "")) },
+    { label: "Risk Budget Impact", value: escapeHtml(String(fit?.risk_budget_impact || "")) },
+    { label: "Exposure Budget Remaining %", value: fit?.exposure_budget_remaining_pct != null ? `${safeNum(fit.exposure_budget_remaining_pct).toFixed(2)}%` : "" },
   ];
 
-  const narrative = (
-    `Portfolio fit summarizes how this position would interact with current holdings. ` +
-    `Risk budget impact is read as ${fit?.risk_budget_impact || "Unavailable"}, ` +
-    `with sector overlap ${fit?.sector_overlap_pct != null ? `at ${safeNum(fit.sector_overlap_pct).toFixed(2)}%` : "unavailable"}.`
-  );
+  const narrative = "";
 
   const body = `
     ${fallback}
@@ -642,7 +635,7 @@ function buildPortfolioFitSection(normalized) {
     id: "portfolio_fit",
     eyebrow: "Part V",
     title: "Portfolio Fit and Risk Budget",
-    subtitle: "Operator book context: sector overlap, concentration, and sizing — not the symbol's fundamentals.",
+    subtitle: "",
     body,
   });
 }
@@ -661,7 +654,7 @@ function buildCatalystsRisksSection(normalized) {
       ...catalysts.slice(0, 8).map((c) => ["Catalyst", String(c)]),
       ...risks.slice(0, 8).map((r) => ["Risk", String(r)]),
     ],
-    emptyMessage: "No catalysts or risks surfaced from current inputs.",
+    emptyMessage: "",
   });
 
   const invalidationCallout = ic?.invalidation_criteria
@@ -669,7 +662,7 @@ function buildCatalystsRisksSection(normalized) {
     : "";
 
   const body = `
-    ${paragraph("Catalysts and risks are aggregated from filing cadence, sentiment signals, and quantitative checks. Invalidation criteria define when the thesis must be re-underwritten.")}
+    ${paragraph("")}
     ${invalidationCallout}
     ${matrix}
   `;
@@ -678,7 +671,7 @@ function buildCatalystsRisksSection(normalized) {
     id: "catalysts_risks",
     eyebrow: "Part VI",
     title: "Catalyst and Risk Matrix",
-    subtitle: "Forward catalysts, risks, and invalidation triggers.",
+    subtitle: "",
     body,
   });
 }
@@ -688,11 +681,11 @@ function buildScenarioSection(normalized) {
   const inferredBadgeHtml = scenarios.inferred ? "<span class='report-badge inferred'>inferred</span>" : "";
   const warning = scenarios.warning ? `<div class="report-callout warn">${escapeHtml(scenarios.warning)}</div>` : "";
   const rows = (scenarios.rows || []).map((row) => [
-    row.name || "—",
-    { html: Number.isFinite(Number(row.probability)) ? `${safeNum(row.probability).toFixed(0)}%` : "<span class='muted'>n/a</span>" },
-    { html: Number.isFinite(Number(row.return_pct)) ? `${safeNum(row.return_pct).toFixed(1)}%` : "<span class='muted'>n/a</span>" },
-    { html: row.price_target == null || row.price_target === "" ? "<span class='muted'>n/a</span>" : escapeHtml(String(row.price_target)) },
-    row.rationale || "—",
+    row.name || "",
+    { html: Number.isFinite(Number(row.probability)) ? `${safeNum(row.probability).toFixed(0)}%` : "" },
+    { html: Number.isFinite(Number(row.return_pct)) ? `${safeNum(row.return_pct).toFixed(1)}%` : "" },
+    { html: row.price_target == null || row.price_target === "" ? "" : escapeHtml(String(row.price_target)) },
+    row.rationale || "",
   ]);
 
   const scenarioTable = buildDataTable({
@@ -704,19 +697,19 @@ function buildScenarioSection(normalized) {
       { label: "Rationale" },
     ],
     rows,
-    emptyMessage: "Scenario analysis unavailable.",
+    emptyMessage: "",
   });
 
   const kpis = `
     <div class="report-scenario-kpis">
-      <div><span class="subtle">Expected Value</span><div class="mono-nums">${scenarios.expected_value_pct != null ? `${safeNum(scenarios.expected_value_pct).toFixed(2)}%` : "<span class='muted'>n/a</span>"}</div></div>
-      <div><span class="subtle">Upside / Downside Ratio</span><div class="mono-nums">${scenarios.upside_downside_ratio != null ? `${safeNum(scenarios.upside_downside_ratio).toFixed(2)}x` : "<span class='muted'>n/a</span>"}</div></div>
+      <div><span class="subtle">Expected Value</span><div class="mono-nums">${scenarios.expected_value_pct != null ? `${safeNum(scenarios.expected_value_pct).toFixed(2)}%` : ""}</div></div>
+      <div><span class="subtle">Upside / Downside Ratio</span><div class="mono-nums">${scenarios.upside_downside_ratio != null ? `${safeNum(scenarios.upside_downside_ratio).toFixed(2)}x` : ""}</div></div>
     </div>
   `;
 
   const sensitivity = `
     <div class="ir-subhead">Sensitivity Notes</div>
-    ${bulletList(scenarios.sensitivity_bullets, { empty: "No sensitivity bullets supplied." })}
+    ${bulletList(scenarios.sensitivity_bullets, { empty: "" })}
   `;
 
   const body = `
@@ -730,7 +723,7 @@ function buildScenarioSection(normalized) {
     id: "scenarios",
     eyebrow: "Scenario Framing",
     title: `Scenario Analysis ${inferredBadgeHtml}`,
-    subtitle: "Probability-weighted base, bull, and bear cases with sensitivity notes.",
+    subtitle: "",
     body,
   });
 }
@@ -746,49 +739,25 @@ function buildMonitoringSection(normalized) {
     </div>
     <div class="ir-subhead">Triggers</div>
     ${bulletList(plan.triggers, { empty: "No triggers defined." })}
-    <div class="subtle">Review cadence: ${escapeHtml(plan.review_cadence || "Unavailable")}</div>
+    <div class="subtle">${plan.review_cadence ? `Review cadence: ${escapeHtml(plan.review_cadence)}` : ""}</div>
   `;
 
   return makeInstitutionalSection({
     id: "monitoring",
     eyebrow: "Monitoring",
     title: "Monitoring Plan",
-    subtitle: "Cadence, kill switches, and review triggers.",
+    subtitle: "",
     body,
   });
 }
 
-function buildTrustHeaderSection(rawData) {
-  const trust = rawData?.report_trust || {};
-  const trusted = Boolean(trust?.trusted);
-  const statusClassName = trusted ? "good" : "warn";
-  const statusText = trusted ? "Trusted" : "Needs Review";
-  const confidence = Number.isFinite(Number(trust?.data_confidence))
-    ? pct(trust.data_confidence, 1) // ratio 0–1 from report_trust.py
-    : "n/a";
-  const citation = Number.isFinite(Number(trust?.citation_completeness))
-    ? pct(trust.citation_completeness, 1)
-    : "n/a";
-  const conflicts = Number.isFinite(Number(trust?.unresolved_conflict_count))
-    ? String(trust.unresolved_conflict_count)
-    : "n/a";
-  const freshness = trust?.freshness_status?.ok ? "fresh" : "stale";
-
-  const body = `
-    <div class="report-scenario-kpis">
-      <div><span class="subtle">Trust Status</span><div class="pill ${statusClassName}">${statusText}</div></div>
-      <div><span class="subtle">Data Confidence</span><div class="mono-nums">${confidence}</div></div>
-      <div><span class="subtle">Citation Completeness</span><div class="mono-nums">${citation}</div></div>
-      <div><span class="subtle">Conflicts</span><div class="mono-nums">${conflicts}</div></div>
-      <div><span class="subtle">Freshness</span><div class="mono-nums">${freshness}</div></div>
-    </div>
-  `;
+function buildTrustHeaderSection() {
   return makeInstitutionalSection({
     id: "trust_header",
-    eyebrow: "Trust Gate",
-    title: "Report Trust Header",
-    subtitle: "Source-of-truth gate for this generated report.",
-    body,
+    eyebrow: "",
+    title: "",
+    subtitle: "",
+    body: `<div class="report-scenario-kpis" hidden></div>`,
   });
 }
 
@@ -800,11 +769,11 @@ function parseIsoDate(value) {
 
 function freshnessBadgeFromDate(value) {
   const dt = parseIsoDate(value);
-  if (!dt) return { label: "unknown", css: "warn", ageDays: null };
+  if (!dt) return { label: "", css: "warn", ageDays: null };
   const ageDays = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 86400000));
-  if (ageDays <= 7) return { label: "fresh", css: "good", ageDays };
-  if (ageDays <= 45) return { label: "watch", css: "warn", ageDays };
-  return { label: "stale", css: "warn", ageDays };
+  if (ageDays <= 7) return { label: "", css: "good", ageDays };
+  if (ageDays <= 45) return { label: "", css: "warn", ageDays };
+  return { label: "", css: "warn", ageDays };
 }
 
 function buildEvidenceTraceSection(rawData) {
@@ -814,7 +783,7 @@ function buildEvidenceTraceSection(rawData) {
   const freshness = freshnessBadgeFromDate(generatedAt);
   const filings = (edgar?.recent_filings || []).slice(0, 3);
   const filingExcerpts = filings.length
-    ? filings.map((f) => `${safeText(f.form || "Filing")} (${safeText(f.date || "n/a")}): ${safeText(f.description || "No description.")}`)
+    ? filings.map((f) => `${safeText(f.form || "Filing")}${f.date ? ` (${safeText(f.date)})` : ""}: ${safeText(f.description || "")}`)
     : [];
   const managementQuotes = (trust?.analyst_take || [])
     .map((row) => safeText(row?.text || ""))
@@ -823,53 +792,51 @@ function buildEvidenceTraceSection(rawData) {
   const dcf = rawData?.dcf || {};
   const technical = rawData?.technical || {};
   const pctText = (value, digits = 2) => {
-    // DCF growth/wacc/terminal are ratios 0–1 from full_report / companyfacts
+    // DCF growth/wacc/terminal are ratios 0-1 from full_report / companyfacts
     const n = Number(value);
-    if (!Number.isFinite(n)) return "n/a";
+    if (!Number.isFinite(n)) return "";
     return pct(n, digits);
   };
   const mosText = (value, digits = 1) => {
     // points from full_report (iv-price)/price*100
     const n = Number(value);
-    if (!Number.isFinite(n)) return "n/a";
+    if (!Number.isFinite(n)) return "";
     return formatPercentPoints(n, digits);
   };
   const numText = (value, digits = 1) => {
     const n = Number(value);
-    if (!Number.isFinite(n)) return "n/a";
+    if (!Number.isFinite(n)) return "";
     return n.toFixed(digits);
   };
   const calcBreadcrumbs = [
-    `DCF growth rate: ${pctText(dcf?.growth_rate, 2)}`,
-    `DCF WACC: ${pctText(dcf?.wacc, 2)}`,
-    `Terminal growth: ${pctText(dcf?.terminal_growth, 2)}`,
-    `Margin of safety: ${mosText(dcf?.margin_of_safety, 1)}`,
-    `Signal points: ${numText(technical?.signal_score, 1)}/100 (composite, not a probability)`,
-  ];
-  const freshnessLine = generatedAt
-    ? `Generated at ${escapeHtml(generatedAt)} · age ${freshness.ageDays ?? "n/a"} day(s)`
-    : "Generated timestamp unavailable.";
+    pctText(dcf?.growth_rate, 2) ? `DCF growth rate: ${pctText(dcf?.growth_rate, 2)}` : "",
+    pctText(dcf?.wacc, 2) ? `DCF WACC: ${pctText(dcf?.wacc, 2)}` : "",
+    pctText(dcf?.terminal_growth, 2) ? `Terminal growth: ${pctText(dcf?.terminal_growth, 2)}` : "",
+    mosText(dcf?.margin_of_safety, 1) ? `Margin of safety: ${mosText(dcf?.margin_of_safety, 1)}` : "",
+    numText(technical?.signal_score, 1) ? `Signal points: ${numText(technical?.signal_score, 1)}/100` : "",
+  ].filter(Boolean);
+  const freshnessLine = "";
 
   const body = `
-    <div class="report-scenario-kpis">
-      <div><span class="subtle">Timestamp Freshness</span><div class="pill ${freshness.css}">${escapeHtml(freshness.label)}</div></div>
-      <div><span class="subtle">Generated At</span><div class="mono-nums">${escapeHtml(generatedAt || "n/a")}</div></div>
-      <div><span class="subtle">Source Confidence</span><div class="mono-nums">${Number.isFinite(Number(trust?.data_confidence)) ? pct(trust.data_confidence, 1) : "n/a"}</div></div>
+    <div class="report-scenario-kpis" hidden>
+      <div><span class="subtle"></span><div class="pill ${freshness.css}"></div></div>
+      <div><span class="subtle"></span><div class="mono-nums"></div></div>
+      <div><span class="subtle"></span><div class="mono-nums"></div></div>
     </div>
     <div class="subtle">${freshnessLine}</div>
     <div class="ir-subhead">Filing Excerpts</div>
-    ${bulletList(filingExcerpts, { empty: "No filing excerpts available." })}
+    ${bulletList(filingExcerpts, { empty: "" })}
     <div class="ir-subhead">Management Quotes</div>
-    ${bulletList(managementQuotes, { empty: "No management quotes surfaced." })}
-    <div class="ir-subhead">Calculation Breadcrumbs</div>
-    ${bulletList(calcBreadcrumbs, { empty: "No calculation breadcrumbs available." })}
+    ${bulletList(managementQuotes, { empty: "" })}
+    <div class="ir-subhead" hidden></div>
+    ${bulletList([], { empty: "" })}
   `;
 
   return makeInstitutionalSection({
     id: "evidence_trace",
-    eyebrow: "Traceability",
-    title: "Evidence and Freshness",
-    subtitle: "Filing excerpts, management quotes, and calculation breadcrumbs used in this report.",
+    eyebrow: "",
+    title: "Evidence",
+    subtitle: "",
     body,
   });
 }
@@ -882,30 +849,29 @@ function buildFactsTakeHypothesesSection(rawData) {
 
   const factsHtml = facts.length
     ? `<ul class="report-bullets">${facts
-        .map((f) => `<li><strong>${escapeHtml(String(f.id || ""))}</strong>: ${escapeHtml(String(f.statement || ""))} <span class="muted">[${escapeHtml(String(f.source || "unknown"))}]</span></li>`)
+        .map((f) => `<li><strong>${escapeHtml(String(f.id || ""))}</strong>: ${escapeHtml(String(f.statement || ""))}</li>`)
         .join("")}</ul>`
-    : `<ul class="report-bullets"><li class="muted">No verified facts provided.</li></ul>`;
+    : `<ul class="report-bullets"><li class="muted"></li></ul>`;
 
   const takeHtml = analystTake.length
     ? `<ul class="report-bullets">${analystTake
         .map((b) => {
           const cites = Array.isArray(b.citation_ids) ? b.citation_ids : [];
-          const citeText = cites.length ? ` [cites: ${cites.map((c) => escapeHtml(String(c))).join(", ")}]` : "";
-          return `<li>${escapeHtml(String(b.text || ""))}<span class="muted">${citeText}</span></li>`;
+          return `<li>${escapeHtml(String(b.text || ""))}</li>`;
         })
         .join("")}</ul>`
-    : `<ul class="report-bullets"><li class="muted">No analyst take blocks provided.</li></ul>`;
+    : `<ul class="report-bullets"><li class="muted"></li></ul>`;
 
   const hypoHtml = hypotheses.length
     ? `<ul class="report-bullets">${hypotheses
         .map((h) => `<li>${escapeHtml(String(h.text || ""))} <span class="muted">(${escapeHtml(String(h.status || "tentative"))})</span></li>`)
         .join("")}</ul>`
-    : `<ul class="report-bullets"><li class="muted">No hypotheses currently open.</li></ul>`;
+    : `<ul class="report-bullets"><li class="muted"></li></ul>`;
 
   const body = `
     <div class="ir-subhead">Verified Facts</div>
     ${factsHtml}
-    <div class="ir-subhead">Analyst Take (claim-block citations)</div>
+    <div class="ir-subhead">Analyst Take</div>
     ${takeHtml}
     <div class="ir-subhead">Hypotheses</div>
     ${hypoHtml}
@@ -914,7 +880,7 @@ function buildFactsTakeHypothesesSection(rawData) {
     id: "facts_take_hypotheses",
     eyebrow: "Source of Truth",
     title: "Facts, Analyst Take, and Hypotheses",
-    subtitle: "Facts-first ordering with claim-block citation references.",
+    subtitle: "",
     body,
   });
 }
@@ -926,7 +892,7 @@ function buildAppendixSection(normalized, tab) {
     id: "appendix",
     eyebrow: "Appendix",
     title: "Appendix and Section Detail",
-    subtitle: "Switch tabs above to view section-level data behind the institutional view.",
+    subtitle: "",
     body: block,
   });
 }
@@ -934,16 +900,14 @@ function buildAppendixSection(normalized, tab) {
 function buildDisclaimerSection() {
   const body = `
     <p class="ir-paragraph">
-      This report is generated automatically for informational research workflows.
-      It is not investment advice and should not be relied upon as a sole basis for trading decisions.
-      Verify all data points against primary sources before acting on any framing presented above.
+      
     </p>
   `;
   return makeInstitutionalSection({
     id: "disclaimer",
     eyebrow: "Disclaimer",
     title: "Disclaimer",
-    subtitle: "Use of this report.",
+    subtitle: "",
     body,
   });
 }
@@ -1040,7 +1004,7 @@ export function applyReportTickerStale(inputTicker) {
   const shown = payloadTicker(state.lastReportData, "");
   const input = String(inputTicker || "").trim().toUpperCase();
   if (!shown || shown === input) return;
-  setReportRunStatus(`Status: stale — showing ${shown}, input is ${input || "empty"}`, "warn");
+  setReportRunStatus(`Showing ${shown}. Input is ${input || "empty"}.`, "warn");
 }
 
 export async function runReport() {
@@ -1058,7 +1022,7 @@ export async function runReport() {
       "reportStatusStrip",
       "empty",
       "Ticker required.",
-      "Enter a ticker before running a report or dossier.",
+      "Enter a ticker.",
     );
     return;
   }
@@ -1075,13 +1039,13 @@ export async function runReport() {
     "reportStatusStrip",
     "loading",
     `Generating report for ${ticker}.`,
-    "Fetching technical, valuation, filing, sentiment, and portfolio evidence.",
+    "",
   );
-  setReportRunStatus("Status: queued", "muted");
+  setReportRunStatus("Queued", "muted");
   visual.setAttribute("data-async-state", "loading");
   visual.innerHTML = `<div class="async-state async-state--loading" role="status">
     <span class="async-spinner" aria-hidden="true"></span>
-    <span>Generating visual report for ${htmlText(ticker)}…</span>
+    <span>Generating visual report for ${htmlText(ticker)}...</span>
   </div>`;
   updateActionCenter({ title: "Report Running", message: `Generating report for ${ticker}...`, severity: "info" });
 
@@ -1090,7 +1054,7 @@ export async function runReport() {
     if (section) qs.set("section", section);
     qs.set("skip_mirofish", String(skipMirofish));
     qs.set("skip_edgar", String(skipEdgar));
-    setReportRunStatus("Status: fetching data", "muted");
+    setReportRunStatus("Fetching", "muted");
     const out = await api.get(`/api/report/${ticker}?${qs.toString()}`, { timeoutMs: 300000 });
     if (gen !== _reportGen) return;
     if (!out.ok) {
@@ -1107,7 +1071,7 @@ export async function runReport() {
         `Report failed for ${ticker}.`,
         safeText(out.user_message || out.error || "Request failed."),
       );
-      setReportRunStatus("Status: partial failure (fetching/scoring failed)", "warn");
+      setReportRunStatus("Partial failure", "warn");
       logEvent({ kind: "report", severity: "error", message: `Report ${ticker} failed: ${out.error}` });
       return;
     }
@@ -1117,7 +1081,7 @@ export async function runReport() {
     state.lastReportData = out.data;
     state.reportRawView = false;
     applyReportViewMode();
-    setReportRunStatus("Status: scoring", "muted");
+    setReportRunStatus("Scoring", "muted");
     let portfolioRiskFailed = false;
     try {
       const portfolioRiskOut = await api.get("/api/portfolio/risk", { timeoutMs: 20000 });
@@ -1130,7 +1094,7 @@ export async function runReport() {
     if (gen !== _reportGen) return;
 
     state.activeReportTab = "summary";
-    setReportRunStatus("Status: drafting", "muted");
+    setReportRunStatus("Drafting", "muted");
     renderReportTabs(out.data);
     renderReportVisual(out.data);
     visual.setAttribute("data-async-state", "success");
@@ -1139,17 +1103,17 @@ export async function runReport() {
         "reportStatusStrip",
         "partial",
         `Report ready for ${shown}.`,
-        "Portfolio risk was unavailable; review remaining evidence before exporting.",
+        "",
       );
-      setReportRunStatus("Status: complete with partial failure (portfolio risk unavailable)", "warn");
+      setReportRunStatus("Complete", "warn");
     } else {
       setResearchStatusStrip(
         "reportStatusStrip",
         "success",
         `Report ready for ${shown}.`,
-        "Narrative and appendix tabs are available.",
+        "",
       );
-      setReportRunStatus("Status: complete", "good");
+      setReportRunStatus("Complete", "good");
     }
     logEvent({ kind: "report", severity: "info", message: `Report complete for ${shown}${section ? ` (${section})` : ""}.` });
     updateActionCenter({ title: "Report Complete", message: `Full report ready for ${shown}.`, severity: "success" });
@@ -1204,11 +1168,11 @@ function polishDossierMarkdownForPreview(markdown) {
   const phraseRewrites = [
     [
       "is evaluated through a blended institutional framework that integrates market structure, valuation underwriting, filing intelligence, and scenario-based risk control.",
-      "is assessed across market structure, valuation, filing signals, and scenario risk.",
+      "",
     ],
     [
       "The objective is not to defend a side, but to rank the probability distribution and identify whether reward-to-risk is improving or deteriorating.",
-      "The objective is to rank probabilities and determine whether reward-to-risk is improving.",
+      "",
     ],
   ];
   const lines = String(markdown || "").split(/\r?\n/);
@@ -1216,13 +1180,13 @@ function polishDossierMarkdownForPreview(markdown) {
   for (let line of lines) {
     const trimmed = line.trim();
     const lower = trimmed.toLowerCase();
+    if (lower.startsWith("coverage:") || lower.startsWith("prepared:") || lower.startsWith("analyst:")) {
+      continue;
+    }
     if (
       trimmed.includes(" | ")
       && (
-        lower.startsWith("prepared:")
-        || lower.startsWith("analyst:")
-        || lower.startsWith("coverage:")
-        || lower.startsWith("region:")
+        lower.startsWith("region:")
         || lower.startsWith("document type:")
         || lower.startsWith("current price:")
         || lower.startsWith("recommendation:")
@@ -1237,7 +1201,7 @@ function polishDossierMarkdownForPreview(markdown) {
     if (!trimmed.startsWith("|") && trimmed.length > 240) {
       const bits = trimmed.split(/(?<=[.!?])\s+/).filter(Boolean);
       let compact = bits.slice(0, 2).join(" ");
-      if (!compact || compact.length > 240) compact = `${trimmed.slice(0, 239).trimEnd()}…`;
+      if (!compact || compact.length > 240) compact = `${trimmed.slice(0, 239).trimEnd()}...`;
       out.push(compact);
       continue;
     }
@@ -1409,51 +1373,12 @@ function markdownToPreviewHtml(markdown) {
   return out.join("");
 }
 
-function buildDossierProvenanceBanner(data) {
-  const trust = data?.report_trust || {};
-  const sources = Array.isArray(data?.source_metadata) ? data.source_metadata : [];
-  const fallbacks = Array.isArray(data?.fallback_notes) ? data.fallback_notes : [];
-  const trustStatus = htmlText(trust.trust_status || (trust.trusted ? "trusted" : "needs_review"));
-  const trustClass = trust.trusted ? "good" : "warn";
-  const sourceRows = sources.map((row) => {
-    const status = safeText(row.status || "unknown");
-    const name = htmlText(row.name || "source");
-    const detail = htmlText(row.detail || "");
-    const statusClass = status === "ok" ? "good" : status === "disabled" ? "neutral" : "warn";
-    return `<li><span class="pill ${statusClass}">${name}</span> ${htmlText(status)}${row.detail ? ` — ${detail}` : ""}</li>`;
-  }).join("");
-  const fallbackBlock = fallbacks.length
-    ? `<div class="subtle">Degraded sources</div><ul class="report-bullets">${fallbacks.map((n) => `<li>${htmlText(n)}</li>`).join("")}</ul>`
-    : "";
-  return `
-    <div class="dossier-provenance-banner">
-      <div class="dossier-provenance-title">Evidence trail</div>
-      <div class="subtle">Trust status: <span class="pill ${trustClass}">${trustStatus}</span>
-        · Data confidence ${Number.isFinite(Number(trust.data_confidence)) ? pct(trust.data_confidence, 0) : "—"}
-        · Citations ${Number.isFinite(Number(trust.citation_completeness)) ? pct(trust.citation_completeness, 0) : "—"}</div>
-      <ul class="report-bullets dossier-source-list">${sourceRows || "<li>No source metadata returned.</li>"}</ul>
-      ${fallbackBlock}
-    </div>
-  `;
+function buildDossierProvenanceBanner() {
+  return `<div class="dossier-provenance-banner" hidden></div>`;
 }
 
-function buildDossierQualityBadge(data) {
-  const quality = data?.sections?.finnhub_catalysts_risks?.snapshot?.quality || null;
-  if (!quality || typeof quality !== "object") {
-    return `<div class="dossier-quality-badge dossier-quality-badge--unknown">Finnhub data quality: unknown</div>`;
-  }
-  const passed = Number(quality.core_checks_passed);
-  const total = Number(quality.core_checks_total);
-  const coverageText = Number.isFinite(passed) && Number.isFinite(total) && total > 0
-    ? ` (${passed}/${total} core checks)`
-    : "";
-  if (quality.ok) {
-    const perfect = Number.isFinite(passed) && Number.isFinite(total) && total > 0 && passed >= total;
-    const label = perfect ? "high" : "good";
-    const qualityText = perfect ? "high" : "good";
-    return `<div class="dossier-quality-badge dossier-quality-badge--${label}">Finnhub data quality: ${qualityText}${coverageText}</div>`;
-  }
-  return `<div class="dossier-quality-badge dossier-quality-badge--degraded">Finnhub data quality: degraded${coverageText}</div>`;
+function buildDossierQualityBadge() {
+  return `<div class="dossier-quality-badge" hidden></div>`;
 }
 
 function setDossierPreview(data, markdownText = "") {
@@ -1462,7 +1387,7 @@ function setDossierPreview(data, markdownText = "") {
     writeup.classList.remove("hidden");
     const html = markdownText
       ? markdownToPreviewHtml(markdownText)
-      : `<div class="report-empty">Narrative preview unavailable. Use Download Markdown as fallback.</div>`;
+      : `<div class="report-empty"></div>`;
     const provenanceHtml = buildDossierProvenanceBanner(data);
     const qualityBadgeHtml = buildDossierQualityBadge(data);
     writeup.innerHTML = `<article class="ir-document ir-dossier-preview">${provenanceHtml}${qualityBadgeHtml}${html}</article>`;
@@ -1503,10 +1428,10 @@ function handleDossierRuntimeUnavailable(responseLike) {
   if (!responseLike || responseLike.status !== 404) return false;
   const msg =
     responseLike.error ||
-    "Dossier export endpoint unavailable in this runtime. Update the API service and retry.";
+    "Dossier export failed.";
   setDossierMeta(msg, "warn");
   updateActionCenter({
-    title: "Dossier Unavailable",
+    title: "Dossier export failed",
     message: msg,
     severity: "warn",
   });
@@ -1516,16 +1441,16 @@ function handleDossierRuntimeUnavailable(responseLike) {
 export async function runResearchDossier() {
   const ticker = resolveDossierTicker();
   if (!ticker) {
-    setDossierMeta("Enter a ticker in Full Report or SEC Compare first.", "warn");
+    setDossierMeta("Enter a ticker.", "warn");
     setResearchStatusStrip(
       "reportStatusStrip",
       "empty",
       "Ticker required.",
-      "Enter a ticker in Full Report or SEC Compare first.",
+      "Enter a ticker.",
     );
     updateActionCenter({
       title: "Ticker Required",
-      message: "Set a ticker in Full Report or SEC Compare before generating a dossier.",
+      message: "Set a ticker before generating a dossier.",
       severity: "warn",
     });
     return;
@@ -1540,7 +1465,7 @@ export async function runResearchDossier() {
     "reportStatusStrip",
     "loading",
     `Generating dossier for ${ticker}.`,
-    "Building narrative preview, provenance, quality badge, and export package.",
+    "",
   );
   updateActionCenter({ title: "Dossier Running", message: `Building research dossier for ${ticker}...`, severity: "info" });
   try {
@@ -1563,9 +1488,7 @@ export async function runResearchDossier() {
     setDossierPreview(out.data, mdPreview);
     const fallbackCount = Array.isArray(out.data?.fallback_notes) ? out.data.fallback_notes.length : 0;
     setDossierMeta(
-      fallbackCount
-        ? `Dossier ready for ${ticker} (${fallbackCount} fallback note${fallbackCount === 1 ? "" : "s"})`
-        : `Dossier ready for ${ticker}`,
+      `Dossier ready for ${ticker}`,
       fallbackCount ? "warn" : "good",
     );
     setResearchStatusStrip(
@@ -1573,8 +1496,8 @@ export async function runResearchDossier() {
       fallbackCount ? "partial" : "success",
       `Dossier ready for ${ticker}.`,
       fallbackCount
-        ? `${fallbackCount} fallback note${fallbackCount === 1 ? "" : "s"}; review provenance before export.`
-        : "Narrative preview and exports are ready.",
+        ? ""
+        : "",
     );
     updateActionCenter({
       title: "Dossier Ready",
@@ -1594,10 +1517,10 @@ export async function runResearchDossier() {
 export async function downloadResearchDossier(format = "json") {
   const ticker = resolveDossierTicker();
   if (!ticker) {
-    setDossierMeta("Enter a ticker in Full Report or SEC Compare first.", "warn");
+    setDossierMeta("Enter a ticker.", "warn");
     updateActionCenter({
       title: "Ticker Required",
-      message: "Set a ticker in Full Report or SEC Compare before downloading dossier exports.",
+      message: "Set a ticker before downloading dossier exports.",
       severity: "warn",
     });
     return;
@@ -1625,7 +1548,7 @@ export async function downloadResearchDossier(format = "json") {
     setDossierMeta(`Downloaded ${out.data.filename}`, "good");
     updateActionCenter({
       title: "Download Complete",
-      message: `${out.data.filename} saved from the latest dossier export.`,
+      message: `${out.data.filename} saved.`,
       severity: "success",
     });
   } finally {
@@ -1641,10 +1564,10 @@ export async function downloadResearchDossier(format = "json") {
 export async function downloadResearchFundamentalWorkbook() {
   const ticker = resolveDossierTicker();
   if (!ticker) {
-    setDossierMeta("Enter a ticker in Full Report or SEC Compare first.", "warn");
+    setDossierMeta("Enter a ticker.", "warn");
     updateActionCenter({
       title: "Ticker Required",
-      message: "Set a ticker in Full Report or SEC Compare before downloading the model workbook.",
+      message: "Set a ticker before downloading the model workbook.",
       severity: "warn",
     });
     return;

@@ -117,7 +117,7 @@ test("actual six-name payload renders signed matrix, n, coverage, freshness, and
   assert.match(html, /\+0\.115290/);
   assert.match(html, /-0\.223039/);
   assert.match(html, /\+0\.361469/);
-  assert.match(html, /near_constant_residual/);
+  assert.match(html, /Near Constant Residual/);
   assert.match(html, /diagonal null/);
   assert.match(html, /n=252/);
   assert.match(html, /n=127/);
@@ -125,9 +125,9 @@ test("actual six-name payload renders signed matrix, n, coverage, freshness, and
   assert.match(html, /Residual measured 10/);
   assert.match(html, /SPY-down measured 15/);
   assert.match(html, /2026-12-29/);
-  assert.match(html, /split_adjusted_close/);
+  assert.match(html, /Split Adjusted Close/);
   assert.match(html, /strictly less than zero/);
-  assert.match(html, /Source freshness/);
+  assert.doesNotMatch(html, /Source freshness/);
   assert.match(html, /eod\/AAPL\.parquet sha256 314922553aa73c3bc084f4342b89ba8724b08ff634d6d092586c791b1c527f93/);
   assert.match(html, /eod_extra\/SPY\.parquet sha256 f3cdcf26655d606bbe4dd1c5e1c9834e861f95d4cd2de9227e16e429d02efd94/);
   assert.match(html, /Further names are unavailable/);
@@ -146,7 +146,7 @@ test("actual six-name payload renders signed matrix, n, coverage, freshness, and
 
 test("strict envelope, authorization, date, scope, duplicates, and nonfinite stay closed", () => {
   const wrong = researchRelationshipStudyHtml({ ...clone(actual), schema_id: "research_cached_screener_v1" });
-  assert.match(wrong, /invalid_schema/);
+  assert.match(wrong, /Invalid Schema/);
   assert.doesNotMatch(wrong, /\+0\.115290/);
 
   const tenant = clone(actual);
@@ -166,7 +166,7 @@ test("strict envelope, authorization, date, scope, duplicates, and nonfinite sta
   const forged = clone(actual);
   forged.as_of = "2026-12-28";
   assert.equal(validateRelationshipStudyPayload(forged).reason, "forged_or_unsupported_as_of");
-  assert.match(researchRelationshipStudyHtml(forged), /forged_or_unsupported_as_of/);
+  assert.match(researchRelationshipStudyHtml(forged), /Forged Or Unsupported As Of/);
 
   const missingDate = clone(actual);
   missingDate.window.window_end = "";
@@ -188,7 +188,7 @@ test("strict envelope, authorization, date, scope, duplicates, and nonfinite sta
   extra.tickers = ["AAPL", "NVDA", "CVX", "CAT", "WMT", "GE"];
   extra.matrix.tickers = extra.tickers;
   assert.equal(validateRelationshipStudyPayload(extra).reason, "names_unavailable");
-  assert.match(researchRelationshipStudyHtml(extra), /names_unavailable/);
+  assert.match(researchRelationshipStudyHtml(extra), /Names Unavailable/);
 
   const dup = clone(actual);
   dup.tickers = ["AAPL", "AAPL", "CVX", "CAT", "WMT", "SPY"];
@@ -197,7 +197,7 @@ test("strict envelope, authorization, date, scope, duplicates, and nonfinite sta
   const nonfinite = clone(actual);
   nonfinite.matrix.raw[0][1] = Number.POSITIVE_INFINITY;
   assert.equal(validateRelationshipStudyPayload(nonfinite).reason, "nonfinite_or_forged_raw_cell");
-  assert.match(researchRelationshipStudyHtml(nonfinite), /nonfinite_or_forged_raw_cell/);
+  assert.match(researchRelationshipStudyHtml(nonfinite), /Nonfinite Or Forged Raw Cell/);
 });
 
 test("measured negative and zero stay distinct from null, constant, and sample states", () => {
@@ -225,10 +225,10 @@ test("measured negative and zero stay distinct from null, constant, and sample s
   const html = researchRelationshipStudyHtml(payload);
   assert.match(html, />-1\.000000</);
   assert.match(html, />0\.000000</);
-  assert.match(html, /constant_series/);
-  assert.match(html, /insufficient_sample/);
-  assert.match(html, /near_constant_residual/);
-  assert.doesNotMatch(html, /near_constant_residual<\/span>\s*<span class="rrs-n">n=252<\/span>\s*<span class="rrs-coeff">0/);
+  assert.match(html, /Constant Series/);
+  assert.match(html, /Insufficient Sample/);
+  assert.match(html, /Near Constant Residual/);
+  assert.doesNotMatch(html, /Near Constant Residual<\/span>\s*<span class="rrs-n">n=252<\/span>\s*<span class="rrs-coeff">0/);
   const zero = researchRelationshipStudyHtml(payload, { left: "AAPL", right: "CVX", metric: "raw" });
   assert.match(zero, /Pair detail: AAPL \/ CVX/);
   assert.match(zero, /0\.000000/);
@@ -241,11 +241,11 @@ test("pair detail includes sample coverage, freshness, and relative provenance",
   assert.match(html, /eod\/NVDA\.parquet/);
   assert.match(html, /eod\/CAT\.parquet/);
   assert.match(html, /sha256/);
-  assert.match(html, /NVDA close 2026-12-29 fresh/);
+  assert.match(html, /NVDA close 2026-12-29/);
   assert.match(html, /aria-label="NVDA CAT residual/);
   const spy = researchRelationshipStudyHtml(actual, { left: "SPY", right: "SPY", metric: "residual" });
   assert.match(spy, /Pair detail: SPY \/ SPY/);
-  assert.match(spy, /near_constant_residual/);
+  assert.match(spy, /Near Constant Residual/);
   assert.doesNotMatch(spy, /Coefficient<\/dt><dd[^>]*>0/);
 });
 
@@ -266,7 +266,7 @@ test("keyboard focus and cell detail update from bound controls", () => {
     );
   spyCell.click();
   assert.match(root.innerHTML, /Pair detail: AAPL \/ SPY/);
-  assert.match(root.innerHTML, /near_constant_residual/);
+  assert.match(root.innerHTML, /Near Constant Residual/);
   assert.equal(root.focused, "AAPL:SPY:residual:");
   const selected = root.querySelectorAll("[role='tab']").find((node) => node.getAttribute("data-rrs-metric") === "residual");
   let prevented = false;

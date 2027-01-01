@@ -26,7 +26,7 @@ const STANDING_LIMITS = Object.freeze([
   "Associations are not causal attribution.",
   "Holdout error figures are forecast diagnostics, without a trading or execution model.",
   "A historical coefficient can change. Selected surviving names create selection bias.",
-  "Missing values stay Unknown. A stored zero stays zero.",
+  "A stored zero stays zero.",
 ]);
 
 function isPlainObject(value) {
@@ -110,7 +110,7 @@ export function measuredDate(value) {
   return Number.isFinite(Date.parse(raw)) ? raw : "";
 }
 
-function displayText(value, fallback = "Unknown") {
+function displayText(value, fallback = "—") {
   if (value === null || value === undefined) return fallback;
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
   if (typeof value !== "string") return fallback;
@@ -118,7 +118,7 @@ function displayText(value, fallback = "Unknown") {
   return raw ? raw : fallback;
 }
 
-function html(value, fallback = "Unknown") {
+function html(value, fallback = "—") {
   return escapeHtml(displayText(value, fallback));
 }
 
@@ -146,14 +146,14 @@ export function asPercentPoints(value, unit) {
 
 export function formatSignedPct(value, unit, digits = 2) {
   const points = asPercentPoints(value, unit);
-  if (points == null) return "Unknown";
+  if (points == null) return "—";
   const sign = points > 0 ? "+" : "";
   return `${sign}${points.toFixed(digits)}%`;
 }
 
 export function formatSignedPp(value, unit, digits = 2) {
   const number = measuredNumber(value);
-  if (number == null) return "Unknown";
+  if (number == null) return "—";
   const points = unitKind(unit) === "fraction" ? number * 100 : number;
   const sign = points > 0 ? "+" : "";
   return `${sign}${points.toFixed(digits)} pp`;
@@ -161,26 +161,26 @@ export function formatSignedPp(value, unit, digits = 2) {
 
 export function formatVarianceShare(value, unit) {
   const number = measuredNumber(value);
-  if (number == null) return "Unknown";
+  if (number == null) return "—";
   const kind = unitKind(unit);
   let pct;
   if (kind === "fraction" || (kind === "pct" && number >= 0 && number <= 1)) pct = number * 100;
   else pct = number;
-  if (!Number.isFinite(pct)) return "Unknown";
+  if (!Number.isFinite(pct)) return "—";
   return `${pct.toFixed(1)}%`;
 }
 
 /** Stored equity keeps four decimals so 0.8834 does not collapse to 0.883. */
 export function formatEquity(value, digits = 4) {
   const number = measuredNumber(value);
-  if (number == null) return "Unknown";
+  if (number == null) return "—";
   return number.toFixed(digits);
 }
 
 /** RMSE is a nonnegative error. No plus sign; 4 decimal places. */
 export function formatRmse(value, unit = "pp", digits = 4) {
   const number = measuredNumber(value);
-  if (number == null) return "Unknown";
+  if (number == null) return "—";
   const suffix = unitKind(unit) === "pp" || unit === "pp" || !unit ? " pp" : unitKind(unit) === "pct" ? "%" : ` ${unit}`;
   return `${number.toFixed(digits)}${suffix}`;
 }
@@ -192,7 +192,7 @@ const TERMINAL_OPEN_RE = /terminal positions remain open|terminal open|remain op
 
 function formatCount(value) {
   const number = measuredInteger(value);
-  return number == null ? "Unknown" : String(number);
+  return number == null ? "—" : String(number);
 }
 
 function sourceRecord(payload) {
@@ -326,19 +326,19 @@ function periodLabel(block, selected) {
     if (selected?.ticker && win.start && win.end) bits.push(`${selected.ticker} ${win.start} — ${win.end}`);
     else if (selected?.ticker && win.start) bits.push(`${selected.ticker} from ${win.start}`);
     else if (selected?.ticker && win.end) bits.push(`${selected.ticker} through ${win.end}`);
-    bits.push(win.n == null ? "selected observation count Unknown" : `${win.n} matched observations`);
+    bits.push(win.n == null ? "selected " : `${win.n} matched observations`);
   } else if (start && end) {
     bits.push(`${start} — ${end}`);
-    bits.push(n == null ? "observation count Unknown" : `${n} matched observations`);
+    bits.push(n == null ? "" : `${n} matched observations`);
   } else if (start) {
     bits.push(`from ${start}`);
-    bits.push(n == null ? "observation count Unknown" : `${n} matched observations`);
+    bits.push(n == null ? "" : `${n} matched observations`);
   } else if (end) {
     bits.push(`through ${end}`);
-    bits.push(n == null ? "observation count Unknown" : `${n} matched observations`);
+    bits.push(n == null ? "" : `${n} matched observations`);
   } else {
-    bits.push("Period Unknown");
-    bits.push(n == null ? "observation count Unknown" : `${n} matched observations`);
+    bits.push("");
+    bits.push(n == null ? "" : `${n} matched observations`);
   }
   if (control) bits.push(`${control} market control`);
   return bits.join(" · ");
@@ -348,11 +348,11 @@ function statusLabels() {
   return {
     error: "Study error",
     loading: "Loading study",
-    stale: "Stored data stale",
+    stale: "",
     empty: "No measured exposures",
-    unknown: "Study status unknown",
-    partial: "Partial measured study",
-    ok: "Dated evidence",
+    unknown: "",
+    partial: "Partial",
+    ok: "",
   };
 }
 
@@ -362,18 +362,18 @@ function sourceMeta(payload, status) {
   const stockId = displayText(source.stock?.id, "");
   const name = displayText(
     source.label || source.name || source.id || payload?.source_name || payload?.dataset || stockId,
-    "Unknown",
+    "—",
   );
   const asOf =
-    measuredDate(payload?.as_of || source.as_of || provenance.as_of || payload?.period?.as_of) || "Unknown";
-  const scope = displayText(payload?.scope || source.scope || provenance.scope || payload?.frequency, "Unknown");
+    measuredDate(payload?.as_of || source.as_of || provenance.as_of || payload?.period?.as_of) || "—";
+  const scope = displayText(payload?.scope || source.scope || provenance.scope || payload?.frequency, "—");
   const labels = statusLabels();
   return {
     name,
     asOf,
     scope,
     state: status,
-    label: labels[status] || "Dated evidence",
+    label: labels[status] ?? "",
   };
 }
 
@@ -388,8 +388,8 @@ function industrySourceMeta(industry, status) {
   const dataset = Array.isArray(industry?.datasets)
     ? industry.datasets.find((row) => row && (row.id === industry.dataset || row.id === industry.form?.dataset))
     : null;
-  const name = displayText(source.label || source.name || source.kind || industry?.dataset || dataset?.label, "Unknown");
-  const asOf = measuredDate(industry?.as_of || source.as_of || spec.as_of) || "Unknown";
+  const name = displayText(source.label || source.name || source.kind || industry?.dataset || dataset?.label, "—");
+  const asOf = measuredDate(industry?.as_of || source.as_of || spec.as_of) || "—";
   const start = measuredDate(summary.first_holding_date || spec.start || industry?.form?.from);
   const end = measuredDate(summary.last_holding_date || spec.end || industry?.form?.through);
   const bits = [];
@@ -407,9 +407,9 @@ function industrySourceMeta(industry, status) {
   return {
     name,
     asOf,
-    scope: bits.length ? bits.join(" · ") : "Unknown",
+    scope: bits.length ? bits.join(" · ") : "—",
     state: status,
-    label: labels[status] || "Dated evidence",
+    label: labels[status] ?? "",
   };
 }
 
@@ -493,7 +493,7 @@ function coefficientSvg(row, scale) {
   const label = `${row.ticker}: ${formatSignedPct(row.coefficient, row.unit)} associated move`;
   const interval =
     low == null || high == null
-      ? "95 percent interval Unknown"
+      ? ""
       : `95 percent interval ${formatSignedPct(row.ciLow, row.unit)} to ${formatSignedPct(row.ciHigh, row.unit)}`;
   if (!geom) {
     return `<svg class="driver-studies-coef" viewBox="0 0 100 28" role="img" aria-label="${escapeHtml(
@@ -625,8 +625,8 @@ function rollingSvg(selected) {
         })
         .join("");
   const visual = dense
-    ? "Does the exposure hold over time? Overlapping windows · thin line shows sensitivity, shaded band shows the 95% interval. Individual markers are omitted for readability."
-    : "Does the exposure hold over time? Overlapping windows · dots show sensitivity, bars show 95% intervals.";
+    ? "Rolling sensitivity. 95% band."
+    : "Rolling sensitivity. Dots and 95% bars.";
   const caption = `${visual} ${rollingDisclosure(selected, geom.points.length)}`;
   const displayCount = measuredInteger(selected?.rollingDisplayCount) ?? geom.points.length;
   const fullCount = measuredInteger(selected?.rollingFullCount) ?? displayCount;
@@ -675,7 +675,7 @@ function holdoutBlock(holdout, unit) {
   const train = displayText(holdout.train_note || holdout.split, "");
   const note = displayText(holdout.note || holdout.summary, "");
   const improved =
-    improvement == null ? "Unknown" : improvement > 0 ? "lower error" : improvement < 0 ? "higher error" : "unchanged error";
+    improvement == null ? "—" : improvement > 0 ? "lower error" : improvement < 0 ? "higher error" : "unchanged error";
   return `<section class="driver-studies-holdout" data-driver-holdout="measured">
     <p class="driver-studies-kicker">The harder question · chronological holdout</p>
     <h3>Did earlier driver information help predict later returns?</h3>
@@ -688,7 +688,7 @@ function holdoutBlock(holdout, unit) {
         )}</strong>
         <small>${
           improvement == null
-            ? "Holdout error change Unknown."
+            ? ""
             : improvement < 0
               ? "Negative means the added predictor made errors larger."
               : improvement > 0
@@ -704,12 +704,12 @@ function holdoutBlock(holdout, unit) {
       <article class="driver-studies-kpi">
         <span>Held-out observations</span>
         <strong class="mono-nums">${escapeHtml(formatCount(n))}</strong>
-        <small>${escapeHtml(start && end ? `${start} — ${end}` : "Holdout dates Unknown")}</small>
+        <small>${escapeHtml(start && end ? `${start} — ${end}` : "")}</small>
       </article>
     </div>
     <p class="muted">${
       improvement == null
-        ? "Holdout comparison is Unknown."
+        ? ""
         : `The added predictor produced ${escapeHtml(improved)} on this holdout.`
     } These are forecast diagnostics, without a trading or execution model.</p>
     ${note ? `<p class="muted">${html(note, "")}</p>` : ""}
@@ -718,11 +718,11 @@ function holdoutBlock(holdout, unit) {
 
 function selectedDetail(row, driverLabel) {
   if (!row) {
-    return `<aside class="driver-studies-detail" data-driver-detail="empty"><p class="driver-studies-empty">Select a measured name to read its coefficient.</p></aside>`;
+    return `<aside class="driver-studies-detail" data-driver-detail="empty"><p class="driver-studies-empty">Select a name.</p></aside>`;
   }
   const interval =
     row.ciLow == null || row.ciHigh == null
-      ? "Unknown"
+      ? "—"
       : `${formatSignedPct(row.ciLow, row.unit)} to ${formatSignedPct(row.ciHigh, row.unit)}`;
   const win = sampleWindow(row);
   const sample =
@@ -732,7 +732,7 @@ function selectedDetail(row, driverLabel) {
         ? `from ${win.start}`
         : win.end
           ? `through ${win.end}`
-          : "Unknown";
+          : "—";
   return `<aside class="driver-studies-detail" data-driver-detail="${escapeHtml(row.ticker)}">
     <p class="driver-studies-kicker">${html(row.ticker)}${row.role ? ` · ${html(row.role, "")}` : ""}</p>
     <h3>${html(row.name)}</h3>
@@ -766,10 +766,10 @@ function methodsBlock(payload, open) {
     ? `<ul class="driver-studies-sources">${sources
         .map((row) => {
           const label = displayText(row.label || row.name || row.id, "Source");
-          return `<li>${html(label, "Source")}${row.as_of ? ` · ${html(measuredDate(row.as_of) || "Unknown")}` : ""}</li>`;
+          return `<li>${html(label, "Source")}</li>`;
         })
         .join("")}</ul>`
-    : `<p class="muted">Source register unavailable.</p>`;
+    : "";
   return `<details class="driver-studies-methods"${open ? " open" : ""}>
     <summary>Method, sources and limits</summary>
     ${methodHtml}
@@ -784,19 +784,19 @@ function statusBanner(payload, status) {
     return `<p class="driver-studies-banner" data-study-status="error" role="alert">${html(message, "Study failed.")}</p>`;
   }
   if (status === "loading") {
-    return `<p class="driver-studies-banner" data-study-status="loading" aria-busy="true">Loading measured driver study…</p>`;
+    return `<p class="driver-studies-banner" data-study-status="loading" aria-busy="true">Loading.</p>`;
   }
   if (status === "stale") {
-    return `<p class="driver-studies-banner" data-study-status="stale">Stored study is stale. Figures below are last stored measurements, not a fresh run.</p>`;
+    return `<p class="driver-studies-banner" data-study-status="stale" hidden></p>`;
   }
   if (status === "unknown") {
-    return `<p class="driver-studies-banner" data-study-status="unknown">Study status is Unknown. Missing fields stay Unknown.</p>`;
+    return "";
   }
   if (status === "empty") {
-    return `<p class="driver-studies-banner" data-study-status="empty">No measured exposures are stored for this study.</p>`;
+    return `<p class="driver-studies-banner" data-study-status="empty">No measured exposures.</p>`;
   }
   if (status === "partial") {
-    return `<p class="driver-studies-banner" data-study-status="partial">Some exposures are unmeasured. Missing rows stay Unknown.</p>`;
+    return `<p class="driver-studies-banner" data-study-status="partial">Partial.</p>`;
   }
   return "";
 }
@@ -901,14 +901,14 @@ function driverGapMatrix(payload) {
         ? `<p class="muted">Distinct stored series ${html(related.id, "")}: ${html(
             related.label,
             "",
-          )}. Last observation ${html(related.last_observation_date || "Unknown")}. Not used as ${html(
+          )}. Last observation ${html(related.last_observation_date || "—")}. Not used as ${html(
             row.id,
           )}.</p>`
         : "";
       return `<article class="driver-studies-gap" data-driver-gap="${escapeHtml(row.id || "")}">
         <p class="driver-studies-kicker">${html(row.status, "unavailable")}</p>
         <h4>${html(row.id)} · ${html(row.label, "Wanted driver")}</h4>
-        <p>Coefficient ${html("Unknown")} · sample ${html("Unknown")} · uncertainty ${html("Unknown")}</p>
+        <p>Coefficient ${html("—")} · sample ${html("—")} · uncertainty ${html("—")}</p>
         <p class="muted">${html(row.reason, "wanted_etf_absent_from_authorized_local_stores")}</p>
         ${relatedHtml}
         <p>${html(row.minimum_evidence, "Minimum evidence was not supplied.")}</p>
@@ -917,19 +917,16 @@ function driverGapMatrix(payload) {
     .join("");
   const present = measuredInteger(gaps.allowlist_present);
   const requested = measuredInteger(gaps.allowlist_requested);
-  const coverage = present == null || requested == null ? "Unknown" : `${present}/${requested}`;
-  const cutoff = measuredDate(gaps.cutoff) || "Unknown";
+  const coverage = present == null || requested == null ? "—" : `${present}/${requested}`;
+  const cutoff = measuredDate(gaps.cutoff) || "—";
   const studyAsOf = measuredDate(gaps.study_as_of || payload?.as_of);
   const studyNote = studyAsOf
-    ? ` Study as-of ${html(studyAsOf)} is not this inventory cutoff.`
+    ? ` Study date ${html(studyAsOf)} is not this inventory cutoff.`
     : "";
   return `<section class="driver-studies-gaps" data-driver-gaps="matrix">
-    <h4>Missing driver coverage ${html(coverage)}</h4>
-    <p class="muted">Latest inventory cutoff ${html(cutoff)}. Current descriptive inventory only. Not historical PIT. Not study-as-of.${studyNote}</p>
-    <p class="muted">${html(
-      gaps.note,
-      "No new valid local source exists for the six missing driver ETFs.",
-    )}</p>
+    <h4>Driver coverage ${html(coverage)}</h4>
+    <p class="muted">Latest inventory cutoff ${html(cutoff)}.${studyNote}</p>
+    ${gaps.note ? `<p class="muted">${html(gaps.note)}</p>` : ""}
     <div class="driver-studies-gap-grid">${cards}</div>
   </section>`;
 }
@@ -950,7 +947,7 @@ function exportErrorHtml(ui) {
 
 function optionList(options, selected) {
   const rows = Array.isArray(options) ? options : [];
-  if (!rows.length) return `<option value="">Unknown</option>`;
+  if (!rows.length) return `<option value=""></option>`;
   return rows
     .map((item) => {
       const value = isPlainObject(item) ? displayText(item.id || item.value, "") : displayText(item, "");
@@ -1022,7 +1019,7 @@ function industryResult(industry) {
     metrics.cumulative_return != null || metrics.total_return != null
       ? formatSignedPct(metrics.cumulative_return ?? metrics.total_return, metrics.unit)
       : ending == null
-        ? "Unknown"
+        ? "—"
         : formatEquity(ending);
   return `<section class="driver-studies-industry-result" data-industry-status="${escapeHtml(status)}">
     <h4>Measured result</h4>
@@ -1034,10 +1031,10 @@ function industryResult(industry) {
         ending,
       )}">${escapeHtml(cumulativeLabel)}</strong><small>Historical series only. Not a profitability claim.</small></article>
       <article class="driver-studies-kpi"><span>Stored net CAGR</span><strong class="mono-nums">${escapeHtml(
-        cagr == null ? "Unknown" : formatSignedPct(cagr, "fraction"),
+        cagr == null ? "—" : formatSignedPct(cagr, "fraction"),
       )}</strong></article>
       <article class="driver-studies-kpi"><span>Stored max drawdown</span><strong class="mono-nums">${escapeHtml(
-        drawdown == null ? "Unknown" : formatVarianceShare(drawdown, "fraction"),
+        drawdown == null ? "—" : formatVarianceShare(drawdown, "fraction"),
       )}</strong></article>
     </div>
     ${chart}
@@ -1179,7 +1176,7 @@ function normalizeUi(uiState) {
   };
 }
 
-/** Pure renderer. Missing metrics stay Unknown. Stored zero stays 0. */
+/** Pure renderer. Missing metrics stay blank. Stored zero stays 0. */
 export function driverStudiesHtml(payload, uiState = {}) {
   const ui = normalizeUi(uiState);
   const raw = isPlainObject(payload) ? payload : {};
@@ -1191,13 +1188,11 @@ export function driverStudiesHtml(payload, uiState = {}) {
   const headerStatus = ui.tab === "industry" ? industryStatus : status;
   return `<article class="driver-studies" data-study-status="${escapeHtml(status)}" data-study-tab="${escapeHtml(ui.tab)}">
     <header class="driver-studies-herohead">
-      <p class="driver-studies-kicker">From a mechanism to a measurement</p>
+      <p class="driver-studies-kicker">Driver studies</p>
       <h2>${escapeHtml(DRIVER_STUDIES_HEADING)}</h2>
-      <p class="muted">Measure exposure, check its stability, then test whether earlier information improves a later forecast.</p>
       <div class="driver-studies-meta">
-        <span class="driver-studies-flag" data-source-state="${escapeHtml(meta.state)}">${html(meta.label)}</span>
+        ${meta.label ? `<span class="driver-studies-flag" data-source-state="${escapeHtml(meta.state)}">${html(meta.label)}</span>` : `<span class="driver-studies-flag" data-source-state="${escapeHtml(meta.state)}" hidden></span>`}
         <span>Source: ${html(meta.name)}</span>
-        <span>As of: ${html(meta.asOf)}</span>
         <span>Scope: ${html(meta.scope)}</span>
       </div>
     </header>

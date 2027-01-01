@@ -86,7 +86,7 @@ export const RESEARCH_TICKER_CONTEXT_CANDIDATE_POLICY_INTEGRATION = Object.freez
   aliasForbidden: RESEARCH_TICKER_CONTEXT_ALIAS_FORBIDDEN,
 });
 
-const UNKNOWN = "Unknown";
+const UNKNOWN = "—";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SHA256_RE = /^[0-9a-f]{64}$/;
 const DESTINATION_LABELS = Object.freeze({
@@ -764,7 +764,7 @@ export function researchTickerContextCandidatePolicyHtml(rawState = {}) {
     <h2 id="rtcHeading">${escapeHtml(RESEARCH_TICKER_CONTEXT_CANDIDATE_POLICY_HEADING)}</h2>
     <p>Exact ticker <strong data-rtc-exact-ticker>${escapeHtml(ticker || UNKNOWN)}</strong>. Cutoff <strong data-rtc-exact-cutoff>${escapeHtml(
       context.as_of || UNKNOWN,
-    )}</strong>. Source <strong>${escapeHtml(SOURCE_LABELS[context.source] || UNKNOWN)}</strong>.</p>
+    )}</strong>.</p>
     <ul class="rtc-availability">
       <li data-rtc-availability="company-history" data-rtc-available="${escapeHtml(context.availability.companyHistory)}">${escapeHtml(
         copy.history,

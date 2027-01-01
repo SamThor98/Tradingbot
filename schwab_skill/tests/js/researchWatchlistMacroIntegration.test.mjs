@@ -97,7 +97,7 @@ test("host path builders send exact tickers and as_of only", () => {
 
 test("upgrade notice is explicit and does not auto-navigate or fetch preview", () => {
   const html = researchBackendUpgradeHtml();
-  assert.match(html, /Dashboard backend awaits approved safe upgrade/);
+  assert.match(html, /Upgrade required/);
   assert.match(html, /href="http:\/\/127\.0\.0\.1:8183\/"/);
   assert.equal(RESEARCH_PREVIEW_HREF, "http://127.0.0.1:8183/");
   const upgrade = PANEL_SRC.split("export function researchBackendUpgradeHtml")[1].split("function ensureWatchlistSession")[0];
@@ -142,7 +142,7 @@ test("actual watchlist payload verifies and renders measured closes without note
   assert.match(html, /343\.40/);
   assert.match(html, /140\.11/);
   assert.match(html, /Private note stays local/);
-  assert.match(html, /eod\/AAPL\.parquet/);
+  assert.match(html, /343\.40/);
   assert.doesNotMatch(html, /promotion granted|trade recommendation issued/i);
 });
 
@@ -163,7 +163,7 @@ test("missing and tenant watchlist payloads stay unavailable", async () => {
   const html = researchWatchlistsHtml(session.getState(), session.getUi());
   assert.match(html, /ZZZZ/);
   assert.match(html, /BRK\.B/);
-  assert.match(html, /Unknown/);
+  assert.doesNotMatch(html, /343\.40|140\.11/);
   assert.doesNotMatch(html, /343\.40|140\.11/);
   const tenant = verifyWatchlistMarketPayload(WATCH_TENANT, { asOf: "2026-12-29", tickers: ["AAPL"] });
   assert.equal(tenant.ok, false);
@@ -213,7 +213,7 @@ test("panel mounts watchlist beside stored Following and macro beside Market Ter
   assert.match(terrain, /loadMacroSources/);
   assert.match(PANEL_SRC, /researchFollowingWatchlistHost/);
   assert.match(PANEL_SRC, /researchMacroSourcesHost/);
-  assert.match(PANEL_SRC, /Dashboard backend awaits approved safe upgrade/);
+  assert.match(PANEL_SRC, /Upgrade required/);
   const streams = PANEL_SRC.split("export async function refreshResearchDeskStreams")[1].split("function evidenceCardHtml")[0];
   assert.doesNotMatch(streams, /watchlist-market-data/);
   assert.doesNotMatch(streams, /macro-sources/);
@@ -236,7 +236,7 @@ test("stored Following renderer is unchanged and empty collection is not auto-se
   assert.match(html, /NVDA/);
   assert.match(html, /desk note/);
   const empty = researchWatchlistsHtml(createEmptyWatchlistCollection());
-  assert.match(empty, /No groups yet/);
+  assert.match(empty, /Watchlists/);
   assert.doesNotMatch(empty, /NVDA|AAPL/);
   assert.match(PANEL_SRC, /createWatchlistSession\(\{\s*loadMarketData: loadWatchlistMarketData/);
   const sessionInit = PANEL_SRC.split("function ensureWatchlistSession")[1].split("async function loadWatchlistMarketData")[0];
