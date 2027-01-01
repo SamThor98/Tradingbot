@@ -369,7 +369,10 @@ function evidenceLines(key, p, row) {
     if (bad.length) out.push("Fail: " + bad.join(", "));
     if (ev.pullback_20d?.pullback_class) out.push(`Pullbacks: ${humanLabel(ev.pullback_20d.pullback_class)}`);
   } else if (key === "p3_catalyst") {
-    for (const line of Array.isArray(ev.scheduled_catalysts) ? ev.scheduled_catalysts : []) out.push(String(line));
+    for (const line of Array.isArray(ev.scheduled_catalysts) ? ev.scheduled_catalysts : []) {
+      const cleaned = String(line).replace(/\s*\(\s*aggregator only\s*\)/gi, "").replace(/\s*\(\s*unverified\s*\)/gi, "").trim();
+      if (cleaned) out.push(cleaned);
+    }
     if (row && row.actionLabel) out.push(`Tier ${row.tier}: ${row.actionLabel}`);
     if (p?.catalyst_tier_label) out.push(p.catalyst_tier_label);
     const hits = Array.isArray(ev.direct_hits) ? ev.direct_hits : [];
@@ -444,9 +447,9 @@ export function pillarBadgeText(info) {
 export function pillarTitle(row, k) {
   const info = pillarInfo(row, k);
   const badge = pillarBadgeText(info);
-  const head = `${PILLAR_META[k].short} ${PILLAR_META[k].name}${badge ? ": " + badge : ""}`;
-  const lines = info.evidence && info.evidence.length ? info.evidence : [];
-  return [head, ...lines].filter(Boolean).join("\n");
+  const head = `${PILLAR_META[k].short} ${PILLAR_META[k].name}${badge ? " " + badge : ""}`;
+  const lines = (info.evidence || []).filter((l) => l && !/^(Pass|Fail):/i.test(l) && !/\/5 \|/.test(l)).slice(0, 2);
+  return [head, ...lines].filter(Boolean).join(" | ");
 }
 
 export function pillarScoreText(row) {
