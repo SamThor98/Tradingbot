@@ -643,13 +643,30 @@ def run_scheduler() -> None:
                 log.warning("PEAD earnings warm failed: %s", e)
 
     _last_signal_minute: int | None = None
+    _last_signal_day: date | None = None
 
     def _run_signal_scan_if_scheduled() -> None:
-        nonlocal _last_signal_minute
+        nonlocal _last_signal_minute, _last_signal_day
         now = datetime.now(TZ_NY)
         key = now.hour * 60 + now.minute
-        if now.hour == 9 and now.minute == 30 and key != _last_signal_minute:
+        on_time = now.hour == 9 and now.minute == 30 and key != _last_signal_minute
+        catch_up = False
+        if not on_time and _last_signal_day != now.date() and now.weekday() < 5:
+            from core.scheduler_catchup import daily_slot_missed
+
+            catch_up = daily_slot_missed(
+                now,
+                9,
+                30,
+                process_started=_scheduler_started_ny,
+                last_run_day=_last_signal_day,
+                weekdays_only=True,
+            )
+        if on_time or catch_up:
             _last_signal_minute = key
+            _last_signal_day = now.date()
+            if catch_up:
+                log.info("Signal scan catch-up: 09:30 ET slot was missed while the scheduler was busy")
             try:
                 from signal_scanner import run_scan_and_notify
 
@@ -1322,6 +1339,12 @@ def run_scheduler() -> None:
             from core.ops_automation import chicago_now
 
             tick_nightly_scan(SKILL_DIR, chicago_now())
+            try:
+                from core.scanner_sic_refresh import tick_scanner_sic_refresh
+
+                tick_scanner_sic_refresh(SKILL_DIR, chicago_now())
+            except Exception as sic_exc:
+                log.warning("Scanner SIC refresh tick failed: %s", sic_exc)
         except Exception as e:
             log.warning("Capital-flow scan tick failed: %s", e)
 

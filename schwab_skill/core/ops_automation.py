@@ -699,17 +699,22 @@ def tick_named_job(skill_dir: Path, name: str, now: datetime | None = None) -> d
     if name == "sec_cache" and weekday < 5 and _due(7, 40) and get_sec_cache_refresh_enabled(skill_dir):
         if not claim_slot(skill_dir, name, day):
             return {"skipped": True, "reason": "slot_claimed"}
-        result = refresh_sec_cache_job(skill_dir)
-        if not result.get("sec_cache_ok"):
-            _notify(
-                skill_dir,
-                "SEC cache refresh: data_quality "
-                + str(result.get("data_quality"))
-                + " reasons="
-                + "; ".join(str(r) for r in (result.get("reasons") or [])),
-                kind="guardrail",
-            )
-        return result
+        # This refresh downloads SEC snapshots one ticker at a time and can take
+        # over an hour. Running it inline blocks the scheduler loop, which only
+        # fires the 09:30 ET morning scan during that exact minute.
+        def _refresh_sec_cache_in_background() -> None:
+            result = refresh_sec_cache_job(skill_dir)
+            if not result.get("sec_cache_ok"):
+                _notify(
+                    skill_dir,
+                    "SEC cache refresh: data_quality "
+                    + str(result.get("data_quality"))
+                    + " reasons="
+                    + "; ".join(str(r) for r in (result.get("reasons") or [])),
+                    kind="guardrail",
+                )
+
+        return _spawn_job("sec_cache", _refresh_sec_cache_in_background)
     if name == "token_expiry" and weekday < 5 and _due(7, 45) and get_token_expiry_alerts_enabled(skill_dir):
         return run_token_expiry_alert(skill_dir, now=current, notify=True)
     if name == "cohorts" and weekday < 5 and _due(15, 20) and get_cohort_tracker_enabled(skill_dir):

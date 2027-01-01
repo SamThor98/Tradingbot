@@ -131,7 +131,25 @@ refresh_xbrl = refresh_xbrl_fundamentals
 def refresh_sic(**kwargs: Any) -> dict[str, Any]:
     from core.secdata.profile import build_profile
 
-    return _run_ticker_builder("sic", build_profile, **_pick(kwargs))
+    picked = _pick(kwargs)
+    if picked.get("tickers"):
+        return _run_ticker_builder("sic", build_profile, **picked)
+    if picked.get("dry_run"):
+        return {"status": "ok", "reason": "dry_run", "items_updated": 0, "cost_usd": 0.0}
+    from core.scanner_sic_refresh import refresh_scanner_sic_profiles
+
+    result = refresh_scanner_sic_profiles(skill_dir=picked.get("skill_dir"))
+    filled = int(result.get("filled") or 0)
+    return {
+        "status": "ok" if filled or int(result.get("missing_before") or 0) == 0 else "unavailable",
+        "stream": "sic",
+        "items_updated": filled,
+        "missing": int(result.get("not_in_sec_index") or 0) + int(result.get("no_sic") or 0),
+        "as_of": _as_of_text(picked.get("as_of")),
+        "cost_usd": 0.0,
+        "error": None,
+        "reason": None,
+    }
 
 
 def refresh_short_interest(**kwargs: Any) -> dict[str, Any]:

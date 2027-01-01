@@ -702,6 +702,10 @@ def _cache_lookup(
         return True, None
     if not isinstance(row, dict):
         return False, None
+    # Rows cached before score_bars() recorded stage and the 20-day return
+    # must be rescored so the next saved scan persists those fields.
+    if "stage2" not in row or "ret_20d_pct" not in row:
+        return False, None
     copied = dict(row)
     copied.pop("rank", None)
     return True, copied
@@ -1147,4 +1151,123 @@ def enrich_rows_with_market_context(rows: list[dict[str, Any]]) -> list[dict[str
             if sec:
                 item["sector"] = sec
         enriched.append(item)
+    _fill_stage_and_return(enriched)
     return enriched
+
+
+_BAR_METRIC_MEMO: dict[str, tuple[tuple[int, int] | None, dict[str, Any]]] = {}
+
+
+def _bar_path_for(ticker: str) -> Path | None:
+    compact = compact_dir_from_env()
+    candidates: list[Path] = []
+    if compact is not None:
+        candidates.extend([compact / "eod" / f"{ticker}.parquet", compact / "eod_extra" / f"{ticker}.parquet", compact / f"{ticker}.parquet"])
+    price_cache = price_cache_dir_from_env()
+    if price_cache is not None:
+        candidates.append(price_cache / f"{ticker}.parquet")
+    for path in candidates:
+        if path.is_file():
+            return path
+    return None
+
+
+
+def _load_ohlcv_bars_fast(path: Path, as_of: date | None = None) -> list[dict[str, Any]]:
+    """Columnar read of local daily bars. Falls back to load_ohlcv_bars."""
+    try:
+        import pyarrow.parquet as pq
+
+        table = pq.read_table(path)
+        data = table.to_pydict()
+    except Exception:
+        return load_ohlcv_bars(path, as_of=as_of)
+    lower = {str(col).strip().lower(): col for col in data}
+    date_col = lower.get("date") or lower.get("datetime")
+    needed = ("open", "high", "low", "close", "volume")
+    if date_col is None or any(name not in lower for name in needed):
+        return load_ohlcv_bars(path, as_of=as_of)
+    by_date: dict[str, dict[str, Any]] = {}
+    dates = data[date_col]
+    opens = data[lower["open"]]
+    highs = data[lower["high"]]
+    lows = data[lower["low"]]
+    closes = data[lower["close"]]
+    volumes = data[lower["volume"]]
+    for idx in range(len(dates)):
+        stamp = _parse_bar_date(dates[idx])
+        if stamp is None:
+            continue
+        if as_of is not None and stamp > as_of:
+            continue
+        open_px = _positive(opens[idx])
+        high_px = _positive(highs[idx])
+        low_px = _positive(lows[idx])
+        close_px = _positive(closes[idx])
+        volume = _finite(volumes[idx])
+        if open_px is None or high_px is None or low_px is None or close_px is None or volume is None or volume < 0:
+            continue
+        if high_px < low_px:
+            continue
+        if not (low_px <= open_px <= high_px and low_px <= close_px <= high_px):
+            continue
+        by_date[stamp.isoformat()] = {
+            "date": stamp,
+            "open": open_px,
+            "high": high_px,
+            "low": low_px,
+            "close": close_px,
+            "volume": volume,
+        }
+    return [by_date[key] for key in sorted(by_date)]
+
+
+
+def _stage_and_return_from_bars(bars: list[dict[str, Any]]) -> dict[str, Any]:
+    """Same stage2 and ret_20d_pct rules as score_bars(), without the flow-score work."""
+    if len(bars) < MIN_BARS:
+        return {}
+    closes = [_finite(b.get("close")) for b in bars]
+    last_close = closes[-1] if closes else None
+    ret_20d_pct = None
+    if len(closes) >= 21 and last_close is not None and closes[-21] is not None and closes[-21] > 0:
+        ret_20d_pct = round(((last_close / closes[-21]) - 1.0) * 100.0, 2)
+    stage2 = None
+    if len(closes) >= 200 and last_close is not None:
+        c50 = [c for c in closes[-50:] if c is not None]
+        c150 = [c for c in closes[-150:] if c is not None]
+        c200 = [c for c in closes[-200:] if c is not None]
+        highs = [_finite(b.get("high")) or _finite(b.get("close")) for b in bars[-252:]]
+        valid_highs = [h for h in highs if h is not None]
+        if len(c50) == 50 and len(c150) == 150 and len(c200) == 200 and valid_highs:
+            sma50 = sum(c50) / 50.0
+            sma150 = sum(c150) / 150.0
+            sma200 = sum(c200) / 200.0
+            stage2 = bool(last_close > sma50 > sma150 > sma200 and last_close >= 0.75 * max(valid_highs))
+    return {"stage2": stage2, "ret_20d_pct": ret_20d_pct}
+
+
+def _fill_stage_and_return(rows: list[dict[str, Any]]) -> None:
+    """Read-only recompute of stage2 and ret_20d_pct for saved rows scored before score_bars() added them."""
+    for item in rows:
+        if "stage2" in item and "ret_20d_pct" in item:
+            continue
+        ticker = str(item.get("ticker") or "").upper()
+        if not ticker:
+            continue
+        path = _bar_path_for(ticker)
+        if path is None:
+            continue
+        fingerprint = _file_fingerprint(path)
+        memo = _BAR_METRIC_MEMO.get(ticker)
+        if memo is not None and memo[0] == fingerprint:
+            metrics = memo[1]
+        else:
+            as_of = parse_iso_as_of(item.get("as_of"))
+            bars = _load_ohlcv_bars_fast(path, as_of=as_of)
+            metrics = _stage_and_return_from_bars(bars) if bars else {}
+            _BAR_METRIC_MEMO[ticker] = (fingerprint, metrics)
+        if "stage2" not in item and "stage2" in metrics:
+            item["stage2"] = metrics["stage2"]
+        if "ret_20d_pct" not in item and "ret_20d_pct" in metrics:
+            item["ret_20d_pct"] = metrics["ret_20d_pct"]
