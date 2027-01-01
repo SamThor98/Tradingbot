@@ -8,8 +8,8 @@ with a clear ``no data yet`` state. This module never starts a refresh.
 from __future__ import annotations
 
 import json
-import os
 import logging
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
