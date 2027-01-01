@@ -525,8 +525,9 @@ function evidenceLines(key, p, row) {
     if (ok.length) out.push("Passing: " + ok.join(", "));
     if (bad.length) out.push("Not yet: " + bad.join(", "));
   } else if (key === "p3_catalyst") {
+    for (const line of Array.isArray(ev.scheduled_catalysts) ? ev.scheduled_catalysts : []) out.push(String(line));
     if (row) out.push(`Bench catalyst (Tier ${row.tier}): ${row.actionLabel}`);
-    if (p?.catalyst_tier_label) out.push(`Filing tier: ${p.catalyst_tier_label}`);
+    if (p?.catalyst_tier_label) out.push(`${ev.scheduled_catalysts ? "Catalyst" : "Filing"} tier: ${p.catalyst_tier_label}`);
     const hits = Array.isArray(ev.direct_hits) ? ev.direct_hits : [];
     if (ev.event_count) out.push(`${ev.event_count} filing events · ${hits.length} direct hits on revenue/earnings`);
     const top = hits.find((h) => h.counts_as_catalyst) || hits[0];

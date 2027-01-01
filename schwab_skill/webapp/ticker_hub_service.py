@@ -1279,6 +1279,12 @@ def load_four_pillar_brief(
         built = build_four_pillars(ticker)
         if isinstance(built, dict) and (built.get("pillars") or built.get("four_pillars")):
             pillars = built.get("pillars") or built.get("four_pillars")
+            try:
+                from core.dated_catalysts import apply_scheduled_catalysts_to_pillar3
+
+                pillars = apply_scheduled_catalysts_to_pillar3(ticker, pillars)
+            except Exception:
+                pass
             return ok_section(
                 "four_pillar_brief",
                 {"pillars": pillars, "score": built.get("score"), "source_module": "research_brief_pillars"},

@@ -108,3 +108,36 @@ def test_ticker_hub_catalysts_include_dated_events() -> None:
     assert all(i["scheduled"] for i in items)
     assert all(i["source"] == "ETON" for i in items)
     assert all(i["tier"] == 1 for i in items)
+
+
+def test_scheduled_tier1_catalyst_upgrades_pillar3() -> None:
+    from core.dated_catalysts import apply_scheduled_catalysts_to_pillar3
+
+    pillars = [
+        {"id": "capital_flows", "score": 3, "passed": False},
+        {
+            "id": "catalyst_significance",
+            "score": 3,
+            "passed": False,
+            "status": "measured",
+            "catalyst_tier": 2,
+            "evidence": {"event_count": 12, "direct_hits": []},
+        },
+    ]
+    out = apply_scheduled_catalysts_to_pillar3("ETON", pillars, as_of=AS_OF)
+    p3 = next(p for p in out if p["id"] == "catalyst_significance")
+    assert p3["score"] == 5 and p3["passed"] is True
+    assert p3["catalyst_tier"] == 1
+    assert p3["evidence"]["score_before_scheduled"] == 3
+    lines = p3["evidence"]["scheduled_catalysts"]
+    assert len(lines) == 3  # unverified Mar 23 excluded
+    assert any("ET-105 PDUFA" in line and "2027-01-18" in line for line in lines)
+    assert not any("Mar 23" in line for line in lines)
+    assert out[0] == pillars[0]
+    # Names without scheduled Tier-1 dated catalysts are untouched.
+    assert apply_scheduled_catalysts_to_pillar3("KLIC", pillars, as_of=AS_OF) == pillars
+    # Dict-shaped pillars (ticker hub) are upgraded too.
+    d = apply_scheduled_catalysts_to_pillar3("ETON", {"catalyst_significance": pillars[1]}, as_of=AS_OF)
+    assert d["catalyst_significance"]["score"] == 5
+    # After all ETON events pass, nothing is upgraded.
+    assert apply_scheduled_catalysts_to_pillar3("ETON", pillars, as_of=date(2027, 4, 1)) == pillars

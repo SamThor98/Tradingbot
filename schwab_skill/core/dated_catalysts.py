@@ -188,3 +188,59 @@ def events_for_ticker(ticker: str, *, as_of: date | None = None) -> list[dict[st
     sym = str(ticker or "").strip().upper()
     payload = build_countdown(as_of=as_of, ticker=sym, include_past=True)
     return [e for e in payload["events"] if e.get("origin") == "dated_catalysts"]
+
+
+def apply_scheduled_catalysts_to_pillar3(
+    ticker: str,
+    pillars: Any,
+    *,
+    as_of: date | None = None,
+) -> Any:
+    """Upgrade Pillar 3 (catalyst significance) when a verified upcoming Tier-1 dated catalyst is scheduled.
+
+    Filing Intel only sees past filings (e.g. earnings 8-Ks), so a scheduled binary
+    event such as a PDUFA date would otherwise be missed. Display only.
+    """
+    try:
+        upcoming = [
+            e
+            for e in events_for_ticker(ticker, as_of=as_of)
+            if e.get("verified") and e.get("tier") == 1 and not e.get("past")
+        ]
+    except Exception:
+        return pillars
+    if not upcoming:
+        return pillars
+    lines = [
+        f"Scheduled {e.get('type')}: {e.get('event')} on {e.get('date')} (T-{e.get('days_until')}d, Tier 1)"
+        for e in upcoming
+    ]
+    best = min(upcoming, key=lambda e: (0 if str(e.get("type")).upper() == "PDUFA" else 1, e.get("days_until") or 0))
+
+    def upgrade(p: dict[str, Any]) -> dict[str, Any]:
+        out = dict(p)
+        prev = out.get("score")
+        out["score"] = 5
+        out["passed"] = True
+        out["status"] = "measured"
+        out["catalyst_tier"] = 1
+        out["catalyst_tier_label"] = TIER_SHORT.get(1, "T1 Binary")
+        out["pillar3_eligible"] = True
+        out["counts_as_catalyst"] = True
+        ev = out.get("evidence")
+        ev = dict(ev) if isinstance(ev, dict) else ({"summary": ev} if ev else {})
+        ev["scheduled_catalysts"] = lines
+        ev["scheduled_best"] = best.get("event")
+        ev["score_before_scheduled"] = prev
+        out["evidence"] = ev
+        out["scheduled_catalyst_applied"] = True
+        return out
+
+    if isinstance(pillars, list):
+        return [upgrade(p) if isinstance(p, dict) and p.get("id") == "catalyst_significance" else p for p in pillars]
+    if isinstance(pillars, dict):
+        if "catalyst_significance" in pillars and isinstance(pillars["catalyst_significance"], dict):
+            return {**pillars, "catalyst_significance": upgrade(pillars["catalyst_significance"])}
+        if pillars.get("id") == "catalyst_significance":
+            return upgrade(pillars)
+    return pillars
