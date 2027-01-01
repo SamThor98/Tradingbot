@@ -20,7 +20,7 @@
         <button class="mode-tab" data-view="ticker" role="tab">Conviction <kbd>2</kbd></button>
       </nav>
     </div>
-      <nav class="desk-nav" aria-label="Dashboard sections">
+      <nav class="desk-nav" id="deskNav" aria-label="Dashboard sections">
         <a href="/" class="active" aria-current="page">Home</a>
         <a href="/classic?screen=ticker">Ticker</a>
         <a href="/classic?screen=research">Research Desk</a>
@@ -31,6 +31,7 @@
         <a href="/classic?screen=backtest">Lab</a>
         <a href="/classic?screen=diagnostics">System</a>
         <a href="/classic" class="desk-nav-classic" title="The previous Home dashboard">Classic Home</a>
+        <button type="button" class="mobile-search" id="mobileSearch">Search tickers…</button>
       </nav>
     <div class="cmd-center">
       <button class="palette-trigger" id="paletteTrigger" title="Open Command Palette (Ctrl+K or /)">
@@ -40,13 +41,14 @@
       </button>
     </div>
     <div class="cmd-right">
+      <button type="button" class="mobile-nav-toggle" id="mobileNavToggle" aria-expanded="false" aria-controls="deskNav">☰ Menu</button>
       <div class="regime-pill" id="regimePill">
         <span class="pulse-dot"></span>
         <span class="regime-state" id="regimeState">IWM GATE</span>
         <span class="regime-meta mono" id="regimeMeta">Loading…</span>
         <span id="regimeSpark"></span>
       </div>
-      <div class="live-clock mono" id="liveStatus">LIVE</div>
+      <div class="live-clock mono" id="liveStatus">LOADING</div>
     </div>
   </header>
 
@@ -58,7 +60,7 @@
         <div class="kpi-card kpi-emerald"><span class="kpi-lbl">IN BUY ZONE</span><strong class="kpi-val mono" id="kpiBuy">—</strong><span class="kpi-sub">Starter entry ready</span></div>
         <div class="kpi-card kpi-amber"><span class="kpi-lbl">NEXT CATALYST</span><strong class="kpi-val mono" id="kpiCat">—</strong><span class="kpi-sub" id="kpiCatSub">Scanning calendar</span></div>
         <div class="kpi-card kpi-crimson"><span class="kpi-lbl">IWM vs 200D SMA</span><strong class="kpi-val mono" id="kpiGap">—</strong><span class="kpi-sub" id="kpiGateSub">Regime gate</span></div>
-        <div class="kpi-card kpi-cyan"><span class="kpi-lbl">DATA STREAMS</span><strong class="kpi-val mono" id="kpiLive">LIVE</strong><span class="kpi-sub" id="kpiSyncSub">Syncing APIs…</span></div>
+        <div class="kpi-card kpi-cyan"><span class="kpi-lbl">DATA STREAMS</span><strong class="kpi-val mono" id="kpiLive">LOADING</strong><span class="kpi-sub" id="kpiSyncSub">Syncing APIs…</span></div>
       </div>
 
       <div class="toolbar">
@@ -139,6 +141,7 @@
         <div class="dh-price-box mono">
           <span class="kicker">LAST CLOSE</span>
           <strong class="dh-price" id="hubPrice">—</strong>
+          <div class="price-asof" id="hubPriceAsOf"></div>
           <div class="dh-deltas" id="dhDeltas"></div>
         </div>
       </div>
