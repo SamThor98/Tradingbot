@@ -74,15 +74,15 @@ function seedRow(base) {
 }
 
 const BENCH_SEED = [
-  seedRow({ ticker: "ETON", last: 62.43, tier: 1, sector: "Biotech / Pharma", buyLow: 59.30, buyHigh: 62.50, stop: 44.50, trim: 75.37, p1: 4, p1pass: true, p2: 3, p2pass: false, stage2: false, rs: -2.647, ud20: 1.3649, ud50: 1.191, absorbed: 7, lastLevel: { level: 53.98, date: "2026-11-06", ease: "held" }, trimBefore: "2027-03-19", action: "Libervant PDUFA Mar 23 & Mar 29, 2027 — trim by Mar 19", inflection: { score: 4, max_score: 4 } }),
+  seedRow({ ticker: "ETON", last: 62.43, tier: 1, sector: "Biotech / Pharma", buyLow: 59.30, buyHigh: 62.50, stop: 44.50, trim: 75.37, p1: 4, p1pass: true, p2: 3, p2pass: false, stage2: false, rs: -2.647, ud20: 1.3649, ud50: 1.191, absorbed: 7, lastLevel: { level: 53.98, date: "2026-11-06", ease: "held" }, trimBefore: "2027-03-19", action: "Libervant PDUFA Mar 23 & Mar 29, 2027 - trim by Mar 19", inflection: { score: 4, max_score: 4 } }),
   seedRow({ ticker: "KLIC", last: 54.6, tier: 2, sector: "Semiconductors", buyLow: 52.99, buyHigh: 55.15, stop: 49.30, trim: 66.19, p1: 2, p1pass: false, p2: 1, p2pass: false, stage2: false, rs: -13.8082, ud20: 0.6847, ud50: 0.9667, absorbed: 2, lastLevel: { level: 86.54, date: "2026-09-22", ease: "held" }, earnings: "2027-02-03", action: "Earnings ~Feb 3 (est.)", inflection: { score: 3, max_score: 4 } }),
   seedRow({ ticker: "USLM", last: 101.37, tier: 2, sector: "Materials", buyLow: 96.27, buyHigh: 100.34, stop: 90.50, trim: 117.97, p1: 4, p1pass: true, p2: 1, p2pass: false, stage2: false, rs: -5.842, ud20: 1.712, ud50: 1.3538, absorbed: 4, lastLevel: { level: 114.49, date: "2026-11-02", ease: "held" }, trimBefore: "2027-02-03", action: "Trim before ~Feb 3 (est.)", inflection: { score: 3, max_score: 4 } }),
   seedRow({ ticker: "NTCT", last: 41.56, tier: 2, sector: "Tech / Networking", buyLow: 34.40, buyHigh: 35.90, stop: 30.27, trim: 40.88, p1: 5, p1pass: true, p2: 4, p2pass: true, stage2: false, rs: 24.2359, ud20: 4.349, ud50: 1.7204, absorbed: 4, lastLevel: { level: 38.98, date: "2026-12-18", ease: "eaten with ease" }, earnings: "2027-02-04", action: "Earnings ~Feb 4 (est.)", inflection: { score: 3, max_score: 4 } }),
-  seedRow({ ticker: "QNST", last: 20.27, tier: 2, sector: "Digital Media", buyLow: 18.70, buyHigh: 19.70, stop: 16.50, trim: 22.64, p1: 4, p1pass: true, p2: 5, p2pass: true, stage2: true, rs: 7.7094, ud20: 2.0066, ud50: 1.7589, absorbed: 5, lastLevel: { level: 19.44, date: "2026-12-08", ease: "held" }, earnings: "2027-02-05", action: "Fiscal Q2 earnings ~early Feb (est.) — pre-earnings trim", inflection: { score: 2, max_score: 4 } }),
+  seedRow({ ticker: "QNST", last: 20.27, tier: 2, sector: "Digital Media", buyLow: 18.70, buyHigh: 19.70, stop: 16.50, trim: 22.64, p1: 4, p1pass: true, p2: 5, p2pass: true, stage2: true, rs: 7.7094, ud20: 2.0066, ud50: 1.7589, absorbed: 5, lastLevel: { level: 19.44, date: "2026-12-08", ease: "held" }, earnings: "2027-02-05", action: "Fiscal Q2 earnings ~early Feb (est.) - pre-earnings trim", inflection: { score: 2, max_score: 4 } }),
   seedRow({ ticker: "PEGA", last: 28.39, tier: 2, sector: "Enterprise AI / SaaS", buyLow: 26.55, buyHigh: 27.28, stop: 24.95, trim: 31.17, p1: 2, p1pass: false, p2: 1, p2pass: false, stage2: false, rs: -4.0894, ud20: 0.7464, ud50: 0.8582, absorbed: 1, lastLevel: { level: 33.2, date: "2026-09-01", ease: "held" }, trimBefore: "2027-02-09", action: "Trim before ~Feb 9 (est.)", inflection: { score: 2, max_score: 4 } }),
   seedRow({ ticker: "PLAB", last: 19.68, tier: 2, sector: "Semiconductors", buyLow: 18.48, buyHigh: 19.60, stop: 16.26, trim: 25.38, p1: 3, p1pass: false, p2: 1, p2pass: false, stage2: false, rs: -28.4621, ud20: 1.1439, ud50: 1.1686, absorbed: 1, lastLevel: { level: 43.63, date: "2026-04-09", ease: "eaten with ease" }, trimBefore: "2027-02-24", action: "Trim before ~Feb 24 (est.)", inflection: { score: 1, max_score: 4 } }),
-  seedRow({ ticker: "DCTH", last: 18.97, tier: 2, sector: "MedTech / Oncology", buyLow: 18.60, buyHigh: 19.20, stop: 16.40, trim: 22.51, p1: 4, p1pass: true, p2: 3, p2pass: false, stage2: false, rs: -4.2035, ud20: 1.3531, ud50: 1.251, absorbed: 6, lastLevel: { level: 16.51, date: "2026-11-09", ease: "held" }, earnings: "2027-02-25", action: "Q4 earnings ~late Feb (est.) — pre-earnings trim", cluster: true, clusterNote: "Cluster buy · 2 insiders · 2026-03-02 to 2026-04-01", inflection: { score: 3, max_score: 4 } }),
-  seedRow({ ticker: "VCEL", last: 62.51, tier: 2, sector: "Biotech / RegenMed", buyLow: 59.10, buyHigh: 61.00, stop: 52.00, trim: 64.50, p1: 3, p1pass: false, p2: 5, p2pass: true, stage2: true, rs: 4.5826, ud20: 1.1561, ud50: 2.111, absorbed: 8, lastLevel: { level: 59.75, date: "2026-11-24", ease: "held" }, earnings: "2027-02-25", action: "Q4 earnings ~late Feb (est.) — pre-earnings trim", inflection: { score: 4, max_score: 4 } }),
+  seedRow({ ticker: "DCTH", last: 18.97, tier: 2, sector: "MedTech / Oncology", buyLow: 18.60, buyHigh: 19.20, stop: 16.40, trim: 22.51, p1: 4, p1pass: true, p2: 3, p2pass: false, stage2: false, rs: -4.2035, ud20: 1.3531, ud50: 1.251, absorbed: 6, lastLevel: { level: 16.51, date: "2026-11-09", ease: "held" }, earnings: "2027-02-25", action: "Q4 earnings ~late Feb (est.) - pre-earnings trim", cluster: true, clusterNote: "Cluster buy | 2 insiders | 2026-03-02 to 2026-04-01", inflection: { score: 3, max_score: 4 } }),
+  seedRow({ ticker: "VCEL", last: 62.51, tier: 2, sector: "Biotech / RegenMed", buyLow: 59.10, buyHigh: 61.00, stop: 52.00, trim: 64.50, p1: 3, p1pass: false, p2: 5, p2pass: true, stage2: true, rs: 4.5826, ud20: 1.1561, ud50: 2.111, absorbed: 8, lastLevel: { level: 59.75, date: "2026-11-24", ease: "held" }, earnings: "2027-02-25", action: "Q4 earnings ~late Feb (est.) - pre-earnings trim", inflection: { score: 4, max_score: 4 } }),
   seedRow({ ticker: "STAA", last: 24.17, tier: 2, sector: "MedTech", buyLow: 23.26, buyHigh: 23.93, stop: 22.10, trim: 29.57, p1: 3, p1pass: false, p2: 2, p2pass: false, stage2: false, rs: 2.7467, ud20: 1.068, ud50: 0.8776, absorbed: 2, lastLevel: { level: 22.97, date: "2026-11-04", ease: "held" }, earnings: "2027-03-02", action: "Earnings ~Mar 2 (est.)", inflection: { score: 1, max_score: 4 } }),
 ];
 
@@ -97,6 +97,30 @@ function n(v) {
   if (v === null || v === undefined || v === "") return null;
   const x = Number(v);
   return Number.isFinite(x) ? x : null;
+}
+
+function shown(txt) {
+  const s = String(txt ?? "");
+  return !s || s === "-" || s === "\u2014" ? "" : s;
+}
+function moneyText(v) {
+  return shown(formatMoney(v));
+}
+function pctText(v) {
+  return shown(formatPct(v));
+}
+function dateText(v) {
+  return shown(formatDate(v));
+}
+function humanize(s) {
+  return String(s ?? "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+}
+function clusterNoteOf(c) {
+  const bits = ["Cluster buy"];
+  if (c.insider_count != null && c.insider_count !== "") bits.push(c.insider_count + " insiders");
+  if (c.window_start && c.window_end) bits.push(c.window_start + " to " + c.window_end);
+  else if (c.window_start) bits.push(c.window_start);
+  return bits.join(" | ");
 }
 
 function compositeOf(row) {
@@ -199,7 +223,6 @@ function mergeMaps(seedRows, live) {
     row.pillar1 = n(fr.pillar1_score) ?? row.pillar1;
     if (row.pillar1 !== null) row.pillarStates.p1_flow = row.pillar1 >= 4 ? "pass" : "fail";
     if (row.pillar1 !== null) row.pillarScores.p1_flow = row.pillar1;
-    if (fr.as_of && !row.nextDate) row.actionLabel = row.actionLabel || ("Flow as of " + fr.as_of);
     row.sources.flow = true;
     map.set(t, applyComposite(row));
   }
@@ -252,7 +275,7 @@ function mergeMaps(seedRows, live) {
     if (!t) continue;
     const row = map.get(t) || emptyIdea(t);
     row.cluster = true;
-    row.clusterNote = `Cluster buy · ${c.insider_count ?? "?"} insiders · ${c.window_start || "?"} to ${c.window_end || "?"}`;
+    row.clusterNote = clusterNoteOf(c);
     row.sources.cluster = true;
     if (!row.actionLabel) row.actionLabel = row.clusterNote;
     map.set(t, applyComposite(row));
@@ -316,13 +339,13 @@ function visibleRows() {
 
 function renderKpis() {
   $("kpiUniv").textContent = String(state.universe);
-  $("kpiUnivSub").textContent = "as of " + (state.universeAsOf || "—");
+  $("kpiUnivSub").textContent = "";
   $("kpiFlow").textContent = String(state.rows.filter(p1Pass).length);
   $("kpiPillar").textContent = String(state.rows.filter((r) => r.passCount >= 3).length);
   const buy = state.rows.filter((r) => r.zoneStatus === "in_buy_zone" || r.zoneStatus === "in_starter_zone").length;
   const bench = state.rows.filter((r) => r.benchMember).length;
   $("kpiBench").textContent = String(buy || bench);
-  $("kpiBenchSub").textContent = buy ? (buy + " in buy zone · " + bench + " bench") : (bench + " Ready Bench");
+  $("kpiBenchSub").textContent = buy ? (buy + " buy | " + bench + " bench") : (bench ? bench + " bench" : "");
   $("kpiCluster").textContent = String(state.clusterCount);
 }
 
@@ -330,11 +353,11 @@ function flowCell(r) {
   const score = n(r.flowScore);
   const ud20 = n(r.ud20);
   const width = score !== null ? Math.max(4, Math.min(100, score)) : (ud20 !== null ? Math.max(4, Math.min(100, ud20 * 40)) : 8);
-  const ud = ud20 !== null ? ud20.toFixed(2) + "x" : "—";
-  const badge = r.absorbed ? `<span class="lvl-badge">${r.absorbed} LVLS</span>` : "";
+  const ud = ud20 !== null ? ud20.toFixed(2) + "x" : "";
+  const badge = r.absorbed ? `<span class="lvl-badge">${r.absorbed}</span>` : "";
   return `<div class="flow-cell">
     <div class="flow-bar"><span style="width:${width}%"></span></div>
-    <div class="flow-meta mono"><span class="flow-score">${score !== null ? score.toFixed(0) : "—"}</span><span>${ud}</span>${badge}</div>
+    <div class="flow-meta mono"><span class="flow-score">${score !== null ? score.toFixed(0) : ""}</span><span>${ud}</span>${badge}</div>
   </div>`;
 }
 
@@ -346,7 +369,7 @@ function scoreClass(v) {
 
 function sortMark(key) {
   if (state.sortKey !== key) return "";
-  return `<span class="sort-ind">${state.sortAsc ? "▲" : "▼"}</span>`;
+  return `<span class="sort-ind">${state.sortAsc ? "^" : "v"}</span>`;
 }
 
 const PAGE_SIZE = 25;
@@ -355,18 +378,18 @@ function renderTable() {
   if (state.selectedIdx >= rows.length) state.selectedIdx = Math.max(0, rows.length - 1);
   document.querySelectorAll("#ideasTable th[data-sort]").forEach((th) => {
     const key = th.dataset.sort;
-    const labels = { ticker: "TICKER", last: "LAST", flowScore: "CAPITAL FLOW", zoneRank: "ZONE / STRUCTURE", passCount: "4 PILLARS", composite: "COMPOSITE", calDays: "NEXT CATALYST" };
+    const labels = { ticker: "TICKER", last: "LAST", flowScore: "FLOW", zoneRank: "ZONE", passCount: "PILLARS", composite: "SCORE", calDays: "CATALYST" };
     th.innerHTML = (labels[key] || key) + sortMark(key);
   });
   const tbody = $("ideasTbody");
   if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="8"><span class="empty-badge">NO ROWS IN THIS FILTER</span></td></tr>`;
+    tbody.innerHTML = "";
   } else {
     const pageRows = rows.slice(0, PAGE_SIZE);
   tbody.innerHTML = pageRows.map((r, i) => {
       const chg = n(r.chg1d);
       const chgHtml = chg === null ? "" : `<span class="sector-sub ${chg >= 0 ? "chg-up" : "chg-dn"}">${formatPct(chg)}</span>`;
-      const daysTxt = r.calDays !== null && r.calDays !== undefined ? `${r.calDays}d` : "—";
+      const daysTxt = r.calDays !== null && r.calDays !== undefined ? `${r.calDays}d` : "";
       return `<tr class="${i === state.selectedIdx ? "selected" : ""}" data-idx="${i}" data-ticker="${escapeHtml(r.ticker)}">
         <td>
           <div class="sym-cell">
@@ -376,16 +399,16 @@ function renderTable() {
           </div>
           <span class="sector-sub">${escapeHtml(r.sector || "")}</span>
         </td>
-        <td class="num mono"><strong>${formatMoney(r.last)}</strong>${chgHtml}</td>
+        <td class="num mono"><strong>${moneyText(r.last)}</strong>${chgHtml}</td>
         <td>${flowCell(r)}</td>
-        <td>${renderZoneBar(r)}</td>
+        <td>${r.zoneStatus && r.zoneStatus !== "unmeasured" && r.stop && r.buyLow ? renderZoneBar(r) : ""}</td>
         <td>${renderPillarChips(r)}</td>
         <td class="num"><span class="score-pill ${scoreClass(r.composite)}">${r.composite}</span></td>
         <td class="cat-cell">
           <span class="cat-days ${r.calDays !== null && r.calDays <= 35 ? "soon" : ""}">${daysTxt}</span>
-          <span class="cat-txt" title="${escapeHtml(r.actionLabel)}">${escapeHtml(r.actionLabel || "—")}</span>
+          <span class="cat-txt">${escapeHtml(r.actionLabel || "")}</span>
         </td>
-        <td class="num"><a class="btn-ghost" href="/ticker/${encodeURIComponent(r.ticker)}">Deep Dive →</a></td>
+        <td class="num"><a class="btn-ghost" href="/ticker/${encodeURIComponent(r.ticker)}">Open</a></td>
       </tr>`;
     }).join("");
   }
@@ -409,16 +432,16 @@ function renderCards(rows) {
     <article class="idea-card ${i === state.selectedIdx ? "selected" : ""}" data-idx="${i}" data-ticker="${escapeHtml(r.ticker)}">
       <div class="bc-top">
         <div class="bc-sym"><span class="sym-name mono">${escapeHtml(r.ticker)}</span>${r.tier ? `<span class="tier-badge ${r.tier === 1 ? "t1" : ""}">T${r.tier}</span>` : ""}${r.benchMember ? `<span class="bench-badge">BENCH</span>` : ""}</div>
-        <div class="bc-px mono"><strong>${formatMoney(r.last)}</strong><span class="score-pill ${scoreClass(r.composite)}">${r.composite}</span></div>
+        <div class="bc-px mono"><strong>${moneyText(r.last)}</strong><span class="score-pill ${scoreClass(r.composite)}">${r.composite}</span></div>
       </div>
       ${flowCell(r)}
-      ${renderZoneBar(r)}
+      ${r.zoneStatus && r.zoneStatus !== "unmeasured" && r.stop && r.buyLow ? renderZoneBar(r) : ""}
       <div class="bc-bottom">
         ${renderPillarChips(r)}
-        <span class="cat-txt">${r.calDays !== null ? r.calDays + "d · " : ""}${escapeHtml(r.actionLabel || "")}</span>
-        <a class="btn-ghost" href="/ticker/${encodeURIComponent(r.ticker)}">Deep Dive →</a>
+        <span class="cat-txt">${r.calDays !== null ? r.calDays + "d " : ""}${escapeHtml(r.actionLabel || "")}</span>
+        <a class="btn-ghost" href="/ticker/${encodeURIComponent(r.ticker)}">Open</a>
       </div>
-    </article>`).join("") || `<span class="empty-badge">NO ROWS IN THIS FILTER</span>`;
+    </article>`).join("");
   host.querySelectorAll(".idea-card").forEach((el) => {
     el.addEventListener("click", (e) => {
       if (e.target.closest("a")) return;
@@ -430,8 +453,8 @@ function renderCards(rows) {
 
 function renderPreview(r) {
   if (!r) {
-    $("prevTicker").textContent = "—";
-    $("previewBody").innerHTML = `<span class="empty-badge">NO SELECTION</span>`;
+    $("prevTicker").textContent = "";
+    $("previewBody").innerHTML = "";
     return;
   }
   $("prevTicker").textContent = r.ticker;
@@ -439,33 +462,36 @@ function renderPreview(r) {
   const bars = PILLAR_KEYS.map((k) => {
     const sc = n(r.pillarScores?.[k]);
     const st = r.pillarStates?.[k] || "unmeasured";
-    const w = sc !== null ? (sc / 5) * 100 : (st === "pass" ? 100 : st === "fail" ? 30 : 12);
+    if (sc === null && st !== "pass" && st !== "fail") return "";
+    const w = sc !== null ? (sc / 5) * 100 : (st === "pass" ? 100 : 30);
     return `<div class="prev-pillar-row"><span>${PILLAR_META[k].short} ${PILLAR_META[k].name}</span><div class="pillar-bar"><span style="width:${w}%;background:${st === "fail" ? "var(--crimson)" : "var(--emerald)"}"></span></div><span class="pled ${st}">${sc !== null ? sc + "/5" : st.toUpperCase()}</span></div>`;
   }).join("");
+  const flowRows = [];
+  if (n(r.ud20) !== null) flowRows.push(`<div class="preview-flow-row"><span>Up/Dn 20d</span><strong class="mono">${n(r.ud20).toFixed(2)}x</strong></div>`);
+  if (n(r.ud50) !== null) flowRows.push(`<div class="preview-flow-row"><span>Up/Dn 50d</span><strong class="mono">${n(r.ud50).toFixed(2)}x</strong></div>`);
+  if (r.absorbed != null) flowRows.push(`<div class="preview-flow-row"><span>Levels</span><strong class="mono">${r.absorbed}</strong></div>`);
+  if (n(r.flowScore) !== null) flowRows.push(`<div class="preview-flow-row"><span>Flow</span><strong class="mono">${n(r.flowScore).toFixed(1)}</strong></div>`);
+  const stats = [];
+  if (r.last != null) stats.push(`<div class="prev-stat"><span>LAST</span><strong>${moneyText(r.last)}</strong></div>`);
+  if (r.stop != null) stats.push(`<div class="prev-stat"><span>STOP</span><strong style="color:var(--crimson)">${moneyText(r.stop)}</strong></div>`);
+  if (r.buyLow != null || r.buyHigh != null) stats.push(`<div class="prev-stat"><span>BUY</span><strong style="color:var(--emerald)">${moneyText(r.buyLow)}${r.buyLow != null && r.buyHigh != null ? "-" : ""}${moneyText(r.buyHigh)}</strong></div>`);
+  if (r.trim != null) stats.push(`<div class="prev-stat"><span>TRIM</span><strong style="color:var(--amber)">${moneyText(r.trim)}</strong></div>`);
+  const catBits = [r.actionLabel, r.nextDate ? dateText(r.nextDate) : ""].filter(Boolean).join(" | ");
   $("previewBody").innerHTML = `
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
-      ${r.tier ? `<span class="tier-badge ${r.tier === 1 ? "t1" : ""}">TIER ${r.tier}</span>` : ""}
-      ${r.benchMember ? `<span class="bench-badge">READY BENCH</span>` : ""}
-      ${r.cluster ? `<span class="lvl-badge">CLUSTER BUY</span>` : ""}
+      ${r.tier ? `<span class="tier-badge ${r.tier === 1 ? "t1" : ""}">T${r.tier}</span>` : ""}
+      ${r.benchMember ? `<span class="bench-badge">BENCH</span>` : ""}
+      ${r.cluster ? `<span class="lvl-badge">CLUSTER</span>` : ""}
     </div>
     <div class="radar-hero">${renderPillarRadar(r, 150)}</div>
-    <div class="prev-block"><h4>4-Pillar Scorecard</h4>${bars}</div>
-    <div class="prev-block"><h4>Capital Flow</h4>
-      <div class="preview-flow-row"><span>Up/Dn Vol 20d</span><strong class="mono">${n(r.ud20) !== null ? n(r.ud20).toFixed(2) + "x" : "—"}</strong></div>
-      <div class="preview-flow-row"><span>Up/Dn Vol 50d</span><strong class="mono">${n(r.ud50) !== null ? n(r.ud50).toFixed(2) + "x" : "—"}</strong></div>
-      <div class="preview-flow-row"><span>Key levels eaten</span><strong class="mono">${r.absorbed ?? "—"}</strong></div>
-      <div class="preview-flow-row"><span>Flow score</span><strong class="mono">${n(r.flowScore) !== null ? n(r.flowScore).toFixed(1) : "—"}</strong></div>
-      ${r.lastLevel && n(r.lastLevel.level) !== null ? `<p class="stream-txt">Last level $${n(r.lastLevel.level).toFixed(2)} · ${escapeHtml(r.lastLevel.date || "")} · ${escapeHtml(r.lastLevel.ease || "")}</p>` : ""}
+    ${bars ? `<div class="prev-block">${bars}</div>` : ""}
+    ${flowRows.length || r.lastLevel || r.clusterNote ? `<div class="prev-block">${flowRows.join("")}
+      ${r.lastLevel && n(r.lastLevel.level) !== null ? `<p class="stream-txt">$${n(r.lastLevel.level).toFixed(2)}${r.lastLevel.date ? " | " + escapeHtml(r.lastLevel.date) : ""}${r.lastLevel.ease ? " | " + escapeHtml(r.lastLevel.ease) : ""}</p>` : ""}
       ${r.clusterNote ? `<p class="stream-txt">${escapeHtml(r.clusterNote)}</p>` : ""}
-    </div>
-    <div class="prev-grid mono">
-      <div class="prev-stat"><span>LAST</span><strong>${formatMoney(r.last)}</strong></div>
-      <div class="prev-stat"><span>STOP</span><strong style="color:var(--crimson)">${formatMoney(r.stop)}</strong></div>
-      <div class="prev-stat"><span>BUY ZONE</span><strong style="color:var(--emerald)">${formatMoney(r.buyLow)}–${formatMoney(r.buyHigh)}</strong></div>
-      <div class="prev-stat"><span>TRIM</span><strong style="color:var(--amber)">${formatMoney(r.trim)}</strong></div>
-    </div>
-    ${renderZoneBar(r)}
-    <div class="prev-block"><h4>Next Catalyst</h4><p class="stream-txt">${escapeHtml(r.actionLabel || "—")} ${r.nextDate ? "· " + formatDate(r.nextDate) : ""}</p></div>
+    </div>` : ""}
+    ${stats.length ? `<div class="prev-grid mono">${stats.join("")}</div>` : ""}
+    ${r.zoneStatus && r.zoneStatus !== "unmeasured" && r.stop && r.buyLow ? renderZoneBar(r) : ""}
+    ${catBits ? `<div class="prev-block"><p class="stream-txt">${escapeHtml(catBits)}</p></div>` : ""}
   `;
 }
 
@@ -553,7 +579,6 @@ async function fillMissingPrices() {
       const row = state.rows.find((r) => r.ticker === sym);
       if (row && (row.last === null || row.last === undefined)) {
         row.last = best.v;
-        row.lastSource = "Daily chart";
         changed = true;
       }
     }
@@ -569,19 +594,19 @@ async function runRefresh() {
   const btn = $("runRefreshBtn");
   btn.disabled = true;
   const isPillars = state.mode === "pillars";
-  showToast(isPillars ? "Four-pillar screen refresh started" : "Capital-flow scan refresh started", "ok");
+  showToast("Refreshing", "ok");
   const res = isPillars
     ? await apiFetch("/api/four-pillar-screener/run", { method: "POST", body: {}, timeoutMs: 120000 })
     : await apiFetch("/api/capital-flow-scanner/run", { method: "POST", body: { workers: 1, limit: 80 }, timeoutMs: 120000 });
   btn.disabled = false;
   if (!res.ok) {
-    showToast(res.error || "Refresh failed", "bad");
+    showToast(res.error || "Failed", "bad");
     return;
   }
   if (res.data?.status === "running") {
-    showToast(res.data.reason || "Scan already running", "ok");
+    showToast(res.data.reason || "Running", "ok");
   } else {
-    showToast("Refresh complete", "ok");
+    showToast("Done", "ok");
   }
   if (isPillars && res.data) state.live.pillars = res.data;
   if (!isPillars && res.data) state.live.flow = res.data;
@@ -600,11 +625,11 @@ function boot() {
   mountHeader({ activePage: "ideas" });
   setStreamStatus("cached");
   setPaletteActions([
-    { label: "Run Refresh", sub: "POST scanner refresh", run: () => { runRefresh(); } },
-    { label: "Mode: All Ideas", sub: "Merged matrix", run: () => { state.mode = "all"; syncMode(); renderTable(); } },
-    { label: "Mode: Capital-Flow Scanner", sub: "P1 leaders", run: () => { state.mode = "flow"; syncMode(); renderTable(); } },
-    { label: "Mode: Four-Pillar Screener", sub: "Pillar passes", run: () => { state.mode = "pillars"; syncMode(); renderTable(); } },
-    { label: "Mode: Insider Cluster Buys", sub: "Form 4 clusters", run: () => { state.mode = "clusters"; syncMode(); renderTable(); } },
+    { label: "Refresh", sub: "", run: () => { runRefresh(); } },
+    { label: "All", sub: "", run: () => { state.mode = "all"; syncMode(); renderTable(); } },
+    { label: "Flow", sub: "", run: () => { state.mode = "flow"; syncMode(); renderTable(); } },
+    { label: "Pillars", sub: "", run: () => { state.mode = "pillars"; syncMode(); renderTable(); } },
+    { label: "Clusters", sub: "", run: () => { state.mode = "clusters"; syncMode(); renderTable(); } },
   ]);
   applyLive();
 
