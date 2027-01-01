@@ -11,7 +11,7 @@ from core.filing_intel.form4 import parse_form4
 
 from .cache import load_stream, store_stream
 from .client import ARCHIVE_URL, INDEX_URL, JsonFetcher, TextFetcher, get_json, get_text
-from .clocks import available_as_of, latest_stamp, parse_as_of, stamp_block
+from .clocks import available_as_of, latest_stamp, parse_as_of, stamp_block, stores_current_summary
 from .identity import lookup_identity, ticker_index_ready
 from .settings import cache_dir, safe_cache_path
 from .submissions import filing_rows, load_submissions
@@ -164,7 +164,7 @@ def build_insiders(
         **stamp_block(source="sec_edgar_form4", as_of=accepted, accepted_at=accepted),
         "query_as_of": as_of,
     }
-    if not as_of:
+    if stores_current_summary(as_of):
         store_stream(root, "insiders", ticker, payload)
         _index_cluster(root, ticker, payload)
     return payload

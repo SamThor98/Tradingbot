@@ -15,7 +15,7 @@ from core.filing_intel.edgar_client import EdgarError
 
 from .cache import load_stream, read_json, store_stream, write_json
 from .client import FORM13F_LIST_URL, BytesFetcher, JsonFetcher, TextFetcher, download_bytes, get_text
-from .clocks import available_as_of, latest_stamp, parse_as_of, stamp_block
+from .clocks import available_as_of, latest_stamp, parse_as_of, stamp_block, stores_current_summary
 from .identity import lookup_identity, ticker_index_ready
 from .settings import cache_dir, offline, safe_cache_path
 
@@ -86,7 +86,7 @@ def build_institutions(
         payload["cusip"] = mapping.get("cusip")
         payload["mapping"] = mapping
         payload["limits"] = LIMITS
-        if not as_of:
+        if stores_current_summary(as_of):
             store_stream(root, "institutions", ticker, payload)
         return payload
     changes = holder_changes(latest_holders, prior_holders)
@@ -117,7 +117,7 @@ def build_institutions(
         **stamp_block(source="sec_edgar_13f_data_sets", as_of=accepted, accepted_at=accepted),
         "query_as_of": as_of,
     }
-    if not as_of:
+    if stores_current_summary(as_of):
         store_stream(root, "institutions", ticker, payload)
     return payload
 
