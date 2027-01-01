@@ -1,0 +1,151 @@
+{
+  "model": "MC-Risk v2",
+  "variant": "MRS-2, D2 shrunk_ew drift (frozen prereg e44e6140)",
+  "horizon_days": 20,
+  "calibrated": "20d only",
+  "as_of": "2026-12-31",
+  "basis": "Probability that the daily close reaches the bench card stop within 20 trading days, measured from the 2026-12-31 close. 60-day odds failed calibration and are not published.",
+  "drift_shrunk_ew_ann": 0.03986,
+  "rows": {
+    "NTCT": {
+      "stop": 30.93,
+      "last_close": 40.86,
+      "p_stop_hit_20d": 0.0165,
+      "pct_display": "1.7",
+      "available": true,
+      "convergence": {
+        "max_rhat": 1.00243,
+        "min_ess": 1415.8,
+        "passed": true
+      },
+      "path_stability_20k_vs_40k": 7e-05,
+      "label": "20-day stop-hit odds: 1.7% (MC-Risk v2, calibrated 20d only, as of 2026-12-31)"
+    },
+    "KLIC": {
+      "stop": 49.15,
+      "last_close": 54.13,
+      "p_stop_hit_20d": 0.5225,
+      "pct_display": "52.2",
+      "available": true,
+      "convergence": {
+        "max_rhat": 1.00347,
+        "min_ess": 696.3,
+        "passed": true
+      },
+      "path_stability_20k_vs_40k": 0.00088,
+      "label": "20-day stop-hit odds: 52.2% (MC-Risk v2, calibrated 20d only, as of 2026-12-31)"
+    },
+    "PLAB": {
+      "stop": 16.76,
+      "last_close": 18.86,
+      "p_stop_hit_20d": 0.4939,
+      "pct_display": "49.4",
+      "available": true,
+      "convergence": {
+        "max_rhat": 1.00069,
+        "min_ess": 4091.0,
+        "passed": true
+      },
+      "path_stability_20k_vs_40k": 0.00132,
+      "label": "20-day stop-hit odds: 49.4% (MC-Risk v2, calibrated 20d only, as of 2026-12-31)"
+    },
+    "STAA": {
+      "stop": 22.1,
+      "last_close": 24.06,
+      "p_stop_hit_20d": 0.493,
+      "pct_display": "49.3",
+      "available": true,
+      "convergence": {
+        "max_rhat": 1.00278,
+        "min_ess": 521.2,
+        "passed": true
+      },
+      "path_stability_20k_vs_40k": 0.00183,
+      "label": "20-day stop-hit odds: 49.3% (MC-Risk v2, calibrated 20d only, as of 2026-12-31)"
+    },
+    "PEGA": {
+      "stop": 24.95,
+      "last_close": 28.29,
+      "p_stop_hit_20d": 0.3211,
+      "pct_display": "32.1",
+      "available": true,
+      "convergence": {
+        "max_rhat": 1.00802,
+        "min_ess": 436.9,
+        "passed": true
+      },
+      "path_stability_20k_vs_40k": 0.00112,
+      "label": "20-day stop-hit odds: 32.1% (MC-Risk v2, calibrated 20d only, as of 2026-12-31)"
+    },
+    "USLM": {
+      "stop": 90.5,
+      "last_close": 101.26,
+      "p_stop_hit_20d": 0.2585,
+      "pct_display": "25.9",
+      "available": true,
+      "convergence": {
+        "max_rhat": 1.00278,
+        "min_ess": 993.3,
+        "passed": true
+      },
+      "path_stability_20k_vs_40k": 0.00045,
+      "label": "20-day stop-hit odds: 25.9% (MC-Risk v2, calibrated 20d only, as of 2026-12-31)"
+    },
+    "ETON": {
+      "stop": 44.5,
+      "last_close": 63.58,
+      "p_stop_hit_20d": 0.084,
+      "pct_display": "8.4",
+      "available": true,
+      "convergence": {
+        "max_rhat": 1.00163,
+        "min_ess": 2067.5,
+        "passed": true
+      },
+      "path_stability_20k_vs_40k": 0.00032,
+      "label": "20-day stop-hit odds: 8.4% (MC-Risk v2, calibrated 20d only, as of 2026-12-31)"
+    },
+    "DCTH": {
+      "stop": 16.4,
+      "last_close": 19.24,
+      "p_stop_hit_20d": 0.2279,
+      "pct_display": "22.8",
+      "available": true,
+      "convergence": {
+        "max_rhat": 1.00025,
+        "min_ess": 5008.4,
+        "passed": true
+      },
+      "path_stability_20k_vs_40k": 0.00207,
+      "label": "20-day stop-hit odds: 22.8% (MC-Risk v2, calibrated 20d only, as of 2026-12-31)"
+    },
+    "QNST": {
+      "stop": 16.5,
+      "last_close": 19.91,
+      "p_stop_hit_20d": 0.1834,
+      "pct_display": "18.3",
+      "available": true,
+      "convergence": {
+        "max_rhat": 1.00087,
+        "min_ess": 3217.6,
+        "passed": true
+      },
+      "path_stability_20k_vs_40k": 0.00353,
+      "label": "20-day stop-hit odds: 18.3% (MC-Risk v2, calibrated 20d only, as of 2026-12-31)"
+    },
+    "VCEL": {
+      "stop": 52.01,
+      "last_close": 62.05,
+      "p_stop_hit_20d": 0.1001,
+      "pct_display": "10.0",
+      "available": true,
+      "convergence": {
+        "max_rhat": 1.00322,
+        "min_ess": 1454.7,
+        "passed": true
+      },
+      "path_stability_20k_vs_40k": 0.00152,
+      "label": "20-day stop-hit odds: 10.0% (MC-Risk v2, calibrated 20d only, as of 2026-12-31)"
+    }
+  }
+}

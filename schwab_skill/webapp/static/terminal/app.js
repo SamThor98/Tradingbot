@@ -476,8 +476,26 @@ function renderZoneBar(r) {
       <span>B ${fmtPrice(r.buyLow)}–${fmtPrice(r.buyHigh)}</span>
       <span>T ${fmtPrice(r.trim)}</span>
     </div>
+    ${stopOddsHtml(r)}
   </div>`;
 }
+
+// GB-95: 20-day stop-hit odds (MC-Risk v2, calibrated 20d only). Data: /static/terminal/stop_odds_20d.json
+let stopOdds20d = null;
+function stopOddsHtml(r) {
+  const row = stopOdds20d && stopOdds20d.rows ? stopOdds20d.rows[String(r.ticker || "").toUpperCase()] : null;
+  if (!row) return "";
+  const text = row.available && row.label ? row.label : "20-day stop-hit odds: unavailable (MC-Risk v2, calibrated 20d only, as of " + (stopOdds20d.as_of || "") + ")";
+  return '<div class="stop-odds-20d mono" data-stop-odds="' + esc(r.ticker) + '" style="font-size:10px;color:var(--muted);margin-top:3px;line-height:1.3">' + esc(text) + "</div>";
+}
+fetch("/static/terminal/stop_odds_20d.json", { cache: "no-cache" })
+  .then((res) => (res.ok ? res.json() : null))
+  .then((data) => {
+    if (!data || !data.rows) return;
+    stopOdds20d = data;
+    try { if (state.rows && state.rows.length) renderTable(); } catch (e) { /* bench not rendered yet; next render picks it up */ }
+  })
+  .catch(() => {});
 
 function renderTable() {
   const rows = filteredRows();
