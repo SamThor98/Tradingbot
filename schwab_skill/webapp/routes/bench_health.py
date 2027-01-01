@@ -62,11 +62,15 @@ def _refresh_bench_health_later() -> None:
     global _refreshing
     try:
         with _compute_lock:
-            payload = compute_bench_health(persist_history=True)
+            key = _cache_key()
+            payload = compute_bench_health(persist_history=False)
+            # Drop the result if the bench config changed while it was computing.
+            if _cache_key() != key:
+                return
             with _cache_lock:
                 _cache["payload"] = payload
                 _cache["at"] = time.monotonic()
-                _cache["key"] = _cache_key()
+                _cache["key"] = key
     except Exception as exc:
         LOG.warning("bench_health background refresh failed: %s", exc)
     finally:
