@@ -6,6 +6,7 @@
   <title>Old Logan Capital // Terminal Pro + Conviction</title>
   <link rel="stylesheet" href="/static/terminal/styles.css" />
   <link rel="stylesheet" href="/static/terminal/countdown.css" />
+  <link rel="stylesheet" href="/static/proto/terminal/callForm.css" />
   <script src="/static/vendor/lightweight-charts-4.1.3.standalone.production.js"></script>
   <script>window.appVersion = "__APP_VERSION__";</script>
   <style>
@@ -112,6 +113,13 @@
           <div id="previewBody" class="preview-body"></div>
         </aside>
       </div>
+      <details class="ol-details dcf-details" id="discretionaryCallDetails">
+        <summary><span>Log call</span></summary>
+        <div class="ol-details-body">
+          <div id="discretionaryCallHost" class="dcf-host"></div>
+        </div>
+      </details>
+      <div id="discretionaryScoreHost" class="dcf-host" hidden></div>
       <details class="ol-details" id="homeCatalystDetails">
         <summary><span>Catalysts</span><span class="ol-verdict-meta"></span></summary>
         <div class="ol-details-body"><section class="cd-next-strip" id="nextUpStrip" aria-label="Next up catalyst countdown"></section></div>
