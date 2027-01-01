@@ -334,7 +334,7 @@ function startBenchHydration(apply) {
     if (c?.data?.pillars) briefStore[sd.ticker] = c.data;
     else if (SNAPSHOT.briefs[sd.ticker]) briefStore[sd.ticker] = SNAPSHOT.briefs[sd.ticker];
   }
-  for (const sd of BENCH_SEED) sync.charts[sd.ticker] = "pending";
+  // Home does not request per-ticker charts, so they are not pending here.
   pushBench("cached");
   // Home uses bench prices. Chart fan-out waits until a conviction card opens.
   let deferredStarted = false;

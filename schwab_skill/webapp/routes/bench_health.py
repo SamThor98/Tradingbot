@@ -53,11 +53,47 @@ def _fresh(key: tuple[Any, ...]) -> bool:
     )
 
 
+_refresh_lock = threading.Lock()
+_refreshing = False
+
+
+def _refresh_bench_health_later() -> None:
+    """Recompute bench health off the request path and replace the cached payload."""
+    global _refreshing
+    try:
+        with _compute_lock:
+            payload = compute_bench_health(persist_history=True)
+            with _cache_lock:
+                _cache["payload"] = payload
+                _cache["at"] = time.monotonic()
+                _cache["key"] = _cache_key()
+    except Exception as exc:
+        LOG.warning("bench_health background refresh failed: %s", exc)
+    finally:
+        with _refresh_lock:
+            _refreshing = False
+
+
+def warm_bench_health() -> None:
+    """Fill the bench-health cache in the background so the first Home load is not the cold compute."""
+    threading.Thread(target=_refresh_bench_health_later, name="bench-health-warm", daemon=True).start()
+
+
 def _cached_bench_health() -> dict[str, Any]:
+    global _refreshing
     key = _cache_key()
     with _cache_lock:
         if _fresh(key):
             return copy.deepcopy(_cache["payload"])
+        stale = _cache["payload"] if _cache["payload"] is not None and _cache["key"] == key else None
+    if stale is not None:
+        with _refresh_lock:
+            start = not _refreshing
+            if start:
+                _refreshing = True
+        if start:
+            threading.Thread(target=_refresh_bench_health_later, name="bench-health-refresh", daemon=True).start()
+        return copy.deepcopy(stale)
     with _compute_lock:
         key = _cache_key()
         with _cache_lock:

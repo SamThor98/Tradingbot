@@ -814,6 +814,7 @@ async function hydrateVerdictBanner(sym) {
     }).join("");
   }
   reason.textContent = v.reason_line || "";
+  if (v.reason_line) pill.title = String(v.reason_line);
 }
 
 
@@ -849,12 +850,12 @@ async function loadTickerTimeline(sym) {
     if (events.some((ev) => String(ev.ticker || "").toUpperCase() === ticker && ev.date === date)) continue;
     events.push({ ticker, date, event: label, tier: entry.tier, days_until: null });
   }
-  const own = events.filter((ev) => String(ev.ticker || "").toUpperCase() === sym)
-    .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
-  const rest = events.filter((ev) => String(ev.ticker || "").toUpperCase() !== sym)
-    .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
-  rail.innerHTML = [...own, ...rest].map((ev) => timelineNode(ev, sym)).join("") || '<span class="mono muted">No dated catalysts</span>';
-  if (meta) meta.textContent = own.length ? sym + " dated catalysts, then Ready Bench by next catalyst" : "Ready Bench catalysts by date";
+  const ordered = events.slice().sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+  const own = ordered.filter((ev) => String(ev.ticker || "").toUpperCase() === sym);
+  rail.innerHTML = ordered.map((ev) => timelineNode(ev, sym)).join("") || '<span class="mono muted">No dated catalysts</span>';
+  if (meta) meta.textContent = "Ready Bench catalysts by date";
+  const current = rail.querySelector(".tl-node.current");
+  if (current && current.scrollIntoView) current.scrollIntoView({ inline: "nearest", block: "nearest" });
   rail.querySelectorAll(".tl-node").forEach((n) => n.addEventListener("click", () => {
     if (n.dataset.t) switchTicker(n.dataset.t);
   }));

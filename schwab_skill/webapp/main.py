@@ -463,6 +463,12 @@ async def _lifespan(_app: "FastAPI"):
 
     if get_webapp_startup_job_recovery_enabled(SKILL_DIR):
         _run_startup_job_recovery()
+    try:
+        from webapp.routes.bench_health import warm_bench_health
+
+        warm_bench_health()
+    except Exception as exc:
+        LOG.debug("bench health warm skipped: %s", exc)
     clock = None
     if get_webapp_startup_operator_clock_enabled(SKILL_DIR):
         from core.operator_clock import OperatorClock
