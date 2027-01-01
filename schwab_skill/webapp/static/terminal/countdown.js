@@ -41,7 +41,7 @@ export function urgencyForDays(days) {
 }
 
 export function daysLabel(days) {
-  if (days === null || days === undefined) return "TBD";
+  if (days === null || days === undefined) return "";
   if (days === 0) return "TODAY";
   if (days < 0) return Math.abs(days) + "d ago";
   return days + "d";
@@ -63,30 +63,30 @@ export function typeLabel(ev) {
 }
 
 function flags(ev) {
-  const out = [];
-  if (ev?.verified === false && !ev?.estimated) out.push('<span class="cd-flag cd-unverified">UNVERIFIED</span>');
-  if (ev?.estimated) out.push('<span class="cd-flag cd-est">EST</span>');
-  return out.join("");
+  return ev?.estimated ? '<span class="cd-flag cd-est">EST</span>' : "";
 }
 
 function titleOf(ev) {
   const bits = [ev?.event || "", ev?.date || ""];
   if (ev?.note) bits.push(ev.note);
-  if (ev?.source_url) bits.push(ev.source_url);
-  return bits.filter(Boolean).join(" · ");
+  return bits.filter(Boolean).join(" | ");
 }
 
 /** Compact chip for a bench row: "9d" with urgency glow, plus the event line. */
 export function countdownChipHtml(ev, fallbackDays = null, fallbackText = "") {
   if (!ev) {
-    const u = urgencyForDays(fallbackDays);
-    return '<span class="cd-chip cd-' + u + '">' + escHtml(fallbackDays !== null ? fallbackDays + "d" : "—") + "</span>" +
-      '<span class="cat-txt" title="' + escHtml(fallbackText) + '">' + escHtml(fallbackText) + "</span>";
+    const chip = fallbackDays !== null && fallbackDays !== undefined
+      ? '<span class="cd-chip cd-' + urgencyForDays(fallbackDays) + '">' + escHtml(fallbackDays + "d") + "</span>"
+      : "";
+    const txt = fallbackText ? '<span class="cat-txt">' + escHtml(fallbackText) + "</span>" : "";
+    return chip + txt;
   }
   const u = ev.urgency || urgencyForDays(ev.days_until);
-  return '<span class="cd-chip cd-' + escHtml(u) + '" title="' + escHtml(titleOf(ev)) + '">' + escHtml(daysLabel(ev.days_until)) + "</span>" +
+  const days = daysLabel(ev.days_until);
+  const chip = days ? '<span class="cd-chip cd-' + escHtml(u) + '" title="' + escHtml(titleOf(ev)) + '">' + escHtml(days) + "</span>" : "";
+  return chip +
     '<span class="cat-txt cd-event" title="' + escHtml(titleOf(ev)) + '"><b class="cd-type">' + escHtml(typeLabel(ev)) + "</b> " +
-    escHtml(ev.event) + ' <span class="cd-date mono">' + escHtml(shortDate(ev.date)) + "</span>" + flags(ev) + "</span>";
+    escHtml(ev.event) + (ev.date ? ' <span class="cd-date mono">' + escHtml(shortDate(ev.date)) + "</span>" : "") + flags(ev) + "</span>";
 }
 
 /** Top "next up" strip: the soonest dated events across the bench. */
@@ -100,10 +100,9 @@ export function nextUpStripHtml(events, asOf) {
       '<span class="cd-next-body"><span class="cd-next-top"><strong class="mono">' + escHtml(ev.ticker) + '</strong>' +
       '<span class="cd-type">' + escHtml(typeLabel(ev)) + "</span>" + (ev.tier ? '<span class="cd-tier">T' + escHtml(ev.tier) + "</span>" : "") + flags(ev) + "</span>" +
       '<span class="cd-next-event">' + escHtml(ev.event) + "</span>" +
-      '<span class="cd-next-date mono">' + escHtml(shortDate(ev.date)) + ", " + escHtml(String(ev.date).slice(0, 4)) + "</span></span></button>";
+      (ev.date ? '<span class="cd-next-date mono">' + escHtml(shortDate(ev.date)) + ", " + escHtml(String(ev.date).slice(0, 4)) + "</span>" : "") + "</span></button>";
   }).join("");
-  return '<div class="cd-next-head"><span class="kicker">NEXT UP · CATALYST COUNTDOWN</span>' +
-    '<span class="mono cd-next-asof">as of ' + escHtml(asOf || todayIso()) + " · red ≤7d · amber ≤30d</span></div>" +
+  return '<div class="cd-next-head"><span class="kicker">NEXT UP</span></div>' +
     '<div class="cd-next-rail">' + items + "</div>";
 }
 
@@ -111,13 +110,11 @@ export function nextUpStripHtml(events, asOf) {
 export function eventTimelineHtml(events, sym) {
   return (events || []).map((ev) => {
     const u = ev.urgency || urgencyForDays(ev.days_until);
-    const unverified = ev.verified === false && !ev.estimated;
-    const src = ev.source_url ? '<a class="cd-src" href="' + escHtml(ev.source_url) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">source</a>' : "";
-    return '<div class="tl-node cd-node cd-' + escHtml(u) + (ev.tier === 1 ? " t1" : "") + (ev.ticker === sym ? " current" : "") + (unverified ? " cd-is-unverified" : "") + '" data-t="' + escHtml(ev.ticker) + '" title="' + escHtml(titleOf(ev)) + '">' +
-      '<div class="tl-top"><strong class="mono">' + escHtml(ev.ticker) + '</strong><span class="tl-days cd-days cd-' + escHtml(u) + '">' +
-      escHtml(ev.days_until === null || ev.days_until === undefined ? "TBD" : ev.days_until < 0 ? daysLabel(ev.days_until) : ev.days_until === 0 ? "TODAY" : "T-" + ev.days_until + "d") + "</span></div>" +
+    const daysTxt = ev.days_until === null || ev.days_until === undefined ? "" : ev.days_until < 0 ? daysLabel(ev.days_until) : ev.days_until === 0 ? "TODAY" : "T-" + ev.days_until + "d";
+    return '<div class="tl-node cd-node cd-' + escHtml(u) + (ev.tier === 1 ? " t1" : "") + (ev.ticker === sym ? " current" : "") + '" data-t="' + escHtml(ev.ticker) + '" title="' + escHtml(titleOf(ev)) + '">' +
+      '<div class="tl-top"><strong class="mono">' + escHtml(ev.ticker) + '</strong>' + (daysTxt ? '<span class="tl-days cd-days cd-' + escHtml(u) + '">' + escHtml(daysTxt) + "</span>" : "") + "</div>" +
       '<span class="tl-desc"><b class="cd-type">' + escHtml(typeLabel(ev)) + "</b> " + escHtml(ev.event) + "</span>" +
-      '<span class="tl-date mono">' + escHtml(ev.date) + (ev.tier ? " • T" + escHtml(ev.tier) : "") + " " + flags(ev) + " " + src + "</span></div>";
+      '<span class="tl-date mono">' + escHtml(ev.date || "") + (ev.tier ? " | T" + escHtml(ev.tier) : "") + " " + flags(ev) + "</span></div>";
   }).join("");
 }
 
