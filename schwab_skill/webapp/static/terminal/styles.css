@@ -557,3 +557,32 @@ details.ol-details > summary:hover {
   color: #7f91ab;
 }
 .ol-pager-btns { display: flex; gap: 6px; }
+
+
+/* Approved Home nav: Ready Bench / Conviction, desk links stay in the command palette and mobile menu. */
+@media (min-width: 761px) {
+  .mode-tabs { display: flex; }
+  .desk-nav { display: none; }
+}
+.stop-odds-20d {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+/* Restore the approved Home search and stacked catalyst labels. */
+@media (min-width: 1181px) {
+  .cmd-center { display: flex; flex: 0 1 320px; justify-content: center; min-width: 0; }
+  .cmd-center .palette-trigger { width: 320px; max-width: 100%; }
+}
+@media (min-width: 1181px) and (max-width: 1350px) {
+  .cmd-center .palette-trigger > span:not(.search-ico) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+table .cat-cell .cat-days { display: block; margin-bottom: 3px; }
+table .cat-cell .cat-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; color: var(--muted); font-size: 11px; }

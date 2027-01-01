@@ -491,7 +491,7 @@ function applyCached() {
 async function hydrate() {
   setSyncState("SYNCING");
   const detailsEl = document.getElementById("dataDetailsWrap");
-  const wantSecondary = Boolean(detailsEl && detailsEl.open);
+  const wantSecondary = !detailsEl || detailsEl.open;
   const primaryUrls = [
     "/api/data/health",
     "/api/platform/data-health",
@@ -606,14 +606,17 @@ async function hydrateDataLayerHealth() {
   }
   body.innerHTML = rows.map((s) => {
     const dr = Array.isArray(s.date_range) ? (s.date_range[1] || "\u2014") : "\u2014";
-    const iss = (s.issues || []).map((x) => escapeHtml(x)).join("; ");
+    const rawIssues = (s.issues || []).map((x) => String(x));
+    const shortIssue = rawIssues.length ? rawIssues[0].split(/[.;]/)[0].slice(0, 72) : "";
+    const iss = escapeHtml(shortIssue);
+    const issTitle = escapeHtml(rawIssues.join("; "));
     return `<tr>
       <td>${escapeHtml(s.name)}</td>
       <td class="mono">${escapeHtml(dr)}</td>
       <td class="mono">${formatInt(s.row_count || 0)}</td>
       <td class="mono">${escapeHtml(String(s.last_check || "").replace("T", " ").slice(0, 16))}</td>
       <td>${dlPill(s.status)}</td>
-      <td class="dl-issues">${iss}</td>
+      <td class="dl-issues" title="${issTitle}">${iss}</td>
     </tr>`;
   }).join("");
 }
