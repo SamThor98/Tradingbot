@@ -314,7 +314,9 @@ def run_supervisor(
     state["base_url"] = base_url
     save_state(state)
 
-    client = DashboardClient(base_url, (os.getenv("WEB_API_KEY") or "").strip())
+    from core.dashboard_auth import dashboard_operator_key
+
+    client = DashboardClient(base_url, dashboard_operator_key(base_url, SKILL_DIR))
     try:
         if horizon_only:
             try:

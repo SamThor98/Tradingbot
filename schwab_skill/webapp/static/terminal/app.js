@@ -33,13 +33,12 @@ import {
   zoneMeta, zonePositionPct, fmtPrice, fmtPct, esc, renderSvgSparkline, mountLightweightChart,
   readCache, readyRowsOf, healthRowsOf, attachBrief, syncPillarStates, pillarInfo, pillarBadgeText,
   pillarTitle, pillarScoreText, buyDistance, fetchCached, tickPrice, REDUCED_MOTION,
-  applySecDerived, compactSec
+  applySecDerived, compactSec, barDay
 } from "/static/terminal/data.js";
 import { SNAPSHOT } from "/static/terminal/snapshot.js";
 // Bench hydration shared by boot: cached snapshot first, then live ready-bench / bench-health as each resolves.
 const benchLive = { health: null, ready: null };
 const briefStore = {};
-const chartLast = {};
 // SEC per-ticker store (fundamentals/XBRL inflection, filed earnings 8-Ks, Form 4). Snapshot seed first, live refresh after.
 const secStore = JSON.parse(JSON.stringify(SNAPSHOT.sec || {}));
 const SEC_KINDS = ["fundamentals", "earnings", "insiders"];
@@ -61,8 +60,7 @@ async function loadSecData(rows) {
           if (cc) {
             secStore[r.ticker] = secStore[r.ticker] || {};
             secStore[r.ticker][kind] = cc;
-            const m = mergedBenchRows();
-            if (m && benchApply) benchApply(m, "sec");
+            scheduleBenchRender("sec");
           }
         }
       }
@@ -87,22 +85,185 @@ function loadOneBrief(r) {
     fetchCached(path, 240000, (c) => { if (c.data?.pillars) briefStore[r.ticker] = c.data; }).then((res) => {
       if (res.ok && res.data?.pillars) {
         briefStore[r.ticker] = res.data;
-        const m = mergedBenchRows();
-        if (m && benchApply) benchApply(m, "briefs");
+        scheduleBenchRender("briefs");
       }
       resolve();
     });
   });
 }
-// Fill missing last prices from cached daily bars (fast, ~1-4s) instead of waiting on slow bench calls.
-async function fillPricesFromCharts(rows) {
-  for (const r of rows) {
-    const path = "/api/chart/" + encodeURIComponent(r.ticker) + "?days=180";
-    const res = await fetchCached(path, 120000);
-    const v = res && res.ok ? lastCloseOf(res.data?.candles) : null;
-    if (v && !r.last) { chartLast[r.ticker] = v; const m = mergedBenchRows(); if (m && benchApply) benchApply(m, "chart"); }
+// One price per ticker for the bench, mobile cards, preview and conviction card.
+// Live API responses always replace seed/cached values; among live values the newest date wins.
+const priceBook = {};
+function offerPrice(sym, key, value, asOf, live, source, rank) {
+  sym = String(sym || "").toUpperCase();
+  const v = Number(value);
+  if (!sym || value === null || value === undefined || value === "" || !Number.isFinite(v) || v <= 0) return false;
+  const day = asOf ? barDay(asOf) : "";
+  const book = priceBook[sym] || (priceBook[sym] = {});
+  const next = { value: v, asOf: /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : "", live, source, rank };
+  const prev = book[key];
+  book[key] = next;
+  return !prev || prev.value !== next.value || prev.asOf !== next.asOf || prev.live !== next.live;
+}
+function offerChartPrice(sym, data, live) {
+  const arr = (data && (data.candles || data.bars)) || [];
+  let best = null;
+  for (const c of arr) {
+    if (!c || c.close === null || c.close === undefined) continue;
+    const v = Number(c.close);
+    const day = barDay(c.time ?? c.date);
+    if (!Number.isFinite(v) || v <= 0 || !day) continue;
+    if (!best || day >= best.day) best = { day, v };
+  }
+  if (!best) return false;
+  const provider = data && data.provider ? " · " + String(data.provider) : "";
+  const book = priceBook[String(sym).toUpperCase()] || {};
+  const prev = book.chart;
+  if (prev && prev.live && live && prev.asOf > best.day) return false;
+  if (prev && prev.live && !live) return false;
+  return offerPrice(sym, "chart", best.v, best.day, live, (live ? "Daily chart" : "Saved chart snapshot") + provider, 3);
+}
+function bestPrice(sym) {
+  const all = Object.values(priceBook[String(sym).toUpperCase()] || {});
+  const live = all.filter((x) => x.live);
+  const pool = live.length ? live : all;
+  pool.sort((a, b) => (b.asOf.localeCompare(a.asOf)) || (b.rank - a.rank));
+  return pool[0] || null;
+}
+function shortDay(day) {
+  if (!day) return "date unknown";
+  const dt = new Date(day + "T12:00:00Z");
+  return dt.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+function priceStamp(r) {
+  if (!r || !r.priceSource) return "";
+  return (r.priceLive ? "as of " : "Saved ") + shortDay(r.priceAsOf);
+}
+function priceTitle(r) {
+  if (!r || !r.priceSource) return "";
+  return r.priceSource + (r.priceAsOf ? " · as of " + r.priceAsOf : "");
+}
+function applyPrice(row) {
+  const best = bestPrice(row.ticker);
+  if (!best) return row;
+  const changed = row.last !== best.value;
+  row.last = best.value;
+  row.priceAsOf = best.asOf;
+  row.priceSource = best.source;
+  row.priceLive = best.live;
+  if (changed || !row.zoneStatus || row.zoneStatus === "unmeasured") {
+    const last = best.value, stop = row.stop, lo = row.buyLow, hi = row.buyHigh, trim = row.trim;
+    if (last <= stop) row.zoneStatus = "below_stop";
+    else if (last <= stop * 1.04) row.zoneStatus = "near_stop";
+    else if (last >= lo && last <= hi) row.zoneStatus = "in_buy_zone";
+    else if (Number.isFinite(trim) && last >= trim * 0.98) row.zoneStatus = "at_trim_target";
+    else if (last > hi) row.zoneStatus = "above_buy_zone";
+    else row.zoneStatus = "unmeasured";
+    const pct = (t) => (t !== null && Number.isFinite(t) ? ((t - last) / last) * 100 : null);
+    row.pctToStop = pct(stop);
+    row.pctToBuy = pct(lo);
+    row.pctToTrim = pct(trim);
+  }
+  return row;
+}
+
+const sync = { ready: "pending", health: "pending", charts: {} };
+function benchPriceOffers(kind, rows, live) {
+  for (const x of rows || []) {
+    const sym = String(x.ticker || "").toUpperCase();
+    const v = x.last_close ?? x.price;
+    const day = x.last_bar_date || x.last_date || "";
+    offerPrice(sym, kind, v, day, live, (live ? "" : "Saved ") + (kind === "health" ? "bench health" : "ready bench"), kind === "health" ? 2 : 1);
   }
 }
+function seedPrices() {
+  for (const sd of BENCH_SEED) {
+    offerPrice(sd.ticker, "seed", sd.last_close, sd.last_date, false, "Saved bench snapshot", 0);
+    const ch = readCache("/api/chart/" + sd.ticker + "?days=180");
+    if (ch && ch.data) offerChartPrice(sd.ticker, ch.data, false);
+    if (!priceBook[sd.ticker]?.chart) offerChartPrice(sd.ticker, { candles: SNAPSHOT.charts[sd.ticker] || [] }, false);
+  }
+}
+function renderSyncStatus() {
+  const charts = Object.values(sync.charts);
+  const done = charts.filter((x) => x === "ok").length;
+  const failedCharts = charts.filter((x) => x === "failed").length;
+  const bench = [sync.ready, sync.health];
+  const benchOk = bench.filter((x) => x === "ok").length;
+  const anyLive = benchOk > 0 || done > 0;
+  const pending = bench.includes("pending") || charts.includes("pending");
+  const failed = bench.filter((x) => x === "failed").length + failedCharts;
+  let badge, text;
+  if (!anyLive) {
+    badge = pending ? "LOADING" : "OFFLINE";
+    text = pending ? "Showing saved snapshot; loading live data…" : "Live data unavailable; showing saved snapshot";
+  } else if (pending) {
+    badge = "SYNCING";
+    const waiting = [sync.ready === "pending" ? "ready bench" : "", sync.health === "pending" ? "bench health" : "", charts.includes("pending") ? "daily prices" : ""].filter(Boolean);
+    text = "Live prices " + done + "/" + charts.length + "; loading " + waiting.join(", ") + "…";
+  } else if (failed) {
+    badge = "PARTIAL";
+    text = "Partial live data: bench " + benchOk + "/2 · prices " + done + "/" + charts.length;
+  } else {
+    badge = "LIVE";
+    const when = sync.lastSuccess ? new Date(sync.lastSuccess).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" }) + " CT" : "";
+    text = ("Live data synced " + when).trim();
+  }
+  const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  set("kpiLive", badge);
+  set("kpiSyncSub", text);
+  const header = document.getElementById("liveStatus");
+  if (header) { header.textContent = badge; header.dataset.state = badge.toLowerCase(); header.title = text; }
+}
+function markLive() { sync.lastSuccess = Date.now(); }
+
+const chartPriceRequested = new Set();
+async function fillPricesFromCharts(rows) {
+  const queue = [];
+  for (const r of rows) {
+    const sym = String(r.ticker || "").toUpperCase();
+    if (sym && !chartPriceRequested.has(sym)) {
+      chartPriceRequested.add(sym);
+      sync.charts[sym] = "pending";
+      queue.push(sym);
+    }
+  }
+  const open = new URLSearchParams(window.location.search).get("ticker");
+  if (open) queue.sort((a, b) => (b === open.toUpperCase()) - (a === open.toUpperCase()));
+  const worker = async () => {
+    while (queue.length) {
+      const sym = queue.shift();
+      const res = await fetchCached("/api/chart/" + encodeURIComponent(sym) + "?days=180", 120000);
+      const ok = Boolean(res && res.ok && res.data);
+      if (ok) offerChartPrice(sym, res.data, true);
+      const book = priceBook[sym] || {};
+      const have = Boolean(ok && book.chart && book.chart.live);
+      sync.charts[sym] = have ? "ok" : "failed";
+      if (have) markLive();
+      scheduleBenchRender("chart");
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+}
+let renderTimer = null;
+function pushBench(src) {
+  let rows = mergedBenchRows();
+  if (!rows) {
+    rows = BENCH_SEED.map((sd) => {
+      const r = normalizeBenchRow(sd, null, null);
+      syncPillarStates(r);
+      if (briefStore[sd.ticker]) attachBrief(r, briefStore[sd.ticker]);
+      if (secStore[sd.ticker]) applySecDerived(r, secStore[sd.ticker]);
+      return applyPrice(r);
+    });
+  }
+  if (benchApply) benchApply(rows, src);
+}
+function scheduleBenchRender(src) {
+  if (renderTimer) return;
+  renderTimer = setTimeout(() => { renderTimer = null; pushBench(src); }, 120);
+}
+
 function snapshotChart(sym, days) {
   const c = SNAPSHOT.charts[sym];
   if (!c || !c.length) return null;
@@ -123,39 +284,50 @@ function mergedBenchRows() {
     syncPillarStates(row);
     if (briefStore[sym]) attachBrief(row, briefStore[sym]);
     if (secStore[sym]) applySecDerived(row, secStore[sym]);
-    if (!row.last && chartLast[sym]) row.last = chartLast[sym];
-    return row;
+    return applyPrice(row);
   });
 }
 function startBenchHydration(apply) {
+  seedPrices();
   for (const [kind, path] of [["ready", "/api/ready-bench"], ["health", "/api/bench-health"]]) {
     const rows = benchRowsFrom(kind, readCache(path));
-    if (rows) benchLive[kind] = rows;
+    if (rows) { benchLive[kind] = rows; benchPriceOffers(kind, rows, false); }
   }
   benchApply = apply;
-  for (const s of BENCH_SEED) {
-    const c = readCache("/api/research-briefs/" + s.ticker);
-    if (c?.data?.pillars) briefStore[s.ticker] = c.data;
-    else if (SNAPSHOT.briefs[s.ticker]) briefStore[s.ticker] = SNAPSHOT.briefs[s.ticker];
-    const ch = readCache("/api/chart/" + s.ticker + "?days=180");
-    const v = lastCloseOf(ch?.data?.candles) || lastCloseOf(SNAPSHOT.charts[s.ticker]);
-    if (v) chartLast[s.ticker] = v;
+  for (const sd of BENCH_SEED) {
+    const c = readCache("/api/research-briefs/" + sd.ticker);
+    if (c?.data?.pillars) briefStore[sd.ticker] = c.data;
+    else if (SNAPSHOT.briefs[sd.ticker]) briefStore[sd.ticker] = SNAPSHOT.briefs[sd.ticker];
   }
-  const cached = mergedBenchRows();
-  if (cached) apply(cached, "cached");
-  else { const seed = BENCH_SEED.map((s) => { const r = normalizeBenchRow(s, null, null); syncPillarStates(r); if (briefStore[s.ticker]) attachBrief(r, briefStore[s.ticker]); if (secStore[s.ticker]) applySecDerived(r, secStore[s.ticker]); if (chartLast[s.ticker]) r.last = chartLast[s.ticker]; return r; }); apply(seed, "seed"); }
+  for (const sd of BENCH_SEED) sync.charts[sd.ticker] = "pending";
+  pushBench("cached");
+  // Prices load immediately; don't wait for the slower bench endpoints.
+  fillPricesFromCharts(BENCH_SEED);
   let deferredStarted = false;
-  const startDeferred = () => { if (deferredStarted) return; deferredStarted = true; loadBriefs(BENCH_SEED); fillPricesFromCharts(BENCH_SEED); loadSecData(BENCH_SEED); };
+  const startDeferred = () => {
+    if (deferredStarted) return;
+    deferredStarted = true;
+    const current = mergedBenchRows() || BENCH_SEED;
+    loadBriefs(current);
+    loadSecData(current);
+  };
   setTimeout(startDeferred, 20000);
-  apiGet("/api/ready-bench", 240000).then((res) => {
-    startDeferred();
-    const rows = benchRowsFrom("ready", res);
-    if (rows) { benchLive.ready = rows; const m = mergedBenchRows(); if (m) apply(m, "ready-bench"); }
-  });
-  apiGet("/api/bench-health", 240000).then((res) => {
-    const rows = benchRowsFrom("health", res);
-    if (rows) { benchLive.health = rows; const m = mergedBenchRows(); if (m) apply(m, "bench-health"); }
-  });
+  for (const [kind, path, src] of [["ready", "/api/ready-bench", "ready-bench"], ["health", "/api/bench-health", "bench-health"]]) {
+    apiGet(path, 240000).then((res) => {
+      const rows = benchRowsFrom(kind, res);
+      if (rows) {
+        benchLive[kind] = rows;
+        benchPriceOffers(kind, rows, true);
+        sync[kind] = "ok";
+        markLive();
+        fillPricesFromCharts(rows);
+      } else {
+        sync[kind] = "failed";
+      }
+      if (kind === "ready") startDeferred();
+      pushBench(src);
+    });
+  }
 }
 function lastCloseOf(candles) {
   const arr = candles || [];
@@ -264,7 +436,7 @@ function renderTable() {
         </div>
         <span class="sector-sub">${esc(r.sector)}</span>
       </td>
-      <td class="num mono"><strong>${fmtPrice(r.last)}</strong><span class="sector-sub bd-${buyDistance(r).kind}">${esc(buyDistance(r).text)}</span></td>
+      <td class="num mono"><strong title="${esc(priceTitle(r))}">${fmtPrice(r.last)}</strong><span class="sector-sub price-asof" title="${esc(priceTitle(r))}">${esc(priceStamp(r))}</span><span class="sector-sub bd-${buyDistance(r).kind}">${esc(buyDistance(r).text)}</span></td>
       <td>${renderZoneBar(r)}</td>
       <td><div class="pillar-leds">${leds}</div></td>
       <td class="cat-cell">
@@ -306,7 +478,7 @@ function renderBenchCards(rows) {
     return `<article class="bench-card ${i === state.selectedIdx ? "selected" : ""}" data-idx="${i}" data-ticker="${esc(r.ticker)}">
       <div class="bc-top">
         <div class="bc-sym"><span class="sym-name mono">${esc(r.ticker)}</span><span class="tier-badge ${r.tier === 1 ? "t1" : ""}">T${r.tier}</span><span class="zone-pill ${zm.cls}">${zm.label}</span></div>
-        <div class="bc-px mono"><strong>${fmtPrice(r.last)}</strong><span class="bd-${bd.kind}">${esc(bd.text)}</span></div>
+        <div class="bc-px mono"><strong title="${esc(priceTitle(r))}">${fmtPrice(r.last)}</strong><span class="price-asof" title="${esc(priceTitle(r))}">${esc(priceStamp(r))}</span><span class="bd-${bd.kind}">${esc(bd.text)}</span></div>
       </div>
       ${renderZoneBar(r)}
       <div class="bc-bottom">
@@ -337,7 +509,7 @@ function renderPreview(r) {
       <span class="zone-pill ${zm.cls}">${zm.label}</span>
     </div>
     <div class="prev-grid mono">
-      <div class="prev-stat"><span>LAST PRICE</span><strong>${fmtPrice(r.last)}</strong></div>
+      <div class="prev-stat"><span>LAST PRICE</span><strong>${fmtPrice(r.last)}</strong><span class="price-asof" title="${esc(priceTitle(r))}">${esc(priceStamp(r))}</span></div>
       <div class="prev-stat"><span>STOP (${fmtPct(r.pctToStop)})</span><strong style="color:var(--crimson)">${fmtPrice(r.stop)}</strong></div>
       <div class="prev-stat"><span>BUY ZONE</span><strong style="color:var(--emerald)">${fmtPrice(r.buyLow)}–${fmtPrice(r.buyHigh)}</strong></div>
       <div class="prev-stat"><span>TRIM (${fmtPct(r.pctToTrim)})</span><strong style="color:var(--amber)">${fmtPrice(r.trim)}</strong></div>
@@ -395,6 +567,7 @@ function renderConviction(sym) {
   $("dhSector").textContent = row.sector;
   $("dhStory").textContent = row.actionLabel;
   tickPrice($("hubPrice"), row.last);
+  renderPriceStamp(row);
   $("dhDeltas").textContent = buyDistance(row).text + " • Stop " + fmtPrice(row.stop) + " (" + fmtPct(row.pctToStop) + ") • Buy " + fmtPrice(row.buyLow) + "–" + fmtPrice(row.buyHigh) + " • Trim " + fmtPrice(row.trim) + " (" + fmtPct(row.pctToTrim) + ")";
   $("dossierZone").innerHTML = renderZoneBar(row);
   $("levelChips").innerHTML =
@@ -451,11 +624,18 @@ async function loadTickerChart(row) {
   if (cachedChart && cachedChart.data && cachedChart.data.candles && cachedChart.data.candles.length) draw(cachedChart.data.candles);
   else el.innerHTML = '<div class="chart-loading mono"><span class="load-ring"></span>Loading live OHLCV candles for ' + esc(row.ticker) + '…</div>';
   const res = await apiGet(chartPath, 120000);
-  if (state.activeTicker !== row.ticker || state.chartDays !== Number(chartPath.split("days=")[1])) return;
-  const candles = (res.data && (res.data.candles || res.data.bars)) || [];
+  const candles = (res.ok && res.data && (res.data.candles || res.data.bars)) || [];
   if (candles.length) {
-    const v = lastCloseOf(candles);
-    if (v) { chartLast[row.ticker] = v; if (!row.last) { row.last = v; tickPrice($("hubPrice"), row.last); } }
+    if (offerChartPrice(row.ticker, res.data, true)) scheduleBenchRender("chart");
+    const current = state.rows.find((r) => r.ticker === row.ticker);
+    if (!current && state.activeTicker === row.ticker) {
+      applyPrice(row);
+      tickPrice($("hubPrice"), row.last);
+      renderPriceStamp(row);
+    }
+  }
+  if (state.activeTicker !== row.ticker || state.chartDays !== Number(chartPath.split("days=")[1])) return;
+  if (candles.length) {
     draw(candles);
   } else if (!drew) {
     el.innerHTML = '<div class="chart-loading mono">' + esc(row.ticker) + ' candles unavailable right now (Stop ' + fmtPrice(row.stop) + ' • Buy ' + fmtPrice(row.buyLow) + '–' + fmtPrice(row.buyHigh) + ' • Trim ' + fmtPrice(row.trim) + ')</div>';
@@ -542,6 +722,7 @@ function paletteItems(q) {
   const base = [
     ...state.rows.map((r) => ({ label: `${r.ticker} — Conviction card`, sub: `${zoneMeta(r.zoneStatus).label} • ${r.actionLabel}`, run: () => openTickerHub(r.ticker) })),
     { label: "View: Ready Bench Home", sub: "Return to matrix", run: () => setView("home") },
+    ...Array.from(document.querySelectorAll(".desk-nav a")).filter((a) => a.getAttribute("href") !== "/").map((a) => ({ label: "Go to: " + a.textContent.trim(), sub: "Dashboard section", run: () => { window.location.href = a.getAttribute("href"); } })),
     { label: "Filter: In Buy Zone Only", sub: "Narrow matrix", run: () => { state.filter = "in_buy_zone"; setView("home"); renderTable(); } },
     { label: "Filter: Show All Ready Bench", sub: "Reset filters", run: () => { state.filter = "all"; setView("home"); renderTable(); } },
   ];
@@ -579,19 +760,27 @@ async function hydrate() {
   if (impR.status === "fulfilled" && impR.value.ok) state.impacts = impR.value.data?.items || [];
   if (synR.status === "fulfilled" && synR.value.ok) state.synapses = synR.value.data?.findings || synR.value.data?.synapses || [];
 
-  if (!state.rows.some((r) => r.last)) $("kpiSyncSub").textContent = "IWM + Calendar live; bench prices loading";
+  if (!state.rows.some((r) => r.last)) renderSyncStatus();
 }
 startBenchHydration((rows, src) => {
   state.rows = rows;
-  $("kpiSyncSub").textContent = src === "cached" ? "Last saved bench snapshot; refreshing live" : `Live APIs synced (${src})`;
+  renderSyncStatus();
   renderKpis();
   renderTable();
   if (state.activeTicker && $("viewTicker").classList.contains("active")) { refreshHubHeader(); }
 });
+function renderPriceStamp(row) {
+  const el = $("hubPriceAsOf");
+  if (!el) return;
+  el.textContent = row.priceSource ? "as of " + shortDay(row.priceAsOf) + " · " + row.priceSource : "";
+  el.title = priceTitle(row);
+  const kicker = document.querySelector(".dh-price-box .kicker");
+  if (kicker) kicker.textContent = row.priceLive ? "LATEST DAILY PRICE" : "SNAPSHOT PRICE";
+}
 function refreshHubHeader() {
   const row = state.rows.find((r) => r.ticker === state.activeTicker);
   if (!row) return;
-  if (row.last) tickPrice($("hubPrice"), row.last);
+  renderConviction(row.ticker);
 }
 
 /* EVENTS */
@@ -652,3 +841,23 @@ window.addEventListener("keydown", (e) => {
 });
 
 hydrate();
+
+/* Mobile navigation menu */
+(function initMobileNav() {
+  const btn = $("mobileNavToggle");
+  const nav = $("deskNav");
+  if (!btn || !nav) return;
+  const setOpen = (open) => {
+    nav.classList.toggle("mobile-open", open);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+  };
+  btn.addEventListener("click", () => setOpen(btn.getAttribute("aria-expanded") !== "true"));
+  const search = $("mobileSearch");
+  if (search) search.addEventListener("click", () => { setOpen(false); openPalette(); });
+  document.addEventListener("click", (e) => {
+    if (!nav.contains(e.target) && !btn.contains(e.target)) setOpen(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && nav.classList.contains("mobile-open")) { setOpen(false); btn.focus(); }
+  });
+})();

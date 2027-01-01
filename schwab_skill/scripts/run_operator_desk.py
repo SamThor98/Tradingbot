@@ -8,7 +8,6 @@ Examples:
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 from pathlib import Path
 
@@ -36,7 +35,9 @@ def main() -> int:
     from config import get_operator_desk_base_url, get_operator_desk_scan_timeout_sec
 
     base_url = args.base_url.strip() or get_operator_desk_base_url(SKILL_DIR)
-    tools = DashboardTools(base_url, api_key=os.environ.get("WEB_API_KEY", "").strip())
+    from core.dashboard_auth import dashboard_operator_key
+
+    tools = DashboardTools(base_url, api_key=dashboard_operator_key(base_url, SKILL_DIR))
     brief = run_operator_desk(
         tools,
         skill_dir=SKILL_DIR,
