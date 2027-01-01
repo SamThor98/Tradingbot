@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Old Logan Capital // Conviction Canvas</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="/static/vendor/lightweight-charts-4.1.3.standalone.production.js"></script>
+</head>
+<body>
+  <header class="editorial-bar">
+    <div class="ed-left">
+      <button class="brand" id="homeBtn">
+        <span class="brand-badge">OL</span>
+        <span class="brand-name">OLD LOGAN <em>Conviction Canvas</em></span>
+      </button>
+    </div>
+    <div class="ed-regime" id="regimeBar">
+      <span class="pulse"></span>
+      <strong id="regimeLabel">IWM GATE</strong>
+      <span class="mono" id="regimeNums">Syncing…</span>
+      <span id="regimeChart"></span>
+    </div>
+    <div class="ed-right">
+      <input type="search" id="searchBox" class="search-input" placeholder="Search bench ticker…" />
+    </div>
+  </header>
+
+  <main class="canvas-shell">
+    <!-- HOME VIEW: CATALYST TIMELINE + EDITORIAL CONVICTION CARDS -->
+    <section class="page active" id="pageHome">
+      <div class="hero-band">
+        <div>
+          <span class="kicker">READY BENCH // B0_IWM LONG-ONLY</span>
+          <h1 class="hero-title">Ten asymmetric setups, scored on four pillars.</h1>
+        </div>
+        <div class="filter-pills" id="filterPills">
+          <button class="pill active" data-f="all">All 10</button>
+          <button class="pill" data-f="tier1">Tier 1 PDUFA</button>
+          <button class="pill" data-f="in_buy_zone">In Buy Zone</button>
+          <button class="pill" data-f="urgent">Next 45 Days</button>
+        </div>
+      </div>
+
+      <div class="timeline-card">
+        <div class="timeline-head">
+          <span class="kicker">UPCOMING CATALYST TIMELINE</span>
+          <span class="mono timeline-meta" id="timelineMeta">Click any milestone to open its Conviction Dossier</span>
+        </div>
+        <div class="timeline-rail" id="timelineRail"></div>
+      </div>
+
+      <div class="card-grid" id="cardGrid"></div>
+    </section>
+
+    <!-- TICKER HUB DOSSIER VIEW -->
+    <section class="page" id="pageHub">
+      <div class="dossier-nav">
+        <button class="nav-btn" id="backCanvasBtn">← All Ideas</button>
+        <div class="carousel-ctrl">
+          <button class="nav-btn" id="prevBtn">← Prev</button>
+          <span class="mono carousel-pos" id="carouselPos">1 / 10</span>
+          <button class="nav-btn" id="nextBtn">Next →</button>
+        </div>
+      </div>
+
+      <div class="dossier-hero">
+        <div class="dh-left">
+          <div class="dh-badges">
+            <span class="tier-pill" id="dhTier">TIER 1</span>
+            <span class="zone-pill" id="dhZone">—</span>
+            <span class="sector-pill" id="dhSector">Biotech</span>
+          </div>
+          <h1 class="dh-sym mono" id="dhSym">ETON</h1>
+          <p class="dh-story" id="dhStory"></p>
+        </div>
+        <div class="dh-price-box mono">
+          <span class="kicker">LAST CLOSE</span>
+          <strong class="dh-price" id="dhPrice">—</strong>
+          <div class="dh-deltas" id="dhDeltas"></div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-top">
+          <span class="kicker">TRADINGVIEW CANDLES + STOP / BUY / TRIM LEVELS</span>
+          <div class="tf-pills" id="tfPills">
+            <button class="tf" data-d="45">1M</button>
+            <button class="tf" data-d="90">3M</button>
+            <button class="tf active" data-d="180">6M</button>
+            <button class="tf" data-d="365">1Y</button>
+          </div>
+        </div>
+        <div class="tv-mount" id="tvMount"></div>
+      </div>
+
+      <div class="dossier-cols">
+        <div class="dossier-panel">
+          <span class="kicker">FOUR-PILLAR SCORECARD</span>
+          <div class="radar-hero" id="hubRadar"></div>
+          <div class="pillar-list" id="hubPillarList"></div>
+        </div>
+        <div class="dossier-panel">
+          <span class="kicker">LIVE INTELLIGENCE STREAMS</span>
+          <div class="streams-stack" id="hubStreams"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
