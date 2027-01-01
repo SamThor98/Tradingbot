@@ -535,6 +535,7 @@ function markLive() {
 
 async function hydrate(sym) {
   hydrateVerdictBanner(sym);
+  loadTickerTimeline(sym);
   if (state.hydrateAbort) state.hydrateAbort.abort();
   state.hydrateAbort = new AbortController();
   const signal = state.hydrateAbort.signal;
@@ -733,8 +734,10 @@ function boot() {
       { label: "Action: Next ticker", sub: "]", run: () => stepTicker(1) },
     ],
   });
+  fitTickerNav();
   paintSeed();
   writeTickerUrl(state.ticker);
+  loadTickerTimeline(state.ticker);
 
   $("prevTickerBtn").addEventListener("click", () => stepTicker(-1));
   $("nextTickerBtn").addEventListener("click", () => stepTicker(1));
@@ -811,4 +814,56 @@ async function hydrateVerdictBanner(sym) {
     }).join("");
   }
   reason.textContent = v.reason_line || "";
+}
+
+
+function escTl(v) {
+  return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function timelineNode(ev, sym) {
+  const days = ev.days_until;
+  const dayLabel = days === null || days === undefined ? "TBD" : days < 0 ? "past" : days === 0 ? "TODAY" : "T-" + days + "d";
+  const current = String(ev.ticker || "").toUpperCase() === sym ? " current" : "";
+  return '<div class="tl-node cd-node' + current + '" data-t="' + escTl(ev.ticker) + '" title="' + escTl(ev.event || "") + '">' +
+    '<div class="tl-top"><strong class="mono">' + escTl(ev.ticker) + '</strong><span class="tl-days">' + escTl(dayLabel) + '</span></div>' +
+    '<span class="tl-desc">' + escTl(ev.event || "") + '</span>' +
+    '<span class="tl-date mono">' + escTl(ev.date || "") + (ev.tier ? " • T" + escTl(ev.tier) : "") + '</span></div>';
+}
+
+async function loadTickerTimeline(sym) {
+  const rail = document.getElementById("tickerTimelineRail");
+  const meta = document.getElementById("tickerTimelineMeta");
+  if (!rail) return;
+  const [cd, journal] = await Promise.all([
+    apiFetch("/api/catalyst-countdown", { timeoutMs: 12000 }),
+    apiFetch("/api/catalyst-journal/entries?limit=80", { timeoutMs: 12000 }),
+  ]);
+  const events = cd?.ok && Array.isArray(cd.data?.events) ? cd.data.events.slice() : [];
+  const entries = journal?.ok && Array.isArray(journal.data?.entries) ? journal.data.entries : [];
+  for (const entry of entries) {
+    const ticker = String(entry.ticker || "").toUpperCase();
+    const date = entry.event_date || entry.catalyst_date || entry.date;
+    const label = entry.event || entry.title || entry.catalyst || entry.thesis;
+    if (!ticker || !date || !label) continue;
+    if (events.some((ev) => String(ev.ticker || "").toUpperCase() === ticker && ev.date === date)) continue;
+    events.push({ ticker, date, event: label, tier: entry.tier, days_until: null });
+  }
+  const own = events.filter((ev) => String(ev.ticker || "").toUpperCase() === sym)
+    .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+  const rest = events.filter((ev) => String(ev.ticker || "").toUpperCase() !== sym)
+    .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+  rail.innerHTML = [...own, ...rest].map((ev) => timelineNode(ev, sym)).join("") || '<span class="mono muted">No dated catalysts</span>';
+  if (meta) meta.textContent = own.length ? sym + " dated catalysts, then Ready Bench by next catalyst" : "Ready Bench catalysts by date";
+  rail.querySelectorAll(".tl-node").forEach((n) => n.addEventListener("click", () => {
+    if (n.dataset.t) switchTicker(n.dataset.t);
+  }));
+}
+
+function fitTickerNav() {
+  const nav = document.querySelector(".cmd-bar .mode-tabs");
+  if (!nav) return;
+  nav.innerHTML = '<a class="mode-tab" href="/">Ready Bench <kbd>1</kbd></a><a class="mode-tab active" href="/ticker">Conviction <kbd>2</kbd></a>';
+  const brand = document.querySelector(".cmd-bar .brand-text");
+  if (brand) brand.innerHTML = 'OLD LOGAN <span class="brand-sep">//</span> <strong>TERMINAL PRO</strong> <span class="brand-sep">+</span> CONVICTION';
 }

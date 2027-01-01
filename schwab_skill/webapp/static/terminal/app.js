@@ -336,8 +336,7 @@ function startBenchHydration(apply) {
   }
   for (const sd of BENCH_SEED) sync.charts[sd.ticker] = "pending";
   pushBench("cached");
-  // Prices load immediately; don't wait for the slower bench endpoints.
-  fillPricesFromCharts(BENCH_SEED);
+  // Home uses bench prices. Chart fan-out waits until a conviction card opens.
   let deferredStarted = false;
   const startDeferred = () => {
     if (deferredStarted) return;
@@ -346,7 +345,7 @@ function startBenchHydration(apply) {
     loadBriefs(current);
     loadSecData(current);
   };
-  setTimeout(startDeferred, 20000);
+  // Do not start the per-ticker SEC/brief fan-out on Home. It holds network idle for many seconds.
   for (const [kind, path, src] of [["ready", "/api/ready-bench", "ready-bench"], ["health", "/api/bench-health", "bench-health"]]) {
     apiGet(path, 240000).then((res) => {
       const rows = benchRowsFrom(kind, res);
@@ -355,11 +354,9 @@ function startBenchHydration(apply) {
         benchPriceOffers(kind, rows, true);
         sync[kind] = "ok";
         markLive();
-        fillPricesFromCharts(rows);
       } else {
         sync[kind] = "failed";
       }
-      if (kind === "ready") startDeferred();
       pushBench(src);
     });
   }
@@ -476,7 +473,6 @@ function renderZoneBar(r) {
       <span>B ${fmtPrice(r.buyLow)}–${fmtPrice(r.buyHigh)}</span>
       <span>T ${fmtPrice(r.trim)}</span>
     </div>
-    ${stopOddsHtml(r)}
   </div>`;
 }
 
@@ -486,7 +482,8 @@ function stopOddsHtml(r) {
   const row = stopOdds20d && stopOdds20d.rows ? stopOdds20d.rows[String(r.ticker || "").toUpperCase()] : null;
   if (!row) return "";
   const text = row.available && row.label ? row.label : "20-day stop-hit odds: unavailable (MC-Risk v2, calibrated 20d only, as of " + (stopOdds20d.as_of || "") + ")";
-  return '<div class="stop-odds-20d mono" data-stop-odds="' + esc(r.ticker) + '" style="font-size:10px;color:var(--muted);margin-top:3px;line-height:1.3">' + esc(text) + "</div>";
+  const pct = row.available && row.pct_display ? row.pct_display + "%" : "n/a";
+  return '<span class="stop-odds-20d mono" data-stop-odds="' + esc(r.ticker) + '" title="' + esc(text) + '">20d ' + esc(pct) + "</span>";
 }
 fetch("/static/terminal/stop_odds_20d.json", { cache: "no-cache" })
   .then((res) => (res.ok ? res.json() : null))
@@ -515,7 +512,7 @@ function renderTable() {
         </div>
         <span class="sector-sub">${esc(r.sector)}</span>
       </td>
-      <td class="num mono"><strong title="${esc(priceTitle(r))}">${fmtPrice(r.last)}</strong><span class="sector-sub bd-${buyDistance(r).kind}">${esc(buyDistance(r).text)}</span></td>
+      <td class="num mono"><strong title="${esc(priceTitle(r))}">${fmtPrice(r.last)}</strong><span class="sector-sub bd-${buyDistance(r).kind}">${esc(buyDistance(r).text)}</span>${stopOddsHtml(r)}</td>
       <td>${renderZoneBar(r)}</td>
       <td><div class="pillar-leds">${leds}</div></td>
       <td class="cat-cell">
@@ -623,11 +620,25 @@ function syncTickerUrl(view) {
   } catch (e) { /* ignore */ }
 }
 
+let convictionExtrasStarted = false;
+function loadConvictionExtras() {
+  if (convictionExtrasStarted) return;
+  convictionExtrasStarted = true;
+  const current = mergedBenchRows() || BENCH_SEED;
+  loadBriefs(current);
+  loadSecData(current);
+  fillPricesFromCharts(current);
+  apiGet("/api/platform/synapses/", 20000).then((synR) => {
+    if (synR && synR.ok) state.synapses = synR.data?.findings || synR.data?.synapses || [];
+  });
+}
+
 async function openTickerHub(ticker) {
   state.activeTicker = ticker.toUpperCase();
   setView("ticker");
   renderConviction(state.activeTicker);
   const row = state.rows.find((r) => r.ticker === state.activeTicker) || normalizeBenchRow({ ticker: state.activeTicker }, null, null);
+  loadConvictionExtras();
   await loadTickerChart(row);
   loadTickerStreams(row.ticker);
 }
@@ -829,12 +840,11 @@ async function hydrate() {
   const qs = new URLSearchParams(window.location.search);
   if (qs.get("ticker")) openTickerHub(qs.get("ticker"));
 
-  const [iwmR, cdR, calR, impR, synR] = await Promise.allSettled([
+  const [iwmR, cdR, calR, impR] = await Promise.allSettled([
     fetchCached("/api/iwm-gate", 120000, (c) => { if (c.data?.close) { state.iwm = c.data; renderRegime(); } }),
     apiGet("/api/catalyst-countdown", 15000),
     apiGet("/api/catalyst-calendar", 15000),
     apiGet("/api/catalyst-impact", 15000),
-    apiGet("/api/platform/synapses/", 20000),
   ]);
 
   if (iwmR.status === "fulfilled" && iwmR.value.ok) { state.iwm = iwmR.value.data; renderRegime(); }
@@ -848,7 +858,6 @@ async function hydrate() {
     if (state.view === "ticker") renderConviction(state.activeTicker);
   }
   if (impR.status === "fulfilled" && impR.value.ok) state.impacts = impR.value.data?.items || [];
-  if (synR.status === "fulfilled" && synR.value.ok) state.synapses = synR.value.data?.findings || synR.value.data?.synapses || [];
 
   if (!state.rows.some((r) => r.last)) renderSyncStatus();
 }
