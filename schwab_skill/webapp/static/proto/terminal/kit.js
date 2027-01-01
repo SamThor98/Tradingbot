@@ -386,7 +386,7 @@ export function renderCandleChart(container, candles, row, { height = 420, onCro
   const volSeries = chart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "" });
   volSeries.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
 
-  const clean = (candles || [])
+  let clean = (candles || [])
     .map((c) => ({
       time: barDay(c.time ?? c.date),
       open: Number(c.open),
@@ -397,6 +397,13 @@ export function renderCandleChart(container, candles, row, { height = 420, onCro
     }))
     .filter((c) => c.time && Number.isFinite(c.open) && Number.isFinite(c.close))
     .sort((a, b) => a.time.localeCompare(b.time));
+  // Lightweight Charts rejects duplicate days (a live partial bar repeating the last close).
+  const deduped = [];
+  for (const c of clean) {
+    if (deduped.length && deduped[deduped.length - 1].time === c.time) deduped[deduped.length - 1] = c;
+    else deduped.push(c);
+  }
+  clean = deduped;
 
   if (clean.length) {
     candleSeries.setData(clean.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
