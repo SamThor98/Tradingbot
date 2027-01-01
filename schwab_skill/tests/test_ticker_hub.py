@@ -242,9 +242,18 @@ def test_api_search_and_hub_shape() -> None:
     assert section.json()["data"]["id"] == "price_action"
 
 
-def test_book_and_dossier_exports_fail_closed_without_500() -> None:
+def test_book_and_dossier_exports_fail_closed_without_500(monkeypatch) -> None:
     from webapp.main import app
 
+    # Never regenerate the live YTD workbook from a test: force the export to
+    # report failure so the route's fail-closed JSON path is what gets checked.
+    calls: list[dict] = []
+
+    def _failed_export(**kwargs):
+        calls.append(kwargs)
+        return {"ok": False, "error": "export_unavailable_in_test", "path": None}
+
+    monkeypatch.setattr("core.book_export.export_ytd_workbook", _failed_export)
     client = TestClient(app)
     book = client.get("/api/book/export", params={"tax_year": 2026})
     assert book.status_code == 200
@@ -252,6 +261,7 @@ def test_book_and_dossier_exports_fail_closed_without_500() -> None:
     assert book_body["ok"] is False
     assert book_body.get("error")
     assert (book_body.get("data") or {}).get("status") == "unavailable"
+    assert len(calls) == 1
     dossier = client.get("/api/research/dossier/AAPL/export", params={"format": "json"})
     assert dossier.status_code == 200
     dossier_body = dossier.json()
@@ -259,3 +269,27 @@ def test_book_and_dossier_exports_fail_closed_without_500() -> None:
     workbook = client.get("/api/research/dossier/AAPL/fundamental-workbook")
     assert workbook.status_code == 200
     assert workbook.json()["ok"] is False
+
+
+def test_book_export_success_returns_workbook_bytes(monkeypatch) -> None:
+    from webapp.main import app
+
+    payload = b"PK\x03\x04mocked-workbook"
+
+    def _ok_export(**kwargs):
+        return {
+            "ok": True,
+            "xlsx_bytes": payload,
+            "filename": "book_ytd_2026.xlsx",
+            "tax_year": kwargs.get("tax_year"),
+        }
+
+    monkeypatch.setattr("core.book_export.export_ytd_workbook", _ok_export)
+    client = TestClient(app)
+    book = client.get("/api/book/export", params={"tax_year": 2026})
+    assert book.status_code == 200
+    assert book.headers["content-type"].startswith(
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    assert "book_ytd_2026.xlsx" in book.headers.get("content-disposition", "")
+    assert book.content == payload
