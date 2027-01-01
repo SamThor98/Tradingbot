@@ -264,6 +264,14 @@ export function mountLightweightChart(container, candles, row, { height = 400 } 
     }))
     .filter((c) => c.time && Number.isFinite(c.open) && Number.isFinite(c.close))
     .sort((a, b) => a.time.localeCompare(b.time));
+  // Lightweight Charts rejects duplicate days (e.g. a live partial bar repeating the last close).
+  const deduped = [];
+  for (const c of clean) {
+    if (deduped.length && deduped[deduped.length - 1].time === c.time) deduped[deduped.length - 1] = c;
+    else deduped.push(c);
+  }
+  clean.length = 0;
+  clean.push(...deduped);
 
   if (clean.length) {
     candleSeries.setData(clean.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
