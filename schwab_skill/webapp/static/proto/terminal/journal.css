@@ -91,3 +91,34 @@
   .journal-cards { display: flex; flex-direction: column; gap: 10px; padding: 10px; }
   .ledger-toolbar { padding: 8px; }
 }
+
+/* v3 polish: keep 4-pillar chips on one line on desktop and wrap mobile header cleanly */
+.pillar-row, .pillars, td .pillar-chips, td .pillars-cell {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+  gap: 4px !important;
+}
+.pillar-chip, .p-chip {
+  white-space: nowrap !important;
+  padding: 2px 6px !important;
+  font-size: 11px !important;
+}
+@media (max-width: 768px) {
+  .cmd-bar {
+    height: auto !important;
+    min-height: 52px;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    padding: 8px 10px !important;
+  }
+  .cmd-left {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .cmd-right {
+    width: 100%;
+    justify-content: flex-end;
+    margin-left: 0 !important;
+  }
+}
