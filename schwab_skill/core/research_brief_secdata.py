@@ -100,7 +100,8 @@ def _cik_for(ticker: str, fundamentals: dict[str, Any] | None, skill_dir: Path |
         if profile and profile.get("cik"):
             return str(profile["cik"]).zfill(10)
     index = _read_json(root / "tickers.json") or {}
-    rows = index.get("tickers") if isinstance(index.get("tickers"), dict) else {}
+    raw_rows = index.get("tickers")
+    rows: dict[str, Any] = raw_rows if isinstance(raw_rows, dict) else {}
     for sym in _symbol_variants(ticker):
         row = rows.get(sym)
         if isinstance(row, dict) and row.get("cik"):
@@ -149,6 +150,7 @@ def quarterly_history_from_secdata(payload: dict[str, Any] | None) -> dict[str, 
             continue
         gp = _num(row.get("gross_profit"))
         op = _num(row.get("operating_income"))
+        ni = _num(row.get("net_income"))
         gm = _pct(row.get("gross_margin"))
         om = _pct(row.get("operating_margin"))
         if gm is None and gp is not None and rev:
@@ -161,7 +163,7 @@ def quarterly_history_from_secdata(payload: dict[str, Any] | None) -> dict[str, 
                 "revenue": round(rev, 2),
                 "gross_profit": None if gp is None else round(gp, 2),
                 "operating_income": None if op is None else round(op, 2),
-                "net_income": None if _num(row.get("net_income")) is None else round(_num(row.get("net_income")), 2),
+                "net_income": None if ni is None else round(ni, 2),
                 "gross_margin_pct": gm,
                 "operating_margin_pct": om,
                 "form": row.get("form"),
@@ -221,6 +223,81 @@ def _annual_series(namespaces: list[dict[str, Any]], tags: tuple[str, ...]) -> d
             if len(best) >= MIN_PERIODS:
                 return best
     return {}
+
+
+_BANK_REVENUE_TAGS = (
+    "RevenuesNetOfInterestExpense",
+    "RegulatedAndUnregulatedOperatingRevenue",
+    "RegulatedOperatingRevenue",
+)
+
+
+def quarterly_history_from_facts(facts: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Quarterly history straight from cached companyfacts.
+
+    The secdata quarterly builder stops at the first revenue tag that has any
+    rows, so issuers that switched tags (e.g. NVDA, BA) end up with quarters but
+    no revenue. The brief extractor merges every revenue tag, and banks and
+    utilities that report revenue under net-revenue or regulated-revenue tags
+    are covered by a second pass.
+    """
+    if not isinstance(facts, dict):
+        return None
+    try:
+        from core.research_brief_pillars import extract_quarterly_operating_history
+
+        history = extract_quarterly_operating_history(facts)
+    except Exception:
+        history = None
+    if isinstance(history, dict) and history.get("available"):
+        rows = [r for r in (history.get("quarters") or []) if isinstance(r, dict) and _num(r.get("revenue")) is not None]
+        if len(rows) >= MIN_PERIODS:
+            return {**history, "source": "secdata_companyfacts_quarterly", "period_type": "quarterly"}
+    ns = ((facts.get("facts") or {}).get("us-gaap") or {}) if isinstance(facts.get("facts"), dict) else {}
+    if not ns:
+        return None
+    try:
+        from core.research_brief_pillars import (
+            NET_INCOME_TAGS,
+            OPERATING_INCOME_TAGS,
+            _series_from_facts,
+        )
+    except Exception:
+        return None
+    revenue: dict[str, float] = {}
+    for tag in _BANK_REVENUE_TAGS:
+        series = _series_from_facts(ns, (tag,))
+        if len(series) > len(revenue):
+            revenue = series
+    if len(revenue) < MIN_PERIODS:
+        return None
+    operating = _series_from_facts(ns, OPERATING_INCOME_TAGS)
+    net = _series_from_facts(ns, NET_INCOME_TAGS)
+    quarters = []
+    for end in sorted(revenue):
+        rev = revenue[end]
+        op = operating.get(end)
+        ni = net.get(end)
+        quarters.append(
+            {
+                "period_end": end,
+                "revenue": round(rev, 2),
+                "gross_profit": None,
+                "operating_income": None if op is None else round(op, 2),
+                "net_income": None if ni is None else round(ni, 2),
+                "gross_margin_pct": None,
+                "operating_margin_pct": None if op is None or not rev else round(op / rev * 100.0, 4),
+            }
+        )
+    return {
+        "available": True,
+        "reason": None,
+        "quarters": quarters,
+        "source": "secdata_companyfacts_quarterly",
+        "period_type": "quarterly",
+        "revenue_quarters": len(quarters),
+        "note": "Revenue taken from net-revenue or regulated-revenue XBRL tags.",
+    }
 
 
 def annual_history_from_facts(facts: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -348,8 +425,12 @@ def enrich_from_secdata(
                     filing["cik"] = cik
         if not _history_ok(fundamentals):
             history = quarterly_history_from_secdata(sec_fund)
+            facts = None
             if history is None:
-                history = annual_history_from_facts(load_secdata_facts(cik, skill_dir))
+                facts = load_secdata_facts(cik, skill_dir)
+                history = quarterly_history_from_facts(facts)
+            if history is None:
+                history = annual_history_from_facts(facts)
             if history is not None:
                 fundamentals["quarterly_history"] = history
                 if fundamentals.get("source") is None:

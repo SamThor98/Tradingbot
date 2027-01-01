@@ -9,13 +9,13 @@ from pathlib import Path
 
 import pytest
 
+from core.research_brief_pillars import build_pillar_catalyst, build_pillar_inflection
 from core.research_brief_secdata import (
     annual_history_from_facts,
     enrich_from_secdata,
     events_from_submissions,
     quarterly_history_from_secdata,
 )
-from core.research_brief_pillars import build_pillar_catalyst, build_pillar_inflection
 
 
 def _quarters(n: int = 6) -> list[dict]:
