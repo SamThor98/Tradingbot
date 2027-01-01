@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import math
 import re
+import threading
 import time
 from datetime import date
 from pathlib import Path
@@ -132,6 +133,20 @@ TIER_KEYWORDS: tuple[tuple[int, tuple[str, ...]], ...] = (
 )
 
 _CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_CACHE_LOCK = threading.Lock()
+_BUILD_LOCKS: dict[str, list[Any]] = {}
+CACHE_MAX_ENTRIES = 32
+
+
+def _store_ticker_hub(cache_key: str, now: float, payload: dict[str, Any]) -> None:
+    with _CACHE_LOCK:
+        current = time.monotonic()
+        for key in [k for k, (stored, _) in _CACHE.items() if current - stored > CACHE_TTL_SEC]:
+            del _CACHE[key]
+        _CACHE.pop(cache_key, None)
+        _CACHE[cache_key] = (now, payload)
+        while len(_CACHE) > CACHE_MAX_ENTRIES:
+            del _CACHE[next(iter(_CACHE))]
 
 
 def normalize_ticker(value: Any) -> str:
@@ -158,7 +173,8 @@ def _like_literal(value: str) -> str:
 
 
 def clear_ticker_hub_cache() -> None:
-    _CACHE.clear()
+    with _CACHE_LOCK:
+        _CACHE.clear()
 
 
 def _finite(value: Any) -> float | None:
@@ -688,9 +704,13 @@ def load_xbrl_inflection(ticker: str, as_of: str) -> dict[str, Any]:
                     "ttm_revenue": latest.get("revenue") or latest.get("ttm_revenue"),
                     "revenue_yoy_pct": _as_pct(latest.get("revenue_yoy") or latest.get("revenue_yoy_pct")),
                     "gross_margin_pct": _as_pct(latest.get("gross_margin") or latest.get("gross_margin_pct")),
-                    "operating_margin_pct": _as_pct(latest.get("operating_margin") or latest.get("operating_margin_pct")),
+                    "operating_margin_pct": _as_pct(
+                        latest.get("operating_margin") or latest.get("operating_margin_pct")
+                    ),
                     "ttm_net_income": latest.get("net_income") or latest.get("ttm_net_income"),
-                    "shares_diluted": latest.get("shares_outstanding") or latest.get("shares") or latest.get("shares_diluted"),
+                    "shares_diluted": latest.get("shares_outstanding")
+                    or latest.get("shares")
+                    or latest.get("shares_diluted"),
                     "shares_yoy_pct": _as_pct(latest.get("shares_yoy") or latest.get("shares_yoy_pct")),
                 },
                 "quarters": [
@@ -1099,7 +1119,9 @@ def load_short_interest(ticker: str, as_of: str) -> dict[str, Any]:
                 "settlement_date": payload.get("settlement_date"),
                 "shares_short": row.get("shares_short") or row.get("short_interest"),
                 "days_to_cover": row.get("days_to_cover"),
-                "change_pct": row.get("change_percent") or row.get("change_pct") or row.get("short_interest_change_pct"),
+                "change_pct": row.get("change_percent")
+                or row.get("change_pct")
+                or row.get("short_interest_change_pct"),
                 "prior_settlement_date": payload.get("prior_settlement_date"),
             },
             as_of=payload.get("as_of") or payload.get("settlement_date") or as_of,
@@ -1355,7 +1377,7 @@ def search_tickers(query: str, limit: int = 20) -> dict[str, Any]:
     }
 
 
-def build_ticker_hub(
+def _build_ticker_hub(
     symbol: str,
     *,
     as_of: str | None = None,
@@ -1410,8 +1432,37 @@ def build_ticker_hub(
         "section_order": list(SECTION_ORDER),
     }
     if use_cache and fixture_dir is None:
-        _CACHE[cache_key] = (now, payload)
+        _store_ticker_hub(cache_key, now, payload)
     return payload
+
+
+def build_ticker_hub(
+    symbol: str,
+    *,
+    as_of: str | None = None,
+    fixture_dir: Path | None = None,
+    use_cache: bool = True,
+) -> dict[str, Any]:
+    if not use_cache or fixture_dir is not None:
+        return _build_ticker_hub(symbol, as_of=as_of, fixture_dir=fixture_dir, use_cache=use_cache)
+    ticker = normalize_ticker(symbol)
+    if not ticker:
+        raise ValueError("invalid ticker")
+    key = f"{ticker}|{normalize_as_of(as_of)}|"
+    # Concurrent requests for the same ticker share one build.
+    with _CACHE_LOCK:
+        entry = _BUILD_LOCKS.get(key)
+        if entry is None:
+            entry = _BUILD_LOCKS[key] = [threading.Lock(), 0]
+        entry[1] += 1
+    try:
+        with entry[0]:
+            return _build_ticker_hub(ticker, as_of=as_of, fixture_dir=None, use_cache=True)
+    finally:
+        with _CACHE_LOCK:
+            entry[1] -= 1
+            if entry[1] == 0:
+                _BUILD_LOCKS.pop(key, None)
 
 
 def load_hub_section(

@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import json
-from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
 
+from core.point_in_time import market_today
 from core.research_foundations import SOURCE_CARDS, assemble_research_foundations
 from core.research_source_coverage import ALLOWED_SCOPE_KEYS, build_research_source_coverage
 
@@ -89,12 +89,12 @@ def test_operator_source_coverage_route_measures_local_caches() -> None:
     direct = build_research_source_coverage(
         data_scope=scope,
         audience="operator",
-        as_of=date.today().isoformat(),
+        as_of=market_today(),
     )
     assert payload["schema_id"] == "research_source_coverage_v1"
     assert payload["authorized"] is True
     assert payload["audience"] == "operator"
-    assert payload["as_of"] == date.today().isoformat()
+    assert payload["as_of"] == market_today()
     assert payload["predictive_validity"] is False
     assert payload["promotion"] is False
     assert payload["network"] is False

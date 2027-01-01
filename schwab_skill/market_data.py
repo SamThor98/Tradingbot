@@ -24,7 +24,7 @@ import requests
 
 from circuit_breaker import is_transient_network_error, maybe_trip_breaker, schwab_circuit
 from config import get_schwab_only_data
-from schwab_auth import DualSchwabAuth
+from schwab_auth import DualSchwabAuth, SchwabSession
 
 LOG = logging.getLogger(__name__)
 
@@ -131,6 +131,88 @@ def _build_market_rate_limiter() -> "_TokenBucket | None":
 _MARKET_RATE_LIMITER = _build_market_rate_limiter()
 
 
+# --------------------------------------------------------------------------- #
+# Process-wide market-data auth and HTTP session.
+# Building a new DualSchwabAuth per call leaked a daemon refresh thread (and its
+# sockets) on every market-data request, because callers never closed it.
+# One shared auth per skill dir keeps at most one refresh thread per process.
+# --------------------------------------------------------------------------- #
+_SHARED_AUTH_LOCK = threading.Lock()
+_SHARED_MARKET_AUTH: dict[str, DualSchwabAuth] = {}
+
+_HTTP_SESSION_LOCK = threading.Lock()
+_HTTP_SESSION: requests.Session | None = None
+_REQUESTS_REQUEST = requests.request
+
+
+def _auth_key(skill_dir: Path | str | None) -> str:
+    root = Path(skill_dir) if skill_dir else SKILL_DIR
+    try:
+        return str(root.resolve())
+    except OSError:
+        return str(root)
+
+
+def shared_market_auth(skill_dir: Path | str | None = None) -> DualSchwabAuth:
+    """Return the long-lived market-data auth for ``skill_dir`` (thread-safe, lazy)."""
+    key = _auth_key(skill_dir)
+    auth = _SHARED_MARKET_AUTH.get(key)
+    if auth is not None:
+        return auth
+    with _SHARED_AUTH_LOCK:
+        auth = _SHARED_MARKET_AUTH.get(key)
+        if auth is None:
+            auth = DualSchwabAuth(skill_dir=Path(skill_dir) if skill_dir else SKILL_DIR)
+            session = getattr(auth, "market_session", None)
+            if isinstance(session, SchwabSession):
+                session.enable_token_sync()
+            _SHARED_MARKET_AUTH[key] = auth
+        return auth
+
+
+def reset_shared_market_auth() -> None:
+    """Close and drop shared market-data auth objects (tests, shutdown)."""
+    with _SHARED_AUTH_LOCK:
+        auths = list(_SHARED_MARKET_AUTH.values())
+        _SHARED_MARKET_AUTH.clear()
+    for auth in auths:
+        try:
+            auth.close()
+        except Exception as exc:  # pragma: no cover - defensive
+            LOG.debug("shared market auth close failed: %s", exc)
+
+
+def _market_http_session() -> requests.Session:
+    global _HTTP_SESSION
+    session = _HTTP_SESSION
+    if session is not None:
+        return session
+    with _HTTP_SESSION_LOCK:
+        if _HTTP_SESSION is None:
+            _HTTP_SESSION = requests.Session()
+        return _HTTP_SESSION
+
+
+def _http_request(method: str, url: str, **kwargs: Any) -> requests.Response:
+    """Send through the shared keep-alive session.
+
+    Tests that patch ``requests.request`` keep working: when that attribute is
+    replaced, the patched callable is used instead of the shared session.
+    """
+    if requests.request is not _REQUESTS_REQUEST:
+        return requests.request(method, url, **kwargs)
+    return _market_http_session().request(method, url, **kwargs)
+
+
+def _close_response(resp: Any) -> None:
+    close = getattr(resp, "close", None)
+    if callable(close):
+        try:
+            close()
+        except Exception as exc:  # pragma: no cover - defensive
+            LOG.debug("response close failed: %s", exc)
+
+
 def _request_with_backoff(
     auth: DualSchwabAuth,
     method: str,
@@ -156,7 +238,7 @@ def _request_with_backoff(
             _MARKET_RATE_LIMITER.acquire()
         _t0 = time.perf_counter()
         try:
-            resp = requests.request(method, url, params=params, **kwargs)
+            resp = _http_request(method, url, params=params, **kwargs)
         except Exception as e:
             _emit_obs("record_request_latency", None, endpoint, "market", (time.perf_counter() - _t0) * 1000.0)
             _emit_obs("record_request_error", None, endpoint, None)
@@ -173,17 +255,25 @@ def _request_with_backoff(
         if resp.status_code >= 400:
             _emit_obs("record_request_error", None, endpoint, resp.status_code)
         if resp.status_code == 401 and not refreshed_on_401:
-            if auth.market_session.force_refresh():
+            session = auth.market_session
+            if isinstance(session, SchwabSession) and session._token_sync_enabled:
+                refreshed = session._refresh_synced(token)
+            else:
+                refreshed = session.force_refresh()
+            if refreshed:
                 refreshed_on_401 = True
                 token = auth.get_market_token()
                 kwargs["headers"] = dict(kwargs.get("headers", {}))
                 kwargs["headers"].update(_get_headers(token))
+                _close_response(resp)
                 continue
         if resp.status_code == 429 and attempt < MAX_RETRIES - 1:
+            _close_response(resp)
             time.sleep(backoff)
             backoff = min(backoff * BACKOFF_MULTIPLIER, MAX_BACKOFF)
             continue
         if resp.status_code in (502, 503, 504) and attempt < MAX_RETRIES - 1:
+            _close_response(resp)
             time.sleep(backoff)
             backoff = min(backoff * BACKOFF_MULTIPLIER, MAX_BACKOFF)
             continue
@@ -427,7 +517,7 @@ def get_daily_history_with_meta(
     - history_price_basis: lineage tag (schwab_vendor_daily / yfinance_adjusted / …)
     - adjusted_vs_raw_close_gap_pct: optional Yahoo QA metric when cross-check is on
     """
-    auth = auth or DualSchwabAuth(skill_dir=skill_dir or SKILL_DIR)
+    auth = auth or shared_market_auth(skill_dir or SKILL_DIR)
     ticker = ticker.upper().strip()
     skill_dir = Path(skill_dir or SKILL_DIR)
     end_dt = _coerce_history_bound(end_date) or datetime.now(timezone.utc)
@@ -452,44 +542,47 @@ def get_daily_history_with_meta(
 
     try:
         resp = _request_with_backoff(auth, "GET", url, params=params)
-        resp.raise_for_status()
-        data = resp.json()
-        candles = data.get("candles")
-        if not candles:
-            out = _empty_ohlcv()
-            meta["rows"] = 0
-            return out, meta
-
-        df = pd.DataFrame(candles)
-        dt_series = pd.to_datetime(df["datetime"], unit="ms", utc=True) if "datetime" in df.columns else pd.NaT
-        required = ["open", "high", "low", "close", "volume"]
-        for c in required:
-            if c not in df.columns:
-                raise ValueError(f"API missing column: {c}")
-        df = df[required].copy().astype({c: float for c in required})
-        df.index = pd.DatetimeIndex(dt_series).tz_localize(None).normalize()
-        df.index.name = "date"
-        out = df[OHLCV_COLUMNS].sort_index().drop_duplicates()
-        meta["rows"] = int(len(out))
-        meta["history_price_basis"] = "schwab_vendor_daily"
         try:
-            from config import get_data_crosscheck_enabled, get_history_yfinance_adjusted
+            resp.raise_for_status()
+            data = resp.json()
+            candles = data.get("candles")
+            if not candles:
+                out = _empty_ohlcv()
+                meta["rows"] = 0
+                return out, meta
 
-            if (
-                get_data_crosscheck_enabled(skill_dir)
-                and get_history_yfinance_adjusted(skill_dir)
-                and not get_schwab_only_data()
-            ):
-                gap = _yfinance_adjusted_raw_close_gap_pct(ticker, skill_dir=skill_dir)
-                if gap is not None:
-                    meta["adjusted_vs_raw_close_gap_pct"] = gap
-        except Exception as exc:
-            LOG.debug(
-                "adjusted-vs-raw crosscheck metadata unavailable for %s: %s",
-                ticker,
-                exc,
-            )
-        return out, meta
+            df = pd.DataFrame(candles)
+            dt_series = pd.to_datetime(df["datetime"], unit="ms", utc=True) if "datetime" in df.columns else pd.NaT
+            required = ["open", "high", "low", "close", "volume"]
+            for c in required:
+                if c not in df.columns:
+                    raise ValueError(f"API missing column: {c}")
+            df = df[required].copy().astype({c: float for c in required})
+            df.index = pd.DatetimeIndex(dt_series).tz_localize(None).normalize()
+            df.index.name = "date"
+            out = df[OHLCV_COLUMNS].sort_index().drop_duplicates()
+            meta["rows"] = int(len(out))
+            meta["history_price_basis"] = "schwab_vendor_daily"
+            try:
+                from config import get_data_crosscheck_enabled, get_history_yfinance_adjusted
+
+                if (
+                    get_data_crosscheck_enabled(skill_dir)
+                    and get_history_yfinance_adjusted(skill_dir)
+                    and not get_schwab_only_data()
+                ):
+                    gap = _yfinance_adjusted_raw_close_gap_pct(ticker, skill_dir=skill_dir)
+                    if gap is not None:
+                        meta["adjusted_vs_raw_close_gap_pct"] = gap
+            except Exception as exc:
+                LOG.debug(
+                    "adjusted-vs-raw crosscheck metadata unavailable for %s: %s",
+                    ticker,
+                    exc,
+                )
+            return out, meta
+        finally:
+            _close_response(resp)
     except Exception as e:
         meta["fallback_reason"] = f"{type(e).__name__}"
         if get_schwab_only_data():
@@ -576,7 +669,7 @@ def get_intraday_history_with_meta(
     if interval not in INTRADAY_INTERVALS:
         raise ValueError(f"Unsupported intraday interval: {interval!r} (use 5m or 15m)")
     frequency = INTRADAY_INTERVALS[interval]
-    auth = auth or DualSchwabAuth(skill_dir=skill_dir or SKILL_DIR)
+    auth = auth or shared_market_auth(skill_dir or SKILL_DIR)
     ticker = ticker.upper().strip()
     skill_dir = Path(skill_dir or SKILL_DIR)
     period = max(1, min(10, int(days)))
@@ -600,28 +693,31 @@ def get_intraday_history_with_meta(
 
     try:
         resp = _request_with_backoff(auth, "GET", url, params=params)
-        resp.raise_for_status()
-        data = resp.json()
-        candles = data.get("candles")
-        if not candles:
-            meta["fallback_reason"] = "no_candles"
-            return _empty_ohlcv(), meta
+        try:
+            resp.raise_for_status()
+            data = resp.json()
+            candles = data.get("candles")
+            if not candles:
+                meta["fallback_reason"] = "no_candles"
+                return _empty_ohlcv(), meta
 
-        df = pd.DataFrame(candles)
-        required = ["open", "high", "low", "close", "volume"]
-        for c in required:
-            if c not in df.columns:
-                raise ValueError(f"API missing column: {c}")
-        dt_series = pd.to_datetime(df["datetime"], unit="ms", utc=True)
-        df = df[required].copy().astype({c: float for c in required})
-        # Keep intraday time-of-day; drop tz so .timestamp() is consistent with
-        # the daily path (pandas treats tz-naive as UTC).
-        df.index = pd.DatetimeIndex(dt_series).tz_localize(None)
-        df.index.name = "datetime"
-        out = df[OHLCV_COLUMNS].sort_index().drop_duplicates()
-        meta["rows"] = int(len(out))
-        meta["history_price_basis"] = f"schwab_vendor_{interval}"
-        return out, meta
+            df = pd.DataFrame(candles)
+            required = ["open", "high", "low", "close", "volume"]
+            for c in required:
+                if c not in df.columns:
+                    raise ValueError(f"API missing column: {c}")
+            dt_series = pd.to_datetime(df["datetime"], unit="ms", utc=True)
+            df = df[required].copy().astype({c: float for c in required})
+            # Keep intraday time-of-day; drop tz so .timestamp() is consistent with
+            # the daily path (pandas treats tz-naive as UTC).
+            df.index = pd.DatetimeIndex(dt_series).tz_localize(None)
+            df.index.name = "datetime"
+            out = df[OHLCV_COLUMNS].sort_index().drop_duplicates()
+            meta["rows"] = int(len(out))
+            meta["history_price_basis"] = f"schwab_vendor_{interval}"
+            return out, meta
+        finally:
+            _close_response(resp)
     except Exception as e:
         meta["fallback_reason"] = f"{type(e).__name__}"
         meta["rows"] = 0
@@ -732,65 +828,68 @@ def get_current_quote_with_status(
         "quote_keys": None,
         "error_detail": None,
     }
-    auth = auth or DualSchwabAuth(skill_dir=skill_dir or SKILL_DIR)
+    auth = auth or shared_market_auth(skill_dir or SKILL_DIR)
     url = f"{SCHWAB_BASE}/marketdata/v1/quotes"
     try:
         resp = _request_with_backoff(auth, "GET", url, params={"symbols": ticker_u})
-        meta["http_status"] = resp.status_code
         try:
-            resp.raise_for_status()
-        except requests.HTTPError as e:
-            meta["reason"] = "http_error"
+            meta["http_status"] = resp.status_code
             try:
-                body = (resp.text or "").strip()[:400]
-            except Exception:
-                body = ""
-            meta["error_detail"] = body or str(e)
-            LOG.warning(
-                "Schwab quotes HTTP %s for %s: %s",
-                resp.status_code,
-                ticker_u,
-                meta["error_detail"],
-            )
-            fallback_quote, fallback_meta = _maybe_polygon_quote_fallback(ticker_u)
-            if fallback_quote is not None:
-                meta["fallback_provider"] = fallback_meta.get("provider")
-                meta["reason"] = "schwab_fallback_polygon"
-                px = extract_schwab_last_price(fallback_quote)
-                if px is not None:
-                    meta["last_price"] = round(px, 6)
-                return fallback_quote, meta
-            return None, meta
-        data = resp.json()
-        if isinstance(data, dict):
-            meta["top_level_keys"] = sorted(str(k) for k in data.keys())[:32]
-        quote = _select_schwab_quote_payload(data, ticker_u)
-        if quote is None:
-            meta["reason"] = "no_matching_symbol_in_response"
-            fallback_quote, fallback_meta = _maybe_polygon_quote_fallback(ticker_u)
-            if fallback_quote is not None:
-                meta["fallback_provider"] = fallback_meta.get("provider")
-                meta["reason"] = "schwab_fallback_polygon"
-                px = extract_schwab_last_price(fallback_quote)
-                if px is not None:
-                    meta["last_price"] = round(px, 6)
-                return fallback_quote, meta
-            return None, meta
-        meta["quote_keys"] = sorted(str(k) for k in quote.keys())[:32]
-        price = extract_schwab_last_price(quote)
-        if price is None:
-            meta["reason"] = "last_price_not_parseable"
-            fallback_quote, fallback_meta = _maybe_polygon_quote_fallback(ticker_u)
-            if fallback_quote is not None:
-                meta["fallback_provider"] = fallback_meta.get("provider")
-                meta["reason"] = "schwab_fallback_polygon"
-                fpx = extract_schwab_last_price(fallback_quote)
-                if fpx is not None:
-                    meta["last_price"] = round(fpx, 6)
-                return fallback_quote, meta
-        else:
-            meta["last_price"] = round(price, 6)
-        return quote, meta
+                resp.raise_for_status()
+            except requests.HTTPError as e:
+                meta["reason"] = "http_error"
+                try:
+                    body = (resp.text or "").strip()[:400]
+                except Exception:
+                    body = ""
+                meta["error_detail"] = body or str(e)
+                LOG.warning(
+                    "Schwab quotes HTTP %s for %s: %s",
+                    resp.status_code,
+                    ticker_u,
+                    meta["error_detail"],
+                )
+                fallback_quote, fallback_meta = _maybe_polygon_quote_fallback(ticker_u)
+                if fallback_quote is not None:
+                    meta["fallback_provider"] = fallback_meta.get("provider")
+                    meta["reason"] = "schwab_fallback_polygon"
+                    px = extract_schwab_last_price(fallback_quote)
+                    if px is not None:
+                        meta["last_price"] = round(px, 6)
+                    return fallback_quote, meta
+                return None, meta
+            data = resp.json()
+            if isinstance(data, dict):
+                meta["top_level_keys"] = sorted(str(k) for k in data.keys())[:32]
+            quote = _select_schwab_quote_payload(data, ticker_u)
+            if quote is None:
+                meta["reason"] = "no_matching_symbol_in_response"
+                fallback_quote, fallback_meta = _maybe_polygon_quote_fallback(ticker_u)
+                if fallback_quote is not None:
+                    meta["fallback_provider"] = fallback_meta.get("provider")
+                    meta["reason"] = "schwab_fallback_polygon"
+                    px = extract_schwab_last_price(fallback_quote)
+                    if px is not None:
+                        meta["last_price"] = round(px, 6)
+                    return fallback_quote, meta
+                return None, meta
+            meta["quote_keys"] = sorted(str(k) for k in quote.keys())[:32]
+            price = extract_schwab_last_price(quote)
+            if price is None:
+                meta["reason"] = "last_price_not_parseable"
+                fallback_quote, fallback_meta = _maybe_polygon_quote_fallback(ticker_u)
+                if fallback_quote is not None:
+                    meta["fallback_provider"] = fallback_meta.get("provider")
+                    meta["reason"] = "schwab_fallback_polygon"
+                    fpx = extract_schwab_last_price(fallback_quote)
+                    if fpx is not None:
+                        meta["last_price"] = round(fpx, 6)
+                    return fallback_quote, meta
+            else:
+                meta["last_price"] = round(price, 6)
+            return quote, meta
+        finally:
+            _close_response(resp)
     except Exception as e:
         meta["reason"] = type(e).__name__
         meta["error_detail"] = str(e)[:400]
@@ -822,7 +921,7 @@ def get_current_quote(
 # the inline mode check prevents accidental network calls when disabled.
 # --------------------------------------------------------------------------- #
 def _ensure_auth(auth: DualSchwabAuth | None, skill_dir: Path | str | None) -> DualSchwabAuth:
-    return auth or DualSchwabAuth(skill_dir=Path(skill_dir) if skill_dir else None)
+    return auth or shared_market_auth(Path(skill_dir) if skill_dir else None)
 
 
 def get_market_movers_with_status(
@@ -850,9 +949,12 @@ def get_market_movers_with_status(
         auth = _ensure_auth(auth, skill_dir)
         url = f"{SCHWAB_BASE}/marketdata/v1/movers/{index}"
         resp = _request_with_backoff(auth, "GET", url, params={"sort": sort})
-        meta["http_status"] = resp.status_code
-        resp.raise_for_status()
-        return resp.json(), meta
+        try:
+            meta["http_status"] = resp.status_code
+            resp.raise_for_status()
+            return resp.json(), meta
+        finally:
+            _close_response(resp)
     except Exception as e:
         meta["reason"] = type(e).__name__
         meta["error_detail"] = str(e)[:200]
@@ -888,9 +990,12 @@ def get_options_chain_with_status(
         url = f"{SCHWAB_BASE}/marketdata/v1/chains"
         params = {"symbol": sym, "contractType": contract_type, "strikeCount": strike_count}
         resp = _request_with_backoff(auth, "GET", url, params=params)
-        meta["http_status"] = resp.status_code
-        resp.raise_for_status()
-        return resp.json(), meta
+        try:
+            meta["http_status"] = resp.status_code
+            resp.raise_for_status()
+            return resp.json(), meta
+        finally:
+            _close_response(resp)
     except Exception as e:
         meta["reason"] = type(e).__name__
         meta["error_detail"] = str(e)[:200]
@@ -924,9 +1029,12 @@ def get_instrument_with_status(
         auth = _ensure_auth(auth, skill_dir)
         url = f"{SCHWAB_BASE}/marketdata/v1/instruments"
         resp = _request_with_backoff(auth, "GET", url, params={"symbol": sym, "projection": projection})
-        meta["http_status"] = resp.status_code
-        resp.raise_for_status()
-        return resp.json(), meta
+        try:
+            meta["http_status"] = resp.status_code
+            resp.raise_for_status()
+            return resp.json(), meta
+        finally:
+            _close_response(resp)
     except Exception as e:
         meta["reason"] = type(e).__name__
         meta["error_detail"] = str(e)[:200]

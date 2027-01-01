@@ -602,6 +602,10 @@ def run_scheduler() -> None:
     except Exception as e:
         log.warning("Discord confirm bot failed to start: %s (signals will use webhook)", e)
 
+    # Start time gates close-job catch-up: only slots that passed while this
+    # process was alive are replayed later the same day.
+    _scheduler_started_ny = datetime.now(TZ_NY)
+
     _last_brief_minute: int | None = None
 
     def _run_morning_brief_if_scheduled() -> None:
@@ -674,12 +678,29 @@ def run_scheduler() -> None:
 
     _last_self_study_minute: int | None = None
 
+    _last_self_study_day: date | None = None
+
     def _run_self_study_if_scheduled() -> None:
-        nonlocal _last_self_study_minute
+        nonlocal _last_self_study_minute, _last_self_study_day
         now = datetime.now(TZ_NY)
         key = now.hour * 60 + now.minute
-        if now.hour == 16 and now.minute == 0 and key != _last_self_study_minute:
+        on_time = now.hour == 16 and now.minute == 0 and key != _last_self_study_minute
+        catch_up = False
+        if not on_time and _last_self_study_day != now.date():
+            from core.scheduler_catchup import daily_slot_missed
+
+            catch_up = daily_slot_missed(
+                now,
+                16,
+                0,
+                process_started=_scheduler_started_ny,
+                last_run_day=_last_self_study_day,
+            )
+        if on_time or catch_up:
             _last_self_study_minute = key
+            _last_self_study_day = now.date()
+            if catch_up:
+                log.info("Close set catch-up: 16:00 ET slot was missed while the scheduler was busy")
             try:
                 from core.outcome_backfill import run_local_backfill
 
@@ -692,39 +713,42 @@ def run_scheduler() -> None:
                 )
             except Exception as e:
                 log.warning("Decision-packet backfill failed: %s", e)
-            try:
-                from config import get_tab_agent_today_enabled
-                from core.today_tab_agent import TodayTabAgent
+            # The five tab-agent govern checks can promote, retire or roll back
+            # prompts, so a catch-up run never replays them.
+            if not catch_up:
+                try:
+                    from config import get_tab_agent_today_enabled
+                    from core.today_tab_agent import TodayTabAgent
 
-                if get_tab_agent_today_enabled(SKILL_DIR):
-                    governed = TodayTabAgent().govern(SKILL_DIR)
-                    log.info("Today tab agent govern: actions=%s", len(governed.get("actions") or []))
-                from config import get_tab_agent_debate_enabled
-                from core.debate_tab_agent import DebateTabAgent
+                    if get_tab_agent_today_enabled(SKILL_DIR):
+                        governed = TodayTabAgent().govern(SKILL_DIR)
+                        log.info("Today tab agent govern: actions=%s", len(governed.get("actions") or []))
+                    from config import get_tab_agent_debate_enabled
+                    from core.debate_tab_agent import DebateTabAgent
 
-                if get_tab_agent_debate_enabled(SKILL_DIR):
-                    debate = DebateTabAgent().govern(SKILL_DIR)
-                    log.info("Debate tab agent govern: actions=%s", len(debate.get("actions") or []))
-                from config import get_tab_agent_research_enabled
-                from core.research_tab_agent import ResearchTabAgent
+                    if get_tab_agent_debate_enabled(SKILL_DIR):
+                        debate = DebateTabAgent().govern(SKILL_DIR)
+                        log.info("Debate tab agent govern: actions=%s", len(debate.get("actions") or []))
+                    from config import get_tab_agent_research_enabled
+                    from core.research_tab_agent import ResearchTabAgent
 
-                if get_tab_agent_research_enabled(SKILL_DIR):
-                    research = ResearchTabAgent().govern(SKILL_DIR)
-                    log.info("Research tab agent govern: actions=%s", len(research.get("actions") or []))
-                from config import get_tab_agent_backtest_enabled
-                from core.backtest_tab_agent import BacktestTabAgent
+                    if get_tab_agent_research_enabled(SKILL_DIR):
+                        research = ResearchTabAgent().govern(SKILL_DIR)
+                        log.info("Research tab agent govern: actions=%s", len(research.get("actions") or []))
+                    from config import get_tab_agent_backtest_enabled
+                    from core.backtest_tab_agent import BacktestTabAgent
 
-                if get_tab_agent_backtest_enabled(SKILL_DIR):
-                    backtest = BacktestTabAgent().govern(SKILL_DIR)
-                    log.info("Backtest tab agent govern: actions=%s", len(backtest.get("actions") or []))
-                from config import get_tab_agent_system_enabled
-                from core.system_tab_agent import SystemTabAgent
+                    if get_tab_agent_backtest_enabled(SKILL_DIR):
+                        backtest = BacktestTabAgent().govern(SKILL_DIR)
+                        log.info("Backtest tab agent govern: actions=%s", len(backtest.get("actions") or []))
+                    from config import get_tab_agent_system_enabled
+                    from core.system_tab_agent import SystemTabAgent
 
-                if get_tab_agent_system_enabled(SKILL_DIR):
-                    system = SystemTabAgent().govern(SKILL_DIR)
-                    log.info("System tab agent govern: actions=%s", len(system.get("actions") or []))
-            except Exception as e:
-                log.warning("Today tab agent govern failed: %s", e)
+                    if get_tab_agent_system_enabled(SKILL_DIR):
+                        system = SystemTabAgent().govern(SKILL_DIR)
+                        log.info("System tab agent govern: actions=%s", len(system.get("actions") or []))
+                except Exception as e:
+                    log.warning("Today tab agent govern failed: %s", e)
             if now.weekday() < 5:
                 try:
                     from core.tab_agent_digest import write_daily_digest
@@ -938,7 +962,23 @@ def run_scheduler() -> None:
             return
         from core.book_export import book_ytd_export_due
 
-        if not book_ytd_export_due(now, hour, minute, _last_book_ytd_export_day):
+        due = book_ytd_export_due(now, hour, minute, _last_book_ytd_export_day)
+        if not due and now.weekday() < 5:
+            from core.scheduler_catchup import daily_slot_missed
+
+            # Same-day catch-up past the built-in window, only if this process
+            # was already running when the slot passed.
+            due = daily_slot_missed(
+                now,
+                hour,
+                minute,
+                process_started=_scheduler_started_ny,
+                last_run_day=_last_book_ytd_export_day,
+                weekdays_only=True,
+            )
+            if due:
+                log.info("Book YTD export catch-up: scheduled slot was missed while the scheduler was busy")
+        if not due:
             return
         _last_book_ytd_export_day = now.date()
         try:
@@ -993,7 +1033,18 @@ def run_scheduler() -> None:
         now = datetime.now(TZ_NY)
         key = now.day * 10000 + now.hour * 60 + now.minute
         if now.minute != 5 or key == _last_liquid_collect_key:
-            return
+            from core.scheduler_catchup import hourly_slot_missed
+
+            missed, slot_key = hourly_slot_missed(
+                now,
+                5,
+                process_started=_scheduler_started_ny,
+                last_run_key=_last_liquid_collect_key,
+            )
+            if not missed:
+                return
+            key = slot_key
+            log.info("Liquid collect catch-up: this hour's :05 slot was missed while the scheduler was busy")
         _last_liquid_collect_key = key
         try:
             from core.liquid_positioning.provider import HyperliquidXyzProvider
