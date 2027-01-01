@@ -21,9 +21,9 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Request
-from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
+from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from starlette.middleware.gzip import GZipMiddleware
@@ -119,7 +119,6 @@ from .local_auth import (
 )
 from .models import AppState, BacktestRun, PendingTrade, ScanResult, User
 from .oauth_schwab import exchange_schwab_code_for_tokens, schwab_authorize_url
-from .api_ttl_cache import ApiTTLCacheMiddleware
 from .perf_helpers import ServerTimingMiddleware
 from .preset_catalog import PRESET_PROFILES, build_preset_catalog_payload
 from .recovery_map import map_failure as _map_failure
@@ -158,7 +157,6 @@ from .routes.four_pillar_screener import router as four_pillar_screener_router
 from .routes.government_news import router as government_news_router
 from .routes.grok_agent import router as grok_agent_router
 from .routes.iwm_gate import router as iwm_gate_router
-from .routes.verdict import router as verdict_router
 from .routes.job_heartbeat import router as job_heartbeat_router
 from .routes.learning import router as learning_router
 from .routes.liquid import router as liquid_router
