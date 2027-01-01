@@ -55,6 +55,25 @@ function px(v) {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+// Tier stop rule is measured from the planned entry (buy-zone low): Tier 1 -25% at 0.48x, Tiers 2-4 -12%.
+// pctToStop stays the distance from the latest close.
+function stopVsEntry(row) {
+  const stop = Number(row?.stop), basis = Number(row?.buyLow);
+  if (!Number.isFinite(stop) || !Number.isFinite(basis) || basis <= 0 || stop <= 0) return null;
+  return ((stop - basis) / basis) * 100;
+}
+function stopEntryText(row) {
+  const v = stopVsEntry(row);
+  return v === null ? formatPct(row?.pctToStop) : formatPct(v) + " vs entry";
+}
+function stopTitle(row) {
+  const v = stopVsEntry(row);
+  const rule = Number(row?.tier) === 1 ? "Tier 1 rule -25%" : "Tiers 2-4 rule -12%";
+  const fromLast = "Distance from last close " + formatPct(row?.pctToStop);
+  if (v === null) return fromLast;
+  return "Stop " + formatPrice(row.stop) + " is " + formatPct(v) + " from the planned entry " + formatPrice(row.buyLow) + " (" + rule + "). " + fromLast + ".";
+}
+
 function applyCandleLast(row, candles) {
   if (!row || !candles || !candles.length) return row;
   const last = px(candles[candles.length - 1].close);
@@ -168,20 +187,35 @@ function renderHero() {
   $("heroSector").textContent = row.sector;
   tickPrice($("heroPrice"), row.last);
   $("heroPrice").classList.toggle("down", row.zoneStatus === "below_stop" || row.zoneStatus === "near_stop");
-  $("heroDeltas").textContent = (row.lastDate ? formatDate(row.lastDate) + " · " : "") + "Stop " + formatPrice(row.stop) + " · Buy " + formatPrice(row.buyLow) + "–" + formatPrice(row.buyHigh);
+  $("heroDeltas").textContent = (row.lastDate ? formatDate(row.lastDate) + " · " : "") + "Stop " + formatPrice(row.stop) + " (" + stopEntryText(row) + ") · Buy " + formatPrice(row.buyLow) + "–" + formatPrice(row.buyHigh);
   $("heroLevels").innerHTML =
-    `<div class="lv"><span>STOP</span><strong style="color:var(--crimson)">${formatPrice(row.stop)}</strong><em>${formatPct(row.pctToStop)}</em></div>` +
+    `<div class="lv" title="${escapeHtml(stopTitle(row))}"><span>STOP</span><strong style="color:var(--crimson)">${formatPrice(row.stop)}</strong><em>${stopEntryText(row)}</em></div>` +
     `<div class="lv"><span>BUY ZONE</span><strong style="color:var(--emerald)">${formatPrice(row.buyLow)} – ${formatPrice(row.buyHigh)}</strong><em>${formatPct(row.pctToBuy)} to low</em></div>` +
     `<div class="lv"><span>TRIM</span><strong style="color:var(--amber)">${formatPrice(row.trim)}</strong><em>${formatPct(row.pctToTrim)}</em></div>` +
     `<div class="lv"><span>NEXT CATALYST</span><strong>${row.calDays !== null && row.calDays !== undefined ? "T-" + row.calDays + "d" : "—"}</strong><em>${escapeHtml(row.nextDate || "TBD")}</em></div>`;
   $("heroZoneBar").innerHTML = renderZoneBar(row);
 }
 
+// "INSTANT PASS" is a veto rule (for example heavy dilution), not a pillar pass. Say so.
+function verdictText(row) {
+  const label = String(row.briefVerdict || "");
+  const code = String(row.briefVerdictCode || "");
+  if (/instant[_ ]pass/i.test(label) || /INSTANT_PASS/i.test(code)) {
+    const reasons = (row.instantPassReasons || []).map((r) => String(r).replace(/_/g, " "));
+    return "veto: instant-pass rule" + (reasons.length ? " (" + reasons.join(", ") + ")" : "");
+  }
+  return label;
+}
+
 function renderPillars() {
   const row = state.row;
   $("hubRadar").innerHTML = renderPillarRadar(row, window.innerWidth < 768 ? 168 : 200);
   const measured = PILLAR_KEYS.filter((k) => pillarInfo(row, k).state !== "unmeasured").length;
-  $("pillarScore").textContent = `${row.passCount || 0}/4 pass · ${measured}/4 scored` + (row.briefVerdict ? " · " + row.briefVerdict : "");
+  // Count the same states the pillar cards show, so the summary cannot disagree with them.
+  const passed = PILLAR_KEYS.filter((k) => pillarInfo(row, k).state === "pass").length;
+  row.passCount = passed;
+  $("pillarScore").textContent = `${passed}/4 pass · ${measured}/4 scored` + (row.briefVerdict ? " · " + verdictText(row) : "");
+
   $("hubPillarList").innerHTML = PILLAR_KEYS.map((k) => {
     const info = pillarInfo(row, k);
     const st = info.state || "unmeasured";

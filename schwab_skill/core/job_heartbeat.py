@@ -285,6 +285,7 @@ def _forward_success(skill_dir: Path) -> tuple[datetime, str] | None:
         _FORWARD_ROOT,
         skill_dir / "forward_paper",
         skill_dir.parent / "tb_forward_paper",
+        skill_dir.parent / "data" / "stage2_forward_paper",
     )
     for root in roots:
         path = root / "ledger" / "runs.csv"
@@ -316,6 +317,7 @@ def _forward_visible(skill_dir: Path) -> bool:
         _FORWARD_ROOT,
         skill_dir / "forward_paper",
         skill_dir.parent / "tb_forward_paper",
+        skill_dir.parent / "data" / "stage2_forward_paper",
     )
     return any((root / "ledger" / "runs.csv").is_file() for root in roots)
 
@@ -456,7 +458,7 @@ def build_job_heartbeat(skill_dir: Path | str, now: datetime | None = None) -> d
             visible=forward_seen,
             extra=(
                 "Forward ledger not found. Looked for ledger/runs.csv under "
-                "/workspace/tb_forward_paper, forward_paper, and tb_forward_paper."
+                "/workspace/tb_forward_paper, forward_paper, tb_forward_paper, and data/stage2_forward_paper."
             ),
         ),
     ]

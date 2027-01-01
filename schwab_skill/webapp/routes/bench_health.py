@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import copy
 import logging
+import os
+import threading
+import time
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
@@ -15,6 +19,56 @@ from ..schemas import ApiResponse
 LOG = logging.getLogger(__name__)
 
 router = APIRouter(tags=["bench-health"], dependencies=[Depends(_require_api_key_if_set)])
+
+# Home, Ideas, Ticker and System all ask for bench health on load. Building it scores every
+# bench name, so share one result for a short window and let concurrent callers wait on it.
+_CACHE_TTL_SEC = 180.0
+_cache_lock = threading.Lock()
+_compute_lock = threading.Lock()
+_cache: dict[str, Any] = {"at": 0.0, "payload": None, "key": None}
+
+_KEY_ENVS = ("READY_BENCH_CONFIG_PATH", "CATALYST_TIERS_CONFIG_PATH")
+
+
+def _cache_key() -> tuple[Any, ...]:
+    """Config path plus mtime, so an edited bench, history or pillar-label file is not served stale."""
+    key: list[Any] = []
+    for name in _KEY_ENVS:
+        path = os.environ.get(name, "")
+        mtime = None
+        if path:
+            try:
+                mtime = os.stat(path).st_mtime_ns
+            except OSError:
+                mtime = None
+        key.extend((path, mtime))
+    return tuple(key)
+
+
+def _fresh(key: tuple[Any, ...]) -> bool:
+    return (
+        _cache["payload"] is not None
+        and _cache["key"] == key
+        and (time.monotonic() - _cache["at"]) < _CACHE_TTL_SEC
+    )
+
+
+def _cached_bench_health() -> dict[str, Any]:
+    key = _cache_key()
+    with _cache_lock:
+        if _fresh(key):
+            return copy.deepcopy(_cache["payload"])
+    with _compute_lock:
+        key = _cache_key()
+        with _cache_lock:
+            if _fresh(key):
+                return copy.deepcopy(_cache["payload"])
+        payload = compute_bench_health(persist_history=True)
+        with _cache_lock:
+            _cache["payload"] = payload
+            _cache["at"] = time.monotonic()
+            _cache["key"] = key
+        return copy.deepcopy(payload)
 
 
 def _ok(data: Any = None) -> ApiResponse:
@@ -32,7 +86,7 @@ def get_bench_health(
     flipped_only: bool = Query(default=False),
 ) -> ApiResponse:
     try:
-        payload = compute_bench_health(persist_history=True)
+        payload = _cached_bench_health()
         filtered = filter_bench_health(payload, ticker=ticker, flipped_only=flipped_only)
         filtered["read_only"] = True
         filtered["display_only"] = True

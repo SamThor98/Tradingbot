@@ -621,6 +621,8 @@ export function applyBriefAndSec(row, brief, sec) {
       row.pillars[k] = bp[k];
     }
     row.briefVerdict = brief.verdict_label || brief.verdict || row.briefVerdict || null;
+    if (brief.verdict) row.briefVerdictCode = brief.verdict;
+    if (Array.isArray(brief.instant_pass_reasons)) row.instantPassReasons = brief.instant_pass_reasons;
   }
   const p4 = row.pillars.p4_inflect;
   if (!p4 || (p4.state === "unmeasured" && !p4.derived)) {

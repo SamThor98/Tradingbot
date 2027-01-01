@@ -1139,3 +1139,12 @@ td .pillar-leds, .bench-card .pillar-leds { flex-wrap: nowrap; }
   .palette-trigger { width: 210px; }
   .brand-text { white-space: nowrap; }
 }
+
+/* ~1280px desktops: shrink the palette trigger and brand so every nav tab stays visible. */
+@media (min-width: 769px) and (max-width: 1360px) {
+  .palette-trigger { width: 150px; max-width: 14vw; }
+  .brand-text { font-size: 11px; }
+  .mode-tab { padding: 5px 5px; font-size: 11px; }
+  .mode-tabs { overflow-x: visible; }
+  .cmd-bar { gap: 8px; }
+}

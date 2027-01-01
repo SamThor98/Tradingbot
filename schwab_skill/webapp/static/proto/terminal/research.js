@@ -19,7 +19,7 @@ import { mountHeader as mountKitHeader } from "/static/proto/terminal/kit.js";
 mountKitHeader({ activePage: "research", bindPalette: false });
 
 const CACHE_PREFIX = "ol_research_desk_v1:";
-const FETCH_MS = 20000;
+const FETCH_MS = 120000;
 const DEV_START = "2012-01-01";
 const DEV_END = "2019-12-31";
 
@@ -758,26 +758,29 @@ async function refreshAll({ background = false } = {}) {
     ["/api/research-desk/alpha-disposition-evidence", "disposition"],
     ["/api/ablation/status", "ablation"],
   ];
-  const results = await Promise.all(paths.map(([p]) => fetchJson(p)));
   let anyOk = false;
   let anyLive = false;
-  const patch = {};
-  paths.forEach(([path, key], i) => {
-    const res = results[i];
+  let cachedOnly = false;
+  await Promise.all(paths.map(async ([path, key]) => {
+    const res = await fetchJson(path);
     const httpLive = res.status === 200;
+    const patch = {};
     if (httpLive) anyLive = true;
     if ((res.ok || httpLive) && res.data) {
       anyOk = true;
       if (key === "runs") patch.runs = Array.isArray(res.data) ? res.data : res.data.runs;
       else patch[key] = res.data;
     } else if (res.fromCache && res.data) {
+      cachedOnly = true;
       if (key === "runs") patch.runs = Array.isArray(res.data) ? res.data : res.data.runs;
       else patch[key] = res.data;
     }
-  });
-  if (Object.keys(patch).length) applyStore(patch, { cached: false });
+    if (Object.keys(patch).length) applyStore(patch, { cached: false });
+    // Flip to LIVE as soon as the first endpoint answers instead of waiting for the slowest.
+    if (httpLive) setSyncMode("live");
+  }));
   if (anyLive) setSyncMode("live");
-  else if (!anyOk && !Object.keys(patch).length) setSyncMode("offline");
+  else if (!anyOk && !cachedOnly) setSyncMode("offline");
   else setSyncMode("cached");
 }
 
