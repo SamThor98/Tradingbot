@@ -77,3 +77,13 @@ def test_historical_as_of_does_not_store_or_clobber(skill_dir: Path) -> None:
     build_profile("ACME", skill_dir=skill_dir, as_of=past, allow_fetch=False)
     after = envelope_path(cache_dir(skill_dir), "profile", "ACME").read_text(encoding="utf-8")
     assert before == after
+
+
+def test_13f_sec_dataset_dates_parse_to_iso() -> None:
+    from core.secdata.clocks import parse_accepted_at
+    from core.secdata.institutions import _iso_period
+
+    assert _iso_period("30-SEP-2026") == "2026-09-30"
+    assert _iso_period("14-NOV-2026") == "2026-11-14"
+    assert _iso_period("2025-12-31") == "2025-12-31"
+    assert parse_accepted_at(_iso_period("14-NOV-2026")) is not None

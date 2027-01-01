@@ -450,6 +450,9 @@ def _read_tsv(path: Path) -> list[dict[str, str]]:
     return [{str(k): str(v or "") for k, v in row.items() if k} for row in reader]
 
 
+_MONTHS = {"JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6, "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12}
+
+
 def _iso_period(raw: Any) -> str | None:
     text = str(raw or "").strip()
     if not text:
@@ -459,6 +462,11 @@ def _iso_period(raw: Any) -> str | None:
     digits = re.sub(r"[^0-9]", "", text)
     if len(digits) == 8:
         return f"{digits[:4]}-{digits[4:6]}-{digits[6:8]}"
+    # SEC 13F data sets publish DD-MON-YYYY (e.g. 30-SEP-2026). text[:10]
+    # cut off the last year digit, so point-in-time filters could not parse it.
+    parts = text.upper().split("-")
+    if len(parts) == 3 and parts[1] in _MONTHS and parts[0].isdigit() and len(parts[2]) == 4 and parts[2].isdigit():
+        return f"{parts[2]}-{_MONTHS[parts[1]]:02d}-{int(parts[0]):02d}"
     return text[:10]
 
 
