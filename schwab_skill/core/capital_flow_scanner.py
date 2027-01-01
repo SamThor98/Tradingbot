@@ -521,6 +521,31 @@ def score_bars(ticker: str, bars: list[dict[str, Any]]) -> dict[str, Any] | None
         "promotion": False,
         "places_order": False,
     }
+    closes = [_finite(b.get("close")) for b in bars]
+    last_close = closes[-1] if closes else None
+    prev_close = closes[-2] if len(closes) >= 2 else None
+    change_pct = None
+    if last_close is not None and prev_close is not None and prev_close > 0:
+        change_pct = round(((last_close / prev_close) - 1.0) * 100.0, 2)
+    ret_20d_pct = None
+    if len(closes) >= 21 and last_close is not None and closes[-21] is not None and closes[-21] > 0:
+        ret_20d_pct = round(((last_close / closes[-21]) - 1.0) * 100.0, 2)
+    stage2 = None
+    if len(closes) >= 200 and last_close is not None:
+        c50 = [c for c in closes[-50:] if c is not None]
+        c150 = [c for c in closes[-150:] if c is not None]
+        c200 = [c for c in closes[-200:] if c is not None]
+        highs = [_finite(b.get("high")) or _finite(b.get("close")) for b in bars[-252:]]
+        valid_highs = [h for h in highs if h is not None]
+        if len(c50) == 50 and len(c150) == 150 and len(c200) == 200 and valid_highs:
+            sma50 = sum(c50) / 50.0
+            sma150 = sum(c150) / 150.0
+            sma200 = sum(c200) / 200.0
+            stage2 = bool(last_close > sma50 > sma150 > sma200 and last_close >= 0.75 * max(valid_highs))
+    metrics["last_close"] = _round_or_none(last_close)
+    metrics["change_pct"] = change_pct
+    metrics["ret_20d_pct"] = ret_20d_pct
+    metrics["stage2"] = stage2
     flow_score, pillar = composite_flow_score(metrics)
     metrics["flow_score"] = flow_score
     metrics["pillar1_score"] = pillar
@@ -1053,3 +1078,73 @@ def next_nightly_ct(now: datetime | None = None) -> str:
     while candidate.weekday() >= 5:
         candidate = candidate + timedelta(days=1)
     return candidate.isoformat(timespec="minutes")
+
+
+def _load_profile_sector(ticker: str) -> str | None:
+    profile_path = Path.home() / ".tradingbot" / "platform_data" / "secdata" / "profile" / f"{ticker}.json"
+    if not profile_path.is_file():
+        return None
+    try:
+        payload = json.loads(profile_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, UnicodeError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    desc = str(payload.get("sic_description") or payload.get("sic_division") or "").strip()
+    return desc or None
+
+
+def enrich_rows_with_market_context(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Enrich scanner rows with latest close, 1d change %, and SEC SIC sector from local stores."""
+    if not rows:
+        return rows
+    need_prices = [
+        str(r.get("ticker") or "").upper()
+        for r in rows
+        if r.get("ticker") and (r.get("last_close") is None or r.get("change_pct") is None)
+    ]
+    price_map: dict[str, tuple[float | None, float | None]] = {}
+    duckdb_path = Path("C:/TB_data/datalayer/tb.duckdb")
+    if need_prices and duckdb_path.is_file():
+        try:
+            import duckdb
+
+            con = duckdb.connect(str(duckdb_path), read_only=True)
+            try:
+                placeholders = ",".join(["?"] * len(need_prices))
+                sql = (
+                    f"SELECT ticker, session_date, close FROM v_schwab_recent_prices "
+                    f"WHERE ticker IN ({placeholders}) ORDER BY ticker, session_date DESC"
+                )
+                by_t: dict[str, list[float]] = {}
+                for t, _dt, c in con.execute(sql, need_prices).fetchall():
+                    val = _finite(c)
+                    if val is None or val <= 0:
+                        continue
+                    lst = by_t.setdefault(str(t).upper(), [])
+                    if len(lst) < 2:
+                        lst.append(val)
+                for t, vals in by_t.items():
+                    last_c = round(vals[0], 4)
+                    chg = round(((vals[0] / vals[1]) - 1.0) * 100.0, 2) if len(vals) >= 2 and vals[1] > 0 else None
+                    price_map[t] = (last_c, chg)
+            finally:
+                con.close()
+        except Exception:
+            pass
+    enriched: list[dict[str, Any]] = []
+    for row in rows:
+        item = dict(row)
+        t = str(item.get("ticker") or "").upper()
+        if t in price_map:
+            last_c, chg = price_map[t]
+            if item.get("last_close") is None and last_c is not None:
+                item["last_close"] = last_c
+            if item.get("change_pct") is None and chg is not None:
+                item["change_pct"] = chg
+        if not item.get("sector") and t:
+            sec = _load_profile_sector(t)
+            if sec:
+                item["sector"] = sec
+        enriched.append(item)
+    return enriched

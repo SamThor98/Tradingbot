@@ -250,6 +250,12 @@ function mergeMaps(seedRows, live) {
     const t = String(fr.ticker || "").toUpperCase();
     if (!t) continue;
     const row = map.get(t) || emptyIdea(t);
+    row.last = overlayNum(row.last, fr.last_close);
+    row.chg1d = n(fr.change_pct) ?? row.chg1d;
+    if (!row.sector && fr.sector) row.sector = String(fr.sector);
+    if (fr.stage2 === true) row.stage2 = true;
+    row.rsRank = n(fr.rs_rank) ?? n(fr.vs_spy_20) ?? row.rsRank;
+    row.lastLevel = n(fr.top_absorbed_level) ?? row.lastLevel;
     row.ud20 = n(fr.up_down_vol_ratio_20d) ?? row.ud20;
     row.ud50 = n(fr.up_down_vol_ratio_50d) ?? row.ud50;
     row.absorbed = n(fr.absorbed_levels_count) ?? row.absorbed;

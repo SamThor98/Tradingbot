@@ -741,8 +741,29 @@ def build_row(entry: dict[str, Any], rails: dict[str, Any], as_of: date) -> dict
         },
         "days_to_trim": days_to_event(as_of, target, urgency_days),
         "sizing_plan_r": sizing_plan_r(entry, rails, stop),
+        "sector": _lookup_bench_sector(entry, ticker),
         "filing_intel": load_filing_intel(ticker) if ticker else _empty_filing(""),
     }
+
+
+
+def _lookup_bench_sector(entry: dict[str, Any], ticker: str) -> str | None:
+    raw = str(entry.get("sector") or "").strip()
+    if raw:
+        return raw
+    if not ticker:
+        return None
+    profile_path = Path.home() / ".tradingbot" / "platform_data" / "secdata" / "profile" / f"{ticker}.json"
+    if not profile_path.is_file():
+        return None
+    try:
+        payload = json.loads(profile_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, UnicodeError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    desc = str(payload.get("sic_description") or payload.get("sic_division") or "").strip()
+    return desc or None
 
 
 def rails_summary(config: dict[str, Any]) -> dict[str, Any]:
