@@ -36,7 +36,7 @@ import {
   applySecDerived, compactSec, barDay
 } from "/static/terminal/data.js";
 import { SNAPSHOT } from "/static/terminal/snapshot.js";
-import { countdownChipHtml, nextUpStripHtml, eventTimelineHtml, refreshDays, daysLabel, urgencyForDays, typeLabel, escHtml as cdEsc, shortDate } from "/static/terminal/countdown.js";
+import { countdownChipHtml, nextUpStripHtml, eventTimelineHtml, refreshDays, daysLabel, urgencyForDays, typeLabel, cleanEventText, escHtml as cdEsc, shortDate } from "/static/terminal/countdown.js";
 // Bench hydration shared by boot: cached snapshot first, then live ready-bench / bench-health as each resolves.
 const benchLive = { health: null, ready: null };
 const briefStore = {};
@@ -193,6 +193,7 @@ function homeVerdictText(row) {
     return "veto" + (reasons.length ? " (" + reasons.join(", ") + ")" : "");
   }
   if (/^[A-Z0-9_]+$/.test(label)) return humanLabel(label);
+  if (/not all four pass with high confidence/i.test(label)) return "Not all four high";
   return label;
 }
 
@@ -427,13 +428,19 @@ function renderKpis() {
     const ev = cdNext(soon.r.ticker);
     $("kpiCat").textContent = `${soon.r.ticker} | ${soon.d}d`;
     $("kpiCat").className = "kpi-val mono cd-kpi cd-" + urgencyForDays(soon.d);
-    $("kpiCatSub").textContent = ev ? [typeLabel(ev), ev.event, ev.date ? shortDate(ev.date) : ""].filter(Boolean).join(" | ") : (soon.r.actionLabel || "");
+    $("kpiCatSub").textContent = ev ? [cleanEventText(ev), ev.date ? shortDate(ev.date) : ""].filter(Boolean).join(" | ") : (soon.r.actionLabel || "");
   }
 }
 
-function renderZoneBar(r) {
+function renderZoneBar(r, compact) {
   const pos = zonePositionPct(r);
   const zm = zoneMeta(r.zoneStatus);
+  const meta = compact ? "" : `<div class="zone-meta-row mono">
+      ${zonePillHtml(r.zoneStatus)}
+      ${fmtPrice(r.stop) ? `<span>S ${fmtPrice(r.stop)}</span>` : ""}
+      ${fmtPrice(r.buyLow) && fmtPrice(r.buyHigh) ? `<span>B ${fmtPrice(r.buyLow)}-${fmtPrice(r.buyHigh)}</span>` : ""}
+      ${fmtPrice(r.trim) ? `<span>T ${fmtPrice(r.trim)}</span>` : ""}
+    </div>`;
   return `<div class="zone-cell">
     <div class="zone-track">
       <div class="zone-buy-band" style="left:${pos.buyLowPct}%;width:${Math.max(4, pos.buyHighPct - pos.buyLowPct)}%"></div>
@@ -441,12 +448,7 @@ function renderZoneBar(r) {
       <div class="zone-mark trim" style="left:${pos.trimPct}%" title="Trim ${fmtPrice(r.trim)}"></div>
       ${pos.pricePct !== null ? `<div class="zone-price-dot" style="left:${pos.pricePct}%;border-color:${zm.color};box-shadow:0 0 10px ${zm.color}"></div>` : ""}
     </div>
-    <div class="zone-meta-row mono">
-      ${zonePillHtml(r.zoneStatus)}
-      ${fmtPrice(r.stop) ? `<span>S ${fmtPrice(r.stop)}</span>` : ""}
-      ${fmtPrice(r.buyLow) && fmtPrice(r.buyHigh) ? `<span>B ${fmtPrice(r.buyLow)}-${fmtPrice(r.buyHigh)}</span>` : ""}
-      ${fmtPrice(r.trim) ? `<span>T ${fmtPrice(r.trim)}</span>` : ""}
-    </div>
+    ${meta}
   </div>`;
 }
 
@@ -455,7 +457,7 @@ let stopOdds20d = null;
 function stopOddsHtml(r) {
   const row = stopOdds20d && stopOdds20d.rows ? stopOdds20d.rows[String(r.ticker || "").toUpperCase()] : null;
   if (!row || !row.available || !row.pct_display) return "";
-  const text = row.label || ("20d stop-hit " + row.pct_display + "%");
+  const text = "20d stop-hit " + row.pct_display + "%";
   return '<span class="stop-odds-20d mono" data-stop-odds="' + esc(r.ticker) + '" title="' + esc(text) + '">20d ' + esc(row.pct_display) + "%</span>";
 }
 fetch("/static/terminal/stop_odds_20d.json", { cache: "no-cache" })
@@ -485,11 +487,11 @@ function renderTable() {
         </div>
         <span class="sector-sub">${esc(r.sector)}</span>
       </td>
-      <td class="num mono">${fmtPrice(r.last) ? `<strong>${fmtPrice(r.last)}</strong>` : ""}${buyDistance(r).text ? `<span class="sector-sub bd-${buyDistance(r).kind}">${esc(buyDistance(r).text)}</span>` : ""}${stopOddsHtml(r)}</td>
+      <td class="num mono">${fmtPrice(r.last) ? `<strong>${fmtPrice(r.last)}</strong>` : ""}${stopOddsHtml(r)}</td>
       <td>${renderZoneBar(r)}</td>
       <td><div class="pillar-leds">${leds}</div></td>
       <td class="cat-cell">
-        ${r.calDays != null ? `<span class="cat-days mono">${esc(r.calDays + "d")}</span>` : ""}${r.actionLabel ? `<span class="cat-sub">${esc(r.actionLabel)}</span>` : ""}
+        ${r.calDays != null ? `<span class="cat-days mono">${esc(r.calDays + "d")}</span>` : ""}${r.actionLabel ? `<span class="cat-sub">${esc(cleanEventText(r.actionLabel))}</span>` : ""}
       </td>
       <td class="num"><button class="btn-ghost open-hub-btn" data-ticker="${esc(r.ticker)}">Card</button></td>
     </tr>`;
@@ -521,11 +523,10 @@ function renderBenchCards(rows) {
       const st = info.state || "unmeasured";
       return `<span class="pled ${st}" title="${esc(pillarTitle(r, k))}">${PILLAR_META[k].short}${info.score !== null && info.score !== undefined ? `<i class="pscore">${info.score}</i>` : ""}</span>`;
     }).join("");
-    const bd = buyDistance(r);
     return `<article class="bench-card ${i === state.selectedIdx ? "selected" : ""}" data-idx="${i}" data-ticker="${esc(r.ticker)}">
       <div class="bc-top">
         <div class="bc-sym"><span class="sym-name mono">${esc(r.ticker)}</span><span class="tier-badge ${r.tier === 1 ? "t1" : ""}">T${r.tier}</span>${zonePillHtml(r.zoneStatus)}</div>
-        <div class="bc-px mono">${fmtPrice(r.last) ? `<strong>${fmtPrice(r.last)}</strong>` : ""}${bd.text ? `<span class="bd-${bd.kind}">${esc(bd.text)}</span>` : ""}</div>
+        <div class="bc-px mono">${fmtPrice(r.last) ? `<strong>${fmtPrice(r.last)}</strong>` : ""}${stopOddsHtml(r)}</div>
       </div>
       ${renderZoneBar(r)}
       <div class="bc-bottom">
@@ -562,7 +563,7 @@ function renderPreview(r) {
       ${fmtPrice(r.trim) ? `<div class="prev-stat"><span>TRIM${fmtPct(r.pctToTrim) ? " " + fmtPct(r.pctToTrim) : ""}</span><strong style="color:var(--amber)">${fmtPrice(r.trim)}</strong></div>` : ""}
     </div>
     <div class="prev-block"><h4>Pillars</h4>${pillarsHtml}</div>
-    <div class="prev-block"><h4>Catalyst</h4><p class="stream-txt cd-prev">${cdNext(r.ticker) ? countdownChipHtml(cdNext(r.ticker)) : esc(r.actionLabel || "")}</p>${cdEventsFor(r.ticker).length > 1 ? '<ul class="cd-prev-list">' + cdEventsFor(r.ticker).map((e) => '<li>' + countdownChipHtml(e) + '</li>').join("") + '</ul>' : ""}</div>
+    <div class="prev-block"><h4>Catalyst</h4><p class="stream-txt cd-prev">${cdNext(r.ticker) ? countdownChipHtml(cdNext(r.ticker)) : esc(cleanEventText(r.actionLabel || ""))}</p>${cdEventsFor(r.ticker).length > 1 ? '<ul class="cd-prev-list">' + cdEventsFor(r.ticker).map((e) => '<li>' + countdownChipHtml(e) + '</li>').join("") + '</ul>' : ""}</div>
   `;
 }
 
@@ -628,12 +629,13 @@ function renderConviction(sym) {
   $("dhZone").hidden = !zm.label;
   $("dhSector").textContent = row.sector || "";
   $("dhSector").hidden = !row.sector;
-  $("dhStory").textContent = row.actionLabel || "";
-  $("dhStory").hidden = !row.actionLabel;
+  const p3HasStory = (pillarInfo(row, "p3_catalyst").evidence || []).some((line) => row.actionLabel && String(line).includes(row.actionLabel));
+  $("dhStory").textContent = p3HasStory ? "" : (row.actionLabel || "");
+  $("dhStory").hidden = p3HasStory || !row.actionLabel;
   tickPrice($("hubPrice"), row.last);
   renderPriceStamp(row);
   $("dhDeltas").textContent = buyDistance(row).text || "";
-  $("dossierZone").innerHTML = renderZoneBar(row);
+  $("dossierZone").innerHTML = renderZoneBar(row, true);
   const catChip = (() => {
     const ev = cdNext(row.ticker);
     if (ev) return '<div class="lv cd-lv cd-' + esc(ev.urgency || urgencyForDays(ev.days_until)) + '"><span>CATALYST</span><strong class="cd-strong">' + esc(daysLabel(ev.days_until)) + '</strong><em>' + esc([typeLabel(ev), ev.date].filter(Boolean).join(" | ")) + '</em></div>';
@@ -642,7 +644,7 @@ function renderConviction(sym) {
   })();
   $("levelChips").innerHTML =
     (fmtPrice(row.stop) ? '<div class="lv" title="' + esc(stopTitle(row)) + '"><span>STOP</span><strong style="color:var(--crimson)">' + fmtPrice(row.stop) + '</strong>' + (stopEntryText(row) ? '<em>' + stopEntryText(row) + '</em>' : "") + '</div>' : "") +
-    (fmtPrice(row.buyLow) && fmtPrice(row.buyHigh) ? '<div class="lv"><span>BUY</span><strong style="color:var(--emerald)">' + fmtPrice(row.buyLow) + ' - ' + fmtPrice(row.buyHigh) + '</strong>' + (buyDistance(row).text ? '<em>' + esc(buyDistance(row).text) + '</em>' : "") + '</div>' : "") +
+    (fmtPrice(row.buyLow) && fmtPrice(row.buyHigh) ? '<div class="lv"><span>BUY</span><strong style="color:var(--emerald)">' + fmtPrice(row.buyLow) + ' - ' + fmtPrice(row.buyHigh) + '</strong></div>' : "") +
     (fmtPrice(row.trim) ? '<div class="lv"><span>TRIM</span><strong style="color:var(--amber)">' + fmtPrice(row.trim) + '</strong>' + (fmtPct(row.pctToTrim) ? '<em>' + fmtPct(row.pctToTrim) + '</em>' : "") + '</div>' : "") +
     catChip;
   $("hubRadar").innerHTML = pillarRadarSvg(row, 210);
@@ -652,7 +654,7 @@ function renderConviction(sym) {
     const stt = info.state || "unmeasured";
     const badge = pillarBadgeText(info);
     const ev = (info.evidence || []).map((l) => "<li>" + esc(l) + "</li>").join("");
-    return '<div class="info-card pillar-card ' + stt + '" title="' + esc(pillarTitle(row, k)) + '">' +
+    return '<div class="info-card pillar-card ' + stt + '">' +
       '<div class="info-head"><strong>' + PILLAR_META[k].short + ' | ' + PILLAR_META[k].name + '</strong>' + (badge ? '<span class="zone-pill ' + (stt === "pass" ? "zone-buy" : stt === "fail" ? "zone-stop" : "zone-muted") + '">' + esc(badge) + '</span>' : "") + '</div>' +
       (ev ? '<ul class="evidence-list">' + ev + '</ul>' : "") +
       '</div>';
@@ -667,9 +669,9 @@ function renderCatalystTimeline(sym) {
   const meta = $("timelineMeta");
   if (meta) meta.textContent = "";
   $("timelineRail").innerHTML = ownHtml + sorted.filter((r) => !(own.length && r.ticker === sym)).map((r) =>
-    (() => { const ev = cdNext(r.ticker); const d = cdRowDays(r); const u = urgencyForDays(d); return '<div class="tl-node cd-node cd-' + u + (r.tier === 1 ? " t1" : "") + (r.ticker === sym ? " current" : "") + '" data-t="' + esc(r.ticker) + '" title="' + esc(ev ? ev.event : r.actionLabel) + '">' +
+    (() => { const ev = cdNext(r.ticker); const d = cdRowDays(r); const u = urgencyForDays(d); const evText = ev ? cleanEventText(ev) : cleanEventText(r.actionLabel || ""); const showEst = Boolean(ev && ev.estimated && !/\(est\.?\)|\best\b/i.test(evText)); return '<div class="tl-node cd-node cd-' + u + (r.tier === 1 ? " t1" : "") + (r.ticker === sym ? " current" : "") + '" data-t="' + esc(r.ticker) + '" title="' + esc(evText) + '">' +
     '<div class="tl-top"><strong class="mono">' + esc(r.ticker) + '</strong>' + (d !== null && d !== undefined ? '<span class="tl-days cd-days cd-' + u + '">T-' + d + 'd</span>' : "") + '</div>' +
-    '<span class="tl-desc">' + (ev ? '<b class="cd-type">' + esc(typeLabel(ev)) + '</b> ' + esc(ev.event) + (ev.estimated ? ' <span class="cd-flag cd-est">EST</span>' : "") : esc(r.actionLabel || "")) + '</span>' +
+    '<span class="tl-desc">' + (ev ? '<b class="cd-type">' + esc(typeLabel(ev)) + '</b> ' + esc(evText) + (showEst ? ' <span class="cd-flag cd-est">EST</span>' : "") : esc(evText)) + '</span>' +
     '<span class="tl-date mono">' + esc(ev ? (ev.date || "") : (r.nextDate || "")) + (r.tier ? ' | T' + r.tier : "") + '</span></div>'; })()).join("");
   $("timelineRail").querySelectorAll(".tl-node").forEach((n) => n.addEventListener("click", () => openTickerHub(n.dataset.t)));
   const cur = $("timelineRail").querySelector(".tl-node.current");
@@ -748,7 +750,7 @@ function renderIntelTab() {
       const info = pillarInfo(row, k);
       const st = info.state || "unmeasured";
       const ev = (info.evidence || []).map((l) => `<li>${esc(l)}</li>`).join("");
-      return `<div class="stream-card pillar-card ${st}" title="${esc(pillarTitle(row, k))}">
+      return `<div class="stream-card pillar-card ${st}">
         <div class="stream-head"><strong>${PILLAR_META[k].short} | ${PILLAR_META[k].name}</strong>${pillarBadgeText(info) ? `<span class="pled ${st}">${esc(pillarBadgeText(info))}</span>` : ""}</div>
         ${ev ? `<ul class="evidence-list">${ev}</ul>` : ""}
       </div>`;
@@ -797,7 +799,7 @@ function closePalette() {
 function paletteItems(q) {
   const s = q.trim().toLowerCase();
   const base = [
-    ...state.rows.map((r) => ({ label: r.ticker, sub: [zoneMeta(r.zoneStatus).label, r.actionLabel].filter(Boolean).join(" | "), run: () => openTickerHub(r.ticker) })),
+    ...state.rows.map((r) => ({ label: r.ticker, sub: [zoneMeta(r.zoneStatus).label, cleanEventText(r.actionLabel || "")].filter(Boolean).join(" | "), run: () => openTickerHub(r.ticker) })),
     { label: "Ready Bench", sub: "", run: () => setView("home") },
     ...Array.from(document.querySelectorAll(".desk-nav a")).filter((a) => a.getAttribute("href") !== "/" && a.getAttribute("href") !== "/data").map((a) => ({ label: a.textContent.trim(), sub: "", run: () => { window.location.href = a.getAttribute("href"); } })),
     { label: "In Buy Zone", sub: "", run: () => { state.filter = "in_buy_zone"; setView("home"); renderTable(); } },

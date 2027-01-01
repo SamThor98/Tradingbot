@@ -62,14 +62,36 @@ export function typeLabel(ev) {
   return t ? t.toUpperCase() : "CATALYST";
 }
 
+export function cleanEventText(evOrText, type) {
+  const raw = typeof evOrText === "string" ? evOrText : String(evOrText?.event || "");
+  const t = String(type || (typeof evOrText === "object" && evOrText ? evOrText.type : "") || "").toLowerCase();
+  let s = raw
+    .replace(/\s*\(\s*aggregator only\s*\)/gi, "")
+    .replace(/\s*\(\s*unverified\s*\)/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const word = { pdufa: "PDUFA", earnings: "earnings", trim: "trim", eligibility: "eligibility" }[t];
+  if (word) {
+    s = s.replace(new RegExp("^" + word + "\\s+", "i"), "");
+    s = s.replace(new RegExp("\\s+" + word + "\\b", "i"), "");
+    if (t === "earnings") s = s.replace(/\bearnings\b\s*/i, "");
+    if (t === "trim") s = s.replace(/^trim\s+/i, "");
+  }
+  return s.replace(/\s{2,}/g, " ").replace(/^[,:\-\s]+/, "").trim();
+}
+
+function eventAlreadyEstimated(ev) {
+  const text = String(ev?.event || "") + " " + cleanEventText(ev);
+  return /\(est\.?\)|\best\b/i.test(text);
+}
+
 function flags(ev) {
-  return ev?.estimated ? '<span class="cd-flag cd-est">EST</span>' : "";
+  if (!ev?.estimated || eventAlreadyEstimated(ev)) return "";
+  return '<span class="cd-flag cd-est">EST</span>';
 }
 
 function titleOf(ev) {
-  const bits = [ev?.event || "", ev?.date || ""];
-  if (ev?.note) bits.push(ev.note);
-  return bits.filter(Boolean).join(" | ");
+  return [cleanEventText(ev), ev?.date || ""].filter(Boolean).join(" | ");
 }
 
 /** Compact chip for a bench row: "9d" with urgency glow, plus the event line. */
@@ -78,7 +100,7 @@ export function countdownChipHtml(ev, fallbackDays = null, fallbackText = "") {
     const chip = fallbackDays !== null && fallbackDays !== undefined
       ? '<span class="cd-chip cd-' + urgencyForDays(fallbackDays) + '">' + escHtml(fallbackDays + "d") + "</span>"
       : "";
-    const txt = fallbackText ? '<span class="cat-txt">' + escHtml(fallbackText) + "</span>" : "";
+    const txt = fallbackText ? '<span class="cat-txt">' + escHtml(cleanEventText(fallbackText)) + "</span>" : "";
     return chip + txt;
   }
   const u = ev.urgency || urgencyForDays(ev.days_until);
@@ -86,7 +108,7 @@ export function countdownChipHtml(ev, fallbackDays = null, fallbackText = "") {
   const chip = days ? '<span class="cd-chip cd-' + escHtml(u) + '" title="' + escHtml(titleOf(ev)) + '">' + escHtml(days) + "</span>" : "";
   return chip +
     '<span class="cat-txt cd-event" title="' + escHtml(titleOf(ev)) + '"><b class="cd-type">' + escHtml(typeLabel(ev)) + "</b> " +
-    escHtml(ev.event) + (ev.date ? ' <span class="cd-date mono">' + escHtml(shortDate(ev.date)) + "</span>" : "") + flags(ev) + "</span>";
+    escHtml(cleanEventText(ev)) + (ev.date ? ' <span class="cd-date mono">' + escHtml(shortDate(ev.date)) + "</span>" : "") + flags(ev) + "</span>";
 }
 
 /** Top "next up" strip: the soonest dated events across the bench. */
@@ -99,7 +121,7 @@ export function nextUpStripHtml(events, asOf) {
       '<span class="cd-next-days mono">' + escHtml(daysLabel(ev.days_until)) + "</span>" +
       '<span class="cd-next-body"><span class="cd-next-top"><strong class="mono">' + escHtml(ev.ticker) + '</strong>' +
       '<span class="cd-type">' + escHtml(typeLabel(ev)) + "</span>" + (ev.tier ? '<span class="cd-tier">T' + escHtml(ev.tier) + "</span>" : "") + flags(ev) + "</span>" +
-      '<span class="cd-next-event">' + escHtml(ev.event) + "</span>" +
+      '<span class="cd-next-event">' + escHtml(cleanEventText(ev)) + "</span>" +
       (ev.date ? '<span class="cd-next-date mono">' + escHtml(shortDate(ev.date)) + ", " + escHtml(String(ev.date).slice(0, 4)) + "</span>" : "") + "</span></button>";
   }).join("");
   return '<div class="cd-next-head"><span class="kicker">NEXT UP</span></div>' +
@@ -113,7 +135,7 @@ export function eventTimelineHtml(events, sym) {
     const daysTxt = ev.days_until === null || ev.days_until === undefined ? "" : ev.days_until < 0 ? daysLabel(ev.days_until) : ev.days_until === 0 ? "TODAY" : "T-" + ev.days_until + "d";
     return '<div class="tl-node cd-node cd-' + escHtml(u) + (ev.tier === 1 ? " t1" : "") + (ev.ticker === sym ? " current" : "") + '" data-t="' + escHtml(ev.ticker) + '" title="' + escHtml(titleOf(ev)) + '">' +
       '<div class="tl-top"><strong class="mono">' + escHtml(ev.ticker) + '</strong>' + (daysTxt ? '<span class="tl-days cd-days cd-' + escHtml(u) + '">' + escHtml(daysTxt) + "</span>" : "") + "</div>" +
-      '<span class="tl-desc"><b class="cd-type">' + escHtml(typeLabel(ev)) + "</b> " + escHtml(ev.event) + "</span>" +
+      '<span class="tl-desc"><b class="cd-type">' + escHtml(typeLabel(ev)) + "</b> " + escHtml(cleanEventText(ev)) + "</span>" +
       '<span class="tl-date mono">' + escHtml(ev.date || "") + (ev.tier ? " | T" + escHtml(ev.tier) : "") + " " + flags(ev) + "</span></div>";
   }).join("");
 }
