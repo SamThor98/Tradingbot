@@ -80,6 +80,7 @@ from .backtest_hub import (
     artifact_detail,
     build_hub,
     compact_hub_payload,
+    hide_unusable_run_metrics,
     list_artifact_catalog,
     previous_summary_map,
     public_trade_progress,
@@ -3809,6 +3810,7 @@ def _assemble_local_backtest_hub(db: Session, *, limit: int, view_key: str) -> d
         hub = compact_hub_payload(hub)
     else:
         hub["view"] = "full"
+    hub = hide_unusable_run_metrics(hub)
     stored = json.loads(json.dumps(hub))
     with _backtest_hub_lock:
         current_generation = int(_backtest_hub_cache.get("generation") or 0)
