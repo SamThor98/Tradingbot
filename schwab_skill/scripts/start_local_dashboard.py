@@ -569,7 +569,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.reload:
         cmd.extend(["--reload", "--reload-dir", "webapp"])
     env = web_process_env(os.environ, dashboard_reload=args.dashboard_reload)
-    rc = subprocess.call(cmd, cwd=SKILL_DIR, env=env)
+    popen_kwargs: dict[str, object] = {"cwd": SKILL_DIR, "env": env}
+    if sys.platform == "win32":
+        popen_kwargs["creationflags"] = getattr(subprocess, "ABOVE_NORMAL_PRIORITY_CLASS", 0x00008000)
+    rc = subprocess.call(cmd, **popen_kwargs)  # type: ignore[arg-type]
     return rc
 
 

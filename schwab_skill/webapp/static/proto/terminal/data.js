@@ -451,7 +451,7 @@ function applyCached() {
   const osH = peekCache("/api/os/data-health")?.data;
   const iwm = peekCache("/api/iwm-gate")?.data;
   if (plat || health) state.streams = mergeStreams(plat, health, osH, iwm);
-  const ev = peekCache("/api/filing-intel/events?limit=100")?.data;
+  const ev = peekCache("/api/filing-intel/events?limit=40")?.data;
   if (ev?.events?.length) state.events = ev.events.map(normalizeEvent);
   const st = peekCache("/api/filing-intel/status")?.data;
   if (st) state.fiStatus = st;
@@ -468,18 +468,31 @@ function applyCached() {
 
 async function hydrate() {
   setSyncState("SYNCING");
-  const urls = [
-    "/api/platform/data-health",
+  const detailsEl = document.getElementById("dataDetailsWrap");
+  const wantSecondary = Boolean(detailsEl && detailsEl.open);
+  const primaryUrls = [
     "/api/data/health",
-    "/api/os/data-health",
-    "/api/filing-intel/status",
-    "/api/filing-intel/events?limit=100",
-    "/api/filing-intel/floor-screen",
-    "/api/filing-intel/watchlist",
     "/api/job-heartbeat",
-    "/api/data-provider/status",
     "/api/iwm-gate",
   ];
+  const secondaryUrls = [
+    "/api/platform/data-health",
+    "/api/filing-intel/status",
+    "/api/filing-intel/events?limit=40",
+    "/api/filing-intel/floor-screen",
+    "/api/filing-intel/watchlist",
+    "/api/data-provider/status",
+  ];
+  const urls = wantSecondary ? [...primaryUrls, ...secondaryUrls] : primaryUrls;
+  if (detailsEl && !detailsEl._lazyBound) {
+    detailsEl._lazyBound = true;
+    detailsEl.addEventListener("toggle", () => {
+      if (detailsEl.open && !detailsEl._loaded) {
+        detailsEl._loaded = true;
+        hydrate();
+      }
+    });
+  }
   state.liveTried = urls.length;
   const results = await Promise.all(urls.map((u) => apiFetch(u, { timeoutMs: 6000 })));
   const bag = Object.fromEntries(urls.map((u, i) => [u, results[i]]));
@@ -495,7 +508,7 @@ async function hydrate() {
   if (health?.ok) state.dataHealth = health.data;
   if (osH?.ok && osH.data) state.osHealth = osH.data;
 
-  const ev = bag["/api/filing-intel/events?limit=100"];
+  const ev = bag["/api/filing-intel/events?limit=40"];
   if (ev?.ok && Array.isArray(ev.data?.events)) {
     state.events = ev.data.events.length ? ev.data.events.map(normalizeEvent) : [];
   }

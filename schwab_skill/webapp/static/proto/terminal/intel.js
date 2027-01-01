@@ -431,6 +431,7 @@ function tickerHtml(ticker) {
   return `<span class="ticker-badge${bench ? " bench" : ""}">${escapeHtml(ticker)}${bench ? `<span class="bench-ring">BENCH</span>` : ""}</span>`;
 }
 
+const INTEL_PAGE_SIZE = 20;
 function renderTape() {
   const rows = filteredTape();
   if (state.selectedIdx >= rows.length) state.selectedIdx = Math.max(0, rows.length - 1);
@@ -442,7 +443,8 @@ function renderTape() {
     renderPreview(null);
     return;
   }
-  tbody.innerHTML = rows.map((row, i) => `
+  const pageRows = rows.slice(0, INTEL_PAGE_SIZE);
+  tbody.innerHTML = pageRows.map((row, i) => `
     <tr class="${i === state.selectedIdx ? "selected" : ""}" data-idx="${i}">
       <td class="tape-time mono">${escapeHtml(ageLabel(row.ts))}<span class="sector-sub">${escapeHtml(String(row.ts || "").slice(0, 16))}</span></td>
       <td><span class="stream-badge ${escapeHtml(row.stream)}">${escapeHtml(row.badge)}</span></td>
@@ -451,7 +453,7 @@ function renderTape() {
       <td><span class="tape-chip">${escapeHtml(row.chip || "—")}</span></td>
       <td class="${dirClass(row.direction)}">${dirGlyph(row.direction)}</td>
     </tr>`).join("");
-  cards.innerHTML = rows.map((row, i) => `
+  cards.innerHTML = rows.slice(0, INTEL_PAGE_SIZE).map((row, i) => `
     <article class="intel-card${i === state.selectedIdx ? " selected" : ""}" data-idx="${i}">
       <div class="ic-top">
         <span class="stream-badge ${escapeHtml(row.stream)}">${escapeHtml(row.badge)}</span>
@@ -719,7 +721,7 @@ async function refreshLive({ force = false } = {}) {
   if (liveHits) {
     state.source = "live";
     setSync(state.live ? "LIVE" : "PAUSED");
-    setBadge("live", `Live GET streams synced (${liveHits}/9). Read-only tape.`);
+    setBadge("live", `Intelligence tape live (${liveHits}/9). `);
   } else if (state.source === "cached" || state.tape.length) {
     setSync(authFail || timeout ? "OFFLINE" : "CACHED");
     setBadge(authFail || timeout ? "offline" : "cached", authFail ? "Auth required; showing cached tape." : "Live refresh timed out; showing cached tape.");
