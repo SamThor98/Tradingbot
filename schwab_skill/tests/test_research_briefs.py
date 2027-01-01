@@ -268,6 +268,7 @@ def _seed_world(
     monkeypatch.setenv("RESEARCH_BRIEFS_SKILL_DIR", str(skill))
     monkeypatch.setenv("RESEARCH_BRIEFS_DATABASE_URL", url)
     monkeypatch.setenv("RESEARCH_BRIEFS_FUNDAMENTALS_DIR", str(tmp_path / "fundamentals"))
+    monkeypatch.setenv("SECDATA_CACHE_DIR", str(tmp_path / "seed_secdata"))
     monkeypatch.delenv("LLM_MODEL_NAME", raising=False)
     monkeypatch.delenv("LLM_BASE_URL", raising=False)
     if quarterly_history:
@@ -420,6 +421,7 @@ def test_missing_data_fails_soft_without_invented_numbers(tmp_path: Path, monkey
     monkeypatch.setenv("RESEARCH_BRIEFS_COMPACT_DIR", str(compact))
     monkeypatch.setenv("RESEARCH_BRIEFS_SKILL_DIR", str(skill))
     monkeypatch.setenv("RESEARCH_BRIEFS_DATABASE_URL", url)
+    monkeypatch.setenv("SECDATA_CACHE_DIR", str(tmp_path / "empty_secdata"))
     brief = build_research_brief("NTCT")
     assert brief["verdict"] == "NOT_ALL_FOUR_HIGH"
     assert "unmeasured" in str(brief.get("verdict_reason") or "").lower()
@@ -775,6 +777,7 @@ def test_key_level_breakout_uses_asof_volume_not_later_spike() -> None:
 
 def test_pillar4_unmeasured_without_quarterly_history(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _seed_world(tmp_path, monkeypatch)
+    monkeypatch.setenv("SECDATA_CACHE_DIR", str(tmp_path / "empty_secdata"))
     engine = create_engine(os.environ["RESEARCH_BRIEFS_DATABASE_URL"], future=True)
     try:
         with engine.begin() as conn:

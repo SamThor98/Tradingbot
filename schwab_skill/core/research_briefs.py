@@ -25,6 +25,7 @@ from core.research_brief_pillars import (
     extract_quarterly_operating_history,
     get_capital_flow_provider,
 )
+from core.research_brief_secdata import enrich_from_secdata
 
 LOG = logging.getLogger(__name__)
 
@@ -1167,6 +1168,7 @@ def build_research_brief(
     spy_bars, _spy_source = load_cached_bars("SPY")
     filing = load_filing_intel(symbol)
     fundamentals = resolve_fundamentals(symbol, filing)
+    filing, fundamentals = enrich_from_secdata(symbol, filing, fundamentals)
     sector = build_sector_tailwind(symbol, bars)
     moat = build_tech_moat(filing)
     funds = build_fundamentals(symbol, fundamentals, filing)
