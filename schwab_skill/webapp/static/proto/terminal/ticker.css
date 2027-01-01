@@ -163,3 +163,6 @@
 .verdict-banner .vb-regime,
 .verdict-banner .vb-qs { display: none; }
 .verdict-banner { padding: 10px 14px; }
+
+/* hidden attribute must win over the grid display rule. */
+.hero-levels[hidden], .hero-zone[hidden] { display: none !important; }
