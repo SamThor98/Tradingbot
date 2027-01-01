@@ -245,3 +245,7 @@
 .dl-results-wrap { max-height: 340px; overflow: auto; }
 
 #dataVerdictBar[hidden] { display: none !important; }
+
+.detail-bar h3 { display: block; line-height: 1.4; margin: 0 0 6px; }
+.detail-bar .detail-meta { line-height: 1.5; }
+.detail-bar .detail-meta .status-pill { line-height: 1.3; }
