@@ -1,45 +1,154 @@
-/* Four-pillar candidate screener. Tokens come from the editorial theme. */
+/* Ideas / Four-pillar screener — Terminal Pro page chrome. Shared tokens live in css/terminal.css. */
 
-#fourPillarScreenerSection .four-pillar-toolbar {
+#ideasWorkspaceChrome {
+  display: none;
+  margin: 0 0 14px;
+  color: var(--text);
+  font-family: var(--sans);
+}
+body[data-nav-group="ideas"] #ideasWorkspaceChrome,
+body.ideas-terminal #ideasWorkspaceChrome {
+  display: block;
+}
+
+body[data-nav-group="ideas"],
+body.ideas-terminal {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+  font-family: var(--sans);
+  overflow-x: hidden;
+}
+
+body[data-nav-group="ideas"] .bg-blur,
+body[data-nav-group="ideas"] .bg-grid {
+  display: none !important;
+}
+
+body[data-nav-group="ideas"] .app-topbar,
+body[data-nav-group="ideas"] .container,
+body[data-nav-group="ideas"] .card,
+body[data-nav-group="ideas"] .mode-header {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+  box-shadow: none !important;
+}
+
+body[data-nav-group="ideas"] .muted,
+body[data-nav-group="ideas"] small {
+  color: var(--muted) !important;
+}
+
+body[data-nav-group="ideas"] #cioBriefingSection,
+body[data-nav-group="ideas"] #iwmGateSection,
+body[data-nav-group="ideas"] #decisionInboxSection,
+body[data-nav-group="ideas"] #morningNote,
+body[data-nav-group="ideas"] #catalystScorecardSection,
+body[data-nav-group="ideas"] #stage2ForwardScorecardSection,
+body[data-nav-group="ideas"] #retestStatusSection,
+body[data-nav-group="ideas"] #todaySummaryLanding,
+body[data-nav-group="ideas"] #pendingSummaryStrip,
+body[data-nav-group="ideas"] #actionCenter,
+body[data-nav-group="ideas"] #operationsWorkspaceIntro,
+body[data-nav-group="ideas"] #screenContextCard {
+  display: none !important;
+}
+
+body.ui-screen-operations[data-nav-group="ideas"] #fourPillarScreenerSection,
+body.ui-screen-operations[data-nav-group="ideas"] #capitalFlowScannerSection,
+body.ui-screen-operations[data-nav-group="ideas"] #researchScreenerSection,
+body.ui-screen-research[data-nav-group="ideas"] #fourPillarScreenerSection,
+body.ui-screen-research[data-nav-group="ideas"] #capitalFlowScannerSection,
+body.ui-screen-research[data-nav-group="ideas"] #researchScreenerSection {
+  display: block !important;
+}
+
+#ideasKpiStrip { margin-bottom: 12px; }
+#ideasToolbar { margin-bottom: 12px; }
+.ideas-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#ideasFilterSearch {
+  min-width: 180px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+#ideasFilterSearch:focus {
+  outline: none;
+  border-color: var(--border-bright);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.12);
+}
+
+.ideas-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 12px;
+  align-items: start;
+}
+
+#fourPillarScreenerSection,
+#capitalFlowScannerSection,
+#researchScreenerSection,
+#scanSection,
+#pendingSection,
+#readyBenchSection,
+#synapsesSection {
+  background: var(--surface);
+}
+
+#fourPillarScreenerSection .four-pillar-toolbar,
+#capitalFlowScannerSection .capital-flow-toolbar {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
   align-items: center;
-  margin: 0.75rem 0 1rem;
+  margin: 0.5rem 0 0.75rem;
 }
 
-#fourPillarScreenerSection .four-pillar-toolbar label {
-  display: inline-flex;
-  gap: 0.35rem;
-  align-items: center;
-  font-size: 0.85rem;
+#fourPillarScreenerSection .four-pillar-toolbar label,
+#fourPillarScreenerSection .four-pillar-toolbar select {
+  color: var(--muted);
+  font-size: 12px;
 }
 
-#fourPillarScreenerSection .four-pillar-table {
+#fourPillarScreenerSection .four-pillar-table,
+#capitalFlowScannerSection .capital-flow-table {
   width: 100%;
   border-collapse: collapse;
-  table-layout: auto;
 }
 
 #fourPillarScreenerSection .four-pillar-table th,
-#fourPillarScreenerSection .four-pillar-table td {
+#fourPillarScreenerSection .four-pillar-table td,
+#capitalFlowScannerSection .capital-flow-table th,
+#capitalFlowScannerSection .capital-flow-table td {
   text-align: left;
-  padding: 0.4rem 0.5rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--ol-muted, #5a5a5a) 25%, transparent);
-  vertical-align: top;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
 }
 
-#fourPillarScreenerSection .four-pillar-table th {
-  font-size: 0.78rem;
-  letter-spacing: 0.02em;
-  color: var(--ol-muted, #5a5a5a);
+#fourPillarScreenerSection .four-pillar-table th,
+#capitalFlowScannerSection .capital-flow-table th {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
 }
 
-#fourPillarScreenerSection .four-pillar-links {
+#fourPillarScreenerSection .four-pillar-links,
+#capitalFlowScannerSection .capital-flow-links {
   display: inline-flex;
   gap: 0.5rem;
   margin-left: 0.4rem;
-  font-size: 0.78rem;
+  font-size: 11px;
+  color: var(--cyan);
 }
 
 #fourPillarScreenerSection .four-pillar-chips {
@@ -55,42 +164,89 @@
 #fourPillarScreenerSection .four-pillar-discord,
 #fourPillarScreenerSection .four-pillar-instant {
   display: inline-block;
-  padding: 0.05rem 0.4rem;
-  border-radius: 999px;
-  font-size: 0.72rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
   letter-spacing: 0.02em;
+  font-family: var(--mono);
 }
 
 #fourPillarScreenerSection .four-pillar-chip--pass,
 #fourPillarScreenerSection .four-pillar-tier--eligible {
-  color: var(--ol-ok, #2d5a4a);
-  background: color-mix(in srgb, var(--ol-ok, #2d5a4a) 12%, transparent);
+  color: var(--emerald);
+  background: rgba(0, 208, 156, 0.16);
 }
 
 #fourPillarScreenerSection .four-pillar-chip--fail,
 #fourPillarScreenerSection .four-pillar-tier--noise,
 #fourPillarScreenerSection .four-pillar-instant {
-  color: var(--ol-bad, #c94949);
-  background: color-mix(in srgb, var(--ol-bad, #c94949) 12%, transparent);
+  color: var(--crimson);
+  background: rgba(255, 71, 87, 0.16);
 }
 
 #fourPillarScreenerSection .four-pillar-chip--unmeasured,
 #fourPillarScreenerSection .four-pillar-tier--other,
 #fourPillarScreenerSection .four-pillar-discord--off {
-  color: var(--ol-muted, #5a5a5a);
-  background: color-mix(in srgb, var(--ol-muted, #5a5a5a) 12%, transparent);
+  color: var(--muted);
+  background: rgba(148, 163, 184, 0.12);
 }
 
 #fourPillarScreenerSection .four-pillar-bench-badge {
   margin-left: 0.35rem;
-  color: var(--ol-accent, #1a3a2e);
-  background: color-mix(in srgb, var(--ol-gold, #c9a962) 28%, transparent);
+  color: var(--cyan);
+  background: rgba(56, 189, 248, 0.14);
 }
 
-#fourPillarScreenerSection .four-pillar-status {
-  margin: 0.35rem 0 0.6rem;
-}
-
-#fourPillarScreenerSection .mono-nums {
+#fourPillarScreenerSection .four-pillar-status { margin: 0.35rem 0 0.6rem; }
+#fourPillarScreenerSection .mono-nums,
+#capitalFlowScannerSection .mono-nums,
+.mono-nums {
   font-variant-numeric: tabular-nums;
+  font-family: var(--mono);
+}
+
+#fourPillarScreenerSection .sym-name,
+#scanSection .mono-nums,
+#readyBenchSection .mono-nums {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+#ideasPreviewRail { min-height: 280px; }
+.sector-sub { font-size: 10px; color: var(--muted); display: block; margin-top: 2px; }
+.cat-days { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--amber); }
+.cat-days.soon { color: var(--crimson); }
+
+body[data-nav-group="ideas"] #scanSection .scan-candidates-table,
+body[data-nav-group="ideas"] #readyBenchSection table,
+body[data-nav-group="ideas"] #pendingSection {
+  font-size: 12px;
+}
+
+body[data-nav-group="ideas"] .research-screener,
+body[data-nav-group="ideas"] .research-screener-preset,
+body[data-nav-group="ideas"] .research-desk-kpi {
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+
+@media (max-width: 768px) {
+  .ideas-split { grid-template-columns: 1fr; }
+  #ideasPreviewRail { display: none; }
+  #ideasFilterSearch { min-width: 0; width: 100%; }
+  body[data-nav-group="ideas"] .container,
+  body[data-nav-group="ideas"] #mainContent {
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+  body[data-nav-group="ideas"] .table-wrap,
+  body[data-nav-group="ideas"] .ready-bench-table-wrap {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  #fourPillarScreenerSection .term-table-wrap,
+  #capitalFlowScannerSection .term-table-wrap {
+    display: none;
+  }
 }

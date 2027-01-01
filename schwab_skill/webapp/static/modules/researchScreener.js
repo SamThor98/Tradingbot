@@ -193,14 +193,14 @@ function builderHtml(payload,state,r,mode){
 }
 function coverageHtml(r,mode){
   const tiles=[["Observed names",r.observed,"unique valid returned tickers"],["Eligible",r.eligible,mode==="rows"?"all selected comparisons measured":"confirmed positive evidence only"],["Matches",r.matchCount,"passes every selected condition"],["Unknown",r.unknown,mode==="rows"?"one or more selected fields unmeasured":"not confirmed by every returned list"]];
-  return `<div class="research-desk-kpis">${tiles.map(([title,value,copy])=>`<div class="research-desk-kpi"><span>${title}</span><strong class="mono-nums">${escapeHtml(count(value))}</strong><small class="muted">${htmlText(copy)}</small></div>`).join("")}</div>`;
+  return `<div class="research-desk-kpis term-kpi-strip">${tiles.map(([title,value,copy])=>`<div class="research-desk-kpi term-kpi"><span class="kpi-lbl">${title}</span><strong class="mono-nums kpi-val">${escapeHtml(count(value))}</strong><small class="muted kpi-sub">${htmlText(copy)}</small></div>`).join("")}</div>`;
 }
 function resultsHtml(r,mode,ui){
   const selected=r.conditions.length>0,rows=r.matches,header=selected?"Confirmed matches":"Observed cached names";
   const table=mode==="rows"?ui.deskTable("Screener measured results",["Ticker","Sector ETF","Stage 2","PEAD shadow","Filing ready","5-session","20-session","ROE","Net margin","Current ratio","Scan score","Scan price"],
     rows.map((x)=>`<tr><td>${ui.tickerLink(x.ticker)}</td><td>${htmlText(x.sector_etf||"—")}</td>${SCREENER_FIELDS.map((f)=>`<td class="mono-nums" data-measured="${x[f.id]!==null}">${escapeHtml(formatMetric(f,x[f.id]))}</td>`).join("")}</tr>`).join(""),[2,3,4,5,6,7,8,9,10,11])
     :ui.deskTable("Returned preset membership",["Ticker","Returned in"],rows.map((x)=>`<tr><td>${ui.tickerLink(x.ticker)}</td><td>${x.evidence.map((y)=>htmlText(y.screen.title||LEGACY_TITLE.get(y.id)||"Stored list")).join(" · ")}</td></tr>`).join(""));
-  return `<section class="research-screener-results research-desk-panel"><h3>${header}</h3>${coverageHtml(r,mode)}
+  return `<section class="research-screener-results research-desk-panel term-card"><h3>${header}</h3>${coverageHtml(r,mode)}
     ${mode==="legacy"?'<p class="muted research-desk-source-note">Eligible source denominator unavailable. These are returned positive lists only — not proof that other names fail.</p>':'<p class="muted research-desk-source-note">Eligible means every selected predicate is measured. Zero is shown only with measured eligibility; unknown is excluded.</p>'}
     ${!selected?'<p class="muted">No conditions selected. The returned cached names are displayed, not a count of qualifying stocks.</p>':""}
     ${rows.length?table:`<p class="muted">${selected?(r.matchCount===null?"No fully measured qualifying comparison is available.":"No names match the selected measured conditions."):"No valid cached names returned."}</p>`}</section>`;
@@ -211,7 +211,7 @@ export function renderScreener(data,rawState={},ui){
   const grid=mode==="rows"?SCREENER_PRESETS.map((p)=>presetHtml(p,evaluateScreener(payload,p.conditions),active)).join("")
     :legacyCards(payload,ui,active)+screenerPresets(payload).filter((p)=>p.conditions.length>1).map((p)=>presetHtml(p,evaluateScreener(payload,p.conditions),active)).join("");
   const declared=number(payload.universe_count),discrepancy=mode==="rows"&&((declared!==null&&declared!==r.observed)||r.rejected||r.duplicates);
-  return `<section class="research-screener"><header class="research-screener-header research-desk-editorial"><div><p class="research-desk-kicker">Research desk</p><h2 class="research-desk-headline">Screener</h2><p class="muted">Explore the stored scan, filing floor and cached daily bars / Sharadar data. Counts describe observed coverage, not the full market or an execution list.</p></div><div class="research-screener-current">${ui.leadMeta(payload,"Snapshot source clock")}</div></header>
+  return `<section class="research-screener term-card"><header class="research-screener-header research-desk-editorial"><div><p class="research-desk-kicker">Ideas / Screener</p><h2 class="research-desk-headline">Screener</h2><p class="muted">Explore the stored scan, filing floor and cached daily bars / Sharadar data. Counts describe observed coverage, not the full market or an execution list.</p></div><div class="research-screener-current">${ui.leadMeta(payload,"Snapshot source clock")}</div></header>
     ${mode==="legacy"?'<p class="muted research-desk-source-note">Legacy payload: returned list intersections only, not an implemented arbitrary condition builder over numeric measures. Numeric thresholds require stored per-name observations.</p>':'<p class="muted research-desk-source-note">Return windows use available cached close observations, not a live price or verified total return. Financial ratios use stored Sharadar fields. Source clocks may differ.</p>'}
     ${discrepancy?'<p class="muted research-desk-source-note">Returned universe metadata or row identity needs reconciliation; only unique valid rows are shown, and conflicting duplicates remain unknown.</p>':""}
     ${builderHtml(payload,state,r,mode)}

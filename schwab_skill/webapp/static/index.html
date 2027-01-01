@@ -20,7 +20,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <script type="importmap">__ASSET_IMPORT_MAP__</script>
@@ -57,6 +57,7 @@
     <link rel="stylesheet" href="/static/helpContent.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/synapses.css?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/static/platformA11yTokens.css?v=__APP_VERSION__" />
+    <link rel="stylesheet" href="/static/css/terminal.css?v=__APP_VERSION__" />
     <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
             integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"
             crossorigin="anonymous"
@@ -204,6 +205,44 @@
     <main id="mainContent" class="container" tabindex="-1">
       <h1 id="screenContextTitle" class="mode-header-title visually-hidden">Home</h1>
       <nav id="platformNavDestinations" class="platform-nav-destinations" aria-label="Section shortcuts"></nav>
+      <section id="ideasWorkspaceChrome" class="ideas-workspace" hidden aria-label="Ideas and screener workspace">
+        <div class="term-kpi-strip kpi-strip" id="ideasKpiStrip">
+          <div class="term-kpi kpi-card"><span class="kpi-lbl">UNIVERSE SCANNED</span><strong class="kpi-val mono" id="ideasKpiUniverse">—</strong><span class="kpi-sub" id="ideasKpiUniverseSub">Waiting for scan snapshot</span></div>
+          <div class="term-kpi kpi-card kpi-emerald"><span class="kpi-lbl">4-PILLAR PASSERS</span><strong class="kpi-val mono" id="ideasKpiPillars">—</strong><span class="kpi-sub" id="ideasKpiPillarsSub">4/4 names</span></div>
+          <div class="term-kpi kpi-card kpi-cyan"><span class="kpi-lbl">CAPITAL-FLOW BREAKOUTS</span><strong class="kpi-val mono" id="ideasKpiFlow">—</strong><span class="kpi-sub" id="ideasKpiFlowSub">Up/down surge or P1 ≥ 4</span></div>
+          <div class="term-kpi kpi-card kpi-amber"><span class="kpi-lbl">IN BUY ZONE</span><strong class="kpi-val mono" id="ideasKpiBuy">—</strong><span class="kpi-sub" id="ideasKpiBuySub">Ready bench starter zone</span></div>
+          <div class="term-kpi kpi-card kpi-crimson">
+            <span class="kpi-lbl">IWM GATE</span>
+            <div class="term-pill regime-pill" id="ideasIwmGatePill">
+              <span class="pulse-dot"></span>
+              <span class="regime-state" id="ideasIwmGateState">IWM GATE</span>
+              <span class="regime-meta mono" id="ideasIwmGateMeta">Loading…</span>
+            </div>
+            <span class="kpi-sub">Long-only when IWM ≥ 200-day SMA</span>
+          </div>
+        </div>
+        <div class="term-cmd-bar toolbar" id="ideasToolbar">
+          <div class="term-filter-pills filter-group" id="ideasFilterPills" role="toolbar" aria-label="Ideas filters">
+            <button type="button" class="term-chip chip active" data-ideas-filter="all">All</button>
+            <button type="button" class="term-chip chip" data-ideas-filter="pass4">4/4 Pass</button>
+            <button type="button" class="term-chip chip" data-ideas-filter="flow">Capital Flow Surge</button>
+            <button type="button" class="term-chip chip" data-ideas-filter="tier1">Tier 1</button>
+            <button type="button" class="term-chip chip" data-ideas-filter="buy">In Buy Zone</button>
+            <button type="button" class="term-chip chip" data-ideas-filter="catalyst">Near Catalyst</button>
+          </div>
+          <div class="ideas-toolbar-right">
+            <label class="visually-hidden" for="ideasFilterSearch">Filter ticker or sector</label>
+            <input id="ideasFilterSearch" type="search" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Ticker or sector  ·  f" />
+            <button type="button" class="term-chip chip active" data-ideas-sort="rank">Rank</button>
+            <button type="button" class="term-chip chip" data-ideas-sort="ticker">Ticker</button>
+            <button type="button" class="term-chip chip" data-ideas-sort="pillars">Pillars</button>
+            <button type="button" class="term-chip chip" data-ideas-sort="flow">Flow</button>
+            <button type="button" class="term-btn-primary" id="ideasRunScanBtn">Run Scan</button>
+            <button type="button" class="term-btn-ghost" id="ideasRunScreenBtn">Run Screen</button>
+            <button type="button" class="term-btn-ghost" id="ideasRunFlowBtn">Run Flow</button>
+          </div>
+        </div>
+      </section>
       <div id="supabaseAuthBlock" class="auth-supabase-block auth-shelf hidden" aria-label="Supabase sign-in">
         <div id="supabaseSignedOut" class="inline-form compact auth-supabase-row">
           <label class="field-label" for="supabaseEmail">Email</label>
@@ -1381,7 +1420,19 @@
           <label><input type="checkbox" id="fourPillarBenchOnly" /> Bench only</label>
           <label><input type="checkbox" id="fourPillarHideInstant" /> Hide instant-pass</label>
         </div>
-        <div id="fourPillarScreenerBody" aria-live="polite"><p class="muted">Open 4-Pillar Screen to load the latest ranked snapshot.</p></div>
+        <div class="ideas-split">
+          <div id="fourPillarScreenerBody" aria-live="polite"><p class="muted">Open 4-Pillar Screen to load the latest ranked snapshot.</p></div>
+          <aside class="term-preview-rail preview-rail" id="ideasPreviewRail">
+            <div class="preview-head">
+              <div>
+                <span class="eyebrow">INSTANT PREVIEW</span>
+                <h2 class="preview-ticker mono" id="ideasPrevTicker">—</h2>
+              </div>
+              <button class="term-btn-primary" id="ideasPreviewOpenBtn" type="button">Open Hub ↵</button>
+            </div>
+            <div id="ideasPreviewBody" class="preview-body"><p class="muted">Highlight a ranked name to read the four-pillar breakdown.</p></div>
+          </aside>
+        </div>
       </section>
       <section id="benchHealthSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" data-state="empty" aria-label="Ready Bench health">
         <div class="section-title">
@@ -3780,6 +3831,7 @@
     <script src="/static/panels/catalystJournalEntry.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/researchCompanyEvidence.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/panels/decisionInbox.js?v=__APP_VERSION__" type="module"></script>
+    <script src="/static/js/terminal-shell.js?v=__APP_VERSION__" type="module"></script>
     <script src="/static/app.js?v=__APP_VERSION__" type="module"></script>
   </body>
 </html>

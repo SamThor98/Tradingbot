@@ -1,11 +1,15 @@
-/* Capital-flow universe scanner. Tokens come from the editorial theme. */
+/* Capital-flow universe scanner — Terminal Pro table language. */
 
 #capitalFlowScannerSection .capital-flow-toolbar {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
   align-items: center;
-  margin: 0.75rem 0 1rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+body[data-nav-group="ideas"] #capitalFlowScannerSection .capital-flow-toolbar {
+  display: none;
 }
 
 #capitalFlowScannerSection .capital-flow-table {
@@ -17,24 +21,39 @@
 #capitalFlowScannerSection .capital-flow-table th,
 #capitalFlowScannerSection .capital-flow-table td {
   text-align: left;
-  padding: 0.4rem 0.5rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--ol-muted, #5a5a5a) 25%, transparent);
-  vertical-align: top;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border, rgba(148, 163, 184, 0.13));
+  vertical-align: middle;
 }
 
 #capitalFlowScannerSection .capital-flow-table th {
-  font-size: 0.78rem;
-  letter-spacing: 0.02em;
-  color: var(--ol-muted, #5a5a5a);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--muted, #8B9BB4);
 }
 
 #capitalFlowScannerSection .capital-flow-links {
   display: inline-flex;
   gap: 0.5rem;
   margin-left: 0.4rem;
-  font-size: 0.78rem;
+  font-size: 11px;
 }
 
 #capitalFlowScannerSection .mono-nums {
   font-variant-numeric: tabular-nums;
+  font-family: var(--mono, ui-monospace, monospace);
+}
+
+#capitalFlowScannerSection .operator-alert {
+  background: var(--surface-2, #141B29);
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.13));
+  color: var(--text, #E6EDF7);
+}
+
+@media (max-width: 768px) {
+  #capitalFlowScannerSection .term-table-wrap { display: none; }
+  #capitalFlowScannerSection {
+    overflow-x: hidden;
+    max-width: 100%;
+  }
 }

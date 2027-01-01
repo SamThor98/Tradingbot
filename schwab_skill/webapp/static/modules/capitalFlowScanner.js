@@ -67,6 +67,7 @@ export function capitalFlowScannerView(envelope) {
     asOf: data.as_of || null,
     nextNightly: data.next_nightly_ct || null,
     scoredCount: Number(data.scored_count) || rows.length,
+    universeCount: data.universe_count,
   };
 }
 
@@ -74,8 +75,9 @@ export function renderCapitalFlowTable(rows) {
   const list = Array.isArray(rows) ? rows : [];
   if (!list.length) return "";
   const body = list
-    .map((row) => {
-      return `<tr>
+    .map((row, idx) => {
+      const ticker = escapeHtml(safeText(row?.ticker || ""));
+      return `<tr data-ticker="${ticker}" data-idx="${idx}">
         <td>${tickerLinks(row?.ticker)}</td>
         <td class="mono-nums">${escapeHtml(safeText(row?.pillar1_score ?? "—"))}</td>
         <td class="mono-nums">${escapeHtml(fmtNum(row?.flow_score, 1))}</td>
@@ -88,7 +90,16 @@ export function renderCapitalFlowTable(rows) {
       </tr>`;
     })
     .join("");
-  return `<table class="capital-flow-table">
+  const cards = list
+    .map((row, idx) => {
+      const ticker = escapeHtml(safeText(row?.ticker || ""));
+      return `<article class="term-card-row" data-ticker="${ticker}" data-idx="${idx}">
+        <div class="bc-top"><strong class="mono">${ticker}</strong><span class="mono-nums">P1 ${escapeHtml(safeText(row?.pillar1_score ?? "—"))}</span></div>
+        <div class="mono-nums">Flow ${escapeHtml(fmtNum(row?.flow_score, 1))} · U/D 20d ${escapeHtml(fmtNum(row?.up_down_vol_ratio_20d))} · Accum ${escapeHtml(safeText(row?.accum_days_20d ?? "—"))}/${escapeHtml(safeText(row?.accum_days_50d ?? "—"))}</div>
+      </article>`;
+    })
+    .join("");
+  return `<div class="term-table-wrap"><table class="capital-flow-table term-table">
     <caption class="visually-hidden">Ranked capital-flow universe, read only</caption>
     <thead>
       <tr>
@@ -104,7 +115,7 @@ export function renderCapitalFlowTable(rows) {
       </tr>
     </thead>
     <tbody>${body}</tbody>
-  </table>`;
+  </table></div><div class="term-cards capital-flow-cards" aria-label="Capital-flow cards">${cards}</div>`;
 }
 
 export function capitalFlowScannerHtml(view) {
