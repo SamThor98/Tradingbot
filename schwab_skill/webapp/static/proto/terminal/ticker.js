@@ -46,7 +46,7 @@ const state = {
 };
 
 function seedOf(sym) {
-  return BENCH_SEED.find((s) => s.ticker === sym) || { ticker: sym, last_close: null, catalyst_tier: 2, sector: "Equities", action_label: "Research name", name: sym, adds: [] };
+  return BENCH_SEED.find((s) => s.ticker === sym) || { ticker: sym, last_close: null, catalyst_tier: 2, sector: "", action_label: "", name: sym, adds: [] };
 }
 
 function px(v) {
@@ -80,6 +80,62 @@ function dateText(v) {
 }
 function humanize(s) {
   return String(s ?? "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+}
+function cleanCopy(s) {
+  return humanize(s)
+    .replace(/\s*\((?:aggregator only|unverified)\)/gi, "")
+    .replace(/\baggregator only\b/gi, "")
+    .replace(/\bresearch brief\b(?:\s*[.|·]\s*\d{4}-\d{2}-\d{2})?/gi, "")
+    .replace(/\s*[|·]\s*$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function isChromeLine(s) {
+  const t = String(s || "").toLowerCase();
+  if (!t) return true;
+  if (/point-in-time inflection/.test(t)) return true;
+  if (/filing intel/.test(t) && /cached fundamentals/.test(t)) return true;
+  if (/^research brief/.test(t)) return true;
+  if (/derived from sec/.test(t)) return true;
+  if (/^unmeasured:/.test(t)) return true;
+  if (/evidence readiness|thesis unknown|missing inputs|source identity/.test(t)) return true;
+  if (/source available at|time right/.test(t)) return true;
+  if (/\b(completeness|freshness|provenance)\b/.test(t)) return true;
+  return false;
+}
+function compactEvidence(line) {
+  return cleanCopy(line)
+    .replace(/^Stage 2 structure:/i, "Stage 2:")
+    .replace(/(\d+) filing events\s*[.|·]\s*(\d+) direct hits on revenue\/earnings/i, "$1 filings, $2 hits")
+    .replace(/(\d+) quarters of history\s*[.|·]\s*(\d+) revenue quarters/i, "$1 quarters")
+    .replace(/^Bench catalyst \(Tier (\d+)\):\s*/i, "Tier $1: ");
+}
+function evidenceFor(row, k) {
+  const info = pillarInfo(row, k);
+  const hero = cleanCopy(row?.actionLabel || "").toLowerCase();
+  const seen = new Set();
+  const out = [];
+  for (const raw of info.evidence || []) {
+    const line = compactEvidence(raw);
+    if (!line || isChromeLine(line)) continue;
+    const low = line.toLowerCase();
+    if (hero && low.includes(hero) && /^(tier \d+|bench catalyst)/i.test(line)) continue;
+    if (k === "p3_catalyst" && /^scheduled\b/i.test(line)) continue;
+    if (seen.has(low)) continue;
+    seen.add(low);
+    out.push(line);
+  }
+  return out;
+}
+function zoneBarSafe(row) {
+  if (!row || !row.stop || !row.buyLow) return "";
+  return String(renderZoneBar(row) || "")
+    .replace(/ZONE PENDING/g, "")
+    .replace(/title="Stop [^"]*"/g, row.stop ? `title="Stop ${pxText(row.stop)}"` : 'title=""')
+    .replace(/title="Trim [^"]*"/g, row.trim ? `title="Trim ${pxText(row.trim)}"` : 'title=""')
+    .replace(/<span>S [^<]*<\/span>/g, row.stop ? `<span>S ${pxText(row.stop)}</span>` : "")
+    .replace(/<span>B [^<]*<\/span>/g, (row.buyLow || row.buyHigh) ? `<span>B ${pxText(row.buyLow)}${row.buyLow && row.buyHigh ? "-" : ""}${pxText(row.buyHigh)}</span>` : "")
+    .replace(/<span>T [^<]*<\/span>/g, row.trim ? `<span>T ${pxText(row.trim)}</span>` : "");
 }
 function stopEntryText(row) {
   const v = stopVsEntry(row);
@@ -140,7 +196,7 @@ function normalizeRow(sym, health, ready) {
     ticker: sym,
     name: seed.name || sym,
     tier: Number(ready?.catalyst_tier ?? seed.catalyst_tier ?? 2),
-    sector: ready?.sector || seed.sector || "Equities",
+    sector: ready?.sector || seed.sector || "",
     last,
     lastDate: health?.last_bar_date || ready?.last_date || seed.last_date || SNAPSHOT.as_of,
     stop,
@@ -150,7 +206,7 @@ function normalizeRow(sym, health, ready) {
     adds,
     nextDate,
     calDays: health?.calendar_days_to_trim ?? daysUntil(nextDate),
-    actionLabel: ready?.action_label || seed.action_label,
+    actionLabel: cleanCopy(ready?.action_label || seed.action_label),
     tags: ready?.tags || seed.tags || [],
     zoneStatus: "unmeasured",
     pillars: {},
@@ -197,7 +253,7 @@ function renderHero() {
   const zm = zoneMeta(row.zoneStatus);
   $("heroSym").textContent = row.ticker;
   $("heroName").textContent = row.name || row.ticker;
-  $("heroAction").textContent = row.actionLabel || "";
+  $("heroAction").textContent = cleanCopy(row.actionLabel || "");
   $("heroTier").textContent = "T" + row.tier;
   $("heroTier").className = "tier-pill" + (row.tier === 1 ? " t1" : "");
   const zoneUnknown = !row.zoneStatus || row.zoneStatus === "unmeasured" || row.zoneStatus === "unavailable";
@@ -226,7 +282,7 @@ function renderHero() {
     levels.push(`<div class="lv"><span>CATALYST</span><strong>${row.calDays !== null && row.calDays !== undefined ? "T-" + row.calDays + "d" : dateText(row.nextDate)}</strong><em>${escapeHtml(row.nextDate || "")}</em></div>`);
   }
   $("heroLevels").innerHTML = levels.join("");
-  $("heroZoneBar").innerHTML = zoneUnknown || !row.stop || !row.buyLow ? "" : renderZoneBar(row);
+  $("heroZoneBar").innerHTML = zoneUnknown ? "" : zoneBarSafe(row);
 }
 
 // "INSTANT PASS" is a veto rule (for example heavy dilution), not a pillar pass. Say so.
@@ -253,7 +309,7 @@ function renderPillars() {
     const scored = info.score !== null && info.score !== undefined;
     const known = st === "pass" || st === "fail" || scored;
     const badge = scored ? `${info.score}/5` + (st === "pass" || st === "fail" ? " " + st.toUpperCase() : "") : (st === "pass" || st === "fail" ? st.toUpperCase() : "");
-    const ev = (info.evidence || []).map((l) => "<li>" + escapeHtml(humanize(l)) + "</li>").join("");
+    const ev = evidenceFor(row, k).map((l) => "<li>" + escapeHtml(l) + "</li>").join("");
     return `<div class="info-card ${known ? st : ""}">
       <div class="info-head"><strong>${PILLAR_META[k].short} ${PILLAR_META[k].name}</strong>
         ${badge ? `<span class="zone-pill ${st === "pass" ? "zone-buy" : st === "fail" ? "zone-stop" : "zone-muted"}">${escapeHtml(badge)}</span>` : ""}
@@ -261,6 +317,7 @@ function renderPillars() {
       ${ev ? `<ul class="evidence-list">${ev}</ul>` : ""}
     </div>`;
   }).join("");
+  $("hubPillarList").querySelectorAll(".evidence-src").forEach((el) => el.remove());
 }
 
 function destroyChart() {
@@ -466,7 +523,7 @@ function catalystItems() {
   const items = [];
   const row = state.row;
   if (row?.nextDate) {
-    items.push({ ticker: row.ticker, title: row.actionLabel, date: row.nextDate, days: row.calDays, tier: row.tier, current: true });
+    items.push({ ticker: row.ticker, title: cleanCopy(row.actionLabel), date: row.nextDate, days: row.calDays, tier: row.tier, current: true });
   }
   const earn = state.sec.earnings;
   if (earn?.next_earnings_date) {
@@ -474,7 +531,7 @@ function catalystItems() {
   }
   const hubCat = state.hub?.sections?.catalysts?.data?.items || [];
   for (const c of hubCat.slice(0, 8)) {
-    items.push({ ticker: c.source || "CAT", title: c.title, date: c.date, days: daysUntil(c.date), tier: c.tier });
+    items.push({ ticker: c.source || "CAT", title: cleanCopy(c.title), date: c.date, days: daysUntil(c.date), tier: c.tier });
   }
   return items;
 }
@@ -486,7 +543,7 @@ function renderFilings(mode) {
       const chip = it.days === null || it.days === undefined ? "" : (it.days >= 0 ? "T-" + it.days + "d" : "T+" + Math.abs(it.days) + "d");
       return `<div class="tl-node ${it.tier === 1 ? "t1" : ""} ${it.current ? "current" : ""}">
         <div class="tl-top"><strong class="mono">${escapeHtml(it.ticker || "")}</strong><span class="tl-days">${escapeHtml(chip)}</span></div>
-        <span class="tl-desc">${escapeHtml(it.title || "")}</span>
+        <span class="tl-desc">${escapeHtml(cleanCopy(it.title || ""))}</span>
         <span class="tl-date mono">${escapeHtml(it.date || "")}${it.tier ? " T" + it.tier : ""}</span>
       </div>`;
     }).join("")}</div>`
@@ -511,7 +568,7 @@ function renderFilings(mode) {
     setFresh("filFresh");
     return;
   }
-  $("filBody").innerHTML = rows.slice(0, 14).map((r) => `<tr><td class="mono">${escapeHtml(dateText(r.date))}</td><td class="mono">${escapeHtml(r.form || "")}</td><td>${escapeHtml(String(r.event || "").slice(0, 140))}</td></tr>`).join("");
+  $("filBody").innerHTML = rows.slice(0, 14).map((r) => `<tr><td class="mono">${escapeHtml(dateText(r.date))}</td><td class="mono">${escapeHtml(r.form || "")}</td><td>${escapeHtml(cleanCopy(String(r.event || "")).slice(0, 140))}</td></tr>`).join("");
   setFresh("filFresh");
 }
 
@@ -529,7 +586,7 @@ function renderJournal() {
     return `<tr>
       <td class="mono">${escapeHtml(dateText(e.date_logged || e.logged_at || e.event_date || e.note_date))}</td>
       <td class="mono">${escapeHtml(e.catalyst_tier || e.tier_label || e.entry_type || "")}</td>
-      <td>${escapeHtml(String(e.catalyst_detail || e.catalyst || e.event || e.body || e.call || "").slice(0, 120))}</td>
+      <td>${escapeHtml(cleanCopy(String(e.catalyst_detail || e.catalyst || e.event || e.body || e.call || "")).slice(0, 120))}</td>
       <td>${resolved ? "RESOLVED" : "OPEN"}</td>
       <td class="num mono">${vsTxt}</td>
     </tr>`;
@@ -870,9 +927,10 @@ function timelineNode(ev, sym) {
   const days = ev.days_until;
   const dayLabel = days === null || days === undefined ? "" : days < 0 ? "past" : days === 0 ? "TODAY" : "T-" + days + "d";
   const current = String(ev.ticker || "").toUpperCase() === sym ? " current" : "";
-  return '<div class="tl-node cd-node' + current + '" data-t="' + escTl(ev.ticker) + '" title="' + escTl(ev.event || "") + '">' +
+  const evText = cleanCopy(ev.event || "");
+  return '<div class="tl-node cd-node' + current + '" data-t="' + escTl(ev.ticker) + '" title="' + escTl(evText) + '">' +
     '<div class="tl-top"><strong class="mono">' + escTl(ev.ticker) + '</strong><span class="tl-days">' + escTl(dayLabel) + '</span></div>' +
-    '<span class="tl-desc">' + escTl(ev.event || "") + '</span>' +
+    '<span class="tl-desc">' + escTl(evText) + '</span>' +
     '<span class="tl-date mono">' + escTl(ev.date || "") + (ev.tier ? " T" + escTl(ev.tier) : "") + '</span></div>';
 }
 
@@ -889,7 +947,7 @@ async function loadTickerTimeline(sym) {
   for (const entry of entries) {
     const ticker = String(entry.ticker || "").toUpperCase();
     const date = entry.event_date || entry.catalyst_date || entry.date;
-    const label = entry.event || entry.title || entry.catalyst || entry.thesis;
+    const label = cleanCopy(entry.event || entry.title || entry.catalyst || entry.thesis);
     if (!ticker || !date || !label) continue;
     if (events.some((ev) => String(ev.ticker || "").toUpperCase() === ticker && ev.date === date)) continue;
     events.push({ ticker, date, event: label, tier: entry.tier, days_until: null });

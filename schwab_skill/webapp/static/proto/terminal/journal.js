@@ -11,7 +11,6 @@ import {
   readCache,
   renderPillarChips,
   renderPillarRadar,
-  renderZoneBar,
   setStreamStatus,
   showToast,
 } from "./kit.js";
@@ -70,6 +69,14 @@ function pctText(v, digits) {
 function dateText(v) {
   return shown(formatDate(v));
 }
+function cleanCopy(s) {
+  return String(s ?? "")
+    .replace(/_/g, " ")
+    .replace(/\s*\((?:aggregator only|unverified)\)/gi, "")
+    .replace(/\baggregator only\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 function pillarsFromAny(row) {
   if (Array.isArray(row?.pillars) && row.pillars.length) {
@@ -120,7 +127,7 @@ function normalizeCall(raw) {
     ticker,
     tier: Number(raw.tier ?? raw.catalyst_tier ?? 2) || 2,
     type: raw.type || raw.catalyst_type || "",
-    catalyst: raw.catalyst || raw.catalyst_detail || raw.event || "",
+    catalyst: cleanCopy(raw.catalyst || raw.catalyst_detail || raw.event || ""),
     date,
     entry,
     current,
@@ -274,7 +281,7 @@ function timelineItems() {
       date: ev.event_date,
       days: ev.days_until ?? daysUntil(ev.event_date),
       tier: ev.tier ?? ev.catalyst_tier,
-      title: ev.title || ev.short_label || ev.event_type || "",
+      title: cleanCopy(ev.title || ev.short_label || ev.event_type || ""),
       resolved: false,
       alpha: null,
     });
@@ -298,7 +305,7 @@ function renderRail() {
       : `<span class="status-pill ${Number(alpha) >= 0 ? "status-win" : "status-loss"}">${pctText(alpha, 1)}</span>`;
     return `<div class="tl-node ${Number(item.tier) === 1 ? "t1" : ""} ${item.id === state.selectedId ? "current" : ""}" data-id="${escapeHtml(item.id || item.ticker)}" data-ticker="${escapeHtml(item.ticker || "")}">
       <div class="tl-top"><strong class="mono">${escapeHtml(item.ticker || "")}</strong><span class="tl-days ${resolved ? "resolved" : ""}">${dayLabel}</span></div>
-      <span class="tl-desc">${escapeHtml(item.title || "")}</span>
+      <span class="tl-desc">${escapeHtml(cleanCopy(item.title || ""))}</span>
       <span class="tl-date mono">${escapeHtml(dateText(item.date))}${item.tier ? " T" + escapeHtml(item.tier) : ""} ${alphaPill}</span>
     </div>`;
   }).join("");
@@ -324,7 +331,7 @@ function detailHtml(call) {
   return `<div class="detail-pane">
     <div>${renderPillarRadar(call.pillars, 128)}</div>
     <div>
-      <p><strong class="mono">${escapeHtml(call.ticker)}</strong>${call.type ? " | " + escapeHtml(call.type) : ""}${call.catalyst ? " | " + escapeHtml(call.catalyst) : ""}</p>
+      <p><strong class="mono">${escapeHtml(call.ticker)}</strong>${call.type ? " | " + escapeHtml(call.type) : ""}</p>
       ${call.notes ? `<p>${escapeHtml(call.notes)}</p>` : ""}
       <div class="detail-levels mono">
         ${call.stop != null ? `<div><span>STOP</span><strong>${moneyText(call.stop)}</strong></div>` : ""}
@@ -332,7 +339,6 @@ function detailHtml(call) {
         ${call.current != null ? `<div><span>LAST</span><strong>${moneyText(call.current)}</strong></div>` : ""}
         ${call.target != null ? `<div><span>TARGET</span><strong>${moneyText(call.target)}</strong></div>` : ""}
       </div>
-      ${call.stop && call.entry && call.target ? renderZoneBar({ stop: call.stop, entry: call.entry, buyLow: call.entry, buyHigh: call.entry, trim: call.target, target: call.target, last: call.current, current: call.current }) : ""}
       <p class="mono">${[pctText(call.ret, 2) ? "Return " + pctText(call.ret, 2) : "", pctText(call.alpha, 2) ? "vs SPY " + pctText(call.alpha, 2) : "", call.status].filter(Boolean).join(" | ")}</p>
     </div>
   </div>`;
@@ -361,7 +367,7 @@ function renderLedger() {
       <td><span class="tier-badge ${c.tier === 1 ? "t1" : ""}">T${c.tier}</span></td>
       <td>
         <span class="cat-days ${c.days !== null && c.days <= 10 && c.status === "OPEN" ? "soon" : ""}">${c.status === "OPEN" ? (c.days !== null ? (c.days < 0 ? `T+${-c.days}d` : `T-${c.days}d`) : "") : "RESOLVED"}</span>
-        <span class="cat-txt">${escapeHtml(c.catalyst)}</span>
+        <span class="cat-txt">${escapeHtml(cleanCopy(c.catalyst))}</span>
         <span class="sector-sub mono">${escapeHtml(dateText(c.date))}</span>
       </td>
       <td><span class="status-pill ${statusCls}">${c.status}</span></td>
@@ -395,7 +401,7 @@ function renderLedger() {
         </div>
         <strong class="mono ${c.alpha !== null && c.alpha < 0 ? "neg" : "pos"}">${pctText(c.alpha, 2)}</strong>
       </div>
-      <span class="sector-sub">${escapeHtml(c.catalyst)}${c.date ? " | " + escapeHtml(dateText(c.date)) : ""}</span>
+      <span class="sector-sub">${escapeHtml(cleanCopy(c.catalyst))}${c.date ? " | " + escapeHtml(dateText(c.date)) : ""}</span>
       <div class="mono">${[moneyText(c.entry), moneyText(c.current), pctText(c.ret, 2)].filter(Boolean).join(" | ")}</div>
       ${renderPillarChips(c.pillars)}
       ${state.expandedId === c.id ? detailHtml(c) : ""}

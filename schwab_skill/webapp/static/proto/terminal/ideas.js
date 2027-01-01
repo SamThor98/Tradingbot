@@ -65,7 +65,7 @@ function seedRow(base) {
     passCount,
     nextDate,
     calDays: daysUntil(nextDate, ASOF),
-    actionLabel: base.action,
+    actionLabel: cleanCopy(base.action),
     cluster: Boolean(base.cluster),
     clusterNote: base.clusterNote || "",
     sources: { flow: true, pillars: true, bench: true, cluster: Boolean(base.cluster) },
@@ -114,6 +114,40 @@ function dateText(v) {
 }
 function humanize(s) {
   return String(s ?? "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+}
+function cleanCopy(s) {
+  return humanize(s)
+    .replace(/\s*\((?:aggregator only|unverified)\)/gi, "")
+    .replace(/\baggregator only\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function zoneBarSafe(row) {
+  if (!row) return "";
+  if (row.stop && row.buyLow && row.zoneStatus && row.zoneStatus !== "unmeasured") {
+    return String(renderZoneBar(row) || "")
+      .replace(/ZONE PENDING/g, "")
+      .replace(/STAGE\s*[-\u2014]/g, "")
+      .replace(/<span>S [^<]*<\/span>/g, row.stop ? `<span>S ${moneyText(row.stop)}</span>` : "")
+      .replace(/<span>B [^<]*<\/span>/g, (row.buyLow || row.buyHigh) ? `<span>B ${moneyText(row.buyLow)}${row.buyLow && row.buyHigh ? "-" : ""}${moneyText(row.buyHigh)}</span>` : "")
+      .replace(/<span>T [^<]*<\/span>/g, row.trim ? `<span>T ${moneyText(row.trim)}</span>` : "")
+      .replace(/RS\s*[-\u2014]/g, "");
+  }
+  const bits = [];
+  if (row.stage2) bits.push('<span class="zone-pill zone-buy">STAGE 2</span>');
+  if (n(row.rsRank) !== null) bits.push("<span>RS " + pctText(row.rsRank) + "</span>");
+  return bits.length ? `<div class="zone-cell"><div class="zone-meta-row mono">${bits.join("")}</div></div>` : "";
+}
+function modeFromQuery() {
+  const qs = new URLSearchParams(window.location.search);
+  const raw = String(qs.get("mode") || qs.get("tab") || qs.get("view") || "").trim().toLowerCase().replace(/[_+\s]+/g, "-");
+  const alias = {
+    all: "all", merged: "all", "all-ideas": "all", "all-ideas-merged": "all",
+    flow: "flow", "capital-flow": "flow", "capital-flow-scanner": "flow", scanner: "flow",
+    pillars: "pillars", "four-pillar": "pillars", "four-pillar-screener": "pillars", screener: "pillars",
+    clusters: "clusters", cluster: "clusters",
+  };
+  return alias[raw] || "all";
 }
 function clusterNoteOf(c) {
   const bits = ["Cluster buy"];
@@ -179,7 +213,7 @@ function overlayZone(current, incoming) {
 function emptyIdea(ticker) {
   return {
     ticker,
-    sector: "Equities",
+    sector: "",
     last: null,
     chg1d: null,
     tier: null,
@@ -238,7 +272,7 @@ function mergeMaps(seedRows, live) {
     row.benchMember = Boolean(pr.bench_member) || row.benchMember;
     row.flowScore = n(pr.flow_score) ?? n(pr.flow_composite_score) ?? row.flowScore;
     row.ud20 = n(pr.up_down_volume_ratio) ?? row.ud20;
-    if (pr.summary) row.actionLabel = row.actionLabel || pr.summary;
+    if (pr.summary) row.actionLabel = row.actionLabel || cleanCopy(pr.summary);
     row.sources.pillars = true;
     map.set(t, applyComposite(row));
   }
@@ -288,6 +322,7 @@ function mergeMaps(seedRows, live) {
     const row = map.get(t);
     if (row.last === null && n(sr.close) !== null) row.last = n(sr.close);
     if (row.rsRank === null && n(sr.vs_spy_20) !== null) row.rsRank = n(sr.vs_spy_20);
+    if (sr.stage2 === true || sr.stage_2 === true) row.stage2 = true;
     map.set(t, applyComposite(row));
   }
 
@@ -300,7 +335,7 @@ function seedUniverse() {
 }
 
 const state = {
-  mode: "all",
+  mode: modeFromQuery(),
   filter: "all",
   query: "",
   sortKey: "composite",
@@ -401,12 +436,12 @@ function renderTable() {
         </td>
         <td class="num mono"><strong>${moneyText(r.last)}</strong>${chgHtml}</td>
         <td>${flowCell(r)}</td>
-        <td>${r.zoneStatus && r.zoneStatus !== "unmeasured" && r.stop && r.buyLow ? renderZoneBar(r) : ""}</td>
+        <td>${zoneBarSafe(r)}</td>
         <td>${renderPillarChips(r)}</td>
         <td class="num"><span class="score-pill ${scoreClass(r.composite)}">${r.composite}</span></td>
         <td class="cat-cell">
           <span class="cat-days ${r.calDays !== null && r.calDays <= 35 ? "soon" : ""}">${daysTxt}</span>
-          <span class="cat-txt">${escapeHtml(r.actionLabel || "")}</span>
+          <span class="cat-txt">${escapeHtml(cleanCopy(r.actionLabel || ""))}</span>
         </td>
         <td class="num"><a class="btn-ghost" href="/ticker/${encodeURIComponent(r.ticker)}">Open</a></td>
       </tr>`;
@@ -435,10 +470,10 @@ function renderCards(rows) {
         <div class="bc-px mono"><strong>${moneyText(r.last)}</strong><span class="score-pill ${scoreClass(r.composite)}">${r.composite}</span></div>
       </div>
       ${flowCell(r)}
-      ${r.zoneStatus && r.zoneStatus !== "unmeasured" && r.stop && r.buyLow ? renderZoneBar(r) : ""}
+      ${zoneBarSafe(r)}
       <div class="bc-bottom">
         ${renderPillarChips(r)}
-        <span class="cat-txt">${r.calDays !== null ? r.calDays + "d " : ""}${escapeHtml(r.actionLabel || "")}</span>
+        <span class="cat-txt">${r.calDays !== null ? r.calDays + "d " : ""}${escapeHtml(cleanCopy(r.actionLabel || ""))}</span>
         <a class="btn-ghost" href="/ticker/${encodeURIComponent(r.ticker)}">Open</a>
       </div>
     </article>`).join("");
@@ -476,7 +511,9 @@ function renderPreview(r) {
   if (r.stop != null) stats.push(`<div class="prev-stat"><span>STOP</span><strong style="color:var(--crimson)">${moneyText(r.stop)}</strong></div>`);
   if (r.buyLow != null || r.buyHigh != null) stats.push(`<div class="prev-stat"><span>BUY</span><strong style="color:var(--emerald)">${moneyText(r.buyLow)}${r.buyLow != null && r.buyHigh != null ? "-" : ""}${moneyText(r.buyHigh)}</strong></div>`);
   if (r.trim != null) stats.push(`<div class="prev-stat"><span>TRIM</span><strong style="color:var(--amber)">${moneyText(r.trim)}</strong></div>`);
-  const catBits = [r.actionLabel, r.nextDate ? dateText(r.nextDate) : ""].filter(Boolean).join(" | ");
+  const catBits = [cleanCopy(r.actionLabel), r.nextDate ? dateText(r.nextDate) : ""].filter(Boolean).join(" | ");
+  const clusterNote = cleanCopy(r.clusterNote || "");
+  const showCluster = clusterNote && catBits.indexOf(clusterNote) === -1;
   $("previewBody").innerHTML = `
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
       ${r.tier ? `<span class="tier-badge ${r.tier === 1 ? "t1" : ""}">T${r.tier}</span>` : ""}
@@ -485,12 +522,12 @@ function renderPreview(r) {
     </div>
     <div class="radar-hero">${renderPillarRadar(r, 150)}</div>
     ${bars ? `<div class="prev-block">${bars}</div>` : ""}
-    ${flowRows.length || r.lastLevel || r.clusterNote ? `<div class="prev-block">${flowRows.join("")}
+    ${flowRows.length || r.lastLevel || showCluster ? `<div class="prev-block">${flowRows.join("")}
       ${r.lastLevel && n(r.lastLevel.level) !== null ? `<p class="stream-txt">$${n(r.lastLevel.level).toFixed(2)}${r.lastLevel.date ? " | " + escapeHtml(r.lastLevel.date) : ""}${r.lastLevel.ease ? " | " + escapeHtml(r.lastLevel.ease) : ""}</p>` : ""}
-      ${r.clusterNote ? `<p class="stream-txt">${escapeHtml(r.clusterNote)}</p>` : ""}
+      ${showCluster ? `<p class="stream-txt">${escapeHtml(clusterNote)}</p>` : ""}
     </div>` : ""}
     ${stats.length ? `<div class="prev-grid mono">${stats.join("")}</div>` : ""}
-    ${r.zoneStatus && r.zoneStatus !== "unmeasured" && r.stop && r.buyLow ? renderZoneBar(r) : ""}
+    ${!(r.stop && r.buyLow) ? (zoneBarSafe(r) || "") : ""}
     ${catBits ? `<div class="prev-block"><p class="stream-txt">${escapeHtml(catBits)}</p></div>` : ""}
   `;
 }
@@ -626,16 +663,19 @@ function boot() {
   setStreamStatus("cached");
   setPaletteActions([
     { label: "Refresh", sub: "", run: () => { runRefresh(); } },
-    { label: "All", sub: "", run: () => { state.mode = "all"; syncMode(); renderTable(); } },
-    { label: "Flow", sub: "", run: () => { state.mode = "flow"; syncMode(); renderTable(); } },
-    { label: "Pillars", sub: "", run: () => { state.mode = "pillars"; syncMode(); renderTable(); } },
-    { label: "Clusters", sub: "", run: () => { state.mode = "clusters"; syncMode(); renderTable(); } },
+    { label: "All", sub: "", run: () => { state.mode = "all"; syncMode(); writeMode(state.mode); renderTable(); } },
+    { label: "Flow", sub: "", run: () => { state.mode = "flow"; syncMode(); writeMode(state.mode); renderTable(); } },
+    { label: "Pillars", sub: "", run: () => { state.mode = "pillars"; syncMode(); writeMode(state.mode); renderTable(); } },
+    { label: "Clusters", sub: "", run: () => { state.mode = "clusters"; syncMode(); writeMode(state.mode); renderTable(); } },
   ]);
+  syncMode();
+  writeMode(state.mode);
   applyLive();
 
   $("modeTabs").querySelectorAll(".mode-tab").forEach((b) => b.addEventListener("click", () => {
     state.mode = b.dataset.mode;
     syncMode();
+    writeMode(state.mode);
     state.selectedIdx = 0;
     renderTable();
   }));
@@ -686,6 +726,15 @@ function boot() {
 
 function syncMode() {
   $("modeTabs").querySelectorAll(".mode-tab").forEach((b) => b.classList.toggle("active", b.dataset.mode === state.mode));
+}
+
+function writeMode(mode) {
+  const url = new URL(window.location.href);
+  if (mode && mode !== "all") url.searchParams.set("mode", mode);
+  else url.searchParams.delete("mode");
+  url.searchParams.delete("tab");
+  url.searchParams.delete("view");
+  history.replaceState({}, "", url.pathname + (url.searchParams.toString() ? "?" + url.searchParams.toString() : ""));
 }
 
 boot();
