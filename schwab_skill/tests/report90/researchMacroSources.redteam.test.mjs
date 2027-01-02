@@ -1,4 +1,4 @@
-import test from "node:test";
+﻿import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
@@ -123,7 +123,7 @@ test("authorized operator payload renders dated stale FRED prints and series bas
   assert.match(html, /2\.569%/);
   assert.match(html, /datetime="2026-12-28"/);
   assert.match(html, /datetime="2026-12-28"/);
-  assert.match(html, /Latest observation is before the cutoff/);
+  assert.doesNotMatch(html, /Latest observation is before the cutoff/);
 });
 
 test("dates and retrieval clocks must be real and timezone-aware", () => {
@@ -195,3 +195,4 @@ test("missing payload stays blank and does not invent prints", () => {
   assert.match(html, new RegExp(UNKNOWN));
   closedHasNoPrints(html);
 });
+

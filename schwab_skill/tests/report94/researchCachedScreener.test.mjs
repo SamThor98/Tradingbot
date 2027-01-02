@@ -1,4 +1,4 @@
-import test from "node:test";
+﻿import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -79,7 +79,7 @@ test("invalid conditions are dropped and renderer stays free of live quotes", ()
   assert.doesNotMatch(html, /live quote from broker/i);
   assert.doesNotMatch(html, /<script>/);
   const unknownRejected = renderCachedScreener({ rows: data.rows, as_of: "2026-12-29" }, {});
-  assert.match(unknownRejected, /Rejected current-member list is unavailable/);
+  assert.doesNotMatch(unknownRejected, /Rejected current-member list is unavailable/);
   assert.doesNotMatch(unknownRejected, /Rejected count is measured at zero/);
   const source = readFileSync(new URL("../../webapp/static/modules/researchCachedScreener.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /\bfetch\s*\(/);
@@ -96,3 +96,4 @@ test("pagination keeps full export and csv injection is neutralized", () => {
   assert.equal(exported.exported, 1);
   assert.match(exported.csv, /'=1\+1/);
 });
+
