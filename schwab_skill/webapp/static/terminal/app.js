@@ -31,7 +31,7 @@ function pillarRadarSvg(row, size = 110) {
 import {
   BENCH_SEED, PILLAR_KEYS, PILLAR_META, apiGet, normalizeBenchRow,
   zoneMeta, zonePositionPct, fmtPrice, fmtPct, esc, humanLabel, renderSvgSparkline, mountLightweightChart,
-  readCache, readyRowsOf, healthRowsOf, attachBrief, syncPillarStates, pillarInfo, pillarBadgeText,
+  readCache, readyRowsOf, healthRowsOf, attachBrief, syncPillarStates, pillarInfo,
   pillarTitle, pillarScoreText, buyDistance, fetchCached, tickPrice, REDUCED_MOTION,
   applySecDerived, compactSec, barDay
 } from "/static/terminal/data.js";
@@ -137,9 +137,57 @@ function shortDay(day) {
 }
 function priceStamp() { return ""; }
 function priceTitle() { return ""; }
+function shortZoneLabel(label) {
+  const map = {
+    "IN BUY ZONE": "Buy zone",
+    "ABOVE BUY": "Above buy",
+    "NEAR STOP": "Near stop",
+    "BELOW STOP": "Below stop",
+    "AT TRIM": "At trim",
+  };
+  return map[String(label || "").trim()] || String(label || "").trim();
+}
 function zonePillHtml(status) {
   const zm = zoneMeta(status);
-  return zm.label ? `<span class="zone-pill ${zm.cls}">${zm.label}</span>` : "";
+  const label = shortZoneLabel(zm.label);
+  return label ? `<span class="zone-pill ${zm.cls}">${esc(label)}</span>` : "";
+}
+function compactBadge(info) {
+  const st = String(info?.state || "");
+  const score = info?.score;
+  const scored = score !== null && score !== undefined && score !== "";
+  if (scored && (st === "pass" || st === "fail")) return `${score}/5 ${st === "pass" ? "Pass" : "Fail"}`;
+  if (scored) return `${score}/5`;
+  if (st === "pass") return "Pass";
+  if (st === "fail") return "Fail";
+  return "";
+}
+function compactEvidenceLine(line) {
+  let text = String(line || "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  if (/\b(unknown|unmeasured|unclassified|missing|display only|paper only|freshness|provenance|data quality)\b/i.test(text)) return "";
+  text = text.replace(/^Passing:\s*/i, "").replace(/^Not yet:\s*/i, "").replace(/^Pass:\s*/i, "").replace(/^Fail:\s*/i, "");
+  return text;
+}
+function evidenceItems(lines) {
+  const out = [];
+  for (const raw of lines || []) {
+    const compact = compactEvidenceLine(raw);
+    if (!compact) continue;
+    const parts = /^(Passing|Not yet|Pass|Fail):/i.test(String(raw || ""))
+      ? compact.split(/\s*,\s*/)
+      : (compact.length > 72 && compact.includes(" | ") ? compact.split(/\s*\|\s*/) : [compact]);
+    for (const part of parts) {
+      const item = part.trim();
+      if (item && !out.includes(item)) out.push(item);
+    }
+  }
+  return out.slice(0, 4);
+}
+function evidenceHtml(lines) {
+  const items = evidenceItems(lines);
+  if (!items.length) return "";
+  return '<ul class="evidence-list">' + items.map((item) => '<li title="' + esc(item) + '">' + esc(item) + "</li>").join("") + "</ul>";
 }
 function applyPrice(row) {
   const best = bestPrice(row.ticker);
@@ -193,8 +241,9 @@ function homeVerdictText(row) {
     return "veto" + (reasons.length ? " (" + reasons.join(", ") + ")" : "");
   }
   if (/^[A-Z0-9_]+$/.test(label)) return humanLabel(label);
-  if (/not all four pass with high confidence/i.test(label)) return "Not all four high";
-  return label;
+  if (/not all four/i.test(label) || /NOT_ALL_FOUR/i.test(code)) return "";
+  if (/unknown|unmeasured|unclassified/i.test(label)) return "";
+  return label.replace(/_/g, " ");
 }
 
 function stopVsEntry(row) {
@@ -403,23 +452,31 @@ function filteredRows() {
   return list;
 }
 
+function regimeLabel(state, isOpen) {
+  const raw = String(state || (isOpen ? "OPEN" : "CASH")).trim().toUpperCase();
+  if (raw === "OPEN") return "Open";
+  if (raw === "CASH") return "Cash";
+  return raw ? raw.charAt(0) + raw.slice(1).toLowerCase() : "";
+}
 function renderRegime() {
   const g = state.iwm;
   if (!g) return;
   const pill = $("regimePill");
   const isOpen = Boolean(g.gate_open);
   pill.classList.toggle("open", isOpen);
-  $("regimeState").textContent = `IWM ${g.state || (isOpen ? "OPEN" : "CASH")}`;
+  $("regimeState").textContent = `IWM ${regimeLabel(g.state, isOpen)}`;
   const px = [fmtPrice(g.close), fmtPrice(g.sma200)].filter(Boolean);
   $("regimeMeta").textContent = px.length === 2 ? px[0] + " vs " + px[1] + (fmtPct(g.gap_pct) ? " (" + fmtPct(g.gap_pct) + ")" : "") : "";
   const closes = (g.history || []).map((h) => Number(h.close)).filter(Number.isFinite);
   $("regimeSpark").innerHTML = renderSvgSparkline(closes, { width: 64, height: 20, color: isOpen ? "#00D09C" : "#FFB020", fill: false });
   $("kpiGap").textContent = fmtPct(g.gap_pct);
   const days = g.days_in_current_state;
-  $("kpiGateSub").textContent = [g.state, days !== null && days !== undefined ? days + "d" : ""].filter(Boolean).join(" | ");
+  $("kpiGateSub").textContent = [regimeLabel(g.state, isOpen), days !== null && days !== undefined ? days + "d" : ""].filter(Boolean).join(" | ");
 }
 
 function renderKpis() {
+  const buyLbl = $("kpiBuy")?.previousElementSibling;
+  if (buyLbl) buyLbl.textContent = "Buy zone";
   $("kpiTotal").textContent = String(state.rows.length);
   const buyCnt = state.rows.filter((r) => r.zoneStatus === "in_buy_zone").length;
   $("kpiBuy").textContent = String(buyCnt);
@@ -491,7 +548,7 @@ function renderTable() {
       <td>${renderZoneBar(r)}</td>
       <td><div class="pillar-leds">${leds}</div></td>
       <td class="cat-cell">
-        ${r.calDays != null ? `<span class="cat-days mono">${esc(r.calDays + "d")}</span>` : ""}${r.actionLabel ? `<span class="cat-sub">${esc(cleanEventText(r.actionLabel))}</span>` : ""}
+        ${r.calDays != null ? `<span class="cat-days mono">${esc(r.calDays + "d")}</span>` : ""}${r.actionLabel ? `<span class="cat-sub" title="${esc(cleanEventText(r.actionLabel))}">${esc(cleanEventText(r.actionLabel))}</span>` : ""}
       </td>
       <td class="num"><button class="btn-ghost open-hub-btn" data-ticker="${esc(r.ticker)}">Card</button></td>
     </tr>`;
@@ -545,7 +602,7 @@ function renderPreview(r) {
   const pillarsHtml = PILLAR_KEYS.map((k) => {
     const info = pillarInfo(r, k);
     const st = info.state || "unmeasured";
-    const badge = pillarBadgeText(info);
+    const badge = compactBadge(info);
     return `<div class="prev-pillar-row" title="${esc(pillarTitle(r, k))}">
       <span>${PILLAR_META[k].short} ${PILLAR_META[k].name}</span>
       ${badge ? `<span class="pled ${st}">${esc(badge)}</span>` : ""}
@@ -553,7 +610,7 @@ function renderPreview(r) {
   }).join("");
   $("previewBody").innerHTML = `
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
-      <span class="tier-badge ${r.tier === 1 ? "t1" : ""}">TIER ${r.tier}</span>
+      <span class="tier-badge ${r.tier === 1 ? "t1" : ""}">T${r.tier}</span>
       ${zonePillHtml(r.zoneStatus)}
     </div>
     <div class="prev-grid mono">
@@ -622,15 +679,16 @@ function renderConviction(sym) {
   const zm = zoneMeta(row.zoneStatus);
   $("carouselPos").textContent = ((idx >= 0 ? idx : 0) + 1) + " / " + state.rows.length;
   $("dhSym").textContent = row.ticker;
-  $("dhTier").textContent = "TIER " + row.tier;
+  $("dhTier").textContent = "T" + row.tier;
   $("dhTier").className = "tier-pill " + (row.tier === 1 ? "t1" : "");
-  $("dhZone").textContent = zm.label;
+  $("dhZone").textContent = shortZoneLabel(zm.label);
   $("dhZone").className = "zone-pill " + zm.cls;
-  $("dhZone").hidden = !zm.label;
+  $("dhZone").hidden = !shortZoneLabel(zm.label);
   $("dhSector").textContent = row.sector || "";
   $("dhSector").hidden = !row.sector;
   const p3HasStory = (pillarInfo(row, "p3_catalyst").evidence || []).some((line) => row.actionLabel && String(line).includes(row.actionLabel));
-  $("dhStory").textContent = p3HasStory ? "" : (row.actionLabel || "");
+  $("dhStory").textContent = p3HasStory ? "" : cleanEventText(row.actionLabel || "");
+  $("dhStory").title = p3HasStory ? "" : cleanEventText(row.actionLabel || "");
   $("dhStory").hidden = p3HasStory || !row.actionLabel;
   tickPrice($("hubPrice"), row.last);
   renderPriceStamp(row);
@@ -652,11 +710,11 @@ function renderConviction(sym) {
   $("hubPillarList").innerHTML = PILLAR_KEYS.map((k) => {
     const info = pillarInfo(row, k);
     const stt = info.state || "unmeasured";
-    const badge = pillarBadgeText(info);
-    const ev = (info.evidence || []).map((l) => "<li>" + esc(l) + "</li>").join("");
+    const badge = compactBadge(info);
+    const ev = evidenceHtml(info.evidence);
     return '<div class="info-card pillar-card ' + stt + '">' +
       '<div class="info-head"><strong>' + PILLAR_META[k].short + ' | ' + PILLAR_META[k].name + '</strong>' + (badge ? '<span class="zone-pill ' + (stt === "pass" ? "zone-buy" : stt === "fail" ? "zone-stop" : "zone-muted") + '">' + esc(badge) + '</span>' : "") + '</div>' +
-      (ev ? '<ul class="evidence-list">' + ev + '</ul>' : "") +
+      ev +
       '</div>';
   }).join("");
   renderCatalystTimeline(sym);
@@ -749,19 +807,20 @@ function renderIntelTab() {
     body.innerHTML = PILLAR_KEYS.map((k) => {
       const info = pillarInfo(row, k);
       const st = info.state || "unmeasured";
-      const ev = (info.evidence || []).map((l) => `<li>${esc(l)}</li>`).join("");
+      const ev = evidenceHtml(info.evidence);
+      const badge = compactBadge(info);
       return `<div class="stream-card pillar-card ${st}">
-        <div class="stream-head"><strong>${PILLAR_META[k].short} | ${PILLAR_META[k].name}</strong>${pillarBadgeText(info) ? `<span class="pled ${st}">${esc(pillarBadgeText(info))}</span>` : ""}</div>
-        ${ev ? `<ul class="evidence-list">${ev}</ul>` : ""}
+        <div class="stream-head"><strong>${PILLAR_META[k].short} | ${PILLAR_META[k].name}</strong>${badge ? `<span class="pled ${st}">${esc(badge)}</span>` : ""}</div>
+        ${ev}
       </div>`;
     }).join("");
   } else if (state.activeTab === "catalysts") {
     const evs = state.catalysts.filter((e) => e.ticker === sym);
     const imps = state.impacts.filter((e) => e.ticker === sym);
     body.innerHTML = `
-      <div class="stream-card"><div class="stream-head"><strong>Catalyst</strong><span class="fresh-badge">TIER ${row.tier}</span></div><p class="stream-txt">${esc(row.actionLabel || "")}</p></div>
-      ${evs.map((e) => `<div class="stream-card"><div class="stream-head"><strong>${esc(e.title || e.short_label || "")}</strong>${e.event_date ? `<span class="fresh-badge">${esc(e.event_date)}</span>` : ""}</div>${e.tier_label ? `<p class="stream-txt">${esc(e.tier_label)}</p>` : ""}</div>`).join("")}
-      ${imps.map((e) => `<div class="stream-card"><div class="stream-head"><strong>${esc(e.materiality_band || "Impact")}</strong></div><p class="stream-txt">${esc(e.title || "")}</p></div>`).join("")}
+      <div class="stream-card"><div class="stream-head"><strong>Catalyst</strong><span class="fresh-badge">T${row.tier}</span></div><p class="stream-txt" title="${esc(cleanEventText(row.actionLabel || ""))}">${esc(cleanEventText(row.actionLabel || ""))}</p></div>
+      ${evs.map((e) => `<div class="stream-card"><div class="stream-head"><strong>${esc(cleanEventText(e.title || e.short_label || ""))}</strong>${e.event_date ? `<span class="fresh-badge">${esc(e.event_date)}</span>` : ""}</div>${e.tier_label && !/unclassified/i.test(e.tier_label) ? `<p class="stream-txt">${esc(e.tier_label)}</p>` : ""}</div>`).join("")}
+      ${imps.map((e) => `<div class="stream-card"><div class="stream-head"><strong>${esc(humanLabel(e.materiality_band || "Impact"))}</strong></div><p class="stream-txt">${esc(e.title || "")}</p></div>`).join("")}
     `;
   } else if (state.activeTab === "streams") {
     const sections = pack.hub?.sections || [];
@@ -799,7 +858,7 @@ function closePalette() {
 function paletteItems(q) {
   const s = q.trim().toLowerCase();
   const base = [
-    ...state.rows.map((r) => ({ label: r.ticker, sub: [zoneMeta(r.zoneStatus).label, cleanEventText(r.actionLabel || "")].filter(Boolean).join(" | "), run: () => openTickerHub(r.ticker) })),
+    ...state.rows.map((r) => ({ label: r.ticker, sub: [shortZoneLabel(zoneMeta(r.zoneStatus).label), cleanEventText(r.actionLabel || "")].filter(Boolean).join(" | "), run: () => openTickerHub(r.ticker) })),
     { label: "Ready Bench", sub: "", run: () => setView("home") },
     ...Array.from(document.querySelectorAll(".desk-nav a")).filter((a) => a.getAttribute("href") !== "/" && a.getAttribute("href") !== "/data").map((a) => ({ label: a.textContent.trim(), sub: "", run: () => { window.location.href = a.getAttribute("href"); } })),
     { label: "In Buy Zone", sub: "", run: () => { state.filter = "in_buy_zone"; setView("home"); renderTable(); } },

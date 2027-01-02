@@ -46,7 +46,7 @@ export function buildScanIntegrityLine(diag = {}, signals = [], shortlist = []) 
   const regimeBlocked = safeNum(diag.scan_blocked, 0) > 0;
   const quality = formatGateModeLabel(diag.quality_gates_mode);
   const count = screened > 0 ? `${kept} kept of ${screened}` : `${kept} kept`;
-  const regime = regimeBlocked ? "Regime blocked." : "Regime open.";
+  const regime = regimeBlocked ? regimeCashLine(diag) : "Regime open.";
   const qualityPart = !regimeBlocked && quality ? ` Quality ${quality}.` : "";
   return `${count}. ${regime}${qualityPart}`;
 }
@@ -69,7 +69,7 @@ export function renderScanGateModesToolbar(diag = {}) {
   const el = document.getElementById("scanGateModesChip");
   if (!el) return;
   if (safeNum(diag.scan_blocked, 0) > 0) {
-    el.textContent = "Scan blocked";
+    el.textContent = regimeCashLine(diag);
     el.classList.remove("hidden");
     return;
   }
@@ -117,25 +117,37 @@ export function renderScanDeltaStrip(delta) {
   el.classList.remove("hidden");
 }
 
+/** One short cash line for a blocked scan. IWM numbers stay on the IWM Gate tile. */
+export function regimeCashLine(diag = {}) {
+  const reason = safeText(diag.scan_blocked_reason || "").trim().toLowerCase();
+  if (
+    reason === "regime_check_failed_data_unavailable" ||
+    reason.includes("unavailable") ||
+    reason.includes("data_unavailable")
+  ) {
+    return "Cash — regime closed";
+  }
+  if (
+    !reason ||
+    reason.includes("iwm") ||
+    reason.includes("spy") ||
+    reason.includes("regime") ||
+    reason.includes("200sma") ||
+    reason.includes("200_sma") ||
+    reason.includes("bear_regime")
+  ) {
+    return "Cash — IWM below 200d";
+  }
+  return "Cash — regime closed";
+}
+
 export function diagnosticsHeadline(diagOrSummary = null) {
   if (!diagOrSummary || typeof diagOrSummary !== "object") return "";
+  if (safeNum(diagOrSummary.scan_blocked, 0) > 0) {
+    return regimeCashLine(diagOrSummary);
+  }
   const headline = safeText(diagOrSummary.headline || "").trim();
   if (headline && headline !== "-" && headline !== "\u2014") return headline;
-  if (safeNum(diagOrSummary.scan_blocked, 0) > 0) {
-    const reason = safeText(diagOrSummary.scan_blocked_reason || "").trim();
-    if (reason === "bear_regime_spy_below_200sma") {
-      const spyPx = diagOrSummary.spy_price;
-      const spySma = diagOrSummary.spy_sma_200;
-      if (spyPx != null && spySma != null) {
-        return `Scan blocked by regime gate: SPY $${spyPx} below 200 SMA $${spySma}.`;
-      }
-      return "Scan blocked by regime gate: SPY is below 200 SMA.";
-    }
-    if (reason === "regime_check_failed_data_unavailable") {
-      return "Scan blocked: SPY regime data unavailable.";
-    }
-    return "Scan blocked by active risk gates.";
-  }
   return "";
 }
 
@@ -197,7 +209,7 @@ export function buildDiagnosticsSummary(diag = {}) {
   if (!watchReported && Array.isArray(funnel.stages) && funnel.stages[0]) {
     funnel.stages[0].unreported = true;
     funnel.stages[0].tooltip = safeNum(diag.scan_blocked, 0) > 0
-      ? "Scan blocked."
+      ? regimeCashLine(diag)
       : "";
     // Universe size was not reported.
   }
@@ -330,17 +342,7 @@ export function buildFunnelStages(diag, watchlistOverride, finalCount) {
   const scanBlocked = safeNum(diag.scan_blocked, 0) > 0;
   const watchRaw = safeNum(diag.watchlist_size, 0);
   if (scanBlocked && watchRaw <= 0) {
-    const reason = safeText(diag.scan_blocked_reason || "").trim();
-    const spyPx = diag.spy_price;
-    const spySma = diag.spy_sma_200;
-    let tooltip = "Scan stopped before the watchlist was evaluated.";
-    if (reason === "bear_regime_spy_below_200sma" && spyPx != null && spySma != null) {
-      tooltip = `Regime gate: SPY $${spyPx} vs 200 SMA $${spySma}.`;
-    } else if (reason === "regime_check_failed_data_unavailable") {
-      tooltip = "SPY regime data unavailable.";
-    } else if (reason) {
-      tooltip = `Scan blocked: ${reason.replaceAll("_", " ")}.`;
-    }
+    const tooltip = regimeCashLine(diag);
     return {
       watchlist: 0,
       stage2_pass: 0,
@@ -359,7 +361,7 @@ export function buildFunnelStages(diag, watchlistOverride, finalCount) {
           label: "Final signals",
           value: finalCount,
           filtered: 0,
-          tooltip: "Regime gate blocked the scan.",
+          tooltip: regimeCashLine(diag),
         },
       ],
     };
@@ -561,7 +563,7 @@ function renderScanFunnelMark(summary) {
       safeNum(summary?.scan_blocked, 0) > 0 ||
       summary?.scan_outcome === "blocked" ||
       safeNum(diag.scan_blocked, 0) > 0;
-    const caption = blocked ? "Scan blocked." : "";
+    const caption = blocked ? regimeCashLine(diag) : "";
     el.hidden = !caption;
     el.setAttribute("role", "img");
     el.setAttribute("aria-label", caption);
@@ -711,7 +713,7 @@ export function renderDiagnostics(diag = {}, deps = {}) {
           : "empty";
   const title =
     stateName === "error"
-      ? "Scan blocked."
+      ? regimeCashLine(diag)
       : finalCount > 0
         ? `${finalCount} candidate${finalCount === 1 ? "" : "s"}`
         : "No qualified candidates.";

@@ -33,12 +33,12 @@ const STREAM_SOURCE_PATHS = [
 ];
 
 const SEED_JOBS = [
-  { id: "morning_scan", label: "Morning scan", expected: "Weekdays 09:30 ET", status: "waiting", last_success: null, source: null, window_start: null, detail: "" },
-  { id: "afternoon_scan", label: "3:25 PM CT scan", expected: "Weekdays 16:25 ET", status: "waiting", last_success: null, source: null, window_start: null, detail: "" },
+  { id: "morning_scan", label: "Morning scan", expected: "Weekdays 9:30 AM ET", status: "waiting", last_success: null, source: null, window_start: null, detail: "" },
+  { id: "afternoon_scan", label: "3:25 PM CT scan", expected: "Weekdays 4:25 PM ET", status: "waiting", last_success: null, source: null, window_start: null, detail: "" },
   { id: "schwab_export", label: "Schwab book export", expected: "Weekdays export window", status: "waiting", last_success: null, source: null, window_start: null, detail: "" },
-  { id: "weekly_digest", label: "Weekly digest", expected: "Sundays 18:00 ET", status: "waiting", last_success: null, source: null, window_start: null, detail: "" },
-  { id: "tab_agent_digest", label: "Tab-agent digest", expected: "Weekdays 16:00 ET", status: "waiting", last_success: null, source: null, window_start: null, detail: "" },
-  { id: "forward_tracker", label: "Forward tracker", expected: "Weekdays 18:15 CT", status: "not_visible", last_success: null, source: null, window_start: null, detail: "" },
+  { id: "weekly_digest", label: "Weekly digest", expected: "Sundays 6:00 PM ET", status: "waiting", last_success: null, source: null, window_start: null, detail: "" },
+  { id: "tab_agent_digest", label: "Tab-agent digest", expected: "Weekdays 4:00 PM ET", status: "waiting", last_success: null, source: null, window_start: null, detail: "" },
+  { id: "forward_tracker", label: "Forward tracker", expected: "Weekdays 6:15 PM CT", status: "not_visible", last_success: null, source: null, window_start: null, detail: "" },
 ];
 
 const SEED_STREAMS = [
@@ -97,8 +97,96 @@ function hasVal(v) {
   return v !== null && v !== undefined && v !== "" && v !== "-" && v !== "--";
 }
 
+const PLAIN_LABELS = {
+  ok: "Ok",
+  waiting: "Waiting",
+  missed: "Missed",
+  disabled: "Off",
+  not_visible: "Not here",
+  healthy: "Healthy",
+  degraded: "Degraded",
+  warn: "Warn",
+  bad: "Fail",
+  fail: "Fail",
+  connected: "Connected",
+  idle: "Idle",
+  running: "Running",
+  completed: "Done",
+  fresh: "Fresh",
+  live: "Live",
+  stale: "Stale",
+  error: "Error",
+  failed: "Failed",
+  open: "Open",
+  closed: "Closed",
+  cash: "Cash",
+};
+
+function titleCaseWords(s) {
+  return String(s || "")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function humanize(s) {
-  return String(s || "").replace(/_/g, " ").trim();
+  const raw = String(s || "").trim();
+  if (!raw) return "";
+  const key = raw.toLowerCase().replace(/\s+/g, "_");
+  if (["unknown", "missing", "no_data", "uncached", "muted", "n/a", "null", "undefined"].includes(key)) return "";
+  if (PLAIN_LABELS[key]) return PLAIN_LABELS[key];
+  if (raw.includes("_") || /^[A-Z0-9]+(?:_[A-Z0-9]+)+$/.test(raw)) return titleCaseWords(raw.toLowerCase());
+  return raw;
+}
+
+function humanizeCadence(s) {
+  let t = String(s || "");
+  t = t.replace(/America\/New_York/g, "ET").replace(/America\/Chicago/g, "CT");
+  t = t.replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g, (_, h, m) => {
+    let hr = Number(h);
+    const ampm = hr >= 12 ? "PM" : "AM";
+    hr = hr % 12 || 12;
+    return `${hr}:${m} ${ampm}`;
+  });
+  t = t.replace(/, when the forward ledger is on this machine/i, "");
+  t = t.replace(/, conviction paper/i, "");
+  return t.replace(/_/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function clockFromText(text) {
+  const src = String(text || "");
+  const m = src.match(/\b(\d{1,2}):(\d{2})\b/);
+  if (!m) return "";
+  let hr = Number(m[1]);
+  const ampm = hr >= 12 ? "PM" : "AM";
+  const shown = `${hr % 12 || 12}:${m[2]} ${ampm}`;
+  const zone = /Chicago|\bCT\b/.test(src) && !/New_York|\bET\b|\bEST\b|\bEDT\b/.test(src) ? "CT" : "ET";
+  return `${shown} ${zone}`;
+}
+
+function shortJobNote(job) {
+  const status = String(job.status || "");
+  const detail = String(job.detail || "");
+  if (status === "missed" || /No success since/i.test(detail)) {
+    const clock = clockFromText(detail) || clockFromText(job.expected) || "";
+    return clock ? `Missed ${clock} window` : "Missed window";
+  }
+  if (status === "waiting" || /window is still open/i.test(detail)) return "Window open";
+  if (status === "disabled") return "Off";
+  if (status === "ok" || status === "not_visible") return "";
+  if (/computer may have been off|scheduler was not running/i.test(detail)) return "";
+  if (/[A-Z]{3,}_[A-Z0-9_]+/.test(detail)) return "";
+  if (detail.length > 42) return "";
+  return detail;
+}
+
+function plainValue(v) {
+  if (v === 0 || v === false) return String(v);
+  if (!hasVal(v)) return "";
+  const s = String(v);
+  if (/^\d/.test(s) || /ms$|req$|names$|%/.test(s)) return s;
+  return humanize(s) || s;
 }
 
 function readCache(path) {
@@ -196,7 +284,8 @@ function shortSha(v) {
 function pill(status) {
   const raw = String(status || "").toLowerCase().replace(/\s+/g, "_");
   if (!raw || raw === "muted" || raw === "no_data" || raw === "uncached" || raw === "unknown") return "";
-  const label = humanize(status).toUpperCase();
+  const label = humanize(status);
+  if (!label) return "";
   return `<span class="sys-pill ${escapeHtml(raw)}">${escapeHtml(label)}</span>`;
 }
 
@@ -235,11 +324,11 @@ function jobsList() {
     id: "job:" + (j.id || j.label),
     title: j.label || j.id,
     status: j.status || "waiting",
-    expected: j.expected || "",
+    expected: humanizeCadence(j.expected || ""),
     last: j.last_success || null,
     source: j.source || "",
     window_start: j.window_start || null,
-    detail: j.detail || "",
+    detail: shortJobNote(j),
     duration: j.duration_ms ?? j.duration ?? null,
     raw: j,
   }));
@@ -259,8 +348,8 @@ function normalizeStream(row, origin) {
     as_of: row.as_of || row.last_refresh || row.refreshed_at || null,
     last: row.last_refresh || row.as_of || row.refreshed_at || null,
     provider: row.source || row.provider || origin,
-    expected: row.expected || (row.cadence_hours != null ? row.cadence_hours + "h cadence" : ""),
-    detail: row.detail || row.why_it_matters || row.reason || "",
+    expected: humanizeCadence(row.expected || (row.cadence_hours != null ? row.cadence_hours + "h cadence" : "")),
+    detail: "",
     last_error: row.last_error || (["error", "fail_closed", "stale"].includes(freshness) ? (row.detail || row.reason || "") : ""),
     next_run: row.next_run || null,
     origin,
@@ -322,19 +411,19 @@ function processList() {
   const rows = [
     { id: "proc:revision", title: "Deploy revision", value: shortSha(health.revision || ident.revision || window.appVersion), status: health.revision || ident.revision ? "ok" : "muted", as_of: health.time || health.started_at, source: "health", detail: "" },
     { id: "proc:appver", title: "Asset version", value: ident.deploy_revision ? String(ident.deploy_revision).slice(0, 8) : "", status: window.appVersion && window.appVersion !== "__APP_VERSION__" ? "ok" : "muted", as_of: health.time, source: "build", detail: ident.build ? "Build " + String(ident.build) : "" },
-    { id: "proc:uptime", title: "Uptime", value: fmtUptime(health.uptime_seconds), status: health.status === "ok" ? "ok" : (health.status || "muted"), as_of: health.started_at, source: "health", detail: health.started_at ? "Started " + String(health.started_at) : "" },
+    { id: "proc:uptime", title: "Uptime", value: fmtUptime(health.uptime_seconds), status: health.status === "ok" ? "ok" : (health.status || "muted"), as_of: health.started_at, source: "health", detail: health.started_at ? fmtCt(health.started_at) : "" },
     { id: "proc:tree", title: "Runtime tree", value: shortSha(health.tree || ident.backend_tree), status: health.uncommitted ? "warn" : "ok", as_of: health.time, source: "health", detail: health.uncommitted ? "Uncommitted changes" : "" },
     { id: "proc:db", title: "Database", value: deep.db_ok === true ? "ok" : deep.db_ok === false ? "fail" : "", status: deep.db_ok === true ? "ok" : deep.db_ok === false ? "bad" : "waiting", as_of: deep.checked_at, source: "health", detail: "" },
-    { id: "proc:market", title: "Market token", value: status.market_state || (deep.market_token_ok ? "connected" : ""), status: deep.market_token_ok || status.market_token_ok ? "ok" : "warn", as_of: status.checked_at || deep.checked_at, source: "status", detail: (token.market || {}).status ? "Token " + String((token.market || {}).status) : "" },
-    { id: "proc:account", title: "Account token", value: status.account_state || (deep.account_token_ok ? "connected" : ""), status: deep.account_token_ok || status.account_token_ok ? "ok" : "warn", as_of: status.checked_at || deep.checked_at, source: "status", detail: (token.account || {}).status ? "Token " + String((token.account || {}).status) : "" },
-    { id: "proc:quote", title: "Quote probe", value: qh.ok ? (qh.price_basis || "ok") : (qh.reason || ""), status: qh.ok ? "ok" : (deep.freshness === "pending" ? "waiting" : "warn"), as_of: qh.as_of || deep.checked_at, source: "health", detail: qh.operator_hint || "" },
-    { id: "proc:conn", title: "Connection", value: deep.connection_state || "", status: deep.connection_state === "connected" ? "ok" : "warn", as_of: deep.checked_at, source: "health", detail: "" },
+    { id: "proc:market", title: "Market token", value: humanize(status.market_state) || (deep.market_token_ok ? "Connected" : ""), status: deep.market_token_ok || status.market_token_ok ? "ok" : "warn", as_of: status.checked_at || deep.checked_at, source: "status", detail: humanize((token.market || {}).status) },
+    { id: "proc:account", title: "Account token", value: humanize(status.account_state) || (deep.account_token_ok ? "Connected" : ""), status: deep.account_token_ok || status.account_token_ok ? "ok" : "warn", as_of: status.checked_at || deep.checked_at, source: "status", detail: humanize((token.account || {}).status) },
+    { id: "proc:quote", title: "Quote probe", value: qh.ok ? (humanize(qh.price_basis) || "Ok") : humanize(qh.reason), status: qh.ok ? "ok" : (deep.freshness === "pending" ? "waiting" : "warn"), as_of: qh.as_of || deep.checked_at, source: "health", detail: "" },
+    { id: "proc:conn", title: "Connection", value: humanize(deep.connection_state), status: deep.connection_state === "connected" ? "ok" : "warn", as_of: deep.checked_at, source: "health", detail: "" },
     { id: "proc:provider", title: "Data provider", value: provider.active_provider || (provider.tripped ? "yahoo" : "schwab"), status: provider.tripped ? "warn" : (provider.active_provider ? "ok" : "muted"), as_of: null, source: "provider", detail: "" },
     { id: "proc:latency", title: "API latency", value: state.latencyMs != null ? state.latencyMs + " ms" : "", status: state.latencyMs != null && state.latencyMs < 1500 ? "ok" : (state.latencyMs != null ? "warn" : "muted"), as_of: health.time, source: "client", detail: "" },
     { id: "proc:metrics", title: "Requests", value: metrics.requests_total != null ? String(metrics.requests_total) + " req" : "", status: Number(metrics.errors_total || 0) > 0 ? "warn" : "ok", as_of: deep.checked_at, source: "health", detail: metrics.errors_total != null ? "errors " + String(metrics.errors_total) : "" },
     { id: "proc:bench", title: "Ready Bench", value: (summary.total ?? (bench.items || []).length) != null && (summary.total ?? (bench.items || []).length) !== 0 ? String(summary.total ?? (bench.items || []).length) + " names" : "", status: summary.flipped_count ? "warn" : (summary.total ? "ok" : "muted"), as_of: bench.as_of || bench.generated_at, source: "bench", detail: [summary.flipped_count != null ? "flipped " + summary.flipped_count : "", summary.near_stop_count != null ? "near stop " + summary.near_stop_count : "", summary.urgent_trim_count != null ? "urgent trim " + summary.urgent_trim_count : ""].filter(Boolean).join(" | ") },
-    { id: "proc:desk", title: "Operator desk", value: desk.status || "", status: desk.status === "failed" ? "bad" : (desk.status === "running" ? "waiting" : "ok"), as_of: desk.finished_at || desk.started_at, source: "desk", detail: desk.error ? String(desk.error) : "" },
-    { id: "proc:refresh", title: "Refresh pipeline", value: refresh.available === false ? (refresh.reason || "") : (refresh.available ? "available" : ""), status: refresh.available ? "ok" : "warn", as_of: refresh.generated_at, source: "refresh", detail: "" },
+    { id: "proc:desk", title: "Operator desk", value: humanize(desk.status), status: desk.status === "failed" ? "bad" : (desk.status === "running" ? "waiting" : "ok"), as_of: desk.finished_at || desk.started_at, source: "desk", detail: "" },
+    { id: "proc:refresh", title: "Refresh pipeline", value: refresh.available ? "Available" : "", status: refresh.available ? "ok" : "warn", as_of: refresh.generated_at, source: "refresh", detail: "" },
   ];
   return rows.filter((r) => !HIDDEN_CHECKS.has(r.id)).map((r) => ({ kind: "check", ...r, raw: r }));
 }
@@ -410,7 +499,7 @@ function streamsForHealth() {
 function systemHealthLabel() {
   if (!coreEndpointLive() && !payloadOf("/api/health") && !payloadOf("/api/job-heartbeat")) return "";
   const missed = jobsForHealth().filter(jobIssue).length;
-  return missed > 0 ? "DEGRADED" : "HEALTHY";
+  return missed > 0 ? "Degraded" : "Healthy";
 }
 
 function streamSourcePath() {
@@ -432,7 +521,7 @@ function renderRegime() {
   }
   const isOpen = Boolean(g.gate_open);
   if (pillEl) pillEl.classList.toggle("open", isOpen);
-  if ($("regimeState")) $("regimeState").textContent = "IWM " + (g.state || (isOpen ? "OPEN" : "CASH"));
+  if ($("regimeState")) $("regimeState").textContent = "IWM " + (humanize(g.state) || (isOpen ? "Open" : "Cash"));
   if ($("regimeMeta")) $("regimeMeta").textContent = [fmtPrice(g.close), fmtPrice(g.sma200) ? "vs " + fmtPrice(g.sma200) : "", fmtPct(g.gap_pct) ? "(" + fmtPct(g.gap_pct) + ")" : ""].filter(Boolean).join(" ");
   const closes = (g.history || []).map((h) => Number(h.close)).filter(Number.isFinite);
   if ($("regimeSpark")) $("regimeSpark").innerHTML = renderSvgSparkline(closes, { width: 64, height: 20, color: isOpen ? "#00D09C" : "#FFB020", fill: false });
@@ -449,9 +538,9 @@ function renderKpis() {
   const fresh = streams.filter(streamHealthy).length;
   const label = systemHealthLabel();
   flashIfChanged("kpiHealth", label);
-  $("kpiHealthCard").classList.toggle("kpi-emerald", label === "HEALTHY");
+  $("kpiHealthCard").classList.toggle("kpi-emerald", label === "Healthy");
   $("kpiHealthCard").classList.toggle("kpi-amber", !label);
-  $("kpiHealthCard").classList.toggle("kpi-crimson", label === "DEGRADED");
+  $("kpiHealthCard").classList.toggle("kpi-crimson", label === "Degraded");
   if ($("kpiHealthSub")) $("kpiHealthSub").textContent = "";
   flashIfChanged("kpiRev", shortSha(health.revision || window.appVersion));
   if ($("kpiRevSub")) $("kpiRevSub").textContent = fmtUptime(health.uptime_seconds);
@@ -459,7 +548,7 @@ function renderKpis() {
   if ($("kpiJobsSub")) $("kpiJobsSub").textContent = "ok / total / missed";
   flashIfChanged("kpiStreams", fresh + " / " + streams.length);
   if ($("kpiStreamsSub")) $("kpiStreamsSub").textContent = "";
-  const auth = status.market_state || provider.active_provider || "";
+  const auth = humanize(status.market_state) || humanize(provider.active_provider) || "";
   flashIfChanged("kpiProc", (state.latencyMs != null ? state.latencyMs + " ms" : ""));
   if ($("kpiProcSub")) $("kpiProcSub").textContent = auth;
   const pillEl = $("syncPill");
@@ -483,7 +572,7 @@ function cell(v) {
 function renderOverview() {
   const jobs = applyFilter(jobsList(), "job");
   const streams = applyFilter(streamsList(), "stream");
-  const checks = applyFilter(processList(), "check").slice(0, 8);
+  const checks = applyFilter(processList(), "check").filter((c) => hasVal(plainValue(c.value))).slice(0, 8);
   setBadge("jobsBadge");
   setBadge("streamsBadge");
   setBadge("procBadge");
@@ -508,7 +597,7 @@ function renderOverview() {
   $("procStrip").innerHTML = checks.map((c) => `
     <div class="sys-telem-card ${c.id === state.selectedId ? "selected" : ""}" data-id="${escapeHtml(c.id)}">
       <span>${escapeHtml(c.title)}</span>
-      <strong class="mono">${cell(c.value)}</strong>
+      <strong class="mono">${cell(plainValue(c.value))}</strong>
     </div>`).join("");
 }
 
@@ -524,9 +613,9 @@ function renderJobs() {
       <td class="mono">${cell(j.expected)}</td>
       <td class="mono">${cell(fmtCt(j.last))}</td>
       <td class="mono">${cell(fmtAge(j.last))}</td>
-      <td class="mono">${j.duration != null ? escapeHtml(String(j.duration)) : ""}</td>
+      <td class="mono">${j.duration != null ? escapeHtml(String(j.duration) + (String(j.duration).includes("ms") ? "" : " ms")) : ""}</td>
       <td>${pill(j.status)}</td>
-      <td><span class="sys-err">${escapeHtml(j.status === "missed" ? (j.detail || "missed") : "")}</span></td>
+      <td><span class="sys-err">${escapeHtml(j.status === "missed" ? (j.detail || "Missed window") : "")}</span></td>
     </tr>`).join("") : emptyRow(7);
   $("jobsCards").innerHTML = rows.map((j) => `
     <article class="sys-card ${j.id === state.selectedId ? "selected" : ""}" data-id="${escapeHtml(j.id)}">
@@ -558,18 +647,18 @@ function renderStreams() {
 }
 
 function renderProcess() {
-  const rows = applyFilter(processList(), "check");
+  const rows = applyFilter(processList(), "check").filter((c) => hasVal(plainValue(c.value)));
   $("processTbody").innerHTML = rows.length ? rows.map((c) => `
     <tr class="${c.id === state.selectedId ? "selected" : ""}" data-id="${escapeHtml(c.id)}">
       <td><strong>${escapeHtml(c.title)}</strong></td>
-      <td class="mono">${cell(c.value)}</td>
+      <td class="mono">${cell(plainValue(c.value))}</td>
       <td class="mono">${escapeHtml(c.as_of ? String(c.as_of).slice(0, 19) : "")}</td>
       <td>${pill(c.status)}</td>
     </tr>`).join("") : emptyRow(4);
   $("processCards").innerHTML = rows.map((c) => `
     <article class="sys-card ${c.id === state.selectedId ? "selected" : ""}" data-id="${escapeHtml(c.id)}">
       <div class="sys-card-top"><strong>${escapeHtml(c.title)}</strong>${pill(c.status)}</div>
-      <div class="sys-card-meta mono">${hasVal(c.value) ? `<span>${escapeHtml(c.value)}</span>` : ""}</div>
+      <div class="sys-card-meta mono">${hasVal(plainValue(c.value)) ? `<span>${escapeHtml(plainValue(c.value))}</span>` : ""}</div>
     </article>`).join("");
 }
 
@@ -577,19 +666,18 @@ function previewHtml(item) {
   if (!item) return "";
   const fields = [];
   const add = (k, v) => { if (hasVal(v) || v === 0) fields.push([k, v]); };
-  add("Kind", item.kind);
   add("Status", humanize(item.status || item.freshness));
   add("Cadence", item.expected);
   add("Last", (item.last || item.as_of) ? fmtCt(item.last || item.as_of) : null);
 
   add("Age", fmtAge(item.last || item.as_of));
-  add("Duration", item.duration != null ? item.duration : null);
+  add("Duration", item.duration != null ? String(item.duration) + (String(item.duration).includes("ms") ? "" : " ms") : null);
   add("Window start", item.window_start ? fmtCt(item.window_start) : null);
   add("Rows", item.coverage);
   add("Provider", item.provider);
-  add("Value", item.value);
+  add("Value", plainValue(item.value));
   add("Next run", item.next_run);
-  const err = item.last_error || (item.status === "missed" || item.status === "failed" ? item.detail : "");
+  const err = item.status === "missed" || item.status === "failed" ? (item.detail || "") : "";
   const detail = item.detail && item.detail !== err ? item.detail : "";
   return `
     ${detail ? `<p class="sys-note">${escapeHtml(detail)}</p>` : ""}

@@ -160,12 +160,76 @@ function clip(text, n = 140) {
   return s.length > n ? `${s.slice(0, n - 1)}...` : s;
 }
 
+const PLAIN_LABELS = {
+  off: "Off",
+  idle: "Idle",
+  running: "Running",
+  on_task: "Running",
+  on: "On",
+  active: "Active",
+  pending: "Waiting",
+  waiting_for_you: "Waiting",
+  waiting: "Waiting",
+  shadow: "Shadow",
+  drifted: "Drifted",
+  stale: "Stale",
+  complete: "Done",
+  promoted: "Promoted",
+  approve: "Approved",
+  approved: "Approved",
+  reject: "Rejected",
+  rejected: "Rejected",
+  rollback: "Rolled back",
+  mode_off: "Off",
+  contract_broken: "Contract broken",
+  meta_prefix: "Meta prefix",
+  short_language: "Short language",
+  reject_still_open: "Reject still open",
+  max_positions: "Max positions",
+  market_cap_penalty: "Market cap penalty",
+  parse_failures: "Parse failures",
+  api_error: "API error",
+  no_report: "No report",
+  queued: "Queued",
+  success: "Done",
+  failed: "Failed",
+  live: "Live",
+};
+
+function titleCaseWords(s) {
+  return String(s || "")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function humanize(s) {
-  return String(s || "").replace(/_/g, " ").trim();
+  const raw = String(s || "").replace(/^\[?(?:SHADOW|DEBUG)[^\]]*\]?\s*-?\s*/i, "").replace(/^DEBUG:\s*/i, "").trim();
+  if (!raw) return "";
+  const key = raw.toLowerCase().replace(/\s+/g, "_");
+  if (PLAIN_LABELS[key]) return PLAIN_LABELS[key];
+  if (raw.includes("_") || /^[A-Z0-9]+(?:_[A-Z0-9]+)+$/.test(raw) || /^[A-Z]{2,}$/.test(raw)) {
+    return titleCaseWords(raw.toLowerCase());
+  }
+  return raw;
+}
+
+function shortRole(text) {
+  const s = String(text || "").replace(/\s+/g, " ").trim();
+  if (!s) return "";
+  if (/mutate rival prompts/i.test(s)) return "Overnight";
+  return clip(s, 42);
 }
 
 function tabMeta(id) {
-  return TABS.find((t) => t.id === id) || { id, name: id || "", role: "Tab agent" };
+  return TABS.find((t) => t.id === id) || { id, name: titleCaseWords(id || ""), role: "Tab agent" };
+}
+
+function workerSub(row) {
+  const named = tabMeta(row.tab_id).name;
+  if (named && named !== row.title) return named;
+  return "";
 }
 
 function workersFor(tabId) {
@@ -254,7 +318,7 @@ function changeRows() {
       kind: "change",
       id: `${row.ts || ""}:${row.tab_id || ""}:${row.version_id || i}`,
       tab_id: row.tab_id,
-      title: row.action || "change",
+      title: humanize(row.action) || "Change",
       status,
       bucket: bucketOf(status),
       ts: row.ts,
@@ -306,7 +370,7 @@ function monitorRows() {
       id: "lab",
       tab_id: "lab",
       title: "Overnight lab",
-      role: lab.task || "Lab process",
+      role: shortRole(lab.task) || "Overnight",
       status: lab.running ? "running" : (lab.status || "idle"),
       bucket: lab.running ? "active" : bucketOf(lab.status),
       last: lab.report?.night_id || "",
@@ -318,7 +382,7 @@ function monitorRows() {
       id: "grok",
       tab_id: "grok",
       title: "Grok specialist",
-      role: grok.task || "Advisory",
+      role: shortRole(grok.task) || "Advisory",
       status: grok.status || "off",
       bucket: grok.status === "on_task" ? "active" : "idle",
       last: grok.mode || "",
@@ -330,8 +394,8 @@ function monitorRows() {
     kind: "monitor",
     id: w.id,
     tab_id: w.tab_id,
-    title: w.id,
-    role: w.task || "",
+    title: tabMeta(w.tab_id).name || humanize(w.id),
+    role: shortRole(w.task) || "",
     status: w.status || "idle",
     bucket: bucketOf(w.status),
     last: w.last_activity ? `${w.last_activity.day || ""} ${w.last_activity.ticker || ""}`.trim() : "",
@@ -398,7 +462,7 @@ function renderRegime() {
   }
   const isOpen = Boolean(g.gate_open);
   if (pill) pill.classList.toggle("open", isOpen);
-  if ($("regimeState")) $("regimeState").textContent = `IWM ${g.state || (isOpen ? "OPEN" : g.status === "unavailable" ? "" : "CASH")}`.trim();
+  if ($("regimeState")) $("regimeState").textContent = `IWM ${humanize(g.state) || (isOpen ? "Open" : g.status === "unavailable" ? "" : "Cash")}`.trim();
   const close = g.close ?? g.last_close;
   const sma = g.sma200;
   const gap = g.gap_pct ?? g.pct_gap;
@@ -418,7 +482,7 @@ function renderKpis() {
   if ($("kpiAgentsSub")) $("kpiAgentsSub").textContent = "";
 
   const lab = state.monitor.lab || {};
-  const labStatus = lab.running ? "RUNNING" : String(lab.status || "idle").toUpperCase();
+  const labStatus = humanize(lab.running ? "running" : (lab.status || "idle"));
   flashEl($("kpiLab"), labStatus);
   if ($("kpiLabSub")) $("kpiLabSub").textContent = state.monitor.as_of ? fmtAge(state.monitor.as_of) : "";
 
@@ -431,12 +495,13 @@ function renderKpis() {
   flashEl($("kpiDigest"), day || "");
   if ($("kpiDigestSub")) $("kpiDigestSub").textContent = gen ? fmtAge(gen) : "";
 
-  $("kpiGov").textContent = "READ-ONLY";
+  if ($("kpiGov")) $("kpiGov").textContent = "";
 }
 
 function statusPill(status) {
   const s = String(status || "idle");
-  return `<span class="st-pill ${escapeHtml(s)}">${escapeHtml(humanize(s))}</span>`;
+  const cls = s.toLowerCase().replace(/\s+/g, "_");
+  return `<span class="st-pill ${escapeHtml(cls)}">${escapeHtml(humanize(s) || "Idle")}</span>`;
 }
 
 function theadHtml() {
@@ -468,24 +533,25 @@ function rowHtml(row, idx) {
   if (row.kind === "change") {
     return `<tr class="${sel}" data-idx="${idx}">
       <td class="mono">${cell(row.ts)}</td>
-      <td class="mono">${cell(row.tab_id)}</td>
+      <td>${cell(tabMeta(row.tab_id).name || humanize(row.tab_id))}</td>
       <td><strong>${escapeHtml(row.title)}</strong></td>
       <td>${statusPill(row.status)}</td>
       <td><span class="lab-clip">${cell(clip(row.summary, 90))}</span></td>
     </tr>`;
   }
   if (row.kind === "monitor") {
-    const flags = (row.raw.flags || []).slice(0, 3).map(humanize).join(", ");
+    const flags = (row.raw.flags || []).slice(0, 3).map(humanize).filter(Boolean).join(", ");
+    const last = row.id === "grok" ? humanize(row.last) : row.last;
     return `<tr class="${sel}" data-idx="${idx}">
-      <td><div class="lab-id"><strong class="mono">${escapeHtml(row.title)}</strong><span>${cell(row.tab_id)}</span></div></td>
+      <td><div class="lab-id"><strong>${escapeHtml(row.title)}</strong>${workerSub(row) ? `<span>${escapeHtml(workerSub(row))}</span>` : ""}</div></td>
       <td><span class="lab-clip">${cell(clip(row.role, 80))}</span></td>
       <td>${statusPill(row.status)}</td>
-      <td class="mono">${cell(row.last)}</td>
+      <td class="mono">${cell(last)}</td>
       <td><span class="lab-clip">${cell(flags)}</span></td>
     </tr>`;
   }
   return `<tr class="${sel}" data-idx="${idx}">
-    <td><div class="lab-id"><strong class="mono">${escapeHtml(String(row.tab_id || row.id).toUpperCase())}</strong><span>${escapeHtml(row.title)}</span></div></td>
+    <td><div class="lab-id"><strong>${escapeHtml(row.title || tabMeta(row.tab_id).name)}</strong></div></td>
     <td>${escapeHtml(row.role || tabMeta(row.tab_id).role)}</td>
     <td>${statusPill(row.status)}</td>
     <td><span class="lab-muted">${cell(row.lastAge)}</span><span class="lab-clip">${cell(row.last)}</span></td>
@@ -496,7 +562,7 @@ function rowHtml(row, idx) {
 
 function cardHtml(row, idx) {
   const sel = idx === state.selectedIdx ? "selected" : "";
-  const title = row.kind === "change" ? `${row.tab_id || ""} ${row.title}`.trim() : (row.title || row.id);
+  const title = row.kind === "change" ? `${tabMeta(row.tab_id).name || humanize(row.tab_id)} ${row.title}`.trim() : (row.title || humanize(row.id));
   const meta = row.kind === "change"
     ? [row.ts, clip(row.summary, 70)].filter(hasVal).join(" | ")
     : [row.role, row.lastAge || row.last].filter(hasVal).join(" | ");
@@ -508,13 +574,13 @@ function cardHtml(row, idx) {
 
 function digestCardHtml(row, idx) {
   const live = row.live || (row.raw.live || [])[0] || {};
-  const events = (row.raw.events || []).map((e) => e.action).filter(Boolean).join(", ");
+  const events = (row.raw.events || []).map((e) => humanize(e.action)).filter(Boolean).join(", ");
   const sel = idx === state.selectedIdx ? "selected" : "";
-  const metric = live.primary_metric ? humanize(live.primary_metric).toUpperCase() : "SCORE";
+  const metric = live.primary_metric ? humanize(live.primary_metric) : "Score";
   return `<article class="digest-card ${sel}" data-idx="${idx}">
-    <div class="digest-head"><strong class="mono">${escapeHtml(String(row.tab_id || "").toUpperCase())}</strong>${statusPill(row.status)}</div>
+    <div class="digest-head"><strong>${escapeHtml(row.title || tabMeta(row.tab_id).name)}</strong>${statusPill(row.status)}</div>
     <div class="digest-metrics">
-      ${hasVal(live.version_id) ? `<div><span>VERSION</span><strong class="mono">${escapeHtml(live.version_id)}</strong></div>` : ""}
+      ${hasVal(live.version_id) ? `<div><span>Version</span><strong class="mono">${escapeHtml(live.version_id)}</strong></div>` : ""}
       ${fmtNum(live.primary_score) ? `<div><span>${escapeHtml(metric)}</span><strong class="mono">${escapeHtml(fmtNum(live.primary_score))}</strong></div>` : ""}
       ${live.n != null ? `<div><span>N</span><strong class="mono">${escapeHtml(live.n)}</strong></div>` : ""}
     </div>
@@ -562,40 +628,19 @@ function bindRowClicks() {
   });
 }
 
-function excerptOf(row) {
-  if (!row) return "";
-  return clip(row.excerpt || row.text || row.rationale || "", 280);
-}
-
 function stat(label, value) {
   if (!hasVal(value) && value !== 0 && value !== false) return "";
   return `<div class="prev-stat"><span>${escapeHtml(label)}</span><strong class="mono">${escapeHtml(value)}</strong></div>`;
 }
 
-function promptBlock(group) {
-  if (!group) return "";
-  const live = group.live;
-  const shadow = group.shadow;
-  const pending = group.pending || [];
-  const liveBits = live ? [
-    live.id ? "Live " + live.id : "",
-    live.status ? humanize(live.status) : "",
-    live.n != null ? "n=" + live.n : "",
-    fmtNum(live.primary_score) ? (humanize(live.primary_metric || "score") + "=" + fmtNum(live.primary_score)) : "",
-  ].filter(Boolean).join(" | ") : "";
-  return `<div class="prompt-line">
-    <strong>${escapeHtml(humanize(group.prompt_key || "prompt"))}</strong>
-    ${liveBits ? `<p class="excerpt">${escapeHtml(liveBits)}</p>` : ""}
-    ${live && excerptOf(live) ? `<p class="excerpt">${escapeHtml(excerptOf(live))}</p>` : ""}
-    ${shadow ? `<p class="excerpt">Shadow ${escapeHtml(shadow.id || "")}${shadow.n != null ? " | n=" + escapeHtml(shadow.n) : ""}${shadow.review?.verdict ? " | " + escapeHtml(shadow.review.verdict) : ""}</p>` : ""}
-    ${pending.map((p) => `<p class="excerpt">Pending ${escapeHtml(p.id || "")}${p.review?.verdict ? " | " + escapeHtml(p.review.verdict) : ""}</p>`).join("")}
-  </div>`;
+function opsLogsLink() {
+  return `<p class="prev-note"><a class="lab-ops-link" href="/data">Ops logs</a></p>`;
 }
 
 function flagsHtml(flags) {
-  const rows = Array.isArray(flags) ? flags.filter(Boolean) : [];
+  const rows = Array.isArray(flags) ? flags.map(humanize).filter(Boolean) : [];
   if (!rows.length) return "";
-  return `<div class="flag-row">${rows.map((f) => `<span class="st-pill">${escapeHtml(humanize(f))}</span>`).join("")}</div>`;
+  return `<div class="flag-row">${rows.map((f) => `<span class="st-pill">${escapeHtml(f)}</span>`).join("")}</div>`;
 }
 
 function previewHtml(row) {
@@ -604,53 +649,53 @@ function previewHtml(row) {
     const c = row.raw || {};
     const before = c.before || {};
     const after = c.after || {};
-    const beforeLine = [before.n != null ? "n=" + before.n : "", fmtNum(before.primary_score) ? (humanize(before.primary_metric || "") + "=" + fmtNum(before.primary_score)) : "", fmtNum(before.max_drawdown) ? "maxDD=" + fmtNum(before.max_drawdown) : ""].filter(Boolean).join(" ");
-    const afterLine = [after.n != null ? "n=" + after.n : "", fmtNum(after.primary_score) ? (humanize(after.primary_metric || "") + "=" + fmtNum(after.primary_score)) : "", fmtNum(after.max_drawdown) ? "maxDD=" + fmtNum(after.max_drawdown) : ""].filter(Boolean).join(" ");
+    const beforeLine = [before.n != null ? "n=" + before.n : "", fmtNum(before.primary_score) ? (humanize(before.primary_metric || "") + " " + fmtNum(before.primary_score)) : "", fmtNum(before.max_drawdown) ? "DD " + fmtNum(before.max_drawdown) : ""].filter(Boolean).join(" ");
+    const afterLine = [after.n != null ? "n=" + after.n : "", fmtNum(after.primary_score) ? (humanize(after.primary_metric || "") + " " + fmtNum(after.primary_score)) : "", fmtNum(after.max_drawdown) ? "DD " + fmtNum(after.max_drawdown) : ""].filter(Boolean).join(" ");
     return `
       <div class="prev-grid">
-        ${stat("TAB", c.tab_id)}
-        ${stat("ACTION", c.action)}
-        ${stat("VERSION", c.version_id)}
-        ${stat("SAMPLE", c.sample_size)}
+        ${stat("Tab", tabMeta(c.tab_id).name || humanize(c.tab_id))}
+        ${stat("Action", humanize(c.action))}
+        ${stat("Version", c.version_id)}
+        ${stat("Sample", c.sample_size)}
       </div>
-      ${c.why ? `<div class="prev-block"><h4>WHY</h4><p class="prev-note">${escapeHtml(c.why)}</p></div>` : ""}
-      ${c.what_changed ? `<div class="prev-block"><h4>CHANGED</h4><p class="prev-note">${escapeHtml(c.what_changed)}</p></div>` : ""}
-      ${beforeLine || afterLine ? `<div class="prev-block"><h4>BEFORE / AFTER</h4>
+      ${c.why ? `<div class="prev-block"><h4>Why</h4><p class="prev-note">${escapeHtml(clip(c.why, 180))}</p></div>` : ""}
+      ${c.what_changed ? `<div class="prev-block"><h4>Changed</h4><p class="prev-note">${escapeHtml(clip(c.what_changed, 180))}</p></div>` : ""}
+      ${beforeLine || afterLine ? `<div class="prev-block"><h4>Before / after</h4>
         ${beforeLine ? `<p class="prev-note">Before ${escapeHtml(beforeLine)}</p>` : ""}
         ${afterLine ? `<p class="prev-note">After ${escapeHtml(afterLine)}</p>` : ""}
       </div>` : ""}
-      ${c.summary ? `<div class="prev-block"><h4>REPORT</h4><p class="prev-note">${escapeHtml(clip(c.summary, 420))}</p></div>` : ""}`;
+      ${opsLogsLink()}`;
   }
   if (row.kind === "digest") {
     const tab = row.raw || {};
     const lives = (tab.live || []).map((live) => `<div class="prompt-line">
-      <strong>${escapeHtml(humanize(live.prompt_key || "live"))}</strong>
-      <p class="excerpt">${escapeHtml([live.version_id, live.n != null ? "n=" + live.n : "", live.n_live != null ? "live " + live.n_live : "", live.n_replay != null ? "replay " + live.n_replay : "", fmtNum(live.primary_score) ? (humanize(live.primary_metric || "score") + "=" + fmtNum(live.primary_score)) : ""].filter(Boolean).join(" | "))}</p>
+      <strong>${escapeHtml(humanize(live.prompt_key || "Live"))}</strong>
+      <p class="excerpt">${escapeHtml([live.n != null ? "n=" + live.n : "", fmtNum(live.primary_score) ? (humanize(live.primary_metric || "score") + " " + fmtNum(live.primary_score)) : ""].filter(Boolean).join(" · "))}</p>
     </div>`).join("");
-    const events = (tab.events || []).map((e) => `<p class="excerpt">${escapeHtml([e.action, humanize(e.prompt_key || ""), e.version_id, clip(e.why || "", 160)].filter(Boolean).join(" "))}</p>`).join("");
+    const events = (tab.events || []).map((e) => `<p class="excerpt">${escapeHtml([humanize(e.action), humanize(e.prompt_key || ""), clip(e.why || "", 80)].filter(Boolean).join(" · "))}</p>`).join("");
     return `
       <div class="prev-grid">
-        ${stat("DAY", state.digest?.day)}
-        ${stat("TAB", tab.tab_id)}
+        ${stat("Day", state.digest?.day)}
+        ${stat("Tab", tabMeta(tab.tab_id).name || humanize(tab.tab_id))}
       </div>
-      ${lives ? `<div class="prev-block"><h4>LIVE SCORES</h4>${lives}</div>` : ""}
-      ${events ? `<div class="prev-block"><h4>EVENTS</h4>${events}</div>` : ""}`;
+      ${lives ? `<div class="prev-block"><h4>Live scores</h4>${lives}</div>` : ""}
+      ${events ? `<div class="prev-block"><h4>Events</h4>${events}</div>` : ""}
+      ${opsLogsLink()}`;
   }
   if (row.kind === "monitor") {
     const w = row.raw || {};
-    const live = w.live || {};
     const decisions = (w.last_decisions || []).slice(0, 6).map((d) =>
-      `<div class="prev-pillar-row"><span>${escapeHtml([d.ticker, d.as_of].filter(Boolean).join(" "))}</span><strong class="mono">${escapeHtml([d.decision, d.realized_return_pct].filter((x) => x != null && x !== "").join(" "))}</strong></div>`
+      `<div class="prev-pillar-row"><span>${escapeHtml([d.ticker, d.as_of].filter(Boolean).join(" "))}</span><strong class="mono">${escapeHtml([humanize(d.decision), d.realized_return_pct].filter((x) => x != null && x !== "").join(" "))}</strong></div>`
     ).join("");
     return `
       <div class="prev-grid">
-        ${stat("STATUS", w.status || row.status)}
-        ${stat("ENABLED", w.enabled ? "yes" : "no")}
+        ${stat("Status", humanize(w.status || row.status))}
+        ${stat("Enabled", w.enabled ? "Yes" : "No")}
       </div>
-      ${w.task || row.role ? `<div class="prev-block"><h4>TASK</h4><p class="prev-note">${escapeHtml(w.task || row.role)}</p></div>` : ""}
-      ${live.id ? `<div class="prev-block"><h4>LIVE PROMPT</h4><p class="prev-note mono">${escapeHtml(live.id)}</p>${live.excerpt ? `<p class="excerpt">${escapeHtml(live.excerpt)}</p>` : ""}</div>` : ""}
+      ${row.role ? `<div class="prev-block"><h4>Role</h4><p class="prev-note">${escapeHtml(row.role)}</p></div>` : ""}
       ${flagsHtml(w.flags)}
-      ${decisions ? `<div class="prev-block"><h4>LAST DECISIONS</h4>${decisions}</div>` : ""}`;
+      ${decisions ? `<div class="prev-block"><h4>Last decisions</h4>${decisions}</div>` : ""}
+      ${opsLogsLink()}`;
   }
 
   const tabId = row.tab_id;
@@ -659,26 +704,24 @@ function previewHtml(row) {
   const workers = workersFor(tabId);
   const score = detail?.score || {};
   const versions = (score.versions || []).filter((v) => v.status === "live").slice(0, 4);
-  const prompts = (detail?.prompts || boardTab.prompts || []).map(promptBlock).join("");
-  const pending = (boardTab.pending_reviews || []).map((p) => `<p class="excerpt">${escapeHtml([humanize(p.prompt_key || ""), p.id, p.n != null ? "n=" + p.n : ""].filter(Boolean).join(" "))}</p>`).join("");
-  const objective = clip(detail?.objective?.statement || boardTab.objective?.statement || "", 220);
+  const pendingCount = (boardTab.pending_reviews || []).length;
+  const objective = clip(detail?.objective?.statement || boardTab.objective?.statement || "", 120);
   return `
     <div class="prev-grid">
-      ${stat("STATUS", row.status)}
-      ${detail ? stat("ENABLED", detail.enabled ? "yes" : "no") : ""}
-      ${detail ? stat("SHADOW", detail.shadow_enabled ? "on" : "off") : ""}
-      ${detail ? stat("AUTO PROMOTE", detail.auto_promote ? "on" : "off") : ""}
+      ${stat("Status", humanize(row.status))}
+      ${detail ? stat("Enabled", detail.enabled ? "Yes" : "No") : ""}
+      ${detail ? stat("Shadow", detail.shadow_enabled ? "On" : "Off") : ""}
+      ${pendingCount ? stat("Waiting", pendingCount) : ""}
     </div>
-    ${objective ? `<div class="prev-block"><h4>OBJECTIVE</h4><p class="prev-note">${escapeHtml(objective)}</p></div>` : ""}
-    ${prompts ? `<details class="ol-details"><summary><span>Prompts</span></summary><div class="ol-details-body">${prompts}</div></details>` : ""}
-    ${pending ? `<div class="prev-block"><h4>PENDING</h4>${pending}</div>` : ""}
-    ${versions.length ? `<div class="prev-block"><h4>LIVE SCORE</h4>${versions.map((v) => `<p class="excerpt">${escapeHtml([humanize(v.prompt_key || ""), v.version_id, fmtNum(v.primary_score) ? (humanize(v.primary_metric || "") + "=" + fmtNum(v.primary_score)) : "", v.n != null ? "n=" + v.n : ""].filter(Boolean).join(" | "))}</p>`).join("")}</div>` : ""}
-    ${workers.length ? `<div class="prev-block"><h4>MONITOR</h4>${workers.slice(0, 4).map((w) => `<p class="excerpt">${escapeHtml([w.id, humanize(w.status), clip(w.task || "", 90)].filter(Boolean).join(" | "))}</p>`).join("")}</div>` : ""}`;
+    ${objective ? `<div class="prev-block"><h4>Objective</h4><p class="prev-note">${escapeHtml(objective)}</p></div>` : ""}
+    ${versions.length ? `<div class="prev-block"><h4>Live score</h4>${versions.map((v) => `<p class="excerpt">${escapeHtml([humanize(v.prompt_key || ""), fmtNum(v.primary_score) ? (humanize(v.primary_metric || "") + " " + fmtNum(v.primary_score)) : "", v.n != null ? "n=" + v.n : ""].filter(Boolean).join(" · "))}</p>`).join("")}</div>` : ""}
+    ${workers.length ? `<div class="prev-block"><h4>Monitor</h4>${workers.slice(0, 4).map((w) => `<p class="excerpt">${escapeHtml([tabMeta(w.tab_id).name || humanize(w.id), humanize(w.status)].filter(Boolean).join(" · "))}</p>`).join("")}</div>` : ""}
+    ${opsLogsLink()}`;
 }
 
 function renderPreview() {
   const row = selectedRow();
-  const title = row ? String(row.tab_id || row.id || "LAB").toUpperCase() : "LAB";
+  const title = row ? (row.title || tabMeta(row.tab_id).name || humanize(row.id) || "Lab") : "Lab";
   $("prevTitle").textContent = title;
   $("drawerTitle").textContent = title;
   const html = previewHtml(row);

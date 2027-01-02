@@ -14,7 +14,7 @@ import {
   setStreamStatus,
   showToast,
 } from "./kit.js";
-import { mountCallForm, mountScorecard } from "./callForm.js";
+import { humanizeCatalystType, mountCallForm, mountScorecard } from "./callForm.js";
 
 const SEED_CALLS = [
   { id: "seed-ETON", ticker: "ETON", tier: 1, type: "PDUFA", catalyst: "Libervant PDUFA Mar 23 & Mar 29, 2027 - trim by Mar 19", date: "2027-03-23", entry: 62.43, current: 62.43, stop: 44.5, target: 75.37, resolved: false, ret: null, alpha: null, notes: "Tier 1 PDUFA. Watchlist while IWM < 200d.", pillars: [{ score: 4, passed: true }, { score: 3, passed: false }, { score: null, passed: false }, { score: null, passed: false }] },
@@ -75,8 +75,18 @@ function cleanCopy(s) {
     .replace(/_/g, " ")
     .replace(/\s*\((?:aggregator only|unverified)\)/gi, "")
     .replace(/\baggregator only\b/gi, "")
+    .replace(/\b(?:display only|paper only)\b/gi, "")
+    .replace(/\bunclassified(?: catalyst)?\b/gi, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+function shortLine(s, max = 48) {
+  const text = String(s ?? "").trim();
+  if (text.length <= max) return text;
+  return text.slice(0, Math.max(1, max - 1)).trimEnd() + "…";
+}
+function typeLabel(call) {
+  return humanizeCatalystType(call?.type || "");
 }
 
 function pillarsFromAny(row) {
@@ -127,7 +137,7 @@ function normalizeCall(raw) {
     id: String(raw.id || raw.entry_id || `${ticker}-${date || "na"}`),
     ticker,
     tier: Number(raw.tier ?? raw.catalyst_tier ?? 2) || 2,
-    type: raw.type || raw.catalyst_type || "",
+    type: humanizeCatalystType(raw.type || raw.catalyst_type || raw.entry_type || ""),
     catalyst: cleanCopy(raw.catalyst || raw.catalyst_detail || raw.event || ""),
     date,
     entry,
@@ -198,7 +208,7 @@ function filteredCalls() {
   else if (state.filter === "beat") list = list.filter((c) => c.alpha !== null && c.alpha > 0);
   else if (state.filter === "miss") list = list.filter((c) => c.alpha !== null && c.alpha <= 0);
   const q = state.query.trim().toLowerCase();
-  if (q) list = list.filter((c) => `${c.ticker} ${c.catalyst} ${c.type}`.toLowerCase().includes(q));
+  if (q) list = list.filter((c) => `${c.ticker} ${c.catalyst} ${c.type} ${c.notes}`.toLowerCase().includes(q));
   list.sort((a, b) => {
     const av = a[state.sortKey];
     const bv = b[state.sortKey];
@@ -283,7 +293,7 @@ function timelineItems() {
       date: ev.event_date,
       days: ev.days_until ?? daysUntil(ev.event_date),
       tier: ev.tier ?? ev.catalyst_tier,
-      title: cleanCopy(ev.title || ev.short_label || ev.event_type || ""),
+      title: cleanCopy(ev.title || ev.short_label || "") || humanizeCatalystType(ev.event_type || ev.type || ""),
       resolved: false,
       alpha: null,
     });
@@ -300,14 +310,15 @@ function renderRail() {
   rail.innerHTML = rows.map((item) => {
     const days = item.days;
     const resolved = Boolean(item.resolved);
-    const dayLabel = resolved ? "RESOLVED" : days === null || days === undefined ? "" : days < 0 ? `T+${Math.abs(days)}d` : `T-${days}d`;
+    const dayLabel = resolved ? "Done" : days === null || days === undefined ? "" : days < 0 ? `T+${Math.abs(days)}d` : `T-${days}d`;
     const alpha = item.alpha;
     const alphaPill = alpha === null || alpha === undefined || !Number.isFinite(Number(alpha))
       ? ""
       : `<span class="status-pill ${Number(alpha) >= 0 ? "status-win" : "status-loss"}">${pctText(alpha, 1)}</span>`;
-    return `<div class="tl-node ${Number(item.tier) === 1 ? "t1" : ""} ${item.id === state.selectedId ? "current" : ""}" data-id="${escapeHtml(item.id || item.ticker)}" data-ticker="${escapeHtml(item.ticker || "")}">
+    const desc = cleanCopy(item.title || "");
+    return `<div class="tl-node ${Number(item.tier) === 1 ? "t1" : ""} ${item.id === state.selectedId ? "current" : ""}" data-id="${escapeHtml(item.id || item.ticker)}" data-ticker="${escapeHtml(item.ticker || "")}" title="${escapeHtml(desc)}">
       <div class="tl-top"><strong class="mono">${escapeHtml(item.ticker || "")}</strong><span class="tl-days ${resolved ? "resolved" : ""}">${dayLabel}</span></div>
-      <span class="tl-desc">${escapeHtml(cleanCopy(item.title || ""))}</span>
+      <span class="tl-desc">${escapeHtml(desc)}</span>
       <span class="tl-date mono">${escapeHtml(dateText(item.date))}${item.tier ? " T" + escapeHtml(item.tier) : ""} ${alphaPill}</span>
     </div>`;
   }).join("");
@@ -333,18 +344,22 @@ function renderRail() {
 }
 
 function detailHtml(call) {
-  return `<div class="detail-pane">
+  const type = typeLabel(call);
+  const thesis = cleanCopy(call.catalyst);
+  const notes = cleanCopy(call.notes);
+  return `<div class="detail-pane journal-expand">
     <div>${renderPillarRadar(call.pillars, 128)}</div>
     <div>
-      <p><strong class="mono">${escapeHtml(call.ticker)}</strong>${call.type ? " | " + escapeHtml(call.type) : ""}</p>
-      ${call.notes ? `<p>${escapeHtml(call.notes)}</p>` : ""}
+      <p><strong class="mono">${escapeHtml(call.ticker)}</strong>${type ? " · " + escapeHtml(type) : ""}</p>
+      ${thesis ? `<p class="journal-thesis">${escapeHtml(thesis)}</p>` : ""}
+      ${notes && notes !== thesis ? `<p class="journal-notes">${escapeHtml(notes)}</p>` : ""}
       <div class="detail-levels mono">
         ${call.stop != null ? `<div><span>STOP</span><strong>${moneyText(call.stop)}</strong></div>` : ""}
         ${call.entry != null ? `<div><span>ENTRY</span><strong>${moneyText(call.entry)}</strong></div>` : ""}
         ${call.current != null ? `<div><span>LAST</span><strong>${moneyText(call.current)}</strong></div>` : ""}
         ${call.target != null ? `<div><span>TARGET</span><strong>${moneyText(call.target)}</strong></div>` : ""}
       </div>
-      <p class="mono">${[pctText(call.ret, 2) ? "Return " + pctText(call.ret, 2) : "", pctText(call.alpha, 2) ? "vs SPY " + pctText(call.alpha, 2) : "", call.status].filter(Boolean).join(" | ")}</p>
+      <p class="mono">${[pctText(call.ret, 2) ? "Return " + pctText(call.ret, 2) : "", pctText(call.alpha, 2) ? "vs SPY " + pctText(call.alpha, 2) : "", call.status === "OPEN" ? "Open" : call.status === "WIN" ? "Win" : call.status === "LOSS" ? "Loss" : ""].filter(Boolean).join(" | ")}</p>
     </div>
   </div>`;
 }
@@ -359,29 +374,35 @@ function renderLedger() {
   }
   $("ledgerBody").innerHTML = rows.map((c) => {
     const selected = c.id === state.selectedId ? "selected" : "";
+    const expanded = state.expandedId === c.id;
     const retCls = c.ret === null ? "" : c.ret >= 0 ? "pos" : "neg";
     const alphaCls = c.alpha === null ? "" : c.alpha >= 0 ? "pos" : "neg";
     const statusCls = c.status === "WIN" ? "status-win" : c.status === "LOSS" ? "status-loss" : "status-open";
-    const main = `<tr class="${selected}" data-id="${escapeHtml(c.id)}">
+    const type = typeLabel(c);
+    const fullCat = cleanCopy(c.catalyst || c.notes || "");
+    const main = `<tr class="${selected}${expanded ? " expanded" : ""}" data-id="${escapeHtml(c.id)}">
       <td>
         <div class="sym-cell">
           <a class="sym-name mono" href="/ticker/${encodeURIComponent(c.ticker)}">${escapeHtml(c.ticker)}</a>
         </div>
-        <span class="sector-sub">${escapeHtml(c.type || "")}</span>
+        ${type ? `<span class="sector-sub">${escapeHtml(type)}</span>` : ""}
       </td>
       <td><span class="tier-badge ${c.tier === 1 ? "t1" : ""}">T${c.tier}</span></td>
-      <td>
-        <span class="cat-days ${c.days !== null && c.days <= 10 && c.status === "OPEN" ? "soon" : ""}">${c.status === "OPEN" ? (c.days !== null ? (c.days < 0 ? `T+${-c.days}d` : `T-${c.days}d`) : "") : "RESOLVED"}</span>
-        <span class="cat-txt">${escapeHtml(cleanCopy(c.catalyst))}</span>
+      <td class="cat-cell">
+        <div class="cat-line">
+          <span class="cat-days ${c.days !== null && c.days <= 10 && c.status === "OPEN" ? "soon" : ""}">${c.status === "OPEN" ? (c.days !== null ? (c.days < 0 ? `T+${-c.days}d` : `T-${c.days}d`) : "") : "Done"}</span>
+          <span class="cat-txt" title="${escapeHtml(fullCat)}">${escapeHtml(shortLine(fullCat))}</span>
+          <button type="button" class="journal-expand-btn" data-expand="${escapeHtml(c.id)}" aria-expanded="${expanded ? "true" : "false"}" aria-label="Details">${expanded ? "▾" : "▸"}</button>
+        </div>
         <span class="sector-sub mono">${escapeHtml(dateText(c.date))}</span>
       </td>
-      <td><span class="status-pill ${statusCls}">${c.status}</span></td>
+      <td><span class="status-pill ${statusCls}">${c.status === "OPEN" ? "Open" : c.status === "WIN" ? "Win" : "Loss"}</span></td>
       <td class="num mono">${moneyText(c.entry)}${c.current != null && c.current !== c.entry ? `<span class="sector-sub">${moneyText(c.current)}</span>` : ""}</td>
       <td class="num mono ${retCls}">${pctText(c.ret, 2)}</td>
       <td class="num mono alpha-strong ${alphaCls}">${pctText(c.alpha, 2)}</td>
       <td>${renderPillarChips(c.pillars)}</td>
     </tr>`;
-    const detail = state.expandedId === c.id ? `<tr class="detail-row"><td colspan="8">${detailHtml(c)}</td></tr>` : "";
+    const detail = expanded ? `<tr class="journal-expand-row"><td colspan="8">${detailHtml(c)}</td></tr>` : "";
     return main + detail;
   }).join("");
 
@@ -396,21 +417,29 @@ function renderLedger() {
     });
   });
 
-  $("ledgerCards").innerHTML = rows.map((c) => `
-    <article class="bench-card ${c.id === state.selectedId ? "selected" : ""}" data-id="${escapeHtml(c.id)}">
-      <div class="bc-top" style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+  $("ledgerCards").innerHTML = rows.map((c) => {
+    const expanded = state.expandedId === c.id;
+    const fullCat = cleanCopy(c.catalyst || c.notes || "");
+    return `
+    <article class="bench-card ${c.id === state.selectedId ? "selected" : ""}${expanded ? " expanded" : ""}" data-id="${escapeHtml(c.id)}">
+      <div class="bc-top">
         <div class="sym-cell">
           <a class="sym-name mono" href="/ticker/${encodeURIComponent(c.ticker)}">${escapeHtml(c.ticker)}</a>
           <span class="tier-badge ${c.tier === 1 ? "t1" : ""}">T${c.tier}</span>
-          <span class="status-pill ${c.status === "WIN" ? "status-win" : c.status === "LOSS" ? "status-loss" : "status-open"}">${c.status}</span>
+          <span class="status-pill ${c.status === "WIN" ? "status-win" : c.status === "LOSS" ? "status-loss" : "status-open"}">${c.status === "OPEN" ? "Open" : c.status === "WIN" ? "Win" : "Loss"}</span>
         </div>
         <strong class="mono ${c.alpha !== null && c.alpha < 0 ? "neg" : "pos"}">${pctText(c.alpha, 2)}</strong>
       </div>
-      <span class="sector-sub">${escapeHtml(cleanCopy(c.catalyst))}${c.date ? " | " + escapeHtml(dateText(c.date)) : ""}</span>
+      <div class="cat-line">
+        <span class="cat-txt" title="${escapeHtml(fullCat)}">${escapeHtml(shortLine(fullCat, 56))}</span>
+        <button type="button" class="journal-expand-btn" data-expand="${escapeHtml(c.id)}" aria-expanded="${expanded ? "true" : "false"}" aria-label="Details">${expanded ? "▾" : "▸"}</button>
+      </div>
+      ${c.date ? `<span class="sector-sub mono">${escapeHtml(dateText(c.date))}</span>` : ""}
       <div class="mono">${[moneyText(c.entry), moneyText(c.current), pctText(c.ret, 2)].filter(Boolean).join(" | ")}</div>
       ${renderPillarChips(c.pillars)}
-      ${state.expandedId === c.id ? detailHtml(c) : ""}
-    </article>`).join("");
+      ${expanded ? detailHtml(c) : ""}
+    </article>`;
+  }).join("");
   $("ledgerCards").querySelectorAll(".bench-card").forEach((card) => {
     card.addEventListener("click", (e) => {
       if (e.target.closest("a")) return;
@@ -716,6 +745,20 @@ function bindUi() {
   });
 }
 
+function humanizeRegimeChrome() {
+  const el = document.getElementById("regimeState");
+  if (!el) return;
+  const next = String(el.textContent || "").replace(/\bCASH\b/g, "Cash").replace(/\bOPEN\b/g, "Open").replace(/\bGATE\b/g, "Gate");
+  if (next !== el.textContent) el.textContent = next;
+}
+function watchRegimeChrome() {
+  humanizeRegimeChrome();
+  const el = document.getElementById("regimeState");
+  if (!el || el.dataset.humanized === "1") return;
+  el.dataset.humanized = "1";
+  new MutationObserver(humanizeRegimeChrome).observe(el, { childList: true, characterData: true, subtree: true });
+}
+
 mountHeader({
   activePage: "journal",
   getTickers: () => state.calls.map((c) => ({ ticker: c.ticker, sub: c.catalyst })),
@@ -725,6 +768,7 @@ mountHeader({
     { label: "Resolved", sub: "", run: () => { state.filter = "resolved"; paintAll(); } },
   ],
 });
+watchRegimeChrome();
 
 bindUi();
 paintAll();

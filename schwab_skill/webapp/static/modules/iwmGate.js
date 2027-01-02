@@ -1,10 +1,10 @@
 /**
- * Pure IWM gate renderer. Missing numbers stay Unknown. Display only.
+ * Pure IWM gate renderer. Missing numbers stay hidden.
  */
 
 import { escapeHtml, safeText } from "./format.js";
 
-export const IWM_GATE_RULE = "B0_IWM: Long-only when IWM >= 200-day SMA; 100% cash below";
+export const IWM_GATE_RULE = "Long-only when IWM is at or above the 200-day SMA";
 
 function finiteNumber(value) {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -33,7 +33,7 @@ export function iwmGateView(envelope) {
   if (!envelope || envelope.ok === false) {
     return {
       state: "error",
-      badge: "UNAVAILABLE",
+      badge: "Cash — regime closed",
       headline: "IWM gate unavailable.",
       detail: "",
       retry: true,
@@ -45,7 +45,7 @@ export function iwmGateView(envelope) {
   if (status === "unavailable") {
     return {
       state: "empty",
-      badge: "UNAVAILABLE",
+      badge: "Cash — regime closed",
       headline: "IWM cache unavailable.",
       detail: "",
       retry: true,
@@ -55,7 +55,7 @@ export function iwmGateView(envelope) {
   if (status === "insufficient_history") {
     return {
       state: "partial",
-      badge: "INSUFFICIENT HISTORY",
+      badge: "Need 200 sessions",
       headline: "Need 200 IWM sessions for the 200-day SMA.",
       detail: finiteNumber(data.bars) == null ? "" : `Bars on file: ${String(data.bars)}.`,
       retry: false,
@@ -65,7 +65,7 @@ export function iwmGateView(envelope) {
   if (status !== "ok") {
     return {
       state: "error",
-      badge: "UNAVAILABLE",
+      badge: "Cash — regime closed",
       headline: "IWM gate unavailable.",
       detail: "",
       retry: true,
@@ -73,11 +73,15 @@ export function iwmGateView(envelope) {
     };
   }
   const open = data.gate_open === true;
+  const close = money(data.close);
+  const sma = money(data.sma200);
+  const gap = signedPct(data.gap_pct);
+  const headline = close && sma ? `${close} vs ${sma}${gap ? ` (${gap})` : ""}` : close || sma || "";
   return {
     state: open ? "success" : "blocked",
-    badge: open ? "RISK ON" : "CASH — GATE CLOSED",
-    headline: `${money(data.close)} vs ${money(data.sma200)} (${signedPct(data.gap_pct)})`,
-    detail: IWM_GATE_RULE,
+    badge: open ? "Risk on" : "Cash — IWM below 200d",
+    headline,
+    detail: "",
     retry: false,
     payload: data,
   };
@@ -138,7 +142,6 @@ export function iwmGateHtml(view) {
     `<h2 class="iwm-gate-headline">${escapeHtml(view.headline)}</h2>` +
     metrics +
     (spark ? `<div class="iwm-gate-spark-wrap">${spark}</div>` : "") +
-    `<p class="muted iwm-gate-rule">${escapeHtml(payload.rule_label || IWM_GATE_RULE)}</p>` +
     retry
   );
 }

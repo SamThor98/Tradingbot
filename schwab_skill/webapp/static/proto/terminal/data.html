@@ -13,37 +13,43 @@
   <div id="headerMount"></div>
 
   <main class="workspace" id="workspace">
+    <div class="filter-group data-view-tabs" id="dataViewTabs" role="tablist" aria-label="Ops views">
+      <button class="chip active" data-view="streams" type="button" role="tab" aria-selected="true">Streams</button>
+      <button class="chip" data-view="agents" type="button" role="tab" aria-selected="false">Agents</button>
+    </div>
+
+    <div id="dataStreamsView">
     <section class="ol-verdict-bar" id="dataVerdictBar" aria-label="Data health verdict" hidden>
       <div class="ol-verdict-left">
-        <span class="ol-verdict-pill ok" id="dataVerdictPill">CHECKING</span>
+        <span class="ol-verdict-pill ok" id="dataVerdictPill">Checking</span>
         <span class="ol-verdict-reason" id="dataVerdictReason"></span>
       </div>
       <span class="ol-verdict-meta mono" id="dataVerdictMeta"></span>
     </section>
     <div class="kpi-strip" id="kpiStrip">
       <div class="kpi-card kpi-emerald">
-        <span class="kpi-lbl">STREAMS HEALTHY</span>
+        <span class="kpi-lbl">Streams healthy</span>
         <strong class="kpi-val mono" id="kpiHealthy">8 / 8</strong>
         <span class="kpi-sub" id="kpiHealthySub"></span>
       </div>
       <div class="kpi-card kpi-cyan">
-        <span class="kpi-lbl">CACHED ROWS</span>
+        <span class="kpi-lbl">Cached rows</span>
         <strong class="kpi-val mono" id="kpiRows">-</strong>
         <span class="kpi-sub"></span>
       </div>
       <div class="kpi-card kpi-amber">
-        <span class="kpi-lbl">FRESHEST / OLDEST</span>
+        <span class="kpi-lbl">Freshest / oldest</span>
         <strong class="kpi-val mono" id="kpiAge">-</strong>
         <span class="kpi-sub" id="kpiAgeSub"></span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-lbl">FILING INTEL</span>
+        <span class="kpi-lbl">Filing intel</span>
         <strong class="kpi-val mono" id="kpiFi">-</strong>
         <span class="kpi-sub" id="kpiFiSub"></span>
       </div>
       <div class="kpi-card kpi-emerald" id="kpiHbCard">
-        <span class="kpi-lbl">SCHEDULER</span>
-        <strong class="kpi-val mono" id="kpiHb">ALIVE</strong>
+        <span class="kpi-lbl">Scheduler</span>
+        <strong class="kpi-val mono" id="kpiHb">Alive</strong>
         <span class="kpi-sub" id="kpiHbSub"></span>
       </div>
     </div>
@@ -54,7 +60,7 @@
     <section class="fi-split">
       <div class="panel">
         <div class="panel-head">
-          <h2 class="kicker">FILING EVENTS</h2>
+          <h2 class="kicker">Filing events</h2>
           <input class="search-input mono" id="eventSearch" type="search" placeholder="Ticker" autocomplete="off" />
         </div>
         <div class="filter-group" id="eventFilters">
@@ -70,11 +76,11 @@
           <table class="term-table events-table" id="eventsTable">
             <thead>
               <tr>
-                <th data-sort="ticker" style="width:14%">TICKER</th>
-                <th data-sort="form" style="width:12%">FORM</th>
-                <th data-sort="event_date" style="width:14%">FILED</th>
-                <th data-sort="signal" style="width:16%">SIGNAL</th>
-                <th data-sort="summary">SUMMARY</th>
+                <th data-sort="ticker" style="width:14%">Ticker</th>
+                <th data-sort="form" style="width:12%">Form</th>
+                <th data-sort="event_date" style="width:14%">Filed</th>
+                <th data-sort="signal" style="width:16%">Signal</th>
+                <th data-sort="summary">Summary</th>
               </tr>
             </thead>
             <tbody id="eventsBody"></tbody>
@@ -85,26 +91,26 @@
 
       <aside class="panel">
         <div class="panel-head">
-          <h2 class="kicker">FILING INTEL</h2>
-          <span class="empty-badge mono" id="fiEnabled">ON</span>
+          <h2 class="kicker">Filing intel</h2>
+          <span class="empty-badge mono" id="fiEnabled">On</span>
         </div>
         <div class="stat-grid" id="fiStats"></div>
 
-        <div class="kicker" style="margin-bottom:6px">FLOOR SCREEN</div>
+        <div class="kicker" style="margin-bottom:6px">Floor screen</div>
         <div class="floor-list" id="floorList"></div>
 
-        <div class="kicker" style="margin:12px 0 6px">WATCHLIST</div>
+        <div class="kicker" style="margin:12px 0 6px">Watchlist</div>
         <div class="watch-pills" id="watchPills"></div>
 
-        <div class="kicker" style="margin-bottom:6px">SCHEDULER</div>
+        <div class="kicker" style="margin-bottom:6px">Scheduler</div>
         <div class="hb-list" id="providerRows"></div>
       </aside>
     </section>
     <section class="panel dl-panel" id="dlHealthPanel">
-      <div class="panel-head"><h2 class="kicker">STREAM HEALTH</h2></div>
+      <div class="panel-head"><h2 class="kicker">Stream health</h2></div>
       <div class="term-table-wrap">
         <table class="term-table dl-table" id="dlHealthTable">
-          <thead><tr><th>STREAM</th><th>AS OF</th><th>ROWS</th><th>CHECKED</th><th>STATUS</th><th>ISSUES</th></tr></thead>
+          <thead><tr><th>Stream</th><th>As of</th><th>Rows</th><th>Checked</th><th>Status</th><th>Issues</th></tr></thead>
           <tbody id="dlHealthBody"></tbody>
         </table>
       </div>
@@ -112,9 +118,8 @@
 
     <section class="panel dl-panel" id="dlVerdictsPanel">
       <div class="panel-head">
-        <h2 class="kicker">VERDICTS</h2>
+        <h2 class="kicker">Verdicts</h2>
         <div class="dl-badges">
-          <span class="dl-disclaimer mono">Rules-based</span>
           <div class="filter-group" id="verdictScope">
             <button class="chip active" data-scope="bench" type="button">Bench</button>
             <button class="chip" data-scope="universe" type="button">Universe</button>
@@ -123,14 +128,14 @@
       </div>
       <div class="term-table-wrap">
         <table class="term-table dl-table" id="verdictsTable">
-          <thead><tr><th>TICKER</th><th>VERDICT</th><th>FLOW</th><th>PRICE</th><th>CATALYST</th><th>BUSINESS</th><th>REASON</th></tr></thead>
+          <thead><tr><th>Ticker</th><th>Verdict</th><th>Flow</th><th>Price</th><th>Catalyst</th><th>Business</th><th>Reason</th></tr></thead>
           <tbody id="verdictsBody"></tbody>
         </table>
       </div>
     </section>
 
     <section class="panel dl-panel" id="dlQueryPanel">
-      <div class="panel-head"><h2 class="kicker">QUERY</h2></div>
+      <div class="panel-head"><h2 class="kicker">Query</h2></div>
       <div class="dl-query-bar">
         <textarea id="dlSqlInput" class="dl-sql mono" rows="3" spellcheck="false" placeholder="SELECT ticker, verdict, reason_line FROM v_verdicts WHERE is_bench"></textarea>
         <div class="dl-query-actions">
@@ -141,6 +146,16 @@
       <div class="term-table-wrap dl-results-wrap" id="dlResultsWrap" style="display:none">
         <table class="term-table dl-table" id="dlResultsTable"><thead id="dlResultsHead"></thead><tbody id="dlResultsBody"></tbody></table>
       </div>
+    </section>
+    </div>
+
+    <section class="panel agents-panel" id="dataAgentsView" hidden>
+      <div class="panel-head">
+        <h2 class="kicker">Agents</h2>
+        <button class="btn-primary" id="agentsRefreshBtn" type="button">Refresh</button>
+      </div>
+      <div id="agentMonitorHost" aria-live="polite"></div>
+      <div id="tabAgentsHost" aria-live="polite"></div>
     </section>
 
   </main>

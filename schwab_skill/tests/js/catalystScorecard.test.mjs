@@ -130,7 +130,7 @@ test("journal KPIs, first-read progress, and theme watches stay separated", () =
   assert.match(html, /0\.125/);
   assert.match(html, /0\.25 = coin flip/);
   assert.match(html, /2 \/ 24 resolved — first read at 24/);
-  assert.match(html, /Theme Watch \(excluded from scoring\)/);
+  assert.match(html, /Theme watch/);
   assert.match(html, /THM/);
   assert.match(html, /AAA/);
   assert.match(html, /\+4\.00%/);
@@ -152,7 +152,7 @@ test("theme-watch-only journal is not treated as empty", () => {
     },
   });
   assert.notEqual(view.state, "empty");
-  assert.match(scorecardHtml(view), /Theme Watch \(excluded from scoring\)/);
+  assert.match(scorecardHtml(view), /Theme watch/);
 });
 
 test("pillar columns, Form 4 noise label, and all-four-high split render", () => {
@@ -330,4 +330,34 @@ test("theme-watch fields are escaped and the list stays keyboard reachable", () 
   assert.doesNotMatch(html, /THM<script>/);
   assert.match(html, /aria-label="Theme watch rows excluded from scoring"/);
   assert.match(html, /tabindex="0"/);
+});
+
+test("catalyst types are humanized and long thesis text expands on click", () => {
+  const longThesis =
+    "Held into 2027. Thesis (letter): if widely used encryption is broken at scale the remaining cash runway still covers two years of operations.";
+  const view = scorecardView({
+    ok: true,
+    data: {
+      call_count: 1,
+      resolved_count: 0,
+      first_read_at: 24,
+      ready: false,
+      entries: [
+        {
+          ticker: "RSKD",
+          date_logged: "2026-12-15",
+          catalyst_type: "thesis_hold",
+          catalyst_detail: longThesis,
+          odds_bullish_pct: 55,
+          resolved: false,
+        },
+      ],
+    },
+  });
+  const html = scorecardHtml(view);
+  assert.match(html, />Thesis</);
+  assert.doesNotMatch(html, /thesis_hold/);
+  assert.match(html, /catalyst-detail-details/);
+  assert.match(html, /Held into 2027/);
+  assert.match(html, /remaining cash runway still covers two years/);
 });

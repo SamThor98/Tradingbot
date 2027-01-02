@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Isolated CIO Brain / Research Desk renderer audit.
  * Synthetic payloads only. No network, no dashboard reload, no DOM fetch.
  * Open defects stay in docs/apex/omega2/29_cio_ux_swarm.md; this file locks
@@ -51,8 +51,8 @@ test("CIO briefing answers the seven Today questions and keeps missing clocks Un
   assert.doesNotMatch(html, /Portfolio coverage is Unknown/);
   assert.doesNotMatch(html, /Quote clock Unknown/);
   assert.match(html, /Plugin LIVE stays Regime V2 only/);
-  assert.match(html, /Decision support only/);
-  assert.match(html, /Nothing here places or prepares an order/);
+  assert.doesNotMatch(html, /Decision support only/i);
+  assert.doesNotMatch(html, /Nothing here places or prepares an order/);
   assert.equal(brief.lead, "");
 });
 

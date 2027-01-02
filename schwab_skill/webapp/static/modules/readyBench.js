@@ -1,5 +1,5 @@
 /**
- * Pure Ready-Bench renderer. Display only. Rails and names come from the API.
+ * Pure Ready-Bench renderer. Rails and names come from the API.
  */
 
 import { escapeHtml, formatDecimal } from "./format.js";
@@ -8,6 +8,34 @@ import { tickerHubAnchor } from "./tickerHub.js";
 
 const ZONE_COLORS = new Set(["red", "amber", "green", "blue", "teal", "muted"]);
 const SAFE_HREF_RE = /^(#\/?|\/\?|\/api\/|\?)[^\s<>"'\\]*$/;
+const HEADLINE_MAX = 48;
+const ZONE_SHORT = {
+  between_starter_and_stop: "Near stop",
+  "between starter and stop": "Near stop",
+  in_buy_zone: "Buy zone",
+  "in buy zone": "Buy zone",
+  in_starter_zone: "Buy zone",
+  "in starter zone": "Buy zone",
+  above_buy_zone: "Above buy",
+  "above buy zone": "Above buy",
+  between_starter_and_add: "Above buy",
+  "between starter and add": "Above buy",
+  below_stop: "Below stop",
+  "below stop": "Below stop",
+  at_floor: "At floor",
+  "at floor": "At floor",
+  below_floor: "Below floor",
+  "below floor": "Below floor",
+  below_starter: "Below buy",
+  "below starter": "Below buy",
+  at_or_above_add: "At add",
+  "at or above add": "At add",
+  at_trim_target: "At trim",
+  extended: "Extended",
+  pullback: "Pullback",
+  near_stop: "Near stop",
+  "near stop": "Near stop",
+};
 
 function shown(value) {
   if (value === null || value === undefined) return "";
@@ -50,9 +78,49 @@ function safeDeskHref(value) {
   return "#filingIntelSection";
 }
 
+function stripDisplayCopy(text) {
+  return shown(text)
+    .replace(/\s*Display\s*&\s*planning only[^.]*\.?/gi, "")
+    .replace(/\s*Display only\.?/gi, "")
+    .replace(/\s*B0_IWM rails\.?/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function stripBrackets(text) {
+  return shown(text)
+    .replace(/\[([^[\]]*)\]/g, "$1")
+    .replace(/[\[\]]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function truncateHeadline(text, max = HEADLINE_MAX) {
+  const clean = stripBrackets(text);
+  if (!clean) return "";
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, Math.max(1, max - 1));
+  const lastSpace = cut.lastIndexOf(" ");
+  const base = lastSpace >= 20 ? cut.slice(0, lastSpace) : cut;
+  return `${base.replace(/[.,;:]+$/, "")}…`;
+}
+
+function zoneShortLabel(zone) {
+  const id = shown(zone?.id || "").toLowerCase();
+  const label = shown(zone?.label || "");
+  if (!id && !label) return "";
+  if (id === "unavailable" || id === "unmeasured" || id === "unknown") return "";
+  if (/^(unavailable|unmeasured|unknown|missing)$/i.test(label)) return "";
+  if (ZONE_SHORT[id]) return ZONE_SHORT[id];
+  const labelKey = label.toLowerCase();
+  if (ZONE_SHORT[labelKey]) return ZONE_SHORT[labelKey];
+  if (label.length <= 16) return label;
+  return truncateHeadline(label, 16);
+}
+
 function zoneBadge(zone) {
   const id = shown(zone?.id || "");
-  const label = shown(zone?.label || "");
+  const label = zoneShortLabel(zone);
   if (!label) return "";
   const rawColor = shown(zone?.color || "muted") || "muted";
   const color = ZONE_COLORS.has(rawColor) ? rawColor : "muted";
@@ -133,14 +201,35 @@ function filingHtml(row) {
   const count = Number(intel.event_count) || 0;
   const href = safeDeskHref(intel.ui_href || intel.ui_anchor || "#filingIntelSection");
   const apiHref = shown(intel.api_href || "");
-  const latest = shown(intel.latest_headline) ? " | " + shown(intel.latest_headline) : "";
-  const date = shown(intel.latest_event_date) ? " " + shown(intel.latest_event_date) : "";
-  const visible = count ? `${String(count)} events${date}${latest}` : "";
-  if (!visible && !apiHref) return "";
-  return `<a class="ready-bench-filing" href="${escapeHtml(href)}" aria-label="${escapeHtml(visible || "Filing Intel")}. Filing Intel for ${escapeHtml(shown(row.ticker))}">
-    ${escapeHtml(visible || "Filing Intel")}
-  </a>
-  ${apiHref ? `<div class="muted ready-bench-api">${escapeHtml(apiHref)}</div>` : ""}`;
+  const full = stripBrackets(intel.latest_headline);
+  const short = truncateHeadline(full);
+  const countLabel = count ? `${String(count)} event${count === 1 ? "" : "s"}` : "";
+  const summary = [countLabel, short].filter(Boolean).join(" · ");
+  if (!summary && !apiHref) return "";
+  const title = full || summary || "Filings";
+  const details = summary
+    ? `<details class="rb-filing-details" title="${escapeHtml(title)}">
+        <summary>${escapeHtml(summary)}</summary>
+        ${full ? `<div class="rb-filing-full">${escapeHtml(full)}</div>` : ""}
+      </details>`
+    : "";
+  const apiAttr = apiHref ? ` data-api-href="${escapeHtml(apiHref)}"` : "";
+  return `${details}<a class="ready-bench-filing" href="${escapeHtml(href)}"${apiAttr} title="${escapeHtml(title)}" aria-label="${escapeHtml(summary || "Filings")}. Filing Intel for ${escapeHtml(shown(row.ticker))}">
+    Filings
+  </a>`;
+}
+
+function cashBannerLine(banner, gate) {
+  const raw = shown(banner);
+  if (!raw) return "";
+  const lowered = raw.toLowerCase();
+  if (lowered.includes("unavailable") || lowered.includes("unknown") || lowered.includes("missing")) {
+    return "Cash — regime closed";
+  }
+  if (lowered.includes("iwm") || shown(gate?.state).toUpperCase() === "CASH") {
+    return "Cash — IWM below 200d";
+  }
+  return "Cash — regime closed";
 }
 
 export function readyBenchView(envelope) {
@@ -176,7 +265,7 @@ export function readyBenchView(envelope) {
   return {
     state: "success",
     headline: data.iwm_gate?.state === "CASH" ? "CASH" : "RISK_ON",
-    detail: "Display only",
+    detail: "",
     retry: false,
     data,
   };
@@ -184,10 +273,6 @@ export function readyBenchView(envelope) {
 
 function railsStrip(rails) {
   if (!rails || typeof rails !== "object") return "";
-  const note = shown(
-    rails.rails_note ||
-      "Tier 1: -25% stop, 0.48x size. Tiers 2-4: -12%, 1.0x. Display only.",
-  );
   return `<dl class="ready-bench-rails" aria-label="B0 IWM rails">
     ${shown(rails.system) ? `<div><dt>System</dt><dd>${escapeHtml(shown(rails.system))}</dd></div>` : ""}
     ${shown(rails.direction) ? `<div><dt>Direction</dt><dd>${escapeHtml(displayReason(shown(rails.direction)) || shown(rails.direction))}</dd></div>` : ""}
@@ -201,16 +286,32 @@ function railsStrip(rails) {
     ${pct(rails.max_position_pct) ? `<div><dt>Max position</dt><dd>${escapeHtml(pct(rails.max_position_pct))}</dd></div>` : ""}
     ${rails.add_max_above_entry_pct != null ? `<div><dt>Add rail</dt><dd>+${escapeHtml(shown(rails.add_max_above_entry_pct))}%</dd></div>` : ""}
     <div><dt>Pre-earnings trim</dt><dd>${rails.pre_earnings_trim ? "Yes" : "No"}</dd></div>
-    ${shown(rails.sizing_plan) ? `<div class="ready-bench-rails-plan"><dt>Sizing</dt><dd>${escapeHtml(shown(rails.sizing_plan))}</dd></div>` : ""}
-    <div class="ready-bench-rails-plan"><dt>Tier stops</dt><dd>${escapeHtml(note)}</dd></div>
   </dl>`;
+}
+
+function rulesDetailsHtml(rails) {
+  if (!rails || typeof rails !== "object") return "";
+  const sizing = stripDisplayCopy(rails.sizing_plan);
+  const note = stripDisplayCopy(
+    rails.rails_note ||
+      rails.note ||
+      "Tier 1: -25% stop, 0.48x size. Tiers 2-4: -12%, 1.0x.",
+  );
+  const cashNote = stripDisplayCopy(rails.cash_note);
+  const bits = [sizing, note, cashNote].filter(Boolean);
+  if (!bits.length) return "";
+  return `<details class="rb-rules-details">
+    <summary>Sizing rules</summary>
+    ${bits.map((bit) => `<p>${escapeHtml(bit)}</p>`).join("")}
+  </details>`;
 }
 
 function gateHtml(gate, banner) {
   const state = shown(gate?.state || "CASH") || "CASH";
   const tone = gate?.gate_open ? "ok" : "bad";
-  const cash = banner
-    ? `<div class="ready-bench-banner" role="alert">${escapeHtml(shown(banner))}</div>`
+  const cashLine = cashBannerLine(banner, gate);
+  const cash = cashLine
+    ? `<div class="ready-bench-banner" role="alert">${escapeHtml(cashLine)}</div>`
     : "";
   const close = money(gate?.last_close);
   const sma = money(gate?.sma200);
@@ -289,7 +390,7 @@ function tableHtml(rows) {
         <td class="mono-nums">${[pct(dist.floor_pct), pct(dist.starter_pct), pct(dist.stop_pct), pct(dist.next_add_pct)].filter(Boolean).join(" / ")}</td>
         <td>${escapeHtml(shown(row.action_label))}${days ? `<div class="muted">${escapeHtml(days)}</div>` : ""}</td>
         <td>${sizingHtml(row.sizing_plan_r)}</td>
-        <td>${filingHtml(row)}</td>
+        <td class="ready-bench-filing-cell">${filingHtml(row)}</td>
       </tr>`;
     })
     .join("");
@@ -321,7 +422,7 @@ export function readyBenchHtml(view) {
   const data = view.data || {};
   const body =
     view.state === "success"
-      ? `${gateHtml(data.iwm_gate, data.cash_banner)}${railsStrip(data.rails)}${tableHtml(data.rows || [])}${candidatesHtml(data)}`
+      ? `${gateHtml(data.iwm_gate, data.cash_banner)}${railsStrip(data.rails)}${rulesDetailsHtml(data.rails)}${tableHtml(data.rows || [])}${candidatesHtml(data)}`
       : view.state === "empty"
         ? candidatesHtml(data)
         : "";
@@ -335,6 +436,5 @@ export function readyBenchHtml(view) {
     </div>
     ${retry}
   </div>
-  <p class="ready-bench-display-flag">Display only</p>
   ${body}`;
 }

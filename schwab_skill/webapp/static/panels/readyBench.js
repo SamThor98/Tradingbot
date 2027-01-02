@@ -1,5 +1,5 @@
 /**
- * Loads the display-only Ready-Bench desk into #readyBenchBody.
+ * Loads the Ready-Bench desk into #readyBenchBody.
  */
 
 import { api } from "../modules/api.js";

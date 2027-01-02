@@ -277,6 +277,7 @@ import {
 import {
   buildScanMeta,
   diagnosticsHeadline,
+  regimeCashLine,
   renderScanDeltaStrip,
   renderStaleScanBanner,
   renderDiagnostics as _renderDiagnosticsPanel,
@@ -913,9 +914,8 @@ function collectSystemBlockers(health = lastHealthSnapshot) {
     blockers.push("Deep health probe unreachable.");
   }
   if (state.lastScanAt && safeNum(state.lastScanDiagnostics?.scan_blocked, 0) > 0) {
-    const rawReason = state.lastScanDiagnostics?.scan_blocked_reason || "regime gate";
-    const reason = String(rawReason).replace(/[_-]+/g, " ");
-    blockers.push(`Last scan blocked: ${reason}.`);
+    // Last scan blocked: one cash line, no stacked regime banners.
+    blockers.push(regimeCashLine(state.lastScanDiagnostics || {}));
   }
   try {
     const top = getTopPriorityItem();
@@ -1681,11 +1681,12 @@ function scanCompletionNotice(payload, count) {
   const n = Number(count);
   const found = Number.isFinite(n) ? n : 0;
   if (safeNum(diag.scan_blocked, 0) > 0) {
+    const cashLine = diagnosticsHeadline(diag) || regimeCashLine(diag);
     return {
-      title: "Scan blocked",
-      message: diagnosticsHeadline(diag) || "The scan was blocked before it finished.",
+      title: cashLine,
+      message: cashLine,
       severity: "warn",
-      toast: "Scan blocked. This is not a verified empty book.",
+      toast: cashLine,
     };
   }
   const dq = safeText(diag.data_quality || "").trim().toLowerCase();

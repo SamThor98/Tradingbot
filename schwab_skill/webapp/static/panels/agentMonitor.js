@@ -1,6 +1,6 @@
 /**
  * Read-only agent monitor. Shows task, objective, last work, and wait/drift.
- * Approve and reject stay on the Tab agents panel. Nothing here places an order.
+ * Approve and reject stay on the Tab agents panel.
  */
 
 import { api } from "../modules/api.js";
@@ -14,15 +14,113 @@ import {
   setAsyncState,
 } from "../modules/asyncState.js";
 
+const ENUM_LABELS = {
+  WAITING_FOR_YOU: "Waiting",
+  WAITING: "Waiting",
+  HM_TASK: "Task",
+  PROMPT_MESSAGE_UNKNOWN: "No message",
+  TICKER_STILL_OPEN: "Open",
+  HOLD_OFF_OPEN: "Hold off",
+  ON_TASK: "On task",
+  DRIFTED: "Drifted",
+  STALE: "Quiet",
+  OFF: "Off",
+  IDLE: "Idle",
+  RUNNING: "Running",
+  ON: "On",
+  SHADOW: "Shadow",
+  PENDING: "Pending",
+  LIVE: "Live",
+  RETIRED: "Retired",
+  CONTRACT_BROKEN: "Contract broken",
+  META_PREFIX: "Meta prefix",
+  SHORT_LANGUAGE: "Short language",
+  MAX_POSITIONS: "Max positions",
+  MARKET_CAP_PENALTY: "Market cap",
+  REJECT_STILL_OPEN: "Reject open",
+  PARSE_FAILURES: "Parse failures",
+  API_ERROR: "API error",
+  NO_REPORT: "No report",
+  STATUS_ERROR: "Status error",
+  MODE_OFF: "Off",
+  MISSING_LIVE: "No live prompt",
+};
+
+export function stripDebugNoise(value) {
+  let text = String(value || "");
+  text = text.replace(/\[(?:SHADOW|DEBUG(?:\s+FAIL)?|[A-Z0-9 _/-]+)\]\s*-?\s*/gi, " ");
+  text = text.replace(/\bDEBUG:\s*/gi, "");
+  text = text.replace(/(?:^|\s)Line\s+\d+:\s*/gi, " ");
+  return text.replace(/\s+/g, " ").trim();
+}
+
+export function humanizeEnum(value) {
+  let raw = String(value ?? "").trim();
+  if (!raw) return "";
+  raw = stripDebugNoise(raw);
+  if (!raw) return "";
+  const key = raw.replace(/[\s-]+/g, "_").replace(/_+/g, "_").toUpperCase();
+  if (ENUM_LABELS[key]) return ENUM_LABELS[key];
+  if (/unknown|missing/i.test(raw) && /[_A-Z]/.test(raw) && raw === raw.toUpperCase()) {
+    return ENUM_LABELS[key] || "";
+  }
+  const words = raw.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  if (!words) return "";
+  return words.replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+function stripDisclaimers(value) {
+  return String(value || "")
+    .replace(/\s*Does not score scans or place orders\.?/gi, "")
+    .replace(/\s*This monitor does not place orders\.?/gi, "")
+    .replace(/\s*Nothing here places(?: or prepares)? an order\.?/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function shown(value) {
+  const text = stripDisclaimers(stripDebugNoise(value));
+  if (!text) return "";
+  const low = text.toLowerCase();
+  if (low === "unknown" || low === "missing" || low === "n/a" || low === "none" || text === "—" || text === "-") {
+    return "";
+  }
+  return text;
+}
+
+function looksLikeEnum(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return false;
+  return /[_-]/.test(raw) || raw === raw.toUpperCase();
+}
+
+function labelOf(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const mapped = humanizeEnum(raw);
+  if (mapped && mapped !== raw) return mapped;
+  return looksLikeEnum(raw) ? mapped : shown(raw);
+}
+
 function pill(status) {
-  const shown = status === "stale" ? "quiet" : status || "";
-  return `<span class="pill agent-monitor-pill" data-status="${escapeHtml(status || "")}">${escapeHtml(shown)}</span>`;
+  const shownStatus = humanizeEnum(status === "stale" ? "quiet" : status) || "";
+  if (!shownStatus) return "";
+  return `<span class="pill agent-monitor-pill" data-status="${escapeHtml(status || "")}">${escapeHtml(shownStatus)}</span>`;
 }
 
 function flagsHtml(flags) {
   const rows = Array.isArray(flags) ? flags.filter(Boolean) : [];
   if (!rows.length) return "";
-  return `<p class="muted small">${rows.map((flag) => `<span class="pill">${escapeHtml(flag)}</span>`).join(" ")}</p>`;
+  return `<p class="muted small">${rows.map((flag) => {
+    const label = humanizeEnum(flag);
+    return label ? `<span class="pill">${escapeHtml(label)}</span>` : "";
+  }).join(" ")}</p>`;
+}
+
+function promptDetails(text) {
+  const raw = String(text || "").trim();
+  if (!raw) return "";
+  return `<details class="agent-prompt-details"><summary>Prompt</summary><pre class="muted small">${escapeHtml(raw)}</pre></details>`;
 }
 
 function decisionsHtml(rows) {
@@ -30,11 +128,13 @@ function decisionsHtml(rows) {
   if (!list.length) return "<p class='muted small'>No scored decisions.</p>";
   const body = list
     .map((row) => {
-      const ret = row.realized_return_pct == null ? "—" : Number(row.realized_return_pct).toFixed(2);
+      const ret = row.realized_return_pct == null || row.realized_return_pct === ""
+        ? ""
+        : Number(row.realized_return_pct).toFixed(2);
       return `<tr>
         <td>${escapeHtml(row.ticker || "")}</td>
         <td>${escapeHtml(row.as_of || "")}</td>
-        <td>${escapeHtml(row.decision || "")}</td>
+        <td>${escapeHtml(labelOf(row.decision))}</td>
         <td>${escapeHtml(ret)}</td>
       </tr>`;
     })
@@ -48,42 +148,52 @@ function decisionsHtml(rows) {
 function candidateHtml(row) {
   if (!row) return "";
   const review = row.review
-    ? `${escapeHtml(row.review.verdict || "")} by ${escapeHtml(row.review.reviewer || "")}`
-    : "no verdict yet";
-  return `<p class="muted small">Candidate <code>${escapeHtml(row.id || "")}</code> ${escapeHtml(row.status || "")} · ${review}</p>
-    <p class="muted small">${escapeHtml(row.excerpt || "")}</p>
+    ? `${escapeHtml(labelOf(row.review.verdict))} by ${escapeHtml(row.review.reviewer || "")}`
+    : "";
+  const status = humanizeEnum(row.status);
+  return `<p class="muted small">Candidate ${escapeHtml(row.id || "")}${status ? ` · ${escapeHtml(status)}` : ""}${review ? ` · ${review}` : ""}</p>
+    ${promptDetails(row.excerpt)}
     ${flagsHtml(row.flags)}`;
 }
 
 function workerCard(worker) {
   const live = worker.live || {};
   const activity = worker.last_activity
-    ? `${escapeHtml(worker.last_activity.day || "")} ${escapeHtml(worker.last_activity.ticker || "")} · n=${worker.last_activity.n ?? "—"}`
-    : "No attribution rows yet";
+    ? `${escapeHtml(worker.last_activity.day || "")} ${escapeHtml(worker.last_activity.ticker || "")}${worker.last_activity.n != null ? ` · n=${escapeHtml(worker.last_activity.n)}` : ""}`
+    : "";
   const candidates = (worker.candidates || []).map(candidateHtml).join("");
+  const task = shown(worker.task);
+  const liveBits = [
+    live.id ? escapeHtml(live.id) : "",
+    live.contract_ok === false ? "Contract broken" : "",
+    activity,
+  ].filter(Boolean).join(" · ");
   return `<article class="agent-monitor-card" data-status="${escapeHtml(worker.status || "")}">
     <header class="agent-monitor-card-head">
-      <strong>${escapeHtml(worker.id || "")}</strong>
+      <strong>${escapeHtml(labelOf(worker.id) || worker.id || "")}</strong>
       ${pill(worker.status)}
     </header>
-    <p>${escapeHtml(worker.task || "")}</p>
-    <p class="muted small">Live <code>${escapeHtml(live.id || "none")}</code> · contract ${live.contract_ok === false ? "broken" : "holds"} · ${activity}</p>
-    <p class="muted small">${escapeHtml(live.excerpt || "")}</p>
+    ${task ? `<p>${escapeHtml(task)}</p>` : ""}
+    ${liveBits ? `<p class="muted small">${liveBits}</p>` : ""}
+    ${promptDetails(live.excerpt)}
     ${flagsHtml(worker.flags)}
     ${candidates}
-    ${worker.decision_prompt === false ? "<p class='muted small'>Non-decision prompt. Outcome scoring skips it.</p>" : decisionsHtml(worker.last_decisions)}
+    ${worker.decision_prompt === false ? "" : decisionsHtml(worker.last_decisions)}
   </article>`;
 }
 
 function votesHtml(rows) {
   const list = Array.isArray(rows) ? rows : [];
-  if (!list.length) {
-    return "<p class='muted small'>Last scan votes are not on this payload. Replay decisions and attributions still show below.</p>";
-  }
+  if (!list.length) return "";
   return list
     .map((row) => {
       const votes = (row.votes || [])
-        .map((vote) => `${escapeHtml(vote.name || "")} ${escapeHtml(vote.score ?? "—")}: ${escapeHtml(vote.reason || "")}`)
+        .map((vote) => {
+          const score = vote.score == null || vote.score === "" ? "" : vote.score;
+          const reason = shown(vote.reason);
+          return `${escapeHtml(labelOf(vote.name))}${score !== "" ? ` ${escapeHtml(score)}` : ""}${reason ? `: ${escapeHtml(reason)}` : ""}`;
+        })
+        .filter(Boolean)
         .join(" · ");
       return `<p><strong>${escapeHtml(row.ticker || "")}</strong> <span class="muted small">${votes}</span></p>`;
     })
@@ -92,54 +202,89 @@ function votesHtml(rows) {
 
 function packetsHtml(rows) {
   const list = Array.isArray(rows) ? rows : [];
-  if (!list.length) return "<p class='muted small'>No decision packets stored yet.</p>";
+  if (!list.length) return "";
   return list
-    .map(
-      (row) =>
-        `<p class="muted small">${escapeHtml(row.created_at || "")} ${escapeHtml(row.ticker || "")} ${escapeHtml(row.kind || "")} ${escapeHtml(row.verdict || "")} ${escapeHtml(row.rationale || "")}</p>`,
-    )
+    .map((row) => {
+      const bits = [
+        shown(row.created_at),
+        row.ticker,
+        labelOf(row.kind),
+        labelOf(row.verdict),
+        shown(row.rationale),
+      ].filter(Boolean);
+      return `<p class="muted small">${bits.map((bit) => escapeHtml(bit)).join(" ")}</p>`;
+    })
     .join("");
 }
 
-function render(data) {
+function attentionHtml(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (!list.length) return "";
+  return `<ul class="agent-monitor-attention">${list.map((row) => {
+    const text = String(row || "");
+    const parts = text.split(":").map((part) => part.trim()).filter(Boolean);
+    const label = parts.map((part) => labelOf(part) || shown(part)).filter(Boolean).join(": ");
+    return label ? `<li>${escapeHtml(label)}</li>` : "";
+  }).join("")}</ul>`;
+}
+
+function notesHtml(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  return list
+    .map((row) => shown(row))
+    .filter((row) => row && !/place[sd]? (an |or prepares an )?order/i.test(row) && !/does not place/i.test(row))
+    .map((row) => `<p class="muted small">${escapeHtml(row)}</p>`)
+    .join("");
+}
+
+export function renderAgentMonitorHtml(data) {
   const summary = data.summary || {};
   const objective = data.objective || {};
   const lab = data.lab || {};
   const grok = data.grok || {};
   const report = lab.report || {};
-  const attention = (summary.attention || []).map((row) => `<li>${escapeHtml(row)}</li>`).join("");
   const workers = (data.workers || []).map(workerCard).join("");
-  const notes = (data.notes || []).map((row) => `<p class="muted small">${escapeHtml(row)}</p>`).join("");
+  const votes = votesHtml(data.last_scan_votes);
+  const packets = packetsHtml(data.recent_packets);
+  const labBits = [
+    report.night_id ? `Night ${escapeHtml(report.night_id)}` : "",
+    report.tokens != null && report.tokens !== "" ? `tokens ${escapeHtml(report.tokens)}` : "",
+    report.spend_usd != null && report.spend_usd !== "" ? `spend ${escapeHtml(report.spend_usd)}` : "",
+    report.parse_failure != null && report.parse_failure !== "" ? `parse failures ${escapeHtml(report.parse_failure)}` : "",
+    report.shadows_installed ? "shadows installed" : "",
+  ].filter(Boolean).join(" · ");
+  const grokBits = [
+    grok.mode ? `Mode ${escapeHtml(humanizeEnum(grok.mode) || grok.mode)}` : "",
+    grok.model ? `model ${escapeHtml(grok.model)}` : "",
+  ].filter(Boolean).join(" · ");
   return `<div class="agent-monitor-summary">
       <p>${pill("on_task")} ${summary.on_task ?? 0}
         ${pill("waiting_for_you")} ${summary.waiting_for_you ?? 0}
         ${pill("drifted")} ${summary.drifted ?? 0}
         ${pill("stale")} ${summary.stale ?? 0}
         ${pill("off")} ${summary.off ?? 0}</p>
-      <p class="muted small">${escapeHtml(objective.statement || "")}</p>
-      ${attention ? `<ul class="agent-monitor-attention">${attention}</ul>` : "<p class='muted small'>No wait or drift flags.</p>"}
+      ${shown(objective.statement) ? `<p class="muted small">${escapeHtml(shown(objective.statement))}</p>` : ""}
+      ${attentionHtml(summary.attention)}
     </div>
     <div class="agent-monitor-side">
       <article class="agent-monitor-card" data-status="${escapeHtml(lab.status || "")}">
         <header class="agent-monitor-card-head"><strong>Overnight lab</strong>${pill(lab.status)}</header>
-        <p>${escapeHtml(lab.task || "")}</p>
-        <p class="muted small">Night ${escapeHtml(report.night_id || "—")} · tokens ${escapeHtml(report.tokens ?? "—")} · spend ${escapeHtml(report.spend_usd ?? "—")} · parse failures ${escapeHtml(report.parse_failure ?? "—")} · shadows installed ${report.shadows_installed ? "yes" : "no"}</p>
+        ${shown(lab.task) ? `<p>${escapeHtml(shown(lab.task))}</p>` : ""}
+        ${labBits ? `<p class="muted small">${labBits}</p>` : ""}
         ${flagsHtml(lab.flags)}
       </article>
       <article class="agent-monitor-card" data-status="${escapeHtml(grok.status || "")}">
         <header class="agent-monitor-card-head"><strong>Grok specialist</strong>${pill(grok.status)}</header>
-        <p>${escapeHtml(grok.task || "")}</p>
-        <p class="muted small">Mode ${escapeHtml(grok.mode || "off")} · model ${escapeHtml(grok.model || "—")}</p>
+        ${shown(grok.task) ? `<p>${escapeHtml(shown(grok.task))}</p>` : ""}
+        ${grokBits ? `<p class="muted small">${grokBits}</p>` : ""}
       </article>
     </div>
-    <h4>Last scan persona votes</h4>
-    ${votesHtml(data.last_scan_votes)}
+    ${votes ? `<h4>Last scan persona votes</h4>${votes}` : ""}
     <h4>Prompt workers</h4>
-    <div class="agent-monitor-grid">${workers || "<p class='muted small'>No prompt workers seeded.</p>"}</div>
-    <h4>Recent decision packets</h4>
-    ${packetsHtml(data.recent_packets)}
-    ${notes}
-    <p class="muted small"><a href="#tabAgentsSection">Open Tab agents to approve or reject</a></p>`;
+    <div class="agent-monitor-grid">${workers || "<p class='muted small'>No prompt workers.</p>"}</div>
+    ${packets ? `<h4>Recent decision packets</h4>${packets}` : ""}
+    ${notesHtml(data.notes)}
+    <p class="muted small"><a href="/data#dataAgentsView">Open Tab agents to approve or reject</a></p>`;
 }
 
 async function refresh() {
@@ -159,14 +304,17 @@ async function refresh() {
   if (!Array.isArray(data.workers) || !data.workers.length) {
     setAsyncState(panel, ASYNC_EMPTY, {
       headline: "No agents to monitor",
-      message: "Seed the tab-agent registry, then refresh.",
+      message: "Refresh after agents are seeded.",
     });
     return;
   }
-  setAsyncState(panel, ASYNC_SUCCESS, { html: render(data) });
+  setAsyncState(panel, ASYNC_SUCCESS, { html: renderAgentMonitorHtml(data) });
 }
 
 export function bindAgentMonitor() {
+  const panel = document.getElementById("agentMonitorPanel");
+  const section = document.getElementById("agentMonitorSection");
+  if (!panel && !section) return;
   document.getElementById("agentMonitorRefreshBtn")?.addEventListener("click", () => void refresh());
   loadWhenFoldOpens("agentMonitorSection", () => {
     void refresh();

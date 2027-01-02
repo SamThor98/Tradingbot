@@ -6,7 +6,6 @@
 
 import { state } from "./state.js";
 import { escapeHtml, safeNum, safeText } from "./format.js";
-import { dataQualityChip } from "./marketDataFix.js";
 import { humanizeKey } from "./humanize.js";
 
 const PF_MEAN_GATE = 1.2;
@@ -17,6 +16,29 @@ function finite(value) {
   return Number.isFinite(n) ? n : null;
 }
 
+function regimeCashLine(diag = {}) {
+  const reason = safeText(diag.scan_blocked_reason || "").trim().toLowerCase();
+  if (
+    reason === "regime_check_failed_data_unavailable" ||
+    reason.includes("unavailable") ||
+    reason.includes("data_unavailable")
+  ) {
+    return "Cash — regime closed";
+  }
+  if (
+    !reason ||
+    reason.includes("iwm") ||
+    reason.includes("spy") ||
+    reason.includes("regime") ||
+    reason.includes("200sma") ||
+    reason.includes("200_sma") ||
+    reason.includes("bear_regime")
+  ) {
+    return "Cash — IWM below 200d";
+  }
+  return "Cash — regime closed";
+}
+
 /**
  * @param {object} diag
  * @param {object|null} decision
@@ -24,13 +46,12 @@ function finite(value) {
  */
 export function buildCanActPills(diag = {}, decision = null) {
   const pills = [];
-  const dqChip = dataQualityChip(diag);
-  if (dqChip) {
-    pills.push(dqChip);
-  }
   if (diag.scan_blocked != null) {
     const blocked = safeNum(diag.scan_blocked, 0) > 0;
-    pills.push({ label: blocked ? "Regime blocked" : "Regime open", tone: blocked ? "bad" : "good" });
+    pills.push({
+      label: blocked ? regimeCashLine(diag) : "Regime open",
+      tone: blocked ? "bad" : "good",
+    });
   }
   const extMode = safeText(diag.extension_sort_mode || "").toLowerCase();
   if (extMode) {

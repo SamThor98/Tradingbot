@@ -125,6 +125,7 @@ const state = {
   dataHealth: null,
   liveHits: 0,
   liveTried: 0,
+  view: "streams",
 };
 
 function $(safe) { return document.getElementById(safe); }
@@ -144,7 +145,98 @@ function shown(v) {
 function humanizeKey(key) {
   const raw = String(key || "");
   if (COL_LABELS[raw]) return COL_LABELS[raw];
-  return raw.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return humanizeEnum(raw);
+}
+
+const ENUM_LABELS = {
+  WAITING_FOR_YOU: "Waiting",
+  WAITING: "Waiting",
+  HM_TASK: "Task",
+  PROMPT_MESSAGE_UNKNOWN: "No message",
+  TICKER_STILL_OPEN: "Open",
+  HOLD_OFF_OPEN: "Hold off",
+  ON_TASK: "On task",
+  DRIFTED: "Drifted",
+  STALE: "Quiet",
+  OFF: "Off",
+  IDLE: "Idle",
+  RUNNING: "Running",
+  HEALTHY: "Healthy",
+  DEGRADED: "Degraded",
+  MISSING: "",
+  UNKNOWN: "",
+  CHECKING: "Checking",
+  ATTENTION: "Attention",
+  ALIVE: "Alive",
+  USABLE: "Usable",
+  TRIPPED: "Tripped",
+  BULLISH: "Bullish",
+  NEUTRAL: "Neutral",
+  DILUTION_RISK: "Dilution",
+  BASE_WATCH: "Watch",
+  READY: "Ready",
+  FAIL: "Fail",
+  PASS: "Pass",
+  WARN: "Watch",
+  WATCH: "Watch",
+  BUY_ELIGIBLE: "Buy eligible",
+  AVOID: "Avoid",
+  SHADOW: "Shadow",
+  PENDING: "Pending",
+  LIVE: "Live",
+  RETIRED: "Retired",
+  ON: "On",
+};
+
+export function stripDebugNoise(value) {
+  let text = String(value || "");
+  text = text.replace(/\[(?:SHADOW|DEBUG(?:\s+FAIL)?|[A-Z0-9 _/-]+)\]\s*-?\s*/gi, " ");
+  text = text.replace(/\bDEBUG:\s*/gi, "");
+  text = text.replace(/(?:^|\s)Line\s+\d+:\s*/gi, " ");
+  return text.replace(/\s+/g, " ").trim();
+}
+
+export function humanizeEnum(value) {
+  let raw = String(value ?? "").trim();
+  if (!raw) return "";
+  raw = stripDebugNoise(raw);
+  if (!raw) return "";
+  const key = raw.replace(/[\s/-]+/g, "_").replace(/_+/g, "_").toUpperCase();
+  if (Object.prototype.hasOwnProperty.call(ENUM_LABELS, key)) return ENUM_LABELS[key];
+  if (/unknown|missing/i.test(raw)) return "";
+  const words = raw.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  if (!words) return "";
+  return words.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function stripDisclaimers(value) {
+  return String(value || "")
+    .replace(/\s*Does not score scans or place orders\.?/gi, "")
+    .replace(/\s*This monitor does not place orders\.?/gi, "")
+    .replace(/\s*Nothing here places(?: or prepares)? an order\.?/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function shownText(value) {
+  const text = stripDisclaimers(stripDebugNoise(value));
+  if (!text || isBlank(text)) return "";
+  return text;
+}
+
+function labelOf(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const mapped = humanizeEnum(raw);
+  if (mapped && mapped !== raw) return mapped;
+  if (/[_-]/.test(raw) || raw === raw.toUpperCase()) return mapped;
+  return shownText(raw);
+}
+
+function promptDetails(text) {
+  const raw = String(text || "").trim();
+  if (!raw) return "";
+  return `<details class="agent-prompt-details"><summary>Prompt</summary><pre>${escapeHtml(raw)}</pre></details>`;
 }
 
 function platformStatus(raw) {
@@ -201,10 +293,10 @@ function signalOf(ev) {
   const dir = String(ev.direction || "").toLowerCase();
   const blob = `${ev.change_type || ""} ${ev.summary || ""} ${(ev.tags_json || []).join(" ")}`.toLowerCase();
   if (dir === "negative" || /dilut|financ|offering|atm|shelf/.test(blob)) {
-    return { label: "DILUTION / RISK", cls: "sig-bear" };
+    return { label: "Dilution", cls: "sig-bear" };
   }
-  if (dir === "positive" || ev.counts_as_catalyst) return { label: "BULLISH", cls: "sig-bull" };
-  return { label: "NEUTRAL", cls: "sig-neut" };
+  if (dir === "positive" || ev.counts_as_catalyst) return { label: "Bullish", cls: "sig-bull" };
+  return { label: "Neutral", cls: "sig-neut" };
 }
 
 function normalizeEvent(ev) {
@@ -322,7 +414,7 @@ function renderKpis() {
 
   const missed = Number(state.heartbeat?.missed_count || 0);
   const alive = missed === 0;
-  $("kpiHb").textContent = alive ? "ALIVE" : "STALE";
+  $("kpiHb").textContent = alive ? "Alive" : "Quiet";
   $("kpiHbSub").textContent = alive ? "" : `${missed} missed`;
   const hbCard = $("kpiHbCard");
   hbCard.classList.remove("kpi-emerald", "kpi-amber", "kpi-crimson");
@@ -337,14 +429,14 @@ function renderStreams() {
           <div class="sc-name">${escapeHtml(s.name)}</div>
           <span class="sc-src">${escapeHtml(s.source)}</span>
         </div>
-        <span class="led ${s.status}" title="${escapeHtml(s.status)}"></span>
+        <span class="led ${s.status}" title="${escapeHtml(humanizeEnum(s.status))}"></span>
       </div>
       <div class="sc-count mono">${formatInt(s.rows)}</div>
-      <div class="sc-count-lbl">ROWS</div>
+      <div class="sc-count-lbl">Rows</div>
       <div class="sc-foot">
         ${s.as_of ? `<span class="mono">${escapeHtml(formatDate(s.as_of))}</span>` : ""}
         ${s.as_of ? `<span class="age-pill">${escapeHtml(formatAge(s.as_of))}</span>` : ""}
-        <span class="status-pill ${s.status}">${escapeHtml(s.status.toUpperCase())}</span>
+        <span class="status-pill ${s.status}">${escapeHtml(humanizeEnum(s.status))}</span>
       </div>
     </article>`).join("");
   $("streamsGrid").querySelectorAll(".stream-card").forEach((el) => {
@@ -369,10 +461,10 @@ function renderDetail() {
     <div>
       <h3>${escapeHtml(s.name)}</h3>
       <div class="detail-meta mono">
-        <span>STATUS <strong class="status-pill ${s.status}">${escapeHtml(s.status.toUpperCase())}</strong></span>
-        <span>ROWS <strong>${formatInt(s.rows)}</strong></span>
-        ${s.as_of ? `<span>AS OF <strong>${escapeHtml(formatDate(s.as_of))}</strong></span>` : ""}
-        ${s.as_of ? `<span>AGE <strong>${escapeHtml(formatAge(s.as_of))}</strong></span>` : ""}
+        <span>Status <strong class="status-pill ${s.status}">${escapeHtml(humanizeEnum(s.status))}</strong></span>
+        <span>Rows <strong>${formatInt(s.rows)}</strong></span>
+        ${s.as_of ? `<span>As of <strong>${escapeHtml(formatDate(s.as_of))}</strong></span>` : ""}
+        ${s.as_of ? `<span>Age <strong>${escapeHtml(formatAge(s.as_of))}</strong></span>` : ""}
       </div>
     </div>
     <div class="detail-feeds">${(s.feeds || []).map((f) => `<span class="chip">${escapeHtml(f)}</span>`).join("")}</div>
@@ -418,18 +510,18 @@ function renderSide() {
   const budget = st.llm_budget || {};
   const last = (st.last_runs && st.last_runs[0]) || {};
   const nightly = st.last_run_times?.nightly || last;
-  $("fiEnabled").textContent = st.enabled === false ? "OFF" : "ON";
+  $("fiEnabled").textContent = st.enabled === false ? "Off" : "On";
   $("fiStats").innerHTML = [
-    statCell("EVENTS", c.events != null ? formatInt(c.events) : ""),
-    statCell("AI SUMMARIES", c.ai_summary_events != null ? formatInt(c.ai_summary_events) : ""),
+    statCell("Events", c.events != null ? formatInt(c.events) : ""),
+    statCell("AI summaries", c.ai_summary_events != null ? formatInt(c.ai_summary_events) : ""),
     (c.fallback_events != null || budget.max_calls != null)
-      ? statCell("FALLBACK", `${formatInt(c.fallback_events || 0)} / ${formatInt(budget.max_calls || 0)}`)
+      ? statCell("Fallback", `${formatInt(c.fallback_events || 0)} / ${formatInt(budget.max_calls || 0)}`)
       : "",
     (budget.usd != null || budget.max_usd != null)
-      ? statCell("LLM BUDGET", `${formatMoney(budget.usd)} / ${formatMoney(budget.max_usd)}`)
+      ? statCell("LLM budget", `${formatMoney(budget.usd)} / ${formatMoney(budget.max_usd)}`)
       : "",
-    statCell("LAST RUN", nightly.finished_at || last.finished_at ? formatDate(nightly.finished_at || last.finished_at) : ""),
-    statCell("NEW FILINGS", last.filings_new != null ? formatInt(last.filings_new) : ""),
+    statCell("Last run", nightly.finished_at || last.finished_at ? formatDate(nightly.finished_at || last.finished_at) : ""),
+    statCell("New filings", last.filings_new != null ? formatInt(last.filings_new) : ""),
   ].join("");
 
   const floorRows = (state.floor?.rows || []).slice(0, 8);
@@ -442,7 +534,7 @@ function renderSide() {
       const score = r.score != null ? Number(r.score).toFixed(0) : "";
       return `<div class="floor-row">
         <a class="ticker-link mono" href="/ticker/${encodeURIComponent(r.ticker)}">${escapeHtml(r.ticker)}</a>
-        ${tier ? `<span class="${cls} mono">${escapeHtml(tier.replace("_", " ").toUpperCase())}</span>` : ""}
+        ${tier ? `<span class="${cls} mono">${escapeHtml(humanizeEnum(tier))}</span>` : ""}
         ${score ? `<span class="mono">${score}</span>` : ""}
       </div>`;
     }).join("");
@@ -463,19 +555,19 @@ function renderSide() {
   const prov = state.provider || {};
   const rows = [];
   if (auth.usable === true || (auth.status && !isBlank(auth.status))) {
-    rows.push({ k: "Schwab auth", v: auth.usable ? "USABLE" : String(auth.status).toUpperCase(), cls: auth.usable ? "hb-ok" : "hb-miss" });
+    rows.push({ k: "Schwab auth", v: auth.usable ? "Usable" : humanizeEnum(auth.status), cls: auth.usable ? "hb-ok" : "hb-miss" });
   }
   const barVal = bars.label || bars.last_bar_date || "";
   if (barVal) {
     rows.push({ k: "Price bars", v: barVal, cls: bars.level === "green" ? "hb-ok" : bars.level === "amber" ? "hb-wait" : "hb-miss" });
   }
   if (fiStream?.status) {
-    rows.push({ k: "SEC EDGAR", v: fiStream.status.toUpperCase(), cls: fiStream.status === "healthy" ? "hb-ok" : fiStream.status === "stale" ? "hb-wait" : "hb-miss" });
+    rows.push({ k: "SEC EDGAR", v: humanizeEnum(fiStream.status), cls: fiStream.status === "healthy" ? "hb-ok" : fiStream.status === "stale" ? "hb-wait" : "hb-miss" });
   }
   if (prov.active_provider) {
     rows.push({
       k: "Provider",
-      v: `${String(prov.active_provider).toUpperCase()}${prov.tripped ? " TRIPPED" : ""}`,
+      v: `${humanizeEnum(prov.active_provider) || prov.active_provider}${prov.tripped ? " tripped" : ""}`,
       cls: prov.tripped ? "hb-miss" : "hb-ok",
     });
   }
@@ -484,7 +576,7 @@ function renderSide() {
     const age = j.last_success ? formatAge(j.last_success) : "";
     rows.push({
       k: j.label,
-      v: `${String(j.status || "").toUpperCase()}${age ? " " + age : ""}`,
+      v: `${humanizeEnum(j.status)}${age ? " " + age : ""}`,
       cls: j.status === "ok" ? "hb-ok" : j.status === "missed" ? "hb-miss" : "hb-wait",
     });
   }
@@ -501,13 +593,13 @@ function renderDataVerdict() {
   const healthy = state.streams.filter((s) => s.status === "healthy").length;
   const missed = Number(state.heartbeat?.missed_count || 0);
   if (!total) {
-    pill.textContent = "CHECKING";
+    pill.textContent = "Checking";
     pill.className = "ol-verdict-pill watch";
     reason.textContent = "";
     return;
   }
   const ok = healthy === total && missed === 0;
-  pill.textContent = ok ? "HEALTHY" : "ATTENTION";
+  pill.textContent = ok ? "Healthy" : "Attention";
   pill.className = "ol-verdict-pill " + (ok ? "ok" : "watch");
   reason.textContent = ok
     ? ""
@@ -630,15 +722,45 @@ function bindUi() {
       renderEvents();
     });
   });
-  window.addEventListener("ol-refresh", () => { hydrate(); });
+  window.addEventListener("ol-refresh", () => { hydrate(); if (state.view === "agents") void hydrateAgents(); });
+  $("dataViewTabs")?.querySelectorAll(".chip").forEach((btn) => {
+    btn.addEventListener("click", () => setDataView(btn.dataset.view || "streams"));
+  });
+  $("agentsRefreshBtn")?.addEventListener("click", () => void hydrateAgents());
+  $("tabAgentsHost")?.addEventListener("click", async (event) => {
+    const btn = event.target.closest("[data-tab-agent-action]");
+    if (!btn) return;
+    const action = btn.getAttribute("data-tab-agent-action");
+    const tab = btn.getAttribute("data-tab");
+    const versionId = btn.getAttribute("data-version-id");
+    const out = await apiFetch(`/api/tab-agents/${encodeURIComponent(tab)}/${encodeURIComponent(action)}`, {
+      method: "POST",
+      body: { version_id: versionId },
+      timeoutMs: 20000,
+    });
+    const status = $("tabAgentsStatus");
+    if (!out.ok && status) status.textContent = out.error || "Request failed";
+    await hydrateAgents();
+  });
 }
 
-mountHeader({ activePage: "data" });
-applyCached();
-renderAll();
-bindUi();
-registerPaletteTickers(state.events.map((e) => e.ticker));
-hydrate();
+function bootDataPage() {
+  if (typeof document === "undefined" || !document.getElementById("workspace")) return;
+  mountHeader({ activePage: "data" });
+  applyCached();
+  renderAll();
+  bindUi();
+  registerPaletteTickers(state.events.map((e) => e.ticker));
+  hydrate();
+  bindDataLayerUi();
+  hydrateDataLayerHealth();
+  hydrateDataLayerVerdicts("bench");
+  if (String(location.hash || "").includes("dataAgents") || String(location.hash || "").includes("agents")) {
+    setDataView("agents");
+  }
+}
+
+bootDataPage();
 
 
 /* Data layer: stream health rows, verdicts, read-only query. */
@@ -649,7 +771,9 @@ function dlPill(val) {
   if (v === "PASS" || v === "BUY-ELIGIBLE") cls = "dl-pill-buy";
   else if (v === "WARN" || v === "WATCH") cls = "dl-pill-watch";
   else if (v === "FAIL" || v.startsWith("AVOID")) cls = "dl-pill-avoid";
-  return `<span class="dl-pill mono ${cls}">${escapeHtml(v)}</span>`;
+  const label = humanizeEnum(val);
+  if (!label) return "";
+  return `<span class="dl-pill mono ${cls}">${escapeHtml(label)}</span>`;
 }
 
 async function hydrateDataLayerHealth() {
@@ -711,7 +835,7 @@ async function runDataLayerQuery() {
   const d = res.data;
   if (status) status.textContent = `${d.row_count} rows`;
   $("dlResultsHead").innerHTML = `<tr>${(d.columns || []).map((c) => `<th>${escapeHtml(humanizeKey(c))}</th>`).join("")}</tr>`;
-  $("dlResultsBody").innerHTML = (d.rows || []).map((r) => `<tr>${r.map((c) => `<td class="mono">${escapeHtml(c === null || c === undefined ? "" : String(c))}</td>`).join("")}</tr>`).join("");
+  $("dlResultsBody").innerHTML = (d.rows || []).map((r) => `<tr>${r.map((c) => `<td class="mono">${escapeHtml(displayCell(c))}</td>`).join("")}</tr>`).join("");
   wrap.style.display = "block";
 }
 
@@ -736,6 +860,193 @@ function bindDataLayerUi() {
   if (runBtn) runBtn.addEventListener("click", runDataLayerQuery);
 }
 
-bindDataLayerUi();
-hydrateDataLayerHealth();
-hydrateDataLayerVerdicts("bench");
+function displayCell(c) {
+  if (c === null || c === undefined) return "";
+  const s = String(c);
+  if (/^[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+$/.test(s)) return humanizeEnum(s) || s;
+  return s;
+}
+
+function setDataView(view) {
+  state.view = view === "agents" ? "agents" : "streams";
+  const streams = $("dataStreamsView");
+  const agents = $("dataAgentsView");
+  if (streams) streams.hidden = state.view !== "streams";
+  if (agents) agents.hidden = state.view !== "agents";
+  $("dataViewTabs")?.querySelectorAll(".chip").forEach((btn) => {
+    const on = btn.dataset.view === state.view;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  if (state.view === "agents") void hydrateAgents();
+}
+
+function statusClass(status) {
+  return String(humanizeEnum(status) || "").toLowerCase().replace(/\s+/g, "-");
+}
+
+function agentFlags(flags) {
+  const rows = Array.isArray(flags) ? flags.filter(Boolean) : [];
+  if (!rows.length) return "";
+  return `<div class="agent-flags">${rows.map((flag) => {
+    const label = humanizeEnum(flag);
+    return label ? `<span class="agent-flag">${escapeHtml(label)}</span>` : "";
+  }).join("")}</div>`;
+}
+
+export function renderAgentMonitorOps(data) {
+  const summary = data.summary || {};
+  const lab = data.lab || {};
+  const grok = data.grok || {};
+  const report = lab.report || {};
+  const kpis = [
+    ["On task", summary.on_task ?? 0],
+    ["Waiting", summary.waiting_for_you ?? 0],
+    ["Drifted", summary.drifted ?? 0],
+    ["Quiet", summary.stale ?? 0],
+    ["Off", summary.off ?? 0],
+  ].map(([label, value]) => `<div class="agent-kpi"><span>${label}</span><strong class="mono">${escapeHtml(value)}</strong></div>`).join("");
+  const attention = (summary.attention || []).map((row) => {
+    const parts = String(row || "").split(":").map((part) => part.trim()).filter(Boolean);
+    const label = parts.map((part) => labelOf(part) || shownText(part)).filter(Boolean).join(": ");
+    return label ? `<li>${escapeHtml(label)}</li>` : "";
+  }).join("");
+  const workers = (data.workers || []).map((worker) => {
+    const live = worker.live || {};
+    const activity = worker.last_activity
+      ? `${shownText(worker.last_activity.day)} ${shownText(worker.last_activity.ticker)}${worker.last_activity.n != null ? ` · n=${worker.last_activity.n}` : ""}`.trim()
+      : "";
+    const candidates = (worker.candidates || []).map((row) => {
+      const review = row.review ? `${labelOf(row.review.verdict)} ${shownText(row.review.reviewer)}`.trim() : "";
+      return `<p>${escapeHtml(row.id || "")}${row.status ? ` · ${escapeHtml(humanizeEnum(row.status))}` : ""}${review ? ` · ${escapeHtml(review)}` : ""}</p>
+        ${promptDetails(row.excerpt)}${agentFlags(row.flags)}`;
+    }).join("");
+    return `<article class="agent-card">
+      <header><strong>${escapeHtml(labelOf(worker.id) || worker.id || "")}</strong><span class="agent-status ${statusClass(worker.status)}">${escapeHtml(humanizeEnum(worker.status))}</span></header>
+      ${shownText(worker.task) ? `<p>${escapeHtml(shownText(worker.task))}</p>` : ""}
+      ${activity ? `<p class="muted">${escapeHtml(activity)}</p>` : ""}
+      ${promptDetails(live.excerpt)}
+      ${agentFlags(worker.flags)}
+      ${candidates}
+    </article>`;
+  }).join("");
+  const votes = (data.last_scan_votes || []).map((row) => {
+    const bits = (row.votes || []).map((vote) => {
+      const score = vote.score == null || vote.score === "" ? "" : vote.score;
+      return `${labelOf(vote.name)}${score !== "" ? ` ${score}` : ""}${shownText(vote.reason) ? `: ${shownText(vote.reason)}` : ""}`;
+    }).filter(Boolean).join(" · ");
+    return `<p><strong>${escapeHtml(row.ticker || "")}</strong> ${escapeHtml(bits)}</p>`;
+  }).join("");
+  const packets = (data.recent_packets || []).map((row) => {
+    const bits = [shownText(row.created_at), row.ticker, labelOf(row.kind), labelOf(row.verdict), shownText(row.rationale)].filter(Boolean);
+    return bits.length ? `<p>${escapeHtml(bits.join(" "))}</p>` : "";
+  }).join("");
+  const labBits = [
+    report.night_id ? `Night ${report.night_id}` : "",
+    report.tokens != null && report.tokens !== "" ? `tokens ${report.tokens}` : "",
+    report.spend_usd != null && report.spend_usd !== "" ? `spend ${report.spend_usd}` : "",
+    report.parse_failure != null && report.parse_failure !== "" ? `parse failures ${report.parse_failure}` : "",
+  ].filter(Boolean).join(" · ");
+  return `<div class="agents-summary">${kpis}</div>
+    ${shownText(data.objective?.statement) ? `<p>${escapeHtml(shownText(data.objective.statement))}</p>` : ""}
+    ${attention ? `<ul>${attention}</ul>` : ""}
+    <div class="agents-side">
+      <article class="agent-card"><header><strong>Overnight lab</strong><span class="agent-status ${statusClass(lab.status)}">${escapeHtml(humanizeEnum(lab.status))}</span></header>
+        ${shownText(lab.task) ? `<p>${escapeHtml(shownText(lab.task))}</p>` : ""}
+        ${labBits ? `<p>${escapeHtml(labBits)}</p>` : ""}
+        ${agentFlags(lab.flags)}</article>
+      <article class="agent-card"><header><strong>Grok specialist</strong><span class="agent-status ${statusClass(grok.status)}">${escapeHtml(humanizeEnum(grok.status))}</span></header>
+        ${shownText(grok.task) ? `<p>${escapeHtml(shownText(grok.task))}</p>` : ""}
+        ${grok.mode || grok.model ? `<p>${escapeHtml([humanizeEnum(grok.mode), grok.model].filter(Boolean).join(" · "))}</p>` : ""}
+      </article>
+    </div>
+    ${votes ? `<h3 class="kicker">Last scan votes</h3>${votes}` : ""}
+    <h3 class="kicker">Prompt workers</h3>
+    <div class="agents-grid">${workers || "<p>No prompt workers.</p>"}</div>
+    ${packets ? `<h3 class="kicker">Recent packets</h3>${packets}` : ""}`;
+}
+
+function versionActions(tab, row, kind) {
+  if (!row) return "";
+  const id = escapeHtml(row.id || "");
+  const tabId = escapeHtml(tab);
+  if (kind === "shadow" || kind === "pending") {
+    return `<div class="agent-actions">
+      <button type="button" class="btn-primary" data-tab-agent-action="approve" data-tab="${tabId}" data-version-id="${id}">Approve</button>
+      <button type="button" class="btn-ghost" data-tab-agent-action="reject" data-tab="${tabId}" data-version-id="${id}">Reject</button>
+    </div>`;
+  }
+  if (kind === "retired") {
+    return `<div class="agent-actions"><button type="button" class="btn-ghost" data-tab-agent-action="rollback" data-tab="${tabId}" data-version-id="${id}">Rollback</button></div>`;
+  }
+  return "";
+}
+
+function versionCard(tab, row, kind) {
+  if (!row) return "<p>None</p>";
+  const bits = [];
+  if (row.n != null) bits.push(`n=${row.n}`);
+  if (row.n_live != null) bits.push(`live ${row.n_live}`);
+  if (row.n_replay != null) bits.push(`replay ${row.n_replay}`);
+  if (Number.isFinite(Number(row.primary_score))) bits.push(`${labelOf(row.primary_metric) || "score"} ${Number(row.primary_score).toFixed(3)}`);
+  if (row.sample_status) bits.push(labelOf(row.sample_status));
+  const review = row.review ? `${labelOf(row.review.verdict)} ${shownText(row.review.reviewer)}`.trim() : "";
+  return `<div class="agent-board-card">
+    <header><strong>${escapeHtml(row.id || "")}</strong><span class="agent-status ${statusClass(row.status)}">${escapeHtml(humanizeEnum(row.status))}</span></header>
+    ${bits.length ? `<p>${escapeHtml(bits.join(" · "))}</p>` : ""}
+    ${review ? `<p>${escapeHtml(review)}</p>` : ""}
+    ${shownText(row.rationale) ? `<p>${escapeHtml(shownText(row.rationale))}</p>` : ""}
+    ${promptDetails(row.text || row.excerpt)}
+    ${versionActions(tab, row, kind)}
+  </div>`;
+}
+
+export function renderTabAgentsOps(board) {
+  const digest = board.digest;
+  const digestHtml = digest ? `<div class="agent-board-card">
+    ${digest.day ? `<p>Latest digest ${escapeHtml(digest.day)}</p>` : ""}
+    ${(digest.tabs || []).map((tab) => {
+      const live = (tab.live || []).map((row) => `${labelOf(row.prompt_key)} ${row.version_id || ""}${row.n != null ? ` n=${row.n}` : ""}`).join("; ");
+      return `<p><strong>${escapeHtml(labelOf(tab.tab_id) || tab.tab_id || "")}</strong> ${escapeHtml(live)}</p>`;
+    }).join("")}
+  </div>` : "";
+  const tabs = (board.tabs || []).map((tab) => {
+    const prompts = (tab.prompts || []).map((group) => {
+      const pending = (group.pending || []).map((row) => versionCard(tab.tab_id, row, "pending")).join("");
+      const retired = (group.retired || []).map((row) => versionCard(tab.tab_id, row, "retired")).join("");
+      return `<h4>${escapeHtml(labelOf(group.prompt_key) || group.prompt_key || "")}</h4>
+        <p>Live</p>${versionCard(tab.tab_id, group.live, "live")}
+        <p>Shadow</p>${versionCard(tab.tab_id, group.shadow, "shadow")}
+        ${pending ? `<p>Pending</p>${pending}` : ""}
+        ${retired ? `<p>Retired</p>${retired}` : ""}`;
+    }).join("");
+    const waiting = (tab.pending_reviews || []).map((row) => `${labelOf(row.prompt_key)} ${row.id || ""}`).join("; ");
+    return `<section class="agent-board-card">
+      <header><strong>${escapeHtml(labelOf(tab.tab_id) || tab.tab_id || "")}</strong></header>
+      ${waiting ? `<p>Pending reviews: ${escapeHtml(waiting)}</p>` : ""}
+      ${prompts}
+    </section>`;
+  }).join("");
+  return `<div id="tabAgentsStatus" class="muted" aria-live="polite"></div>${digestHtml}<div class="agents-board">${tabs}</div>`;
+}
+
+async function hydrateAgents() {
+  const monitorHost = $("agentMonitorHost");
+  const boardHost = $("tabAgentsHost");
+  if (!monitorHost || !boardHost) return;
+  monitorHost.innerHTML = "<p>Loading agents…</p>";
+  const [monitor, board] = await Promise.all([
+    apiFetch("/api/tab-agents/monitor", { timeoutMs: 20000 }),
+    apiFetch("/api/tab-agents", { timeoutMs: 420000 }),
+  ]);
+  if (!monitor?.ok) {
+    monitorHost.innerHTML = `<p>${escapeHtml(monitor?.error || "Could not load agent monitor.")}</p>`;
+  } else {
+    monitorHost.innerHTML = renderAgentMonitorOps(monitor.data || {});
+  }
+  if (!board?.ok) {
+    boardHost.innerHTML = `<p>${escapeHtml(board?.error || "Could not load tab agents.")}</p>`;
+  } else {
+    boardHost.innerHTML = renderTabAgentsOps(board.data || {});
+  }
+}
