@@ -516,7 +516,7 @@ function renderBlotter(body, data, requestedAt = null) {
     .map(
       (r) => `<div class="kv">
         <span>${htmlShown(r.ticker)} <span class="muted small">${htmlShown(r.side)} ${formatDecimal(r.qty, 0, "")}</span></span>
-        <span><span class="pill ${stateCls(r.state)}">${htmlShown(r.state)}</span>${r.quality?.realized_slippage_bps != null ? ` <span class="muted small">${formatDecimal(r.quality.realized_slippage_bps, 1)}bps</span>` : ""}</span>
+        <span><span class="pill ${stateCls(r.state)}">${htmlShown(String(r.state || "").toLowerCase() === "failed" ? "blocked" : r.state)}</span>${r.quality?.realized_slippage_bps != null ? ` <span class="muted small">${formatDecimal(r.quality.realized_slippage_bps, 1)}bps</span>` : ""}</span>
       </div>`,
     )
     .join("");

@@ -150,7 +150,7 @@ test("system landing CTA: Connect Schwab is the secondary action", () => {
   });
   assert.equal(resolved.altCtaLabel, "Connect Schwab");
   assert.equal(resolved.altCtaHref, "#onboardingSection");
-  assert.equal(resolved.ctaLabel, "Health summary");
+  assert.equal(resolved.ctaLabel, "Summary");
 });
 
 test("a handful of empty price frames is not a scan blocker", () => {

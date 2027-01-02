@@ -376,7 +376,7 @@ export function resolveLandingFrameState(mode, ctx = {}) {
     const blocked = blockers.length > 0;
     return {
       subtitle: cfg.subtitle || "",
-      ctaLabel: blocked ? "View blockers" : "Health summary",
+      ctaLabel: blocked ? "View blockers" : "Summary",
       ctaHref: blocked ? "#systemZoneBlockers" : "#systemSummaryLanding",
       altCtaLabel: "Connect Schwab",
       altCtaHref: "#onboardingSection",
