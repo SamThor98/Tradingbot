@@ -1,0 +1,114 @@
+{
+  "schema": "shadow_forward_leads_v1",
+  "places_order": false,
+  "paper_portfolio": false,
+  "price_sources": [
+    "D:\\TradingBot\\data\\eodhd\\compact\\eod_extra",
+    "D:\\TradingBot\\data\\eodhd\\compact\\eod"
+  ],
+  "price_source_note": "At 5:30 PM CT the datalayer nightly rebuild has not run yet (7 PM CT). Schwab compact parquet files already carry the latest completed session. C:\\TB_data\\eod and C:\\TB_data\\{SPY,IWM,RSP}.parquet lag those files.",
+  "cost_bps_side": 15.0,
+  "benchmarks": [
+    "SPY",
+    "IWM",
+    "RSP"
+  ],
+  "total_return_convention": "Split-adjusted opens from the current compact series plus cash dividends with entry_session < ex_date <= exit_session. Buyer at the open on an ex-date does not receive that dividend; seller at the open on an ex-date does. Dividends are converted to the current split-adjusted share basis. Stock net return applies 15 bps/side to opens and adds unslipped dividends. Benchmarks use the same window without costs. Missing dividend data leaves the outcome pending.",
+  "schedule_policy": "The 60-session grid starts on the first successful actual rebalance. A blocked or missed due rebalance retries on later nightly runs with that day's data, records scheduled_session and signal_session, and does not shift the anchor or backdate picks.",
+  "ml4t60": {
+    "experiment_id": "PROM-ML4T-06-FWD-SHADOW",
+    "parent_id": "PROM-ML4T-06-HORIZON-60D-ML",
+    "economic_hypothesis": "Extending prediction horizon from 20d to non-overlapping 60d improves PIT fundamental + technical ML cross-sectional Rank-IC and net return after costs.",
+    "models": {
+      "ridge_60d": {
+        "class": "Ridge",
+        "alpha": 500.0
+      },
+      "bayes_60d": {
+        "class": "BayesianRidge",
+        "max_iter": 300,
+        "score": "posterior_mean_over_std"
+      },
+      "lgbm_huber_60d": {
+        "objective": "huber",
+        "n_estimators": 150,
+        "learning_rate": 0.03,
+        "max_depth": 4,
+        "num_leaves": 15,
+        "min_child_samples": 200,
+        "subsample": 0.8,
+        "colsample_bytree": 0.7,
+        "reg_lambda": 10.0,
+        "random_state": 42
+      }
+    },
+    "features": [
+      "pct_52w",
+      "mom_12_1",
+      "mom_6_1",
+      "resid_mom_12_1",
+      "resid_mom_6_1",
+      "mom_accel",
+      "stage2_ma_slope",
+      "vcp_contraction",
+      "breakout_vol_expansion",
+      "breakout_20d",
+      "breakout_55d",
+      "volume_dryup",
+      "above_sma200",
+      "tsmom_beats_spy",
+      "log_adv20",
+      "sue_eps",
+      "rev_surprise_seasonal",
+      "sloan_bs",
+      "cf_accr_avg",
+      "hc_si_accr",
+      "has_fund_pit",
+      "fresh_earnings_20d"
+    ],
+    "preprocess": "within-date percentile rank mapped to [-1, 1]; missing ranks fill 0",
+    "target": "within-date winsorized z-score of net_60",
+    "train_panel": "C:\\TB_research\\prometheus\\out\\ml4t_lab\\pit_panel_2012_2019.parquet",
+    "panel_sha256": "788ad91cb4af687d1d8686f0759c6b5714a1ab312c2afcf94918974dc1ee86d8",
+    "train_period": "2012-01-03..2019-12-13 60-day dates from the existing development panel",
+    "universe": "close>=5, ADV20>=1e6, 252-session history; live universe is not filtered on future returns",
+    "slots_per_model": 5,
+    "rebalance_every_sessions": 60,
+    "entry_rule": "split-adjusted open of the next session whose open is strictly after generated_at; adjusted open stored separately",
+    "exit_rule": "split-adjusted open 60 sessions after entry, matching A03 next-open 60d labels, plus entitled cash dividends",
+    "fundamental_join": "cik10 from the latest as-of fundamentals_pit_full row; available_at must be <= decision session close",
+    "original_code_sha256": {
+      "04_run_ml_60d_horizon.py": "057d33f7ca9c3f88b991accc982ce44d7367b0a9e17fb7ea9b40fb10bf49f762",
+      "00_build_pit_panel_fast.py": "0208a9c52fa7702b2256be91af2408d25e5f4d22fb14e458daa95089d83a45f5",
+      "a03_engine.py": "97948b0c8cd983b99b9d10ed0dbe18953142abc33d1de86c5c0218144c59dea4"
+    },
+    "lead_sha256": "47eb0d7b7cf5127c91a452b33d81f1951b4b9fc29d405a1c0c6166168d212245"
+  },
+  "holdqual60": {
+    "experiment_id": "PROM-HOLD-QUAL-60D-FWD-SHADOW",
+    "parent_id": "PROM-EXP001-FUND-COMBINED",
+    "arm_id": "HOLD_QUAL_60D",
+    "economic_hypothesis": "Weinstein Stage 2 breakout plus top-40% point-in-time fundamental quality, held 60 days, 5 slots.",
+    "features": [
+      "stage2",
+      "fresh_bo20",
+      "fund_quality_pct",
+      "rs_126d",
+      "iwm_above_200"
+    ],
+    "universe": "liquid $5+ / $1M ADV Stage 2 fresh 20d breakouts",
+    "quality_rule_frozen": "fund_quality_pct >= 0.60 after monthly groupby(ym) percentile ranks of GP/A, OP/A, FCF/A, accruals, share dilution",
+    "rank": "rs_126d",
+    "slots": 5,
+    "stop": 0.12,
+    "hold_sessions": 60,
+    "iwm_regime_default": true,
+    "live_status": "DATA_BLOCKED",
+    "original_code_sha256": {
+      "run_combined_lab_dev.py": "57dddd45c5734ea2023e310d7ec11f355c6dd6380a3122c124103710fb7e4d06",
+      "build_fund_panel_dev.py": "f979c5cb2f1043916706a1f446db5150b4c19e1a7c5214872eac71c82d7f0cc4"
+    },
+    "lead_sha256": "ab943e8be497afc46c72a89b96f71187da1917118dcf0e001ba55ea542263d6c"
+  },
+  "config_sha256": "ade8ed55f2d06a73c40e8bbbb26893e1db9f836c8eaa8e2a3a790d5579c3912f"
+}

@@ -39,7 +39,9 @@ Nightly pass (logger, then resolver, then anchor):
 C:\Users\Sam Thoresen\AppData\Local\Programs\Python\Python312\python.exe C:\TB_data\branches\forward_ledger\research\forward_ledger\run_nightly.py
 ```
 
-Scheduled task: `TradingBot Forward Ledger`, weekdays 5:30 PM CT, normal priority. It is separate from the production scheduler and does not change `main.py`.
+Scheduled task: `TradingBot Forward Ledger`, weekdays 5:30 PM CT, normal priority. It is separate from the production scheduler and does not change `main.py`. After HC18, the same nightly pass runs two isolated observation leads: PROM-ML4T-06 (`bayes_60d`, `ridge_60d`, `lgbm_huber_60d`, five slots each) and HOLD_QUAL_60D. HOLD_QUAL_60D is `DATA_BLOCKED` for live tracking because the frozen quality rank uses later same-month breakouts. Dry-run: `python research/forward_ledger/shadow_leads.py --dry-run`. Registry children: `python research/forward_ledger/register_shadow.py` (dry-run; does not write the real registry).
+
+ML4T outcomes are total returns: current split-adjusted opens plus cash dividends with `entry_session < ex_date <= exit_session`, fetched for the 15 picks and SPY/IWM/RSP and cached under `C:\TB_data\forward_ledger\dividend_cache\`. If dividend events cannot be fetched, the outcome stays pending. Compact `adjusted_close` is not treated as total return. The 60-session grid starts on the first successful rebalance. A due rebalance waits up to 45 minutes for `TradingBot Backtest Data Refresh`; if the refresh is still running or too much of the recently active universe lacks the as-of bar, ML4T is `DATA_BLOCKED` and retries later without shifting the anchor. Dry-run does not wait.
 
 ## First read
 
