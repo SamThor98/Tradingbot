@@ -24,8 +24,39 @@ export const CATALYST_TYPES = Object.freeze([
   "Phase 3",
   "Investor day",
   "Price target",
+  "Thesis",
   "Other",
 ]);
+
+const TYPE_LABELS = Object.freeze({
+  thesis_hold: "Thesis",
+  thesis: "Thesis",
+  pdufa: "PDUFA",
+  earnings: "Earnings",
+  phase3: "Phase 3",
+  phase_3: "Phase 3",
+  investor_day: "Investor day",
+  price_target: "Price target",
+  other: "Other",
+  trim: "Trim",
+  eligibility: "Eligibility",
+});
+
+export function humanizeCatalystType(raw) {
+  const text = String(raw ?? "").trim();
+  if (!text) return "";
+  if (/unclassified|unknown|missing/i.test(text)) return "";
+  const key = text.toLowerCase().replace(/[\s-]+/g, "_");
+  if (TYPE_LABELS[key]) return TYPE_LABELS[key];
+  if (CATALYST_TYPES.includes(text)) return text;
+  if (!/[_-]/.test(text) && text !== text.toLowerCase()) return text;
+  return text
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase())
+    .replace(/\bPdufa\b/g, "PDUFA");
+}
 
 const TICKER_RE = /^[A-Z][A-Z0-9.-]{0,9}$/;
 const ERROR_COPY = Object.freeze({
@@ -122,10 +153,11 @@ function confidenceSelect(qid, selected) {
 
 export function callFormHtml(form, { formId = "discretionaryCallForm" } = {}) {
   const state = form || emptyCallForm();
+  const selectedType = humanizeCatalystType(state.catalyst_type) || String(state.catalyst_type || "");
   const types = [`<option value="">Catalyst</option>`]
     .concat(
       CATALYST_TYPES.map(
-        (value) => `<option value="${escapeHtml(value)}"${state.catalyst_type === value ? " selected" : ""}>${escapeHtml(value)}</option>`,
+        (value) => `<option value="${escapeHtml(value)}"${selectedType === value ? " selected" : ""}>${escapeHtml(value)}</option>`,
       ),
     )
     .join("");

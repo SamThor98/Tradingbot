@@ -6,6 +6,7 @@ import {
   chicagoToday,
   emptyCallForm,
   formIsUntouched,
+  humanizeCatalystType,
   payloadFromCallForm,
   plainCallError,
   scorecardHtml,
@@ -56,6 +57,21 @@ test("form html does not prefill model scores", () => {
 test("plain errors never show snake_case", () => {
   assert.equal(plainCallError({ error: "HTTP 400", data: { detail: "Stop" } }), "Stop");
   assert.equal(plainCallError({ error: "stop_tier_must_be_1_to_4" }), "Could not log");
+});
+
+test("catalyst types render as short labels", () => {
+  assert.equal(humanizeCatalystType("thesis_hold"), "Thesis");
+  assert.equal(humanizeCatalystType("pdufa"), "PDUFA");
+  assert.equal(humanizeCatalystType("earnings"), "Earnings");
+  assert.equal(humanizeCatalystType("phase3"), "Phase 3");
+  assert.equal(humanizeCatalystType("investor_day"), "Investor day");
+  assert.equal(humanizeCatalystType("price_target"), "Price target");
+  assert.equal(humanizeCatalystType("PDUFA"), "PDUFA");
+  assert.equal(humanizeCatalystType("custom_event"), "Custom Event");
+  assert.equal(humanizeCatalystType("unclassified"), "");
+  const html = callFormHtml({ ...emptyCallForm("RSKD"), catalyst_type: "thesis_hold" });
+  assert.match(html, /selected>Thesis/);
+  assert.doesNotMatch(html, /thesis_hold/);
 });
 
 test("scorecard html stays empty until ready", () => {

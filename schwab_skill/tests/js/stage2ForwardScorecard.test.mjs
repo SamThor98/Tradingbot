@@ -39,17 +39,19 @@ function payload(overrides = {}) {
   };
 }
 
-test("missing ledger is an honest empty state with the paper badge", () => {
+test("missing ledger is an honest empty state without a paper badge", () => {
   const view = scorecardView({
     ok: true,
     data: { status: "unavailable", reason: "Forward paper ledger is not on this machine yet." },
   });
   assert.equal(view.state, "empty");
   const html = scorecardHtml(view);
-  assert.match(html, /Paper &amp; display only — not a live-approval switch/);
+  assert.equal(PAPER_BADGE, "");
+  assert.doesNotMatch(html, /Paper &amp; display only/);
+  assert.doesNotMatch(html, /live-approval switch/);
+  assert.doesNotMatch(html, /stage2-forward-badge/);
   assert.match(html, /Forward paper ledger is not on this machine yet/);
   assert.doesNotMatch(html, /<input|<textarea|Approve|Place order/i);
-  assert.equal(PAPER_BADGE.includes("live-approval"), true);
 });
 
 test("zero closed trades still shows progress and OK kill gauges", () => {

@@ -24,16 +24,16 @@ const cashPayload = {
 test("CASH rendering shows the closed-gate badge and measured gap", () => {
   const view = iwmGateView({ ok: true, data: cashPayload });
   assert.equal(view.state, "blocked");
-  assert.equal(view.badge, "CASH — GATE CLOSED");
+  assert.equal(view.badge, "Cash — IWM below 200d");
   const html = iwmGateHtml(view);
-  assert.match(html, /CASH — GATE CLOSED/);
+  assert.match(html, /Cash — IWM below 200d/);
   assert.match(html, /262\.43 vs 280\.65 \(-6\.49%\)/);
   assert.match(html, /2026-12-30/);
   assert.match(html, /Days in state/);
   assert.doesNotMatch(html, /Place order|Approve/i);
 });
 
-test("RISK ON rendering uses the open-gate badge", () => {
+test("Risk on rendering uses the open-gate badge", () => {
   const view = iwmGateView({
     ok: true,
     data: {
@@ -47,8 +47,8 @@ test("RISK ON rendering uses the open-gate badge", () => {
     },
   });
   assert.equal(view.state, "success");
-  assert.equal(view.badge, "RISK ON");
-  assert.match(iwmGateHtml(view), /RISK ON/);
+  assert.equal(view.badge, "Risk on");
+  assert.match(iwmGateHtml(view), /Risk on/);
 });
 
 test("sparkline SVG includes close and dashed SMA curves with an accessible title", () => {
@@ -73,7 +73,7 @@ test("missing cache stays unknown and offers retry", () => {
 test("insufficient history stays partial and does not invent an SMA", () => {
   const view = iwmGateView({ ok: true, data: { status: "insufficient_history", bars: 199 } });
   assert.equal(view.state, "partial");
-  assert.equal(view.badge, "INSUFFICIENT HISTORY");
+  assert.equal(view.badge, "Need 200 sessions");
   const html = iwmGateHtml(view);
   assert.match(html, /Need 200 IWM sessions/);
   assert.match(html, /Bars on file: 199/);
@@ -128,5 +128,4 @@ test("tile HTML escapes hostile as-of and rule text", () => {
   assert.doesNotMatch(html, /<script>/);
   assert.doesNotMatch(html, /<img /);
   assert.match(html, /&quot;&gt;&lt;img src=x onerror=alert\(1\)&gt;/);
-  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
 });

@@ -1,5 +1,5 @@
 /**
- * Loads the read-only Stage 2 v4 forward paper scorecard.
+ * Loads the Stage 2 v4 forward paper scorecard.
  */
 
 import { api } from "../modules/api.js";

@@ -746,5 +746,5 @@ export function cioBriefingHtml(brief, options = {}) {
     ${readinessHtml}
     ${retryHtml}
     ${limitHtml}
-    <p class="muted cio-briefing-note">Decision support only. Nothing here places or prepares an order.</p>`;
+    `;
 }

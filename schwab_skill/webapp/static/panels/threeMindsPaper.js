@@ -35,7 +35,7 @@ export async function refreshThreeMindsPaper() {
   const data = envelope.data || {};
   const waiting = data.status !== "recording";
   host.innerHTML = `
-    <p class="muted">${escapeHtml(data.reason || "Paper only.")}</p>
+    <p class="muted">${escapeHtml(data.reason || "")}</p>
     <div class="today-summary-grid">
       <div class="today-summary-kpi"><span class="today-summary-label">Closed trades</span><strong>${escapeHtml(data.n_closed ?? "—")}</strong></div>
       <div class="today-summary-kpi"><span class="today-summary-label">Avg R</span><strong>${fmtR(data.expectancy_r)}</strong></div>

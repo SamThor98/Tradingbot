@@ -12,6 +12,59 @@ import { tickerHubAnchor } from "./tickerHub.js";
 export const FIRST_READ_RESOLVED = 24;
 export const BRIER_COIN_FLIP = 0.25;
 
+const CATALYST_TYPE_LABELS = Object.freeze({
+  thesis_hold: "Thesis",
+  pdufa: "PDUFA",
+  earnings: "Earnings",
+  phase3: "Phase 3",
+  phase_3: "Phase 3",
+  investor_day: "Investor day",
+  price_target: "Price target",
+  fda: "FDA",
+  upgrade: "Upgrade",
+  theme: "Theme",
+  theme_watch: "Theme watch",
+  product: "Product",
+});
+
+function humanizeCatalystType(value) {
+  const raw = safeText(value).trim();
+  if (!raw || raw === "—" || raw === "-") return "";
+  const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
+  if (CATALYST_TYPE_LABELS[key]) return CATALYST_TYPE_LABELS[key];
+  if (/^[a-z0-9]+(?:_[a-z0-9]+)+$/i.test(raw) || /^[A-Z0-9]+(?:_[A-Z0-9]+)+$/.test(raw)) {
+    return key
+      .split("_")
+      .filter(Boolean)
+      .map((part) => (part === "pdufa" || part === "fda" ? part.toUpperCase() : part.charAt(0).toUpperCase() + part.slice(1)))
+      .join(" ");
+  }
+  return raw;
+}
+
+function truncateDetail(text, max = 48) {
+  const clean = safeText(text).replace(/\s+/g, " ").trim();
+  if (!clean || clean === "—") return "";
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, Math.max(1, max - 1));
+  const lastSpace = cut.lastIndexOf(" ");
+  const base = lastSpace >= 20 ? cut.slice(0, lastSpace) : cut;
+  return `${base.replace(/[.,;:]+$/, "")}…`;
+}
+
+function detailCell(value) {
+  const full = safeText(value).replace(/\s+/g, " ").trim();
+  if (!full || full === "—") return "";
+  const short = truncateDetail(full);
+  if (full.length <= 48) {
+    return `<span class="catalyst-detail-short" title="${escapeHtml(full)}" style="white-space:normal">${escapeHtml(full)}</span>`;
+  }
+  return `<details class="catalyst-detail-details" title="${escapeHtml(full)}" style="white-space:normal;max-width:16rem">
+    <summary>${escapeHtml(short)}</summary>
+    <div class="catalyst-detail-full" style="white-space:normal;padding-top:4px;line-height:1.4">${escapeHtml(full)}</div>
+  </details>`;
+}
+
 function formatExcess(value) {
   const number = Number(value);
   if (!Number.isFinite(number)) return "—";
@@ -155,7 +208,7 @@ export function scorecardView(envelope) {
       ...shared,
       state: "partial",
       headline: `${resolved} of ${firstReadAt} resolved calls.`,
-      detail: "First read waits for 24 resolved calls.",
+      detail: "",
       mean: null,
     };
   }
@@ -176,7 +229,7 @@ function callRows(calls) {
       return `<tr>
         <td>${tickerHubAnchor(row?.ticker, safeText(row?.ticker || "—"))}</td>
         <td>${escapeHtml(safeText(row?.event_date || "—"))}</td>
-        <td>${escapeHtml(safeText(row?.event || "—"))}</td>
+        <td>${escapeHtml(humanizeCatalystType(row?.event) || safeText(row?.event || ""))}</td>
         <td class="mono-nums">${escapeHtml(excess)}</td>
       </tr>`;
     })
@@ -224,9 +277,9 @@ function entryRows(entries) {
       return `<tr>
         <td>${escapeHtml(safeText(row?.ticker || "—"))}</td>
         <td>${escapeHtml(safeText(row?.date_logged || "—"))}</td>
-        <td>${escapeHtml(safeText(row?.catalyst_type || row?.entry_type || "—"))}</td>
+        <td>${escapeHtml(humanizeCatalystType(row?.catalyst_type || row?.entry_type))}</td>
         <td>${catalystTierCell(row)}</td>
-        <td>${escapeHtml(safeText(row?.catalyst_detail || "—"))}</td>
+        <td style="white-space:normal;max-width:16rem">${detailCell(row?.catalyst_detail)}</td>
         <td class="mono-nums">${odds}</td>
         <td>${escapeHtml(safeText(row?.outcome || (row?.resolved ? "Resolved" : "Pending")))}</td>
         <td class="mono-nums">${escapeHtml(excess)}</td>
@@ -266,15 +319,14 @@ function themeWatchBlock(themeWatches) {
       return `<tr>
         <td>${escapeHtml(safeText(row?.ticker || "—"))}</td>
         <td>${escapeHtml(safeText(row?.date_logged || "—"))}</td>
-        <td>${escapeHtml(safeText(row?.catalyst_type || "theme_watch"))}</td>
-        <td>${escapeHtml(safeText(row?.catalyst_detail || "—"))}</td>
+        <td>${escapeHtml(humanizeCatalystType(row?.catalyst_type || "theme_watch"))}</td>
+        <td style="white-space:normal;max-width:16rem">${detailCell(row?.catalyst_detail)}</td>
         <td>${escapeHtml(safeText(row?.expected_date_or_window || "—"))}</td>
       </tr>`;
     })
     .join("");
   return `<details class="catalyst-theme-watch">
-    <summary>Theme Watch (excluded from scoring) · ${themeWatches.length}</summary>
-    <p class="muted">These rows are tracked separately and do not enter excess return, hit rate, resolved count, or Brier score.</p>
+    <summary>Theme watch · ${themeWatches.length}</summary>
     <div class="catalyst-journal-scroll" role="region" tabindex="0" aria-label="Theme watch rows excluded from scoring">
     <table class="catalyst-scorecard-table">
       <caption class="visually-hidden">Theme watch rows excluded from scoring</caption>

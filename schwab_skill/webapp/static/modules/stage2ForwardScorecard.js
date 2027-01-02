@@ -1,6 +1,5 @@
 /**
  * Read-only Stage 2 v4 forward paper scorecard.
- * Paper and display only. Not a live-approval switch.
  */
 
 import { escapeHtml, safeText } from "./format.js";
@@ -8,7 +7,7 @@ import { escapeHtml, safeText } from "./format.js";
 export const TARGET_CLOSED_TRADES = 10;
 export const DRAWDOWN_KILL_R = 18.8;
 export const LOSS_STREAK_KILL = 11;
-export const PAPER_BADGE = "Paper & display only — not a live-approval switch";
+export const PAPER_BADGE = "";
 
 function formatR(value) {
   const number = Number(value);
@@ -73,7 +72,7 @@ export function scorecardView(envelope) {
     headline: `${closed} / ${Number(data.target_closed_trades) || TARGET_CLOSED_TRADES} closed trades.`,
     detail: killed
       ? "A locked paper kill check has fired."
-      : "Forward paper record only.",
+      : "",
     retry: false,
     data,
   };
@@ -172,7 +171,7 @@ export function scorecardHtml(view) {
   const retry = view.retry
     ? `<button type="button" class="btn small secondary" data-stage2-forward-retry>Retry</button>`
     : "";
-  const badge = `<p class="stage2-forward-badge">${escapeHtml(PAPER_BADGE)}</p>`;
+  const badge = PAPER_BADGE ? `<p class="stage2-forward-badge">${escapeHtml(PAPER_BADGE)}</p>` : "";
   if (!view.data || data.status === "unavailable" || view.state === "error") {
     return `${badge}<div class="operator-alert operator-alert--${tone}" data-state="${escapeHtml(view.state)}" role="status">
       <div class="operator-alert__body">

@@ -133,7 +133,7 @@ function renderProposals(tuning) {
     )
     .join("");
   return `<ul>${items}</ul>
-    <small class="muted">${escapeHtml((tuning || {}).note || "Advisory only — nothing auto-applied.")}</small>`;
+    <small class="muted">${escapeHtml((tuning || {}).note || "")}</small>`;
 }
 
 function renderPackets(packets) {

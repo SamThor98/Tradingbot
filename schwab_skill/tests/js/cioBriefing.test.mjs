@@ -234,7 +234,7 @@ test("briefing html stays backward compatible and can announce partial retry", (
   const brief = buildCioBriefing({});
   const plain = cioBriefingHtml(brief);
   assert.match(plain, /CIO briefing/);
-  assert.match(plain, /Decision support only/);
+  assert.doesNotMatch(plain, /Decision support only/i);
   assert.doesNotMatch(plain, /data-cio-retry/);
 
   const partial = cioBriefingHtml(brief, { state: "partial", retry: true });
@@ -266,7 +266,7 @@ test("invalid lead ticker is rejected and opportunity stays on the scan alias", 
   const html = cioBriefingHtml(brief);
   assert.doesNotMatch(html, /ticker=JAVASCRIPT/);
   assert.doesNotMatch(html, /section=company/);
-  assert.match(html, /Decision support only/);
+  assert.doesNotMatch(html, /Decision support only/i);
   assert.doesNotMatch(html, /approveTrade|data-approve/i);
 });
 

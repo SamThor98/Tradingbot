@@ -41,6 +41,6 @@ test("inbox detail preserves ticker context and human actions", () => {
   assert.match(html, /UFPT/);
   assert.match(html, /ticker=UFPT/);
   assert.match(html, /Record decision/);
-  assert.match(html, /Does not place an order/);
+  assert.doesNotMatch(html, /Does not place an order/i);
   assert.doesNotMatch(html, /Filing date Unknown/);
 });

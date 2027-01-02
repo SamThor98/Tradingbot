@@ -200,15 +200,80 @@ function ageLabel(iso) {
   return delta >= 0 ? `${days}d` : `in ${days}d`;
 }
 
+const TYPE_LABELS = {
+  buyback: "Buyback",
+  guidance_up: "Guidance up",
+  guidance_down: "Guidance down",
+  guidance_withdrawn: "Guidance withdrawn",
+  demand_slowdown: "Demand slowdown",
+  demand_recovery: "Demand recovery",
+  margin_pressure: "Margin pressure",
+  margin_recovery: "Margin recovery",
+  liquidity_strengthened: "Liquidity up",
+  liquidity_weakened: "Liquidity down",
+  debt_increase: "Debt up",
+  debt_repaid: "Debt repaid",
+  dilution_or_offering: "Offering",
+  going_concern: "Going concern",
+  restatement_or_controls: "Restatement",
+  legal_or_regulatory: "Legal",
+  customer_concentration: "Customer concentration",
+  impairment_or_restructuring: "Restructuring",
+  merger_or_termination: "Merger",
+  management_change: "Management change",
+  accounting_change: "Accounting change",
+  risk_factor_added: "Risk added",
+  risk_factor_removed: "Risk removed",
+  insider_buy: "Insider buy",
+  material_agreement: "Material agreement",
+  earnings_release: "Earnings",
+  earnings: "Earnings",
+  pdufa: "PDUFA",
+  phase3: "Phase 3",
+  investor_day: "Investor day",
+  price_target: "Price target",
+  thesis_hold: "Thesis",
+  transformative: "Transformative",
+  material: "Material",
+  cluster: "Cluster",
+  new: "New",
+  add: "Add",
+  trim: "Trim",
+  exit: "Exit",
+  buy: "Buy",
+  sell: "Sell",
+  up: "Up",
+  down: "Down",
+  neutral: "Neutral",
+  filings: "Filing",
+  insiders: "Insider",
+  inst: "13F",
+  catalysts: "Catalyst",
+  news: "News",
+};
+
+function humanizeType(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const key = raw.toLowerCase().replace(/\s+/g, "_");
+  if (["unknown", "missing", "other", "unclassified", "n/a", "none", "null"].includes(key)) return "";
+  if (TYPE_LABELS[key]) return TYPE_LABELS[key];
+  if (raw.includes("_") || /^[A-Z0-9]+(?:_[A-Z0-9]+)+$/.test(raw) || raw === raw.toUpperCase() && raw.length > 3 && !/^\d/.test(raw) && !["PDUFA", "NYSE", "SEC"].includes(raw)) {
+    return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+  return raw;
+}
+
 function formBadge(event) {
   const src = String(event?.source || event?.form || event?.form_type || "").toLowerCase();
-  if (src.includes("form4") || src === "4") return "FORM 4";
+  if (src.includes("form4") || src === "4") return "Form 4";
   if (src.includes("10-k") || src === "10k") return "10-K";
   if (src.includes("10-q") || src === "10q") return "10-Q";
   if (src.includes("8") || src === "8k") return "8-K";
-  if (src.includes("shelf")) return "SHELF";
-  if (src.includes("diff")) return "DIFF";
-  return (event?.source || "SEC").toString().toUpperCase().slice(0, 8);
+  if (src.includes("shelf")) return "Shelf";
+  if (src.includes("diff")) return "Diff";
+  const label = humanizeType(event?.source || "SEC");
+  return label || "SEC";
 }
 
 function filingUrl(event) {
@@ -270,12 +335,12 @@ function instTapeRows() {
         ts: holder.filing_date || payload.accepted_at || period,
         ticker,
         badge: "13F",
-        headline: `${kind} ${holder.manager || "Holder"}`,
+        headline: `${humanizeType(kind) || kind} ${holder.manager || "Holder"}`,
         chip: holder.shares_change != null ? fmtShares(holder.shares_change) : fmtUsd(holder.value_usd) || fmtShares(holder.shares),
         direction,
         severity: 3,
         tier: null,
-        materiality: kind,
+        materiality: humanizeType(kind) || kind,
         url: "",
         raw: { ...holder, period, prior_period: payload.prior_period, kind, symbol: ticker },
       });
@@ -298,8 +363,8 @@ function buildTape() {
       ts: ev.event_date || ev.created_at,
       ticker,
       badge: formBadge(ev),
-      headline: ev.summary || ev.change_type || "Filing",
-      chip: ev.amount_usd != null ? fmtUsd(ev.amount_usd) : (ev.catalyst_tier_label || (ev.severity != null ? `sev ${ev.severity}` : "")),
+      headline: ev.summary || humanizeType(ev.change_type) || "Filing",
+      chip: ev.amount_usd != null ? fmtUsd(ev.amount_usd) : (humanizeType(ev.catalyst_tier_label) || ""),
       direction: ev.direction,
       severity: ev.severity,
       tier: ev.catalyst_tier,
@@ -316,7 +381,7 @@ function buildTape() {
       stream: "insiders",
       ts: row.accepted_at || row.as_of || row.window_end,
       ticker,
-      badge: "FORM 4",
+      badge: "Form 4",
       headline: `Cluster buy${count ? ` ${count} insiders` : ""}${row.owners?.length ? " " + row.owners.slice(0, 3).join(", ") : ""}`,
       chip: fmtUsd(row.value_usd) || (count ? `${count} buyers` : ""),
       direction: "buy",
@@ -338,13 +403,13 @@ function buildTape() {
       stream: "catalysts",
       ts: ev.event_date,
       ticker,
-      badge: "CATALYST",
+      badge: "Catalyst",
       headline: ev.title || ev.short_label || "Catalyst",
-      chip: impact?.materiality_band || ev.short_label || ev.tier_label || (ev.tier != null ? `T${ev.tier}` : ""),
+      chip: humanizeType(impact?.materiality_band) || humanizeType(ev.short_label) || humanizeType(ev.tier_label) || (ev.tier != null ? `T${ev.tier}` : ""),
       direction: Number(ev.tier) === 1 ? "up" : "neutral",
       severity: Number(ev.tier) === 1 ? 5 : 3,
       tier: ev.tier,
-      materiality: impact?.materiality_band || "",
+      materiality: humanizeType(impact?.materiality_band) || "",
       url: safeHttpUrl(ev.source_url),
       raw: { ...ev, impact },
     });
@@ -355,7 +420,7 @@ function buildTape() {
       stream: "news",
       ts: item.published_at,
       ticker: (item.sectors && item.sectors[0]?.etf) || "",
-      badge: "NEWS",
+      badge: "News",
       headline: item.headline || "Headline",
       chip: (item.subjects && item.subjects[0]?.label) || item.outlet || "",
       direction: "neutral",
@@ -410,7 +475,7 @@ function renderRegime() {
   }
   const isOpen = Boolean(g.gate_open);
   if (pill) pill.classList.toggle("open", isOpen);
-  $("regimeState").textContent = `IWM ${g.state || (isOpen ? "OPEN" : "CASH")}`;
+  $("regimeState").textContent = `IWM ${humanizeType(g.state) || (isOpen ? "Open" : "Cash")}`;
   $("regimeMeta").textContent = `${fmtPrice(g.close)} vs ${fmtPrice(g.sma200)} (${fmtPct(g.gap_pct)})`;
   const closes = (g.history || []).map((h) => Number(h.close)).filter(Number.isFinite);
   $("regimeSpark").innerHTML = renderSvgSparkline(closes, {
@@ -445,7 +510,8 @@ function renderKpis() {
   $("kpiCatSub").textContent = soon[0] ? `${soon[0].ticker} ${soon[0].event_date || ""}`.trim() : "Next 30d";
 
   flashKpi("kpiNews", state.news.length);
-  $("kpiNewsSub").textContent = state.news[0]?.headline ? state.news[0].headline.slice(0, 42) : "";
+  $("kpiNewsSub").textContent = state.news[0]?.headline ? state.news[0].headline : "";
+  if ($("kpiNewsSub") && state.news[0]?.headline) $("kpiNewsSub").title = state.news[0].headline;
 }
 
 function hideSyncChrome() {
@@ -474,7 +540,7 @@ function setBadge(kind, copy) {
 function tickerHtml(ticker) {
   if (!ticker) return "";
   const bench = state.bench.has(ticker);
-  return `<span class="ticker-badge${bench ? " bench" : ""}">${escapeHtml(ticker)}${bench ? `<span class="bench-ring">BENCH</span>` : ""}</span>`;
+  return `<span class="ticker-badge${bench ? " bench" : ""}">${escapeHtml(ticker)}${bench ? `<span class="bench-ring">Bench</span>` : ""}</span>`;
 }
 
 const INTEL_PAGE_SIZE = 20;
@@ -495,7 +561,7 @@ function renderTape() {
       <td class="tape-time mono">${escapeHtml(ageLabel(row.ts))}${row.ts ? `<span class="sector-sub">${escapeHtml(displayTime(row.ts))}</span>` : ""}</td>
       <td><span class="stream-badge ${escapeHtml(row.stream)}">${escapeHtml(row.badge)}</span></td>
       <td>${tickerHtml(row.ticker)}</td>
-      <td class="tape-head">${escapeHtml(row.headline)}</td>
+      <td class="tape-head" title="${escapeHtml(row.headline)}">${escapeHtml(row.headline)}</td>
       <td>${shown(row.chip) ? `<span class="tape-chip">${escapeHtml(row.chip)}</span>` : ""}</td>
       <td class="${dirClass(row.direction)}">${dirGlyph(row.direction)}</td>
     </tr>`).join("");
@@ -506,7 +572,7 @@ function renderTape() {
         ${tickerHtml(row.ticker)}
         <span class="tape-time mono">${escapeHtml(ageLabel(row.ts))}</span>
       </div>
-      <div class="ic-head">${escapeHtml(row.headline)}</div>
+      <div class="ic-head" title="${escapeHtml(row.headline)}">${escapeHtml(row.headline)}</div>
       <div class="ic-bot">
         ${shown(row.chip) ? `<span class="tape-chip">${escapeHtml(row.chip)}</span>` : ""}
         <span class="${dirClass(row.direction)}">${dirGlyph(row.direction)}</span>
@@ -565,22 +631,22 @@ function previewHtml(row) {
   const stats = [
     previewStat("Stream", row.badge),
     previewStat("When", displayTime(row.ts)),
-    previewStat("Materiality", row.materiality || row.chip),
-    previewStat("Direction", row.direction),
+    previewStat("Materiality", humanizeType(row.materiality) || row.chip),
+    previewStat("Direction", humanizeType(row.direction)),
   ].join("");
   let extra = "";
   if (row.stream === "filings") {
-    const bits = [raw.change_type, raw.catalyst_tier_label].filter((x) => !isBlank(x));
-    extra = `<div class="prev-block"><h4>Filing</h4>${raw.summary ? `<p class="stream-txt">${escapeHtml(raw.summary)}</p>` : ""}${bits.length ? `<p class="stream-txt">${escapeHtml(bits.join(" "))}</p>` : ""}${raw.amount_usd != null ? `<p class="stream-txt">${escapeHtml(fmtUsd(raw.amount_usd))}</p>` : ""}</div>`;
+    const bits = [humanizeType(raw.change_type), humanizeType(raw.catalyst_tier_label)].filter((x) => !isBlank(x));
+    extra = `<div class="prev-block"><h4>Filing</h4>${raw.summary ? `<p class="stream-txt">${escapeHtml(raw.summary)}</p>` : ""}${bits.length ? `<p class="stream-txt">${escapeHtml(bits.join(" · "))}</p>` : ""}${raw.amount_usd != null ? `<p class="stream-txt">${escapeHtml(fmtUsd(raw.amount_usd))}</p>` : ""}</div>`;
   } else if (row.stream === "insiders") {
     const owners = (raw.owners || []).join(", ");
     const win = [raw.window_start, raw.window_end].filter(Boolean).join(" to ");
     extra = `<div class="prev-block"><h4>Form 4</h4>${owners ? `<p class="stream-txt">${escapeHtml(owners)}</p>` : ""}${win || raw.value_usd != null ? `<p class="stream-txt">${escapeHtml([win, fmtUsd(raw.value_usd)].filter(Boolean).join(" "))}</p>` : ""}</div>`;
   } else if (row.stream === "inst") {
-    extra = `<div class="prev-block"><h4>Holder</h4><p class="stream-txt">${escapeHtml([raw.kind, raw.manager].filter(Boolean).join(" "))}</p><p class="stream-txt">${escapeHtml([fmtShares(raw.shares), raw.shares_change != null ? fmtShares(raw.shares_change) : "", fmtUsd(raw.value_usd)].filter(Boolean).join(" "))}</p>${raw.period ? `<p class="stream-txt">${escapeHtml(raw.period)}${raw.prior_period ? " vs " + raw.prior_period : ""}</p>` : ""}</div>`;
+    extra = `<div class="prev-block"><h4>Holder</h4><p class="stream-txt">${escapeHtml([humanizeType(raw.kind) || raw.kind, raw.manager].filter(Boolean).join(" "))}</p><p class="stream-txt">${escapeHtml([fmtShares(raw.shares), raw.shares_change != null ? fmtShares(raw.shares_change) : "", fmtUsd(raw.value_usd)].filter(Boolean).join(" "))}</p>${raw.period ? `<p class="stream-txt">${escapeHtml(raw.period)}${raw.prior_period ? " vs " + raw.prior_period : ""}</p>` : ""}</div>`;
   } else if (row.stream === "catalysts") {
-    const bits = [raw.tier_label || raw.short_label, impact.materiality_band, impact.confidence].filter((x) => !isBlank(x));
-    extra = `<div class="prev-block"><h4>Catalyst</h4><p class="stream-txt">${escapeHtml(raw.title || row.headline)}</p>${bits.length ? `<p class="stream-txt">${escapeHtml(bits.join(" "))}</p>` : ""}${impact.notes || raw.event_type ? `<p class="stream-txt">${escapeHtml(impact.notes || raw.event_type)}</p>` : ""}</div>`;
+    const bits = [humanizeType(raw.tier_label || raw.short_label), humanizeType(impact.materiality_band)].filter((x) => !isBlank(x));
+    extra = `<div class="prev-block"><h4>Catalyst</h4><p class="stream-txt">${escapeHtml(raw.title || row.headline)}</p>${bits.length ? `<p class="stream-txt">${escapeHtml(bits.join(" · "))}</p>` : ""}${impact.notes || raw.event_type ? `<p class="stream-txt">${escapeHtml(impact.notes || humanizeType(raw.event_type))}</p>` : ""}</div>`;
   } else if (row.stream === "news") {
     extra = `<div class="prev-block"><h4>News</h4>${raw.summary || raw.headline ? `<p class="stream-txt">${escapeHtml(raw.summary || raw.headline)}</p>` : ""}<p class="stream-txt">${escapeHtml([raw.outlet, ...(raw.subjects || []).map((s) => s.label)].filter(Boolean).join(", "))}</p></div>`;
   }

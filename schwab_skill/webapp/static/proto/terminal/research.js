@@ -122,15 +122,15 @@ function knobLabel(key) {
 }
 
 function formatKnobValue(value) {
-  if (value === true) return "on";
-  if (value === false) return "off";
+  if (value === true) return "On";
+  if (value === false) return "Off";
   if (typeof value === "number" && Number.isFinite(value)) {
     return String(value);
   }
   const text = String(value).trim();
   const low = text.toLowerCase();
-  if (low === "true" || low === "on") return "on";
-  if (low === "false" || low === "off") return "off";
+  if (low === "true" || low === "on") return "On";
+  if (low === "false" || low === "off") return "Off";
   return text;
 }
 
@@ -166,7 +166,7 @@ function paramsFromOverrides(overrides) {
     const label = knobLabel(key);
     const rendered = formatKnobValue(value);
     if (isBlank(rendered)) continue;
-    out.push(rendered === "on" && (value === true || String(value).toLowerCase() === "true") ? `${label} on` : `${label} ${rendered}`.trim());
+    out.push(rendered === "On" && (value === true || String(value).toLowerCase() === "true") ? `${label} On` : `${label} ${rendered}`.trim());
   }
   return out;
 }
@@ -252,6 +252,13 @@ function shown(v) {
   return isBlank(v) ? "" : String(v);
 }
 
+function displayName(raw) {
+  const h = humanizeKey(raw);
+  if (!h) return "";
+  if (/^[a-z]/.test(h)) return h.replace(/\b\w/g, (c) => c.toUpperCase());
+  return h;
+}
+
 function humanizeKey(key) {
   const raw = String(key || "");
   const map = {
@@ -265,10 +272,37 @@ function humanizeKey(key) {
     price_volume: "Price / volume",
     iwm_regime: "IWM regime",
     volume_breakout: "Volume breakout",
+    success: "Done",
+    done: "Done",
+    pass: "Pass",
+    running: "Running",
+    queued: "Queued",
+    testing: "Testing",
+    failed: "Failed",
+    killed: "Killed",
+    rejected: "Rejected",
+    cancelled: "Cancelled",
+    review: "Review",
+    idle: "Idle",
   };
   if (map[raw]) return map[raw];
-  if (raw.includes("_")) return raw.replace(/_/g, " ");
+  if (map[raw.toLowerCase()]) return map[raw.toLowerCase()];
+  if (raw.includes("_")) {
+    return raw.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  }
   return raw;
+}
+
+function shortWindow(dev, fallback) {
+  return dev ? "2012–2019 dev" : (fallback || "");
+}
+
+function tableNote(text) {
+  const s = String(text || "").replace(/\s+/g, " ").trim();
+  if (!s) return "";
+  if (/anchor replay|later tests change one factor|dev sample only|holdout locked/i.test(s)) return "";
+  if (s.length > 42) return "";
+  return s;
 }
 
 function readResearchCache(path) {
@@ -413,7 +447,7 @@ const SEED = {
     ],
   },
   digest: { as_of: "2026-12-29", status: "ok", headline: "Alpha digest" },
-  study: { active: false, status: "idle", hypothesis: "Anchor replay on 2012-2019 dev sample." },
+  study: { active: false, status: "idle", hypothesis: "Anchor replay" },
 };
 
 const state = {
@@ -463,16 +497,18 @@ function statusPill(status) {
   let label = shown(status);
   if (s === "success" || s === "done" || s === "pass") {
     cls = "ok";
-    label = s === "pass" ? "PASS" : "DONE";
+    label = s === "pass" ? "Pass" : "Done";
   } else if (s === "running") {
     cls = "run";
-    label = "RUNNING";
+    label = "Running";
   } else if (s === "queued" || s === "testing") {
     cls = "queue";
-    label = s === "testing" ? "TESTING" : "QUEUED";
+    label = s === "testing" ? "Testing" : "Queued";
   } else if (s === "failed" || s === "killed" || s === "rejected" || s === "cancelled") {
     cls = "fail";
-    label = s === "killed" ? "KILLED" : s.toUpperCase();
+    label = humanizeKey(s);
+  } else {
+    label = humanizeKey(label);
   }
   if (!label) return "";
   return `<span class="status-pill ${cls}">${escapeHtml(label)}</span>`;
@@ -480,14 +516,14 @@ function statusPill(status) {
 
 function hypothesisUi(item) {
   if (item?.source_result === "clears_floors" || item?.measured?.clears_floors) {
-    return { status: "PASS", kind: "passing" };
+    return { status: "Pass", kind: "passing" };
   }
   const d = String(item?.disposition || "");
-  if (d === "rejected" || d === "data_blocked") return { status: "KILLED", kind: "killed" };
+  if (d === "rejected" || d === "data_blocked") return { status: "Killed", kind: "killed" };
   if (d === "future_unmeasured" || d === "diagnostic_not_actionable" || d === "unknown") {
-    return { status: "TESTING", kind: "active" };
+    return { status: "Testing", kind: "active" };
   }
-  return { status: "TESTING", kind: "active" };
+  return { status: "Testing", kind: "active" };
 }
 
 function unwrapDigest(data) {
@@ -523,7 +559,7 @@ function normalizeQueueRows(hub, runsList) {
       title: r.display_label || spec.theory_name || String(r.id || "Run"),
       subtitle: note,
       params: configuredParams({ raw: r, subtitle: r.display_subtitle || "" }),
-      window: dev ? "2012-2019 DEV" : fmtWindowRange(spec.start_date, spec.end_date),
+      window: shortWindow(dev, fmtWindowRange(spec.start_date, spec.end_date)),
       windowDev: dev,
       status: r.status,
       sharpe: sum.sharpe_ratio ?? sum.sharpe ?? null,
@@ -550,7 +586,7 @@ function normalizeStudyRows(hub, drivers, study) {
       title: r.display_label || r.cluster_label || "Study",
       subtitle: studyNote,
       params: configuredParams({ raw: r, subtitle: r.display_subtitle || "" }),
-      window: dev ? "2012-2019 dev only" : r.window_label || fmtWindowRange(spec.start_date, spec.end_date),
+      window: shortWindow(dev, r.window_label || fmtWindowRange(spec.start_date, spec.end_date)),
       windowDev: dev,
       status: clears ? "pass" : r.status || "review",
       cagr: r.cagr_net_pct ?? r.total_return_net_pct,
@@ -571,7 +607,7 @@ function normalizeStudyRows(hub, drivers, study) {
           kind: "other",
           title: `Driver ${labelOf(drivers.driver) || ""}`.trim(),
           subtitle: labelOf(drivers.cohort) || labelOf(drivers.period) || "",
-          window: drivers.sample_start && drivers.sample_end ? fmtWindowRange(drivers.sample_start, drivers.sample_end) : "2012-2019 dev only",
+          window: drivers.sample_start && drivers.sample_end ? fmtWindowRange(drivers.sample_start, drivers.sample_end) : "2012–2019 dev",
           windowDev: true,
           status: drivers.status || "ok",
           cagr: null,
@@ -593,7 +629,7 @@ function normalizeStudyRows(hub, drivers, study) {
       kind: "active",
       title: "Adaptive study",
       subtitle: study.hypothesis,
-      window: "2012-2019 dev only",
+      window: "2012–2019 dev",
       windowDev: true,
       status: "testing",
       cagr: null,
@@ -618,14 +654,14 @@ function normalizeHypothesisRows(disposition) {
       key: String(it.id),
       view: "hypotheses",
       kind: ui.kind,
-      title: String(it.id).split(":").pop() || it.id,
+      title: displayName(String(it.id).split(":").pop() || it.id),
       subtitle: it.why || "",
       params: [],
       pillar: it.scope?.benchmark || it.scope?.factor || "",
       evidence: it.measured?.mean_excess ?? it.measured?.clears_floors,
       status: ui.status,
-      kill: ui.status === "KILLED" ? it.why : null,
-      next: ui.status === "TESTING" ? it.actionable_when || it.holdout_status : null,
+      kill: ui.status === "Killed" ? it.why : null,
+      next: ui.status === "Testing" ? it.actionable_when || it.holdout_status : null,
       windowDev: true,
       raw: it,
     };
@@ -711,8 +747,8 @@ function rowCells(r) {
     const winCls = r.windowDev ? "window-dev" : "window-warn";
     return `
       <td class="mono">${escapeHtml(String(r.raw?.id || "").slice(0, 10))}</td>
-      <td><strong>${escapeHtml(r.title)}</strong>${r.subtitle ? `<span class="sector-sub">${escapeHtml(r.subtitle)}</span>` : ""}</td>
-      <td class="mono ${winCls}" style="white-space:nowrap">${escapeHtml(r.window)}</td>
+      <td><strong>${escapeHtml(r.title)}</strong></td>
+      <td class="mono ${winCls}">${escapeHtml(r.window)}</td>
       <td>${statusPill(r.status)}</td>
       <td class="num mono">${escapeHtml(pair(fmtNum(r.sharpe, 2), fmtPctNum(r.ret)))}</td>
       <td class="num mono">${escapeHtml(fmtPctNum(r.spy))}</td>
@@ -722,8 +758,8 @@ function rowCells(r) {
     const winCls = r.windowDev ? "window-dev" : "window-warn";
     const winPf = pair(r.win != null && Number.isFinite(Number(r.win)) ? fmtNum(r.win, 1) + "%" : "", fmtNum(r.pf, 2));
     return `
-      <td><strong>${escapeHtml(r.title)}</strong>${r.subtitle ? `<span class="sector-sub">${escapeHtml(r.subtitle)}</span>` : ""}</td>
-      <td class="mono ${winCls}" style="white-space:nowrap">${escapeHtml(r.window)}</td>
+      <td><strong>${escapeHtml(r.title)}</strong></td>
+      <td class="mono ${winCls}">${escapeHtml(r.window)}</td>
       <td class="num mono">${escapeHtml(fmtPctNum(r.cagr))}</td>
       <td class="num mono">${escapeHtml(fmtPctNum(r.alpha))}</td>
       <td class="num mono">${escapeHtml(winPf)}</td>
@@ -732,13 +768,13 @@ function rowCells(r) {
   }
   if (state.view === "hypotheses") {
     const ev = r.evidence === true || r.evidence === false ? (r.evidence ? "clears" : "miss") : fmtNum(r.evidence, 3);
-    const next = shown(r.kill || r.next || "");
+    const next = r.kill ? "" : tableNote(humanizeKey(shown(r.next || "")));
     return `
-      <td><strong class="mono">${escapeHtml(r.title)}</strong>${r.subtitle ? `<span class="sector-sub">${escapeHtml(r.subtitle)}</span>` : ""}</td>
+      <td><strong>${escapeHtml(r.title)}</strong></td>
       <td>${escapeHtml(shown(r.pillar))}</td>
       <td class="num mono">${escapeHtml(ev)}</td>
       <td>${statusPill(r.status)}</td>
-      <td class="mono">${escapeHtml(next ? humanizeKey(next) : "")}</td>`;
+      <td class="mono">${escapeHtml(next)}</td>`;
   }
   return `
     <td><strong>${escapeHtml(r.title)}</strong></td>
@@ -778,7 +814,7 @@ function renderTable() {
     .map(
       (r, i) => `<article class="research-card ${i === state.selectedIdx ? "selected" : ""}" data-idx="${i}">
       <div class="rc-top"><span class="rc-title mono">${escapeHtml(r.title)}</span>${statusPill(r.status)}</div>
-      <div class="rc-meta">${escapeHtml(r.subtitle || r.window || "")}</div>
+      <div class="rc-meta">${escapeHtml(r.view === "hypotheses" ? (shown(r.pillar) || r.window || "") : (tableNote(r.subtitle) || r.window || ""))}</div>
     </article>`,
     )
     .join("");
@@ -811,8 +847,8 @@ function renderPreview(row) {
   title.textContent = row.title || "-";
   sub.textContent = row.subtitle || row.window || "";
   const devBanner = row.windowDev
-    ? '<div class="dev-banner">2012-2019 Dev Sample Only -- holdout locked post-2019.</div>'
-    : '<div class="dev-banner warn">Outside 2012-2019 dev window.</div>';
+    ? '<div class="dev-banner">2012–2019 dev</div>'
+    : '<div class="dev-banner warn">Outside 2012–2019</div>';
 
   let metrics = "";
   let bullets = [];
@@ -820,10 +856,11 @@ function renderPreview(row) {
   if (state.view === "queue") {
     const r = row.raw || {};
     metrics =
-      metricCell("Status", shown(row.status)) +
+      metricCell("Status", humanizeKey(row.status)) +
       metricCell("Return", fmtPctNum(row.ret)) +
       metricCell("Profit factor", fmtNum(r.result_summary?.profit_factor_net, 2)) +
       metricCell("Trades", fmtNum(r.result_summary?.total_trades, 0));
+    if (row.subtitle) bullets.push(row.subtitle);
     if (r.briefing?.summary) bullets.push(r.briefing.summary);
     if (r.error_message) bullets.push(r.error_message);
     if (r.outcome?.headline) bullets.push(r.outcome.headline);
@@ -841,7 +878,7 @@ function renderPreview(row) {
       metricCell("Disposition", humanizeKey(it.disposition || "")) +
       metricCell("Holdout", humanizeKey(it.holdout_status || "")) +
       metricCell("Evidence", row.evidence === true || row.evidence === false ? String(row.evidence) : fmtNum(row.evidence, 4)) +
-      (it.promotion === false ? metricCell("Promotion", "blocked") : "");
+      (it.promotion === false ? metricCell("Promotion", "Blocked") : "");
     if (it.why) bullets.push(it.why);
     if (it.actionable_when) bullets.push(it.actionable_when);
   } else {
@@ -850,7 +887,7 @@ function renderPreview(row) {
       metricCell("Signal", humanizeKey(s.id || row.signalType)) +
       metricCell("Category", shown(row.regime)) +
       metricCell("Status", shown(row.score)) +
-      metricCell("Dev window", "2012-2019");
+      metricCell("Dev window", "2012–2019");
     if (s.description) bullets.push(s.description);
     if (s.reason && s.reason !== s.description) bullets.push(s.reason);
   }
@@ -918,8 +955,8 @@ function renderKpis() {
 
   const disp = unwrapDisposition(state.store.disposition) || SEED.disposition;
   const items = disp.items || [];
-  const passed = items.filter((it) => hypothesisUi(it).status === "PASS").length;
-  const killed = items.filter((it) => hypothesisUi(it).status === "KILLED").length;
+  const passed = items.filter((it) => hypothesisUi(it).status === "Pass").length;
+  const killed = items.filter((it) => hypothesisUi(it).status === "Killed").length;
   flashKpi("kpiHyp", `${passed} / ${items.length} / ${killed}`);
   $("kpiHypSub").textContent = "pass / total / killed";
 
@@ -934,7 +971,7 @@ function renderRegime() {
   const pill = $("regimePill");
   const isOpen = Boolean(g.gate_open);
   pill.classList.toggle("open", isOpen);
-  $("regimeState").textContent = `IWM ${g.state || (isOpen ? "OPEN" : "CASH")}`;
+  $("regimeState").textContent = `IWM ${humanizeKey(g.state) || (isOpen ? "Open" : "Cash")}`;
   $("regimeMeta").textContent = `${fmtPrice(g.close)} vs ${fmtPrice(g.sma200)} (${fmtPct(g.gap_pct)})`;
   const closes = (g.history || []).map((h) => Number(h.close)).filter(Number.isFinite);
   $("regimeSpark").innerHTML = renderSvgSparkline(closes, {

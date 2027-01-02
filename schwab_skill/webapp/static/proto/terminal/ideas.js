@@ -119,8 +119,30 @@ function cleanCopy(s) {
   return humanize(s)
     .replace(/\s*\((?:aggregator only|unverified)\)/gi, "")
     .replace(/\baggregator only\b/gi, "")
+    .replace(/\b(?:display only|paper only)\b/gi, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+function compactCatalyst(s) {
+  let text = cleanCopy(s).replace(/\bunclassified(?: catalyst)?\b/gi, "").replace(/\s*;\s*;/g, ";").replace(/^[;\s·]+|[;\s·]+$/g, "");
+  if (!text) return { text: "", tags: [] };
+  const screener = /\d\s*\/\s*4 pillars/i.test(text) || /instant[- ]pass/i.test(text) || /^T[1-4]\b/.test(text);
+  if (screener) {
+    const tags = [];
+    const tier = text.match(/\bT[1-4](?:\s+[A-Za-z][A-Za-z0-9/-]*){0,2}/);
+    if (tier && !/unclassified/i.test(tier[0])) tags.push(tier[0].replace(/\s+/g, " ").trim());
+    if (/instant[- ]pass/i.test(text)) tags.push("Instant pass");
+    return { text: tags.join(" · "), tags };
+  }
+  return { text: text.replace(/instant-pass/gi, "Instant pass"), tags: [] };
+}
+function catalystHtml(row) {
+  const packed = compactCatalyst(row.actionLabel || "");
+  if (packed.tags.length) {
+    return packed.tags.map((tag) => `<span class="idea-tag">${escapeHtml(tag)}</span>`).join("");
+  }
+  if (!packed.text) return "";
+  return `<span class="cat-txt" title="${escapeHtml(packed.text)}">${escapeHtml(packed.text)}</span>`;
 }
 function zoneBarSafe(row) {
   if (!row) return "";
@@ -128,13 +150,19 @@ function zoneBarSafe(row) {
     return String(renderZoneBar(row) || "")
       .replace(/ZONE PENDING/g, "")
       .replace(/STAGE\s*[-\u2014]/g, "")
+      .replace(/IN BUY ZONE/g, "Buy zone")
+      .replace(/ABOVE BUY/g, "Above buy")
+      .replace(/NEAR STOP/g, "Near stop")
+      .replace(/BELOW STOP/g, "Below stop")
+      .replace(/AT TRIM/g, "At trim")
+      .replace(/STAGE 2/g, "Stage 2")
       .replace(/<span>S [^<]*<\/span>/g, row.stop ? `<span>S ${moneyText(row.stop)}</span>` : "")
       .replace(/<span>B [^<]*<\/span>/g, (row.buyLow || row.buyHigh) ? `<span>B ${moneyText(row.buyLow)}${row.buyLow && row.buyHigh ? "-" : ""}${moneyText(row.buyHigh)}</span>` : "")
       .replace(/<span>T [^<]*<\/span>/g, row.trim ? `<span>T ${moneyText(row.trim)}</span>` : "")
       .replace(/RS\s*[-\u2014]/g, "");
   }
   const bits = [];
-  if (row.stage2) bits.push('<span class="zone-pill zone-buy">STAGE 2</span>');
+  if (row.stage2) bits.push('<span class="zone-pill zone-buy">Stage 2</span>');
   if (n(row.rsRank) !== null) bits.push("<span>RS " + pctText(row.rsRank) + "</span>");
   return bits.length ? `<div class="zone-cell"><div class="zone-meta-row mono">${bits.join("")}</div></div>` : "";
 }
@@ -152,9 +180,7 @@ function modeFromQuery() {
 function clusterNoteOf(c) {
   const bits = ["Cluster buy"];
   if (c.insider_count != null && c.insider_count !== "") bits.push(c.insider_count + " insiders");
-  if (c.window_start && c.window_end) bits.push(c.window_start + " to " + c.window_end);
-  else if (c.window_start) bits.push(c.window_start);
-  return bits.join(" | ");
+  return bits.join(" · ");
 }
 
 function compositeOf(row) {
@@ -436,7 +462,7 @@ function renderTable() {
           <div class="sym-cell">
             <span class="sym-name mono">${escapeHtml(r.ticker)}</span>
             ${r.tier ? `<span class="tier-badge ${r.tier === 1 ? "t1" : ""}">T${r.tier}</span>` : ""}
-            ${r.benchMember ? `<span class="bench-badge">BENCH</span>` : ""}
+            ${r.benchMember ? `<span class="bench-badge">Bench</span>` : ""}
           </div>
           <span class="sector-sub">${escapeHtml(r.sector || "")}</span>
         </td>
@@ -447,7 +473,7 @@ function renderTable() {
         <td class="num"><span class="score-pill ${scoreClass(r.composite)}">${r.composite}</span></td>
         <td class="cat-cell">
           <span class="cat-days ${r.calDays !== null && r.calDays <= 35 ? "soon" : ""}">${daysTxt}</span>
-          <span class="cat-txt">${escapeHtml(cleanCopy(r.actionLabel || ""))}</span>
+          <div class="cat-tags">${catalystHtml(r)}</div>
         </td>
         <td class="num"><a class="btn-ghost" href="/ticker/${encodeURIComponent(r.ticker)}">Open</a></td>
       </tr>`;
@@ -472,14 +498,14 @@ function renderCards(rows) {
   host.innerHTML = rows.slice(0, PAGE_SIZE).map((r, i) => `
     <article class="idea-card ${i === state.selectedIdx ? "selected" : ""}" data-idx="${i}" data-ticker="${escapeHtml(r.ticker)}">
       <div class="bc-top">
-        <div class="bc-sym"><span class="sym-name mono">${escapeHtml(r.ticker)}</span>${r.tier ? `<span class="tier-badge ${r.tier === 1 ? "t1" : ""}">T${r.tier}</span>` : ""}${r.benchMember ? `<span class="bench-badge">BENCH</span>` : ""}</div>
+        <div class="bc-sym"><span class="sym-name mono">${escapeHtml(r.ticker)}</span>${r.tier ? `<span class="tier-badge ${r.tier === 1 ? "t1" : ""}">T${r.tier}</span>` : ""}${r.benchMember ? `<span class="bench-badge">Bench</span>` : ""}</div>
         <div class="bc-px mono"><strong>${moneyText(r.last)}</strong><span class="score-pill ${scoreClass(r.composite)}">${r.composite}</span></div>
       </div>
       ${flowCell(r)}
       ${zoneBarSafe(r)}
       <div class="bc-bottom">
         ${renderPillarChips(r)}
-        <span class="cat-txt">${r.calDays !== null ? r.calDays + "d " : ""}${escapeHtml(cleanCopy(r.actionLabel || ""))}</span>
+        <div class="cat-tags">${r.calDays !== null ? `<span class="cat-days">${r.calDays}d</span>` : ""}${catalystHtml(r)}</div>
         <a class="btn-ghost" href="/ticker/${encodeURIComponent(r.ticker)}">Open</a>
       </div>
     </article>`).join("");
@@ -505,7 +531,8 @@ function renderPreview(r) {
     const st = r.pillarStates?.[k] || "unmeasured";
     if (sc === null && st !== "pass" && st !== "fail") return "";
     const w = sc !== null ? (sc / 5) * 100 : (st === "pass" ? 100 : 30);
-    return `<div class="prev-pillar-row"><span>${PILLAR_META[k].short} ${PILLAR_META[k].name}</span><div class="pillar-bar"><span style="width:${w}%;background:${st === "fail" ? "var(--crimson)" : "var(--emerald)"}"></span></div><span class="pled ${st}">${sc !== null ? sc + "/5" : st.toUpperCase()}</span></div>`;
+    const badge = sc !== null ? sc + "/5" : (st === "pass" ? "Pass" : st === "fail" ? "Fail" : "");
+    return `<div class="prev-pillar-row"><span>${PILLAR_META[k].short} ${PILLAR_META[k].name}</span><div class="pillar-bar"><span style="width:${w}%;background:${st === "fail" ? "var(--crimson)" : "var(--emerald)"}"></span></div>${badge ? `<span class="pled ${st}">${badge}</span>` : ""}</div>`;
   }).join("");
   const flowRows = [];
   if (n(r.ud20) !== null) flowRows.push(`<div class="preview-flow-row"><span>Up/Dn 20d</span><strong class="mono">${n(r.ud20).toFixed(2)}x</strong></div>`);
@@ -517,14 +544,14 @@ function renderPreview(r) {
   if (r.stop != null) stats.push(`<div class="prev-stat"><span>STOP</span><strong style="color:var(--crimson)">${moneyText(r.stop)}</strong></div>`);
   if (r.buyLow != null || r.buyHigh != null) stats.push(`<div class="prev-stat"><span>BUY</span><strong style="color:var(--emerald)">${moneyText(r.buyLow)}${r.buyLow != null && r.buyHigh != null ? "-" : ""}${moneyText(r.buyHigh)}</strong></div>`);
   if (r.trim != null) stats.push(`<div class="prev-stat"><span>TRIM</span><strong style="color:var(--amber)">${moneyText(r.trim)}</strong></div>`);
-  const catBits = [cleanCopy(r.actionLabel), r.nextDate ? dateText(r.nextDate) : ""].filter(Boolean).join(" | ");
+  const catBits = [compactCatalyst(r.actionLabel).text, r.nextDate ? dateText(r.nextDate) : ""].filter(Boolean).join(" | ");
   const clusterNote = cleanCopy(r.clusterNote || "");
   const showCluster = clusterNote && catBits.indexOf(clusterNote) === -1;
   $("previewBody").innerHTML = `
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
       ${r.tier ? `<span class="tier-badge ${r.tier === 1 ? "t1" : ""}">T${r.tier}</span>` : ""}
-      ${r.benchMember ? `<span class="bench-badge">BENCH</span>` : ""}
-      ${r.cluster ? `<span class="lvl-badge">CLUSTER</span>` : ""}
+      ${r.benchMember ? `<span class="bench-badge">Bench</span>` : ""}
+      ${r.cluster ? `<span class="lvl-badge">Cluster</span>` : ""}
     </div>
     <div class="radar-hero">${renderPillarRadar(r, 150)}</div>
     ${bars ? `<div class="prev-block">${bars}</div>` : ""}
@@ -664,8 +691,23 @@ function cycleSort() {
   renderTable();
 }
 
+function humanizeRegimeChrome() {
+  const el = document.getElementById("regimeState");
+  if (!el) return;
+  const next = String(el.textContent || "").replace(/\bCASH\b/g, "Cash").replace(/\bOPEN\b/g, "Open").replace(/\bGATE\b/g, "Gate");
+  if (next !== el.textContent) el.textContent = next;
+}
+function watchRegimeChrome() {
+  humanizeRegimeChrome();
+  const el = document.getElementById("regimeState");
+  if (!el || el.dataset.humanized === "1") return;
+  el.dataset.humanized = "1";
+  new MutationObserver(humanizeRegimeChrome).observe(el, { childList: true, characterData: true, subtree: true });
+}
+
 function boot() {
   mountHeader({ activePage: "ideas" });
+  watchRegimeChrome();
   setStreamStatus("cached");
   setPaletteActions([
     { label: "Refresh", sub: "", run: () => { runRefresh(); } },

@@ -751,7 +751,8 @@ export function mountHeader({ activePage = "home", onTicker = null, extraActions
     const foot = document.createElement("footer");
     foot.id = "kitFooter";
     foot.setAttribute("style", "padding:8px 16px 14px;font-size:11px;text-align:right;opacity:0.7");
-    foot.innerHTML = '<a href="/data" style="color:inherit;text-decoration:none">Data health</a>';
+    foot.setAttribute("role", "contentinfo");
+    foot.innerHTML = '<a href="/static/legal.html" style="color:inherit;text-decoration:none">Legal</a> · <a href="/data" style="color:inherit;text-decoration:none">Data health</a>';
     document.body.appendChild(foot);
   }
 

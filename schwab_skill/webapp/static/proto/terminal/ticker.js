@@ -5,7 +5,7 @@ import {
   mountHeader, pillarInfo, readApiCache, renderCandleChart, renderPillarRadar,
   renderZoneBar, setSyncState, tickPrice, zoneMeta,
 } from "./kit.js";
-import { mountCallForm, mountScorecard } from "./callForm.js";
+import { humanizeCatalystType, mountCallForm, mountScorecard } from "./callForm.js";
 
 const BENCH_SEED = [
   { ticker: "ETON", last_close: 62.43, last_date: "2026-12-30", catalyst_tier: 1, starter_low: 59.30, starter_high: 62.50, stop: 44.50, adds: [67.50, 75.37], trim_before: "2027-03-19", action_label: "Libervant PDUFA Mar 23 & Mar 29, 2027 - trim by Mar 19", tags: ["Tier 1 PDUFA"], sector: "Biotech / Pharma", name: "Eton Pharmaceuticals, Inc." },
@@ -101,37 +101,63 @@ function isChromeLine(s) {
   if (/^unmeasured:/.test(t)) return true;
   if (/evidence readiness|thesis unknown|missing inputs|source identity/.test(t)) return true;
   if (/source available at|time right/.test(t)) return true;
-  if (/\b(completeness|freshness|provenance)\b/.test(t)) return true;
+  if (/\b(completeness|freshness|provenance|unknown|unclassified|unmeasured|missing)\b/.test(t)) return true;
+  if (/\b(display only|paper only)\b/.test(t)) return true;
   return false;
 }
 function compactEvidence(line) {
   return cleanCopy(line)
     .replace(/^Stage 2 structure:/i, "Stage 2:")
+    .replace(/^(Passing|Not yet|Pass|Fail):\s*/i, "")
     .replace(/(\d+) filing events\s*[.|·]\s*(\d+) direct hits on revenue\/earnings/i, "$1 filings, $2 hits")
     .replace(/(\d+) quarters of history\s*[.|·]\s*(\d+) revenue quarters/i, "$1 quarters")
     .replace(/^Bench catalyst \(Tier (\d+)\):\s*/i, "Tier $1: ");
 }
-function evidenceFor(row, k) {
-  const info = pillarInfo(row, k);
-  const hero = cleanCopy(row?.actionLabel || "").toLowerCase();
-  const seen = new Set();
+function evidenceItems(row, k) {
   const out = [];
+  const info = pillarInfo(row, k);
   for (const raw of info.evidence || []) {
     const line = compactEvidence(raw);
-    if (!line || isChromeLine(line)) continue;
-    const low = line.toLowerCase();
-    if (hero && low.includes(hero) && /^(tier \d+|bench catalyst)/i.test(line)) continue;
-    if (k === "p3_catalyst" && /^scheduled\b/i.test(line)) continue;
-    if (seen.has(low)) continue;
-    seen.add(low);
-    out.push(line);
+    if (!line || isChromeLine(line) || isChromeLine(raw)) continue;
+    const parts = /^(Passing|Not yet|Pass|Fail):/i.test(String(raw || ""))
+      ? line.split(/\s*,\s*/)
+      : (line.length > 72 && line.includes(" | ") ? line.split(/\s*\|\s*/) : [line]);
+    for (const part of parts) {
+      const item = String(part || "").trim();
+      if (item && !out.includes(item)) out.push(item);
+    }
   }
-  return out;
+  return out.slice(0, 4);
+}
+function shortZoneLabel(label) {
+  const map = {
+    "IN BUY ZONE": "Buy zone",
+    "ABOVE BUY": "Above buy",
+    "NEAR STOP": "Near stop",
+    "BELOW STOP": "Below stop",
+    "AT TRIM": "At trim",
+  };
+  return map[String(label || "").trim()] || String(label || "").trim();
+}
+function shortVerdict(raw) {
+  const text = String(raw || "").trim();
+  if (!text) return "";
+  const key = text.toUpperCase().replace(/[\s_]+/g, "-");
+  if (key === "BUY-ELIGIBLE") return "Buy eligible";
+  if (key === "NO-TRADE" || key === "AVOID/NO-TRADE" || key === "AVOID") return "Avoid";
+  if (key === "WATCH") return "Watch";
+  if (/unknown|unmeasured|unclassified/i.test(text)) return "";
+  return humanize(text).replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 function zoneBarSafe(row) {
   if (!row || !row.stop || !row.buyLow) return "";
   return String(renderZoneBar(row) || "")
     .replace(/ZONE PENDING/g, "")
+    .replace(/IN BUY ZONE/g, "Buy zone")
+    .replace(/ABOVE BUY/g, "Above buy")
+    .replace(/NEAR STOP/g, "Near stop")
+    .replace(/BELOW STOP/g, "Below stop")
+    .replace(/AT TRIM/g, "At trim")
     .replace(/title="Stop [^"]*"/g, row.stop ? `title="Stop ${pxText(row.stop)}"` : 'title=""')
     .replace(/title="Trim [^"]*"/g, row.trim ? `title="Trim ${pxText(row.trim)}"` : 'title=""')
     .replace(/<span>S [^<]*<\/span>/g, row.stop ? `<span>S ${pxText(row.stop)}</span>` : "")
@@ -255,12 +281,13 @@ function renderHero() {
   $("heroSym").textContent = row.ticker;
   $("heroName").textContent = row.name || row.ticker;
   $("heroAction").textContent = cleanCopy(row.actionLabel || "");
+  $("heroAction").title = cleanCopy(row.actionLabel || "");
   $("heroTier").textContent = "T" + row.tier;
   $("heroTier").className = "tier-pill" + (row.tier === 1 ? " t1" : "");
   const zoneUnknown = !row.zoneStatus || row.zoneStatus === "unmeasured" || row.zoneStatus === "unavailable";
   $("heroZone").hidden = zoneUnknown;
   if (!zoneUnknown) {
-    $("heroZone").textContent = zm.label;
+    $("heroZone").textContent = shortZoneLabel(zm.label);
     $("heroZone").className = "zone-pill " + zm.cls;
   } else {
     $("heroZone").textContent = "";
@@ -294,6 +321,8 @@ function verdictText(row) {
     const reasons = (row.instantPassReasons || []).map((r) => humanize(r));
     return "veto" + (reasons.length ? " (" + reasons.join(", ") + ")" : "");
   }
+  if (/not all four/i.test(label) || /NOT_ALL_FOUR/i.test(code)) return "";
+  if (/unknown|unmeasured|unclassified/i.test(label)) return "";
   return humanize(label);
 }
 
@@ -302,15 +331,16 @@ function renderPillars() {
   $("hubRadar").innerHTML = renderPillarRadar(row, window.innerWidth < 768 ? 168 : 200);
   const passed = PILLAR_KEYS.filter((k) => pillarInfo(row, k).state === "pass").length;
   row.passCount = passed;
-  $("pillarScore").textContent = `${passed}/4` + (row.briefVerdict ? " | " + verdictText(row) : "");
+  const verdict = verdictText(row);
+  $("pillarScore").textContent = `${passed}/4` + (verdict ? " | " + verdict : "");
 
   $("hubPillarList").innerHTML = PILLAR_KEYS.map((k) => {
     const info = pillarInfo(row, k);
     const st = info.state || "unmeasured";
     const scored = info.score !== null && info.score !== undefined;
     const known = st === "pass" || st === "fail" || scored;
-    const badge = scored ? `${info.score}/5` + (st === "pass" || st === "fail" ? " " + st.toUpperCase() : "") : (st === "pass" || st === "fail" ? st.toUpperCase() : "");
-    const ev = evidenceFor(row, k).map((l) => "<li>" + escapeHtml(l) + "</li>").join("");
+    const badge = scored ? `${info.score}/5` + (st === "pass" || st === "fail" ? " " + (st === "pass" ? "Pass" : "Fail") : "") : (st === "pass" ? "Pass" : st === "fail" ? "Fail" : "");
+    const ev = evidenceItems(row, k).map((l) => "<li title=\"" + escapeHtml(l) + "\">" + escapeHtml(l) + "</li>").join("");
     return `<div class="info-card ${known ? st : ""}">
       <div class="info-head"><strong>${PILLAR_META[k].short} ${PILLAR_META[k].name}</strong>
         ${badge ? `<span class="zone-pill ${st === "pass" ? "zone-buy" : st === "fail" ? "zone-stop" : "zone-muted"}">${escapeHtml(badge)}</span>` : ""}
@@ -365,9 +395,9 @@ function renderInsiders(payload, mode) {
   const compact = SNAPSHOT.sec?.[state.ticker]?.insiders;
   const buyN = tx.length ? buys.length : (compact?.buys ?? 0);
   const sellN = tx.length ? sells.length : (compact?.sells ?? 0);
-  $("insSummary").innerHTML = `<span>BUYS <strong>${buyN}</strong> ${tx.length ? moneyText(buyVal, 0) : ""}</span>
-    <span>SELLS <strong>${sellN}</strong> ${tx.length ? moneyText(sellVal, 0) : ""}</span>
-    ${cluster ? '<span class="delta-new">CLUSTER BUY</span>' : ""}`;
+  $("insSummary").innerHTML = `<span>Buys <strong>${buyN}</strong> ${tx.length ? moneyText(buyVal, 0) : ""}</span>
+    <span>Sells <strong>${sellN}</strong> ${tx.length ? moneyText(sellVal, 0) : ""}</span>
+    ${cluster ? '<span class="delta-new">Cluster buy</span>' : ""}`;
   if (!tx.length) {
     $("insBody").innerHTML = "";
     setFresh("insFresh");
@@ -375,7 +405,7 @@ function renderInsiders(payload, mode) {
   }
   $("insBody").innerHTML = tx.slice(0, 18).map((x) => {
     const side = x.code === "P" ? "side-buy" : x.code === "S" ? "side-sell" : "side-other";
-    const label = x.code === "P" ? "BUY" : x.code === "S" ? "SELL" : (x.code || "");
+    const label = x.code === "P" ? "Buy" : x.code === "S" ? "Sell" : humanize(x.code || "");
     return `<tr>
       <td class="mono">${escapeHtml(dateText(x.transaction_date || x.filing_date))}</td>
       <td>${escapeHtml(x.owner_name || "")}<span class="hero-action"> ${escapeHtml(x.officer_title || x.role || "")}</span></td>
@@ -418,11 +448,11 @@ function renderFund(fund, fiFund, mode) {
   $("fundChart").innerHTML = svgFundChart(fund?.quarters || []);
   const inf = fund?.inflection || {};
   const infBits = [];
-  if (inf.score != null) infBits.push(`<span>INFLECTION <strong>${inf.score}/${inf.max_score || 4}</strong></span>`);
-  if (inf.revenue_growth_accelerating != null) infBits.push(`<span>REV ACCEL <strong>${inf.revenue_growth_accelerating ? "YES" : "NO"}</strong></span>`);
-  if (inf.margins_turning_up != null) infBits.push(`<span>MARGINS UP <strong>${inf.margins_turning_up ? "YES" : "NO"}</strong></span>`);
-  if (fiFund?.cash_sti != null) infBits.push(`<span>CASH <strong>${moneyText(fiFund.cash_sti, 0)}</strong></span>`);
-  if (fiFund?.debt_total != null) infBits.push(`<span>DEBT <strong>${moneyText(fiFund.debt_total, 0)}</strong></span>`);
+  if (inf.score != null) infBits.push(`<span>Inflection <strong>${inf.score}/${inf.max_score || 4}</strong></span>`);
+  if (inf.revenue_growth_accelerating != null) infBits.push(`<span>Rev accel <strong>${inf.revenue_growth_accelerating ? "Yes" : "No"}</strong></span>`);
+  if (inf.margins_turning_up != null) infBits.push(`<span>Margins up <strong>${inf.margins_turning_up ? "Yes" : "No"}</strong></span>`);
+  if (fiFund?.cash_sti != null) infBits.push(`<span>Cash <strong>${moneyText(fiFund.cash_sti, 0)}</strong></span>`);
+  if (fiFund?.debt_total != null) infBits.push(`<span>Debt <strong>${moneyText(fiFund.debt_total, 0)}</strong></span>`);
   $("fundInflect").innerHTML = infBits.join("");
   if (!qs.length) {
     $("fundBody").innerHTML = "";
@@ -453,23 +483,23 @@ function holderDelta(holder, changes) {
   const cik = holder.manager_cik;
   const name = holder.manager;
   const match = (arr) => (arr || []).find((x) => (cik && x.manager_cik === cik) || x.manager === name);
-  if (match(changes?.new_holders)) return { tag: "NEW", cls: "delta-new", pct: null };
-  if (match(changes?.exited_holders)) return { tag: "EXIT", cls: "delta-exit", pct: null };
+  if (match(changes?.new_holders)) return { tag: "New", cls: "delta-new", pct: null };
+  if (match(changes?.exited_holders)) return { tag: "Exit", cls: "delta-exit", pct: null };
   const up = match(changes?.increased);
-  if (up) return { tag: "ADD", cls: "delta-add", pct: up.shares_change };
+  if (up) return { tag: "Add", cls: "delta-add", pct: up.shares_change };
   const dn = match(changes?.decreased);
-  if (dn) return { tag: "TRIM", cls: "delta-trim", pct: dn.shares_change };
-  return { tag: "HOLD", cls: "", pct: 0 };
+  if (dn) return { tag: "Trim", cls: "delta-trim", pct: dn.shares_change };
+  return { tag: "Hold", cls: "", pct: 0 };
 }
 
 function renderInstitutions(payload, mode) {
   const holders = payload?.holders || [];
   const changes = payload?.changes || {};
   $("instSummary").innerHTML = payload
-    ? `<span>HOLDERS <strong>${payload.holder_count ?? holders.length}</strong></span>
-       ${payload.shares != null ? `<span>SHARES <strong>${Number(payload.shares).toLocaleString()}</strong></span>` : ""}
-       <span>NEW <strong>${changes.new_count ?? 0}</strong> ADD <strong>${changes.increased_count ?? 0}</strong> TRIM <strong>${changes.decreased_count ?? 0}</strong> EXIT <strong>${changes.exited_count ?? 0}</strong></span>
-       ${payload.period ? `<span>PERIOD <strong>${escapeHtml(payload.period)}</strong></span>` : ""}`
+    ? `<span>Holders <strong>${payload.holder_count ?? holders.length}</strong></span>
+       ${payload.shares != null ? `<span>Shares <strong>${Number(payload.shares).toLocaleString()}</strong></span>` : ""}
+       <span>New <strong>${changes.new_count ?? 0}</strong> Add <strong>${changes.increased_count ?? 0}</strong> Trim <strong>${changes.decreased_count ?? 0}</strong> Exit <strong>${changes.exited_count ?? 0}</strong></span>
+       ${payload.period ? `<span>Period <strong>${escapeHtml(payload.period)}</strong></span>` : ""}`
     : "";
   if (!holders.length) {
     $("instBody").innerHTML = "";
@@ -544,7 +574,7 @@ function renderFilings(mode) {
       const chip = it.days === null || it.days === undefined ? "" : (it.days >= 0 ? "T-" + it.days + "d" : "T+" + Math.abs(it.days) + "d");
       return `<div class="tl-node ${it.tier === 1 ? "t1" : ""} ${it.current ? "current" : ""}">
         <div class="tl-top"><strong class="mono">${escapeHtml(it.ticker || "")}</strong><span class="tl-days">${escapeHtml(chip)}</span></div>
-        <span class="tl-desc">${escapeHtml(cleanCopy(it.title || ""))}</span>
+        <span class="tl-desc" title="${escapeHtml(cleanCopy(it.title || ""))}">${escapeHtml(cleanCopy(it.title || ""))}</span>
         <span class="tl-date mono">${escapeHtml(it.date || "")}${it.tier ? " T" + it.tier : ""}</span>
       </div>`;
     }).join("")}</div>`
@@ -552,7 +582,7 @@ function renderFilings(mode) {
   const rows = [];
   const timeline = state.fi?.timeline || [];
   for (const f of timeline.slice(0, 12)) {
-    const ev = (f.events && f.events[0] && (f.events[0].summary || f.events[0].change_type)) || (f.items ? "Items " + f.items : f.form);
+    const ev = (f.events && f.events[0] && (f.events[0].summary || humanize(f.events[0].change_type))) || (f.items ? "Items " + f.items : f.form);
     rows.push({ date: f.filing_date, form: f.form, event: ev });
   }
   const hubFil = state.hub?.sections?.filing_intel?.data?.filings || [];
@@ -586,9 +616,9 @@ function renderJournal() {
     const vsTxt = vs == null ? "" : (Math.abs(Number(vs)) <= 1 && e.excess_20d_vs_spy_pct == null ? pctText(Number(vs) * 100) : pctText(vs));
     return `<tr>
       <td class="mono">${escapeHtml(dateText(e.date_logged || e.logged_at || e.event_date || e.note_date))}</td>
-      <td class="mono">${escapeHtml(e.catalyst_tier || e.tier_label || e.entry_type || "")}</td>
-      <td>${escapeHtml(cleanCopy(String(e.catalyst_detail || e.catalyst || e.event || e.body || e.call || "")).slice(0, 120))}</td>
-      <td>${resolved ? "RESOLVED" : "OPEN"}</td>
+      <td class="mono">${escapeHtml(humanizeCatalystType(e.catalyst_type || e.entry_type || "") || (e.catalyst_tier || e.tier ? "T" + (e.catalyst_tier || e.tier) : "") || (!/unclassified/i.test(String(e.tier_label || "")) ? humanize(e.tier_label || "") : ""))}</td>
+      <td class="cat-clamp" title="${escapeHtml(cleanCopy(String(e.catalyst_detail || e.catalyst || e.event || e.body || e.call || "")))}">${escapeHtml(cleanCopy(String(e.catalyst_detail || e.catalyst || e.event || e.body || e.call || "")))}</td>
+      <td>${resolved ? "Done" : "Open"}</td>
       <td class="num mono">${vsTxt}</td>
     </tr>`;
   }).join("");
@@ -648,7 +678,7 @@ async function hydrate(sym) {
     const src = $("verdictSource");
     if (!pill || !reason) return;
     const code = String(v?.verdict || "WATCH").toUpperCase();
-    pill.textContent = code;
+    pill.textContent = shortVerdict(code);
     pill.className = "ol-verdict-pill " + (code === "BUY-ELIGIBLE" ? "buy" : code === "NO-TRADE" ? "notrade" : "watch");
     reason.textContent = v?.reason || "";
     if (src) src.textContent = "";
@@ -839,6 +869,7 @@ function boot() {
     ],
   });
   fitTickerNav();
+  watchRegimeChrome();
   paintSeed();
   writeTickerUrl(state.ticker);
   loadTickerTimeline(state.ticker);
@@ -909,7 +940,7 @@ async function hydrateVerdictBanner(sym) {
   }
   const v = res.data;
   const verdict = String(v.verdict || "AVOID/NO-TRADE").toUpperCase();
-  pill.textContent = verdict;
+  pill.textContent = shortVerdict(verdict);
   pill.className = "vb-pill mono " + (verdict === "BUY-ELIGIBLE" ? "vb-pill-buy" : verdict === "WATCH" ? "vb-pill-watch" : "vb-pill-avoid");
   if (regime) {
     regime.textContent = v.iwm_regime ? "Regime: " + v.iwm_regime : "";
@@ -925,11 +956,13 @@ async function hydrateVerdictBanner(sym) {
       const s = String(st || "").toUpperCase();
       if (!s || s === "MISSING" || s === "UNKNOWN" || s === "UNMEASURED") return "";
       const cls = s === "PASS" ? "vb-q-pass" : s === "FAIL" ? "vb-q-fail" : "vb-q-miss";
-      return `<span class="vb-q ${cls}">${escapeHtml(lbl)}: ${escapeHtml(s)}</span>`;
+      const shownSt = s === "PASS" ? "Pass" : s === "FAIL" ? "Fail" : humanize(s);
+      return `<span class="vb-q ${cls}">${escapeHtml(lbl)}: ${escapeHtml(shownSt)}</span>`;
     }).join("");
   }
-  reason.textContent = v.reason_line || "";
-  if (v.reason_line) pill.title = String(v.reason_line);
+  const reasonLine = cleanCopy(v.reason_line || "");
+  reason.textContent = isChromeLine(reasonLine) ? "" : reasonLine;
+  if (reason.textContent) pill.title = reason.textContent;
 }
 
 
@@ -939,7 +972,7 @@ function escTl(v) {
 
 function timelineNode(ev, sym) {
   const days = ev.days_until;
-  const dayLabel = days === null || days === undefined ? "" : days < 0 ? "past" : days === 0 ? "TODAY" : "T-" + days + "d";
+  const dayLabel = days === null || days === undefined ? "" : days < 0 ? "T+" + Math.abs(days) + "d" : days === 0 ? "Today" : "T-" + days + "d";
   const current = String(ev.ticker || "").toUpperCase() === sym ? " current" : "";
   const evText = cleanCopy(ev.event || "");
   return '<div class="tl-node cd-node' + current + '" data-t="' + escTl(ev.ticker) + '" title="' + escTl(evText) + '">' +
@@ -961,10 +994,17 @@ async function loadTickerTimeline(sym) {
   for (const entry of entries) {
     const ticker = String(entry.ticker || "").toUpperCase();
     const date = entry.event_date || entry.catalyst_date || entry.date;
-    const label = cleanCopy(entry.event || entry.title || entry.catalyst || entry.thesis);
+    const label = cleanCopy(entry.event || entry.title || entry.catalyst || entry.thesis) || humanizeCatalystType(entry.catalyst_type || entry.type || "");
     if (!ticker || !date || !label) continue;
     if (events.some((ev) => String(ev.ticker || "").toUpperCase() === ticker && ev.date === date)) continue;
     events.push({ ticker, date, event: label, tier: entry.tier, days_until: null });
+  }
+  if (!events.length) {
+    for (const seed of BENCH_SEED) {
+      const date = seed.trim_before || seed.earnings_approx;
+      if (!date) continue;
+      events.push({ ticker: seed.ticker, date, event: cleanCopy(seed.action_label), tier: seed.catalyst_tier, days_until: daysUntil(date) });
+    }
   }
   const ordered = events.slice().sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
   const own = ordered.filter((ev) => String(ev.ticker || "").toUpperCase() === sym);
@@ -975,6 +1015,20 @@ async function loadTickerTimeline(sym) {
   rail.querySelectorAll(".tl-node").forEach((n) => n.addEventListener("click", () => {
     if (n.dataset.t) switchTicker(n.dataset.t);
   }));
+}
+
+function humanizeRegimeChrome() {
+  const el = document.getElementById("regimeState");
+  if (!el) return;
+  const next = String(el.textContent || "").replace(/\bCASH\b/g, "Cash").replace(/\bOPEN\b/g, "Open").replace(/\bGATE\b/g, "Gate");
+  if (next !== el.textContent) el.textContent = next;
+}
+function watchRegimeChrome() {
+  humanizeRegimeChrome();
+  const el = document.getElementById("regimeState");
+  if (!el || el.dataset.humanized === "1") return;
+  el.dataset.humanized = "1";
+  new MutationObserver(humanizeRegimeChrome).observe(el, { childList: true, characterData: true, subtree: true });
 }
 
 function fitTickerNav() {

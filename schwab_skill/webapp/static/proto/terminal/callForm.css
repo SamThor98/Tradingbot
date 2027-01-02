@@ -19,6 +19,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius, 10px);
   min-width: 0;
+  max-width: 100%;
 }
 .dcf-top {
   display: grid;
@@ -112,7 +113,11 @@
 }
 .dcf-kpi strong { font-size: 14px; }
 
+@media (max-width: 1100px) {
+  .dcf-top { grid-template-columns: 1fr 1fr; }
+}
 @media (max-width: 768px) {
+  .dcf-form { padding: 8px; }
   .dcf-top { grid-template-columns: 1fr 1fr; }
   .dcf-q { grid-template-columns: 1fr; }
 }

@@ -259,7 +259,6 @@
               <a href="#scanStudioPanel" data-nav-screens="operations">Scan studio</a>
               <a href="#operatorAgentsSection" data-nav-screens="operations">Operator desk</a>
               <a href="#grokReviewSection" data-nav-screens="operations">Grok review</a>
-              <a href="#agentMonitorSection" data-nav-screens="operations">Agent monitor</a>
           <a href="#scanDetailPanel" data-nav-screens="operations">Review setup</a>
           <a href="#pendingSection" data-nav-screens="operations">Approve trades</a>
           <a href="#catalystScorecardSection" data-nav-screens="operations">Scorecard</a>
@@ -393,7 +392,7 @@
       <section id="stage2ForwardScorecardSection" class="card operations-surface stage2-forward-scorecard" aria-label="Stage 2 v4 forward paper scorecard" data-state="loading">
         <div class="section-title">
           <h2>Stage 2 v4 forward paper</h2>
-          <small class="muted">Paper only. First read at 10 closed trades.</small>
+          <small class="muted">First read at 10 trades</small>
         </div>
         <div id="stage2ForwardScorecardBody" role="status">
           <p class="muted"></p>
@@ -416,7 +415,6 @@
       <section id="readyBenchSection" class="card operations-surface ready-bench" aria-label="Ready bench desk" data-state="loading">
         <div class="section-title">
           <h2>Ready bench</h2>
-          <small class="muted">B0_IWM rails. Display only.</small>
         </div>
         <div id="readyBenchBody" role="status">
           <p class="muted"></p>
@@ -928,9 +926,7 @@
             <span class="muted today-fold-hint"></span>
           </summary>
           <section id="operatorAgentsSection" class="card operations-surface" aria-label="Operator desk">
-            <p class="muted small">
-              Advisory only. No orders.
-            </p>
+            
             <div class="scan-title-meta">
               <label class="muted" for="operatorDeskTicker">Ticker</label>
               <input id="operatorDeskTicker" type="text" maxlength="12" placeholder="Optional" autocomplete="off" />
@@ -995,23 +991,6 @@
           import { bindGrokReview } from "/static/panels/grokReview.js?v=__APP_VERSION__";
           bindGrokReview();
         </script>
-        <details id="agentMonitorSection" class="today-fold operations-surface" open>
-          <summary class="today-fold-summary">
-            <span>Agent monitor</span>
-            <span class="muted today-fold-hint"></span>
-          </summary>
-          <section class="card operations-surface" aria-label="Agent monitor">
-            <p class="muted small"></p>
-            <div class="inline-form compact">
-              <button id="agentMonitorRefreshBtn" type="button" class="btn small secondary">Refresh</button>
-            </div>
-            <div id="agentMonitorPanel" aria-live="polite"><p class="muted small"></p></div>
-          </section>
-        </details>
-        <script type="module">
-          import { bindAgentMonitor } from "/static/panels/agentMonitor.js?v=__APP_VERSION__";
-          bindAgentMonitor();
-        </script>
         <details id="todayTabAgent" class="today-fold operations-surface">
           <summary class="today-fold-summary">
             <span>Prompt agent</span>
@@ -1042,23 +1021,6 @@
             <div id="debateTabAgentPanel" aria-live="polite"><p class="muted small"></p></div>
           </section>
         </details>
-        <details id="tabAgentsSection" class="today-fold operations-surface">
-          <summary class="today-fold-summary">
-            <span>Tab agents</span>
-            <span class="muted today-fold-hint"></span>
-          </summary>
-          <section class="card operations-surface" aria-label="Tab agents">
-            <p class="muted small"></p>
-            <div class="inline-form compact">
-              <button id="tabAgentsRefreshBtn" type="button" class="btn small secondary">Refresh</button>
-            </div>
-            <div id="tabAgentsPanel" aria-live="polite"><p class="muted small"></p></div>
-          </section>
-        </details>
-        <script type="module">
-          import { bindTabAgents } from "/static/panels/tabAgents.js?v=__APP_VERSION__";
-          bindTabAgents();
-        </script>
         </div>
       <section id="settledLessonsSection" class="card settled-lessons-card operations-surface" aria-label="Settled lessons" data-state="loading">
         <details id="settledLessonsFold" class="today-fold">
@@ -1329,7 +1291,6 @@
       <section id="capitalFlowScannerSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" data-state="empty" aria-label="Capital-flow universe scanner">
         <div class="section-title">
           <h2>Capital-flow universe scanner</h2>
-          <small class="muted">Display only.</small>
         </div>
         <div class="capital-flow-toolbar">
           <button type="button" class="btn small" id="capitalFlowScanRunBtn">Run Scan Now</button>
@@ -1339,7 +1300,6 @@
       <section id="stockPersonalitySection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Stock personality">
         <div class="section-title">
           <h2>Stock personality</h2>
-          <small class="muted">Display only.</small>
         </div>
         <form id="stockPersonalityForm" class="stock-personality-controls">
           <label class="field-label" for="stockPersonalityTicker">Ticker</label>
@@ -1354,7 +1314,6 @@
       <section id="fourPillarScreenerSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" data-state="empty" aria-label="Four-pillar candidates screener">
         <div class="section-title">
           <h2>Four-Pillar Candidates</h2>
-          <small class="muted">Display only.</small>
           <p class="muted" id="fourPillarP4Legend" data-pillar4-legend></p>
         </div>
         <div class="four-pillar-toolbar">
@@ -1386,7 +1345,6 @@
       <section id="benchHealthSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" data-state="empty" aria-label="Ready Bench health">
         <div class="section-title">
           <h2>Bench Health</h2>
-          <small class="muted">Display only.</small>
         </div>
         <div class="bench-health-toolbar">
           <button type="button" class="btn small" id="benchHealthRefreshBtn">Refresh</button>
@@ -1823,7 +1781,6 @@
           <a class="btn small secondary" href="#onboardingSection">Connect Schwab</a>
           <a class="btn small secondary settings-summary-presets-link" href="#settingsSection">Risk presets</a>
           <a class="btn small secondary" href="#settingsAccountPanel">Account security</a>
-          <a class="btn small secondary" href="/data">Data health</a>
         </nav>
       </section>
 
@@ -2885,7 +2842,7 @@
       <section id="threeMindsPaperSection" class="card backtest-surface" aria-label="Three minds paper book" data-state="loading">
         <div class="section-title">
           <h2>Three minds paper book</h2>
-          <small class="muted">Paper only. No orders.</small>
+          
         </div>
         <div id="threeMindsPaperBody" role="status">
           <p class="muted"></p>
@@ -3526,13 +3483,7 @@
         <article id="activitySection" class="card hidden" aria-hidden="true"></article>
       </section>
 
-      <footer class="site-footer card" role="group" aria-label="Legal notices">
-        <p>
-          <strong>Not investment advice.</strong> Informational only; past performance does not guarantee future results.
-          <a href="/static/legal.html">Full legal &amp; risk disclosures</a>
-          <a href="/data" class="muted small">Data health</a>
-        </p>
-      </footer>
+      <footer class="site-footer" role="contentinfo"><a href="/static/legal.html">Legal</a> · <a href="/data">Data health</a></footer>
     </main>
 
     <div id="tradeDrawerBackdrop" class="trade-drawer-backdrop" hidden></div>
@@ -3678,7 +3629,7 @@
           and <strong>System</strong> (health and settings).
         </p>
         <ul class="muted" style="margin: 0.5rem 0 0.75rem 1rem">
-          <li><strong>Home:</strong> decision inbox and CIO briefing. Nothing here places an order.</li>
+          <li><strong>Home:</strong> decision inbox and CIO briefing.</li>
           <li><strong>Ticker:</strong> search a symbol, then read the company file and stored evidence.</li>
           <li><strong>Research Desk:</strong> brief, prospective evidence, terrain, and source coverage.</li>
           <li><strong>Ideas:</strong> scanner, screener, driver studies, and the review queue.</li>

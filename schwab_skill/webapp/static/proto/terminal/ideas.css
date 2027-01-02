@@ -13,8 +13,36 @@
 
 .ideas-split { grid-template-columns: minmax(0, 7fr) minmax(260px, 3fr); }
 
-.ideas-table td { padding: 8px 10px; }
+.ideas-table td { padding: 8px 10px; min-width: 0; }
 .ideas-table .zone-cell { min-width: 180px; }
+.ideas-table, .ideas-table th, .ideas-table td { max-width: 100%; }
+.zone-pill, .tier-badge, .bench-badge, .idea-tag, .status-pill, .lvl-badge {
+  white-space: nowrap;
+}
+.idea-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--elevated, var(--surface));
+  color: var(--text);
+  font-size: 11px;
+  line-height: 1.3;
+}
+.cat-tags { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
+.ideas-table .zone-meta-row { flex-wrap: wrap; gap: 3px 6px; }
+.ideas-table .zone-meta-row > * { white-space: nowrap; flex-shrink: 0; }
+.ideas-table .cat-txt {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+  max-width: 180px;
+  line-height: 1.35;
+}
+.ideas-table .sym-cell { flex-wrap: nowrap; }
 
 .flow-score { font-family: var(--mono); font-weight: 700; color: var(--text); }
 
@@ -34,10 +62,24 @@
 .idea-card .bc-px strong { font-size: 16px; color: var(--text); }
 .idea-card .bc-bottom { display: flex; flex-direction: column; gap: 6px; }
 
+@media (min-width: 1440px) {
+  .workspace.page { padding-left: 18px; padding-right: 18px; }
+  .ideas-table th, .ideas-table td { padding: 9px 10px; }
+  .ideas-table .cat-txt { max-width: 200px; }
+}
 @media (max-width: 768px) {
   .ideas-split { grid-template-columns: 1fr; }
   .ideas-toolbar-row { align-items: stretch; }
   .mode-switch { width: 100%; }
+  .workspace.page { padding-left: 10px; padding-right: 10px; }
+  .idea-card .cat-txt {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: normal;
+    max-width: 100%;
+  }
 }
 @media (min-width: 769px) {
   .ideas-table th, .ideas-table td { padding-left: 6px; padding-right: 6px; }
@@ -45,6 +87,6 @@
   .ideas-table .zone-cell { min-width: 195px; }
   .ideas-table td:first-child { min-width: 92px; }
   .ideas-table td:first-child .sector-sub { overflow-wrap: normal; word-break: normal; }
-  .ideas-table .cat-txt { max-width: 150px; }
+  .ideas-table .cat-txt { max-width: 160px; }
   .ideas-table td:last-child .btn-ghost { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
 }

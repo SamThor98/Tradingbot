@@ -1,5 +1,5 @@
 /**
- * Loads the read-only IWM gate tile into #iwmGateBody.
+ * Loads the IWM gate tile into #iwmGateBody.
  */
 
 import { api } from "../modules/api.js";

@@ -1,5 +1,5 @@
 /**
- * Loads the read-only catalyst scorecard into #catalystScorecardBody.
+ * Loads the catalyst scorecard into #catalystScorecardBody.
  * The rendered table uses a focusable horizontal scroll region.
  */
 

@@ -98,7 +98,7 @@ function basePayload(overrides = {}) {
 test("existing decision-record form and human actions stay present", () => {
   const html = decisionInboxHtml(basePayload(), "candidate-UFPT");
   assert.match(html, /Record decision/);
-  assert.match(html, /Does not place an order/);
+  assert.doesNotMatch(html, /Does not place an order/i);
   assert.match(html, /data-inbox-form="candidate-UFPT"/);
   assert.match(html, /name="action"/);
   assert.match(html, /value="acknowledge"/);

@@ -71,7 +71,7 @@ import {
 } from "../modules/funnelFilter.js";
 import { wireScanRankWhyTooltips } from "../modules/floatTooltip.js";
 import { normalizeScanSignal } from "../modules/scanSignals.js";
-import { buildDiagnosticsSummary } from "./scanDiagnostics.js";
+import { buildDiagnosticsSummary, regimeCashLine } from "./scanDiagnostics.js";
 
 const QUALIFIED_ROWS_DEFAULT_LIMIT = 20;
 const NEAR_MISS_DEFAULT_LIMIT = 10;
@@ -1290,10 +1290,11 @@ export function renderScanRows(signalsInput = []) {
     const diag = state.lastScanDiagnostics || {};
     const scanBlocked = scanned && Number(diag.scan_blocked) > 0;
     const incomplete = scanned && (Boolean(diag.scan_incomplete || diag.incomplete) || Number(diag.scan_partial) > 0);
+    const cashLine = scanBlocked ? regimeCashLine(diag) : "";
     const emptyTitle = !scanned
       ? "No scan yet"
       : scanBlocked
-        ? "Scan blocked"
+        ? cashLine
         : incomplete
           ? "Scan incomplete"
           : "Zero candidates";
@@ -1301,8 +1302,7 @@ export function renderScanRows(signalsInput = []) {
     if (!scanned) {
       emptySub = "Run Scan.";
     } else if (scanBlocked) {
-      const reason = String(diag.scan_blocked_reason || "").trim().replace(/[_-]+/g, " ");
-      emptySub = reason ? `Blocked: ${reason}.` : "Scan blocked.";
+      emptySub = "";
     } else if (incomplete) {
       emptySub = "Scan did not finish.";
     } else if (statusFilter !== "pass") {

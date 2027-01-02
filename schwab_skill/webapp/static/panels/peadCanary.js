@@ -172,7 +172,7 @@ export function renderPeadCanarySleeve(diag = {}) {
 
   const dq = sleeve.data_quality || "—";
   const parts = [
-    "paper only · not executable",
+    "Paper",
     sleeve.rank_arm,
     `top ${sleeve.rank_top_n}`,
     `eval ${sleeve.evaluated}`,
@@ -223,7 +223,7 @@ export function renderPeadCanarySleeve(diag = {}) {
     </table>
   </div>
   <div id="peadCanaryForward"></div>
-  <p class="muted small pead-canary-footnote">Paper only. Stage 2 remains the executable book.</p>`;
+  `;
   root.dataset.state = "ready";
   paintPeadCanaryForward();
 }

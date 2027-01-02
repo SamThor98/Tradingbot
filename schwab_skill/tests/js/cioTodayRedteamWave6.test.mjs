@@ -61,7 +61,7 @@ test("seven answers remain and briefing html has no order path", () => {
   const html = cioBriefingHtml(brief, {
     readiness: summarizeCioProspectiveReadiness(loadedPayload(), { ok: true }),
   });
-  assert.match(html, /Decision support only. Nothing here places or prepares an order/);
+  assert.doesNotMatch(html, /Decision support only. Nothing here places or prepares an order/i);
   assert.doesNotMatch(html, /approveTrade|placeOrder|data-approve|\/api\/pending-trades\/approve/i);
   assert.equal(brief.items.length, 7);
 });

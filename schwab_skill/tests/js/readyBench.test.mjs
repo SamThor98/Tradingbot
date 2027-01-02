@@ -99,16 +99,19 @@ test("success renderer shows gate, rails, KLIC tag, and filing link", () => {
   assert.match(html, /KLIC/);
   assert.match(html, /Cyclical exception/);
   assert.match(html, /ready-bench-tag--cyclical/);
-  assert.match(html, /In starter zone/);
+  assert.match(html, /Buy zone/);
   assert.match(html, /ready-bench-zone--green/);
   assert.match(html, /within \+20% rail/);
   assert.match(html, /outside \+20% rail/);
   assert.match(html, /\/api\/filing-intel\/ticker\/KLIC/);
   assert.match(html, /section=filings&amp;ticker=KLIC/);
-  assert.match(html, /Display only/);
+  assert.match(html, /rb-rules-details/);
+  assert.match(html, /Sizing rules/);
+  assert.match(html, /Hard floor first/);
   assert.match(html, /0.48x/);
   assert.match(html, /-25/);
-  assert.match(html, /Display &amp; planning only/);
+  assert.doesNotMatch(html, /Display only/);
+  assert.doesNotMatch(html, /Display &amp; planning only/);
   assert.match(html, /Stop -12%/);
   assert.match(html, /1.00x starter/);
   assert.match(html, /aria-label="IWM gate RISK_ON"/);
@@ -140,7 +143,8 @@ test("Tier 1 row shows the wider stop and smaller starter size", () => {
   const html = readyBenchHtml(view);
   assert.match(html, /Stop -25%/);
   assert.match(html, /0.48x starter/);
-  assert.match(html, /Display &amp; planning only/);
+  assert.match(html, /rb-rules-details/);
+  assert.doesNotMatch(html, /Display &amp; planning only/);
 });
 
 test("cash gate surfaces the IWM banner", () => {
@@ -152,9 +156,11 @@ test("cash gate surfaces the IWM banner", () => {
     }),
   });
   const html = readyBenchHtml(view);
-  assert.match(html, /CASH — IWM below 200-day SMA/);
+  assert.match(html, /Cash — IWM below 200d/);
   assert.match(html, /role="alert"/);
   assert.match(html, /ready-bench-pill--bad/);
+  assert.match(html, /200\.00/);
+  assert.match(html, /220\.00/);
 });
 
 test("renderer escapes filing headlines", () => {
@@ -218,4 +224,34 @@ test("renderer rejects unsafe filing hrefs and unknown zone colors", () => {
   assert.doesNotMatch(html, /onclick=/i);
   assert.match(html, /href="#filingIntelSection"/);
   assert.match(html, /ready-bench-zone--muted/);
+});
+
+test("zone pills stay short and filing summaries collapse long bracketed text", () => {
+  const view = readyBenchView({
+    ok: true,
+    data: sampleData({
+      rows: [
+        sampleRow({
+          zone_status: { id: "between_starter_and_stop", label: "between starter and stop", color: "amber" },
+          filing_intel: {
+            event_count: 208,
+            latest_event_date: "2020-11-06",
+            latest_headline: "[Working-capital drain widened after the 10-Q restated inventory and receivables]",
+            api_href: "/api/filing-intel/ticker/KLIC",
+            ui_href: "/?screen=research&section=filings&ticker=KLIC",
+          },
+        }),
+      ],
+    }),
+  });
+  const html = readyBenchHtml(view);
+  assert.match(html, /Near stop/);
+  assert.doesNotMatch(html, /between starter and stop/);
+  assert.match(html, /rb-filing-details/);
+  assert.match(html, /208 events/);
+  assert.doesNotMatch(html, /\[Working-capital/);
+  assert.match(html, /Working-capital drain widened/);
+  const summary = html.match(/rb-filing-details[\s\S]*?<summary>([^<]*)<\/summary>/);
+  assert.ok(summary);
+  assert.ok(summary[1].length <= 64);
 });

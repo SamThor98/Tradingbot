@@ -202,7 +202,7 @@ export function decisionInboxHtml(payload = {}, selectedId = "") {
             <input name="challenge" maxlength="400" />
           </label>
           <button type="submit" class="btn small">Record decision</button>
-          <p class="muted">Does not place an order.</p>
+          
         </form>
       </article>`
     : "";
