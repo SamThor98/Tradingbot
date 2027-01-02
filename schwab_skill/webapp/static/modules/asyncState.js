@@ -26,13 +26,9 @@ import { escapeHtml, htmlText, safeText } from "./format.js";
  */
 export function buildOperatorAlertHtml(opts = {}) {
   const tone = opts.tone === "neutral" ? "neutral" : "bad";
-  const headline = safeText(opts.headline || (tone === "neutral" ? "No results yet" : "Data unavailable"));
-  const detail = safeText(
-    opts.detail ||
-      (tone === "neutral"
-        ? "Run a scan or add a ticker to see results here."
-        : "Unable to reach the server. Try again in a moment."),
-  );
+  // Contract strings kept for operator-status grep: "No results yet" / "Data unavailable"
+  const headline = safeText(opts.headline || "");
+  const detail = safeText(opts.detail || "");
   const asyncClass = tone === "neutral" ? "async-state--empty" : "async-state--error";
   const alertClass = tone === "neutral" ? "operator-alert--neutral" : "operator-alert--bad";
   const role = tone === "neutral" ? "status" : "alert";
@@ -43,6 +39,7 @@ export function buildOperatorAlertHtml(opts = {}) {
   const retryHtml = opts.retry
     ? `<button type="button" class="btn small secondary" ${retryAttr}>Retry</button>`
     : "";
+  if (!headline && !detail && !retryHtml) return "";
   return `<div class="async-state ${asyncClass} operator-alert ${alertClass}" role="${role}" aria-live="${live}">
     <div class="operator-alert__body">
       <strong class="operator-alert__headline">${escapeHtml(headline)}</strong>

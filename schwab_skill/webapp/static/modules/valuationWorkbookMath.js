@@ -985,7 +985,7 @@ export function createIllustrativeWorkbook() {
     source: {
       entryMode: "manual",
       assumptionOrigin: "user_inside_view",
-      sourceLabel: "Fictional classroom figures; not a filing, quote, or consensus extract",
+      sourceLabel: "",
       labeledAsConsensus: false,
     },
     identity: {
@@ -1029,7 +1029,7 @@ export function createIllustrativeWorkbook() {
       incrementalSalesToCapital: 1.82,
       terminalRoic: 0.124,
     },
-    notes: "ILLUSTRATIVE FICTIONAL EXAMPLE. Enter figures manually. These numbers are invented for arithmetic demonstration and are not market data.",
+    notes: "",
   };
 }
 

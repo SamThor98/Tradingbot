@@ -50,7 +50,7 @@ function topReliabilitySource(calibration = {}) {
 export function renderCalibrationSummaryStrip(container, data = {}) {
   if (!container) return;
   if (data.empty) {
-    container.textContent = "No calibration snapshot";
+    container.textContent = "";
     return;
   }
   const ss = data.self_study || {};
@@ -128,7 +128,7 @@ export function renderCalibrationLedgerSources(container, ledger = {}) {
   const counts = ledger.recent_source_counts;
   const rowCount = safeNum(ledger.row_count, 0);
   if (!counts || typeof counts !== "object" || !Object.keys(counts).length) {
-    container.innerHTML = `<p class="muted">No hypothesis ledger rows yet.</p>`;
+    container.innerHTML = "";
     return;
   }
   const pills = Object.entries(counts)
@@ -157,7 +157,7 @@ export function renderCalibrationReliabilityDiagram(container, calibration = {})
   if (!container) return;
   const bySource = calibration?.by_source;
   if (!bySource || typeof bySource !== "object" || !Object.keys(bySource).length) {
-    container.innerHTML = `<p class="muted">No reliability buckets yet.</p>`;
+    container.innerHTML = "";
     return;
   }
 
@@ -172,7 +172,7 @@ export function renderCalibrationReliabilityDiagram(container, calibration = {})
     .sort((a, b) => b.samples - a.samples);
 
   if (!rows.length) {
-    container.innerHTML = `<p class="muted">No scored hypothesis samples yet.</p>`;
+    container.innerHTML = "";
     return;
   }
 

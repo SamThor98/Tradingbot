@@ -135,7 +135,7 @@ function itemHtml(item, sourcesById) {
   return `<article class="rad-item" data-rad-id="${htmlText(item.id)}">
     <h5>${htmlText(item.id)}</h5>
     <p>${htmlText(item.why)}</p>
-    ${changed.length ? `<p class="rad-warn">Evidence changed since this review: ${htmlText(changed.join(", "))}. The figures below are from the review, not current.</p>` : ""}
+    ${changed.length ? `<p class="rad-warn">Evidence changed since this review: ${htmlText(changed.join(", "))}</p>` : ""}
     ${unverified.length ? `<p class="rad-warn">Evidence not rechecked since this review: ${htmlText(unverified.join(", "))}.</p>` : ""}
     <p><strong>What would change this:</strong> ${htmlText(item.actionable_when || "Not stored")}</p>
     <details>
@@ -144,7 +144,7 @@ function itemHtml(item, sourcesById) {
       ${item.prereg_text ? `<p>Preregistered as: ${htmlText(item.prereg_text)}</p>` : ""}
       ${item.unknown_reason ? `<p> ${htmlText(item.unknown_reason)}</p>` : ""}
       <h6>Measured</h6>
-      ${isObject(item.measured) ? factsHtml(item.measured) : "<p>No measured result is stored. That is not a zero.</p>"}
+      ${isObject(item.measured) ? factsHtml(item.measured) : ""}
       ${isObject(item.scope) ? `<h6>Study scope</h6>${factsHtml(item.scope)}` : ""}
       <h6>Sources</h6>
       <ul class="rad-sources">${sources.map(sourceHtml).join("")}</ul>
@@ -154,8 +154,8 @@ function itemHtml(item, sourcesById) {
 
 export function alphaDispositionUnavailableHtml(reason) {
   return `<section class="rad" data-rad-status="unavailable">
-    <p class="rad-banner" role="status">Unavailable. ${htmlText(reason || "No reason was given.")}</p>
-    <p>No candidate dispositions are shown, and none should be assumed.</p>
+    <p class="rad-banner" role="status">${htmlText(reason || "")}</p>
+    <p></p>
   </section>`;
 }
 
@@ -166,7 +166,7 @@ export function researchAlphaDispositionHtml(payload) {
   const changed = payload.changed_source_ids;
   const unverified = payload.unverified_source_ids;
   const floors = isObject(payload.gate)
-    ? `<p>Promotion floors: mean profit factor ${floorHtml(payload.gate.pf_mean)}, worst-era profit factor ${floorHtml(payload.gate.worst_era_pf)}. Clearing them is necessary but does not promote anything.</p>`
+    ? `<p>PF ${floorHtml(payload.gate.pf_mean)} · worst era ${floorHtml(payload.gate.worst_era_pf)}</p>`
     : "";
   const tiles = GROUPS.map(
     ([key, title]) => `<div class="rad-kpi"><span>${title}</span><strong>${htmlText(payload.counts[key])}</strong></div>`,
@@ -180,10 +180,9 @@ export function researchAlphaDispositionHtml(payload) {
     </section>`;
   }).join("");
   return `<section class="rad" data-rad-status="${htmlText(payload.status)}">
-    <p class="rad-banner">Research only. No candidate here is promoted or tradeable.</p>
-    <p>${htmlText(payload.as_of)}. Candidates are grouped by outcome, not ranked.</p>
-    ${changed.length ? `<p class="rad-warn" role="status">Source files changed since this review: ${htmlText(changed.join(", "))}. Candidates that cite them are marked.</p>` : ""}
-    ${unverified.length ? `<p class="rad-warn" role="status">${unverified.length} of ${payload.sources.length} source files could not be rechecked on this machine. Candidates that cite them are marked.</p>` : ""}
+    <p>${htmlText(payload.as_of)}</p>
+    ${changed.length ? `<p class="rad-warn" role="status">Source files changed since this review: ${htmlText(changed.join(", "))}</p>` : ""}
+    ${unverified.length ? `<p class="rad-warn" role="status">${unverified.length} of ${payload.sources.length} source files could not be rechecked on this machine</p>` : ""}
     <div class="rad-kpis">${tiles}</div>
     ${floors}
     ${groups}

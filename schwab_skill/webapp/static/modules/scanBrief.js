@@ -184,7 +184,7 @@ export function buildLocalScanBrief(row = {}) {
     key_risks.push(`Event risk flagged${bits ? `: ${bits}` : ""}.`);
   }
   const dq = rawText(row._data_quality || row.data_quality).toLowerCase();
-  if (row.recent_8k) key_risks.push("Recent 8-K filing in the lookback window.");
+  if (row.recent_8k) key_risks.push("Recent 8-K.");
   const flags = Array.isArray(row.forensic_flags) ? row.forensic_flags.map((x) => String(x)) : [];
   if (flags.includes("beneish_manipulator")) key_risks.push("Forensic: Beneish manipulator flag.");
   if (flags.includes("altman_distress")) key_risks.push("Forensic: Altman distress zone.");
@@ -206,15 +206,15 @@ export function buildLocalScanBrief(row = {}) {
     catalyst_notes.push(`Filing guidance signal: ${guidance}.`);
   }
   if (row.breakout_confirmed === true) catalyst_notes.push("Breakout confirmed on the latest bar.");
-  else if (row.breakout_confirmed === false) catalyst_notes.push("Breakout is not confirmed on the latest bar.");
+  else if (row.breakout_confirmed === false) catalyst_notes.push("Breakout unconfirmed.");
   if (vol !== null) catalyst_notes.push(`Relative volume vs 50-day average: ${vol.toFixed(2)}x.`);
   if (vol !== null && vol < 1) {
-    catalyst_notes.push(`Weak breakout volume warning: ${vol.toFixed(2)}x is below 1.0x average.`);
+    catalyst_notes.push(`Weak breakout volume: ${vol.toFixed(2)}x.`);
     key_risks.push(`Weak breakout volume: relative volume ${vol.toFixed(2)}x.`);
   }
   const earnDays = optionalNum(row.days_to_earnings ?? row.earnings_distance_days ?? row.event_risk?.earnings_distance_days);
   if (earnDays !== null && earnDays >= 0 && earnDays <= 10) {
-    const earnLine = `Pre-earnings trim warning: earnings in ${Math.round(earnDays)} day(s). Trim or stand aside even if the trade is working.`;
+    const earnLine = `Earnings in ${Math.round(earnDays)}d.`;
     key_risks.push(earnLine);
     catalyst_notes.push(earnLine);
   }
@@ -239,8 +239,8 @@ export function buildLocalScanBrief(row = {}) {
   const sec_notes = [];
   if (secTag && secTag !== "unknown") sec_notes.push(`SEC risk tag: ${secTag}.`);
   const recency = optionalNum(row.filing_recency_days);
-  if (recency !== null) sec_notes.push(`Most recent filing context age: ${Math.round(recency)} day(s).`);
-  if (row.recent_8k) sec_notes.push("Recent 8-K is present in the lookback window.");
+  if (recency !== null) sec_notes.push(`Filing age: ${Math.round(recency)}d.`);
+  if (row.recent_8k) sec_notes.push("Recent 8-K.");
   for (const reason of row.sec_risk_reasons || []) {
     const txt = rawText(reason);
     if (txt) sec_notes.push(txt.endsWith(".") ? txt : `${txt}.`);
@@ -273,17 +273,17 @@ export function buildLocalScanBrief(row = {}) {
   }
   if (hardStop !== null && price !== null && price > 0) {
     const pct = ((price - hardStop) / price) * 100;
-    entry_stop_ideas.push(`Hard stop: ${hardStop.toFixed(2)} - ${pct.toFixed(1)}% under entry, never wider than -12%.`);
+    entry_stop_ideas.push(`Hard stop: ${hardStop.toFixed(2)} · ${pct.toFixed(1)}% · -12% cap.`);
   }
   if (wider && technicalStop !== null) {
-    entry_stop_ideas.push(`Technical support ${technicalStop.toFixed(2)} is wider than -12%; do not use that wider stop.`);
-    key_risks.push(`Technical support is wider than the -12% hard-stop cap.`);
+    entry_stop_ideas.push(`Technical support ${technicalStop.toFixed(2)} wider than -12%.`);
+    key_risks.push(`Technical support wider than -12%.`);
   } else if (smaStop !== null) {
-    entry_stop_ideas.push(`Technical invalidation: ${smaStop.toFixed(2)} - 3% under the 200-day.`);
+    entry_stop_ideas.push(`SMA stop: ${smaStop.toFixed(2)} · 3% under the 200-day.`);
   } else if (bandStop !== null) {
-    entry_stop_ideas.push(`Technical invalidation: ${bandStop.toFixed(2)} - 7% under price.`);
+    entry_stop_ideas.push(`Band stop: ${bandStop.toFixed(2)} · 7% under price.`);
   }
-  entry_stop_ideas.push("Position cap: keep this name at or under ~20% of portfolio market value.");
+  entry_stop_ideas.push("Position cap 20%.");
   if (price !== null && price > 0) entry_stop_ideas.push(`Last scan price: ${formatMoney(price)}.`);
   if (sma50 && sma50 > 0) entry_stop_ideas.push(`50-day SMA: ${sma50.toFixed(2)}.`);
   if (sma200 && sma200 > 0) entry_stop_ideas.push(`200-day SMA: ${sma200.toFixed(2)}.`);
@@ -295,7 +295,7 @@ export function buildLocalScanBrief(row = {}) {
   let verdict = "Watch";
   if (["fail", "failed", "error"].includes(dq) || flags.includes("beneish_manipulator") || flags.includes("altman_distress")) {
     verdict = "Skip";
-    verdictReasons.push("Hard forensic blocker on this row.");
+    verdictReasons.push("Forensic blocker.");
   } else if (
     (vol !== null && vol < 1) ||
     (earnDays !== null && earnDays >= 0 && earnDays <= 10) ||
@@ -303,12 +303,12 @@ export function buildLocalScanBrief(row = {}) {
     conviction === null
   ) {
     verdict = "Watch";
-    if (vol !== null && vol < 1) verdictReasons.push(`Relative volume is thin at ${vol.toFixed(2)}x.`);
-    else if (earnDays !== null && earnDays <= 10) verdictReasons.push("Earnings are approaching. Trim risk.");
-    else verdictReasons.push("Setup needs a closer look before taking the long.");
+    if (vol !== null && vol < 1) verdictReasons.push(`Relative volume ${vol.toFixed(2)}x.`);
+    else if (earnDays !== null && earnDays <= 10) verdictReasons.push(`Earnings in ${Math.round(earnDays)}d.`);
+    else verdictReasons.push("Watch.");
   } else {
     verdict = "Take";
-    verdictReasons.push("Scan row is kept and the -12% hard-stop rail is intact.");
+    verdictReasons.push("Hard stop -12%.");
   }
 
   return {
@@ -320,7 +320,7 @@ export function buildLocalScanBrief(row = {}) {
       reasons: trimLines(verdictReasons, 2),
       hard_stop: hardStop,
       technical_wider_than_cap: wider,
-      position_cap_note: "Keep this name at or under ~20% of portfolio market value.",
+      position_cap_note: "Cap ~20%.",
       red_flags: trimLines(key_risks.filter((line) => !/no hard risk blockers/i.test(line))),
       timing: earnDays !== null && earnDays >= 0 && earnDays <= 10 ? [`Earnings in ${Math.round(earnDays)} day(s).`] : [],
     },

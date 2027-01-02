@@ -22,7 +22,7 @@ export function renderTwoFaPanel() {
   if (!wrap) return;
   if (!state.publicConfig?.saas_mode) {
     wrap.setAttribute("data-async-state", "success");
-    wrap.innerHTML = `<p class="muted small">This local desk confirms live orders by typing the ticker. Authenticator codes are a hosted-account control and do not block approvals here.</p>`;
+    wrap.innerHTML = "";
     return;
   }
   // Security surface: a failed status fetch must be visible, not silent.
@@ -32,7 +32,7 @@ export function renderTwoFaPanel() {
       <div class="async-state async-state--error operator-alert operator-alert--bad" role="alert" aria-live="assertive">
         <div class="operator-alert__body">
           <strong class="operator-alert__headline">2FA status unavailable</strong>
-          <p class="operator-alert__detail">${htmlText(state.twoFaStatusError)} High-value approval protection cannot be confirmed.</p>
+          <p class="operator-alert__detail">${htmlText(state.twoFaStatusError)}</p>
         </div>
         <button type="button" class="btn small secondary" data-twofa-retry>Retry</button>
       </div>`;
@@ -44,9 +44,9 @@ export function renderTwoFaPanel() {
   const enabled = Boolean(st.enabled);
   const threshold = Number(st.high_value_threshold_usd || 0);
   const statusText = enabled
-    ? "2FA is enabled for high-value approvals."
-    : "2FA is currently disabled. High-value approvals will be blocked until enabled.";
-  const thresholdText = threshold > 0 ? `Threshold: ${formatMoney(threshold)} notional.` : "Threshold: not configured.";
+    ? "On"
+    : "Off";
+  const thresholdText = threshold > 0 ? formatMoney(threshold) : "";
   wrap.innerHTML = `
     <div class="muted small">${htmlText(statusText)} ${htmlText(thresholdText)}</div>
     <div class="inline-form compact" style="margin-top: 0.5rem">
@@ -70,14 +70,14 @@ export function renderTwoFaPanel() {
     }
     updateActionCenter({
       title: "2FA secret generated",
-      message: "Add the secret in your authenticator app, then enter a code and click Enable 2FA.",
+      message: "",
       severity: "info",
     });
   });
   document.getElementById("twoFaEnableBtn")?.addEventListener("click", async () => {
     const code = document.getElementById("twoFaCodeInput")?.value?.trim() || "";
     if (!code) {
-      updateActionCenter({ title: "2FA code required", message: "Enter a current authenticator code.", severity: "warn" });
+      updateActionCenter({ title: "2FA code", message: "", severity: "warn" });
       return;
     }
     const out = await api.post("/api/security/2fa/enable", { otp_code: code });
@@ -85,7 +85,7 @@ export function renderTwoFaPanel() {
       updateActionCenter({ title: "2FA enable unavailable", message: safeText(out.error), severity: "error" });
       return;
     }
-    updateActionCenter({ title: "2FA enabled", message: "High-value approvals now require OTP verification.", severity: "success" });
+    updateActionCenter({ title: "2FA enabled", message: "", severity: "success" });
     await refreshTwoFaStatus();
   });
 }
@@ -132,7 +132,7 @@ export async function submitEnableLiveTrading({
   logEvent({ kind: "system", severity: "info", message: "Live trading enabled for this account." });
   updateActionCenter({
     title: "Live trading enabled",
-    message: "You can approve pending trades; type the ticker in the dialog to confirm each order.",
+    message: "",
     severity: "success",
   });
   const phraseInput = document.getElementById("enableLiveTypedPhrase");

@@ -31,10 +31,12 @@ test("bounce, failed retest, and no retest yet keep their labels", () => {
   assert.equal(view.state, "success");
   assert.equal(view.bandPct, 0.03);
   const html = retestStatusHtml(view);
-  assert.match(html, /Bounce \(bullish\)/);
-  assert.match(html, /Failed retest \(bearish\)/);
+  assert.match(html, />Bounce</);
+  assert.doesNotMatch(html, /Bounce \(bullish\)/);
+  assert.match(html, />Failed</);
+  assert.doesNotMatch(html, /Failed retest \(bearish\)/);
   assert.doesNotMatch(html, /Breakout level unknown/);
-  assert.match(html, /Within 3%/);
+  assert.doesNotMatch(html, /Within 3%/);
   assert.doesNotMatch(html, /Sell|Place order|Approve|<input/i);
 });
 

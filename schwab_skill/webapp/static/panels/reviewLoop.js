@@ -54,7 +54,7 @@ function paintReviewSnapshot(stateName, opts = {}) {
 
 function renderRegimeTable(byRegime) {
   const entries = Object.entries(byRegime || {});
-  if (!entries.length) return '<div class="muted">No resolved packets yet.</div>';
+  if (!entries.length) return '';
   const rows = entries
     .map(([regime, s]) => {
       const fp = s.fp_rate != null ? pct(s.fp_rate, 1) : "—"; // ratio 0–1 from trade_review.false_positives_by_regime
@@ -66,7 +66,7 @@ function renderRegimeTable(byRegime) {
 
 function renderSetupTable(bySetup) {
   const entries = Object.entries(bySetup || {});
-  if (!entries.length) return '<div class="muted">No setup data yet.</div>';
+  if (!entries.length) return '';
   const rows = entries
     .map(([setup, s]) => {
       const decay = s.edge_decay != null ? Number(s.edge_decay).toFixed(3) : "—";
@@ -108,7 +108,7 @@ function renderFeatureLift(lift) {
       .join("");
     tables += sections;
   }
-  if (!tables) tables = '<div class="muted">No resolved cohorts yet.</div>';
+  if (!tables) tables = '';
 
   const pilot = l.pilot_recommendation || {};
   const ready = pilot.ready_for_single_era_pilot === true;
@@ -122,7 +122,7 @@ function renderFeatureLift(lift) {
 
 function renderProposals(tuning) {
   const proposals = (tuning || {}).proposals || [];
-  if (!proposals.length) return '<div class="muted">No tuning proposals.</div>';
+  if (!proposals.length) return '';
   const items = proposals
     .map(
       (p) => `<li>
@@ -138,7 +138,7 @@ function renderProposals(tuning) {
 
 function renderPackets(packets) {
   if (!Array.isArray(packets) || !packets.length) {
-    return '<div class="muted">No decision packets yet.</div>';
+    return '';
   }
   const rows = packets
     .slice(0, 15)
@@ -193,8 +193,8 @@ export function renderReviewLoopPanel(panel, review, packets, error) {
     <div class="preset-subsection"><h3>Recent decision packets</h3>${renderPackets(packets)}</div>`;
   if (statusState === "empty") {
     paintSystemPanelAlert(panel, "empty", {
-      headline: "No results yet",
-      message: "Execute trades and run backfill to resolve outcomes.",
+      headline: "",
+      message: "",
     });
   } else {
     paintSystemPanelSuccess(panel, html);
@@ -202,20 +202,20 @@ export function renderReviewLoopPanel(panel, review, packets, error) {
   setSystemStatusStrip(
     "reviewLoopStatusStrip",
     statusState,
-    total > 0 ? `${total} decision packet${total === 1 ? "" : "s"} tracked.` : "No decision packets yet.",
+    total > 0 ? `${total} decision packet${total === 1 ? "" : "s"} tracked.` : "",
     resolved > 0
       ? `${resolved} resolved packet${resolved === 1 ? "" : "s"} feeding false-positive diagnostics.`
-      : "Execute trades and run backfill to resolve outcomes.",
+      : "",
   );
   paintReviewSnapshot(statusState, {
     total: String(total),
     resolved: String(resolved),
     coverage: coverageLabel,
-    title: total > 0 ? `${total} decision packet${total === 1 ? "" : "s"} tracked.` : "No decision packets yet.",
+    title: total > 0 ? `${total} decision packet${total === 1 ? "" : "s"} tracked.` : "",
     detail:
       resolved > 0
         ? `${resolved} resolved packet${resolved === 1 ? "" : "s"} feeding false-positive diagnostics.`
-        : "Execute trades and run backfill to resolve outcomes.",
+        : "",
   });
 }
 
@@ -226,16 +226,16 @@ export async function refreshReviewLoop() {
   setSystemStatusStrip(
     "reviewLoopStatusStrip",
     "loading",
-    "Loading trade-review report.",
-    "Fetching diagnostics, proposals, and recent decision packets.",
+    "Loading",
+    "",
   );
   paintReviewSnapshot("loading", {
-    title: "Loading trade-review report.",
-    detail: "Fetching diagnostics, proposals, and recent decision packets.",
+    title: "Loading",
+    detail: "",
   });
   panel.innerHTML = `<div class="async-state async-state--loading muted" role="status">
     <span class="async-spinner" aria-hidden="true"></span>
-    <span>Loading trade-review report…</span>
+    <span>Loading</span>
   </div>`;
   const [reviewOut, packetsOut] = await Promise.all([
     api.get("/api/cockpit/review"),
@@ -277,8 +277,8 @@ export async function runReviewBackfill() {
   setSystemStatusStrip(
     "reviewLoopStatusStrip",
     "loading",
-    "Running outcome backfill.",
-    "Resolving matured decision packets for the review loop.",
+    "Running",
+    "",
   );
   try {
     // Mutation — one-shot, never auto-retry.

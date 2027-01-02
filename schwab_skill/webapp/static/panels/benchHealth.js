@@ -16,7 +16,10 @@ function currentFilters() {
 function paint(host, section, envelope) {
   const view = benchHealthView(envelope);
   host.innerHTML = benchHealthHtml(view);
-  if (section) section.setAttribute("data-state", view.state);
+  if (section) {
+    section.setAttribute("data-state", view.state);
+    section.hidden = view.state === "empty";
+  }
   host.querySelector("[data-bench-health-retry]")?.addEventListener("click", () => {
     void refreshBenchHealth();
   });
@@ -26,7 +29,7 @@ export async function refreshBenchHealth() {
   const host = document.getElementById("benchHealthBody");
   const section = document.getElementById("benchHealthSection");
   if (!host) return;
-  host.innerHTML = `<p class="muted">Loading.</p>`;
+  host.innerHTML = "";
   if (section) section.setAttribute("data-state", "loading");
   const envelope = await api.get(`/api/bench-health${currentFilters()}`, { timeoutMs: 30000 });
   paint(host, section, envelope);

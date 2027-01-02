@@ -5,44 +5,42 @@ const { morningNoteCopy } = await import("../../webapp/static/modules/morningNot
 
 test("before status is checked the note stays neutral", () => {
   assert.deepEqual(morningNoteCopy({}), {
-    allow: "Checking whether scans are allowed.",
-    name: "No name to open yet.",
-    risk: "Waiting for connection status.",
+    allow: "",
+    name: "",
+    risk: "",
   });
-  assert.equal(morningNoteCopy({ statusTimedOut: true }).allow, "Scan status timed out.");
-  assert.equal(morningNoteCopy({ signedOut: true }).allow, "Scans are blocked: sign in first.");
-  assert.equal(morningNoteCopy({ statusFailed: true }).allow, "Scan status failed.");
+  assert.equal(morningNoteCopy({ statusTimedOut: true }).allow, "Scan timed out");
+  assert.equal(morningNoteCopy({ signedOut: true }).allow, "Sign in");
+  assert.equal(morningNoteCopy({ statusFailed: true }).allow, "Scan status failed");
 });
 
 test("empty book is three sentences and does not invent a ticker", () => {
   const note = morningNoteCopy({ statusChecked: true });
   assert.deepEqual(note, {
-    allow: "Scans are allowed.",
-    name: "No name to open yet.",
-    risk: "Run a scan.",
+    allow: "",
+    name: "",
+    risk: "",
   });
 });
 
 test("a running scan does not tell the operator to start another scan", () => {
   const note = morningNoteCopy({ statusChecked: true, scanRunning: true });
-  assert.equal(note.risk, "Scan running. Results appear when it finishes.");
-  assert.equal(note.name, "No name to open yet.");
+  assert.equal(note.risk, "Scan running");
+  assert.equal(note.name, "");
 });
 
 test("blockers win in halt, then Schwab, then regime order", () => {
   assert.equal(
     morningNoteCopy({ statusChecked: true, killSwitch: true, schwabDisconnected: true, scanBlocked: true }).allow,
-    "Scans are blocked: trading halt.",
+    "Trading halt",
   );
   assert.equal(
     morningNoteCopy({ statusChecked: true, schwabDisconnected: true, scanBlocked: true }).allow,
-    "Scans are blocked: Schwab is not connected.",
+    "Schwab disconnected",
   );
-  assert.equal(morningNoteCopy({ statusChecked: true, scanBlocked: true }).allow, "Scans are blocked: regime.");
-  assert.equal(
-    morningNoteCopy({ statusChecked: true, scanBlocked: true }).risk,
-    "No candidate while entries are blocked.",
-  );
+  assert.equal(morningNoteCopy({ statusChecked: true, scanBlocked: true }).allow, "Cash — IWM below 200d");
+  assert.equal(morningNoteCopy({ statusChecked: true, scanBlocked: true }).risk, "");
+  assert.equal(morningNoteCopy({ statusChecked: true, scanBlocked: true }).name, "");
 });
 
 test("first skip-risk on the named row, one sentence", () => {
@@ -56,8 +54,8 @@ test("first skip-risk on the named row, one sentence", () => {
     },
     strategyLabel: "Stage 2 breakout",
   });
-  assert.equal(note.name, "Open NVDA first.");
-  assert.equal(note.risk, "Skip it if you will not hold through a high SEC-risk tag.");
+  assert.equal(note.name, "NVDA");
+  assert.equal(note.risk, "high SEC risk");
   assert.equal(note.risk.includes("low"), false);
 });
 
@@ -75,5 +73,5 @@ test("a clean name says why, including the stop rule", () => {
     },
     strategyLabel: "Stage 2 breakout",
   });
-  assert.equal(note.risk, "Clean: Stage 2 breakout, stop is 3% under the 200-day.");
+  assert.equal(note.risk, "Stage 2 breakout · Stop 3% under 200d");
 });

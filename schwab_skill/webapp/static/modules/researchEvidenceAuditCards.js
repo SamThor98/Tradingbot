@@ -22,7 +22,15 @@
  */
 
 import { escapeHtml } from "./format.js";
-import { displayReason } from "./humanize.js";
+import { displayReason, humanizeKey } from "./humanize.js";
+
+function plainLabel(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const lower = raw.toLowerCase();
+  if (lower === "missing" || lower === "unknown" || lower === "unmeasured") return "—";
+  return humanizeKey(lower) || displayReason(lower) || raw.replace(/_/g, " ");
+}
 import {
   classifyIndustryTotalReturnStatus,
   industryTotalReturnEvidenceHtml,
@@ -265,8 +273,8 @@ function failClosedCard({ kind, schema, status, reason, heading, retryKey }) {
   )}" data-reac-schema="${escapeHtml(schema)}" data-reac-tone="${escapeHtml(tone)}" data-reac-promotion="false">
     <p class="reac-kicker">Locked research diagnostic</p>
     <h3>${escapeHtml(heading)}</h3>
-    ${banner(displayReason(reason) || "Evidence failed closed.", tone)}
-    <p class="reac-limits">Not qualification. Not promotion. Not alpha.</p>
+    ${banner(displayReason(reason) || "", tone)}
+    <p class="reac-limits">Not promotion</p>
     ${
       retryKey
         ? `<button type="button" class="btn small secondary" data-reac-retry="${escapeHtml(retryKey)}">Retry diagnostic</button>`
@@ -279,7 +287,7 @@ export function evidenceLoadingHtml(kind, heading) {
   return `<section class="reac" data-reac-kind="${escapeHtml(kind)}" data-reac-status="loading" data-reac-tone="unknown" data-reac-promotion="false">
     <p class="reac-kicker">Locked research diagnostic</p>
     <h3>${escapeHtml(heading)}</h3>
-    <p class="reac-banner reac-tone-unknown" role="status">Loading stored diagnostic.</p>
+    <p class="reac-banner reac-tone-unknown" role="status"></p>
   </section>`;
 }
 
@@ -387,7 +395,7 @@ export function industryLockedComparisonHtml(payload, { retryKey = "industry" } 
   )}" data-reac-promotion="false" data-reac-independent-query="true">
     <p class="reac-kicker">Separate locked comparison</p>
     <h3>${escapeHtml(heading)}</h3>
-    <p class="reac-lead">This card stays visible on the Industry panel even when no industry query has been run. It does not follow the current form.</p>
+    
     ${
       status === "ok"
         ? `<div class="reac-kpis">
@@ -397,9 +405,9 @@ export function industryLockedComparisonHtml(payload, { retryKey = "industry" } 
           </div>
           <p>${escapeHtml(ordered)} ranked-book list changes are not ${escapeHtml(
             membership,
-          )} membership changes. Order-only months: ${escapeHtml(
+          )} membership changes · ${escapeHtml(
             orderOnly == null ? UNKNOWN : String(orderOnly),
-          )}. This is a failed matched diagnostic.</p>`
+          )}</p>`
         : ""
     }
     ${inner}
@@ -409,7 +417,7 @@ export function industryLockedComparisonHtml(payload, { retryKey = "industry" } 
       "Locked artifact label: locked_sector_total_return_20261229",
       "The earlier 178-month price-only Industry baseline is a separate period.",
     ])}
-    <p class="reac-limits">Not qualification. Not promotion. Not alpha.</p>
+    <p class="reac-limits">Not promotion</p>
     ${
       status !== "ok"
         ? `<button type="button" class="btn small secondary" data-reac-retry="${escapeHtml(retryKey)}">Retry diagnostic</button>`
@@ -426,7 +434,7 @@ export function dataRepairReadinessHtml(payload, { retryKey = "repair" } = {}) {
       status === "rejected"
         ? tenantReason(payload) || "tenant_fail_closed"
         : (isPlainObject(payload) && (payload.reason || payload.status)) ||
-          (status === "unknown" ? "No dataset-repair diagnostic is stored." : "Dataset-repair diagnostic failed closed.");
+          (status === "unknown" ? "" : "Failed closed.");
     return failClosedCard({
       kind: "repair",
       schema: DATA_REPAIR_SCHEMA_ID,
@@ -458,7 +466,7 @@ export function dataRepairReadinessHtml(payload, { retryKey = "repair" } = {}) {
   )}" data-reac-schema="${escapeHtml(DATA_REPAIR_SCHEMA_ID)}" data-reac-tone="bad" data-reac-promotion="false">
     <p class="reac-kicker">Data Sources diagnostic</p>
     <h3>${escapeHtml(heading)}</h3>
-    ${banner("Candidate repairs are not certified data. Qualification stays NOT_CERTIFIED. Promotion stays false.", "bad")}
+    
     <div class="reac-kpis">
       ${kpi("Status", payload.status, "bad")}
       ${kpi("Qualification", payload.qualification || "NOT_CERTIFIED", "bad")}
@@ -493,7 +501,7 @@ export function dataRepairReadinessHtml(payload, { retryKey = "repair" } = {}) {
       `As of: ${safeDisplay(payload.as_of)}`,
       "Absolute receipt paths are omitted. Candidate V2 / price / SPY repairs stay quarantined.",
     ])}
-    <p class="reac-limits">Not qualification. Not promotion. Not certified production data.</p>
+    
   </section>`;
 }
 
@@ -511,8 +519,8 @@ export function prospectiveReadinessAuditHtml(payload, { retryKey = "prospective
         ? tenantReason(payload) || "tenant_access_denied"
         : (isPlainObject(payload) && (payload.reason || payload.note || payload.status)) ||
           (status === "unknown"
-            ? "No prospective readiness audit is stored."
-            : "Prospective readiness audit failed closed.");
+            ? ""
+            : "Failed closed.");
     return failClosedCard({
       kind: "prospective",
       schema: PROSPECTIVE_AUDIT_SCHEMA_ID,
@@ -528,9 +536,9 @@ export function prospectiveReadinessAuditHtml(payload, { retryKey = "prospective
     .map((row) => {
       const tone = toneForStatus(row.status);
       return `<tr data-reac-prereq="${escapeHtml(safeDisplay(row.id, ""))}" data-reac-tone="${escapeHtml(tone)}">
-        <th scope="row">${escapeHtml(safeDisplay(row.id))}</th>
-        <td>${escapeHtml(safeDisplay(row.status))}</td>
-        <td>${escapeHtml(row.met === true ? "true" : row.met === false ? "false" : UNKNOWN)}</td>
+        <th scope="row">${escapeHtml(plainLabel(row.id) || safeDisplay(row.id))}</th>
+        <td>${escapeHtml(plainLabel(row.status) || safeDisplay(row.status))}</td>
+        <td>${escapeHtml(row.met === true ? "yes" : row.met === false ? "no" : UNKNOWN)}</td>
       </tr>`;
     })
     .join("");
@@ -540,7 +548,7 @@ export function prospectiveReadinessAuditHtml(payload, { retryKey = "prospective
   )}" data-reac-schema="${escapeHtml(PROSPECTIVE_AUDIT_SCHEMA_ID)}" data-reac-tone="warn" data-reac-promotion="false">
     <p class="reac-kicker">Edge diagnostic</p>
     <h3>${escapeHtml(heading)}</h3>
-    ${banner("UNMEASURED is not a pass. Stored hashed snapshots are not measured E1/M1 evidence. Promotion stays false.", "warn")}
+    
     <div class="reac-kpis">
       ${kpi("Total snapshots", formatNonNegCount(payload.n_consensus_snapshots), countToneNonNeg(payload.n_consensus_snapshots))}
       ${kpi("Receipt-verified snapshots", formatNonNegCount(payload.n_receipt_verified_snapshots), countToneNonNeg(payload.n_receipt_verified_snapshots))}
@@ -550,17 +558,17 @@ export function prospectiveReadinessAuditHtml(payload, { retryKey = "prospective
       ${kpi("Event observations", observations == null ? UNKNOWN : formatCount(observations), observations == null ? "unknown" : countTone(observations))}
       ${kpi("Completed horizons", horizons == null ? UNKNOWN : formatCount(horizons), horizons == null ? "unknown" : countTone(horizons))}
       ${kpi("Earliest stored earnings date", payload.earliest_stored_earnings_date || UNKNOWN, payload.earliest_stored_earnings_date ? "warn" : "unknown")}
-      ${kpi("E1", payload.e1_status || UNKNOWN, toneForStatus(payload.e1_status))}
-      ${kpi("M1", payload.m1_status || UNKNOWN, toneForStatus(payload.m1_status))}
+      ${kpi("E1", plainLabel(payload.e1_status) || UNKNOWN, toneForStatus(payload.e1_status))}
+      ${kpi("M1", plainLabel(payload.m1_status) || UNKNOWN, toneForStatus(payload.m1_status))}
       ${kpi("Maturity", horizons == null ? UNKNOWN : formatCount(horizons), "unknown")}
     </div>
-    <p>Actual stored recount from this audit: ${escapeHtml(formatNonNegCount(payload.n_consensus_snapshots))} total / ${escapeHtml(
+    <p>${escapeHtml(formatNonNegCount(payload.n_consensus_snapshots))} total / ${escapeHtml(
       formatNonNegCount(payload.n_receipt_verified_snapshots),
-    )} receipt-verified / ${escapeHtml(formatNonNegCount(payload.n_provisional_snapshots))} provisional unverified / ${escapeHtml(
+    )} receipt-verified / ${escapeHtml(formatNonNegCount(payload.n_provisional_snapshots))} provisional / ${escapeHtml(
       formatNonNegCount(payload.n_events),
-    )} events. Malformed snapshots stay ${escapeHtml(formatNonNegCount(payload.n_malformed_snapshots))}. Earliest stored earnings date ${escapeHtml(
+    )} events · malformed ${escapeHtml(formatNonNegCount(payload.n_malformed_snapshots))} · ${escapeHtml(
       safeDisplay(payload.earliest_stored_earnings_date),
-    )}. Maturity stays ${escapeHtml(horizons == null ? UNKNOWN : formatCount(horizons))} until genuine post-lock events have observed bars.</p>
+    )} · maturity ${escapeHtml(horizons == null ? UNKNOWN : formatCount(horizons))}</p>
     <div class="reac-table-wrap" tabindex="0" role="region" aria-label="Prerequisite verdicts">
       <table class="reac-table">
         <caption>Prerequisite verdicts.</caption>
@@ -575,8 +583,8 @@ export function prospectiveReadinessAuditHtml(payload, { retryKey = "prospective
           ? `<ul>${failures
               .map((row) =>
                 isPlainObject(row)
-                  ? `<li>${escapeHtml(safeDisplay(row.prerequisite))}: ${escapeHtml(safeDisplay(row.gap))} (${escapeHtml(
-                      safeDisplay(row.status),
+                  ? `<li>${escapeHtml(plainLabel(row.prerequisite) || safeDisplay(row.prerequisite))}: ${escapeHtml(plainLabel(row.gap) || safeDisplay(row.gap))} (${escapeHtml(
+                      plainLabel(row.status) || safeDisplay(row.status),
                     )})</li>`
                   : `<li>${escapeHtml(safeDisplay(row))}</li>`,
               )
@@ -592,7 +600,7 @@ export function prospectiveReadinessAuditHtml(payload, { retryKey = "prospective
       `Preregistration SHA-256: ${safeDisplay(payload.preregistration_sha256)}`,
       "Raw consensus estimates are omitted. Missing event_observations stay blank, not zero.",
     ])}
-    <p class="reac-limits">${escapeHtml(safeDisplay(payload.note, "Read-only research diagnostic. No promotion."))}</p>
+    
   </section>`;
 }
 

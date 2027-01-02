@@ -2386,7 +2386,7 @@ export function relationshipStudyUpgradeHtml() {
     <header class="rrs-hero">
       <p class="rrs-kicker">CIO Relationships</p>
       <h2 id="rrs-heading">Pairwise return relationships</h2>
-      <p class="rrs-banner" role="status">Not served by this backend.</p>
+      <p class="rrs-banner" role="status"></p>
     </header>
   </section>`;
 }
@@ -2661,7 +2661,7 @@ export function tailRiskUpgradeHtml() {
     <header class="rtr-hero">
       <p class="rtr-kicker">CIO Tail Risk</p>
       <h2 id="rtr-heading">Historic close-price tails</h2>
-      <p class="rtr-banner" role="status">Not served by this backend.</p>
+      <p class="rtr-banner" role="status"></p>
     </header>
   </section>`;
 }
@@ -2679,7 +2679,7 @@ export function benchmarkQualificationUpgradeHtml() {
   return `<section class="rbqe" data-rbqe-status="unavailable" data-rbqe-qualification="false">
     <p class="rbqe-kicker">Benchmark</p>
     <h3>SPY benchmark</h3>
-    <p class="rbqe-banner" role="status">Not served by this backend.</p>
+    <p class="rbqe-banner" role="status"></p>
   </section>`;
 }
 

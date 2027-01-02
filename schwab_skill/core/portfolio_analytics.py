@@ -206,10 +206,8 @@ def sortino_ratio(returns: pd.Series, *, rf: float = 0.0, periods: int = 252) ->
     if len(clean) < 2:
         return None
     excess = clean - (rf / periods)
-    downside = excess[excess < 0]
-    if len(downside) < 2:
-        return None
-    downside_std = float(downside.std(ddof=1))
+    # Sortino & Price (1994): downside deviation below MAR = rf/periods over all N observations.
+    downside_std = math.sqrt(float((excess.clip(upper=0.0) ** 2).mean()))
     if downside_std <= 0:
         return None
     return _finite(float(excess.mean()) / downside_std * math.sqrt(periods), digits=4)

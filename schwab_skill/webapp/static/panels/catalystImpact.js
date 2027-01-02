@@ -28,12 +28,15 @@ export async function refreshCatalystImpact() {
   const host = document.getElementById("catalystImpactBody");
   const section = document.getElementById("catalystImpactSection");
   if (!host) return;
-  host.innerHTML = `<p class="muted">Loading.</p>`;
+  host.innerHTML = "";
   if (section) section.setAttribute("data-async-state", "loading");
   const envelope = await api.get(`/api/catalyst-impact${queryString()}`, { timeoutMs: 30000 });
   const view = catalystImpactView(envelope);
   host.innerHTML = catalystImpactHtml(view);
-  if (section) section.setAttribute("data-async-state", view.state === "ready" ? "success" : view.state);
+  if (section) {
+    section.setAttribute("data-async-state", view.state === "ready" ? "success" : view.state);
+    section.hidden = view.state === "empty" && !view.pillar4Label;
+  }
 }
 
 export function initCatalystImpactPanel() {

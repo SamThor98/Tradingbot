@@ -20,7 +20,7 @@ export const RECONCILED_NET_INCOME_PATHS = Object.freeze({
 
 const CSS_HREF = "/static/researchReconciledNetIncome.css";
 const HOST_SELECTOR = "[data-reconciled-net-income-host]";
-const HEADING = "Does reported net income match the filings?";
+const HEADING = "Net income vs filings";
 
 const STATUS_LABELS = Object.freeze({
   reconciled: "Matches filing",
@@ -196,7 +196,7 @@ function shellHtml(status, body, buttonLabel) {
 export function reconciledNetIncomePendingHtml(ticker) {
   return shellHtml(
     "pending",
-    `<p>Compare ${escapeHtml(symbolOf(ticker))} net income with its original 10-Q and 10-K filings.</p>`,
+    `<p>${escapeHtml(symbolOf(ticker))}</p>`,
     "Load reconciliation",
   );
 }
@@ -204,7 +204,7 @@ export function reconciledNetIncomePendingHtml(ticker) {
 export function reconciledNetIncomeUnavailableHtml(reason) {
   return shellHtml(
     "unavailable",
-    `<p role="status"><strong>Unavailable.</strong> ${escapeHtml(reasonText(reason))}</p>`,
+    `<p role="status">${escapeHtml(reasonText(reason))}</p>`,
     "Try again",
   );
 }
@@ -268,7 +268,7 @@ export function reconciledNetIncomeHtml(payload, ticker) {
       <ul>${definitions}</ul>
       <ul>${payload.caveats.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
     </details>
-    <p class="muted">Research only. Not point-in-time data and not eligible for backtests.</p>`,
+    `,
     "",
   );
 }
@@ -299,7 +299,7 @@ export function mountReconciledNetIncome(body, ticker, api) {
   if (!hostEl) return null;
 
   async function load() {
-    hostEl.innerHTML = shellHtml("loading", `<p role="status">Loading reconciliation…</p>`, "");
+    hostEl.innerHTML = shellHtml("loading", "", "");
     let out;
     try {
       out = await api.get(path, { timeoutMs: 60000 });

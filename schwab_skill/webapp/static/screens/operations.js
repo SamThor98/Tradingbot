@@ -103,7 +103,7 @@ export function createOperationsController(ctx) {
       logEvent({ kind: "trade", severity: "info", message: `Cleared ${n} pending trade(s).` });
       updateActionCenter({
         title: n ? "Pending queue cleared" : "Nothing to clear",
-        message: n ? `Rejected ${n} pending trade(s).` : "No pending trades.",
+        message: n ? `Rejected ${n} pending trade(s).` : "",
         severity: n ? "warn" : "info",
       });
       await refreshPending();

@@ -186,7 +186,7 @@ const FALLBACK_CATALOG = Object.freeze({
     { id: "custom", display_name: "Custom tickers", description: "Paste your own symbols.", available: true },
   ],
   defaults: { timeframe: "daily", universe_preset: "sp1500", strategy_ids: ["trend_breakout"] },
-  notes: { weekly_monthly: "Weekly/monthly resample daily bars (Friday week / month-end). Research only - not a live book." },
+  notes: { weekly_monthly: "Weekly/monthly from daily bars." },
 });
 
 function catalogFromBootstrap() {
@@ -428,20 +428,8 @@ function evidenceLine(ev) {
 }
 
 function returnProfileBlock(row) {
-  const rp = row?.return_profile && typeof row.return_profile === "object" ? row.return_profile : null;
-  if (!rp) return "";
-  const hold = safeText(rp.hold || "");
-  const payoff = safeText(rp.payoff || "");
-  const edge = safeText(rp.edge || "");
-  if (!hold && !payoff && !edge) return "";
-  const rows = [
-    hold ? `<div><dt>Hold</dt><dd>${escapeHtml(hold)}</dd></div>` : "",
-    payoff ? `<div><dt>Payoff</dt><dd>${escapeHtml(payoff)}</dd></div>` : "",
-    edge ? `<div><dt>Edge</dt><dd>${escapeHtml(edge)}</dd></div>` : "",
-  ]
-    .filter(Boolean)
-    .join("");
-  return `<dl class="scan-studio-profile" aria-label="Return profile">${rows}</dl>`;
+  void row;
+  return "";
 }
 
 function styleChip(style) {
@@ -544,7 +532,7 @@ function renderStrategyCards(prefs) {
   if (boards.length) return boards.join("");
   const rows = strategiesForTimeframe(prefs.timeframe);
   if (!rows.length) {
-    return `<p class="muted small">No strategies.</p>`;
+    return "";
   }
   return renderHorizonBoard({ id: prefs.timeframe, display_name: prefs.timeframe }, prefs);
 }
@@ -577,7 +565,7 @@ function catalogLoadNote(prefs) {
 function horizonNote(prefs) {
   const tf = String(prefs.timeframe || "daily");
   if (tf === "weekly" || tf === "monthly") {
-    return `<p class="scan-studio-note" role="status">Research only. Not a live book.</p>`;
+    return "";
   }
   return "";
 }
@@ -606,7 +594,7 @@ function renderSetupSummary(prefs) {
   const horizonText = horizons.length ? horizons.join(" + ") : timeframeRow(prefs.timeframe)?.display_name || "Daily";
   return `
     <aside class="scan-studio-setup" id="scanStudioSetupSummary" aria-live="polite">
-      <p class="scan-studio-kicker">This scan will use</p>
+      <p class="scan-studio-kicker">Setup</p>
       <dl class="scan-studio-setup-dl">
         <div class="scan-studio-setup-item">
           <dt>Universe</dt>
@@ -642,7 +630,7 @@ export function scanStudioMarkup(prefs) {
     <div class="scan-studio-head">
       <p class="scan-studio-kicker workspace-eyebrow">Scan setup</p>
       <h3 class="scan-studio-title">Scan studio</h3>
-      <p class="muted small scan-studio-lede">Live: Daily Stage 2 / VCP.</p>
+      <p class="muted small scan-studio-lede"></p>
     </div>
     ${renderSetupSummary(prefs)}
     <div class="scan-studio-steps" aria-label="Scan setup">
@@ -737,7 +725,7 @@ function paintSelectionChrome() {
   });
   const uniHint = document.getElementById("scanUniverseHint");
   const uni = universeRow(prefs.universe_preset);
-  if (uniHint) uniHint.textContent = uni?.description || "";
+  if (uniHint) uniHint.textContent = "";
 }
 
 function primaryStrategyIdForTimeframe(timeframe) {

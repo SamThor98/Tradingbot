@@ -174,26 +174,15 @@ function levelsHtml(row) {
 
 function sizingHtml(plan) {
   if (!plan || typeof plan !== "object") return "";
-  const adds = Array.isArray(plan.adds) ? plan.adds : [];
-  const railBits = adds
-    .map((item) => {
-      const mark = item.within_add_rail ? "within +20% rail" : "outside +20% rail";
-      return `${money(item.level)} ${mark}`;
-    })
-    .join("; ");
   const risk = money(plan.risk_per_share);
   const starterR = plan.starter_risk_r != null ? String(plan.starter_risk_r) : "";
   const addR = plan.add_risk_r != null ? String(plan.add_risk_r) : "";
-  const stop = typeof plan.hard_stop_pct === "number" ? `${plan.hard_stop_pct.toFixed(0)}%` : "";
-  const size = typeof plan.size_scale_vs_normal === "number" ? `${plan.size_scale_vs_normal.toFixed(2)}x` : "";
-  return `<div class="ready-bench-sizing">
-    ${risk ? `<div>Risk/share <strong class="mono-nums">${escapeHtml(risk)}</strong></div>` : ""}
-    ${starterR ? `<div>1/2 starter <strong class="mono-nums">${escapeHtml(starterR)}R</strong></div>` : ""}
-    ${addR ? `<div>+1/4 add <strong class="mono-nums">${escapeHtml(addR)}R</strong></div>` : ""}
-    ${stop ? `<div>Stop <strong class="mono-nums">${escapeHtml(stop)}</strong></div>` : ""}
-    ${size ? `<div>Size <strong class="mono-nums">${escapeHtml(size)} normal starter</strong></div>` : ""}
-    ${railBits ? `<div class="ready-bench-rail">${escapeHtml(railBits)}</div>` : ""}
-  </div>`;
+  const bits = [];
+  if (risk) bits.push(`Risk/share ${risk}`);
+  if (starterR) bits.push(`${starterR}R`);
+  if (addR) bits.push(`${addR}R add`);
+  if (!bits.length) return "";
+  return `<div class="ready-bench-sizing mono-nums">${escapeHtml(bits.join(" · "))}</div>`;
 }
 
 function filingHtml(row) {
@@ -217,6 +206,14 @@ function filingHtml(row) {
   return `${details}<a class="ready-bench-filing" href="${escapeHtml(href)}"${apiAttr} title="${escapeHtml(title)}" aria-label="${escapeHtml(summary || "Filings")}. Filing Intel for ${escapeHtml(shown(row.ticker))}">
     Filings
   </a>`;
+}
+
+function humanizeRail(value) {
+  const raw = shown(value);
+  if (!raw) return "";
+  if (raw === "B0_IWM") return "IWM";
+  if (raw === "long_only" || raw === "LONG_ONLY") return "Long only";
+  return displayReason(raw) || raw.replace(/[_-]+/g, " ");
 }
 
 function cashBannerLine(banner, gate) {
@@ -256,7 +253,7 @@ export function readyBenchView(envelope) {
   if (!rows.length) {
     return {
       state: "empty",
-      headline: "No bench names.",
+      headline: "",
       detail: "",
       retry: false,
       data,
@@ -264,7 +261,7 @@ export function readyBenchView(envelope) {
   }
   return {
     state: "success",
-    headline: data.iwm_gate?.state === "CASH" ? "CASH" : "RISK_ON",
+    headline: data.iwm_gate?.state === "CASH" ? "Cash" : "Risk on",
     detail: "",
     retry: false,
     data,
@@ -273,9 +270,9 @@ export function readyBenchView(envelope) {
 
 function railsStrip(rails) {
   if (!rails || typeof rails !== "object") return "";
-  return `<dl class="ready-bench-rails" aria-label="B0 IWM rails">
-    ${shown(rails.system) ? `<div><dt>System</dt><dd>${escapeHtml(shown(rails.system))}</dd></div>` : ""}
-    ${shown(rails.direction) ? `<div><dt>Direction</dt><dd>${escapeHtml(displayReason(shown(rails.direction)) || shown(rails.direction))}</dd></div>` : ""}
+  return `<dl class="ready-bench-rails" aria-label="IWM rails">
+    ${shown(rails.system) ? `<div><dt>System</dt><dd>${escapeHtml(humanizeRail(shown(rails.system)))}</dd></div>` : ""}
+    ${shown(rails.direction) ? `<div><dt>Direction</dt><dd>${escapeHtml(humanizeRail(shown(rails.direction)))}</dd></div>` : ""}
     <div><dt>Slots</dt><dd>${escapeHtml(shown(rails.max_slots_label || `${rails.min_slots}-${rails.max_slots}`))}</dd></div>
     <div><dt>Hard stop</dt><dd>${escapeHtml(pct(rails.default_hard_stop_pct ?? rails.hard_stop_pct))}</dd></div>
     <div><dt>Tier 1 stop</dt><dd>${escapeHtml(pct(rails.tier1_hard_stop_pct ?? -25))}</dd></div>
@@ -307,15 +304,16 @@ function rulesDetailsHtml(rails) {
 }
 
 function gateHtml(gate, banner) {
-  const state = shown(gate?.state || "CASH") || "CASH";
+  const rawState = shown(gate?.state || "CASH") || "CASH";
+  const state = rawState === "CASH" ? "Cash" : rawState === "RISK_ON" ? "Risk on" : humanizeRail(rawState);
   const tone = gate?.gate_open ? "ok" : "bad";
-  const cashLine = cashBannerLine(banner, gate);
-  const cash = cashLine
-    ? `<div class="ready-bench-banner" role="alert">${escapeHtml(cashLine)}</div>`
-    : "";
   const close = money(gate?.last_close);
   const sma = money(gate?.sma200);
   const gap = pct(gate?.pct_gap);
+  const cashLine = !close && !sma ? cashBannerLine(banner, gate) : "";
+  const cash = cashLine
+    ? `<div class="ready-bench-banner" role="alert">${escapeHtml(cashLine)}</div>`
+    : "";
   return `${cash}<p class="ready-bench-gate">
     <span class="ready-bench-pill ready-bench-pill--${tone}" aria-label="IWM gate ${escapeHtml(state)}">${escapeHtml(state)}</span>
     ${close ? `IWM <strong class="mono-nums">${escapeHtml(close)}</strong>` : ""}
@@ -328,9 +326,7 @@ function candidatesHtml(data) {
   const rows = Array.isArray(data?.four_pillar_candidates) ? data.four_pillar_candidates : [];
   const label = shown(data?.pillar_4_label || "Business about to inflect");
   if (!rows.length) {
-    return `<section class="ready-bench-candidates" aria-label="Four-pillar candidates">
-      <h3>Four-pillar candidates</h3>
-    </section>`;
+    return "";
   }
   const body = rows
     .map((row) => {
@@ -426,15 +422,19 @@ export function readyBenchHtml(view) {
       : view.state === "empty"
         ? candidatesHtml(data)
         : "";
+  if (view.state === "empty" && !body) return "";
   const detail = view.detail
     ? `<p class="operator-alert__detail">${escapeHtml(view.detail)}</p>`
-    : `<p class="operator-alert__detail"></p>`;
-  return `<div class="operator-alert operator-alert--${tone}" data-state="${escapeHtml(view.state)}" role="status">
+    : "";
+  const alert =
+    view.state !== "success" && (view.headline || retry)
+      ? `<div class="operator-alert operator-alert--${tone}" data-state="${escapeHtml(view.state)}" role="status">
     <div class="operator-alert__body">
       <strong class="operator-alert__headline">${escapeHtml(view.headline)}</strong>
       ${detail}
     </div>
     ${retry}
-  </div>
-  ${body}`;
+  </div>`
+      : "";
+  return `${alert}${body}`;
 }

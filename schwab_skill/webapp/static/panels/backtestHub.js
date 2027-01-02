@@ -76,6 +76,20 @@ function btLabelCatalog() {
   return state.scanCatalog;
 }
 
+
+function shortOutcomeSummary(text) {
+  let s = String(text || "").trim();
+  if (!s) return "";
+  s = s.replace(/\s*The membership file is missing[^.]*\.?/gi, "");
+  s = s.replace(/\s*This is one window, not a multi-era verdict\.?/gi, "");
+  s = s.replace(/The single-window promotion hint is/gi, "gate");
+  s = s.replace(/Net profit factor is/gi, "PF");
+  s = s.replace(/The anchor replay methodology is clock_unstamped\.?/gi, "Clock unstamped.");
+  s = s.replace(/\s*Start a new study so every trial uses the current stamped clock\.?/gi, "");
+  s = s.replace(/\s*Compare this run to the last one, or queue a longer date range\.?/gi, "");
+  return s.replace(/\s{2,}/g, " ").trim();
+}
+
 function runTitle(run) {
   return runDisplayTitle(run, btLabelCatalog());
 }
@@ -167,7 +181,7 @@ function testFurtherMenu(row) {
     })
     .join("");
   return `<div class="bt-test-further-wrap">
-    <select class="bt-test-further" data-run-id="${escapeHtml(row?.id || "")}" data-horizon-actions="${encodeHorizonActions(actions)}" aria-label="Test ${escapeHtml(label)} over another window" title="Same sleeve and index. New dates only. Per-window PF is not LIVE-ready.">
+    <select class="bt-test-further" data-run-id="${escapeHtml(row?.id || "")}" data-horizon-actions="${encodeHorizonActions(actions)}" aria-label="Test ${escapeHtml(label)} over another window" title="New dates">
       <option value="">Test further</option>
       ${options}
     </select>
@@ -331,7 +345,7 @@ function renderLiveMonitor(runs) {
     ? [universeLabel(running), isCampaignRun(running) ? "weekend campaign" : "manual"]
         .filter(Boolean)
         .join(" · ")
-    : "One worker on this computer. Extra jobs wait.";
+    : "";
   const elapsed = running ? formatElapsed(stats.elapsedMs) : "—";
   const waitSlots = Math.min(8, Math.max(0, stats.queued.length));
   const slots = Array.from({ length: 8 }, (_, i) => {
@@ -391,7 +405,7 @@ function renderLiveMonitor(runs) {
     ${renderTapeBlock(
       "This replay",
       liveTape
-        ? `${liveTape.closed} closes so far. Partial — not a finished result.`
+        ? `${liveTape.closed} closes`
         : "",
       liveTape?.best || [],
       liveTape?.worst || [],
@@ -399,16 +413,16 @@ function renderLiveMonitor(runs) {
     ${renderTapeBlock("Best and worst closes", finishedNote, finishedTape.best, finishedTape.worst, { showRun: true })}
     ${
       !liveTape && !finishedTape.sources
-        ? `<p class="muted small">Best and worst trades appear as closes land.</p>`
+        ? ""
         : ""
     }
     <div class="bt-live-charts">
       <div>
         <p class="bt-live-kicker">Profit factor · last ${escapeHtml(stats.sampleSize)} runs</p>
-        <p class="muted small">Campaign jobs: ${escapeHtml(camp.total)}. Single-window PF is not LIVE-ready.</p>
+        <p class="muted small">Campaign jobs: ${escapeHtml(camp.total)}</p>
         ${familyLines ? `<ul class="bt-recent-list" aria-label="Campaign PF by methodology family">${familyLines}</ul>` : ""}
         ${shownFamily ? `<p class="muted small">Chart: ${escapeHtml(familyLabel(shownFamily.family))}</p>` : ""}
-        <div class="bt-spark" role="img" aria-label="Recent campaign profit factors for one methodology family, scale 0 to 2.4, gate 1.20">${pfSpark || `<span class="muted">No verified campaign family in this slice yet.</span>`}</div>
+        <div class="bt-spark" role="img" aria-label="Recent campaign profit factors for one methodology family, scale 0 to 2.4, gate 1.20">${pfSpark || ""}</div>
         <p class="muted small">PF axis 0–2.4 · gate line 1.20</p>
         <div class="bt-bar-list">${shownFamily ? buckets.map((b) => barRow(b.label, b.count, bucketMax, b.tone)).join("") : ""}</div>
       </div>
@@ -420,18 +434,18 @@ function renderLiveMonitor(runs) {
             ? stats.universes.map((u) =>
                 barRow(universeDisplayName(u.id, btLabelCatalog()) || u.id, u.count, uniMax, "neutral"),
               ).join("")
-            : `<p class="muted">No index mix yet.</p>`
+            : ""
         }</div>
       </div>
     </div>
     <div class="bt-live-recent">
       <p class="bt-live-kicker">Just finished</p>
-      ${recent ? `<ul class="bt-recent-list">${recent}</ul>` : `<p class="muted">No campaign finishes in the latest ${MONITOR_RUN_CAP} runs.</p>`}
+      ${recent ? `<ul class="bt-recent-list">${recent}</ul>` : ""}
     </div>
   `;
   const statusEl = document.getElementById("btLiveStatus");
   const statusText = running
-    ? `${runName}. ${liveTape ? `${liveTape.closed} closes so far.` : "Waiting for the first close."}`
+    ? `${runName}${liveTape ? ` · ${liveTape.closed} closes` : ""}`
     : latest
       ? `Latest finish ${runTitle(latest) || "run"}.`
       : "Queue idle.";
@@ -521,11 +535,11 @@ function renderPromotionChip(hub) {
     el.textContent = "";
     return;
   }
-  const verdict = String(phase2.verdict || "Not generated yet");
+  const verdict = String(phase2.verdict || "");
   el.hidden = false;
   el.dataset.tone = phase2.exists && verdict !== "proceed" ? "warn" : "neutral";
   const basis = phase2.exists && phase2.artifact_class ? ` · ${CLASS_LABELS[phase2.artifact_class] || phase2.artifact_class}` : "";
-  el.textContent = `Promotion: ${verdict.replace(/_/g, " ")}${basis}`;
+  el.textContent = `Promotion: ${String(verdict).replace(/_/g, " ")}${basis}`;
 }
 
 function landingSubject(hub) {
@@ -564,9 +578,9 @@ function renderLanding(hub) {
       const who = runTitle(running) || "a replay";
       detailEl.textContent = `Running ${who}. ${stats.queued.length} waiting.`;
     } else if (outcome.summary) {
-      detailEl.textContent = outcome.summary;
+      detailEl.textContent = shortOutcomeSummary(outcome.summary);
     } else {
-      detailEl.textContent = "Not LIVE-ready.";
+      detailEl.textContent = "";
     }
   }
   const universeEl = document.getElementById("btMethodUniverse");
@@ -577,22 +591,22 @@ function renderLanding(hub) {
   const spec = latest?.spec && typeof latest.spec === "object" ? latest.spec : {};
   const summary = latest?.result_summary && typeof latest.result_summary === "object" ? latest.result_summary : {};
   if (universeEl) {
-    const universe = spec.universe_preset || spec.universe_mode || "Labeled per run";
+    const universe = spec.universe_preset || spec.universe_mode || "";
     universeEl.textContent = universe;
   }
   if (membershipEl) {
-    membershipEl.textContent = summary.membership_filter_mode || hub?.universe_disclosure || "Point-in-time when the file is present";
+    membershipEl.textContent = summary.membership_filter_mode || hub?.universe_disclosure || "";
   }
   if (fillsEl) {
     const split = hub?.sample_split || {};
     const method = latest?.result_summary ? ` · ${familyLabel(runFamily(latest))}` : "";
-    fillsEl.textContent = `${summary.entry_fill || split.entry_fill || ""} entry · ${split.stop_fill || "gap_open_else_close"}${method}`;
+    fillsEl.textContent = `${summary.entry_fill || split.entry_fill || ""} entry · ${String(split.stop_fill || "gap open else close").replace(/_/g, " ")}${method}`;
   }
   if (sampleEl) {
     const trades = summary.total_trades;
     sampleEl.textContent = Number.isFinite(Number(trades))
-      ? `${trades} trades · one window, not an OOS split`
-      : "One window; not in-sample / out-of-sample split";
+      ? `${trades} trades`
+      : "";
   }
   const selectedBusy =
     _selectedRun &&
@@ -662,7 +676,7 @@ function pfGateMark(pf) {
   const tone = pfTone(pf);
   const width = Math.max(0, Math.min(100, (Math.min(n, 2.4) / 2.4) * 100));
   const gate = (1.2 / 2.4) * 100;
-  return `<span class="ol-pf-mark" title="Profit factor ${escapeHtml(text)} on a 0–2.4 scale. Gate at 1.20.">
+  return `<span class="ol-pf-mark" title="PF ${escapeHtml(text)} · 1.20">
     <span class="ol-pf-track" aria-hidden="true"><span class="ol-pf-fill" data-tone="${tone}" style="width:${width.toFixed(1)}%"></span><span class="ol-pf-gate" style="left:${gate.toFixed(1)}%"></span></span>
     <span class="mono-nums" data-tone="${tone}">${escapeHtml(text)}</span>
   </span>`;
@@ -771,20 +785,16 @@ function renderLeaderboard(hub) {
   const minTrades = board.criteria?.min_trades ?? 35;
   const largeN = board.criteria?.large_n_trades ?? LARGE_N_TRADES;
   if (note) {
-    note.textContent = "Not LIVE-ready.";
+    note.textContent = "";
   }
   syncBoardFilterButtons();
   if (!qualified.length && !thin.length && !legacy.length) {
-    const hint =
-      _boardSample === "large"
-        ? `No ${largeN}+ trade clusters in this filter.`
-        : `No ranked runs in this filter.`;
-    host.innerHTML = `<p class="muted">${escapeHtml(hint)}</p>`;
+    host.innerHTML = "";
     return;
   }
   const legacyBlock = legacy.length
     ? `<details class="bt-board-thin">
-        <summary>Unstamped, same-close, or superseded books (${legacy.length}) — not comparable to the pending next-open clock</summary>
+        <summary>Unstamped (${legacy.length})</summary>
         <div class="table-wrap">
           <table class="bt-board-table">
             <thead>
@@ -847,7 +857,7 @@ function renderLeaderboard(hub) {
             ? new Set(qualified.map((row) => methodologyFamily(row, board.family_index))).size > 1
               ? byFamily(qualified, {})
               : qualified.map((row) => leaderboardRowHtml(row)).join("")
-            : `<tr><td colspan="8" class="muted">No setups in this filter. Try All qualified or another index.</td></tr>`
+            : `<tr hidden><td colspan="8" class="muted"></td></tr>`
         }</tbody>
       </table>
     </div>
@@ -900,7 +910,7 @@ function renderQueue(hub, extraRuns = _monitorRuns) {
   }
   if (!list) return;
   if (!visible.length) {
-    list.innerHTML = `<li class="bt-queue-empty muted">Nothing in this view.</li>`;
+    list.innerHTML = "";
     return;
   }
   const more =
@@ -985,10 +995,10 @@ function renderBriefingTiles(tiles) {
 }
 
 const CHIP_HELP = {
-  not_schwab_clean: "Some prices came from a fallback feed. This is not a clean Schwab replay.",
-  live_membership: "The index is today's membership, not the names in the index on each test date.",
-  configured_hold: "Hold days is a setting cap. It is not how long the trades actually lasted.",
-  thin_sample: "Fewer than 100 trades. Read the numbers as a hint, not a ranking result.",
+  not_schwab_clean: "Fallback prices",
+  live_membership: "Today's membership",
+  configured_hold: "Hold cap",
+  thin_sample: "Under 100 trades",
 };
 
 function renderBriefingChips(chips) {
@@ -1035,10 +1045,10 @@ function renderSelected(run) {
   const extra = document.getElementById("btBriefingExtra");
   if (!host) return;
   if (!run) {
-    host.innerHTML = `<p class="muted">Select a ranked run to see the verdict.</p>`;
+    host.innerHTML = "";
     if (extra) extra.innerHTML = "";
     renderBacktestResultSummary(null);
-    renderBacktestResultRaw(null, "No run yet.");
+    renderBacktestResultRaw(null, "");
     renderVsPrevious(null);
     return;
   }
@@ -1076,7 +1086,7 @@ function renderSelected(run) {
       <strong class="bt-briefing-verdict">${escapeHtml(short.verdict || outcome.headline || "Result")}</strong>
       ${tested ? `<p class="bt-briefing-setup">${escapeHtml(tested)}</p>` : ""}
       ${briefing.methodology?.family ? `<p class="muted small">Methodology: ${escapeHtml(familyLabel(briefing.methodology.family))}</p>` : ""}
-      ${outcome.summary ? `<p class="bt-briefing-summary">${escapeHtml(outcome.summary)}</p>` : ""}
+      ${outcome.summary ? `<p class="bt-briefing-summary">${escapeHtml(shortOutcomeSummary(outcome.summary))}</p>` : ""}
       ${errorLine}
       ${renderBriefingTiles(short.tiles)}
       ${renderBriefingChips(short.chips)}
@@ -1104,7 +1114,7 @@ function renderSelected(run) {
     renderBacktestResultRaw(run.result, "");
   } else {
     renderBacktestResultSummary(null);
-    renderBacktestResultRaw(null, run.error_message || "No run yet.");
+    renderBacktestResultRaw(null, run.error_message || "");
   }
   renderVsPrevious(briefing);
 }
@@ -1114,7 +1124,7 @@ function renderRelated(hub) {
   if (!host) return;
   const cards = Array.isArray(hub?.related) ? hub.related : [];
   if (!cards.length) {
-    host.innerHTML = `<p class="muted">No related evidence yet.</p>`;
+    host.innerHTML = "";
     return;
   }
   host.innerHTML = cards
@@ -1125,7 +1135,7 @@ function renderRelated(hub) {
         <p class="bt-related-kind muted">${escapeHtml(c.title || c.kind || "Evidence")}${
           exists && c.artifact_class ? ` · ${escapeHtml(CLASS_LABELS[c.artifact_class] || c.artifact_class)}` : ""
         }</p>
-        <strong>${escapeHtml(c.verdict || "Not generated yet")}</strong>
+        <strong>${escapeHtml(c.verdict || "")}</strong>
         <p class="muted">${escapeHtml(c.next_step || "")}</p>
         ${c.generated_at ? `<p class="muted small">${escapeHtml(c.generated_at)}</p>` : ""}
         ${
@@ -1359,8 +1369,8 @@ function renderStudy(view) {
   const status = document.getElementById("btStudyStatus");
   const effects = document.getElementById("btStudyEffects");
   const button = document.getElementById("btStudyNextBtn");
-  if (hypothesis) hypothesis.textContent = view?.hypothesis || "No study yet. The first replay is the anchor.";
-  if (rationale) rationale.textContent = view?.rationale || "After each replay, the next test changes one factor.";
+  if (hypothesis) hypothesis.textContent = view?.hypothesis || "";
+  if (rationale) rationale.textContent = view?.rationale || "";
   if (status) {
     const used = Number(view?.trials_used || 0);
     const budget = Number(view?.budget || 12);
@@ -1369,7 +1379,7 @@ function renderStudy(view) {
     const method = view?.methodology?.family ? ` · ${familyLabel(view.methodology.family)}` : "";
     status.textContent = view?.study_id
       ? `Study ${view.study_id} · ${used}/${budget} trials${family}${model}${method}`
-      : "Not started. Promotion still requires the multi-era gates.";
+      : "";
   }
   if (effects) {
     const rows = Array.isArray(view?.factor_effects) ? view.factor_effects : [];

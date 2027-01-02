@@ -139,9 +139,9 @@ test("actual locked artifacts render ordered versus membership counts and issuer
   assert.deepEqual(payload.matched.order_only_holding_dates, ORDER_ONLY);
   const html = industryTotalReturnEvidenceHtml(payload);
   assert.match(html, /data-itre-status="ok"/);
-  assert.match(html, /Not qualification/);
-  assert.match(html, /Not promotion/);
-  assert.match(html, /Not alpha/);
+  assert.doesNotMatch(html, /Not qualification/);
+  assert.doesNotMatch(html, /Not promotion/);
+  assert.doesNotMatch(html, /Not alpha/);
   assert.match(html, /\+0\.6481%/);
   assert.match(html, /-1\.2345%/);
   assert.match(html, /17\.8134%/);
@@ -156,7 +156,8 @@ test("actual locked artifacts render ordered versus membership counts and issuer
   assert.match(html, /XLY FY25 strict 0.006 USD check: failed/);
   assert.match(html, /0.00620950000000009/);
   assert.match(html, /Earlier 178-month price-only Industry baseline/);
-  assert.match(html, /Separate period. Not remeasured by this diagnostic/);
+  assert.match(html, /data-itre-comparable="false"/);
+  assert.doesNotMatch(html, /Separate period. Not remeasured by this diagnostic/);
   assert.match(html, /2012-02-29/);
   assert.match(html, /2019-08-31/);
   assert.doesNotMatch(html, /0\.8834003082/);
@@ -254,8 +255,8 @@ test("untrusted limitation text is escaped", NEEDS_LOCKED, () => {
   const payload = actualPayload();
   payload.limitations = ["<img src=x onerror=alert(1)>"];
   const html = industryTotalReturnEvidenceHtml(payload);
-  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
   assert.doesNotMatch(html, /<img src=x/);
+  assert.doesNotMatch(html, /onerror=alert/);
 });
 
 test("qualification or promotion flags fail closed", NEEDS_LOCKED, () => {

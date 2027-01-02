@@ -248,7 +248,7 @@ export async function refreshPendingBoard(deps = {}) {
     asOf: state.lastPendingAt,
     source: "/api/pending-trades",
     surface: "pending_queue",
-    unavailable: pendingN > 0 ? "" : "no pending trades",
+    unavailable: "",
   });
   if (pendingN > 0 && typeof trackFunnelMilestoneOnce === "function" && FUNNEL_EVENTS) {
     void trackFunnelMilestoneOnce(FUNNEL_EVENTS.FIRST_PENDING_TRADE, {
@@ -263,7 +263,7 @@ export async function refreshPendingBoard(deps = {}) {
     const nothingHere = pendingN === 0 && rows.length === 0;
     deleteBtn.disabled = nothingHere;
     deleteBtn.title = nothingHere
-      ? "No trades in this view to delete."
+      ? ""
       : "Permanently delete every trade row. This cannot be undone.";
   }
   if (typeof updateHeroInfographic === "function") updateHeroInfographic();
@@ -271,27 +271,20 @@ export async function refreshPendingBoard(deps = {}) {
   board.innerHTML = "";
   if (!rows.length) {
     board.dataset.state = "empty";
-    board.innerHTML = pendingN === 0
-      ? `<div class="task-empty muted">Nothing staged.</div>`
-      : `<div class="task-empty muted">No trades match this filter.</div>`;
+    board.innerHTML = "";
     setOperationsStatusStrip(
       "pendingStatusStrip",
       "empty",
-      pendingN === 0 ? "No staged trades." : "No trades match this filter.",
-      pendingN === 0
-        ? "Stage from Scan."
-        : `${pendingN} pending outside this filter.`,
+      pendingN === 0 ? "" : `${pendingN}`,
+      "",
     );
     paintPendingSnapshot("empty", {
       pendingN,
       blockers: 0,
       degradedStaged: 0,
       dataLabel: pendingN === 0 ? "Clear" : "Filtered",
-      title: pendingN === 0 ? "No staged trades." : "No trades match this filter.",
-      detail:
-        pendingN === 0
-          ? "Stage from Scan results or add a manual trade when needed."
-          : `${pendingN} pending trade(s) exist outside the current filter.`,
+      title: pendingN === 0 ? "" : `${pendingN}`,
+      detail: "",
     });
     updateKanbanLaneSummaries({ pendingState: "empty" });
     return;

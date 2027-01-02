@@ -41,7 +41,7 @@ test("operations chips: timeouts become retryable errors, then a real empty scan
   });
   assert.deepEqual(
     empty.chips.map((chip) => chip.label),
-    ["Queue clear", "No scan yet", "Schwab disconnected"],
+    ["Queue clear", "Scan", "Schwab disconnected"],
   );
   assert.equal(empty.chips.some((chip) => chip.retry), false);
 });
@@ -90,7 +90,7 @@ test("operations chips: a blocked scan is not labeled ok", () => {
     lastScanDiagnostics: { scan_blocked: 1, scan_blocked_reason: "regime", data_quality: "ok" },
     health: { authState: "connected" },
   });
-  assert.equal(chips[1], "Scan blocked");
+  assert.equal(chips[1], "Cash — IWM below 200d");
 });
 
 test("operations chips: live pending count after load", () => {
@@ -132,7 +132,7 @@ test("intel landing CTA: Look up ticker is the primary action", () => {
 test("intel chips: no Data — placeholder before first compute", () => {
   const chips = labels("intel", { intel: {} });
   assert.ok(chips.every((l) => !l.includes("—")));
-  assert.ok(chips.includes("No intel yet") || chips.includes("Intel not loaded"));
+  assert.ok(chips.includes("Intel") || chips.includes("Intel not loaded"));
 });
 
 test("system chips: checking API, not API check placeholder", () => {
@@ -187,7 +187,7 @@ test("processing errors stay on the action center", () => {
     watchlistSize: 1500,
     dataQuality: "ok",
   });
-  assert.equal(banner.title, "P2: Scan Blocker Identified");
+  assert.equal(banner.title, "Processing errors");
   assert.match(banner.message, /Processing errors: 4/);
 });
 
@@ -200,8 +200,9 @@ test("a regime block uses the scan headline", () => {
     watchlistSize: 1500,
     dataQuality: "ok",
   });
-  assert.equal(banner.title, "P2: Scan Blocked");
-  assert.match(banner.message, /200 SMA/);
+  assert.equal(banner.title, "Cash — IWM below 200d");
+  assert.equal(banner.message, "Cash — IWM below 200d");
+  assert.doesNotMatch(banner.message, /200 SMA/);
 });
 
 test("system chips: probe failure is blocked across the row", () => {

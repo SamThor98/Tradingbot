@@ -529,7 +529,7 @@ function detailHtml(payload, selectedTicker) {
   const reason =
     found.kind === "rejected"
       ? `<p class="research-cached-screener-exclusion">Exclusion reason: ${htmlText(displayReason(found.row.reason) || found.row.reason || "rejected")}</p>`
-      : `<p class="muted">Accepted cached snapshot row. Descriptive research detail only.</p>`;
+      : "";
   return `<aside class="research-cached-screener-detail" data-cached-screener-detail-pane="${escapeHtml(selectedTicker)}" tabindex="-1">
     <header>
       <h3>${htmlText(selectedTicker)} research detail</h3>
@@ -751,7 +751,7 @@ export function cachedScreenerUnavailableHtml(reason, { retry = true } = {}) {
   return `<section class="research-cached-screener" data-cached-screener-state="unavailable" role="status">
     <p class="research-desk-kicker">Research desk</p>
     <h2>Cached S&amp;P 1500 screener</h2>
-    <p>Cached screener is unavailable. ${htmlText(reason || "No snapshot was loaded.")}</p>
+    <p>${htmlText(reason || "")}</p>
     ${retry ? '<button type="button" data-cached-screener-retry>Retry cached screener</button>' : ""}
   </section>`;
 }
@@ -760,8 +760,8 @@ export function cachedScreenerErrorHtml(reason) {
   return `<section class="research-cached-screener" data-cached-screener-state="error" role="status">
     <p class="research-desk-kicker">Research desk</p>
     <h2>Cached S&amp;P 1500 screener</h2>
-    <p>Cached screener request failed. ${htmlText(reason || "Request failed.")}</p>
-    <p class="muted">Last-scan screener unchanged.</p>
+    <p>${htmlText(reason || "")}</p>
+    <p class="muted"></p>
     <button type="button" data-cached-screener-retry>Retry cached screener</button>
   </section>`;
 }
@@ -770,7 +770,7 @@ export function cachedScreenerUpgradeHtml() {
   return `<section class="research-cached-screener" data-cached-screener-state="upgrade" role="status">
     <p class="research-desk-kicker">Research desk</p>
     <h2>Cached S&amp;P 1500 screener</h2>
-    <p>Cached screener is not served by this backend.</p>
+    <p></p>
   </section>`;
 }
 
@@ -813,7 +813,7 @@ export function renderCachedScreener(data, rawState = {}) {
     return `<th scope="col" aria-sort="${aria}"><button type="button" data-cached-screener-sort="${escapeHtml(id)}">${htmlText(label)}${active ? (result.sortDir === "desc" ? " ↓" : " ↑") : ""}</button></th>`;
   };
   const rejectedHtml = !rejected.known
-    ? '<p class="muted">Rejected current-member list is unavailable.</p>'
+    ? ""
     : rejected.rows.length
       ? `<ul>${rejected.rows
           .map((row) => {
@@ -821,7 +821,7 @@ export function renderCachedScreener(data, rawState = {}) {
             return `<li>${tickerButton(symbol, selectedTicker)} — ${htmlText(displayReason(row.reason) || row.reason || "rejected")}</li>`;
           })
           .join("")}</ul>`
-      : '<p class="muted" data-cached-screener-measured-zero="rejected">Rejected count is measured at zero.</p>';
+      : "";
   const sortOptions = ["ticker", ...CACHED_SCREENER_FIELDS.filter((field) => field.type === "number").map((field) => field.id)]
     .map((id) => {
       const label = id === "ticker" ? "Ticker" : cachedScreenerField(id).label;
@@ -837,13 +837,13 @@ export function renderCachedScreener(data, rawState = {}) {
       : `Showing ${page.visibleStart}–${page.visibleEnd} of ${page.total}`;
   const emptyCopy = result.conditions.length
     ? result.matchCount === null
-      ? "No fully measured qualifying comparison is available."
+      ? ""
       : result.matchCount === 0
-        ? "Measured matches: 0. No names match the selected measured conditions."
-        : "No names match the selected measured conditions."
+        ? "Measured matches: 0."
+        : ""
     : result.observed === 0
       ? "Measured accepted names: 0."
-      : "No accepted cached names.";
+      : "";
   const matchZero =
     result.conditions.length && result.matchCount === 0
       ? '<p class="muted" data-cached-screener-measured-zero="matches">Measured matches: 0.</p>'

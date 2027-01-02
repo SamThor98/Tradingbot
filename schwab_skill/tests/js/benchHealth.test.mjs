@@ -78,7 +78,7 @@ test("empty state stays empty and read only", () => {
   const view = benchHealthView({ ok: true, data: { items: [], summary: { total: 0 } } });
   assert.equal(view.state, "empty");
   const html = benchHealthHtml(view);
-  assert.match(html, /No Ready Bench names to show/);
+  assert.equal(html, "");
   assert.doesNotMatch(html, /class="bench-health-card"/);
   assert.doesNotMatch(html, /Place order|Approve/i);
 });

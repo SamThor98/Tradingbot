@@ -40,10 +40,8 @@ function computeWorkflowContext(options = {}) {
   if (options.forceState === "loading") {
     return {
       state: "loading",
-      title: options.title || "Scan running.",
-      detail:
-        options.detail ||
-        "Workflow pauses here until the shortlist returns — then pick a row in Lane 2.",
+      title: options.title || "Scan running",
+      detail: options.detail || "",
       steps: { scan: "loading", evaluate: "pending", approve: "pending" },
       focusLane: "scan",
     };
@@ -63,8 +61,8 @@ function computeWorkflowContext(options = {}) {
   if (!hasScan) {
     return {
       state: "empty",
-      title: "No scan this session.",
-      detail: "Run a scan.",
+      title: "",
+      detail: "",
       steps: { scan: "active", evaluate: "pending", approve: "pending" },
       focusLane: "scan",
     };
@@ -73,8 +71,8 @@ function computeWorkflowContext(options = {}) {
   if (blocked || dqBad) {
     return {
       state: "error",
-      title: "Workflow blocked.",
-      detail: "Fix scan or quotes before approving.",
+      title: "Blocked",
+      detail: "",
       steps: { scan: "blocked", evaluate: "blocked", approve: "blocked" },
       focusLane: "scan",
     };
@@ -89,10 +87,8 @@ function computeWorkflowContext(options = {}) {
   if (pendingCount > 0) {
     return {
       state: dqWarn || !pendingKnown ? "partial" : "success",
-      title: `${formatCount(pendingCount)} trade(s) awaiting decision.`,
-      detail: pendingKnown
-        ? "Review pending approvals."
-        : "Pending count still loading.",
+      title: `${formatCount(pendingCount)} pending`,
+      detail: "",
       steps,
       focusLane: "approve",
     };
@@ -101,8 +97,8 @@ function computeWorkflowContext(options = {}) {
   if (!pendingKnown || dqWarn) {
     return {
       state: "partial",
-      title: "Workflow needs review.",
-      detail: `${scanCount} candidate(s) · queue ${pendingKnown ? pendingCount : "loading"}.`,
+      title: `${scanCount} · queue ${pendingKnown ? pendingCount : "…"}`,
+      detail: "",
       steps,
       focusLane: selected ? "evaluate" : "scan",
     };
@@ -112,11 +108,9 @@ function computeWorkflowContext(options = {}) {
     state: scanCount > 0 ? "success" : "empty",
     title:
       scanCount > 0
-        ? `${scanCount} candidate(s) from last scan.`
-        : "Scan finished with no kept candidates.",
-    detail: selected
-      ? `Reviewing ${selected}.`
-      : "Select a scan row.",
+        ? `${scanCount}`
+        : "0",
+    detail: selected ? selected : "",
     steps,
     focusLane: selected ? "evaluate" : "scan",
   };
@@ -135,7 +129,7 @@ function paintWorkflowSnapshot(ctx) {
     return "neutral";
   };
   renderOperationsPanelSnapshot("workflowSnapshot", "workflowPrimary", ctx.state, {
-    hint: "Lane path: Scan → Evaluate → Approve",
+    hint: "",
     kpis: [
       {
         label: "SCAN",

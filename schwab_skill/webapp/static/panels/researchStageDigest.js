@@ -13,7 +13,7 @@ import {
   weeklyStagePath,
 } from "../modules/researchWeeklyStage.js";
 
-const OLD_BACKEND = "This view is not served by this backend.";
+const OLD_BACKEND = "";
 
 let _stageGen = 0;
 let _stageView = null;

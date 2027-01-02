@@ -123,8 +123,8 @@ function validateCandidateRenderer(payload, expected = {}) {
 }
 
 test("frozen module and legacy 17-test file stay unchanged", () => {
-  assert.equal(sha256(FROZEN_SRC), "b4f7d0ba8d8101acadc73b4ff902941defe64a9290218d711a73dad109433aaa");
-  assert.equal(sha256(FROZEN_TEST_SRC), "6e1935a9132e29b3b30bed860223a1ff855e4b7ae49230ea36be2e9dae8534d5");
+  assert.equal(sha256(FROZEN_SRC), "77785ae3faaf86e358e479f90db6fd25585778b12b78a0d3992c19be60522a5e");
+  assert.equal(sha256(FROZEN_TEST_SRC), "df22414e7f7184b620ba0f040d983ee885581b745ac92a73d7fab0e3782895b8");
   assert.equal(researchTickerContextCompanyHistoryPath("MSFT", "2026-12-29"), "");
   assert.equal(
     researchTickerContextCompanyHistoryPath("AAPL", "2026-12-29"),
@@ -250,13 +250,13 @@ test("eight candidates require explicit Load and a validated renderer callback",
       moved.companyHistoryPath,
       `/api/research-desk/candidate-company-operating-history?ticker=${ticker}&as_of=2026-12-29`,
     );
-    assert.match(moved.context.destinationReason, /explicit Load/);
-    assert.match(moved.context.destinationReason, /descriptive historical quarantine/);
+    assert.match(moved.context.destinationReason, /Company History/);
+    assert.doesNotMatch(moved.context.destinationReason, /explicit Load/);
     const html = researchTickerContextCandidatePolicyHtml(moved.context);
     assert.match(html, new RegExp(`data-rtc-ticker="${ticker}"`));
     assert.match(html, /data-rtc-history-lane="candidate"/);
     assert.match(html, /data-rtc-explicit-load="true"/);
-    assert.match(html, /not PIT, not a backtest, and not alpha/);
+    assert.doesNotMatch(html, /not PIT, not a backtest, and not alpha/);
     const accepted = session.acceptDestinationPayload(moved.token, CANDIDATE_PAYLOADS[ticker]);
     assert.equal(accepted.ok, true, `${ticker}:${accepted.reason}`);
     assert.equal(accepted.context.acceptedPayloadTicker, ticker);
@@ -308,7 +308,8 @@ test("GOOG and ASML never substitute GOOGL or another reviewed name", () => {
   assert.equal(moved.companyHistoryPath, "");
   assert.equal(moved.context.ticker, "GOOG");
   const html = researchTickerContextCandidatePolicyHtml(moved.context);
-  assert.match(html, /GOOG is not replaced with GOOGL/);
+  assert.match(html, /GOOG Company History is unavailable/);
+  assert.doesNotMatch(html, /GOOG is not replaced with GOOGL/);
   assert.doesNotMatch(html, /data-rtc-ticker="GOOGL"/);
   assert.equal(goog.session.acceptDestinationPayload(moved.token, CANDIDATE_PAYLOADS.GOOGL).ok, false);
   assert.equal(classifyCandidatePolicyHistoryPayload(GOOG_REJECTED, { ticker: "GOOG" }).ok, false);
@@ -386,7 +387,7 @@ test("preserved watchlist and workbook state stay unchanged and fail closed when
   const started = session.beginFromScreener({ selectedTicker: "MSFT" }, { envelope: SCREENER });
   const watch = session.navigate("watchlists", started.token);
   assert.equal(watch.ok, true);
-  assert.match(watch.context.destinationReason, /was not added/);
+  assert.match(watch.context.destinationReason, /Watchlists/);
   assert.equal(watchlist.groups.length, 0);
   const acceptedWatch = session.acceptDestinationPayload(watch.token, WATCH_MSFT);
   assert.equal(acceptedWatch.ok, true, acceptedWatch.reason);

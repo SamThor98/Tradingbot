@@ -243,7 +243,7 @@ test("supplemental FRED rows render beside the pinned series", () => {
       ],
     },
   });
-  assert.match(html, /Yield curve, credit, activity, claims, and the dollar/);
+  assert.match(html, /T10Y2Y/);
   assert.match(html, /T10Y2Y/);
   assert.match(html, /0.22/);
   assert.match(html, /—/);

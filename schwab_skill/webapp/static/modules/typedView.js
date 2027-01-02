@@ -67,14 +67,14 @@ export function passFailTableHtml(rows) {
     .join("");
   return `<div class="table-wrap"><table class="ol-check-table">
     <thead><tr><th>Check</th><th>Result</th><th>Detail</th></tr></thead>
-    <tbody>${body || `<tr><td colspan="3" class="muted">No checklist rows.</td></tr>`}</tbody>
+    <tbody>${body || ""}</tbody>
   </table></div>`;
 }
 
 /** Related-evidence card from a flat summary object. */
 export function relatedEvidenceHtml(summary) {
   if (!summary || typeof summary !== "object") {
-    return `<p class="muted">Not generated yet.</p>`;
+    return "";
   }
   const rows = Object.entries(summary)
     .filter(([, v]) => v == null || (typeof v !== "object" && !Array.isArray(v)))
@@ -83,7 +83,7 @@ export function relatedEvidenceHtml(summary) {
       label: humanizeFieldLabel(k),
       value: v == null || v === "" ? "—" : String(v),
     }));
-  if (!rows.length) return `<p class="muted">Not generated yet.</p>`;
+  if (!rows.length) return "";
   return definitionListHtml(rows);
 }
 

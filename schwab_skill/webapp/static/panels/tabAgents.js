@@ -58,7 +58,7 @@ function versionLine(row, actions) {
   if (row.decision_prompt === false) bits.push("non-decision");
   else if (row.not_scored_reason) bits.push(labelOf(row.not_scored_reason));
   else if (row.degenerate) bits.push("no-variance");
-  if (row.sample_status === "insufficient" || (row.excess_vs_spy && row.excess_vs_spy.status === "insufficient")) bits.push("insufficient");
+  if (row.sample_status === "insufficient" || (row.excess_vs_spy && row.excess_vs_spy.status === "insufficient")) bits.push("thin");
   const status = humanizeEnum(row.status);
   return `<p>${status ? `<span class="pill">${escapeHtml(status)}</span> ` : ""}<code>${escapeHtml(row.id || "")}</code></p>
     <p class="muted small">${escapeHtml(bits.filter(Boolean).join(" | "))}</p>

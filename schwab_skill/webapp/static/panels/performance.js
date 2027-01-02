@@ -172,7 +172,7 @@ export function renderPerformancePanel(rootEl, data, { error, getDisplayMode = (
   if (!data || typeof data !== "object") {
     rootEl.innerHTML = buildOperatorAlertHtml({
       tone: "neutral",
-      headline: "No performance snapshot yet",
+      headline: "",
       detail: "",
     });
     return;
@@ -289,7 +289,7 @@ export function renderPerformancePanel(rootEl, data, { error, getDisplayMode = (
       ${valMeta}
     </div>
     ${callout}
-    ${outcomesTable || `<p class="muted perf-outcomes-empty">No recent outcome rows yet.</p>`}
+    ${outcomesTable || ""}
     ${renderAttributionAccountability(data)}
   `;
   const ch = data && data.challenger && typeof data.challenger === "object" ? data.challenger : null;
@@ -353,7 +353,7 @@ export function renderChallengerPanel(rootEl, ch) {
 export function renderEvolvePanel(rootEl, data) {
   if (!rootEl) return;
   if (!data || typeof data !== "object") {
-    rootEl.innerHTML = `<div class="report-empty">No learning engine results yet.</div>`;
+    rootEl.innerHTML = "";
     return;
   }
   if (data.status !== "ok") {
@@ -393,7 +393,7 @@ export function renderEvolvePanel(rootEl, data) {
       <div class="table-wrap">
         <table>
           <thead><tr><th>Factor</th><th>Weight</th><th></th></tr></thead>
-          <tbody>${impRows || '<tr><td colspan="3" class="muted">No features analyzed</td></tr>'}</tbody>
+          <tbody>${impRows || ''}</tbody>
         </table>
       </div>
     </div>
@@ -407,7 +407,7 @@ export function renderEvolvePanel(rootEl, data) {
         </table>
       </div>
       <p class="muted" style="margin-top:0.5rem">Run a <strong>Challenger Scan</strong> to test these adjustments before applying.</p>
-    </div>` : '<p class="muted">No threshold adjustments suggested at this time.</p>'}
+    </div>` : ""}
   `;
 }
 
@@ -452,13 +452,13 @@ export async function refreshPerformance({ getDisplayMode = () => "balanced" } =
     evolveBtn.disabled = !canRunEvolve;
     evolveBtn.title = canRunEvolve
       ? ""
-      : "No persisted trade outcomes yet.";
+      : "";
   }
   const canRunChallenger = Boolean(out.data?.challenger?.can_run);
   if (challengerBtn) {
     challengerBtn.disabled = !canRunChallenger;
     challengerBtn.title = canRunChallenger
       ? ""
-      : "Run Post-Mortem Analysis first to generate strategy overrides.";
+      : "";
   }
 }

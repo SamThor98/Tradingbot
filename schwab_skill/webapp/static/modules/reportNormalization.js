@@ -123,13 +123,13 @@ function inferTopThesisPoints(appendix) {
   const dcf = asObject(appendix.dcf);
   const mirofish = asObject(appendix.mirofish);
   const points = [];
-  if (technical.stage_2) points.push("Trend regime remains constructive (Stage 2 alignment).");
-  if (technical.vcp) points.push("Volatility contraction supports asymmetric entry timing.");
+  if (technical.stage_2) points.push("Stage 2.");
+  if (technical.vcp) points.push("VCP.");
   if (hasValue(dcf.margin_of_safety) && safeNum(dcf.margin_of_safety) > 0) {
-    points.push(`Valuation supports upside with margin of safety at ${safeNum(dcf.margin_of_safety).toFixed(1)}%.`);
+    points.push(`MOS ${safeNum(dcf.margin_of_safety).toFixed(1)}%.`);
   }
   if (hasValue(mirofish.summary)) points.push(String(mirofish.summary));
-  if (!points.length) points.push("Cross-framework thesis support is currently limited.");
+  if (!points.length) return [];
   return points.slice(0, 3);
 }
 
@@ -160,18 +160,18 @@ function inferInvalidation(recommendation, appendix) {
   if (recommendation === "Long") {
     return firstDefined(
       appendix?.ic_snapshot?.invalidation_criteria,
-      `Invalidate if price loses trend support near SMA-200 (${technical.sma_200 || "N/A"}) or valuation edge turns negative (MOS < 0%).`,
+      `SMA-200 ${technical.sma_200 || "—"} · MOS < 0%.`,
     );
   }
   if (recommendation === "Short") {
     return firstDefined(
       appendix?.ic_snapshot?.invalidation_criteria,
-      `Invalidate if downside thesis is disproven by sustained break above resistance and MOS re-rates above 0% (current ${hasValue(dcf.margin_of_safety) ? `${safeNum(dcf.margin_of_safety).toFixed(1)}%` : "N/A"}).`,
+      `MOS ${hasValue(dcf.margin_of_safety) ? `${safeNum(dcf.margin_of_safety).toFixed(1)}%` : "—"}.`,
     );
   }
   return firstDefined(
     appendix?.ic_snapshot?.invalidation_criteria,
-    "Invalidate pass stance if risk-reward improves materially or new evidence changes conviction tier.",
+    "",
   );
 }
 
@@ -226,21 +226,21 @@ function inferScenarioRows(icSnapshot, appendix) {
       probability: baseProb,
       return_pct: base,
       price_target: firstDefined(dcf.intrinsic_value, tech.current_price),
-      rationale: "Central case based on blended valuation and setup quality.",
+      rationale: "",
     },
     {
       name: "Bull",
       probability: bullProb,
       return_pct: Math.round((base + Math.max(8, Math.abs(base) * 0.7)) * 10) / 10,
       price_target: hasValue(dcf.intrinsic_value) ? safeNum(dcf.intrinsic_value) * 1.1 : null,
-      rationale: "Upside case assumes stronger execution and multiple support.",
+      rationale: "",
     },
     {
       name: "Bear",
       probability: 100 - baseProb - bullProb,
       return_pct: Math.round((base - Math.max(10, Math.abs(base) * 0.8)) * 10) / 10,
       price_target: hasValue(dcf.current_price) ? safeNum(dcf.current_price) * 0.88 : null,
-      rationale: "Downside case assumes thesis drift and weaker market regime.",
+      rationale: "",
     },
   ];
 }
@@ -504,7 +504,7 @@ export function normalizeReportPayload(rawPayload, context = {}) {
     sensitivity_bullets: sensitivityBullets,
     inferred: scenariosInferred,
     warning: scenariosInferred
-      ? "Scenario probabilities and targets are inferred. Treat as directional until explicit scenario payload is available."
+      ? ""
       : null,
   };
 

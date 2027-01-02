@@ -475,6 +475,7 @@ export function openTickerFile(rawTicker, applyScreenMode) {
 }
 
 export function installPanelHelp(root = document) {
+  return; // one help entry point: the toolbar Help button
   Object.entries(PANEL_HELP).forEach(([sectionId, text]) => {
     const section = root.getElementById?.(sectionId) || document.getElementById(sectionId);
     if (!section || section.querySelector(":scope > .panel-help")) return;

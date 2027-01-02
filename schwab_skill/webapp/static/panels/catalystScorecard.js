@@ -15,7 +15,10 @@ export async function refreshCatalystScorecard() {
   const envelope = await api.get("/api/catalyst-journal", { timeoutMs: 20000 });
   const view = scorecardView(envelope);
   host.innerHTML = scorecardHtml(view);
-  if (section) section.setAttribute("data-state", view.state);
+  if (section) {
+    section.setAttribute("data-state", view.state);
+    section.hidden = view.state === "empty";
+  }
   host.querySelector("[data-scorecard-retry]")?.addEventListener("click", () => {
     void refreshCatalystScorecard();
   });

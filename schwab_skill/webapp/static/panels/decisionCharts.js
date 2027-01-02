@@ -111,7 +111,7 @@ export function summarizeDecisionGates(signalEdge = {}, readiness = {}, opts = {
   if (opts.state === "empty") {
     return {
       state: "empty",
-      text: "No PF gates yet.",
+      text: "",
     };
   }
   const allStates = buildGateTileStates(signalEdge, readiness);
@@ -307,7 +307,7 @@ export function renderDecisionPfChart(container, signalEdge = {}) {
         ? opts.message || "Decision PF evidence is unavailable."
         : opts.state === "loading"
           ? "Loading PF vs the 1.20 mean / 1.00 worst-era gates…"
-          : "No multi-scenario PF yet.";
+          : "";
     container.innerHTML = `
       <div class="decision-pf-chart decision-pf-chart--placeholder" data-state="${escapeHtml(opts.state)}">
         <div class="decision-pf-row">
@@ -443,37 +443,35 @@ function bookWidthCopy(book = {}) {
   if (!book.present) {
     return {
       state: "empty",
-      text: "No book-width shadow yet.",
+      text: "",
     };
   }
   if (verdict === "top10_ready_not_applied") {
     return {
       state: "partial",
-      text: "Top 10 clears the PF gates and its range sits above the live top 5. The live list stays at five names until you sign that change and cut dollars per name by the same ratio.",
+      text: "Top 10 clears · live stays 5",
     };
   }
   if (verdict === "p76_all_ready_not_applied") {
     return {
       state: "partial",
-      text: "The full p76 book clears the PF gates and its range sits above the live top 5. Top 10 did not separate. The live list stays at five names until you sign a wider book and cut dollars per name by the same ratio.",
+      text: "p76 clears · live stays 5",
     };
   }
   if (verdict === "wider_ahead_intervals_overlap") {
     return {
       state: "partial",
-      text: "A wider p76 book looks better on the point estimate, but the ranges still overlap the live top 5. Keep five names.",
+      text: "Keep 5",
     };
   }
   if (verdict === "keep_live_top5" && book.capped_rank_verdict === "top5_not_the_lever") {
     const removed = Number(book.names_removed_by_top5);
     const removed3 = Number(book.names_removed_by_top3);
-    const top5 = Number.isFinite(removed)
-      ? `top 5 removes ${Math.round(removed)} names`
-      : "top 5 barely changes membership";
-    const top3 = Number.isFinite(removed3) ? ` Top 3 removes ${Math.round(removed3)} names.` : "";
+    const top5 = Number.isFinite(removed) ? `top 5 −${Math.round(removed)}` : "top 5";
+    const top3 = Number.isFinite(removed3) ? ` · top 3 −${Math.round(removed3)}` : "";
     return {
       state: "partial",
-      text: `Widening the uncapped p76 list does not clear the gates. After the 52-week cap, ${top5} from the capped p76 book and still misses a 1.20 mean.${top3} Keep the live list. Those capped rows are the raw book, separate from the July buffer-and-exit stack.`,
+      text: `${top5}${top3} · PF < 1.20`,
     };
   }
   if (verdict === "keep_live_top5") {
@@ -484,23 +482,23 @@ function bookWidthCopy(book = {}) {
     if (liveFails && refClears) {
       return {
         state: "partial",
-        text: "Adding names inside the p76 trim does not clear the gates. The cap-only book, which drops that rank trim, does. That change stays a shadow. The live daily list stays at five.",
+        text: "Cap-only clears · live stays 5",
       };
     }
     if (liveFails) {
       return {
         state: "partial",
-        text: "The wider p76 books do not beat the live top 5, and the live top 5 is still under the worst-era gate. Keep five names.",
+        text: "Keep 5 · worst-era under gate",
       };
     }
     return {
       state: "success",
-      text: "The wider p76 books do not beat the live top 5 on both gates. Keep five names.",
+      text: "Keep 5",
     };
   }
   return {
     state: "partial",
-    text: book.note || "Re-run the book-width compare.",
+    text: book.note || "",
   };
 }
 
@@ -510,7 +508,7 @@ function bookWidthPlaceholder(container, state, message) {
       ? message || "Book-width evidence is unavailable."
       : state === "loading"
         ? "Loading the live top 5 against the wider p76 books…"
-        : "No book-width shadow yet.";
+        : "";
   container.dataset.state = state;
   container.innerHTML = `
     <h4 class="decision-board-title">Book width</h4>
@@ -617,12 +615,9 @@ export function renderDecisionBookWidth(container, bookWidth = {}, opts = {}) {
       ${rows}
     </div>
     <p class="muted decision-pf-gates-note">${
-      book.capped_rank_verdict
-        ? "Live list stays at five. Capped rows apply the rank trim after the 52-week cap on the raw book. They do not replace the July buffer-and-exit stack."
-        : "Same p76 rank trim as live. Only the daily name count changes."
-    } Source: ${escapeHtml(safeText(book.source || BOOK_WIDTH_SOURCE))}. Separate from the signal-stack scenario.${
-      Number(book.withheld_arms) > 0 ? ` ${Number(book.withheld_arms)} book(s) with another methodology withheld.` : ""
-    } ${generated ? `Shadow dated ${escapeHtml(generated)}.` : ""}</p>
+      book.capped_rank_verdict ? "Live 5" : "p76"
+    }${Number(book.withheld_arms) > 0 ? ` · ${Number(book.withheld_arms)} withheld` : ""}${
+      generated ? ` · ${escapeHtml(generated)}` : ""}</p>
   `;
 }
 

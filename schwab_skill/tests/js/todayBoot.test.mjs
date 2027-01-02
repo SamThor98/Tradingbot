@@ -49,17 +49,17 @@ test("queue resolves to clear, a count, an error, or a timeout", () => {
 
 test("scan table does not show a progress bar until a scan is running", () => {
   const checking = scanSurface();
-  assert.equal(checking.headline, "Checking the last scan.");
+  assert.equal(checking.headline, "Checking last scan");
   assert.equal(checking.showProgress, false);
   assert.equal(checking.retry, false);
 
   const empty = scanSurface({ phase: "ready" });
   assert.equal(empty.phase, "empty");
-  assert.equal(empty.headline, "No scan yet.");
+  assert.equal(empty.headline, "");
   assert.equal(empty.showProgress, false);
 
   const noneKept = scanSurface({ phase: "ready", scanAt: "2026-12-15T14:00:00Z", rowCount: 0 });
-  assert.equal(noneKept.headline, "Scan finished with no qualified names.");
+  assert.equal(noneKept.headline, "0 qualified");
   assert.equal(noneKept.showProgress, false);
 
   const blocked = scanSurface({
@@ -69,8 +69,8 @@ test("scan table does not show a progress bar until a scan is running", () => {
     blocked: true,
     blockedReason: "regime",
   });
-  assert.equal(blocked.headline, "Scan blocked.");
-  assert.match(blocked.detail, /regime/);
+  assert.equal(blocked.headline, "Cash — IWM below 200d");
+  assert.equal(blocked.detail, "");
   const coded = scanSurface({
     phase: "ready",
     scanAt: "2026-12-15T14:00:00Z",
@@ -78,8 +78,10 @@ test("scan table does not show a progress bar until a scan is running", () => {
     blocked: true,
     blockedReason: "bear_regime_spy_below_200sma",
   });
-  assert.match(coded.detail, /bear regime spy below 200sma/);
-  assert.equal(coded.detail.includes("_"), false);
+  assert.equal(coded.headline, "Cash — IWM below 200d");
+  assert.equal(coded.detail, "");
+  assert.doesNotMatch(coded.headline, /bear regime/);
+  assert.equal(coded.headline.includes("_"), false);
 
   const thin = scanSurface({
     phase: "ready",
@@ -87,7 +89,7 @@ test("scan table does not show a progress bar until a scan is running", () => {
     rowCount: 0,
     dataQuality: "stale",
   });
-  assert.equal(thin.headline, "Scan finished with insufficient data.");
+  assert.equal(thin.headline, "Scan data thin");
 
   const incomplete = scanSurface({
     phase: "ready",
@@ -95,7 +97,7 @@ test("scan table does not show a progress bar until a scan is running", () => {
     rowCount: 0,
     incomplete: true,
   });
-  assert.equal(incomplete.headline, "Scan incomplete.");
+  assert.equal(incomplete.headline, "Scan incomplete");
 
   const loaded = scanSurface({ phase: "ready", scanAt: "2026-12-15T14:00:00Z", rowCount: 3 });
   assert.equal(loaded.phase, "success");
@@ -104,10 +106,10 @@ test("scan table does not show a progress bar until a scan is running", () => {
 
   const running = scanSurface({ phase: "ready", running: true });
   assert.equal(running.showProgress, true);
-  assert.equal(running.headline, "Scan running.");
+  assert.equal(running.headline, "Scan running");
 
   const timedOut = scanSurface({ phase: "timed_out", running: true });
-  assert.equal(timedOut.headline, "Scan status timed out.");
+  assert.equal(timedOut.headline, "Scan status timed out");
   assert.equal(timedOut.retry, true);
   assert.equal(timedOut.showProgress, false);
 

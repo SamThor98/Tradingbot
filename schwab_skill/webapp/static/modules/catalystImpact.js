@@ -129,10 +129,10 @@ export function catalystImpactHtml(view) {
     .map((line) => `<p class="muted">${escapeHtml(line)}</p>`)
     .join("");
   if (view.state === "error") {
-    return `${header}${pillar}${stamp}<p class="error">${escapeHtml(view.note || "Catalyst impact could not be loaded.")}</p>`;
+    return `${header}${pillar}${stamp}<p class="error">${escapeHtml(view.note || "Unavailable")}</p>`;
   }
   if (view.state === "empty") {
-    return `${header}${pillar}${stamp}${caveats}<p class="muted">No Tier 1 or Tier 2 catalyst impact rows in this window.</p>`;
+    return pillar;
   }
   const rows = view.items
     .map((item) => {

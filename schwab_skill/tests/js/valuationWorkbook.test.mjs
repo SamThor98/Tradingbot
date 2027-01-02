@@ -85,7 +85,7 @@ test("illustrative demo is labeled fictional and is not a user portfolio", () =>
   assert.equal(demo.fictional, true);
   assert.equal(demo.illustrative, true);
   assert.match(html, /ILLUSTRATIVE/);
-  assert.match(html, /not the user portfolio/);
+  assert.doesNotMatch(html, /not the user portfolio/);
   assert.match(html, /Northline Kilnworks \(fictional\)/);
   assert.match(html, /Harbor Packworks \(fictional\)/);
   assert.match(html, /Market input/);
@@ -382,8 +382,9 @@ test("prefill preview shows measured candidates and never auto-fills assumptions
   assert.match(html, /Revenues/);
   assert.match(html, /0000000000-26-000001/);
   assert.match(html, /Historical Diluted Weighted Average/);
-  assert.match(html, /not a current share count/);
-  assert.match(html, /Share and price bases are not certified equivalent/);
+  assert.match(html, /not a current share count/i);
+  assert.match(html, /Basis mismatch/);
+  assert.doesNotMatch(html, /Share and price bases are not certified equivalent/);
   assert.doesNotMatch(html, /labeledAsConsensus/);
   const blank = createBlankWorkbookSet();
   assert.equal(blank.companies[0].draft.actuals.baseRevenue, null);
@@ -499,7 +500,8 @@ test("manual edit clears that field receipt and relabels the field manual", () =
 test("measured facts cannot be applied to fictional demo companies", () => {
   const demo = createDemoWorkbookSet();
   const html = valuationWorkbookHtml(demo, { prefillPayload: PREFILL_PAYLOAD });
-  assert.match(html, /Start a blank workbook first/);
+  assert.doesNotMatch(html, /Start a blank workbook first/);
+  assert.match(html, /data-workbook-kind="illustrative"/);
   const next = applyPrefillSelection(demo, PREFILL_PAYLOAD, ["baseRevenue"]);
   assert.equal(next.companies[0].draft.actuals.baseRevenue, demo.companies[0].draft.actuals.baseRevenue);
   assert.equal(next.companies[0].fieldReceipts["actuals.baseRevenue"], undefined);

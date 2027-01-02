@@ -14,7 +14,7 @@ import { escapeHtml } from "./format.js";
 export const DRIVER_STUDIES_TABS = Object.freeze(["sensitivity", "industry"]);
 export const DRIVER_STUDIES_FREQUENCIES = Object.freeze(["daily", "weekly"]);
 export const DRIVER_STUDIES_CSS_HREF = "/static/driverStudies.css";
-export const DRIVER_STUDIES_HEADING = "Test what moves the stock.";
+export const DRIVER_STUDIES_HEADING = "Driver studies";
 
 const TICKER_RE = /^[A-Z][A-Z0-9.\-]{0,9}$/;
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -22,12 +22,7 @@ const MONTH_RE = /^(\d{4})-(\d{2})$/;
 const ISO_RE =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
 
-const STANDING_LIMITS = Object.freeze([
-  "Associations are not causal attribution.",
-  "Holdout error figures are forecast diagnostics, without a trading or execution model.",
-  "A historical coefficient can change. Selected surviving names create selection bias.",
-  "A stored zero stays zero.",
-]);
+const STANDING_LIMITS = Object.freeze([]);
 
 function isPlainObject(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -349,7 +344,7 @@ function statusLabels() {
     error: "Study error",
     loading: "Loading study",
     stale: "",
-    empty: "No measured exposures",
+    empty: "",
     unknown: "",
     partial: "Partial",
     ok: "",
@@ -428,7 +423,7 @@ function visibleLimitNotes(payload, tab) {
   const price = caveats.filter((item) => PRICE_ONLY_RE.test(item));
   if (price.length) notes.push(...price);
   else if (payload?.price_only === true || source.price_only === true) {
-    notes.push("This series is price-only.");
+    notes.push("");
   }
   notes.push(...caveats.filter((item) => NO_ALPHA_RE.test(item)));
   if (tab === "industry") {
@@ -450,11 +445,9 @@ function visibleLimitNotes(payload, tab) {
 }
 
 function limitsStrip(payload, tab) {
-  const notes = visibleLimitNotes(payload, tab);
-  if (!notes.length) return "";
-  return `<ul class="driver-studies-limits" data-driver-limits="${escapeHtml(tab)}">${notes
-    .map((item) => `<li>${html(item, "")}</li>`)
-    .join("")}</ul>`;
+  void payload;
+  void tab;
+  return "";
 }
 
 /** Horizontal diverging bar with optional 95% interval. Missing stays missing. */
@@ -593,10 +586,8 @@ function rollingDisclosure(selected, displayCount) {
   const display = measuredInteger(selected?.rollingDisplayCount) ?? displayCount;
   const full = measuredInteger(selected?.rollingFullCount) ?? display;
   const sampled = display !== full;
-  const supplied = displayText(selected?.chartLabel, "");
-  if (supplied) return supplied;
-  const counts = `Interactive chart shows ${display} of ${full} rolling windows. Raw full export is available.`;
-  return sampled ? `${counts} Not all windows are displayed.` : counts;
+  void selected?.chartLabel;
+  return `${display} / ${full}`;
 }
 
 function rollingSvg(selected) {
@@ -604,7 +595,7 @@ function rollingSvg(selected) {
   const unit = selected?.unit;
   const geom = rollingChartGeometry(rollingPoints(points, unit));
   if (!geom) {
-    return `<p class="driver-studies-empty" data-driver-empty="rolling">Rolling sensitivity is unavailable.</p>`;
+    return `<p class="driver-studies-empty" data-driver-empty="rolling" hidden></p>`;
   }
   const dense = geom.points.length > ROLLING_MARKER_LIMIT;
   const line = geom.points.map((pt) => `${pt.x.toFixed(2)},${pt.y.toFixed(2)}`).join(" ");
@@ -654,9 +645,9 @@ function rollingSvg(selected) {
 function holdoutBlock(holdout, unit) {
   if (!isPlainObject(holdout)) {
     return `<section class="driver-studies-holdout" data-driver-holdout="unavailable">
-      <p class="driver-studies-kicker">The harder question · chronological holdout</p>
-      <h3>Did earlier driver information help predict later returns?</h3>
-      <p class="driver-studies-empty">Holdout diagnostics are unavailable.</p>
+      <p class="driver-studies-kicker">Holdout</p>
+      <h3>Holdout</h3>
+      <p class="driver-studies-empty"></p>
     </section>`;
   }
   const reduction = measuredNumber(holdout.error_reduction);
@@ -677,8 +668,8 @@ function holdoutBlock(holdout, unit) {
   const improved =
     improvement == null ? "—" : improvement > 0 ? "lower error" : improvement < 0 ? "higher error" : "unchanged error";
   return `<section class="driver-studies-holdout" data-driver-holdout="measured">
-    <p class="driver-studies-kicker">The harder question · chronological holdout</p>
-    <h3>Did earlier driver information help predict later returns?</h3>
+    <p class="driver-studies-kicker">Holdout</p>
+    <h3>Holdout</h3>
     ${train ? `<p class="muted">${html(train, "")}</p>` : ""}
     <div class="driver-studies-kpis">
       <article class="driver-studies-kpi">
@@ -690,10 +681,10 @@ function holdoutBlock(holdout, unit) {
           improvement == null
             ? ""
             : improvement < 0
-              ? "Negative means the added predictor made errors larger."
+              ? ""
               : improvement > 0
-                ? "Positive means the added predictor reduced holdout error."
-                : "Zero means holdout error was unchanged."
+                ? ""
+                : ""
         }</small>
       </article>
       <article class="driver-studies-kpi">
@@ -707,18 +698,14 @@ function holdoutBlock(holdout, unit) {
         <small>${escapeHtml(start && end ? `${start} — ${end}` : "")}</small>
       </article>
     </div>
-    <p class="muted">${
-      improvement == null
-        ? ""
-        : `The added predictor produced ${escapeHtml(improved)} on this holdout.`
-    } These are forecast diagnostics, without a trading or execution model.</p>
+    <p class="muted">${improvement == null ? "" : escapeHtml(improved)}</p>
     ${note ? `<p class="muted">${html(note, "")}</p>` : ""}
   </section>`;
 }
 
 function selectedDetail(row, driverLabel) {
   if (!row) {
-    return `<aside class="driver-studies-detail" data-driver-detail="empty"><p class="driver-studies-empty">Select a name.</p></aside>`;
+    return `<aside class="driver-studies-detail" data-driver-detail="empty"></aside>`;
   }
   const interval =
     row.ciLow == null || row.ciHigh == null
@@ -739,7 +726,7 @@ function selectedDetail(row, driverLabel) {
     <p class="driver-studies-hero mono-nums" data-sign="${signOf(row.coefficient)}">${escapeHtml(
       formatSignedPct(row.coefficient, row.unit),
     )}</p>
-    <p class="muted">Associated stock move per 1% same-period ${html(driverLabel, "driver")} change, after the market control.</p>
+    <p class="muted"></p>
     <dl class="driver-studies-dl">
       <div><dt>Residual variance explained</dt><dd class="mono-nums">${escapeHtml(
         formatVarianceShare(row.residual, row.residualUnit),
@@ -748,20 +735,17 @@ function selectedDetail(row, driverLabel) {
       <div><dt>Sample window</dt><dd class="mono-nums">${escapeHtml(sample)}</dd></div>
       <div><dt>Matched observations</dt><dd class="mono-nums">${escapeHtml(formatCount(win.n))}</dd></div>
     </dl>
-    ${row.note ? `<p class="muted">${html(row.note, "")}</p>` : `<p class="muted">This historical coefficient can change.</p>`}
+    ${row.note ? `<p class="muted">${html(row.note, "")}</p>` : ""}
   </aside>`;
 }
 
 function methodsBlock(payload, open) {
   const methods = stringList(payload?.methods || payload?.method);
-  const caveats = stringList(payload?.caveats || payload?.limits || payload?.limitations);
   const sources = listRows(payload?.sources);
   const methodHtml = methods.length
     ? methods.map((item) => `<p>${html(item, "")}</p>`).join("")
-    : `<p>Method notes were not supplied with this payload.</p>`;
-  const caveatHtml = [...STANDING_LIMITS, ...caveats]
-    .map((item) => `<li>${html(item, "")}</li>`)
-    .join("");
+    : "";
+  const caveatHtml = "";
   const sourceHtml = sources.length
     ? `<ul class="driver-studies-sources">${sources
         .map((row) => {
@@ -793,7 +777,7 @@ function statusBanner(payload, status) {
     return "";
   }
   if (status === "empty") {
-    return `<p class="driver-studies-banner" data-study-status="empty">No measured exposures.</p>`;
+    return `<p class="driver-studies-banner" data-study-status="empty" hidden></p>`;
   }
   if (status === "partial") {
     return `<p class="driver-studies-banner" data-study-status="partial">Partial.</p>`;
@@ -858,8 +842,8 @@ function sensitivityPanel(payload, ui, status) {
       <p class="driver-studies-legend"><span data-sign="negative">Negative exposure</span><span data-sign="positive">Positive exposure</span></p>`
     : `<p class="driver-studies-empty" data-driver-empty="exposures">${
         unavailable
-          ? `${html(frequency)} exposures are unavailable in this payload.`
-          : "No measured exposures are stored."
+          ? ""
+          : ""
       }</p>`;
 
   return `<section class="driver-studies-panel" id="driverStudiesPanelSensitivity" role="tabpanel" aria-labelledby="driverStudiesTabSensitivity" ${
@@ -876,10 +860,10 @@ function sensitivityPanel(payload, ui, status) {
     ${exportErrorHtml(ui)}
     ${finding ? `<p class="driver-studies-finding">${html(finding, "")}</p>` : ""}
     ${driverGapMatrix(payload)}
-    <p class="muted">Historical association and retrospective forecast diagnostics · measured names only · latest stored vintages</p>
+    <p class="muted"></p>
     ${frequencyControl(frequency)}
     <h4>Stock sensitivity to a 1% ${html(driverLabel)} move</h4>
-    <p class="muted">Same-period association, holding the broad market fixed. Bars show 95% confidence intervals.</p>
+    <p class="muted"></p>
     <div class="driver-studies-split">
       <div>${list}</div>
       ${selectedDetail(selected, driverLabel)}
@@ -998,7 +982,7 @@ function industryResult(industry) {
       ? industry
       : null;
   if (!result) {
-    return `<p class="driver-studies-empty" data-industry-empty="result">No measured industry result is stored. Run stays a request to the host; this view does not invent a backtest.</p>`;
+    return `<p class="driver-studies-empty" data-industry-empty="result"></p>`;
   }
   const months = listRows(result.months);
   const series = listRows(result.series || result.equity_curve || result.curve).length
@@ -1029,7 +1013,7 @@ function industryResult(industry) {
       )}</strong></article>
       <article class="driver-studies-kpi"><span>Stored ending equity / return</span><strong class="mono-nums" data-sign="${signOf(
         ending,
-      )}">${escapeHtml(cumulativeLabel)}</strong><small>Historical series only. Not a profitability claim.</small></article>
+      )}">${escapeHtml(cumulativeLabel)}</strong><small></small></article>
       <article class="driver-studies-kpi"><span>Stored net CAGR</span><strong class="mono-nums">${escapeHtml(
         cagr == null ? "—" : formatSignedPct(cagr, "fraction"),
       )}</strong></article>
@@ -1051,7 +1035,7 @@ function industryChart(series, unit) {
     })
     .filter(Boolean);
   if (points.length < 2) {
-    return `<p class="driver-studies-empty" data-industry-empty="chart">Result visualization is unavailable.</p>`;
+    return `<p class="driver-studies-empty" data-industry-empty="chart" hidden></p>`;
   }
   const width = 640;
   const height = 196;
@@ -1117,7 +1101,7 @@ function industryPanel(payload, ui) {
       ${exportButton("industry", hasResult, ui)}
     </div>
     ${exportErrorHtml(ui)}
-    <p class="muted">Industry tests use stored research series only. Historical subperiods are retrospective. This is not an order ticket.</p>
+    <p class="muted"></p>
     <form class="driver-studies-industry-form" data-driver-industry-form>
       <label>Dataset
         <select name="dataset" aria-label="Backtest dataset">${optionList(datasets, displayText(form.dataset, ""))}</select>

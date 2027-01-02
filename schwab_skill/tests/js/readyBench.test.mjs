@@ -94,15 +94,23 @@ test("success renderer shows gate, rails, KLIC tag, and filing link", () => {
   const view = readyBenchView({ ok: true, data: sampleData() });
   assert.equal(view.state, "success");
   const html = readyBenchHtml(view);
-  assert.match(html, /RISK_ON/);
-  assert.match(html, /B0_IWM/);
+  assert.match(html, /Risk on/);
+  assert.match(html, />IWM</);
+  assert.doesNotMatch(html, /RISK_ON/);
+  assert.doesNotMatch(html, /B0_IWM/);
   assert.match(html, /KLIC/);
   assert.match(html, /Cyclical exception/);
   assert.match(html, /ready-bench-tag--cyclical/);
   assert.match(html, /Buy zone/);
   assert.match(html, /ready-bench-zone--green/);
-  assert.match(html, /within \+20% rail/);
-  assert.match(html, /outside \+20% rail/);
+  assert.match(html, /Risk\/share 3\.54/);
+  assert.match(html, /0\.5R/);
+  assert.doesNotMatch(html, /within \+20% rail/);
+  assert.doesNotMatch(html, /outside \+20% rail/);
+  const rPlan = html.match(/ready-bench-sizing[\s\S]*?<\/div>/);
+  assert.ok(rPlan);
+  assert.doesNotMatch(rPlan[0], /1\/2 starter/);
+  assert.doesNotMatch(rPlan[0], /normal starter/);
   assert.match(html, /\/api\/filing-intel\/ticker\/KLIC/);
   assert.match(html, /section=filings&amp;ticker=KLIC/);
   assert.match(html, /rb-rules-details/);
@@ -114,7 +122,7 @@ test("success renderer shows gate, rails, KLIC tag, and filing link", () => {
   assert.doesNotMatch(html, /Display &amp; planning only/);
   assert.match(html, /Stop -12%/);
   assert.match(html, /1.00x starter/);
-  assert.match(html, /aria-label="IWM gate RISK_ON"/);
+  assert.match(html, /aria-label="IWM gate Risk on"/);
   assert.match(html, /tabindex="0"/);
 });
 
@@ -156,11 +164,12 @@ test("cash gate surfaces the IWM banner", () => {
     }),
   });
   const html = readyBenchHtml(view);
-  assert.match(html, /Cash — IWM below 200d/);
-  assert.match(html, /role="alert"/);
+  assert.match(html, /Cash/);
   assert.match(html, /ready-bench-pill--bad/);
   assert.match(html, /200\.00/);
   assert.match(html, /220\.00/);
+  assert.match(html, /-9\.10%/);
+  assert.doesNotMatch(html, /Cash — IWM below 200d/);
 });
 
 test("renderer escapes filing headlines", () => {

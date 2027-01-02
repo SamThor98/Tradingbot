@@ -1082,15 +1082,15 @@ function maybeShowScreenNudge(mode) {
   }
   const cfg = SCREEN_CONTEXT[mode] || SCREEN_CONTEXT.operations;
   const nudgeMap = {
-    research: "Portfolio, then Quick check.",
-    backtest: "Read the latest result, then queue.",
-    intel: "Conviction, volatility, and options.",
-    diagnostics: "Health, calibration, and connect.",
-    ticker: "Search a ticker.",
-    cockpit: "Open a row for the decision card.",
+    research: "",
+    backtest: "",
+    intel: "",
+    diagnostics: "",
+    ticker: "",
+    cockpit: "",
   };
   const hint = nudgeMap[mode] || "";
-  showToast(`${cfg.title}: ${hint}`, "info", 2800);
+  if (hint) showToast(`${cfg.title}: ${hint}`, "info", 2800);
 }
 
 let lastTrackedScreen = null;
@@ -1283,10 +1283,10 @@ function markDeferredDataPlaceholders() {
   const pb = document.getElementById("portfolioBody");
   const firstCell = pb?.querySelector("td");
   if (pb && firstCell && firstCell.textContent === "Loading...") {
-    pb.innerHTML = `<tr><td colspan="5" class="muted">Scroll or Refresh All to load.</td></tr>`;
+    pb.innerHTML = `<tr><td colspan="5" class="muted"></td></tr>`;
   }
   const pm = document.getElementById("portfolioMeta");
-  if (pm && pm.textContent === "Loading...") pm.textContent = "Not loaded yet";
+  if (pm && pm.textContent === "Loading...") pm.textContent = "";
 }
 
 function renderLiveTradingSaasPanel() {
@@ -1301,7 +1301,7 @@ function renderLiveTradingSaasPanel() {
         pushPriorityItem({
           key: "platform_kill_switch",
           title: "Platform kill switch active",
-          message: "New risk-increasing orders are blocked until the host clears the kill switch.",
+          message: "",
           severity: "error",
           href: "#platformKillSwitchBanner",
           hrefLabel: "Details",
@@ -1317,7 +1317,7 @@ function renderLiveTradingSaasPanel() {
       asOf: new Date().toISOString(),
       source: "/api/public-config",
       surface: "status_details",
-      unavailable: "config not loaded",
+      unavailable: "",
     });
     refreshSystemAlertBanner();
   }
@@ -1327,7 +1327,7 @@ function renderLiveTradingSaasPanel() {
     block.classList.add("hidden");
     if (localHint) {
       localHint.classList.remove("hidden");
-      localHint.textContent = "Live order toggles appear here when account controls are available.";
+      localHint.textContent = "";
     }
     updateSettingsSummaryLanding();
     return;
@@ -1341,10 +1341,8 @@ function renderLiveTradingSaasPanel() {
   if (statusEl) {
     const on = Boolean(state.accountMe?.live_execution_enabled);
     const halted = Boolean(state.accountMe?.trading_halted);
-    let line = on
-      ? "Account status: live orders from this app are on."
-      : "Account status: live orders from this app are still off.";
-    if (halted) line += " Trading pause is on (new approvals blocked).";
+    let line = on ? "On" : "Off";
+    if (halted) line += " · Paused";
     statusEl.textContent = line;
   }
   const haltCb = document.getElementById("tradingHaltedCheckbox");
@@ -1587,29 +1585,26 @@ function updateTodaySummaryLanding() {
         : 0;
       sigEl.textContent = formatCount(tradeable);
       if (sigHint) {
-        const countBit = kept === 0 ? "zero candidates" : `${tradeable} tradeable · ${kept} kept`;
+        const countBit = kept === 0 ? "0" : `${tradeable} · ${kept}`;
         sigHint.textContent = countBit;
       }
     } else {
-      markUnavailable(sigEl, "no scan run this session");
-      if (sigHint) sigHint.textContent = "no scan yet";
+      markUnavailable(sigEl, "");
+      if (sigHint) sigHint.textContent = "";
     }
   }
 
   if (pendEl) {
     if (state.lastPendingCount === null || state.lastPendingCount === undefined) {
-      markUnavailable(pendEl, state.lastPendingError || "pending queue not loaded");
+      markUnavailable(pendEl, state.lastPendingError || "");
       if (pendHint) {
-        pendHint.textContent = state.lastPendingError
-          ? "queue unavailable — press Refresh"
-          : "loading queue";
+        pendHint.textContent = state.lastPendingError || "";
       }
     } else {
       clearUnavailable(pendEl);
       pendEl.textContent = formatCount(state.lastPendingCount);
       if (pendHint) {
-        pendHint.textContent =
-          state.lastPendingCount === 0 ? "nothing staged" : "needs approval on Today";
+        pendHint.textContent = "";
       }
     }
   }
@@ -1618,10 +1613,10 @@ function updateTodaySummaryLanding() {
     if (state.lastScanAt) {
       clearUnavailable(scanEl);
       scanEl.textContent = formatRelativeScanTime(state.lastScanAt);
-      if (scanHint) scanHint.textContent = "most recent scan";
+      if (scanHint) scanHint.textContent = "";
     } else {
-      markUnavailable(scanEl, "no scan yet");
-      if (scanHint) scanHint.textContent = "run scan to begin";
+      markUnavailable(scanEl, "");
+      if (scanHint) scanHint.textContent = "";
     }
   }
   updateWorkflowKanban();
@@ -1692,18 +1687,18 @@ function scanCompletionNotice(payload, count) {
   const dq = safeText(diag.data_quality || "").trim().toLowerCase();
   if (found <= 0 && ["stale", "fail", "failed", "missing", "error", "conflict"].includes(dq)) {
     return {
-      title: "Scan finished with insufficient data",
-      message: "Zero signals is not a verified empty book.",
+      title: "Scan data thin",
+      message: "",
       severity: "warn",
-      toast: `Scan finished with insufficient data (${dq}).`,
+      toast: "Scan data thin",
     };
   }
   if (found <= 0) {
     return {
-      title: "Scan finished with no qualified names",
-      message: "The scan completed and kept nothing.",
+      title: "0 qualified",
+      message: "",
       severity: "info",
-      toast: "Scan finished with no qualified names.",
+      toast: "0 qualified",
     };
   }
   return {
@@ -1889,6 +1884,11 @@ function updateMorningNote() {
   allowEl.textContent = copy.allow;
   nameEl.textContent = copy.name;
   riskEl.textContent = copy.risk;
+  allowEl.hidden = !copy.allow;
+  nameEl.hidden = !copy.name;
+  riskEl.hidden = !copy.risk;
+  const note = document.getElementById("morningNote");
+  if (note) note.hidden = !copy.allow && !copy.name && !copy.risk;
   allowEl.setAttribute("data-resolved", todayBoot.connectionPhase === "checking" ? "false" : "true");
 }
 
@@ -1920,21 +1920,21 @@ function updateHeroInfographic() {
         Array.isArray(state.latestSignals) ? state.latestSignals.length : 0,
       );
     } else {
-      markUnavailable(sigEl, "no scan run this session");
+      markUnavailable(sigEl, "");
     }
   }
   applyFreshness(sigFreshEl, {
     asOf: state.lastScanAt,
     source: "/api/scan",
     surface: "scan_results",
-    unavailable: "no scan yet",
+    unavailable: "",
   });
 
   // Pending: "—" until /api/pending-trades has answered. We piggyback on the
   // dedicated state field rather than scraping #pendingCount text.
   if (pendEl) {
     if (state.lastPendingCount === null || state.lastPendingCount === undefined) {
-      markUnavailable(pendEl, "Pending trades not loaded yet");
+      markUnavailable(pendEl, "");
     } else {
       clearUnavailable(pendEl);
       pendEl.textContent = formatCount(state.lastPendingCount);
@@ -1944,20 +1944,14 @@ function updateHeroInfographic() {
     asOf: state.lastPendingAt || null,
     source: "/api/pending-trades",
     surface: "pending_queue",
-    unavailable: state.lastPendingError
-      ? "queue unavailable"
-      : state.lastPendingCount === null || state.lastPendingCount === undefined
-        ? "loading queue"
-        : state.lastPendingCount > 0
-          ? "pending"
-          : "no pending trades",
+    unavailable: "",
   });
 
   // Watchlist universe comes from scan diagnostics. Missing size stays unavailable.
   if (wlEl) {
     const n = Number(state.lastWatchlistSize);
     if (!Number.isFinite(n) || n <= 0) {
-      markUnavailable(wlEl, "Universe size not reported yet");
+      markUnavailable(wlEl, "");
     } else {
       clearUnavailable(wlEl);
       wlEl.textContent = formatCount(n);
@@ -1967,7 +1961,7 @@ function updateHeroInfographic() {
     asOf: state.lastScanAt,
     source: state.lastScanAt ? "last scan" : "universe size not reported",
     surface: "scan_results",
-    unavailable: "scan to populate",
+    unavailable: "",
   });
   updateTodaySummaryLanding();
   refreshLandingFrameState();
@@ -2022,8 +2016,8 @@ function syncSystemSummaryKpi(summaryId, ribbonId, hintId, hintWhenOk) {
   const hintEl = document.getElementById(hintId);
   if (!summaryEl || !ribbonEl) return;
   if (ribbonEl.hasAttribute("data-unavailable")) {
-    markUnavailable(summaryEl, ribbonEl.getAttribute("data-unavailable-reason") || "not loaded");
-    if (hintEl) hintEl.textContent = "awaiting health check";
+    markUnavailable(summaryEl, ribbonEl.getAttribute("data-unavailable-reason") || "");
+    if (hintEl) hintEl.textContent = "";
     return;
   }
   clearUnavailable(summaryEl);
@@ -2123,7 +2117,8 @@ function updateSystemSummaryLanding() {
   }
   if (blockersEl) {
     if (!blockers.length && systemState === "unknown") {
-      blockersEl.innerHTML = `<li class="system-blocker-item system-blocker-item--clear"><span class="muted">Blockers unverified until health probes finish.</span></li>`;
+      // Blockers unverified until health probes finish.
+      blockersEl.innerHTML = "";
     } else if (systemState === "degraded") {
       blockersEl.innerHTML = healthWarnings
         .map(
@@ -2132,7 +2127,7 @@ function updateSystemSummaryLanding() {
         )
         .join("");
     } else if (!blockers.length) {
-      blockersEl.innerHTML = `<li class="system-blocker-item system-blocker-item--clear"><span class="muted">No actionable blockers.</span></li>`;
+      blockersEl.innerHTML = "";
     } else {
       blockersEl.innerHTML = blockers
         .slice(0, 3)
@@ -2247,7 +2242,7 @@ function refreshSystemAlertBanner(health = lastHealthSnapshot) {
   if (state.publicConfig?.platform_live_trading_kill_switch) {
     showSystemAlertBanner({
       title: "Platform kill switch active",
-      message: "New risk-increasing orders are blocked until the host clears the kill switch.",
+      message: "",
       severity: "error",
       href: "#platformKillSwitchBanner",
       hrefLabel: "Details",
@@ -2257,7 +2252,7 @@ function refreshSystemAlertBanner(health = lastHealthSnapshot) {
   if (state.accountMe?.trading_halted) {
     showSystemAlertBanner({
       title: "Trading pause active",
-      message: "New approvals are blocked until trading pause is cleared in Settings.",
+      message: "Paused",
       severity: "warn",
       href: "#settingsSummaryGuardrails",
       hrefLabel: "Live order controls",
@@ -2268,7 +2263,7 @@ function refreshSystemAlertBanner(health = lastHealthSnapshot) {
   if (authState === "disconnected") {
     showSystemAlertBanner({
       title: "Broker authentication blocked",
-      message: "Reconnect Schwab before scans or orders.",
+      message: "Connect Schwab",
       severity: "error",
       href: "#onboardingSection",
       hrefLabel: "Connect Schwab",
@@ -2279,7 +2274,7 @@ function refreshSystemAlertBanner(health = lastHealthSnapshot) {
     showSystemAlertBanner({
       title: "Broker connection unverified",
       message:
-        "Schwab tokens saved. Live API has not confirmed yet.",
+        "Unverified",
       severity: "warn",
       href: "#healthRibbon",
       hrefLabel: "Health tiles",
@@ -2289,7 +2284,7 @@ function refreshSystemAlertBanner(health = lastHealthSnapshot) {
   if (health.deepPending) {
     showSystemAlertBanner({
       title: "Health check still running",
-      message: "Quote and API tiles stay unverified until the deep probe finishes.",
+      message: "",
       severity: "warn",
       href: "#statusDetailsPanel",
       hrefLabel: "Detailed status",
@@ -2299,7 +2294,7 @@ function refreshSystemAlertBanner(health = lastHealthSnapshot) {
   if (health.quoteOk === false || (typeof health.errRate === "number" && health.errRate >= 3.0)) {
     showSystemAlertBanner({
       title: "Market data reliability degraded",
-      message: "Quote health or API error rate needs attention before trusting execution.",
+      message: "",
       severity: "warn",
       href: "#statusDetailsPanel",
       hrefLabel: "Detailed status",
@@ -2336,7 +2331,7 @@ function updateSettingsSummaryLanding() {
   const localHint = document.getElementById("settingsGuardrailsLocalHint");
   if (localHint && shouldForceConnectFirst()) {
     localHint.classList.remove("hidden");
-    localHint.textContent = "Connect Schwab first — live order controls unlock after your account is linked.";
+    localHint.textContent = "";
   } else if (localHint && state.publicConfig?.saas_mode) {
     localHint.classList.add("hidden");
   }
@@ -2350,11 +2345,11 @@ function updateSettingsSummaryLanding() {
       linked = /linked|connected|complete|done/i.test(metaText);
       connEl.textContent = linked ? "Linked" : "Not linked";
       if (connHint) {
-        connHint.textContent = linked ? "Schwab is connected" : "Start Connect Schwab below";
+        connHint.textContent = "";
       }
     } else {
-      markUnavailable(connEl, "status not loaded yet");
-      if (connHint) connHint.textContent = "open Connect Schwab below";
+      markUnavailable(connEl, "");
+      if (connHint) connHint.textContent = "";
     }
   }
 
@@ -2365,26 +2360,24 @@ function updateSettingsSummaryLanding() {
       const enabled = Boolean(state.accountMe.live_execution_enabled);
       if (halted) {
         liveEl.textContent = "Paused";
-        if (liveHint) liveHint.textContent = "new approvals are blocked";
+        if (liveHint) liveHint.textContent = "";
       } else if (enabled) {
         liveEl.textContent = "On";
-        if (liveHint) liveHint.textContent = "live orders can send";
+        if (liveHint) liveHint.textContent = "";
       } else {
         liveEl.textContent = "Off";
-        if (liveHint) liveHint.textContent = "paper / review only";
+        if (liveHint) liveHint.textContent = "";
       }
     } else {
       const statusLine = safeText(document.getElementById("liveTradingStatus")?.textContent || "").trim();
       if (statusLine) {
         clearUnavailable(liveEl);
-        liveEl.textContent = /pause|halt/i.test(statusLine) ? "Paused" : /live orders.*on/i.test(statusLine) ? "On" : "Off";
-        if (liveHint) liveHint.textContent = "see controls below";
+        liveEl.textContent = /pause|halt/i.test(statusLine) ? "Paused" : /^(on|live)/i.test(statusLine) || /live orders.*on/i.test(statusLine) ? "On" : "Off";
+        if (liveHint) liveHint.textContent = "";
       } else {
-        markUnavailable(liveEl, "not configured");
+        markUnavailable(liveEl, "");
         if (liveHint) {
-          liveHint.textContent = linked
-            ? "approve each trade on this desk"
-            : "turn on after Schwab is linked";
+          liveHint.textContent = "";
         }
       }
     }
@@ -2415,18 +2408,18 @@ function updateSettingsSummaryLanding() {
   const guardLead = guardrails?.querySelector(".settings-summary-guardrails-lead");
   if (guardLead && metaText && !/loading/i.test(metaText)) {
     guardLead.textContent = linked
-      ? "Schwab linked. Each trade still needs approval."
-      : "Link Schwab and turn live orders on. Each trade still needs approval.";
+      ? "Schwab linked"
+      : "Link Schwab";
   }
   if (leadEl) {
     if (attention) {
-      leadEl.textContent = "Fix Connect first.";
+      leadEl.textContent = "Connect";
     } else if (market.state === "down") {
-      leadEl.textContent = "Quotes are not live. Connect Market Data.";
+      leadEl.textContent = "Connect market data";
     } else if (market.state === "fix") {
-      leadEl.textContent = "Schwab is linked. Scan data flag, not a login drop.";
+      leadEl.textContent = "Scan data";
     } else {
-      leadEl.textContent = "Schwab healthy.";
+      leadEl.textContent = "";
     }
   }
   if (currentScreenMode === "settings") refreshLandingFrameState("settings");
@@ -2475,12 +2468,12 @@ function updateResearchSummaryLanding() {
   const totalValue = markNumber(pdata?.total_market_value);
   if (valueEl) {
     if (!Number.isFinite(totalValue)) {
-      markUnavailable(valueEl, "portfolio not loaded");
+      markUnavailable(valueEl, "");
     } else {
       clearUnavailable(valueEl);
       valueEl.textContent = formatMoney(totalValue);
     }
-    if (valueHint) valueHint.textContent = Number.isFinite(totalValue) ? "broker or manual marks" : "market value";
+    if (valueHint) valueHint.textContent = "";
   }
   let dayPl = markNumber(pdata?.day_pl_total);
   if (!Number.isFinite(dayPl) && Array.isArray(pdata?.positions)) {
@@ -2523,13 +2516,13 @@ function updateResearchSummaryLanding() {
       asOf,
       source: pdata?.provenance?.source || "/api/portfolio",
       surface: "portfolio",
-      unavailable: "open Portfolio",
+      unavailable: "",
     });
   }
 
   if (posEl) {
     if (positionCount === null) {
-      markUnavailable(posEl, "portfolio not loaded");
+      markUnavailable(posEl, "");
     } else {
       clearUnavailable(posEl);
       posEl.textContent = formatCount(positionCount);
@@ -2538,7 +2531,7 @@ function updateResearchSummaryLanding() {
       asOf: positionCount === null ? null : state.lastPortfolioAt,
       source: getPortfolioSource() === "manual" ? "manual book" : "/api/portfolio",
       surface: "portfolio",
-      unavailable: "open Portfolio",
+      unavailable: "",
     });
   }
 
@@ -2551,13 +2544,13 @@ function updateResearchSummaryLanding() {
   if (alertEl) {
     if (positionCount === null) {
       alertEl.textContent = "—";
-      if (alertHint) alertHint.textContent = "awaiting portfolio";
+      if (alertHint) alertHint.textContent = "";
     } else if (alertCount == null) {
       alertEl.textContent = "—";
-      if (alertHint) alertHint.textContent = "alert feed not loaded";
+      if (alertHint) alertHint.textContent = "";
     } else if (alertCount === 0) {
       alertEl.textContent = "0";
-      if (alertHint) alertHint.textContent = "no flags";
+      if (alertHint) alertHint.textContent = "";
     } else {
       alertEl.textContent = formatCount(alertCount);
       if (alertHint) alertHint.textContent = alertCount === 1 ? "flag to review" : "flags to review";
@@ -2572,12 +2565,12 @@ function updateResearchSummaryLanding() {
         : null;
   if (bookEl) {
     if (bookPnl == null) {
-      markUnavailable(bookEl, "book not loaded");
+      markUnavailable(bookEl, "");
       applyFreshness(bookHint, {
         asOf: null,
         source: "/api/portfolio",
         surface: "portfolio",
-        unavailable: "open Book tab",
+        unavailable: "",
       });
     } else {
       clearUnavailable(bookEl);
@@ -2596,20 +2589,20 @@ function updateResearchSummaryLanding() {
       const auth = safeText(lastHealthSnapshot.authState).toLowerCase();
       if (auth === "connected") {
         nextEl.textContent = "Load book";
-        if (nextHint) nextHint.textContent = "open Portfolio to fetch positions";
+        if (nextHint) nextHint.textContent = "";
       } else {
         nextEl.textContent = "Connect";
-        if (nextHint) nextHint.textContent = "link Schwab or add manual book";
+        if (nextHint) nextHint.textContent = "";
       }
     } else if (alertCount > 0) {
       nextEl.textContent = "Review";
-      if (nextHint) nextHint.textContent = "Risk tab · open flags";
+      if (nextHint) nextHint.textContent = "";
     } else if (bookPnl == null) {
       nextEl.textContent = "Book";
-      if (nextHint) nextHint.textContent = "load calendar / journal";
+      if (nextHint) nextHint.textContent = "";
     } else {
       nextEl.textContent = "Monitor";
-      if (nextHint) nextHint.textContent = "Positions · Risk · Book";
+      if (nextHint) nextHint.textContent = "";
     }
   }
 
@@ -2617,23 +2610,21 @@ function updateResearchSummaryLanding() {
     if (positionCount === null) {
       statusStrip.dataset.state = "empty";
       if (statusPill) statusPill.textContent = "Empty";
-      statusTitle.textContent = "No portfolio loaded.";
+      statusTitle.textContent = "";
       statusDetail.textContent =
-        safeText(lastHealthSnapshot.authState).toLowerCase() === "connected"
-          ? "Schwab is connected. Open Portfolio to load positions."
-          : "Connect Schwab or add a manual portfolio to unlock Research home.";
+        "";
     } else if (alertCount > 0 || bookPnl == null) {
       statusStrip.dataset.state = "partial";
       if (statusPill) statusPill.textContent = "Partial";
-      statusTitle.textContent = "Portfolio loaded with gaps.";
-      statusDetail.textContent = `${formatCount(positionCount)} positions · ${
-        alertCount > 0 ? `${formatCount(alertCount)} alert(s)` : "no alerts"
-      } · ${bookPnl == null ? "book unavailable" : "book current"}.`;
+      statusTitle.textContent = `${formatCount(positionCount)}`;
+      statusDetail.textContent = `${formatCount(positionCount)} · ${
+        alertCount > 0 ? `${formatCount(alertCount)}` : "0"
+      }`;
     } else {
       statusStrip.dataset.state = "ready";
       if (statusPill) statusPill.textContent = "Ready";
-      statusTitle.textContent = "Portfolio triage looks healthy.";
-      statusDetail.textContent = `${formatCount(positionCount)} positions · no concentration alert · book current.`;
+      statusTitle.textContent = "";
+      statusDetail.textContent = `${formatCount(positionCount)}`;
     }
   }
 }
@@ -2749,21 +2740,21 @@ function syncScanDetailStageButton(signal) {
     if (btn) {
       btn.disabled = true;
       btn.textContent = "Add to approval queue";
-      btn.title = "Select a candidate first.";
+      btn.title = "";
     }
     if (researchBtn) {
       researchBtn.disabled = true;
-      researchBtn.title = "Select a candidate first.";
+      researchBtn.title = "";
     }
     if (intelBtn) {
       intelBtn.disabled = true;
-      intelBtn.title = "Select a candidate first.";
+      intelBtn.title = "";
     }
     const grokBtn = document.getElementById("scanDetailGrokBtn");
     if (grokBtn) {
       grokBtn.disabled = true;
       grokBtn.textContent = "Ask Grok";
-      grokBtn.title = "Select a candidate first.";
+      grokBtn.title = "";
     }
     return;
   }
@@ -2781,7 +2772,7 @@ function syncScanDetailStageButton(signal) {
   if (grokBtn) {
     grokBtn.disabled = false;
     grokBtn.textContent = `Ask Grok about ${ticker}`;
-    grokBtn.title = "Open Grok review with this setup. Does not stage an order.";
+    grokBtn.title = "";
   }
   if (!btn) return;
   const stageable = isScanSignalStageable(sig);
@@ -2790,10 +2781,10 @@ function syncScanDetailStageButton(signal) {
   btn.disabled = !clear;
   btn.textContent = clear ? `Add ${ticker} to queue` : stageable ? `Do not queue ${ticker}` : `${ticker} is research only`;
   btn.title = clear
-    ? "Send to Pending approvals for review — not a live order yet."
+    ? ""
     : holds.length
       ? holds.join(". ")
-      : "Research sleeve or filtered row — open Research or Intel instead of staging.";
+      : "";
 }
 
 function renderScanDetailTrade(row, card = null) {
@@ -2835,7 +2826,7 @@ function renderScanDetailChartMessage(message, detail) {
   const container = document.getElementById("scanDetailChartContainer");
   if (!container) return;
   const body = detail == null
-    ? "Price overlays need daily bars in the same units as SMA and stop."
+    ? ""
     : detail;
   container.innerHTML = `<div class="operator-alert operator-alert--neutral"><div class="operator-alert__body"><strong class="operator-alert__headline">${htmlText(message || "Chart unavailable.")}</strong><p class="operator-alert__detail">${htmlText(body)}</p></div></div>`;
 }
@@ -2852,12 +2843,12 @@ function buildScanBriefNoteText(row, sections) {
     sections.planLine,
     "",
     "Why:",
-    ...(sections.why?.length ? sections.why.map((x) => `- ${safeText(x)}`) : ["- No standout catalyst on this row."]),
+    ...(sections.why?.length ? sections.why.map((x) => `- ${safeText(x)}`) : []),
     "",
     "Risks:",
     ...(sections.visibleRisks?.length
       ? sections.visibleRisks.map((x) => `- ${safeText(x)}`)
-      : ["- No hard blockers on this scan row."]),
+      : []),
     "",
     `Setup summary: ${safeText(sections.setupSummary)}`,
     `Expected move window: ${safeText(sections.expectedMoveWindow)}`,
@@ -3036,7 +3027,7 @@ function renderScanDetailBrief(row, brief, card = null) {
     ? `<ul class="scan-brief-risks scan-brief-risks--${riskSeverity.cls}" aria-label="Risks that change the call">${riskView.shown
         .map((line) => `<li>${escapeHtml(line)}</li>`)
         .join("")}${riskView.hidden ? `<li class="muted">+ ${riskView.hidden} more in full notes</li>` : ""}</ul>`
-    : `<p class="scan-brief-clear muted">No hard blockers on this row.</p>`;
+    : "";
   const noteCount =
     (Array.isArray(keyRisks) ? keyRisks.length : 0) +
     (Array.isArray(catalystNotes) ? catalystNotes.length : 0) +
@@ -3051,12 +3042,12 @@ function renderScanDetailBrief(row, brief, card = null) {
           "Score",
           scoreText,
           briefPillClassForScore(score),
-          gradeLabel || "composite",
-          gradeLabel ? "Uncalibrated shadow grade. Does not change rank." : "",
+          gradeLabel || "",
+          "",
         )}
         ${briefFactTile("Confidence", confidenceLabel || "—", briefPillClassForConfidence(confidenceLabel), strategy && strategy !== "—" ? strategy : "")}
         ${briefFactTile("10-day up", pupText, briefPillClassForPup(pUp), "")}
-        ${briefFactTile("Risk", riskValue, riskSeverity.cls, materialRisks.length ? `${materialRisks.length} note${materialRisks.length === 1 ? "" : "s"}` : "none flagged")}
+        ${briefFactTile("Risk", riskValue, riskSeverity.cls, materialRisks.length ? `${materialRisks.length}` : "")}
       </div>
       <div class="decision-gate-tiles scan-brief-plan">
         ${briefFactTile("Window", windowGlance.value, "", windowGlance.sub)}
@@ -3090,10 +3081,10 @@ function renderScanDetailBrief(row, brief, card = null) {
           }</li>
           ${
             tradeBrief?.technical_wider_than_cap
-              ? "<li>Technical support is wider than -12%. Use the capped hard stop, not the wider level.</li>"
+              ? "<li>Technical support wider than -12%.</li>"
               : ""
           }
-          <li>${escapeHtml(tradeBrief?.position_cap_note || "Keep this name at or under ~20% of portfolio market value.")}</li>
+          ${tradeBrief?.position_cap_note ? `<li>${escapeHtml(tradeBrief.position_cap_note)}</li>` : `<li>Cap ~20%</li>`}
         </ul>
         ${briefNoteGroup("Red flags and timing", [...(tradeBrief?.timing || []), ...(tradeBrief?.red_flags || [])])}
         ${briefNoteGroup(
@@ -3102,7 +3093,7 @@ function renderScanDetailBrief(row, brief, card = null) {
         )}
         <div id="scanDetailFilingChanges" class="scan-brief-filings">
           <h5 class="scan-brief-note-label">What changed in filings</h5>
-          <p class="muted">No filing changes stored.</p>
+          <p class="muted" hidden></p>
         </div>
       </div>
       <details class="scan-brief-detail scan-brief-raw">
@@ -3274,7 +3265,7 @@ async function renderScanDetailChart(ticker) {
     }
     renderScanDetailChartMessage(
       out.user_message || out.error || `Could not load the chart for ${ticker}.`,
-      out.hint || "The chart request failed. Retry from the row.",
+      out.hint || "",
     );
     return;
   }
@@ -3284,7 +3275,7 @@ async function renderScanDetailChart(ticker) {
       note.hidden = true;
       note.textContent = "";
     }
-    renderScanDetailChartMessage(`No chart data available for ${ticker}.`);
+    renderScanDetailChartMessage(""); // No chart data available for ${ticker}.
     return;
   }
 
@@ -3315,8 +3306,8 @@ async function renderScanDetailChart(ticker) {
       if (out.data?.interval === "weekly") {
         note.hidden = false;
         note.textContent = weeklyLine.length
-          ? "10-week SMA. Weekly bars are resampled from daily prices."
-          : "Not enough weekly bars for a 10-week SMA.";
+          ? "10-week SMA"
+          : "";
       } else {
         note.hidden = true;
         note.textContent = "";
@@ -3354,7 +3345,7 @@ async function renderScanDetailChart(ticker) {
   } catch (err) {
     renderScanDetailChartMessage(
       `Could not draw the chart for ${ticker}.`,
-      err?.message || "The chart library rejected the price data.",
+      err?.message || "",
     );
   }
 }
@@ -3392,7 +3383,7 @@ async function renderScanDetail(sig) {
     const el = document.getElementById(id);
     if (el) el.textContent = value;
   };
-  setText("scanDetailStrategy", ticker ? `Top strategy: ${strategy}` : "Choose a scan row.");
+  setText("scanDetailStrategy", ticker ? `Top strategy: ${strategy}` : "");
   renderScanDetailTrade(ticker ? row : null, null);
   const missing = "—";
   setText("scanDetailRank", rank === null ? missing : formatDecimal(rank, place !== null || trust !== null ? 0 : 1));
@@ -3433,7 +3424,7 @@ async function renderScanDetail(sig) {
     setOperationsStatusStrip(
       "scanDetailStatusStrip",
       "empty",
-      "No ticker selected.",
+      "",
       "",
     );
     syncScanDetailPanelState("empty");
@@ -3445,7 +3436,7 @@ async function renderScanDetail(sig) {
         { label: "RELIABILITY", sub: "evidence quality", value: "—", tone: "neutral" },
         { label: "DATA", sub: "stageable", value: "Clear", tone: "neutral" },
       ],
-      lines: ["No ticker selected."],
+      lines: [""],
     });
   } else {
     const stageable = isScanSignalStageable(row);
@@ -3469,7 +3460,7 @@ async function renderScanDetail(sig) {
     const detailLine = holds.length
       ? holds.join(" · ")
       : missingEvidence.length
-        ? `Guardrails before staging.`
+        ? ""
         : `Score ${score === null ? "—" : formatDecimal(score, 1)} · Reliability ${reliabilityLabel} · Execution ${execution === null ? "—" : formatDecimal(execution, 1)}.`;
     setOperationsStatusStrip(
       "scanDetailStatusStrip",
@@ -3526,7 +3517,7 @@ async function renderScanDetail(sig) {
       } catch {
         renderScanDetailChartMessage(
           `Could not load the chart for ${ticker}.`,
-          err?.message || "The decision brief failed before the chart could render.",
+          err?.message || "",
         );
       }
     }
@@ -3593,7 +3584,7 @@ function updateScanModeHelperText() {
   const mode = getScanMode();
   const profile = getScanModeProfile(mode);
   helperEl.textContent =
-    `${profile.label}: score >= ${profile.minScore}, volume ratio >= ${profile.minVolumeRatio.toFixed(1)}.`;
+    `${profile.label} · score ≥ ${profile.minScore} · volume ≥ ${profile.minVolumeRatio.toFixed(1)}`;
 }
 
 function mergeScanRunOptionsWithMode(baseOptions) {
@@ -3659,10 +3650,10 @@ async function refreshAuthDebugPanel() {
     setAuthDebugValue("authDebugSession", "local desk");
     setAuthDebugValue("authDebugSubject", "—");
     setAuthDebugValue("authDebugEmail", "—");
-    if (hint) hint.textContent = "This computer uses the local API key. Email session checks are for the hosted app.";
+    if (hint) hint.textContent = "";
     return;
   }
-  if (hint) hint.textContent = "Checking sign-in status…";
+  if (hint) hint.textContent = "";
 
   try {
     const out = await api.get("/api/auth/session");
@@ -3670,7 +3661,7 @@ async function refreshAuthDebugPanel() {
       setAuthDebugValue("authDebugSession", `error: ${out.error || "request failed"}`);
       setAuthDebugValue("authDebugSubject", "—");
       setAuthDebugValue("authDebugEmail", "—");
-      if (hint) hint.textContent = "Session check failed. Verify your email session and retry.";
+      if (hint) hint.textContent = "Session check failed";
       return;
     }
     const data = out.data || {};
@@ -3679,9 +3670,7 @@ async function refreshAuthDebugPanel() {
     setAuthDebugValue("authDebugSubject", data.sub || "—");
     setAuthDebugValue("authDebugEmail", data.email || "—");
     if (hint) {
-      hint.textContent = authed
-        ? "Session cookie is valid for protected APIs."
-        : "No auth session cookie yet. Use Verify email to unlock protected APIs.";
+      hint.textContent = authed ? "Session valid" : "Verify email";
     }
   } catch (err) {
     setAuthDebugValue("authDebugSession", "error");
@@ -3843,7 +3832,7 @@ async function loadConfig() {
     updateActionCenter({
       title: hasKey ? "Local mode" : "API key required",
       message: hasKey
-        ? "Local dashboard. Run Scan."
+        ? "" // This computer uses the local API key.
         : "Enter the operator key when prompted.",
       severity: hasKey ? "info" : "warn",
     });
@@ -4277,9 +4266,9 @@ async function refreshStatus() {
     if (validation.exists) {
       validationAgeEl.textContent = `Updated ${timeAgo(validation.generated_at)}${failHint}`;
     } else if (state.publicConfig?.saas_mode) {
-      validationAgeEl.textContent = "No validation artifact.";
+      validationAgeEl.textContent = "";
     } else {
-      validationAgeEl.textContent = "No validation artifact yet.";
+      validationAgeEl.textContent = "";
     }
   }
   if (validationProgressEl) {
@@ -4399,7 +4388,7 @@ async function refreshStatus() {
     asOf: statusAt,
     source: "/api/status",
     surface: "health_ribbon",
-    unavailable: "status time missing",
+    unavailable: "",
   });
   if (ribbonQuotes) {
     clearUnavailable(ribbonQuotes);
@@ -4443,7 +4432,7 @@ async function refreshStatus() {
     source: quoteProvenance?.source || "/api/health/deep",
     surface: "health_ribbon",
     budgetSec: quoteProvenance && Number(quoteProvenance.stale_after_sec) > 0 ? Number(quoteProvenance.stale_after_sec) : undefined,
-    unavailable: deepRes.ok ? "quote time not on the probe" : "deep health unreachable",
+    unavailable: "",
   });
   let quoteProvenanceHost = document.getElementById("ribbonQuotesProvenance");
   const ribbonQuotesFresh = document.getElementById("ribbonQuotesFresh");
@@ -4477,7 +4466,7 @@ async function refreshStatus() {
     asOf: deepRes.ok ? quoteAt : null,
     source: "/api/health/deep",
     surface: "health_ribbon",
-    unavailable: deepRes.ok ? "status time missing" : "metrics unreachable",
+    unavailable: "",
   });
   if (ribbonValidation) {
     if (validation.exists) {
@@ -4504,7 +4493,7 @@ async function refreshStatus() {
     source: "validation run",
     surface: "health_ribbon",
     budgetSec: 24 * 3600,
-    unavailable: "no validation artifact",
+    unavailable: "",
   });
   setHealthRibbonTiles(authState, quoteOk, errRate, validation, deepPending);
   const probeHealth = deepRes?.data?.quote_health;
@@ -4750,7 +4739,7 @@ async function refreshDecisionDashboard() {
       asOf: null,
       source: "/api/decision-dashboard",
       surface: "decision_dashboard",
-      unavailable: msg,
+      unavailable: "",
     });
     return;
   }
@@ -4786,7 +4775,7 @@ async function refreshDecisionDashboard() {
     asOf: provenanceAsOf,
     source: (provenance && provenance.source) || stackArtifact.artifact || "signal_stack_counterfactual",
     surface: "decision_dashboard",
-    unavailable: "artifact date missing",
+    unavailable: "", // artifact date missing
     budgetSec: provenance && Number(provenance.stale_after_sec) > 0 ? Number(provenance.stale_after_sec) : undefined,
   });
   let provenanceHost = document.getElementById("decisionDashboardProvenance");
@@ -4862,7 +4851,7 @@ async function refreshAblationCycleStatus({ quiet = false } = {}) {
     `Status: ${runStatus}${when}`,
     report.exists
       ? `Best ${bestId} ${bestLift} | pass ${passCount}, fail ${failCount}`
-      : "No ablation report artifact yet."
+      : ""
   );
   _syncAblationButtons(running);
   if (running) {
@@ -5004,7 +4993,7 @@ async function waitForSaaScanCompletion(taskId) {
     if (!status.ok) {
       if (isGatewayLikeFailure(status) && transientGatewayFailures < 12) {
         transientGatewayFailures += 1;
-        metaEl.textContent = "Scan status endpoint temporarily unavailable… retrying.";
+        metaEl.textContent = "Retrying";
         updateActionCenter({
           title: "Scan Polling Retrying",
           message: "Temporary gateway error while checking task status. Retrying automatically.",
@@ -5056,11 +5045,11 @@ async function waitForSaaScanCompletion(taskId) {
       } else if (queuedMs > 50_000 && !workerHintShown) {
         workerHintShown = true;
         metaEl.textContent =
-          "Still queued — no worker is consuming the \"scan\" queue. Confirm the Celery worker is running and shares the app's REDIS_URL.";
+          "Queued";
         updateActionCenter({
           title: "Scan waiting for worker",
           message:
-            "No worker on the scan queue. Start Celery with the same REDIS_URL.",
+            "Scan queue",
           severity: "warn",
         });
       } else {
@@ -5113,7 +5102,7 @@ async function waitForSaaScanCompletion(taskId) {
         listOut = { ok: false, error: "Missing job_id in scan result." };
       }
       if (!listOut.ok) {
-        metaEl.textContent = "Scan finished but results could not be loaded.";
+        metaEl.textContent = "Scan finished";
         updateTopStrategyChip(null);
         logEvent({ kind: "scan", severity: "error", message: `Scan results failed: ${listOut.error}` });
         updateActionCenter({ title: "Scan Results Failed", message: listOut.error, severity: "error" });
@@ -5176,7 +5165,7 @@ async function waitForSaaScanCompletion(taskId) {
         const msg =
           details ||
           "Task status unavailable.";
-        metaEl.textContent = "Scan status is unavailable.";
+        metaEl.textContent = "Unavailable";
         updateTopStrategyChip(null);
         logEvent({ kind: "scan", severity: "error", message: `Scan polling stopped: ${msg}` });
         updateActionCenter({
@@ -5187,7 +5176,7 @@ async function waitForSaaScanCompletion(taskId) {
         setJobProgress("scanJobProgress", "scanJobProgressLabel", 0, "");
         return;
       }
-      metaEl.textContent = "Scan status unavailable… retrying.";
+      metaEl.textContent = "Retrying";
       updateActionCenter({
         title: "Scan Status Pending",
         message: "Status backend is not ready yet. Retrying automatically.",
@@ -5199,7 +5188,7 @@ async function waitForSaaScanCompletion(taskId) {
     unknownStatusStreak = 0;
     await new Promise((r) => setTimeout(r, 5000));
   }
-  metaEl.textContent = "Scan still running. Use Refresh to check progress.";
+  metaEl.textContent = "Scan running";
   updateTopStrategyChip(null);
   logEvent({ kind: "scan", severity: "warn", message: "SaaS scan polling window ended." });
   updateActionCenter({
@@ -5303,7 +5292,7 @@ async function runScan() {
       updateActionCenter(scanCompletionNotice(d, d.signals_found));
       return;
     }
-    scanMetaEl.textContent = "Unexpected scan response; try Refresh or check API version.";
+    scanMetaEl.textContent = "Unexpected scan response";
     updateTopStrategyChip(null);
     logEvent({ kind: "scan", severity: "warn", message: "Scan POST returned ok but unrecognized payload." });
     updateActionCenter({
@@ -5315,16 +5304,16 @@ async function runScan() {
     btn.disabled = false;
     btn.textContent = "Run Scan";
     if (scanMetaEl && scanMetaEl.textContent === scanStartMeta) {
-      scanMetaEl.textContent = "No scan run yet.";
+      scanMetaEl.textContent = "";
       setOperationsStatusStrip(
         "scanStatusStrip",
         "empty",
-        "No scan yet.",
-        "Run scan.",
+        "",
+        "",
       );
       updateActionCenter({
         title: "Scan",
-        message: "Scan did not start. Check connection and try again.",
+        message: "Scan did not start",
         severity: "warn",
       });
     }
@@ -5377,7 +5366,7 @@ async function waitForScanCompletion() {
         statusCode === 504;
       transientFailures += 1;
       if (looksTransient && transientFailures <= 60) {
-        metaEl.textContent = "Scan running… (server busy, status check slow — retrying)";
+        metaEl.textContent = "Scan running";
         updateActionCenter({
           title: "Scan Running",
           message:
@@ -5409,8 +5398,8 @@ async function waitForScanCompletion() {
         title: watchdogHold ? "Scan Still Working" : "Scan Running",
         message: watchdogHold
           ? (elapsed !== null
-            ? `Scan still running at ${elapsed}s.`
-            : "Scan still running.")
+            ? `${elapsed}s`
+            : "Scan running")
           : (elapsed !== null
             ? `Scan running (${elapsed}s).`
             : "Scan running."),
@@ -5460,7 +5449,7 @@ async function waitForScanCompletion() {
       updateTopStrategyChip(data.last_scan.strategy_summary || null);
       updateActionCenter({
         title: "Scan Idle",
-        message: `No active scan. Last run: ${data.last_scan.signals_found ?? 0} signal(s).`,
+        message: `${data.last_scan.signals_found ?? 0}`,
         severity: "info",
       });
       return;
@@ -5469,13 +5458,13 @@ async function waitForScanCompletion() {
       unknownStatusStreak += 1;
       if (unknownStatusStreak >= 6) {
         const errMsg = safeText(data.error || data.status_error || "Local scan status unavailable.");
-        metaEl.textContent = "Scan status is unavailable.";
+        metaEl.textContent = "Unavailable";
         updateTopStrategyChip(null);
         logEvent({ kind: "scan", severity: "error", message: errMsg });
         updateActionCenter({ title: "Scan Status Unavailable", message: errMsg, severity: "error" });
         return;
       }
-      metaEl.textContent = "Scan status unavailable… retrying.";
+      metaEl.textContent = "Retrying";
       updateActionCenter({
         title: "Scan Status Pending",
         message: "Waiting for scan lifecycle status to stabilize.",
@@ -5487,7 +5476,7 @@ async function waitForScanCompletion() {
     unknownStatusStreak = 0;
     await new Promise((r) => setTimeout(r, 2000));
   }
-  metaEl.textContent = "Scan still running. Use Refresh to check progress.";
+  metaEl.textContent = "Scan running";
   updateTopStrategyChip(null);
   logEvent({ kind: "scan", severity: "warn", message: "Scan still running in background; polling window ended." });
   updateActionCenter({
@@ -5862,6 +5851,7 @@ function closeFeatureGuide() {
 }
 
 function setupFeatureGuideFirstClick() {
+  return; // do not auto-open the feature guide on the first click
   if (hasSeenFeatureGuide()) return;
   const handler = () => {
     if (hasSeenFeatureGuide()) {
@@ -6227,7 +6217,7 @@ function paintLiveUpdatesNote() {
     note.className = "muted";
     btn.insertAdjacentElement("afterend", note);
   }
-  note.textContent = "Live updates are off. Use Refresh.";
+  note.textContent = ""; // Live updates are off. Use Refresh.
 }
 
 async function refreshScanFailure(errorText) {
@@ -6245,7 +6235,7 @@ async function refreshScanFailure(errorText) {
     asOf: state.lastScanAt || null,
     source: "/api/scan-lifecycle",
     surface: "scan_results",
-    unavailable: "scan time missing",
+    unavailable: "",
   });
   state.lastScanProvenance = data.provenance || data.last_scan?.provenance || state.lastScanProvenance;
   paintScanProvenance(state.lastScanProvenance);

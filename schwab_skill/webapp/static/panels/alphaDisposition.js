@@ -86,7 +86,7 @@ export async function loadAlphaDisposition() {
   if (!out?.ok) {
     const reason =
       out?.status === 404
-        ? "This dashboard backend does not serve candidate dispositions."
+        ? ""
         : out?.user_message || out?.error || "Request failed.";
     body.innerHTML = alphaDispositionUnavailableHtml(reason);
     return null;

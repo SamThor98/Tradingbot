@@ -25,7 +25,7 @@ import { verifyWatchlistMarketPayload } from "./researchWatchlists.js";
 
 export const RESEARCH_TICKER_CONTEXT_SCHEMA_ID = "cio_research_ticker_context_v1";
 export const RESEARCH_TICKER_CONTEXT_FIXED_AS_OF = "2026-12-29";
-export const RESEARCH_TICKER_CONTEXT_HEADING = "Carry this exact ticker into the next research view.";
+export const RESEARCH_TICKER_CONTEXT_HEADING = "Ticker context";
 export const RESEARCH_TICKER_CONTEXT_COMPANY_HISTORY_TICKERS = Object.freeze(["AAPL", "NVDA", "CVX"]);
 export const RESEARCH_TICKER_CONTEXT_ORIGINS = Object.freeze(["screener", "watchlists"]);
 export const RESEARCH_TICKER_CONTEXT_SOURCES = RESEARCH_TICKER_CONTEXT_ORIGINS;
@@ -399,11 +399,11 @@ function destinationCopy(context) {
   const history =
     availability.companyHistory === "available"
       ? `${ticker} Company History at cutoff ${RESEARCH_TICKER_CONTEXT_FIXED_AS_OF}.`
-      : `${ticker} Company History is unavailable. Reviewed coverage is AAPL, NVDA, and CVX. AAPL is not substituted.`;
+      : `${ticker} Company History is unavailable.`;
   return {
     history,
-    watchlists: `${ticker} can open Watchlists. This action does not add ${ticker} to a watchlist.`,
-    valuation: `${ticker} can open Valuation. This action does not prefill or apply workbook fields.`,
+    watchlists: `${ticker} · Watchlists`,
+    valuation: `${ticker} · Valuation`,
   };
 }
 
@@ -426,14 +426,14 @@ export function researchTickerContextHtml(rawState = {}) {
     return `<button type="button" id="rtcDest-${destination}" data-rtc-dest="${destination}" aria-pressed="${pressed}" ${
       disabled ? "disabled" : ""
     }>${escapeHtml(`Open ${label} for ${ticker || "no ticker"}`)}${
-      unavailable ? ` <span class="rtc-unavailable">unavailable</span>` : ""
+      unavailable ? ` <span class="rtc-unavailable"></span>` : ""
     }</button>`;
   }).join("");
   const status = context.destination
     ? `<p class="rtc-status" role="status" data-rtc-destination-status="${escapeHtml(context.destinationStatus || "ready")}">${escapeHtml(
-        context.destinationReason || `${DESTINATION_LABELS[context.destination]} is ready for ${ticker} at ${context.as_of}.`,
+        context.destinationReason || `${DESTINATION_LABELS[context.destination]} · ${ticker} · ${context.as_of}`,
       )}</p>`
-    : `<p class="rtc-status" role="status">Select an exact ticker, then choose a destination. Nothing loads until you click.</p>`;
+    : `<p class="rtc-status" role="status"></p>`;
   return `<section class="research-ticker-context" data-rtc-schema="${RESEARCH_TICKER_CONTEXT_SCHEMA_ID}" data-rtc-ticker="${escapeHtml(
     ticker,
   )}" data-rtc-as-of="${escapeHtml(context.as_of)}" data-rtc-source="${escapeHtml(context.source)}" data-rtc-generation="${escapeHtml(
@@ -732,14 +732,14 @@ export function createResearchTickerContextSession(options = {}) {
       }
       bump();
       let destinationStatus = "ready";
-      let destinationReason = `${DESTINATION_LABELS[destination]} carries exact ticker ${state.ticker} and cutoff ${state.as_of}.`;
+      let destinationReason = `${DESTINATION_LABELS[destination]} · ${state.ticker} · ${state.as_of}`;
       if (destination === "company-history" && state.availability.companyHistory !== "available") {
         destinationStatus = "unavailable";
-        destinationReason = `${state.ticker} Company History is unavailable. Reviewed coverage is AAPL, NVDA, and CVX. AAPL is not substituted.`;
+        destinationReason = `${state.ticker} Company History is unavailable.`;
       } else if (destination === "watchlists") {
-        destinationReason = `Watchlists opened for ${state.ticker} at ${state.as_of}. ${state.ticker} was not added.`;
+        destinationReason = `Watchlists · ${state.ticker} · ${state.as_of}`;
       } else if (destination === "valuation") {
-        destinationReason = `Valuation opened for ${state.ticker} at ${state.as_of}. Workbook fields were not prefilled or applied.`;
+        destinationReason = `Valuation · ${state.ticker} · ${state.as_of}`;
       }
       state = {
         ...state,

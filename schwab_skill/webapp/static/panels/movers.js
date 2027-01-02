@@ -72,12 +72,12 @@ export async function refreshMovers() {
   const total = (movers.gainers || []).length + (movers.losers || []).length + (movers.most_active || []).length;
   if (!total) {
     setAsyncState(grid, ASYNC_EMPTY, {
-      message: "No movers yet.",
+      message: "",
     });
     setResearchStatusStrip(
       "moversStatusStrip",
       "empty",
-      "No movers returned.",
+      "",
       "",
     );
     return;
@@ -87,7 +87,7 @@ export async function refreshMovers() {
     "moversStatusStrip",
     "success",
     `${total} mover names loaded.`,
-    "Market context only.",
+    "",
   );
   grid.innerHTML = `
     <div class="mover-grid">

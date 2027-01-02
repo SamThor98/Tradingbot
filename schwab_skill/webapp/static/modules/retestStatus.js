@@ -18,6 +18,15 @@ function level(value) {
   return formatDecimal(number, 2);
 }
 
+
+function shortRetest(label) {
+  const text = String(label || "").trim();
+  if (/^failed retest/i.test(text)) return "Failed";
+  if (/^no retest/i.test(text)) return "None yet";
+  if (/^bounce/i.test(text)) return "Bounce";
+  return text.replace(/\s*\([^)]*\)\s*$/, "");
+}
+
 function tone(status) {
   if (status === "bounce") return "good";
   if (status === "failed retest") return "bad";
@@ -74,7 +83,7 @@ export function retestStatusView(envelope) {
   if (!rows.length) {
     return {
       state: "empty",
-      headline: "No names to check.",
+      headline: "",
       detail: "",
       retry: false,
       rows: [],
@@ -84,7 +93,7 @@ export function retestStatusView(envelope) {
   return {
     state: data.freshness === "stale" || data.freshness === "cached" ? "partial" : "success",
     headline: "Retest",
-    detail: "Within 3% of breakout: bounce if close back above, failed retest if close below.",
+    detail: "",
     retry: false,
     rows,
     bandPct: Number.isFinite(bandPct) ? bandPct : 0.03,
@@ -104,7 +113,7 @@ export function retestStatusHtml(view) {
           .map((row) => {
             const sources = sourceLabel(row);
             const px = level(row?.breakout_level);
-            const label = shown(row?.label || "");
+            const label = shortRetest(shown(row?.label || ""));
             return `<tr>
               <td>${escapeHtml(shown(row?.symbol || ""))}</td>
               <td>${escapeHtml(sources)}</td>
@@ -115,14 +124,19 @@ export function retestStatusHtml(view) {
           .join("")}</tbody>
       </table>`
     : "";
+  if (view.state === "empty" && !table) return "";
   const detail = view.detail
     ? `<p class="operator-alert__detail">${escapeHtml(view.detail)}</p>`
-    : `<p class="operator-alert__detail"></p>`;
-  return `<div class="operator-alert operator-alert--${alertTone}" data-state="${escapeHtml(view.state)}" role="status">
+    : "";
+  const alert =
+    view.headline || retry
+      ? `<div class="operator-alert operator-alert--${alertTone}" data-state="${escapeHtml(view.state)}" role="status">
     <div class="operator-alert__body">
       <strong class="operator-alert__headline">${escapeHtml(view.headline)}</strong>
       ${detail}
     </div>
     ${retry}
-  </div>${table}`;
+  </div>`
+      : "";
+  return `${alert}${table}`;
 }

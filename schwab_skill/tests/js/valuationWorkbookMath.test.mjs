@@ -77,7 +77,7 @@ test("schema version is 1 and illustrative workbook validates", () => {
   assert.equal(example.illustrative, true);
   assert.equal(example.fictional, true);
   assert.equal(example.source.labeledAsConsensus, false);
-  assert.match(example.notes, /FICTIONAL/);
+  assert.equal(example.notes, "");
   const checked = validateWorkbook(example);
   assert.equal(checked.ok, true);
   assert.equal(example.marketCase.endMargin, 0.132);

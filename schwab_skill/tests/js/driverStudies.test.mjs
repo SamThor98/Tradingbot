@@ -122,7 +122,7 @@ function fakeNode(attrs) {
 
 test("heading, tabs, and measured source clocks render without invented names", () => {
   const html = driverStudiesHtml(MEASURED);
-  assert.match(html, /Test what moves the stock\./);
+  assert.match(html, /Driver studies/);
   assert.match(html, /Driver sensitivity/);
   assert.match(html, /Industry strategy backtest/);
   assert.match(html, /Source: stored_bars/);
@@ -162,7 +162,7 @@ test("empty, unknown, stale, and error stay distinct", () => {
 
   const empty = driverStudiesHtml({ status: "empty", exposures: [] });
   assert.match(empty, /data-study-status="empty"/);
-  assert.match(empty, /No measured exposures/);
+  assert.doesNotMatch(empty, /No measured exposures/);
 
   const unknown = driverStudiesHtml(null);
   assert.match(unknown, /data-study-status="unknown"/);
@@ -237,7 +237,7 @@ test("rolling chart keeps a zero line and unavailable state", () => {
   assert.match(html, /Rolling sensitivity/);
   assert.match(html, /Rolling market-controlled sensitivity/);
   const empty = driverStudiesHtml({ exposures: [{ ticker: "AAA", coefficient: 0.2, rolling: [] }] });
-  assert.match(empty, /Rolling sensitivity is unavailable/);
+  assert.doesNotMatch(empty, /Rolling sensitivity is unavailable/);
 });
 
 test("holdout zero is not treated as missing, and unavailable holdout stays empty", () => {
@@ -256,7 +256,7 @@ test("holdout zero is not treated as missing, and unavailable holdout stays empt
   assert.doesNotMatch(html, /\+0\.0000 pp/);
   assert.match(html, />0</);
   const missing = driverStudiesHtml({ exposures: [{ ticker: "AAA", coefficient: 0.2 }] });
-  assert.match(missing, /Holdout diagnostics are unavailable/);
+  assert.doesNotMatch(missing, /Holdout diagnostics are unavailable/);
 });
 
 test("tabs hide the inactive panel and industry form uses native controls", () => {
@@ -273,7 +273,8 @@ test("tabs hide the inactive panel and industry form uses native controls", () =
   assert.match(industry, /name="from"/);
   assert.match(industry, /name="through"/);
   assert.match(industry, /Run test/);
-  assert.match(industry, /No measured industry result is stored/);
+  assert.doesNotMatch(industry, /No measured industry result is stored/);
+  assert.match(industry, /data-industry-empty="result"/);
   assert.match(sensitivity, /data-driver-export="sensitivity"/);
   assert.match(industry, /data-driver-export="industry"/);
   assert.match(industry, /data-driver-export="industry"[^>]*disabled|disabled[^>]*data-driver-export="industry"/);
@@ -299,14 +300,14 @@ test("industry result visualization uses stored series only", () => {
   );
   assert.match(html, /Stored industry result series/);
   assert.match(html, /0\.00%/);
-  assert.match(html, /Not a profitability claim/);
+  assert.doesNotMatch(html, /Not a profitability claim/);
   assert.match(html, /data-driver-export="industry"/);
   assert.doesNotMatch(html, /data-driver-export="industry"[^>]*disabled/);
 });
 
 test("weekly frequency without a weekly block stays unavailable", () => {
   const html = driverStudiesHtml(MEASURED, { frequency: "weekly" });
-  assert.match(html, /weekly exposures are unavailable/);
+  assert.doesNotMatch(html, /weekly exposures are unavailable/);
   assert.doesNotMatch(html, /Alpha Co/);
 });
 
@@ -560,11 +561,11 @@ test("industry tab uses industry source, ETF proxy scope, and four-decimal equit
   assert.doesNotMatch(header, /WTI|XLE energy-equity|eodhd_compact|fixed selected tickers/);
   assert.match(html, /0\.8834/);
   assert.doesNotMatch(html, />0\.883</);
-  assert.match(html, /Terminal positions remain open/);
-  assert.match(html, /not a profitability claim/);
+  assert.doesNotMatch(html, /Terminal positions remain open/);
+  assert.doesNotMatch(html, /not a profitability claim/);
 });
 
-test("missing source stays blank and price-only caveats stay visible", () => {
+test("missing source stays blank and price-only caveats stay hidden", () => {
   const missing = driverStudiesHtml({ status: "ok", exposures: [{ ticker: "AAA", coefficient: 0.2 }] });
   assert.match(missing, /Source:/);
   assert.doesNotMatch(missing, /eodhd_compact|XLE energy-equity|WTI spot/);
@@ -576,9 +577,9 @@ test("missing source stays blank and price-only caveats stay visible", () => {
     ],
     exposures: [{ ticker: "AAA", coefficient: 0.2 }],
   });
-  assert.match(priced, /data-driver-limits="sensitivity"/);
-  assert.match(priced, /split-adjusted price, not dividend total return/);
-  assert.match(priced, /not tradable alpha/);
+  assert.doesNotMatch(priced, /data-driver-limits="sensitivity"/);
+  assert.doesNotMatch(priced, /split-adjusted price, not dividend total return/);
+  assert.doesNotMatch(priced, /not tradable alpha/);
 });
 
 test("dense rolling series uses an envelope and discloses display versus full counts", () => {
@@ -598,8 +599,8 @@ test("dense rolling series uses an envelope and discloses display versus full co
   assert.match(html, /data-rolling-full-count="240"/);
   assert.match(html, /driver-studies-roll-band/);
   assert.match(html, /Rolling sensitivity/);
-  assert.match(html, /Interactive chart shows 240 of 240 rolling windows/);
-  assert.match(html, /Raw full export is available/);
+  assert.match(html, /240 \/ 240/);
+  assert.doesNotMatch(html, /Raw full export is available/);
   assert.doesNotMatch(html, /All 240 stored windows are drawn/);
   assert.doesNotMatch(html, /driver-studies-roll-ci/);
   const geom = rollingChartGeometry(
@@ -635,9 +636,9 @@ test("sampled rolling caption uses display_count and full_count without claiming
       },
     ],
   });
-  assert.match(html, /Interactive chart shows 12 of 3957 rolling windows/);
-  assert.match(html, /Raw full export is available/);
-  assert.match(html, /Not all points are shown/);
+  assert.match(html, /12 \/ 3957/);
+  assert.doesNotMatch(html, /Raw full export is available/);
+  assert.doesNotMatch(html, /Not all points are shown/);
   assert.match(html, /data-rolling-display-count="12"/);
   assert.match(html, /data-rolling-full-count="3957"/);
   assert.doesNotMatch(html, /All .* stored windows are drawn/);
@@ -679,7 +680,7 @@ test("compact industry summary charts the canonical equity series without monthl
   );
   assert.match(html, /Stored industry result series/);
   assert.match(html, /0\.8834/);
-  assert.match(html, /Terminal positions remain open/);
+  assert.doesNotMatch(html, /Terminal positions remain open/);
   assert.match(html, /data-driver-export="industry"/);
   assert.doesNotMatch(html, /data-driver-export="industry"[^>]*disabled/);
 });
@@ -710,8 +711,8 @@ test("actual daily/weekly/industry artifacts keep measured precision and provena
   assert.match(dailyHtml, /4018 matched observations/);
   assert.doesNotMatch(dailyHtml, /Period Unknown/);
   assert.match(dailyHtml, /not WTI spot/);
-  assert.match(dailyHtml, /split-adjusted price, not dividend total return/);
-  assert.match(dailyHtml, /not tradable alpha/);
+  assert.doesNotMatch(dailyHtml, /split-adjusted price, not dividend total return/);
+  assert.doesNotMatch(dailyHtml, /not tradable alpha/);
   assert.match(dailyHtml, /1\.6050 pp/);
   assert.match(dailyHtml, /1\.6040 pp/);
   assert.doesNotMatch(dailyHtml, /\+1\.6050 pp|\+1\.6040 pp/);

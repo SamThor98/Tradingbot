@@ -33,7 +33,7 @@ export function renderGovernmentNewsHtml(payload) {
   if (!items.length) {
     return buildOperatorAlertHtml({
       tone: "neutral",
-      headline: "No tagged headlines.",
+      headline: "",
       detail: "",
     });
   }
@@ -125,7 +125,7 @@ export async function refreshGovernmentNews() {
     body.setAttribute("data-state", "error");
     body.innerHTML = buildOperatorAlertHtml({
       headline: "Headline refresh failed.",
-      detail: safeText(data.disclaimer || "The background headline compute did not finish."),
+      detail: safeText(data.disclaimer || ""),
       retry: true,
       retryAttr: "data-gov-news-retry",
     });

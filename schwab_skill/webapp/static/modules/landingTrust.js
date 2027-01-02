@@ -11,7 +11,7 @@
 
 import { safeText, safeNum, formatCount } from "./format.js";
 import { humanizeKey } from "./humanize.js";
-import { connectionSurface, queueSurface } from "./todayBoot.js";
+import { connectionSurface, queueSurface, regimeCashLine } from "./todayBoot.js";
 
 const VALID_TONES = new Set(["healthy", "attention", "blocked", "neutral"]);
 const LANDING_SOURCES = ["/api/position-intel", "/api/pending-trades", "/api/scan"];
@@ -79,9 +79,10 @@ export function selectScanBlockerBanner(input = {}) {
   const signals = safeNum(input.signalsFound, 0);
   const watch = safeNum(input.watchlistSize, 0);
   if (scanBlocked) {
+    const cashLine = regimeCashLine(headline);
     return {
-      title: "P2: Scan Blocked",
-      message: headline || "The last scan was blocked before it finished.",
+      title: cashLine,
+      message: cashLine,
       severity: "warn",
     };
   }
@@ -98,13 +99,9 @@ export function selectScanBlockerBanner(input = {}) {
 
     if (HARD_SCAN_FAILURES.has(key)) {
       const label = humanizeKey(key);
-      const finished =
-        signals > 0
-          ? ` The scan still finished with ${signals} signals.`
-          : " The scan finished with no signals.";
       return {
-        title: "P2: Scan Blocker Identified",
-        message: `${label}: ${count}.${finished}`,
+        title: label,
+        message: `${label}: ${count}`,
         severity: row?.severity === "error" ? "error" : "warn",
       };
     }
@@ -186,17 +183,10 @@ function operationsChips(ctx) {
   } else if (scanPhase !== "ready" || !scanAt) {
     scanChip =
       scanPhase === "ready"
-        ? chip("No scan yet", "neutral", "")
+        ? chip("Scan", "neutral", "")
         : chip("Checking last scan", "neutral", "");
   } else if (safeNum(ctx.lastScanDiagnostics?.scan_blocked, 0) > 0) {
-    const reason = raw(ctx.lastScanDiagnostics?.scan_blocked_reason).replace(/[_-]+/g, " ");
-    scanChip = chip(
-      "Scan blocked",
-      "blocked",
-      reason
-        ? `The last scan was blocked: ${reason}.`
-        : "The last scan was blocked before it finished.",
-    );
+    scanChip = chip(regimeCashLine(ctx.lastScanDiagnostics?.scan_blocked_reason), "blocked", "");
   } else {
     scanChip = chip("Last scan", "neutral", "");
   }
@@ -215,13 +205,13 @@ function researchChips(ctx) {
 
   const bookChip =
     positionCount === null
-      ? chip("No book yet", "neutral", "")
+      ? chip("Book", "neutral", "")
       : positionCount === 0
         ? chip("No positions", "neutral", "")
         : chip(`${formatCount(positionCount)} positions`, "healthy", "");
 
   const ticker = raw(ctx.quickCheckTicker).toUpperCase();
-  const checkChip = ticker ? chip(`Checked ${ticker}`, "healthy", "") : chip("No check yet", "neutral", "");
+  const checkChip = ticker ? chip(`Checked ${ticker}`, "healthy", "") : chip("Check", "neutral", "");
 
   return [bookChip, checkChip];
 }
@@ -244,7 +234,7 @@ function intelChips(ctx) {
 
   const posChip =
     positions === null
-      ? chip("No intel yet", "neutral", "")
+      ? chip("Intel", "neutral", "")
       : positions === 0
         ? chip("No positions", "neutral", "")
         : chip(`${formatCount(positions)} scored`, "healthy", "");
@@ -257,10 +247,10 @@ export function systemHealthWarnings(health = {}) {
   const warnings = [];
   const validation = health.validation;
   if (validation && validation.exists && validation.passed === false) {
-    warnings.push("The last validation run failed. Review it before relying on new risk.");
+    warnings.push("Validation failed");
   }
   if (health.probeFailed) warnings.push(raw(health.probeError) || "Health check did not load.");
-  else if (!health.deepPending && health.deepReachable === false) warnings.push("Deep health probe unreachable.");
+  else if (!health.deepPending && health.deepReachable === false) warnings.push("Health probe failed");
   return warnings;
 }
 

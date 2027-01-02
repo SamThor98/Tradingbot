@@ -79,7 +79,7 @@ function renderSettledLessons(data) {
 
   const proposalText = proposal
     ? escapeHtml(proposal.summary || "Proposal waiting.")
-    : "No proposal waiting.";
+    : "";
   const pocketName = pocket.name ? ` ${escapeHtml(String(pocket.name))}` : "";
 
   const provenanceHost = document.getElementById("settledLessonsProvenance");

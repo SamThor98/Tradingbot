@@ -128,7 +128,7 @@ test("rendered pins keep unknown metrics honest", () => {
   assert.match(amznHtml, /201,944m/);
   assert.match(amdHtml, /13,377m/);
   assert.match(metaHtml, /64,601m/);
-  assert.match(msftHtml, /not a backtest/);
+  assert.doesNotMatch(msftHtml, /not a backtest/);
   assert.match(msftHtml, /tabindex="0"/);
   assert.doesNotMatch(msftHtml, /Reviewed quarter digest/);
 
@@ -237,6 +237,6 @@ test("text escaping and unsupported ticker stay fail-closed", () => {
   const unsupported = candidateCompanyHistoryUnsupportedHtml(`<script>alert(1)</script>`);
   assert.equal(unsupported.includes("<script>"), false);
   assert.match(unsupported, /&lt;script&gt;/);
-  assert.match(unsupported, /META, GOOGL, and WMT/);
+  assert.doesNotMatch(unsupported, /META, GOOGL, and WMT/);
   assert.doesNotMatch(unsupported, /<script>/);
 });

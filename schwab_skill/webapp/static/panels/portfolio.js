@@ -143,10 +143,8 @@ export async function refreshPortfolio() {
     if (card) card.setAttribute("data-async-state", tickers ? "success" : "empty");
     paintPortfolioSurface(
       tickers ? "success" : "empty",
-      tickers ? `Manual book: ${tickers} ticker(s).` : "Manual book is empty.",
-      tickers
-        ? "Update prices for a valued snapshot, or open the Risk tab for the full risk dashboard."
-        : "Add tickers and share counts below — the book stays in this browser only.",
+      tickers ? `${tickers}` : "",
+      "",
       {
         output: { value: tickers ? "Ready" : "None", sub: "manual book" },
         data: { value: "Local", sub: "this browser" },
@@ -159,7 +157,7 @@ export async function refreshPortfolio() {
   paintPortfolioSurface(
     "loading",
     "Loading portfolio.",
-    "Fetching positions, market value, and account exposure.",
+    "",
     {
       output: { value: "…", sub: "positions table" },
       data: { value: "…", sub: "broker feed" },
@@ -184,7 +182,7 @@ export async function refreshPortfolio() {
       paintPortfolioSurface(
         "error",
         "Sign in required.",
-        "Sign in to load tenant-scoped portfolio data.",
+        "",
         {
           output: { value: "—", sub: "positions" },
           data: { value: "—", sub: "auth" },
@@ -199,7 +197,7 @@ export async function refreshPortfolio() {
       body.innerHTML = `<tr><td colspan="10">
         <div class="signed-out-banner" role="status">
           <strong>Signed out.</strong>
-          <span>Sign in to load tenant-scoped portfolio data.</span>
+          <span></span>
           <a class="btn small secondary" href="#supabaseAuthBlock">Sign in</a>
         </div>
       </td></tr>`;
@@ -217,7 +215,7 @@ export async function refreshPortfolio() {
       meta.textContent = `Portfolio unavailable: ${reason}`;
     }
     const hint = out.status === 409
-      ? " Link Schwab account + market data in Settings, then retry."
+      ? ""
       : "";
     body.innerHTML = `<tr><td colspan="10">
       ${buildOperatorAlertHtml({
@@ -248,8 +246,8 @@ export async function refreshPortfolio() {
     if (card) card.setAttribute("data-async-state", "empty");
     paintPortfolioSurface(
       "empty",
-      "No open positions.",
-      "Connect Schwab or add positions before analyzing exposure.",
+      "",
+      "",
       {
         output: { value: "None", sub: "positions" },
         data: { value: "Clear", sub: "account" },
@@ -265,7 +263,7 @@ export async function refreshPortfolio() {
               <path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
               <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/>
             </svg>
-            <div>No open positions in this account yet.</div>
+            
             <a href="#settingsSection" class="btn small secondary">Open Setup</a>
           </div>
         </td>
@@ -276,12 +274,12 @@ export async function refreshPortfolio() {
   if (card) card.setAttribute("data-async-state", "success");
   paintPortfolioSurface(
     "success",
-    `${formatCount(data.positions_count, "0")} position(s) loaded.`,
-    `${formatMoney(data.total_market_value)} total market value. Open the Risk tab for correlation, concentration, and stress tests.`,
+    `${formatCount(data.positions_count, "0")}`,
+    `${formatMoney(data.total_market_value)}`,
     {
       output: { value: "Ready", sub: "positions" },
       data: {
-        value: data?.provenance?.stale ? "Stale" : data?.provenance?.as_of ? "Loaded" : "Unknown",
+        value: data?.provenance?.stale ? "Stale" : data?.provenance?.as_of ? "Loaded" : "",
         sub: "broker",
       },
       action: { value: "Pass", sub: "risk optional" },
@@ -353,7 +351,7 @@ export async function refreshPortfolio() {
       asOf: data?.provenance?.as_of || null,
       source: data?.provenance?.source || "/api/portfolio",
       surface: "portfolio",
-      unavailable: data?.provenance?.note || "quote time not in the Schwab payload",
+      unavailable: "",
     });
     let host = document.getElementById("portfolioProvenance");
     if (!host) {

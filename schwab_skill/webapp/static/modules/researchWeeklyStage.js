@@ -123,7 +123,7 @@ function resultHtml(payload, filter) {
     : "";
   const jumpList =
     payload.price_jump_list === "missing"
-      ? `<p class="rsd-warn" role="status">Price-jump list unavailable. Suspect prices were not held back.</p>`
+      ? `<p class="rsd-warn" role="status"></p>`
       : "";
   const options = Object.entries(WEEKLY_STAGE_LABELS)
     .map(([key, label]) => `<option value="${key}"${selected === key ? " selected" : ""}>${label} (${Number(counts[key]) || 0})</option>`)
@@ -134,7 +134,7 @@ function resultHtml(payload, filter) {
     <div class="rsd-scroll" role="region" aria-label="Weekly stage by name" tabindex="0"><table>
       <caption>Weekly close against the 30-week average</caption>
       <thead><tr><th scope="col">Ticker</th><th scope="col">Stage context</th><th scope="col">Weekly close</th><th scope="col">30-week average</th><th scope="col">Close vs average</th><th scope="col">Average, 4-week change</th></tr></thead>
-      <tbody>${rows.map(rowHtml).join("") || `<tr><td colspan="6">No names in this group.</td></tr>`}</tbody>
+      <tbody>${rows.map(rowHtml).join("") || ""}</tbody>
     </table></div>`;
 }
 
@@ -144,13 +144,13 @@ export function weeklyStageHtml(view = {}, ui = {}) {
   let body = "";
   if (view.loading) {
     state = "loading";
-    body = `<p class="rsd-muted" role="status">Reading cached weekly closes…</p>`;
+    body = "";
   } else if (view.error) {
     state = "error";
     body = `<p class="rsd-warn" role="status">${htmlText(view.error)}</p>`;
   } else if (!validWeeklyStage(view.payload)) {
     state = "unavailable";
-    body = `<p class="rsd-warn" role="status">Weekly stage is unavailable: the response was not recognized.</p>`;
+    body = "";
   } else if (!view.payload.rows.length) {
     state = "unavailable";
     const through = view.payload.cache_through ? ` The cache ends ${view.payload.cache_through}.` : "";
@@ -162,7 +162,7 @@ export function weeklyStageHtml(view = {}, ui = {}) {
     <h3>Weekly stage</h3>
     ${controlsHtml(ui)}
     ${body}
-    <p class="rsd-muted">Stage 2-compatible means the close is above a rising 30-week average. Stage 4-compatible means it is below a falling one. Stages 1 and 3 are not told apart. This is not a trade signal.</p>
+    <p class="rsd-muted" hidden></p>
   </section>`;
 }
 

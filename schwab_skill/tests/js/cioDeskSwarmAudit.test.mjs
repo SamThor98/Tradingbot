@@ -41,16 +41,19 @@ test("CIO briefing answers the seven Today questions and keeps missing clocks Un
   const html = cioBriefingHtml(brief);
   const ids = brief.items.map((item) => item.id);
   assert.deepEqual(ids, ["changed", "portfolio", "hurt", "opportunity", "pending", "trust", "system"]);
-  assert.match(html, /What changed since the last review/);
-  assert.match(html, /What could hurt the book/);
-  assert.match(html, /Which opportunity deserves investigation/);
-  assert.match(html, /What decisions are pending/);
+  const labels = brief.items.map((item) => item.question);
+  assert.deepEqual(labels, ["Scan", "Portfolio", "Risk", "Top idea", "Pending", "Health", "System"]);
+  assert.doesNotMatch(html, /What changed since the last review/);
+  assert.doesNotMatch(html, /What could hurt the book/);
+  assert.doesNotMatch(html, /Which opportunity deserves investigation/);
+  assert.doesNotMatch(html, /What decisions are pending/);
   assert.doesNotMatch(html, /What is stale, missing, or unverified/);
-  assert.match(html, /What changed in the system, and what remains blocked/);
+  assert.doesNotMatch(html, /What changed in the system, and what remains blocked/);
+  assert.doesNotMatch(html, /Unknown/);
   assert.doesNotMatch(html, /Last scan time is Unknown/);
   assert.doesNotMatch(html, /Portfolio coverage is Unknown/);
   assert.doesNotMatch(html, /Quote clock Unknown/);
-  assert.match(html, /Plugin LIVE stays Regime V2 only/);
+  assert.doesNotMatch(html, /Plugin LIVE/);
   assert.doesNotMatch(html, /Decision support only/i);
   assert.doesNotMatch(html, /Nothing here places or prepares an order/);
   assert.equal(brief.lead, "");
@@ -60,7 +63,7 @@ test("CIO briefing treats a stored zero qualified-name count as zero", () => {
   const brief = buildCioBriefing({
     scan: { last_scan: { at: "2026-12-29T14:47:00Z", signals_found: 0, signals: [] } },
   });
-  assert.match(brief.items.find((item) => item.id === "changed").answer, /Qualified names: 0/);
+  assert.match(brief.items.find((item) => item.id === "changed").answer, /0 qualified/);
 });
 
 test("CIO briefing escapes untrusted scan names and does not invent a lead from markup", () => {
@@ -69,7 +72,8 @@ test("CIO briefing escapes untrusted scan names and does not invent a lead from 
   });
   const html = cioBriefingHtml(brief);
   assert.equal(html.includes("<img"), false);
-  assert.match(html, /&lt;IMG SRC=X ONERROR=ALERT\(1\)&gt;|&lt;img src=x onerror=alert\(1\)&gt;/i);
+  assert.equal(html.includes("<img"), false);
+  assert.doesNotMatch(html, /onerror/i);
 });
 
 test("health-deep cache stale stays distinct from the quote clock", () => {
@@ -248,8 +252,8 @@ test("prospective html keeps missing ledger counts Unknown and stored zeros as z
   assert.doesNotMatch(missing, /Verified eligible events<\/span><strong>Unknown/);
   assert.doesNotMatch(missing, /Consensus snapshots<\/span><strong>Unknown/);
   assert.doesNotMatch(missing, /Verified eligible events<\/span><strong>0/);
-  assert.match(missing, /Plugin LIVE<\/span><strong>regime_v2_only/);
-  assert.match(missing, /Research only\. Promotion blocked\./);
+  assert.match(missing, /Plugin LIVE<\/span><strong>Regime V2 Only/);
+  assert.match(missing, /Promotion blocked/);
 
   const zeros = prospectiveHtml({
     status: "loaded",

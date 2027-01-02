@@ -213,10 +213,11 @@ test("onboarding copy walks the five thesis steps and never claims proven alpha"
   const html = renderOnboardingGuideHtml();
   assert.match(html, /Thesis workflow/);
   assert.match(html, /IWM gate/);
-  assert.match(html, /Ticker Hub/);
+  assert.match(html, /Open ticker/);
   assert.match(html, /Signal Lab/);
-  assert.match(html, /four-pillar score/);
-  assert.match(html, /Nothing here is proven live alpha/);
+  assert.match(html, /Log conviction/);
+  assert.doesNotMatch(html, /Nothing here is proven live alpha/);
+  assert.doesNotMatch(html, /No orders/);
 });
 
 test("shouldShowOnboarding persists dismiss in localStorage", () => {

@@ -25,23 +25,23 @@ export function updateKanbanLaneSummaries(options = {}) {
   const scanBlocked = safeNum(diag.scan_blocked, 0) > 0;
 
   if (!hasScan) {
-    setLaneSummary("scanLaneSummary", "Step 1 — run a scan.", "empty");
+    setLaneSummary("scanLaneSummary", "", "empty");
   } else if (scanBlocked || ["failed", "stale", "conflict", "blocked"].includes(dq)) {
     setLaneSummary(
       "scanLaneSummary",
-      "Step 1 — scan blocked; fix before staging.",
+      "Blocked",
       "error",
     );
   } else {
     setLaneSummary(
       "scanLaneSummary",
-      `Step 1 — ${scanCount} kept / ${screened} screened.`,
+      `${scanCount} / ${screened}`,
       ["degraded", "partial", "unknown", "warning", "warn"].includes(dq) ? "partial" : "success",
     );
   }
 
   if (!selectedTicker) {
-    setLaneSummary("scanDetailLaneSummary", "Step 2 — select a row.", "empty");
+    setLaneSummary("scanDetailLaneSummary", "", "empty");
   } else {
     const sig =
       (state.latestShortlistSignals || []).find(
@@ -55,29 +55,29 @@ export function updateKanbanLaneSummaries(options = {}) {
     const holds = stageHoldReasons(sig);
     const clear = clearToQueue(sig);
     const line = !stageable
-      ? `Step 2 — ${selectedTicker} is filtered; read blockers before queuing.`
+      ? `${selectedTicker} filtered`
       : holds.length
-        ? `Step 2 — do not queue ${selectedTicker}. ${holds[0]}.`
-        : `Step 2 — ${selectedTicker} is clear to queue.`;
+        ? `${selectedTicker} · ${holds[0]}`
+        : selectedTicker;
     setLaneSummary("scanDetailLaneSummary", line, clear ? "success" : "partial");
   }
 
   if (options.pendingState === "loading") {
-    setLaneSummary("pendingLaneSummary", "Step 3 — loading approval queue…", "loading");
+    setLaneSummary("pendingLaneSummary", "", "loading");
   } else if (options.pendingState === "error") {
     setLaneSummary(
       "pendingLaneSummary",
-      safeText(options.pendingError || "Step 3 — queue unavailable."),
+      safeText(options.pendingError || "Unavailable"),
       "error",
     );
   } else if (!pendingKnown) {
-    setLaneSummary("pendingLaneSummary", "Step 3 — loading queue.", "loading");
+    setLaneSummary("pendingLaneSummary", "", "loading");
   } else if (pendingCount === 0) {
-    setLaneSummary("pendingLaneSummary", "Step 3 — nothing staged.", "empty");
+    setLaneSummary("pendingLaneSummary", "0", "empty");
   } else {
     setLaneSummary(
       "pendingLaneSummary",
-      `Step 3 — ${formatCount(pendingCount)} staged.`,
+      formatCount(pendingCount),
       "partial",
     );
   }

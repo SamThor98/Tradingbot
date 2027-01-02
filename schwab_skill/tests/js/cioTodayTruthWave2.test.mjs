@@ -144,7 +144,7 @@ test("failed pending feed is labeled unavailable in the pending answer", async (
   await refreshCioBriefing();
   assert.equal(section.dataset.state, "partial");
   assert.match(body.innerHTML, /Failed feeds/);
-  assert.match(body.innerHTML, /Pending queue feed is unavailable/);
+  assert.match(body.innerHTML, /Queue feed failed|Feed error/);
   assert.doesNotMatch(body.innerHTML, /No pending approvals are stored/);
   assert.match(body.innerHTML, /data-cio-retry/);
   assert.match(body.innerHTML, /role="status"/);

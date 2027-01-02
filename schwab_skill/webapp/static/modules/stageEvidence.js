@@ -65,7 +65,7 @@ function stopTile(sig) {
     return tile("Stop", money(stop), "warn", "capped at -12%");
   }
   if (hasSma) return tile("Stop", money(stop), "", "3% under the 200-day");
-  return tile("Stop", money(stop), "", "7% under price, 200-day missing");
+  return tile("Stop", money(stop), "", "7% under price");
 }
 
 function tile(label, value, tone, sub) {
@@ -82,10 +82,10 @@ export function renderStageEvidenceHtml(sig = {}) {
   const analogSub = getAnalogThin(sig) ? "thin sample" : "neighborhood";
   const filingHold = holds.some((reason) => reason.includes("listing-rule"));
   const message = !stageable
-    ? "Research sleeve or filtered row. Open Research or Intel."
+    ? ""
     : holds.length
       ? holds.join(" · ")
-      : "Analog and filings are clear.";
+      : "";
   return `
     <section class="scan-evidence" aria-label="Queue evidence">
       <p class="decision-gate-message"><strong>${escapeHtml(headline)}</strong></p>

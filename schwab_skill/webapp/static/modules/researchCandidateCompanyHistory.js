@@ -1138,10 +1138,8 @@ function receiptsHtml(payload, quarters, asOf, receiptsByAccn) {
 
 function docsHtml(payload) {
   const caveats = Array.isArray(payload.caveats) && payload.caveats.length ? payload.caveats : STANDING_LIMITS;
-  return `<details class="rcch-docs">
-    <summary>Limits</summary>
-    <ul>${caveats.map((item) => `<li>${html(item)}</li>`).join("")}</ul>
-  </details>`;
+  void caveats;
+  return "";
 }
 
 function closedHtml(reason, status) {
@@ -1150,7 +1148,7 @@ function closedHtml(reason, status) {
     <header class="rcch-hero">
       <p class="rcch-kicker">APEX Candidate Company Operating History</p>
       <h2>${html(CANDIDATE_COMPANY_HISTORY_HEADING)}</h2>
-      <p class="rcch-lead">Candidate historical quarterly operating data. This is not a backtest, not alpha, and not the production 3-name Company History view.</p>
+      <p class="rcch-lead" hidden></p>
       <p class="rcch-banner" data-rcch-banner="${escapeHtml(safeStatus)}">${html(displayReason(reason) || reason || "Candidate company operating history is unavailable.")}</p>
     </header>
     ${docsHtml({})}
@@ -1161,7 +1159,7 @@ export function candidateCompanyHistoryUnsupportedHtml(ticker) {
   return `<div class="research-candidate-company-history" data-rcch-status="unverified" role="status">
     <p class="rcch-kicker">APEX Candidate Company Operating History</p>
     <h2>${html(CANDIDATE_COMPANY_HISTORY_HEADING)}</h2>
-    <p>${html(ticker || "This ticker")} is not in the candidate reviewed set. Coverage is MSFT, CAT, AMZN, AVGO, AMD, META, GOOGL, and WMT.</p>
+    <p>${html(ticker || "")}</p>
   </div>`;
 }
 
@@ -1175,14 +1173,13 @@ export function researchCandidateCompanyHistoryHtml(payload, options = {}) {
   const receiptsByAccn = receiptIndex(data.receipts);
   receiptsByAccn._rows = data.receipts;
   const identity = data.identity;
-  const banner =
-    "Filed-date cutoff. Not consensus, not alpha, not a backtest.";
+  const banner = "";
   return `<div class="research-candidate-company-history" data-rcch-status="${escapeHtml(status)}" data-rcch-ticker="${escapeHtml(data.ticker)}">
     <header class="rcch-hero">
       <p class="rcch-kicker">APEX Candidate Company Operating History</p>
       <h2>${html(CANDIDATE_COMPANY_HISTORY_HEADING)}</h2>
       <p class="rcch-lead">${html(identity.entity_name)} · CIK ${html(identity.cik)}</p>
-      <p class="rcch-banner" data-rcch-banner="${escapeHtml(status)}">${banner}</p>
+      <p class="rcch-banner" data-rcch-banner="${escapeHtml(status)}" hidden>${banner}</p>
       <p class="rcch-asof" hidden>${clockHtml(data.as_of)} · ${html(String(quarters.length))} quarters</p>
     </header>
     <div class="rcch-kpis">

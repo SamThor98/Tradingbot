@@ -37,9 +37,7 @@ export function adaptLocalBacktestChatUi() {
   }
   const sub = document.querySelector("#strategyChatPanel .backtest-chat-subhead, #strategyChatPanel .chat-subhead");
   if (sub) {
-    sub.textContent = local
-      ? "Buttons queue a 5-year or 8-year replay."
-      : "Chat can queue the same backtest as the form.";
+    sub.textContent = "";
   }
   const inputRow = document.querySelector("#strategyChatPanel .chat-input-row");
   if (inputRow) inputRow.classList.toggle("hidden", local);
@@ -67,7 +65,7 @@ export function renderStrategyChatMessages() {
       banner.setAttribute("role", "status");
       banner.innerHTML = `<div class="operator-alert__body">
         <strong class="operator-alert__headline">Chat is not available here</strong>
-        <p class="operator-alert__detail">Use the buttons below (or Queue last 5 / 8 years on Backtest home). They queue the same job as the form.</p>
+        <p class="operator-alert__detail"></p>
       </div>`;
       panel.insertBefore(banner, el);
     }
@@ -166,7 +164,7 @@ export async function sendStrategyChat({ refreshBacktestRuns = async () => {}, s
     state.strategyChatMessages.push({
       role: "assistant",
       content:
-        "Chat is not available here. Queue last 5 years or last 8 years on Backtest home.",
+        "Chat is not available here",
     });
     input.value = "";
     renderStrategyChatMessages();

@@ -738,7 +738,7 @@ function buildMonitoringSection(normalized) {
       <div><span class="subtle">Falsifier</span><div>${unavailable(plan.falsifier)}</div></div>
     </div>
     <div class="ir-subhead">Triggers</div>
-    ${bulletList(plan.triggers, { empty: "No triggers defined." })}
+    ${bulletList(plan.triggers, { empty: "" })}
     <div class="subtle">${plan.review_cadence ? `Review cadence: ${escapeHtml(plan.review_cadence)}` : ""}</div>
   `;
 
@@ -950,7 +950,7 @@ export function renderReportVisual(data) {
   const root = document.getElementById("reportVisual");
   if (!root) return;
   if (!data) {
-    root.innerHTML = `<div class="report-empty">No report data.</div>`;
+    root.innerHTML = "";
     return;
   }
 

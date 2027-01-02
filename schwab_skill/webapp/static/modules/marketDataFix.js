@@ -49,16 +49,16 @@ function secStaleSentence(age, limit) {
   const limitLabel = formatHourLimit(limit);
   const over = age - limit;
   if (!Number.isFinite(over) || over <= 0) {
-    return `The SEC filing cache is past the ${limitLabel}-hour limit.`;
+    return `SEC cache · ${limitLabel}h`;
   }
   if (over < 1) {
     const mins = Math.max(1, Math.round(over * 60));
     const unit = mins === 1 ? "minute" : "minutes";
-    return `The SEC filing cache is ${mins} ${unit} past the ${limitLabel}-hour limit.`;
+    return `SEC cache · ${mins}m past ${limitLabel}h`;
   }
   const hours = over >= 10 ? String(Math.round(over)) : String(Math.round(over * 10) / 10);
   const unit = hours === "1" ? "hour" : "hours";
-  return `The SEC filing cache is ${hours} ${unit} past the ${limitLabel}-hour limit.`;
+  return `SEC cache · ${hours}h past ${limitLabel}h`;
 }
 
 function reasonList(diag) {
@@ -74,43 +74,36 @@ function schwabScanProof(diag) {
   if (primary !== null || fallback !== null) {
     const priced = primary === null ? "an uncounted set of" : formatCount(primary);
     const fell = fallback === null ? "an uncounted set of" : formatCount(fallback);
-    sentences.push(
-      `The last scan priced ${priced} names with Schwab and ${fell} with the yfinance fallback.`,
-    );
+    sentences.push(`Schwab ${priced} · yfinance ${fell}`);
   }
-  if (regime === "schwab") sentences.push("Regime history came from Schwab.");
-  else if (regime) sentences.push(`Regime history came from ${regime}.`);
+  if (regime === "schwab") sentences.push("Regime Schwab");
+  else if (regime) sentences.push(`Regime ${regime}`);
   return sentences.join(" ");
 }
 
 const REFRESH_STEP = {
-  text: "In the schwab_skill folder, run ",
+  text: "",
   command: "python scripts/refresh_sec_cache.py",
-  tail: ". That refreshes SEC filings. It does not change the Schwab login.",
+  tail: "",
 };
 
-const RESCAN_STEPS = [
-  "Run a new scan. This card reads the last scan, so a refresh alone leaves the flag up.",
-  "Return to System. The card clears when that scan is clear.",
-];
+const RESCAN_STEPS = [];
 
 function secCard({ quotesLive, proof, problem }) {
-  const liveBit = quotesLive
-    ? "Quotes are live. The scan flag is the SEC cache, not a disconnect."
-    : "The last scan flag is the SEC filing cache, not a missing Schwab login.";
-  const why = [proof, problem, "Reconnecting Schwab will not clear this flag."].filter(Boolean).join(" ");
+  void quotesLive;
+  void proof;
   return {
     state: "fix",
     chip: { label: "SEC cache stale", tone: "warn", title: problem },
-    blocker: `${problem} Refresh that cache, then scan again.`,
+    blocker: problem,
     card: {
       decision: "fix",
       eyebrow: "Schwab market data",
-      title: quotesLive ? "Schwab market data is live." : "Schwab is not the thing to reconnect.",
-      status: liveBit,
-      marketState: quotesLive ? "live" : "scan",
-      why,
-      steps: [REFRESH_STEP, ...RESCAN_STEPS],
+      title: "SEC cache stale",
+      status: "",
+      marketState: "scan",
+      why: "",
+      steps: [REFRESH_STEP],
       ctaLabel: "Run a new scan",
       ctaHref: "#scanSection",
       ctaLane: "",
@@ -123,20 +116,6 @@ function quoteDownCard(quoteHint) {
   const hintRaw = text(quoteHint);
   const hint = hintRaw === "—" ? "" : hintRaw;
   const entitlement = /401|entitlement|market data production/i.test(hint);
-  const why = hint
-    ? hint
-    : "Quote check failed.";
-  const steps = [
-    "Open Connect and press Connect Market Data.",
-  ];
-  if (entitlement) {
-    steps.push(
-      "Set Market Data Production to Ready For Use, then connect market data.",
-    );
-  } else {
-    steps.push("Press Refresh on this page. The quote line should change to live.");
-  }
-  steps.push("Run a new scan after the quote check says live.");
   return {
     state: "down",
     chip: null,
@@ -144,11 +123,11 @@ function quoteDownCard(quoteHint) {
     card: {
       decision: "fix",
       eyebrow: "Schwab market data",
-      title: "Schwab market data is not live.",
-      status: "Quote check failed.",
+      title: "Quotes down",
+      status: "",
       marketState: "down",
-      why,
-      steps,
+      why: "",
+      steps: entitlement ? ["Ready For Use"] : ["Connect Market Data"],
       ctaLabel: "Connect market data",
       ctaHref: "#onboardingSection",
       ctaLane: "connect",
@@ -165,16 +144,11 @@ function disconnectedCard() {
     card: {
       decision: "fix",
       eyebrow: "Schwab market data",
-      title: "Schwab market data is not connected.",
-      status: "No usable Schwab session.",
+      title: "Schwab not connected",
+      status: "",
       marketState: "down",
-      why: "Quotes need both Schwab account and market-data links.",
-      steps: [
-        "Open Connect.",
-        "Press Connect Account if that step is still pending.",
-        "Press Connect Market Data. Account access does not include quotes.",
-        "Refresh this page. The card clears when the quote check says live.",
-      ],
+      why: "",
+      steps: ["Connect Account", "Connect Market Data"],
       ctaLabel: "Connect market data",
       ctaHref: "#onboardingSection",
       ctaLane: "connect",
@@ -185,19 +159,9 @@ function disconnectedCard() {
 
 function genericScanCard({ dq, reasons, quotesLive, proof }) {
   const labels = reasons.map((code) => formatDataQualityReason(code)).filter(Boolean);
-  const problem = labels.length
-    ? `Last scan data is ${dq}: ${labels.join("; ")}.`
-    : `Last scan data is ${dq}.`;
-  const title = quotesLive ? "Schwab quotes are live. The last scan is not." : "Last scan data is not clear to stage.";
-  const steps = [];
-  if (reasons.some((code) => /provider_fallback|fallback/i.test(code))) {
-    steps.push("Open Connect and press Connect Market Data, then run a new scan.");
-  } else if (reasons.some((code) => /quote_|bars_/i.test(code))) {
-    steps.push("Run a new scan while the market is open. Weekend and holiday bars often clear on the next session.");
-    steps.push("If the quote line on this page says degraded, press Connect Market Data before that scan.");
-  } else {
-    steps.push("Clear the cause above, then run a new scan. Reconnecting Schwab only helps when the quote check itself has failed.");
-  }
+  const problem = labels.length ? labels.join(" · ") : dq;
+  void quotesLive;
+  void proof;
   return {
     state: "fix",
     chip: null,
@@ -205,11 +169,11 @@ function genericScanCard({ dq, reasons, quotesLive, proof }) {
     card: {
       decision: "fix",
       eyebrow: "Schwab market data",
-      title,
-      status: quotesLive ? "Quotes are live. The flag is on the last scan." : "See the cause below before staging.",
-      marketState: quotesLive ? "live" : "scan",
-      why: [proof, problem].filter(Boolean).join(" "),
-      steps,
+      title: "Scan data",
+      status: "",
+      marketState: "scan",
+      why: problem,
+      steps: [],
       ctaLabel: "Run a new scan",
       ctaHref: "#scanSection",
       ctaLane: "",

@@ -47,8 +47,7 @@ import {
 export const RESEARCH_TICKER_CONTEXT_CANDIDATE_POLICY_SCHEMA_ID =
   "cio_research_ticker_context_candidate_policy_v1";
 export const RESEARCH_TICKER_CONTEXT_CANDIDATE_POLICY_FIXED_AS_OF = RESEARCH_TICKER_CONTEXT_FIXED_AS_OF;
-export const RESEARCH_TICKER_CONTEXT_CANDIDATE_POLICY_HEADING =
-  "Carry this exact ticker into the next research view.";
+export const RESEARCH_TICKER_CONTEXT_CANDIDATE_POLICY_HEADING = "Ticker context";
 export const RESEARCH_TICKER_CONTEXT_ORIGINAL_HISTORY_TICKERS = Object.freeze(["AAPL", "NVDA", "CVX"]);
 export const RESEARCH_TICKER_CONTEXT_CANDIDATE_FIRST_FIVE_TICKERS = Object.freeze([
   "MSFT",
@@ -706,19 +705,15 @@ function destinationCopy(context) {
   const ticker = context.ticker || UNKNOWN;
   const availability = context.availability || availabilityFor(context.ticker, context.as_of);
   let history;
-  if (availability.companyHistoryLane === "original") {
-    history = `${ticker} Company History is available at cutoff ${RESEARCH_TICKER_CONTEXT_CANDIDATE_POLICY_FIXED_AS_OF}. Latest-vintage filings are not PIT. History loads only after explicit Load.`;
-  } else if (availability.companyHistoryLane === "candidate") {
-    history = `${ticker} Company History is available as descriptive historical quarantine at cutoff ${RESEARCH_TICKER_CONTEXT_CANDIDATE_POLICY_FIXED_AS_OF}. It is not PIT, not a backtest, and not alpha. History loads only after explicit Load.`;
-  } else if (availability.companyHistoryReason === "alias_substitution_forbidden") {
-    history = `${ticker} Company History is unavailable. GOOG is not replaced with GOOGL. ASML is not substituted. Reviewed coverage is AAPL, NVDA, CVX, MSFT, CAT, AMZN, AVGO, AMD, META, GOOGL, and WMT.`;
+  if (availability.companyHistoryLane === "original" || availability.companyHistoryLane === "candidate") {
+    history = `${ticker} · ${RESEARCH_TICKER_CONTEXT_CANDIDATE_POLICY_FIXED_AS_OF}`;
   } else {
-    history = `${ticker} Company History is unavailable. Reviewed coverage is AAPL, NVDA, CVX, MSFT, CAT, AMZN, AVGO, AMD, META, GOOGL, and WMT. AAPL is not substituted.`;
+    history = `${ticker} Company History is unavailable.`;
   }
   return {
     history,
-    watchlists: `${ticker} can open Watchlists. This action does not add ${ticker} to a watchlist.`,
-    valuation: `${ticker} can open Valuation. This action does not prefill or apply workbook fields.`,
+    watchlists: `${ticker} · Watchlists`,
+    valuation: `${ticker} · Valuation`,
   };
 }
 
@@ -743,14 +738,14 @@ export function researchTickerContextCandidatePolicyHtml(rawState = {}) {
     return `<button type="button" id="rtcDest-${destination}" data-rtc-dest="${destination}" aria-pressed="${pressed}" ${
       disabled ? "disabled" : ""
     }>${escapeHtml(`Open ${label} for ${ticker || "no ticker"}`)}${
-      unavailable ? ` <span class="rtc-unavailable">unavailable</span>` : ""
+      unavailable ? ` <span class="rtc-unavailable"></span>` : ""
     }</button>`;
   }).join("");
   const status = context.destination
     ? `<p class="rtc-status" role="status" data-rtc-destination-status="${escapeHtml(context.destinationStatus || "ready")}">${escapeHtml(
-        context.destinationReason || `${DESTINATION_LABELS[context.destination]} is ready for ${ticker} at ${context.as_of}.`,
+        context.destinationReason || `${DESTINATION_LABELS[context.destination]} · ${ticker} · ${context.as_of}`,
       )}</p>`
-    : `<p class="rtc-status" role="status">Select an exact ticker, then choose a destination. Nothing loads until you click. Company History loads only after explicit Load.</p>`;
+    : `<p class="rtc-status" role="status"></p>`;
   return `<section class="research-ticker-context" data-rtc-schema="${RESEARCH_TICKER_CONTEXT_CANDIDATE_POLICY_SCHEMA_ID}" data-rtc-ticker="${escapeHtml(
     ticker,
   )}" data-rtc-as-of="${escapeHtml(context.as_of)}" data-rtc-source="${escapeHtml(context.source)}" data-rtc-generation="${escapeHtml(
@@ -979,22 +974,22 @@ export function createResearchTickerContextCandidatePolicySession(options = {}) 
       }
       bump();
       let destinationStatus = "ready";
-      let destinationReason = `${DESTINATION_LABELS[destination]} carries exact ticker ${state.ticker} and cutoff ${state.as_of}.`;
+      let destinationReason = `${DESTINATION_LABELS[destination]} · ${state.ticker} · ${state.as_of}`;
       const lane = candidatePolicyCompanyHistoryLane(state.ticker);
       if (destination === "company-history" && state.availability.companyHistory !== "available") {
         destinationStatus = "unavailable";
         destinationReason =
           state.availability.companyHistoryReason === "alias_substitution_forbidden"
-            ? `${state.ticker} Company History is unavailable. GOOG is not replaced with GOOGL. ASML is not substituted.`
-            : `${state.ticker} Company History is unavailable. Reviewed coverage is AAPL, NVDA, CVX, MSFT, CAT, AMZN, AVGO, AMD, META, GOOGL, and WMT. AAPL is not substituted.`;
+            ? `${state.ticker} Company History is unavailable.`
+            : `${state.ticker} Company History is unavailable.`;
       } else if (destination === "company-history" && lane === "original") {
-        destinationReason = `Company History carries exact ticker ${state.ticker} and cutoff ${state.as_of}. History loads only after explicit Load.`;
+        destinationReason = `Company History · ${state.ticker} · ${state.as_of}`;
       } else if (destination === "company-history" && lane === "candidate") {
-        destinationReason = `Candidate Company History carries exact ticker ${state.ticker} and cutoff ${state.as_of} as descriptive historical quarantine. History loads only after explicit Load.`;
+        destinationReason = `Company History · ${state.ticker} · ${state.as_of}`;
       } else if (destination === "watchlists") {
-        destinationReason = `Watchlists opened for ${state.ticker} at ${state.as_of}. ${state.ticker} was not added.`;
+        destinationReason = `Watchlists · ${state.ticker} · ${state.as_of}`;
       } else if (destination === "valuation") {
-        destinationReason = `Valuation opened for ${state.ticker} at ${state.as_of}. Workbook fields were not prefilled or applied.`;
+        destinationReason = `Valuation · ${state.ticker} · ${state.as_of}`;
       }
       const unavailableReason =
         state.availability.companyHistoryReason === "alias_substitution_forbidden"

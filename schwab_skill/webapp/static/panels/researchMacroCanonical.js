@@ -22,7 +22,7 @@ export async function fetchMacro(kind, asOf, get = (path, options) => api.get(pa
     out = null;
   }
   if (out?.ok === true && out.data) return { data: out.data, error: "" };
-  if (out?.status === 404) return { data: null, error: "This server does not have the macro brief yet. Restart it to load the new version." };
+  if (out?.status === 404) return { data: null, error: "Restart it." };
   return { data: null, error: "The macro brief request failed." };
 }
 

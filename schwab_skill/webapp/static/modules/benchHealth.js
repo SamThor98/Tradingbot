@@ -45,7 +45,7 @@ export function zoneStatusLabel(status) {
     below_stop: "Below stop",
     near_stop: "Near stop",
     at_trim_target: "At trim target",
-    unmeasured: "Unmeasured",
+    unmeasured: "",
   };
   return labels[key] || key;
 }
@@ -55,7 +55,7 @@ export function countdownLabel(row) {
   const calendar = row?.calendar_days_to_trim;
   const trading = row?.trading_days_to_trim;
   if (state === "unscheduled" || calendar === null || calendar === undefined) {
-    return "Trim unscheduled";
+    return "";
   }
   const calText = Number.isFinite(Number(calendar)) ? `${calendar}d` : "—";
   const sesText = Number.isFinite(Number(trading)) ? `${trading} sess` : "—";
@@ -93,7 +93,8 @@ export function pillarChipsHtml(row, labels) {
     const tone = state === "pass" ? "pass" : state === "fail" ? "fail" : "unmeasured";
     const short = key === "p1_flow" ? "P1" : key === "p2_price" ? "P2" : key === "p3_catalyst" ? "P3" : "P4";
     const label = pillarLabel(key, labels);
-    return `<span class="bench-health-chip bench-health-chip--${escapeHtml(tone)}" data-pillar="${escapeHtml(key)}" data-state="${escapeHtml(state)}" title="${escapeHtml(label)}">${escapeHtml(short)} ${escapeHtml(label)} ${escapeHtml(state)}</span>`;
+    const shownState = state === "unmeasured" ? "" : state;
+    return `<span class="bench-health-chip bench-health-chip--${escapeHtml(tone)}" data-pillar="${escapeHtml(key)}" data-state="${escapeHtml(state)}" title="${escapeHtml(label)}">${escapeHtml(short)} ${escapeHtml(label)}${shownState ? ` ${escapeHtml(shownState)}` : ""}</span>`;
   }).join("");
 }
 
@@ -103,8 +104,8 @@ export function flipBannerHtml(row) {
   const bits = flips.map((flip) => {
     const key = String(flip?.pillar_key || "");
     const short = key === "p1_flow" ? "P1" : key === "p2_price" ? "P2" : key === "p3_catalyst" ? "P3" : "P4";
-    const previous = safeText(flip?.previous || "unmeasured");
-    const current = safeText(flip?.current || "unmeasured");
+    const previous = safeText(flip?.previous || "");
+    const current = safeText(flip?.current || "");
     const label = safeText(flip?.pillar_label || "");
     return `${short}${label ? ` ${label}` : ""}: ${previous} -> ${current}`;
   });
@@ -120,7 +121,7 @@ export function renderBenchHealthCard(row, labels) {
     <header class="bench-health-card-head">
       <strong class="bench-health-ticker">${escapeHtml(ticker)}</strong>
       <span class="mono-nums">${escapeHtml(fmtNum(row?.last_close, 2))}</span>
-      <span class="muted">${escapeHtml(safeText(row?.last_bar_date || "no bar"))}</span>
+      <span class="muted">${escapeHtml(safeText(row?.last_bar_date || ""))}</span>
       <span class="bench-health-badge bench-health-badge--${escapeHtml(countdownState)}">${escapeHtml(countdownLabel(row))}</span>
     </header>
     ${zoneBarHtml(row)}
@@ -133,7 +134,7 @@ export function benchHealthView(envelope) {
     const detail = safeText(envelope?.error || envelope?.detail || envelope?.user_message || "Could not read bench health.");
     return {
       state: "error",
-      headline: "Bench health unavailable.",
+      headline: "Unavailable",
       detail,
       retry: true,
       items: [],
@@ -148,8 +149,8 @@ export function benchHealthView(envelope) {
   if (!items.length) {
     return {
       state: "empty",
-      headline: "No Ready Bench names to show.",
-      detail: "Missing bars and zones stay unmeasured. This panel is read only.",
+      headline: "",
+      detail: "",
       retry: false,
       items: [],
       summary,
@@ -161,7 +162,7 @@ export function benchHealthView(envelope) {
   return {
     state: "success",
     headline: `${items.length} Ready Bench names`,
-    detail: `Last close versus configured zones, days-to-trim, and pillar flips. As of ${safeText(data.as_of || "—")}.`,
+    detail: data.as_of ? safeText(data.as_of) : "",
     retry: false,
     items,
     summary,
@@ -172,6 +173,7 @@ export function benchHealthView(envelope) {
 }
 
 export function benchHealthHtml(view) {
+  if (view.state === "empty") return "";
   const tone = view.state === "error" ? "bad" : "neutral";
   const retry = view.retry
     ? `<button type="button" class="btn small secondary" data-bench-health-retry>Retry</button>`

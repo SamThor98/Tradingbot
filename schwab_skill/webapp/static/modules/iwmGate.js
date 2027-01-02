@@ -56,8 +56,8 @@ export function iwmGateView(envelope) {
     return {
       state: "partial",
       badge: "Need 200 sessions",
-      headline: "Need 200 IWM sessions for the 200-day SMA.",
-      detail: finiteNumber(data.bars) == null ? "" : `Bars on file: ${String(data.bars)}.`,
+      headline: "Need 200 sessions",
+      detail: finiteNumber(data.bars) == null ? "" : `${String(data.bars)} bars`,
       retry: false,
       payload: data,
     };

@@ -26,8 +26,8 @@ export function signalLabView(envelope) {
   if (!envelope || envelope.ok === false) {
     return {
       state: "error",
-      headline: "Signal Lab unavailable.",
-      detail: safeText(envelope?.error || envelope?.user_message || "Could not run the event study."),
+      headline: "Unavailable",
+      detail: safeText(envelope?.error || envelope?.user_message || ""),
       retry: true,
       data: null,
     };
@@ -36,7 +36,7 @@ export function signalLabView(envelope) {
   if (data.status === "no data yet" || data.status === "timeout") {
     return {
       state: data.status === "timeout" ? "error" : "empty",
-      headline: data.status === "timeout" ? "Signal Lab timed out." : "",
+      headline: data.status === "timeout" ? "Timed out" : "",
       detail: "",
       retry: true,
       data,
@@ -98,7 +98,7 @@ function horizonTable(horizons) {
 
 function yearTable(horizons) {
   const years = (((horizons || {})["20"] || {}).year_by_year_excess_spy) || [];
-  if (!years.length) return `<p class="muted">No year-by-year rows in this window.</p>`;
+  if (!years.length) return "";
   const body = years
     .map(
       (row) => `<tr>
@@ -134,17 +134,17 @@ export function signalLabHtml(view) {
     ? `<p class="muted small">Excess vs ${escapeHtml(missingBench.join(", "))} omitted.</p>`
     : "";
   return `
-    <p class="signal-lab-verdict" data-verdict="${escapeHtml(verdict)}">Verdict: ${escapeHtml(verdict)}. Not labeled edge.</p>
+    <p class="signal-lab-verdict" data-verdict="${escapeHtml(verdict)}">Verdict: ${escapeHtml(verdict)}</p>
     <p class="muted small">${escapeHtml(view.headline)} · window ${escapeHtml(honesty.window_label || "")}</p>
-    <p class="muted small">Dev 2012-2019 · holdout starts ${escapeHtml(holdoutStart)}. Session tests ${escapeHtml(String(honesty.session_tests || 1))}. Bonferroni alpha ${escapeHtml(String(honesty.bonferroni_alpha ?? ""))}.</p>
-    <p class="muted small">${escapeHtml(honesty.bh_note || "Benjamini-Hochberg is less conservative than Bonferroni.")}</p>
+    <p class="muted small">Dev 2012-2019 · holdout starts ${escapeHtml(holdoutStart)} · tests ${escapeHtml(String(honesty.session_tests || 1))} · Bonferroni ${escapeHtml(String(honesty.bonferroni_alpha ?? ""))}</p>
+    ${honesty.bh_note ? `<p class="muted small">${escapeHtml(honesty.bh_note)}</p>` : ""}
     <p class="muted small">${escapeHtml(data.return_basis_note || view.detail || "")}</p>
     ${benchNote}
     <ul class="signal-lab-warnings">${warnHtml}</ul>
     ${horizonTable(data.horizons)}
     <h3>Year by year · 20-session excess vs SPY</h3>
     ${yearTable(data.horizons)}
-    <p class="muted small">Dev n=${num(data.splits?.dev?.n)} · Holdout n=${num(data.splits?.holdout?.n)}. Research only.</p>
+    <p class="muted small">Dev n=${num(data.splits?.dev?.n)} · Holdout n=${num(data.splits?.holdout?.n)}</p>
   `;
 }
 

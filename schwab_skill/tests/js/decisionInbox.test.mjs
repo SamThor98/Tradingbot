@@ -5,7 +5,7 @@ import { decisionInboxHtml } from "../../webapp/static/modules/decisionInbox.js"
 
 test("empty inbox keeps unknown clocks and does not invent items", () => {
   const html = decisionInboxHtml({});
-  assert.match(html, /No inbox items/);
+  assert.doesNotMatch(html, /No inbox items/);
   assert.doesNotMatch(html, /Scan clock Unknown/);
   assert.doesNotMatch(html, /Scan 20/);
   assert.doesNotMatch(html, /places an order<\/button>/);

@@ -48,5 +48,5 @@ test("renders missed and on-time rows and escapes notes", () => {
 
 test("empty job list is an empty state", () => {
   const html = renderJobHeartbeatHtml({ jobs: [] });
-  assert.match(html, /No scheduled jobs/);
+  assert.doesNotMatch(html, /No scheduled jobs/);
 });

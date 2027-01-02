@@ -254,15 +254,35 @@ export function formatBacktestLabel(spec, catalog) {
   };
 }
 
+function compactTitle(text) {
+  return String(text || "")
+    .replace(/\s*\|\s*Anchor replay\. Later tests change one factor at a time\.?/gi, "")
+    .replace(/Later tests change one factor at a time\.?/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 export function runDisplayTitle(run, catalog) {
   const stamped = String(run?.display_label || "").trim();
-  if (stamped) return stripUnderscores(stamped);
-  return formatBacktestLabel(run?.spec, catalog).title;
+  if (stamped) return compactTitle(stripUnderscores(stamped));
+  return compactTitle(formatBacktestLabel(run?.spec, catalog).title);
+}
+
+function compactSubtitle(text) {
+  const parts = String(text || "")
+    .split("·")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .filter((part) => !/\b(none|unknown|null|n\/a)\s*$/i.test(part))
+    .map((part) => (/^anchor replay\./i.test(part) ? "Anchor replay" : part));
+  return parts.slice(0, 2).join(" · ");
 }
 
 export function runDisplaySubtitle(run, catalog) {
-  if (run?.display_subtitle) return stripUnderscores(run.display_subtitle);
-  return formatBacktestLabel(run?.spec, catalog).subtitle;
+  const raw = run?.display_subtitle
+    ? stripUnderscores(run.display_subtitle)
+    : formatBacktestLabel(run?.spec, catalog).subtitle;
+  return compactSubtitle(raw);
 }
 
 export function runStatusLabel(run) {

@@ -85,7 +85,7 @@ export function renderDataStreamsHealthHtml(payload, filterId = "all") {
   if (!streams.length) {
     return buildOperatorAlertHtml({
       tone: "neutral",
-      headline: "No data streams to show.",
+      headline: "",
       detail: "",
     });
   }
@@ -99,7 +99,7 @@ export function renderDataStreamsHealthHtml(payload, filterId = "all") {
   const cards = visible.map(streamCard).join("");
   const emptyFilter = visible.length
     ? ""
-    : `<p class="dsh-empty" role="status">No streams match this filter.</p>`;
+    : `<p class="dsh-empty" role="status"></p>`;
   return `<div class="dsh-toolbar">
       <div class="dsh-pills" role="toolbar" aria-label="Filter streams by status">${pills}</div>
       <p class="dsh-summary" id="dataStreamsHealthSummary">

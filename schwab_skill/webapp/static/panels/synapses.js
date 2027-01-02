@@ -68,7 +68,7 @@ export function synapsesHtml(view) {
   const honesty = "";
   const coverage = "";
   if (view.state === "empty") {
-    return `${honesty}${coverage}<p class="syn-empty">No findings.</p>`;
+    return "";
   }
   const cards = view.findings
     .map((finding) => {
@@ -148,6 +148,8 @@ async function loadSynapses() {
     view.state = view.findings.length ? "ok" : "empty";
   }
   body.innerHTML = synapsesHtml(view);
+  const section = document.getElementById(SECTION_ID);
+  if (section) section.hidden = view.state === "empty";
 }
 
 export function mountSynapsesPanel() {

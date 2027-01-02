@@ -273,7 +273,7 @@ test("tenant-safe filing gap stays labeled and does not invent operator filing a
     }),
     "holding-JAKK",
   );
-  assert.match(html, /Filing intel tables are not tenant-scoped/);
+  assert.doesNotMatch(html, /Filing intel tables are not tenant-scoped/);
   assert.doesNotMatch(html, /Filing availability unavailable/);
   assert.doesNotMatch(html, /Filing date Unknown/);
   assert.doesNotMatch(html, /Filing available /);

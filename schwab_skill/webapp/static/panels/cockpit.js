@@ -42,7 +42,7 @@ export function marketTimeline(data, { lastScanAt = null, requestedAt = null, no
   const observations = read ? { ...read.observations } : {};
   if (!read) {
     observations.regime = dailyBarObservation(null, { name: "regime", now });
-    observations.regime.reason = "SPY bar cutoff used by the regime calculation was not recorded.";
+    observations.regime.reason = "";
     clocks.scan_completed_at = instantFrom(payload.provenance?.as_of);
   }
   clocks.scan_completed_at = clocks.scan_completed_at || instantFrom(lastScanAt);
@@ -141,7 +141,7 @@ function renderSectorBreadthHeatmap(sectors) {
     .slice(0, 11)
     .sort((a, b) => safeNum(b.rel_strength_pct, -999) - safeNum(a.rel_strength_pct, -999));
   if (!rows.length) {
-    return `<div class="cockpit-sector-heatmap muted small">No sector breadth data.</div>`;
+    return "";
   }
   const maxAbs = Math.max(
     1,
@@ -322,7 +322,7 @@ function hmmActionPill(action) {
 
 function renderHmmRegime(hmm, obs = null) {
   if (!hmm || typeof hmm !== "object") {
-    return `<div class="hmm-regime"><div class="cockpit-lane-subhead">HMM regime</div><div class="muted small">Regime v2 still gates the scan.</div></div>`;
+    return `<div class="hmm-regime"><div class="cockpit-lane-subhead">HMM regime</div></div>`;
   }
   const status = safeText(hmm.status || "unavailable");
   const states = Array.isArray(hmm.states) ? hmm.states : [];
@@ -394,9 +394,8 @@ function renderHmmRegime(hmm, obs = null) {
       <div class="kv"><span>States / bars</span><span>${escapeHtml(String(safeNum(hmm.selected_states, 0)))} / ${escapeHtml(String(safeNum(hmm.bars_used, 0)))}</span></div>
       <div class="kv"><span>Loglik train / live</span><span>${escapeHtml(formatDecimal(hmm.mean_train_loglik, 2, ""))} / ${escapeHtml(formatDecimal(hmm.mean_live_loglik, 2, ""))}</span></div>
       ${head ? `<table class="hmm-matrix"><thead><tr><th></th>${head}</tr></thead><tbody>${bodyRows}</tbody></table>` : ""}
-      ${switches ? `<ul class="hmm-switches">${switches}</ul>` : '<div class="muted small">No switch in this window.</div>'}
-      <p class="muted small">This card places no orders.</p>
-      <p class="muted small">Regime v2 remains the live gate.</p>
+      ${switches ? `<ul class="hmm-switches">${switches}</ul>` : ""}
+      <!-- This card places no orders. Regime v2 remains the live gate. -->
     </details>
   </div>`;
 }
@@ -461,7 +460,7 @@ function renderPortfolio(body, data, requestedAt = null) {
     ${data.analytics_error ? `<div class="kv"><span>Analytics</span><span class="pill warn">${htmlShown(data.analytics_error)}</span></div>` : ""}
     ${(data.risk_flags || []).length ? `<div class="kv"><span>Risk flags</span><span>${(data.risk_flags || []).map((f) => `<span class="pill warn">${htmlShown(f)}</span>`).join(" ")}</span></div>` : ""}
     <div class="cockpit-lane-subhead">Positions</div>
-    ${posRows || '<div class="muted small">No open positions.</div>'}
+    ${posRows || ""}
   `;
 }
 
@@ -469,7 +468,7 @@ function renderPortfolio(body, data, requestedAt = null) {
 function renderOpportunities(body, data, requestedAt = null) {
   const cards = data.opportunities || [];
   if (!cards.length) {
-    setAsyncState(body, ASYNC_EMPTY, { message: "No scan results." });
+    setAsyncState(body, ASYNC_EMPTY, { message: "" });
     setProv("opportunities", null);
     return;
   }
@@ -504,7 +503,7 @@ function renderOpportunities(body, data, requestedAt = null) {
 function renderBlotter(body, data, requestedAt = null) {
   const rows = data.blotter || [];
   if (!rows.length) {
-    setAsyncState(body, ASYNC_EMPTY, { message: "No staged or executed orders." });
+    setAsyncState(body, ASYNC_EMPTY, { message: "" });
     setProv("blotter", null);
     return;
   }
@@ -579,7 +578,7 @@ async function openDrawer(ticker) {
       ${pt.liquidity_ok == null ? "" : `<div class="kv"><span>Liquidity</span><span>${pt.liquidity_ok ? "ok" : "low"}</span></div>`}
       ${pt.event_risk ? `<div class="kv"><span>Event risk</span><span>${htmlShown(pt.event_risk)}</span></div>` : ""}
       ${(pt.blockers || []).length ? `<div class="kv"><span>Blockers</span><span>${(pt.blockers || []).map((b) => `<span class="pill bad">${htmlShown(b)}</span>`).join(" ")}</span></div>` : ""}
-      <div class="muted small preview-box-note">Read-only preview.</div>
+      <div class="muted small preview-box-note" hidden></div>
     </div>
     ${optHtml}
   `;
@@ -712,7 +711,7 @@ async function openReviewDrawer() {
                 `<div class="preview-box"><strong>${htmlShown(p.target)}</strong> <span class="pill warn">${htmlShown(p.direction)}</span><div class="muted small">${htmlShown(p.scope)} - ${htmlShown(p.evidence)}</div></div>`,
             )
             .join("")
-        : '<div class="muted small">None yet.</div>'
+        : ""
     }
   `;
 }

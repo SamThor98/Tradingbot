@@ -102,7 +102,8 @@ test("unsupported, tenant, and invalid envelopes fail closed without measured ze
   assert.equal(TENANT.reason, "tenant_local_reads_forbidden");
   assert.equal(classifyCompanyOperatingHistoryPayload(INVALID).ok, false);
   const unsupported = companyOperatingHistoryUnsupportedHtml("MSFT");
-  assert.match(unsupported, /not yet verified/);
+  assert.match(unsupported, /MSFT/);
+  assert.doesNotMatch(unsupported, /not yet verified/);
   assert.doesNotMatch(unsupported, /Quarters<\/span><strong[^>]*>0/);
 });
 
@@ -144,7 +145,8 @@ test("panel lazily loads only the reviewed company-operating-history path", () =
   assert.doesNotMatch(loader, /\+\+_operatingHistoryGen/);
   assert.match(loader, /isReviewedOperatingHistoryTicker/);
   assert.doesNotMatch(loader, /yfinance|polygon|schwab|sec\.gov/i);
-  assert.match(companyOperatingHistoryUpgradeHtml(), /Not served by this backend/i);
+  assert.match(companyOperatingHistoryUpgradeHtml(), /data-rcoh-status="upgrade"/);
+  assert.doesNotMatch(companyOperatingHistoryUpgradeHtml(), /Not served by this backend/i);
   assert.match(PANEL_SRC, /researchCompanyOperatingHistoryHost/);
   assert.doesNotMatch(MODULE_SRC, /\bfetch\s*\(/);
   assert.doesNotMatch(APP_SRC, /company-operating-history/);

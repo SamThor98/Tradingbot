@@ -56,9 +56,9 @@ test("omitted readiness keeps the seven CIO answers and original html contract",
   );
   const html = cioBriefingHtml(brief);
   assert.doesNotMatch(html, /Last scan time is Unknown/);
-  assert.match(html, /Plugin LIVE stays Regime V2 only/);
+  assert.doesNotMatch(html, /Plugin LIVE/);
   assert.doesNotMatch(html, /data-cio-readiness/);
-  assert.doesNotMatch(html, /Book value \$0/);
+  assert.doesNotMatch(html, /Book \$0/);
 });
 
 test("loaded provisional payload uses as-of and true ledger counts", () => {
@@ -307,10 +307,10 @@ test("seven CIO answers paint before a slow prospective source returns", async (
   body.innerHTML = "";
   const refresh = refreshCioBriefing();
   const started = Date.now();
-  while (!body.innerHTML.includes("What changed since the last review?") && Date.now() - started < 500) {
+  while (!body.innerHTML.includes(">Scan<") && Date.now() - started < 500) {
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
-  assert.match(body.innerHTML, /What changed since the last review/);
+  assert.match(body.innerHTML, />Scan</);
   assert.match(body.innerHTML, /UFPT/);
   assert.match(body.innerHTML, /Checking prospective evidence/);
   assert.equal(section.dataset.state, "success");
@@ -338,7 +338,7 @@ test("failed prospective source leaves primary success and partial states unchan
   routes.set("/api/pending-trades", async () => fail("pending down"));
   await refreshCioBriefing();
   assert.equal(section.dataset.state, "partial");
-  assert.match(body.innerHTML, /Pending queue feed is unavailable/);
+  assert.match(body.innerHTML, /Queue feed failed|Feed error/);
   assert.match(body.innerHTML, /Prospective evidence unavailable|Not Found/);
   assert.match(body.innerHTML, /role="status"/);
 });

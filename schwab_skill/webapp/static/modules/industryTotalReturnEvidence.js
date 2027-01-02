@@ -22,17 +22,10 @@ import { escapeHtml } from "./format.js";
 import { displayReason } from "./humanize.js";
 
 export const INDUSTRY_TOTAL_RETURN_EVIDENCE_SCHEMA_ID = "industry_total_return_evidence_v1";
-export const INDUSTRY_TOTAL_RETURN_EVIDENCE_HEADING =
-  "Did issuer cash distributions change the locked 88-month sector momentum diagnostic?";
+export const INDUSTRY_TOTAL_RETURN_EVIDENCE_HEADING = "88-month sector momentum";
 
 const UNKNOWN = "—";
-const STANDING_LIMITS = Object.freeze([
-  "This is a locked matched diagnostic. It is not qualification, not promotion, and not alpha.",
-  "Ordered ranked-book list changes are not the same as target-weight or membership changes.",
-  "The earlier 178-month price-only Industry baseline is a separate period and was not remeasured here.",
-  "Locked spec is 12-month momentum, one skip, 10 bp trading cost, 50 bp annual borrow. No retune.",
-  "A stored zero stays zero.",
-]);
+const STANDING_LIMITS = Object.freeze([]);
 
 function isPlainObject(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -116,7 +109,7 @@ function failClosedBanner(payload, status) {
   const reason = rejected
     ? "tenant_access_denied"
     : (isPlainObject(payload) && (payload.reason || payload.detail || payload.error || payload.message)) ||
-      (status === "unknown" ? "No locked total-return diagnostic is stored." : "Locked diagnostic failed closed.");
+      (status === "unknown" ? "" : "Locked diagnostic failed closed.");
   const safeReason = rejected && isPlainObject(payload) && payload.reason === "invalid_audience"
     ? "invalid_audience"
     : reason;
@@ -125,7 +118,7 @@ function failClosedBanner(payload, status) {
   )}">
     <h3>${escapeHtml(INDUSTRY_TOTAL_RETURN_EVIDENCE_HEADING)}</h3>
     <p class="itre-banner" role="alert">${escapeHtml(displayReason(safeReason) || String(safeReason))}</p>
-    <p class="itre-limits">Not qualification. Not promotion. Not alpha.</p>
+    
   </section>`;
 }
 
@@ -157,14 +150,14 @@ function priorBaselineHtml(prior) {
     <h4>Earlier 178-month price-only Industry baseline</h4>
     <p>${escapeHtml(
       row.note ||
-        "Separate earlier period. This loader did not remeasure that baseline. Do not compare windows without matching dates.",
+        "",
     )}</p>
     <div class="itre-kpis">
       ${metricCell("Holding months", formatCount(row.n_months))}
       ${metricCell("Window start", row.first_holding_date ? String(row.first_holding_date) : UNKNOWN)}
       ${metricCell("Window end", row.last_holding_date ? String(row.last_holding_date) : UNKNOWN)}
     </div>
-    <p data-itre-comparable="false" data-itre-remeasured="false">Separate period. Not remeasured by this diagnostic. Not comparable to the locked 88-month matched books.</p>
+    <p data-itre-comparable="false" data-itre-remeasured="false"></p>
   </aside>`;
 }
 
@@ -192,7 +185,7 @@ function coverageHtml(coverage, receipts) {
 
 function listHtml(items, emptyLabel) {
   const rows = stringList(items);
-  if (!rows.length) return `<p>${escapeHtml(emptyLabel)}</p>`;
+  if (!rows.length) return emptyLabel ? `<p>${escapeHtml(emptyLabel)}</p>` : "";
   return `<ul>${rows.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
 }
 
@@ -228,7 +221,7 @@ export function industryTotalReturnEvidenceHtml(payload) {
     INDUSTRY_TOTAL_RETURN_EVIDENCE_SCHEMA_ID,
   )}" data-itre-qualification="false" data-itre-promotion="false" data-itre-alpha="false" data-itre-profit="false">
     <h3>${escapeHtml(INDUSTRY_TOTAL_RETURN_EVIDENCE_HEADING)}</h3>
-    <p class="itre-banner" role="status">Failed matched diagnostic. Not qualification. Not promotion. Not alpha. Spec stays locked.</p>
+    <p class="itre-banner" role="status" hidden></p>
     <p>Period ${escapeHtml(period.first_holding_date || UNKNOWN)} to ${escapeHtml(
       period.last_holding_date || UNKNOWN,
     )}. ${escapeHtml(formatCount(matched.n_months))} holding months.</p>
@@ -260,12 +253,7 @@ export function industryTotalReturnEvidenceHtml(payload) {
     ${coverageHtml(payload.coverage_notes, payload.receipts)}
     ${priorBaselineHtml(payload.prior_price_only_178)}
     ${receiptsHtml(payload.receipts)}
-    <section class="itre-limits">
-      <h4>Limitations</h4>
-      ${listHtml(payload.limitations, "No stored limitations.")}
-      <h4>Standing caveats</h4>
-      ${listHtml(payload.caveats && payload.caveats.length ? payload.caveats : STANDING_LIMITS, "No stored caveats.")}
-    </section>
+    
   </section>`;
 }
 

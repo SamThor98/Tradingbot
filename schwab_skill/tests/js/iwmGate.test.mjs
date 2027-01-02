@@ -75,8 +75,9 @@ test("insufficient history stays partial and does not invent an SMA", () => {
   assert.equal(view.state, "partial");
   assert.equal(view.badge, "Need 200 sessions");
   const html = iwmGateHtml(view);
-  assert.match(html, /Need 200 IWM sessions/);
-  assert.match(html, /Bars on file: 199/);
+  assert.match(html, /Need 200 sessions/);
+  assert.match(html, /199 bars/);
+  assert.doesNotMatch(html, /Need 200 IWM sessions/);
   assert.doesNotMatch(html, /<svg /);
 });
 

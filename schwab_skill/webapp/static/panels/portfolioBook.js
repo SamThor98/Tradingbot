@@ -313,7 +313,7 @@ function renderDayDetail() {
   const el = $("bookCalDayDetail");
   if (!el || !calendarCache) return;
   if (!selectedDay) {
-    el.innerHTML = `<p class="book-empty">Select a day for fills.</p>`;
+    el.innerHTML = "";
     return;
   }
   const day = (calendarCache.days || []).find((d) => d.date === selectedDay);
@@ -345,7 +345,7 @@ function renderDayDetail() {
       <div class="table-wrap">
         <table class="book-fills-table">
           <thead><tr><th>Symbol</th><th>Qty</th><th>Realized</th><th>Hold</th><th></th></tr></thead>
-          <tbody>${rows || `<tr><td colspan="5" class="muted">No realized closes this day.</td></tr>`}</tbody>
+          <tbody>${rows || ""}</tbody>
         </table>
       </div>
     </div>`;
@@ -485,7 +485,7 @@ async function loadJournalList() {
   applyProvenance($("bookJournalProvenance"), out.data?.provenance);
   const tickers = out.data?.tickers || [];
   if (!tickers.length) {
-    list.innerHTML = `<div class="muted">No open positions or notes yet.</div>`;
+    list.innerHTML = "";
     return;
   }
   list.innerHTML = tickers
@@ -578,7 +578,7 @@ async function loadJournalDetail(symbol) {
       </section>
       <section class="book-notes-timeline">
         <h4 class="book-section-title">Notes</h4>
-        ${notes || `<p class="book-empty">No notes yet.</p>`}
+        ${notes || ""}
       </section>
     </div>`;
 

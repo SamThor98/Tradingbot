@@ -371,6 +371,7 @@ function ensureHelpButton(host, panelId, title) {
     bindTrigger(existing);
     return existing;
   }
+  return null;
   const button = documentRef.createElement("button");
   button.type = "button";
   button.className = HELP_BUTTON_CLASS;

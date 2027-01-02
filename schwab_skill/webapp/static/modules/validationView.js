@@ -9,7 +9,7 @@ export function renderValidationRecentSteps(validation = {}) {
   if (!rows.length) {
     const empty = document.createElement("li");
     empty.className = "muted";
-    empty.textContent = "No validation steps yet.";
+    empty.textContent = "";
     listEl.appendChild(empty);
     return;
   }

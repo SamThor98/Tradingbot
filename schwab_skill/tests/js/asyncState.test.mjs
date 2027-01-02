@@ -47,11 +47,12 @@ test("buildOperatorAlertHtml renders error tone with alert semantics", () => {
 });
 
 test("buildOperatorAlertHtml renders neutral tone with status semantics", () => {
-  const html = buildOperatorAlertHtml({ tone: "neutral" });
+  const html = buildOperatorAlertHtml({ tone: "neutral", headline: "Empty" });
   assert.match(html, /operator-alert--neutral/);
   assert.match(html, /role="status"/);
   assert.match(html, /aria-live="polite"/);
   assert.doesNotMatch(html, /data-async-retry.*button/);
+  assert.equal(buildOperatorAlertHtml({ tone: "neutral" }), "");
 });
 
 test("setAsyncState stamps data-async-state and default markup", () => {

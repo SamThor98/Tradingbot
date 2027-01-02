@@ -50,7 +50,7 @@ export function renderJobHeartbeatHtml(payload) {
   if (!jobs.length) {
     return buildOperatorAlertHtml({
       tone: "neutral",
-      headline: "No scheduled jobs to show.",
+      headline: "",
       detail: "",
     });
   }
@@ -78,7 +78,7 @@ function paintSummary(data) {
   if (!el) return;
   const missed = Number(data.missed_count) || 0;
   const labels = Array.isArray(data.missed_labels) ? data.missed_labels.join(", ") : "";
-  const head = missed ? `${missed} missed: ${labels}.` : "No missed windows.";
+  const head = missed ? `${missed} missed: ${labels}.` : "";
   el.textContent = head;
 }
 
