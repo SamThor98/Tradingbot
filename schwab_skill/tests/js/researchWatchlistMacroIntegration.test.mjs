@@ -185,8 +185,8 @@ test("actual macro payload renders government-source delayed levels, not ETF sub
   assert.match(html, /2026-12-28/);
   assert.match(html, /2026-12-22/);
   assert.match(html, /2026-12-24/);
-  assert.match(html, /not USO\/TLT\/UUP/);
-  assert.match(html, /No alpha/);
+  assert.doesNotMatch(html, /not USO\/TLT\/UUP/);
+  assert.doesNotMatch(html, /No alpha/);
   assert.doesNotMatch(html, /\bUSO\b.*level|\bTLT\b.*5\.04|\bUUP\b.*125/);
   const tenantHtml = researchMacroSourcesHtml(MACRO_TENANT);
   assert.match(tenantHtml, /tenant_local_reads_forbidden|unavailable/i);

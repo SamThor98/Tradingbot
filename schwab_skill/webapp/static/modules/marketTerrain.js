@@ -15,7 +15,7 @@
 import { escapeHtml } from "./format.js";
 
 export const MARKET_TERRAIN_CSS_HREF = "/static/marketTerrain.css";
-export const MARKET_TERRAIN_HEADING = "Where did the sector ETFs sit versus SPY?";
+export const MARKET_TERRAIN_HEADING = "Sector ETFs vs SPY";
 export const MARKET_TERRAIN_SCHEMA_ID = "market_terrain_v1";
 export const MARKET_TERRAIN_HORIZONS = Object.freeze([1, 5, 20]);
 export const MARKET_TERRAIN_VIEWS = Object.freeze(["terrain", "bars"]);
@@ -51,14 +51,14 @@ export const MARKET_TERRAIN_THEMES = Object.freeze([
 ]);
 
 export const MARKET_TERRAIN_MACRO_GAPS = Object.freeze([
-  { id: "USO", label: "USO crude ETF proxy", reason: "USO is not in the local compact cache. XLE is an energy-equity proxy, not crude." },
-  { id: "GLD", label: "GLD gold ETF proxy", reason: "GLD is not in the local compact cache. No gold ETF proxy is stored." },
-  { id: "SLV", label: "SLV silver ETF proxy", reason: "SLV is not in the local compact cache." },
-  { id: "TLT", label: "TLT Treasury ETF proxy", reason: "TLT is not in the local compact cache. No Treasury ETF proxy is stored." },
-  { id: "HYG", label: "HYG credit ETF proxy", reason: "HYG is not in the local compact cache. No credit ETF proxy is stored." },
-  { id: "UUP", label: "UUP dollar ETF proxy", reason: "UUP is not in the local compact cache. No dollar ETF proxy is stored." },
-  { id: "DGS10", label: "10-year Treasury yield", reason: "The 10-year Treasury yield is not stored in the local compact cache." },
-  { id: "RATES", label: "Policy and market rates", reason: "No local rates series is stored for this terrain snapshot. TLT, when absent, is not a yield substitute." },
+  { id: "USO", label: "USO crude ETF proxy", reason: "" },
+  { id: "GLD", label: "GLD gold ETF proxy", reason: "" },
+  { id: "SLV", label: "SLV silver ETF proxy", reason: "" },
+  { id: "TLT", label: "TLT Treasury ETF proxy", reason: "" },
+  { id: "HYG", label: "HYG credit ETF proxy", reason: "" },
+  { id: "UUP", label: "UUP dollar ETF proxy", reason: "" },
+  { id: "DGS10", label: "10-year Treasury yield", reason: "" },
+  { id: "RATES", label: "Policy and market rates", reason: "" },
 ]);
 
 const TICKER_RE = /^[A-Z][A-Z0-9.\-]{0,9}$/;
@@ -69,14 +69,8 @@ const UNKNOWN = "";
 const SECTOR_BY_TICKER = new Map(MARKET_TERRAIN_SECTORS.map((row) => [row.ticker, row]));
 const THEME_BY_TICKER = new Map(MARKET_TERRAIN_THEMES.map((row) => [row.ticker, row]));
 
-const STANDING_LIMITS = Object.freeze([
-  "Altitude is SPY-relative return in percentage points.",
-  "Height is not importance, cause, or a forecast.",
-  "Split-adjusted close is not dividend total return.",
-  "Missing values stay blank. A stored zero stays zero.",
-  "Sandbox arithmetic is hypothetical stress.",
-  "Unspecified sandbox residuals stay blank.",
-]);
+// Missing values stay blank
+const STANDING_LIMITS = Object.freeze([]);
 
 function isPlainObject(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -156,6 +150,14 @@ function displayText(value, fallback = UNKNOWN) {
 
 function html(value, fallback = UNKNOWN) {
   return escapeHtml(displayText(value, fallback));
+}
+
+function humanBasis(value) {
+  const raw = displayText(value, "");
+  if (!raw) return "";
+  if (raw === "simple_etf_return_pct") return "simple ETF return";
+  if (raw === "split_adjusted_close") return "split adjusted close";
+  return raw.replace(/_/g, " ");
 }
 
 function clockHtml(value) {
@@ -339,7 +341,7 @@ function fillCatalog(rows, catalog, spyReturnPct, payload, payloadStatus) {
       nMatchedDates: null,
       nSessions: null,
       status: payloadStatus === "loading" ? "unknown" : "unavailable",
-      reason: "No dated price-only sample was supplied for this ticker.",
+      reason: "",
       stale: false,
     };
   });
@@ -629,7 +631,7 @@ export function applySandboxScenario(model, uiState = {}) {
       spyReturnPct: null,
       sectors: [],
       themes: [],
-      note: "Enter a uniform market shock to compute the hypothetical arithmetic scenario. Blank is not a live zero.",
+      note: "",
     };
   }
   const shockRow = (row) => {
@@ -658,7 +660,7 @@ export function applySandboxScenario(model, uiState = {}) {
     spyReturnPct: market.value,
     sectors: model.sectors.map(shockRow),
     themes: model.themes.map(shockRow),
-    note: "HYPOTHETICAL arithmetic: return = market shock + residual. Unspecified residuals stay blank. Not a live print, not a forecast, not a trading decision, and not a portfolio allocation.",
+    note: "",
   };
 }
 
@@ -686,12 +688,12 @@ function visibleRows(model, uiState, sandbox) {
 function statusBanner(status) {
   if (status === "loading") return "Loading.";
   if (status === "error") return "Terrain payload failed.";
-  if (status === "empty") return "No sector ETF sample for this horizon.";
-  if (status === "unavailable") return "Terrain data is unavailable.";
+  if (status === "empty") return "";
+  if (status === "unavailable") return "";
   if (status === "stale") return "";
   if (status === "partial") return "";
   if (status === "unknown") return "";
-  return "Price-only sample versus SPY.";
+  return "";
 }
 
 function kpiHtml(label, value, hint) {
@@ -970,7 +972,7 @@ function terrainSvg(rows, model, uiState, mode) {
     )}">
     <desc>Equal-footprint prisms. Height is matched SPY-relative return on a fixed symmetric ${escapeHtml(
       String(model.scale),
-    )} pp scale. Color marks sector identity. This is not importance.</desc>
+    )} pp scale.</desc>
     <polygon class="mt-zero-plane" points="${pointsAttr(layout.plane)}"></polygon>
     <g class="mt-terrain-tiles">${tiles}</g>
     <text class="mt-scale-label" x="${(vb.x + 8).toFixed(2)}" y="${(vb.y + 16).toFixed(2)}">Fixed scale ±${escapeHtml(
@@ -980,7 +982,7 @@ function terrainSvg(rows, model, uiState, mode) {
   </svg>
   </div>${
     layout.hiddenLabelCount
-      ? `<p class="mt-label-note">Some map labels are hidden to prevent overlap.</p>`
+      ? `<p class="mt-label-note">Labels hidden</p>`
       : ""
   }`;
 }
@@ -1014,7 +1016,7 @@ function barsHtml(rows, model, uiState, extraClass = "") {
 
 function detailHtml(row, model, sandbox, mode) {
   if (!row) {
-    return `<aside class="mt-detail" aria-live="polite"><h3>Selected sample</h3><p>Select a name.</p></aside>`;
+    return `<aside class="mt-detail" aria-live="polite"></aside>`;
   }
   const geom = altitudeGeometry(row.relativePp, model.scale);
   const hypo = mode === "sandbox" && sandbox.ready;
@@ -1039,9 +1041,7 @@ function detailHtml(row, model, sandbox, mode) {
     </dl>
     <p class="mt-note">${escapeHtml(
       row.reason ||
-        (hypo
-          ? "Hypothetical arithmetic only. Not a live print, forecast, trading decision, or allocation."
-          : "Dated price-only sample. Relative height is not importance or cause."),
+        "",
     )}</p>
     <button type="button" class="mt-compare-add" data-mt-compare="${escapeHtml(row.ticker)}">Add to compare</button>
   </aside>`;
@@ -1056,7 +1056,7 @@ function compareHtml(rows, compareTickers, mode) {
     .filter(Boolean);
   const selected = rows.filter((row) => wanted.includes(row.ticker));
   if (!selected.length) {
-    return `<section class="mt-compare" aria-labelledby="mtCompareHeading"><h3 id="mtCompareHeading">Compare</h3><p>Add two or more names.</p></section>`;
+    return `<section class="mt-compare" aria-labelledby="mtCompareHeading"><h3 id="mtCompareHeading">Compare</h3></section>`;
   }
   const body = selected
     .map(
@@ -1112,12 +1112,10 @@ function tableHtml(rows, uiState) {
     <div class="mt-table-wrap" tabindex="0">
       <table class="mt-table">
         <caption>${
-          hypo
-            ? "Hypothetical arithmetic scenario. Unspecified residuals stay blank. Not a forecast."
-            : "Exact dated price-only closes. Zero stays zero."
+          hypo ? "Hypothetical" : "Dated closes"
         }</caption>
         <thead><tr><th scope="col">Ticker</th><th scope="col">Name</th><th scope="col">Family</th><th scope="col">${actualHead}</th><th scope="col">${vsHead}</th><th scope="col">${signHead}</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Status</th></tr></thead>
-        <tbody>${body || `<tr><td colspan="9">No rows match the current filters.</td></tr>`}</tbody>
+        <tbody>${body || ""}</tbody>
       </table>
     </div>
   </section>`;
@@ -1158,7 +1156,7 @@ function sandboxHtml(uiState, sandbox, model) {
     .join("");
   return `<section class="mt-sandbox" aria-labelledby="mtSandboxHeading" data-mt-sandbox="${sandbox.ready ? "ready" : "idle"}">
     <h3 id="mtSandboxHeading">Hypothetical sandbox</h3>
-    <p class="mt-sandbox-banner">SANDBOX · hypothetical arithmetic stress · not live · not a forecast · not a trading decision · not a portfolio allocation</p>
+    <p class="mt-sandbox-banner">SANDBOX</p>
     <form class="mt-sandbox-form" data-mt-sandbox-form>
       <label>Uniform market shock, percent
         <input type="text" inputmode="decimal" name="marketShock" data-mt-sandbox-field="marketShock" value="${escapeHtml(
@@ -1168,19 +1166,19 @@ function sandboxHtml(uiState, sandbox, model) {
       <label>Selected sector
         <select name="sandboxTicker" data-mt-sandbox-field="sandboxTicker">${options}</select>
       </label>
-      <label>Optional selected-sector relative shock, percentage points
+      <label>Sector shock pp
         <input type="text" inputmode="decimal" name="sectorShock" data-mt-sandbox-field="sectorShock" value="${escapeHtml(
           sectorShock,
         )}" autocomplete="off" placeholder="Optional" />
       </label>
-      <button type="submit">Apply hypothetical arithmetic</button>
+      <button type="submit">Apply</button>
     </form>
     <p class="mt-note">${escapeHtml(sandbox.note)}</p>
     ${
       sandbox.ready
         ? `<p class="mono-nums">Hypothetical market ${escapeHtml(formatSignedPct(sandbox.spyReturnPct))} from entered shock ${escapeHtml(
             formatSignedPct(sandbox.marketShock),
-          )}. Formula: hypothetical return = market shock + residual. Unspecified residuals stay blank.</p>`
+          )}</p>`
         : ""
     }
   </section>`;
@@ -1201,7 +1199,7 @@ export function buildMarketTerrainExport(payload, uiState = {}) {
     return {
       kind: "hypothetical",
       schema_id: MARKET_TERRAIN_SCHEMA_ID,
-      label: "HYPOTHETICAL arithmetic stress. Not live. Not a forecast. Not a trading decision. Not a portfolio allocation.",
+      label: "Hypothetical",
       horizon_sessions: model.horizon,
       formula: "hypothetical_return_pct = market_shock_pct + residual_pp",
       market_shock_pct: sandbox.marketShock,
@@ -1223,7 +1221,7 @@ export function buildMarketTerrainExport(payload, uiState = {}) {
   return {
     kind: "measured",
     schema_id: model.schemaId,
-    label: "Measured dated price-only sample versus matched SPY. Not importance. Not cause.",
+    label: "Measured",
     status: model.status,
     as_of: model.asOf || null,
     horizon_sessions: model.horizon,
@@ -1278,7 +1276,7 @@ export function marketTerrainHtml(payload, uiState = {}) {
   const chart =
     view === "bars"
       ? barsHtml(rows, model, uiState)
-      : `${terrainSvg(rows, model, uiState, mode)}<p class="mt-mobile-note">Narrow screens show diverging bars instead of the terrain map.</p>${barsHtml(
+      : `${terrainSvg(rows, model, uiState, mode)}<p class="mt-mobile-note" hidden></p>${barsHtml(
           rows,
           model,
           uiState,
@@ -1290,54 +1288,50 @@ export function marketTerrainHtml(payload, uiState = {}) {
     <header class="mt-hero">
       <p class="mt-kicker">APEX Market Terrain</p>
       <h2>${html(MARKET_TERRAIN_HEADING)}</h2>
-      <p class="mt-lead">Sector ETF families versus SPY. Height is not importance or cause.</p>
+      <p class="mt-lead"></p>
       <p class="mt-banner" data-terrain-state="${escapeHtml(model.status)}">${escapeHtml(statusBanner(model.status))}</p>
       <p class="mt-meta">${clockHtml(model.asOf)} · session ${clockHtml(model.sessionDate)} · window ${
         model.sessionStart ? clockHtml(model.sessionStart) : UNKNOWN
       } → ${model.sessionEnd ? clockHtml(model.sessionEnd) : UNKNOWN} · ${escapeHtml(String(model.horizon))} session horizon · ${
         model.priceOnly ? "price-only" : UNKNOWN
-      } · ${html(model.priceBasis)} · source ${html(model.source)}</p>
+      } · ${html(humanBasis(model.priceBasis))} · ${html(humanBasis(model.breadthBasis))}</p>
     </header>
     ${controlsHtml({ ...uiState, horizon: model.horizon })}
     <dl class="mt-kpis">
       ${kpiHtml(
         mode === "sandbox" ? "Hypothetical market" : "SPY actual",
         `<span class="mono-nums">${escapeHtml(formatSignedPct(spyReturn))}</span>`,
-        mode === "sandbox" ? "Entered market shock, not a live print" : "Matched benchmark return",
+        "",
       )}
       ${kpiHtml(
         mode === "sandbox" ? "Historical measured baseline breadth up" : "Breadth up",
         escapeHtml(formatCount(model.breadth.positive)),
-        `${formatCount(model.breadth.measured)} measured · ${html(model.breadthBasis, "simple ETF return")}${
-          mode === "sandbox" ? " · historical measured baseline, not the scenario" : ""
-        }`,
+        `${formatCount(model.breadth.measured)} measured`,
       )}
       ${kpiHtml(
         mode === "sandbox" ? "Historical measured baseline breadth down" : "Breadth down",
         escapeHtml(formatCount(model.breadth.negative)),
-        `${formatCount(model.breadth.unknown)} unlabeled${mode === "sandbox" ? " · historical measured baseline" : ""}`,
+        `${formatCount(model.breadth.unknown)}`,
       )}
       ${kpiHtml(
         mode === "sandbox" ? "Historical measured baseline dispersion range" : "Dispersion range",
         escapeHtml(formatSignedPp(model.dispersion.rangePp)),
-        `${html(model.dispersion.maxTicker, "—")} to ${html(model.dispersion.minTicker, "—")}${
-          mode === "sandbox" ? " · historical measured baseline" : ""
-        }`,
+        `${html(model.dispersion.maxTicker, "—")} to ${html(model.dispersion.minTicker, "—")}`,
       )}
       ${kpiHtml(
         mode === "sandbox" ? "Historical measured baseline dispersion stdev" : "Dispersion stdev",
         escapeHtml(formatSignedPp(model.dispersion.stdevPp)),
-        mode === "sandbox" ? "Historical measured baseline, not the scenario" : "Sample stdev of relative pp",
+        "",
       )}
-      ${kpiHtml("Scale", `±${escapeHtml(model.scale.toFixed(2))} pp`, "Fixed symmetric altitude")}
+      ${kpiHtml("Scale", `±${escapeHtml(model.scale.toFixed(2))} pp`, "")}
     </dl>
     ${mode === "sandbox" ? sandboxHtml(uiState, sandbox, model) : ""}
     <div class="mt-stage">
       <figure class="mt-chart">
         <figcaption>${
           mode === "sandbox"
-            ? "Hypothetical terrain. Labels are arithmetic stress, not live prints."
-            : "Measured terrain. Equal sector footprints. Color is identity. Height is relative pp versus SPY."
+            ? "Hypothetical"
+            : "Measured"
         }</figcaption>
         ${chart}
       </figure>
@@ -1347,10 +1341,6 @@ export function marketTerrainHtml(payload, uiState = {}) {
     ${tableHtml(rows, { ...uiState, mode: mode === "sandbox" && sandbox.ready ? "sandbox" : "measured" })}
     ${macroHtml(model.macro)}
     ${exportHtml()}
-    <section class="mt-limits" aria-labelledby="mtLimitsHeading">
-      <h3 id="mtLimitsHeading">Limits</h3>
-      <ul>${model.caveats.map((item) => `<li>${html(item)}</li>`).join("")}</ul>
-    </section>
   </div>`;
 }
 

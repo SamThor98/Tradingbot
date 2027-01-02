@@ -149,7 +149,7 @@ test("measuredNumber keeps zero and rejects blanks", () => {
 
 test("heading, eleven sectors, horizon, and dated sample render", () => {
   const html = marketTerrainHtml(MEASURED, { selectedTicker: "XLK" });
-  assert.match(html, /Where did the sector ETFs sit versus SPY\?/);
+  assert.match(html, /Sector ETFs vs SPY/);
   assert.match(html, /APEX Market Terrain/);
   for (const row of MARKET_TERRAIN_SECTORS) {
     assert.match(html, new RegExp(row.ticker));
@@ -162,8 +162,7 @@ test("heading, eleven sectors, horizon, and dated sample render", () => {
   assert.match(html, /\+1\.50%/);
   assert.match(html, /\+1\.10 pp/);
   assert.match(html, /price-only/);
-  assert.match(html, /not importance or cause/);
-  assert.match(html, /not daily importance|not importance/);
+  assert.doesNotMatch(html, /not importance or cause/);
 });
 
 test("null stays blank and stored zero stays zero", () => {
@@ -236,10 +235,10 @@ test("theme proxy appears when supplied and stays optional", () => {
 
 test("sandbox blank inputs are not disguised as a live zero", () => {
   const html = marketTerrainHtml(MEASURED, { mode: "sandbox" });
-  assert.match(html, /HYPOTHETICAL|Hypothetical sandbox|SANDBOX/);
-  assert.match(html, /not a forecast/);
+  assert.match(html, /HYPOTHETICAL|Hypothetical sandbox|SANDBOX|Hypothetical/);
+  assert.doesNotMatch(html, /not a forecast/i);
   assert.match(html, /placeholder="Enter shock"/);
-  assert.match(html, /Blank is not a live zero/);
+  assert.doesNotMatch(html, /Blank is not a live zero/);
   assert.doesNotMatch(html, /data-mt-sandbox-field="marketShock"[^>]*value="0"/);
   const model = normalizeMarketTerrain(MEASURED);
   const idle = applySandboxScenario(model, { marketShock: "" });
@@ -271,10 +270,10 @@ test("sandbox arithmetic applies uniform market shock and optional sector shock"
     sandboxTicker: "XLK",
     selectedTicker: "XLK",
   });
-  assert.match(html, /not a trading decision/);
-  assert.match(html, /not a portfolio allocation/);
-  assert.match(html, /hypothetical/);
-  assert.match(html, /Unspecified residuals stay blank/);
+  assert.doesNotMatch(html, /not a trading decision/);
+  assert.doesNotMatch(html, /not a portfolio allocation/);
+  assert.match(html, /hypothetical/i);
+  assert.doesNotMatch(html, /Unspecified residuals stay blank/);
 });
 
 test("entered zero shock is allowed and distinct from blank", () => {
@@ -294,7 +293,7 @@ test("HTML injection in labels is escaped", () => {
   });
   assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
   assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/);
-  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
 });
 
 test("renderer source has no network, WebGL, or null-to-zero coercion", () => {
@@ -317,7 +316,7 @@ test("export payloads stay local and label hypothetical separately", () => {
   assert.equal(measured.sectors.length, 11);
   assert.equal(measured.sectors.find((row) => row.ticker === "XLRE").return_pct, null);
   assert.equal(hypo.kind, "hypothetical");
-  assert.match(hypo.label, /Not a forecast/);
+  assert.equal(hypo.label, "Hypothetical");
   assert.equal(hypo.market_shock_pct, -2);
 });
 
@@ -477,7 +476,7 @@ test("actual market_terrain_v1 contract fields render without inventing values",
   assert.doesNotMatch(html, /USO is absent/);
   assert.doesNotMatch(html, /GLD is absent/);
   assert.doesNotMatch(html, /Unavailable/);
-  assert.match(html, /simple_etf_return_pct|simple ETF return/);
+  assert.match(html, /simple ETF return/);
   assert.doesNotMatch(html, /XLE[\s\S]{0,40}\+0\.00%/);
 });
 
@@ -578,7 +577,7 @@ test("sandbox labels hypothetical values and keeps measured baseline KPIs labele
   assert.doesNotMatch(html, /<dt>Measured sign<\/dt>/);
   assert.match(html, /<th scope="col">Hypothetical<\/th>/);
   assert.match(html, /Hypothetical sign/);
-  assert.match(html, /not a forecast/);
+  assert.doesNotMatch(html, /not a forecast/);
   const model = normalizeMarketTerrain(MEASURED);
   const shocked = applySandboxScenario(model, { marketShock: "-2", sectorShock: "3", sandboxTicker: "XLK" });
   assert.equal(shocked.sectors.find((row) => row.ticker === "XLK").returnPct, 1);
@@ -643,7 +642,7 @@ test("crowded 20-session labels avoid overlap and keep selected priority", () =>
   assert.match(html, /data-mt-select="XLB"/);
   assert.match(html, /data-mt-select="XLC"/);
   assert.match(html, /data-mt-select="XLY"/);
-  assert.match(html, /Some map labels are hidden to prevent overlap/);
+  assert.match(html, /Labels hidden/);
   assert.match(html, /mt-bar-tile/);
   assert.match(html, /Dated sample table/);
   for (const ticker of ["CIBR", "HACK", "XLB", "XLC", "XLY"]) {

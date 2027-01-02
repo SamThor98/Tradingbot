@@ -43,7 +43,7 @@ test("the table shows amounts, status, and the filing behind each one", () => {
   assert.match(html, /0000000000-25-000003/);
   assert.match(html, /Consolidated Statements of Income/);
   assert.match(html, /2025-07-01 to 2025-09-30/);
-  assert.match(html, /Research only/);
+  assert.doesNotMatch(html, /Research only/);
 });
 
 test("missing amounts render as a dash, not zero", () => {

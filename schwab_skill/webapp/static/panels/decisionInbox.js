@@ -133,7 +133,11 @@ export async function refreshDecisionInbox() {
   }
   const payload = out.data || {};
   if (!selectedId && Array.isArray(payload.items) && payload.items[0]) selectedId = payload.items[0].id;
-  if (section) section.dataset.state = Array.isArray(payload.items) && payload.items.length ? "success" : "empty";
+  const hasItems = Array.isArray(payload.items) && payload.items.length > 0;
+  if (section) {
+    section.dataset.state = hasItems ? "success" : "empty";
+    section.hidden = !hasItems;
+  }
   paint(body, payload);
   body.removeAttribute("aria-busy");
 }

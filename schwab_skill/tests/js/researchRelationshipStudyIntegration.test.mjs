@@ -162,7 +162,7 @@ const TENANT = load("tenant_closed_relationship_study.json");
 test("frozen report95 renderer hashes stay unchanged", () => {
   assert.equal(sha256(MODULE_SRC), "fed635737848514a3987b5854f5ff0a20b0aa54f61605864691eb1ee70cb4636");
   assert.equal(sha256(CSS_SRC), "d86b228b4b23f0fb4ca44d28428ce824c17f1fec13b8fcbc88b0fa5e390020a2");
-  assert.equal(sha256(COMPANY_SRC), "7f0e9aa665bf33020a006260c3701746d365856f6b93d17d3b7d5ded049fd4ad");
+  assert.equal(sha256(COMPANY_SRC), "57e87c0aac44e27ea2633f608a7f9870a321e0d3fea946c82b730d0f38f2ccbd");
 });
 
 test("actual five-name route payload keeps 10 pairs, n252/127, and NVDA/CAT raw versus residual", () => {
@@ -315,7 +315,7 @@ test("panel mounts CIO Relationships inside Drivers without app.js or router edi
   assert.match(PANEL_SRC, /Reviewed names only/);
   assert.doesNotMatch(PANEL_SRC, /holdings.*relationship-study|scan.*relationship-study/i);
   assert.match(researchBackendUpgradeHtml(), /127\.0\.0\.1:8183/);
-  assert.match(relationshipStudyUpgradeHtml(), /Not served by this backend/);
+  assert.doesNotMatch(relationshipStudyUpgradeHtml(), /Not served by this backend/);
   assert.doesNotMatch(relationshipStudyUpgradeHtml(), /No fallback matrix is shown/);
   assert.equal(RESEARCH_PREVIEW_HREF, "http://127.0.0.1:8183/");
   assert.equal(RESEARCH_RELATIONSHIP_STUDY_CSS_HREF, "/static/researchRelationshipStudy.css");

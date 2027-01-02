@@ -895,9 +895,9 @@ test("synthetic renderer fixtures keep zero, Unknown, partial, missing clock, an
     assert.doesNotMatch(html, /fonts\.googleapis|unpkg\.com|https:\/\/127\.0\.0\.1:8182/);
     assert.doesNotMatch(body, /id="scanBtn"|Run Scan|Approve|Place order/);
   }
-  assert.match(today, /Qualified names: 0/);
-  assert.match(today, /Book value \$0/);
-  assert.match(today, /Some briefing feeds failed/);
+  assert.match(today, /0 qualified/);
+  assert.match(today, /Book \$0/);
+  assert.match(today, /Feed error/);
   assert.match(today, /0 total, 0 shown/);
   assert.doesNotMatch(today, /Items: Unknown total/);
   assert.doesNotMatch(today, /As-of Unknown/);

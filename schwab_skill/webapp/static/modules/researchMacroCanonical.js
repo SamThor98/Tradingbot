@@ -13,8 +13,8 @@ export const UNKNOWN = "—";
 const REFRESH_COMMAND = "python scripts/refresh_macro_canonical.py";
 
 const REASONS = Object.freeze({
-  evidence_dir_missing: "No macro snapshot has been saved on this machine yet.",
-  manifest_missing: "No macro snapshot has been saved on this machine yet.",
+  evidence_dir_missing: "",
+  manifest_missing: "",
   source_not_in_snapshot: "This release is not in the saved snapshot.",
   source_file_missing: "This release's saved file is unavailable.",
   source_hash_mismatch: "The saved file changed after it was downloaded, so it is not shown.",
@@ -138,7 +138,7 @@ function groupHtml(group) {
 
 export function macroBriefHtml(payload) {
   const problem = macroPayloadProblem(payload, MACRO_BRIEF_SCHEMA_ID);
-  const head = `<h3>What do the latest official releases say?</h3>`;
+  const head = `<h3>Official releases</h3>`;
   if (problem) {
     const groups = rows(payload?.sections).flatMap((section) => rows(section.groups));
     const reasons = [...new Set(groups.map((group) => group.reason).filter(Boolean))];

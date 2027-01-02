@@ -105,18 +105,66 @@ function isChromeLine(s) {
   if (/\b(display only|paper only)\b/.test(t)) return true;
   return false;
 }
+function shortCatalystLabel(text) {
+  let s = cleanCopy(text);
+  if (!s) return "";
+  if (/\beligibility\b/i.test(s)) {
+    const name = (s.match(/^([A-Za-z0-9][A-Za-z0-9.-]*)/) || [])[1];
+    return name ? name + " eligibility" : "Eligibility";
+  }
+  const pdufa = s.match(/^(.+?)\s+PDUFA\b/i);
+  if (pdufa) return pdufa[1].replace(/,+$/, "").trim() + " PDUFA";
+  s = s.split(/\s*[;,(]/)[0].trim();
+  const words = s.split(/\s+/).filter(Boolean);
+  return words.length > 5 ? words.slice(0, 5).join(" ") : s;
+}
 function compactEvidence(line) {
-  return cleanCopy(line)
+  let s = cleanCopy(line)
     .replace(/^Stage 2 structure:/i, "Stage 2:")
     .replace(/^(Passing|Not yet|Pass|Fail):\s*/i, "")
     .replace(/(\d+) filing events\s*[.|·]\s*(\d+) direct hits on revenue\/earnings/i, "$1 filings, $2 hits")
     .replace(/(\d+) quarters of history\s*[.|·]\s*(\d+) revenue quarters/i, "$1 quarters")
     .replace(/^Bench catalyst \(Tier (\d+)\):\s*/i, "Tier $1: ");
+  s = s.replace(
+    /^Last:\s*\$?([\d.]+)\s+broken\s+(\d{4}-\d{2}-\d{2})\s+on\s+([\d.]+)x\s+volume(?:,\s*[\w ]+)?$/i,
+    "Last break $$$1 · $2 · $3x",
+  );
+  s = s.replace(
+    /^(\d+)\s+prior key levels broken(?:\s*\((\d+)\s+eaten with ease\))?$/i,
+    (_, n, eaten) => n + " levels" + (eaten ? " · " + eaten + " eaten" : ""),
+  );
+  s = s.replace(
+    /^Up\/down volume 20d\s+([\d.]+)x(?:\s+50d\s+([\d.]+)x)?$/i,
+    (_, a, b) => "Vol 20d " + a + "x" + (b ? " · 50d " + b + "x" : ""),
+  );
+  if (/\b\d\/5\b/.test(s) && /heavy up volume|key levels eaten|stock personality|insider form4/i.test(s)) {
+    s = s
+      .replace(/\bheavy up volume\b/gi, "Up vol")
+      .replace(/\bkey levels eaten\b/gi, "Levels")
+      .replace(/\bstock personality\b/gi, "Personality")
+      .replace(/\binsider form4\b/gi, "Insider")
+      .replace(/\s*,\s*/g, " · ");
+  }
+  const sched = s.match(/^Scheduled\s+[^:]+:\s*(.+?)\s+on\s+(\d{4}-\d{2}-\d{2})(?:\s*\([^)]*\))?$/i);
+  if (sched) s = shortCatalystLabel(sched[1]) + " · " + sched[2];
+  const tierSum = s.match(/^Tier\s+(\d+):\s*(.+)$/i);
+  if (tierSum) {
+    const iso = (tierSum[2].match(/\d{4}-\d{2}-\d{2}/) || [])[0];
+    const named = (tierSum[2].match(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:,\s*\d{4})?/i) || [])[0];
+    const date = iso || named || "";
+    s = shortCatalystLabel(tierSum[2]) + (date ? " · " + date : "");
+  }
+  s = s.replace(/^(Catalyst|Filing) tier:\s*/i, "");
+  return s;
 }
 function evidenceItems(row, k) {
   const out = [];
   const info = pillarInfo(row, k);
-  for (const raw of info.evidence || []) {
+  const raws = info.evidence || [];
+  const hasScheduled = raws.some((l) => /^Scheduled\b/i.test(String(l || "")));
+  for (const raw of raws) {
+    const rawText = String(raw || "").trim();
+    if (k === "p3_catalyst" && hasScheduled && /^(Tier\s+\d+:|Catalyst tier:|Filing tier:|Bench catalyst)/i.test(rawText)) continue;
     const line = compactEvidence(raw);
     if (!line || isChromeLine(line) || isChromeLine(raw)) continue;
     const parts = /^(Passing|Not yet|Pass|Fail):/i.test(String(raw || ""))
@@ -127,7 +175,7 @@ function evidenceItems(row, k) {
       if (item && !out.includes(item)) out.push(item);
     }
   }
-  return out.slice(0, 4);
+  return k === "p3_catalyst" ? out.slice(0, 6) : out.slice(0, 4);
 }
 function shortZoneLabel(label) {
   const map = {
@@ -280,8 +328,10 @@ function renderHero() {
   const zm = zoneMeta(row.zoneStatus);
   $("heroSym").textContent = row.ticker;
   $("heroName").textContent = row.name || row.ticker;
-  $("heroAction").textContent = cleanCopy(row.actionLabel || "");
+  const actionShort = shortCatalystLabel(row.actionLabel || "");
+  $("heroAction").textContent = actionShort;
   $("heroAction").title = cleanCopy(row.actionLabel || "");
+  $("heroAction").hidden = !actionShort;
   $("heroTier").textContent = "T" + row.tier;
   $("heroTier").className = "tier-pill" + (row.tier === 1 ? " t1" : "");
   const zoneUnknown = !row.zoneStatus || row.zoneStatus === "unmeasured" || row.zoneStatus === "unavailable";
@@ -297,20 +347,15 @@ function renderHero() {
   if (row.last) tickPrice($("heroPrice"), row.last);
   else $("heroPrice").textContent = "";
   $("heroPrice").classList.toggle("down", row.zoneStatus === "below_stop" || row.zoneStatus === "near_stop");
-  const deltaBits = [];
-  if (row.lastDate) deltaBits.push(dateText(row.lastDate));
-  if (row.stop) deltaBits.push("Stop " + pxText(row.stop) + (stopEntryText(row) ? " (" + stopEntryText(row) + ")" : ""));
-  if (row.buyLow || row.buyHigh) deltaBits.push("Buy " + pxText(row.buyLow) + (row.buyLow && row.buyHigh ? "-" : "") + pxText(row.buyHigh));
-  $("heroDeltas").textContent = deltaBits.filter(Boolean).join(" | ");
+  $("heroDeltas").textContent = row.lastDate ? dateText(row.lastDate) : "";
   const levels = [];
   if (row.stop) levels.push(`<div class="lv" title="${escapeHtml(stopTitle(row))}"><span>STOP</span><strong style="color:var(--crimson)">${pxText(row.stop)}</strong><em>${escapeHtml(stopEntryText(row))}</em></div>`);
   if (row.buyLow || row.buyHigh) levels.push(`<div class="lv"><span>BUY</span><strong style="color:var(--emerald)">${pxText(row.buyLow)}${row.buyLow && row.buyHigh ? " - " : ""}${pxText(row.buyHigh)}</strong><em>${pctText(row.pctToBuy) ? pctText(row.pctToBuy) + " to low" : ""}</em></div>`);
   if (row.trim) levels.push(`<div class="lv"><span>TRIM</span><strong style="color:var(--amber)">${pxText(row.trim)}</strong><em>${pctText(row.pctToTrim)}</em></div>`);
-  if (row.nextDate || (row.calDays !== null && row.calDays !== undefined)) {
-    levels.push(`<div class="lv"><span>CATALYST</span><strong>${row.calDays !== null && row.calDays !== undefined ? "T-" + row.calDays + "d" : dateText(row.nextDate)}</strong><em>${escapeHtml(row.nextDate || "")}</em></div>`);
-  }
   $("heroLevels").innerHTML = levels.join("");
-  $("heroZoneBar").innerHTML = zoneUnknown ? "" : zoneBarSafe(row);
+  $("heroLevels").hidden = !levels.length;
+  $("heroZoneBar").innerHTML = "";
+  $("heroZoneBar").hidden = true;
 }
 
 // "INSTANT PASS" is a veto rule (for example heavy dilution), not a pillar pass. Say so.
@@ -574,7 +619,7 @@ function renderFilings(mode) {
       const chip = it.days === null || it.days === undefined ? "" : (it.days >= 0 ? "T-" + it.days + "d" : "T+" + Math.abs(it.days) + "d");
       return `<div class="tl-node ${it.tier === 1 ? "t1" : ""} ${it.current ? "current" : ""}">
         <div class="tl-top"><strong class="mono">${escapeHtml(it.ticker || "")}</strong><span class="tl-days">${escapeHtml(chip)}</span></div>
-        <span class="tl-desc" title="${escapeHtml(cleanCopy(it.title || ""))}">${escapeHtml(cleanCopy(it.title || ""))}</span>
+        <span class="tl-desc" title="${escapeHtml(cleanCopy(it.title || ""))}">${escapeHtml(shortCatalystLabel(it.title || ""))}</span>
         <span class="tl-date mono">${escapeHtml(it.date || "")}${it.tier ? " T" + it.tier : ""}</span>
       </div>`;
     }).join("")}</div>`
@@ -599,7 +644,12 @@ function renderFilings(mode) {
     setFresh("filFresh");
     return;
   }
-  $("filBody").innerHTML = rows.slice(0, 14).map((r) => `<tr><td class="mono">${escapeHtml(dateText(r.date))}</td><td class="mono">${escapeHtml(r.form || "")}</td><td>${escapeHtml(cleanCopy(String(r.event || "")).slice(0, 140))}</td></tr>`).join("");
+  $("filBody").innerHTML = rows.slice(0, 14).map((r) => {
+    const full = cleanCopy(String(r.event || ""));
+    const words = full.split(/\s+/).filter(Boolean);
+    const short = words.length > 8 ? words.slice(0, 8).join(" ") : full;
+    return `<tr><td class="mono">${escapeHtml(dateText(r.date))}</td><td class="mono">${escapeHtml(r.form || "")}</td><td title="${escapeHtml(full)}">${escapeHtml(short)}</td></tr>`;
+  }).join("");
   setFresh("filFresh");
 }
 
@@ -975,9 +1025,10 @@ function timelineNode(ev, sym) {
   const dayLabel = days === null || days === undefined ? "" : days < 0 ? "T+" + Math.abs(days) + "d" : days === 0 ? "Today" : "T-" + days + "d";
   const current = String(ev.ticker || "").toUpperCase() === sym ? " current" : "";
   const evText = cleanCopy(ev.event || "");
+  const evShort = shortCatalystLabel(ev.event || "");
   return '<div class="tl-node cd-node' + current + '" data-t="' + escTl(ev.ticker) + '" title="' + escTl(evText) + '">' +
     '<div class="tl-top"><strong class="mono">' + escTl(ev.ticker) + '</strong><span class="tl-days">' + escTl(dayLabel) + '</span></div>' +
-    '<span class="tl-desc">' + escTl(evText) + '</span>' +
+    '<span class="tl-desc">' + escTl(evShort) + '</span>' +
     '<span class="tl-date mono">' + escTl(ev.date || "") + (ev.tier ? " T" + escTl(ev.tier) : "") + '</span></div>';
 }
 

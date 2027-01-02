@@ -13,7 +13,7 @@ import { escapeHtml, safeHttpUrl } from "./format.js";
 import { displayReason, humanizeKey } from "./humanize.js";
 
 export const RESEARCH_FOUNDATIONS_CSS_HREF = "/static/researchFoundations.css";
-export const RESEARCH_FOUNDATIONS_HEADING = "What the literature claims, and what this desk measured.";
+export const RESEARCH_FOUNDATIONS_HEADING = "Foundations";
 export const RESEARCH_FOUNDATIONS_READ_DEPTHS = Object.freeze([
   "full_read",
   "abstract",
@@ -21,6 +21,14 @@ export const RESEARCH_FOUNDATIONS_READ_DEPTHS = Object.freeze([
 ]);
 
 const UNKNOWN = "—";
+
+function statusLabel(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return UNKNOWN;
+  const lower = raw.toLowerCase();
+  if (lower === "unmeasured" || lower === "unknown" || lower === "missing") return UNKNOWN;
+  return displayReason(raw) || humanizeKey(raw) || raw;
+}
 
 function isPlainObject(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -121,7 +129,7 @@ function localResultHtml(local) {
   if (!isPlainObject(local)) {
     return "";
   }
-  const status = text(displayReason(local.status) || local.status);
+  const status = text(statusLabel(local.status));
   const runs = listRows(local.runs);
   if (!runs.length) {
     return `<p>Local result: <strong>${status}</strong>. PF ${escapeHtml(formatMetric(local.pf))}.</p>`;
@@ -238,7 +246,7 @@ function controlsHtml(payload, uiState) {
 function statusBanner(status, payload) {
   const reason = payload && (payload.reason || payload.error || payload.detail);
   if (status === "ok") {
-    return `<p class="rf-banner" data-rf-status="ok">Research only. Promotion blocked.</p>`;
+    return `<p class="rf-banner" data-rf-status="ok">Promotion blocked</p>`;
   }
   const label = {
     unavailable: "Unavailable",
@@ -249,7 +257,7 @@ function statusBanner(status, payload) {
     empty: "Empty",
   }[status] || status;
   const detail = reason ? ` ${escapeHtml(displayReason(reason) || String(reason))}` : "";
-  return `<p class="rf-banner" data-rf-status="${escapeHtml(status)}" role="status">${escapeHtml(label)}.${detail} Promotion blocked.</p>`;
+  return `<p class="rf-banner" data-rf-status="${escapeHtml(status)}" role="status">${escapeHtml(label)}${detail} · Promotion blocked</p>`;
 }
 
 /**
@@ -274,7 +282,7 @@ export function researchFoundationsHtml(payload, uiState = {}) {
   const plugin = payload.plugin_live == null || payload.plugin_live === "" ? UNKNOWN : (humanizeKey(payload.plugin_live) || String(payload.plugin_live));
   const cards = visible.length
     ? visible.map(cardHtml).join("")
-    : `<p class="rf-muted">No study cards match this search.</p>`;
+    : "";
 
   const hypotheses = listRows(payload.hypotheses);
   const planned = listRows(payload.planned_experiments);
@@ -310,7 +318,7 @@ export function researchFoundationsHtml(payload, uiState = {}) {
     </section>
     <section class="rf-block" aria-labelledby="rfPlannedHeading">
       <h3 id="rfPlannedHeading">Planned experiments</h3>
-      ${simpleList(planned, `Planned experiments ${UNKNOWN}`, (row) => `<li><strong>${text(humanizeKey(row.id) || row.id)}</strong> · ${text(displayReason(row.historical_status) || row.historical_status)} · PF ${escapeHtml(formatMetric(row.measured_pf))}<br />${text(row.mechanism)}</li>`)}
+      ${simpleList(planned, "", (row) => `<li><strong>${text(humanizeKey(row.id) || row.id)}</strong> · ${text(statusLabel(row.historical_status))} · PF ${escapeHtml(formatMetric(row.measured_pf))}<br />${text(row.mechanism)}</li>`)}
     </section>
     <section class="rf-block">
       <h3>Baseline runs, including failures</h3>
@@ -322,7 +330,7 @@ export function researchFoundationsHtml(payload, uiState = {}) {
     </section>
     <section class="rf-block" aria-labelledby="rfBlockHeading">
       <h3 id="rfBlockHeading">Data blockers</h3>
-      ${simpleList(blockers, `Data blockers ${UNKNOWN}`, (row) => `<li><strong>${text(humanizeKey(row.id) || row.id)}</strong> · ${text(displayReason(row.status) || row.status)} · ${text(displayReason(row.reason || row.source) || row.reason || row.source)}</li>`)}
+      ${simpleList(blockers, "", (row) => `<li><strong>${text(humanizeKey(row.id) || row.id)}</strong> · ${text(statusLabel(row.status))} · ${text(displayReason(row.reason || row.source) || row.reason || row.source)}</li>`)}
     </section>
     <section class="rf-block" aria-labelledby="rfFalsifyHeading">
       <h3 id="rfFalsifyHeading">Falsification conditions</h3>
@@ -330,14 +338,14 @@ export function researchFoundationsHtml(payload, uiState = {}) {
     </section>
     <section class="rf-block" aria-labelledby="rfUnmeasuredHeading">
       <h3 id="rfUnmeasuredHeading">Unmeasured</h3>
-      ${simpleList(unmeasured, "No unmeasured rows stored.", (row) => `<li><strong>${text(humanizeKey(row.id) || row.id)}</strong> · ${text(displayReason(row.status) || row.status)} · ${text(displayReason(row.reason) || row.reason)}</li>`)}
+      ${simpleList(unmeasured, "", (row) => `<li><strong>${text(humanizeKey(row.id) || row.id)}</strong> · ${text(statusLabel(row.status))} · ${text(displayReason(row.reason) || row.reason)}</li>`)}
     </section>
     <section class="rf-block" aria-labelledby="rfAuditHeading">
       <h3 id="rfAuditHeading">Quarantined alpha audit</h3>
       ${
         audit
           ? `<p>${text(audit.note)}</p><p>Cycle-2 verdict ${text(audit.cycle2_verdict)}. Strongest candidate ${audit.strongest_candidate == null ? "none" : text(audit.strongest_candidate)}. Examined excess ${escapeHtml(formatMetric(audit.examined_mean_excess_spy_15bps))}.</p>`
-          : `<p class="rf-muted">Quarantined alpha audit ${UNKNOWN}</p>`
+          : ""
       }
     </section>
     <section class="rf-block" aria-labelledby="rfLedgerHeading">
@@ -345,13 +353,10 @@ export function researchFoundationsHtml(payload, uiState = {}) {
       ${
         evidence
           ? `<p>Status ${text(evidence.status)}. Snapshots ${escapeHtml(formatCount(evidence.snapshot_count))}. Events ${escapeHtml(formatCount(evidence.event_count))}. ${text(evidence.note)}</p>`
-          : `<p class="rf-muted">Evidence ledger ${UNKNOWN}</p>`
+          : ""
       }
     </section>
-    <section class="rf-block">
-      <h3>Limits</h3>
-      ${simpleList(payload.caveats, `Limits ${UNKNOWN}`, (item) => `<li>${text(item)}</li>`)}
-    </section>
+    
   </section>`;
 }
 

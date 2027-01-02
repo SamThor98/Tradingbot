@@ -90,6 +90,36 @@ function shown(v) {
   return isBlank(v) ? "" : String(v);
 }
 
+function stripNewsSource(headline, outlet) {
+  let s = String(headline || "").trim();
+  const src = String(outlet || "").trim();
+  if (src) {
+    const escaped = src.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    s = s.replace(new RegExp("\\s+[-–—|]\\s+" + escaped + "\\s*$", "i"), "");
+  }
+  return s.replace(/\s+[-–—]\s+(Reuters|AP|AFP|Bloomberg|CNBC|WSJ|NYT|BBC|CNN|Politico)\s*$/i, "").trim();
+}
+
+function shortHeadline(text, maxWords = 6) {
+  let s = String(text || "").trim();
+  if (!s) return "";
+  s = s.split(";")[0].trim();
+  const words = s.split(/\s+/).filter(Boolean);
+  if (words.length > maxWords) s = words.slice(0, maxWords).join(" ");
+  return s;
+}
+
+function detailChip(row) {
+  const chip = shown(row.chip);
+  if (!chip) return "";
+  if (/[\d$%+]/.test(chip) || /^T\d/i.test(chip) || /^(material|transformative)$/i.test(chip)) return chip;
+  const head = String(row.headlineFull || row.headline || "").toLowerCase();
+  const c = chip.toLowerCase();
+  if (head.includes(c) || c === String(row.badge || "").toLowerCase()) return "";
+  if (row.stream === "news") return "";
+  return chip;
+}
+
 function safeHttpUrl(value) {
   const raw = String(value || "").trim();
   if (!raw) return "";
@@ -363,8 +393,9 @@ function buildTape() {
       ts: ev.event_date || ev.created_at,
       ticker,
       badge: formBadge(ev),
-      headline: ev.summary || humanizeType(ev.change_type) || "Filing",
-      chip: ev.amount_usd != null ? fmtUsd(ev.amount_usd) : (humanizeType(ev.catalyst_tier_label) || ""),
+      headline: shortHeadline(ev.summary || humanizeType(ev.change_type) || "Filing"),
+      headlineFull: ev.summary || humanizeType(ev.change_type) || "Filing",
+      chip: ev.amount_usd != null ? fmtUsd(ev.amount_usd) : (humanizeType(ev.catalyst_tier_label) || (ev.catalyst_tier != null ? "T" + ev.catalyst_tier : "")),
       direction: ev.direction,
       severity: ev.severity,
       tier: ev.catalyst_tier,
@@ -382,7 +413,7 @@ function buildTape() {
       ts: row.accepted_at || row.as_of || row.window_end,
       ticker,
       badge: "Form 4",
-      headline: `Cluster buy${count ? ` ${count} insiders` : ""}${row.owners?.length ? " " + row.owners.slice(0, 3).join(", ") : ""}`,
+      headline: `Cluster buy${count ? ` · ${count}` : ""}`,
       chip: fmtUsd(row.value_usd) || (count ? `${count} buyers` : ""),
       direction: "buy",
       severity: 4,
@@ -404,8 +435,9 @@ function buildTape() {
       ts: ev.event_date,
       ticker,
       badge: "Catalyst",
-      headline: ev.title || ev.short_label || "Catalyst",
-      chip: humanizeType(impact?.materiality_band) || humanizeType(ev.short_label) || humanizeType(ev.tier_label) || (ev.tier != null ? `T${ev.tier}` : ""),
+      headline: shortHeadline(ev.title || ev.short_label || "Catalyst"),
+      headlineFull: ev.title || ev.short_label || "Catalyst",
+      chip: humanizeType(impact?.materiality_band) || (ev.tier != null ? `T${ev.tier}` : "") || humanizeType(ev.tier_label) || "",
       direction: Number(ev.tier) === 1 ? "up" : "neutral",
       severity: Number(ev.tier) === 1 ? 5 : 3,
       tier: ev.tier,
@@ -421,8 +453,9 @@ function buildTape() {
       ts: item.published_at,
       ticker: (item.sectors && item.sectors[0]?.etf) || "",
       badge: "News",
-      headline: item.headline || "Headline",
-      chip: (item.subjects && item.subjects[0]?.label) || item.outlet || "",
+      headline: shortHeadline(stripNewsSource(item.headline || "Headline", item.outlet), 6),
+      headlineFull: item.headline || "Headline",
+      chip: (item.subjects && item.subjects[0]?.label) || "",
       direction: "neutral",
       severity: 2,
       tier: null,
@@ -443,7 +476,7 @@ function filteredTape() {
     if (state.benchOnly && !row.ticker) return false;
     if (state.highMat && !isHighMat(row)) return false;
     if (q) {
-      const blob = `${row.ticker} ${row.headline} ${row.badge}`.toUpperCase();
+      const blob = `${row.ticker} ${row.headline} ${row.headlineFull || ""} ${row.badge}`.toUpperCase();
       if (!blob.includes(q)) return false;
     }
     return true;
@@ -507,11 +540,11 @@ function renderKpis() {
     return !Number.isFinite(d) || (d >= 0 && d <= 30);
   });
   flashKpi("kpiCat", soon.length);
-  $("kpiCatSub").textContent = soon[0] ? `${soon[0].ticker} ${soon[0].event_date || ""}`.trim() : "Next 30d";
+  $("kpiCatSub").textContent = soon[0] ? `${soon[0].ticker} ${soon[0].event_date || ""}`.trim() : "";
 
   flashKpi("kpiNews", state.news.length);
-  $("kpiNewsSub").textContent = state.news[0]?.headline ? state.news[0].headline : "";
-  if ($("kpiNewsSub") && state.news[0]?.headline) $("kpiNewsSub").title = state.news[0].headline;
+  $("kpiNewsSub").textContent = state.news[0]?.outlet || "";
+  if ($("kpiNewsSub")) $("kpiNewsSub").title = state.news[0]?.headline || "";
 }
 
 function hideSyncChrome() {
@@ -550,8 +583,8 @@ function renderTape() {
   const tbody = $("tapeTbody");
   const cards = $("tapeCards");
   if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty-tape">No rows</td></tr>`;
-    cards.innerHTML = `<div class="intel-card"><div class="ic-head">No rows</div></div>`;
+    tbody.innerHTML = "";
+    cards.innerHTML = "";
     renderPreview(null);
     return;
   }
@@ -561,8 +594,8 @@ function renderTape() {
       <td class="tape-time mono">${escapeHtml(ageLabel(row.ts))}${row.ts ? `<span class="sector-sub">${escapeHtml(displayTime(row.ts))}</span>` : ""}</td>
       <td><span class="stream-badge ${escapeHtml(row.stream)}">${escapeHtml(row.badge)}</span></td>
       <td>${tickerHtml(row.ticker)}</td>
-      <td class="tape-head" title="${escapeHtml(row.headline)}">${escapeHtml(row.headline)}</td>
-      <td>${shown(row.chip) ? `<span class="tape-chip">${escapeHtml(row.chip)}</span>` : ""}</td>
+      <td class="tape-head" title="${escapeHtml(row.headlineFull || row.headline)}">${escapeHtml(row.headline)}</td>
+      <td>${detailChip(row) ? `<span class="tape-chip">${escapeHtml(detailChip(row))}</span>` : ""}</td>
       <td class="${dirClass(row.direction)}">${dirGlyph(row.direction)}</td>
     </tr>`).join("");
   cards.innerHTML = rows.slice(0, INTEL_PAGE_SIZE).map((row, i) => `
@@ -572,9 +605,9 @@ function renderTape() {
         ${tickerHtml(row.ticker)}
         <span class="tape-time mono">${escapeHtml(ageLabel(row.ts))}</span>
       </div>
-      <div class="ic-head" title="${escapeHtml(row.headline)}">${escapeHtml(row.headline)}</div>
+      <div class="ic-head" title="${escapeHtml(row.headlineFull || row.headline)}">${escapeHtml(row.headline)}</div>
       <div class="ic-bot">
-        ${shown(row.chip) ? `<span class="tape-chip">${escapeHtml(row.chip)}</span>` : ""}
+        ${detailChip(row) ? `<span class="tape-chip">${escapeHtml(detailChip(row))}</span>` : ""}
         <span class="${dirClass(row.direction)}">${dirGlyph(row.direction)}</span>
       </div>
     </article>`).join("");
@@ -615,11 +648,6 @@ function instBlock(ticker) {
     ${line("Exits", ch.exited_holders, "shares")}`;
 }
 
-function previewStat(label, value) {
-  if (isBlank(value)) return "";
-  return `<div class="prev-stat"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`;
-}
-
 function previewHtml(row) {
   if (!row) return "";
   const href = safeHttpUrl(row.url);
@@ -628,35 +656,42 @@ function previewHtml(row) {
     : "/ticker";
   const raw = row.raw || {};
   const impact = raw.impact || {};
-  const stats = [
-    previewStat("Stream", row.badge),
-    previewStat("When", displayTime(row.ts)),
-    previewStat("Materiality", humanizeType(row.materiality) || row.chip),
-    previewStat("Direction", humanizeType(row.direction)),
-  ].join("");
+  const when = displayTime(row.ts);
+  const mat = humanizeType(row.materiality);
+  const chip = detailChip(row);
+  const headLow = String(row.headline || "").toLowerCase();
+  const metaBits = [
+    when,
+    mat && !headLow.includes(mat.toLowerCase()) ? mat : "",
+    chip && chip !== mat ? chip : "",
+  ].filter((x) => !isBlank(x));
   let extra = "";
   if (row.stream === "filings") {
-    const bits = [humanizeType(raw.change_type), humanizeType(raw.catalyst_tier_label)].filter((x) => !isBlank(x));
-    extra = `<div class="prev-block"><h4>Filing</h4>${raw.summary ? `<p class="stream-txt">${escapeHtml(raw.summary)}</p>` : ""}${bits.length ? `<p class="stream-txt">${escapeHtml(bits.join(" · "))}</p>` : ""}${raw.amount_usd != null ? `<p class="stream-txt">${escapeHtml(fmtUsd(raw.amount_usd))}</p>` : ""}</div>`;
+    const full = raw.summary || row.headlineFull || "";
+    const bits = [humanizeType(raw.change_type), humanizeType(raw.catalyst_tier_label)].filter((x) => !isBlank(x) && !String(full).toLowerCase().includes(String(x).toLowerCase()));
+    extra = `<div class="prev-block">${full && full !== row.headline ? `<p class="stream-txt">${escapeHtml(full)}</p>` : ""}${bits.length ? `<p class="stream-txt">${escapeHtml(bits.join(" · "))}</p>` : ""}${raw.amount_usd != null ? `<p class="stream-txt">${escapeHtml(fmtUsd(raw.amount_usd))}</p>` : ""}</div>`;
   } else if (row.stream === "insiders") {
     const owners = (raw.owners || []).join(", ");
     const win = [raw.window_start, raw.window_end].filter(Boolean).join(" to ");
-    extra = `<div class="prev-block"><h4>Form 4</h4>${owners ? `<p class="stream-txt">${escapeHtml(owners)}</p>` : ""}${win || raw.value_usd != null ? `<p class="stream-txt">${escapeHtml([win, fmtUsd(raw.value_usd)].filter(Boolean).join(" "))}</p>` : ""}</div>`;
+    extra = `<div class="prev-block">${owners ? `<p class="stream-txt">${escapeHtml(owners)}</p>` : ""}${win || raw.value_usd != null ? `<p class="stream-txt">${escapeHtml([win, fmtUsd(raw.value_usd)].filter(Boolean).join(" "))}</p>` : ""}</div>`;
   } else if (row.stream === "inst") {
-    extra = `<div class="prev-block"><h4>Holder</h4><p class="stream-txt">${escapeHtml([humanizeType(raw.kind) || raw.kind, raw.manager].filter(Boolean).join(" "))}</p><p class="stream-txt">${escapeHtml([fmtShares(raw.shares), raw.shares_change != null ? fmtShares(raw.shares_change) : "", fmtUsd(raw.value_usd)].filter(Boolean).join(" "))}</p>${raw.period ? `<p class="stream-txt">${escapeHtml(raw.period)}${raw.prior_period ? " vs " + raw.prior_period : ""}</p>` : ""}</div>`;
+    extra = `<div class="prev-block"><p class="stream-txt">${escapeHtml([humanizeType(raw.kind) || raw.kind, raw.manager].filter(Boolean).join(" "))}</p><p class="stream-txt">${escapeHtml([fmtShares(raw.shares), raw.shares_change != null ? fmtShares(raw.shares_change) : "", fmtUsd(raw.value_usd)].filter(Boolean).join(" "))}</p>${raw.period ? `<p class="stream-txt">${escapeHtml(raw.period)}${raw.prior_period ? " vs " + raw.prior_period : ""}</p>` : ""}</div>`;
   } else if (row.stream === "catalysts") {
+    const full = raw.title || row.headlineFull || row.headline;
     const bits = [humanizeType(raw.tier_label || raw.short_label), humanizeType(impact.materiality_band)].filter((x) => !isBlank(x));
-    extra = `<div class="prev-block"><h4>Catalyst</h4><p class="stream-txt">${escapeHtml(raw.title || row.headline)}</p>${bits.length ? `<p class="stream-txt">${escapeHtml(bits.join(" · "))}</p>` : ""}${impact.notes || raw.event_type ? `<p class="stream-txt">${escapeHtml(impact.notes || humanizeType(raw.event_type))}</p>` : ""}</div>`;
+    extra = `<div class="prev-block">${full && full !== row.headline ? `<p class="stream-txt">${escapeHtml(full)}</p>` : ""}${bits.length ? `<p class="stream-txt">${escapeHtml(bits.join(" · "))}</p>` : ""}${impact.notes || raw.event_type ? `<p class="stream-txt">${escapeHtml(impact.notes || humanizeType(raw.event_type))}</p>` : ""}</div>`;
   } else if (row.stream === "news") {
-    extra = `<div class="prev-block"><h4>News</h4>${raw.summary || raw.headline ? `<p class="stream-txt">${escapeHtml(raw.summary || raw.headline)}</p>` : ""}<p class="stream-txt">${escapeHtml([raw.outlet, ...(raw.subjects || []).map((s) => s.label)].filter(Boolean).join(", "))}</p></div>`;
+    const full = stripNewsSource(raw.headline || row.headlineFull || "", raw.outlet);
+    const summary = raw.summary && raw.summary !== full ? raw.summary : "";
+    extra = `<div class="prev-block">${full && full !== row.headline ? `<p class="stream-txt">${escapeHtml(full)}</p>` : ""}${summary ? `<p class="stream-txt">${escapeHtml(summary)}</p>` : ""}<p class="stream-txt">${escapeHtml([raw.outlet, ...(raw.subjects || []).map((s) => s.label)].filter(Boolean).join(", "))}</p></div>`;
   }
   return `
-    <div class="preview-meta">${stats}</div>
+    ${metaBits.length ? `<p class="stream-txt preview-meta-line">${escapeHtml(metaBits.join(" · "))}</p>` : ""}
     ${extra}
     ${row.ticker ? instBlock(row.ticker) : ""}
     <div class="prev-block">
-      ${href ? `<a class="preview-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Open article</a> ` : ""}
-      <a class="preview-link" href="${escapeHtml(hub)}">Ticker Hub ${escapeHtml(row.ticker || "")}</a>
+      ${href ? `<a class="preview-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Open</a> ` : ""}
+      <a class="preview-link" href="${escapeHtml(hub)}">${escapeHtml(row.ticker || "Ticker")}</a>
     </div>`;
 }
 

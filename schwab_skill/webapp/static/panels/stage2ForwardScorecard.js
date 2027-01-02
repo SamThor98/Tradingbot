@@ -14,7 +14,10 @@ export async function refreshStage2ForwardScorecard() {
   const envelope = await api.get("/api/stage2-forward-scorecard", { timeoutMs: 20000 });
   const view = scorecardView(envelope);
   host.innerHTML = scorecardHtml(view);
-  if (section) section.setAttribute("data-state", view.state);
+  if (section) {
+    section.setAttribute("data-state", view.state);
+    section.hidden = view.state === "empty" && view.data?.status === "unavailable" && !view.detail;
+  }
   host.querySelector("[data-stage2-forward-retry]")?.addEventListener("click", () => {
     void refreshStage2ForwardScorecard();
   });

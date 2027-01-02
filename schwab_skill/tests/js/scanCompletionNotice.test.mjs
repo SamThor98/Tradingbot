@@ -11,8 +11,9 @@ test("scanCompletionNotice distinguishes blocked, insufficient, valid zero, and 
   assert.match(appJs, /function scanCompletionNotice/);
   assert.match(appJs, /regimeCashLine/);
   assert.match(appJs, /Cash — IWM below 200d|regimeCashLine\(diag\)/);
-  assert.match(appJs, /insufficient data/);
-  assert.match(appJs, /no qualified names/);
+  assert.match(appJs, /Scan data thin/);
+  assert.match(appJs, /0 qualified/);
+  assert.doesNotMatch(appJs, /bear regime spy below 200sma/);
   assert.match(appJs, /Scan Complete/);
   assert.doesNotMatch(appJs, /This is not a verified empty book/);
 });

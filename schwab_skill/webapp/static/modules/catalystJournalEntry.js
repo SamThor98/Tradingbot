@@ -216,7 +216,7 @@ export function confidenceToggleHtml(selected) {
 export function recentEntriesHtml(entries) {
   const rows = Array.isArray(entries) ? entries : [];
   if (!rows.length) {
-    return `<p class="muted">No catalyst calls logged yet.</p>`;
+    return "";
   }
   const body = rows
     .map((row) => {
@@ -246,7 +246,6 @@ export function journalShellHtml(labels, inflection) {
   return `<div class="cje-shell">
     <p class="cje-kicker">Catalyst journal</p>
     <h2>${escapeHtml(heading)}</h2>
-    <p class="muted">Research log only. No orders.</p>
     <form id="catalystJournalForm" class="cje-form">
       <div class="cje-row">
         <label for="catalystJournalTicker">Ticker

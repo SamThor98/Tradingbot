@@ -76,7 +76,8 @@ test("unmeasured and empty states do not invent figures", () => {
   const empty = catalystImpactView({ ok: true, data: { items: [], pillar_4_label: "Inflection watch" } });
   assert.equal(empty.state, "empty");
   const emptyHtml = catalystImpactHtml(empty);
-  assert.match(emptyHtml, /No Tier 1 or Tier 2 catalyst impact rows/);
+  assert.match(emptyHtml, /Inflection watch/);
+  assert.doesNotMatch(emptyHtml, /No Tier 1 or Tier 2/);
   assert.doesNotMatch(emptyHtml, /\$12/);
 
   const view = catalystImpactView({

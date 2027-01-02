@@ -96,7 +96,7 @@ export function renderScanDeltaStrip(delta) {
   const moves = Array.isArray(delta.rank_moves) ? delta.rank_moves : [];
   const bigMoves = moves.filter((m) => Math.abs(safeNum(m?.delta, 0)) >= 10).slice(0, 5);
   if (!newTickers.length && !dropped.length && !bigMoves.length) {
-    el.innerHTML = `<div class="scan-delta-strip-inner"><span class="scan-delta-label">vs prev</span><span class="muted">No changes.</span></div>`;
+    el.innerHTML = `<div class="scan-delta-strip-inner"><span class="scan-delta-label">vs prev</span><span class="muted"></span></div>`;
     el.classList.remove("hidden");
     return;
   }
@@ -456,7 +456,7 @@ export function buildFunnelStages(diag, watchlistOverride, finalCount) {
       label: "Evaluated",
       value: nEvaluated,
       filtered: nUnresolved,
-      tooltip: "Stage A decisions. Timeouts are not uptrend passes.",
+      tooltip: "",
     },
     {
       key: "stage2",
@@ -528,7 +528,7 @@ export function buildFunnelStages(diag, watchlistOverride, finalCount) {
       filtered: rankFilterWouldDropAny,
       shadow_filtered: rankFilterWouldDropAny,
       mode: "shadow",
-      tooltip: "Shadow rank filter. Does not remove live signals.",
+      tooltip: "",
     });
   }
 
@@ -716,7 +716,7 @@ export function renderDiagnostics(diag = {}, deps = {}) {
       ? regimeCashLine(diag)
       : finalCount > 0
         ? `${finalCount} candidate${finalCount === 1 ? "" : "s"}`
-        : "No qualified candidates.";
+        : "";
   const detailParts = [
     screened > 0 ? `${finalCount} kept / ${screened}` : `${finalCount} kept`,
     blockerCount > 0 ? `${blockerCount} drop-off${blockerCount === 1 ? "" : "s"}` : "",
@@ -773,7 +773,7 @@ export function renderDiagnostics(diag = {}, deps = {}) {
   if (!summary.blockers.length) {
     const empty = document.createElement("li");
     empty.className = "empty";
-    empty.textContent = "No major drop-offs.";
+    empty.textContent = "";
     blockersEl.appendChild(empty);
     if (headerChip) headerChip.classList.add("hidden");
     if (headerChipCount) headerChipCount.textContent = "0";

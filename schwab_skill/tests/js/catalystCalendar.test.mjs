@@ -82,7 +82,7 @@ test("empty calendar is an empty state", () => {
   const view = catalystCalendarView({ ok: true, data: { events: [], dropped_low_tier_count: 0 } });
   assert.equal(view.state, "empty");
   const html = catalystCalendarHtml(view);
-  assert.match(html, /No upcoming catalysts/);
+  assert.equal(html, "");
   assert.doesNotMatch(html, /<table/);
 });
 

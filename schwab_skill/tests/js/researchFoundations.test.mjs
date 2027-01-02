@@ -128,7 +128,7 @@ function fakeRoot() {
 
 test("heading, counts, native filters, and stored zero render", () => {
   const html = researchFoundationsHtml(MEASURED);
-  assert.match(html, /What the literature claims, and what this desk measured\./);
+  assert.match(html, /Foundations/);
   assert.match(html, /id="researchFoundationsQuery"/);
   assert.match(html, /type="search"/);
   assert.match(html, /id="researchFoundationsCategory"/);

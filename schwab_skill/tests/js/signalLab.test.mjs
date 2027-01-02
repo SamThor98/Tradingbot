@@ -47,11 +47,10 @@ test("honesty warnings and candidate wording render from the payload", () => {
   });
   const html = signalLabHtml(view);
   assert.match(html, /Verdict: inconclusive/);
-  assert.match(html, /Not labeled edge/);
   assert.match(html, /below 30/);
   assert.match(html, /Price-only/);
   assert.match(html, /holdout starts 2020-01-01/);
-  assert.match(html, /Bonferroni alpha 0.025/);
+  assert.match(html, /Bonferroni 0.025/);
   assert.match(html, /Benjamini-Hochberg/);
   assert.doesNotMatch(html, />edge</i);
 });

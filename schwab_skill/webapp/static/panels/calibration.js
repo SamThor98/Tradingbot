@@ -45,7 +45,7 @@ export function renderCalibrationPanel(panel, data, error) {
   }
   renderCalibrationChrome(data);
   if (data.empty) {
-    panel.innerHTML = `<div class="report-empty">No calibration snapshot yet.</div>`;
+    panel.innerHTML = "";
     return;
   }
 
@@ -88,7 +88,7 @@ export function renderCalibrationPanel(panel, data, error) {
   panel.innerHTML =
     parts.length > 0
       ? parts.join("")
-      : `<div class="muted">No calibration data available yet.</div>`;
+      : "";
 
   if (ss) {
     renderCalibrationKpiTiles(document.getElementById("calibrationKpiTiles"), ss);

@@ -41,7 +41,7 @@ export function scorecardView(envelope) {
     return {
       state: "error",
       headline: "Forward paper scorecard unavailable.",
-      detail: safeText(envelope?.error || envelope?.user_message || "Could not read the Stage 2 v4 paper ledger."),
+      detail: safeText(envelope?.error || envelope?.user_message || ""),
       retry: true,
       data: null,
     };
@@ -50,8 +50,8 @@ export function scorecardView(envelope) {
   if (data.status === "unavailable") {
     return {
       state: "empty",
-      headline: "Forward paper ledger is not on this machine yet.",
-      detail: safeText(data.reason || "Forward paper ledger is not on this machine yet."),
+      headline: "",
+      detail: /not on this machine yet/i.test(safeText(data.reason || "")) ? "" : safeText(data.reason || ""),
       retry: false,
       data,
     };
@@ -61,18 +61,16 @@ export function scorecardView(envelope) {
   if (closed <= 0) {
     return {
       state: killed ? "killed" : "empty",
-      headline: "0 / 10 closed trades.",
-      detail: "No closed paper trades yet.",
+      headline: "0 / 10 closed",
+      detail: "",
       retry: false,
       data,
     };
   }
   return {
     state: killed ? "killed" : data.reached_target ? "success" : "partial",
-    headline: `${closed} / ${Number(data.target_closed_trades) || TARGET_CLOSED_TRADES} closed trades.`,
-    detail: killed
-      ? "A locked paper kill check has fired."
-      : "",
+    headline: `${closed} / ${Number(data.target_closed_trades) || TARGET_CLOSED_TRADES} closed`,
+    detail: killed ? "Killed" : "",
     retry: false,
     data,
   };
@@ -87,10 +85,10 @@ function progressHtml(data) {
   return `<div class="stage2-forward-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${escapeHtml(
     String(valuemax),
   )}" aria-valuenow="${escapeHtml(String(valuenow))}" aria-valuetext="${escapeHtml(
-    `${closed} / ${target} closed trades`,
+    `${closed} / ${target} closed`,
   )}" aria-label="Closed paper trades">
     <div class="stage2-forward-progress__meta">
-      <strong>${escapeHtml(String(closed))} / ${escapeHtml(String(target))} closed trades</strong>
+      <strong>${escapeHtml(String(closed))} / ${escapeHtml(String(target))} closed</strong>
       <span>${escapeHtml(String(pct))}%</span>
     </div>
     <div class="stage2-forward-progress__track" aria-hidden="true"><span class="stage2-forward-progress__fill" style="width:${escapeHtml(
@@ -124,7 +122,7 @@ function gaugeHtml(title, valueText, thresholdText, fillPct, killed) {
 
 function closedTable(rows) {
   if (!rows.length) {
-    return `<p class="muted">No closed paper trades yet.</p>`;
+    return "";
   }
   const body = rows
     .map((row) => {
@@ -146,7 +144,7 @@ function closedTable(rows) {
 
 function openTable(rows) {
   if (!rows.length) {
-    return `<p class="muted">No open paper positions.</p>`;
+    return "";
   }
   const body = rows
     .map((row) => {
@@ -173,6 +171,7 @@ export function scorecardHtml(view) {
     : "";
   const badge = PAPER_BADGE ? `<p class="stage2-forward-badge">${escapeHtml(PAPER_BADGE)}</p>` : "";
   if (!view.data || data.status === "unavailable" || view.state === "error") {
+    if (data.status === "unavailable" && !view.headline && !view.detail && !retry) return "";
     return `${badge}<div class="operator-alert operator-alert--${tone}" data-state="${escapeHtml(view.state)}" role="status">
       <div class="operator-alert__body">
         <strong class="operator-alert__headline">${escapeHtml(view.headline)}</strong>
@@ -186,7 +185,8 @@ export function scorecardHtml(view) {
   const ddKill = Number(data.drawdown_kill_threshold_r) || DRAWDOWN_KILL_R;
   const streak = Number(data.max_consecutive_losses) || 0;
   const streakKill = Number(data.loss_streak_kill_threshold) || LOSS_STREAK_KILL;
-  const be = safeText(data.break_even_status || "no_closed_trades").replaceAll("_", " ");
+  const beRaw = safeText(data.break_even_status || "no_closed_trades").replaceAll("_", " ");
+  const be = beRaw ? beRaw.charAt(0).toUpperCase() + beRaw.slice(1) : "";
   return `${badge}
   <div class="operator-alert operator-alert--${tone}" data-state="${escapeHtml(view.state)}" role="status">
     <div class="operator-alert__body">
@@ -196,29 +196,35 @@ export function scorecardHtml(view) {
   </div>
   ${progressHtml(data)}
   <div class="stage2-forward-kpis">
-    ${kpiHtml("Break-even", be, closed ? `Cumulative ${formatR(data.cumulative_r)}` : "No closed trades")}
+    ${kpiHtml("Break-even", be, closed ? `Cumulative ${formatR(data.cumulative_r)}` : "")}
     ${kpiHtml("Cumulative R", closed ? formatR(data.cumulative_r) : "—", closed ? `Win rate ${formatPct(data.win_rate)}` : "")}
     ${kpiHtml("Open / pending", `${Number(data.open_positions_count) || 0} / ${Number(data.pending_entries_count) || 0}`, safeText(data.last_run_date || ""))}
-    ${kpiHtml("Signals / warnings", `${Number(data.total_signals_count) || 0} / ${Number(data.warnings_count) || 0}`, data.reached_target ? "10-trade first read" : "")}
+    ${kpiHtml("Signals / warnings", `${Number(data.total_signals_count) || 0} / ${Number(data.warnings_count) || 0}`, "")}
   </div>
   <div class="stage2-forward-gauges">
     ${gaugeHtml(
       "Peak drawdown",
       `${formatNumber(dd, 1)}R from peak`,
-      `Kill line ${formatNumber(ddKill, 1)}R. Current ${formatNumber(data.current_drawdown_from_peak_r, 1)}R.`,
+      `Kill ${formatNumber(ddKill, 1)}R · ${formatNumber(data.current_drawdown_from_peak_r, 1)}R`,
       ddKill > 0 ? (dd / ddKill) * 100 : 0,
       Boolean(data.drawdown_killed),
     )}
     ${gaugeHtml(
       "Loss streak",
       `${streak} consecutive losses`,
-      `Kill line more than ${streakKill} in a row. Current streak ${Number(data.current_consecutive_losses) || 0}.`,
+      `Kill ${streakKill} · ${Number(data.current_consecutive_losses) || 0}`,
       ((streakKill + 1) > 0 ? (streak / (streakKill + 1)) * 100 : 0),
       Boolean(data.loss_streak_killed),
     )}
   </div>
-  <h3 class="stage2-forward-subhead">Open positions</h3>
-  ${openTable(Array.isArray(data.open_positions) ? data.open_positions : [])}
-  <h3 class="stage2-forward-subhead">Recent closed trades</h3>
-  ${closedTable(Array.isArray(data.recent_closed_trades) ? data.recent_closed_trades : [])}`;
+  ${
+    Array.isArray(data.open_positions) && data.open_positions.length
+      ? `<h3 class="stage2-forward-subhead">Open positions</h3>${openTable(data.open_positions)}`
+      : ""
+  }
+  ${
+    Array.isArray(data.recent_closed_trades) && data.recent_closed_trades.length
+      ? `<h3 class="stage2-forward-subhead">Recent closed trades</h3>${closedTable(data.recent_closed_trades)}`
+      : ""
+  }`;
 }

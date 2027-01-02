@@ -147,28 +147,28 @@ export const PLATFORM_GLOSSARY = Object.freeze({
 export const ONBOARDING_STEPS = Object.freeze([
   Object.freeze({
     id: "macro_iwm",
-    title: "Check macro and the IWM gate",
-    body: "Open Market Terrain and the IWM 200-day gate. Below the 200-day, treat new ideas as research-only.",
+    title: "Check IWM gate",
+    body: "",
   }),
   Object.freeze({
     id: "candidates",
-    title: "Spot candidates via Idea, Bench, and Synapses",
-    body: "Scanner, Ready Bench, and synapses. A candidate is a question.",
+    title: "Scan candidates",
+    body: "",
   }),
   Object.freeze({
     id: "ticker_hub",
-    title: "Deep-dive in Ticker Hub",
-    body: "Open one ticker in Ticker Hub. Read price, flow, filings, catalysts, dilution, insiders, and 13F.",
+    title: "Open ticker",
+    body: "",
   }),
   Object.freeze({
     id: "signal_lab",
-    title: "Stress-test the signal in Signal Lab",
-    body: "Signal Lab: holdout seal, multiple-testing, top-5-removed.",
+    title: "Test in Signal Lab",
+    body: "",
   }),
   Object.freeze({
     id: "journal",
-    title: "Log conviction and the four-pillar score",
-    body: "Write Took or Passed, the four-pillar score, and why.",
+    title: "Log conviction",
+    body: "",
   }),
 ]);
 
@@ -384,9 +384,8 @@ export function renderOnboardingGuideHtml() {
   const steps = ONBOARDING_STEPS.map((step, index) => {
     return (
       `<li class="platform-help-step">` +
-      `<p class="platform-help-step-index">Step ${index + 1}</p>` +
       `<h3 class="platform-help-step-title">${escapeHtml(step.title)}</h3>` +
-      `<p class="platform-help-step-body">${escapeHtml(step.body)}</p>` +
+      (step.body ? `<p class="platform-help-step-body">${escapeHtml(step.body)}</p>` : "") +
       `</li>`
     );
   }).join("");
@@ -395,7 +394,6 @@ export function renderOnboardingGuideHtml() {
     `<h2 id="platformHelpOnboardingTitle">Thesis workflow</h2>` +
     `<button type="button" class="platform-help-drawer-close" data-platform-help-dismiss="1">Close</button>` +
     `</div>` +
-    `<p class="platform-help-drawer-lead">Research desk. Nothing here is proven live alpha. No orders.</p>` +
     `<ol class="platform-help-steps">${steps}</ol>` +
     `<div class="platform-help-drawer-actions">` +
     `<button type="button" class="platform-help-drawer-dismiss" data-platform-help-dismiss="1">Dismiss and remember</button>` +
@@ -628,9 +626,8 @@ export function installPurposeBanners(rootEl) {
   if (!root) return;
   const hosts = queryAll(root, "[data-purpose-screen]");
   for (const host of hosts) {
-    const key = getAttr(host, "data-purpose-screen");
-    const html = renderPurposeBanner(key);
-    if (html) host.innerHTML = html;
+    host.innerHTML = "";
+    if (typeof host.setAttribute === "function") host.setAttribute("hidden", "");
   }
 }
 
@@ -683,9 +680,6 @@ export function installPlatformHelp(rootEl, options = {}) {
       timer = globalThis.setTimeout?.(() => ensureScrollableRegionsFocusable(documentRef), 120) || 0;
     });
     observer.observe(documentRef.body || documentRef, { childList: true, subtree: true });
-  }
-  if (options.showOnboarding !== false && shouldShowOnboarding()) {
-    openOnboardingGuide();
   }
   return uninstall;
 }

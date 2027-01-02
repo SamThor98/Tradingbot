@@ -17,8 +17,7 @@ import {
 
 const PRIOR_SNAPSHOT_KEY = "tradingbot.shadow_scoreboard_prior";
 
-const PROMOTION_GATES_PLAIN =
-  "Base signal must clear PF mean ≥ 1.20 and worst-era PF ≥ 1.00 before any plugin goes LIVE.";
+const PROMOTION_GATES_PLAIN = "PF mean ≥ 1.20 · worst-era ≥ 1.00";
 
 const WOULD_KEYS = new Set([
   "would_block",
@@ -192,7 +191,7 @@ function renderPlugin(p, { canWrite, frozen }) {
           ${modeOptions(p)}
         </select>
       </div>`
-    : `<p class="muted small">Read-only on this server (mode writes are local-only).</p>`;
+    : "";
 
   return `<article class="preset-subsection shadow-plugin-card" data-plugin-id="${escapeHtml(p.id)}">
     <header class="shadow-plugin-head">
@@ -203,7 +202,7 @@ function renderPlugin(p, { canWrite, frozen }) {
     <div class="shadow-stat-grid" role="group" aria-label="Guardrail stats">
       <div class="shadow-stat-cell">
         <span class="shadow-stat-label">Last scan</span>
-        <strong class="shadow-stat-value">${escapeHtml(lastScan.headline || "No scan data")}</strong>
+        <strong class="shadow-stat-value">${escapeHtml(lastScan.headline || "")}</strong>
         ${scanLines ? `<ul class="shadow-stat-lines">${scanLines}</ul>` : ""}
       </div>
       <div class="shadow-stat-cell">
@@ -212,7 +211,7 @@ function renderPlugin(p, { canWrite, frozen }) {
       </div>
       <div class="shadow-stat-cell">
         <span class="shadow-stat-label">Backtest</span>
-        <strong class="shadow-stat-value ${backtestTone}">${escapeHtml(backtest.headline || "No offline backtest attached")}</strong>
+        <strong class="shadow-stat-value ${backtestTone}">${escapeHtml(backtest.headline || "")}</strong>
       </div>
     </div>
     <p class="shadow-plugin-next"><strong>Next:</strong> ${escapeHtml(stats.next_step || "")}</p>
@@ -227,8 +226,7 @@ function renderTier(data, { canWrite, frozen }) {
   const section = (title, blurb, list) => {
     if (!list.length) {
       return `<div class="shadow-tier"><h3 class="shadow-tier-title scan-funnel-board-title">${escapeHtml(title)}</h3>
-        <p class="muted">${escapeHtml(blurb)}</p>
-        <p class="muted">None right now.</p></div>`;
+        </div>`;
     }
     return `<div class="shadow-tier">
       <h3 class="shadow-tier-title scan-funnel-board-title">${escapeHtml(title)} (${list.length})</h3>
@@ -239,12 +237,12 @@ function renderTier(data, { canWrite, frozen }) {
   return (
     section(
       "Still testing",
-      "Observe-only or off.",
+      "",
       working,
     ) +
     section(
       "Already enforcing",
-      "Live enforcement.",
+      "",
       live,
     )
   );
@@ -252,7 +250,7 @@ function renderTier(data, { canWrite, frozen }) {
 
 function paintShadowSnapshot(stateName, opts = {}) {
   paintSystemPanelSnapshot("shadowScoreboardSnapshot", "shadowScoreboardSection", stateName, {
-    hint: "Plugin path: OFF → SHADOW → LIVE",
+    hint: "",
     kpis: [
       { label: "WOULD-HAVE", sub: "actions", value: opts.would ?? "—", tone: opts.would > 0 ? "warn" : "success" },
       { label: "WORKING", sub: "on", value: opts.working ?? "—", tone: "neutral" },
@@ -383,18 +381,18 @@ export function renderShadowScoreboardPanel(panel, data, error) {
   }
   if (!data || !Array.isArray(data.plugins) || data.plugins.length === 0) {
     paintSystemPanelAlert(panel, "empty", {
-      headline: "No results yet",
-      message: "Run a scan first to populate would-have counters.",
+      headline: "",
+      message: "",
     });
     setSystemStatusStrip(
       "shadowScoreboardStatusStrip",
       "empty",
-      "No shadow scoreboard data.",
-      "Run a scan first to populate would-have counters.",
+      "",
+      "",
     );
     paintShadowSnapshot("empty", {
-      title: "No shadow scoreboard data.",
-      detail: "Run a scan first to populate would-have counters.",
+      title: "",
+      detail: "",
     });
     updateShadowWorkbenchTeaser(null);
     return;
@@ -410,7 +408,7 @@ export function renderShadowScoreboardPanel(panel, data, error) {
     );
   }
   if (canWrite) meta.push("Local toggles enabled");
-  else meta.push("Read-only workbench");
+  else meta.push("");
   const metaHtml = meta.length ? `<div class="muted" style="margin-bottom: 8px;">${meta.join(" · ")}</div>` : "";
   const html =
     metaHtml +
@@ -431,8 +429,8 @@ export function renderShadowScoreboardPanel(panel, data, error) {
     data.restart_required
       ? data.restart_detail || "Restart required."
       : lacking > 0
-        ? "Review session gaps before promoting any plugin to LIVE."
-        : "No trial-run friction this window; base-signal PF gates still apply.",
+        ? `${lacking}`
+        : "",
   );
   paintShadowSnapshot(statusState, {
     would: total,
@@ -441,7 +439,7 @@ export function renderShadowScoreboardPanel(panel, data, error) {
     title: data.summary?.teaser || `${total} would-have actions.`,
     detail: data.restart_required
       ? data.restart_detail
-      : "Toggle modes below; LIVE requires green checklist + typed PROMOTE phrase.",
+      : "",
   });
   writePriorSnapshot(data);
   updateShadowWorkbenchTeaser(data);
@@ -454,16 +452,16 @@ export async function refreshShadowScoreboard() {
   setSystemStatusStrip(
     "shadowScoreboardStatusStrip",
     "loading",
-    "Loading shadow scoreboard.",
-    "Fetching plugin roster and would-have counters.",
+    "",
+    "",
   );
   paintShadowSnapshot("loading", {
-    title: "Loading shadow scoreboard.",
-    detail: "Fetching plugin roster and would-have counters.",
+    title: "",
+    detail: "",
   });
   panel.innerHTML = `<div class="async-state async-state--loading muted" role="status">
     <span class="async-spinner" aria-hidden="true"></span>
-    <span>Loading shadow workbench…</span>
+    <span></span>
   </div>`;
   const out = await api.get("/api/cockpit/shadow-scoreboard");
   if (!out.ok) {

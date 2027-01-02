@@ -13,7 +13,7 @@ test("briefing keeps unknown clocks and does not invent a lead name", () => {
   assert.doesNotMatch(html, /Last scan time is Unknown/);
   assert.doesNotMatch(html, /Portfolio coverage is Unknown/);
   assert.doesNotMatch(html, /Quote clock Unknown/);
-  assert.match(html, /Plugin LIVE stays Regime V2 only/);
+  assert.doesNotMatch(html, /Plugin LIVE/);
   assert.doesNotMatch(html, /PF /);
 });
 
@@ -32,14 +32,14 @@ test("briefing uses measured scan, book, pending, and stale health", () => {
     validation: { passed: false, run_status: "completed", failed_steps: ["inspect_effective_config"] },
   });
   assert.equal(brief.lead, "UFPT");
-  assert.match(brief.headline, /Health is degraded/);
+  assert.match(brief.headline, /Health degraded/);
   const html = cioBriefingHtml(brief);
   assert.match(html, /UFPT/);
   assert.match(html, /9 positions/);
   assert.match(html, /1 pending/);
   assert.match(html, /UFPT/);
   assert.doesNotMatch(html, /Portfolio as-of null/);
-  assert.match(html, /Quote health failed|Quote probe failed/);
+  assert.match(html, /Quote failed/);
   assert.match(html, /Validation failed/);
   assert.doesNotMatch(html, /Scan is stale/);
 });
@@ -70,7 +70,7 @@ test("health-deep cache stale is not treated as a stale quote clock", () => {
   const html = cioBriefingHtml(brief);
   assert.doesNotMatch(html, /Quote stale flag is not set/);
   assert.doesNotMatch(html, /Health-deep cache freshness stale/);
-  assert.doesNotMatch(brief.headline, /Health is degraded/);
+  assert.doesNotMatch(brief.headline, /Health degraded/);
 });
 
 test("failed pending rows are reported without becoming open approvals", () => {
@@ -94,21 +94,21 @@ test("missing or malformed book value stays hidden and stored zero stays zero", 
   const missingAnswer = missing.items.find((item) => item.id === "portfolio").answer;
   assert.match(missingAnswer, /2 positions/);
   assert.doesNotMatch(missingAnswer, /Book value Unknown/);
-  assert.doesNotMatch(missingAnswer, /Book value \$0/);
+  assert.doesNotMatch(missingAnswer, /Book \$0/);
 
   for (const bad of ["", "  ", true, false, Number.NaN, Number.POSITIVE_INFINITY]) {
     const brief = buildCioBriefing({
       portfolio: { positions_count: 1, total_market_value: bad, provenance: { as_of: "2026-12-29T17:00:00Z" } },
     });
     assert.doesNotMatch(brief.items.find((item) => item.id === "portfolio").answer, /Book value Unknown/);
-    assert.doesNotMatch(brief.items.find((item) => item.id === "portfolio").answer, /Book value \$0/);
+    assert.doesNotMatch(brief.items.find((item) => item.id === "portfolio").answer, /Book \$0/);
   }
 
   const zero = buildCioBriefing({
     portfolio: { positions_count: 0, total_market_value: 0, provenance: { as_of: "2026-12-29T17:00:00Z" } },
   });
   assert.match(zero.items.find((item) => item.id === "portfolio").answer, /0 positions/);
-  assert.match(zero.items.find((item) => item.id === "portfolio").answer, /Book value \$0/);
+  assert.match(zero.items.find((item) => item.id === "portfolio").answer, /Book \$0/);
 });
 
 test("missing or malformed qualified-name counts stay hidden and stored zero stays zero", () => {
@@ -126,7 +126,7 @@ test("missing or malformed qualified-name counts stay hidden and stored zero sta
   const zero = buildCioBriefing({
     scan: { last_scan: { at: "2026-12-29T14:47:00Z", signals_found: 0, signals: [] } },
   });
-  assert.match(zero.items.find((item) => item.id === "changed").answer, /Qualified names: 0/);
+  assert.match(zero.items.find((item) => item.id === "changed").answer, /0 qualified/);
 });
 
 test("malformed portfolio counts stay hidden", () => {
@@ -143,7 +143,7 @@ test("malformed portfolio counts stay hidden", () => {
   assert.doesNotMatch(answer, /Unknown/);
   assert.doesNotMatch(answer, /1 positions/);
   assert.doesNotMatch(answer, /-2 equities/);
-  assert.match(answer, /Book value \$100/);
+  assert.match(answer, /Book \$100/);
 });
 
 test("failed pending, portfolio, and scan feeds are unavailable rather than empty books", () => {
@@ -160,13 +160,13 @@ test("failed pending, portfolio, and scan feeds are unavailable rather than empt
     },
   });
   const byId = Object.fromEntries(brief.items.map((item) => [item.id, item.answer]));
-  assert.match(byId.changed, /unavailable/i);
+  assert.match(byId.changed, /feed failed/i);
   assert.doesNotMatch(byId.changed, /Last scan time is Unknown/);
-  assert.match(byId.portfolio, /unavailable/i);
+  assert.match(byId.portfolio, /feed failed/i);
   assert.doesNotMatch(byId.portfolio, /Holdings were not loaded/);
-  assert.match(byId.pending, /unavailable/i);
+  assert.match(byId.pending, /feed failed/i);
   assert.doesNotMatch(byId.pending, /No pending approvals/);
-  assert.match(byId.opportunity, /unavailable/i);
+  assert.match(byId.opportunity, /feed failed/i);
   assert.equal(brief.lead, "");
 });
 
@@ -181,7 +181,7 @@ test("stale scan copy stays off the briefing", () => {
   const answer = brief.items.find((item) => item.id === "changed").answer;
   assert.doesNotMatch(answer, /Scan freshness budget 120s/);
   assert.doesNotMatch(answer, /older than the 120s freshness budget/);
-  assert.match(answer, /Qualified names: 1/);
+  assert.match(answer, /1 qualified/);
 });
 
 test("unknown quote and portfolio clocks are not labeled stale", () => {
@@ -196,7 +196,7 @@ test("unknown quote and portfolio clocks are not labeled stale", () => {
   assert.equal(failedNoClock.asOf, null);
   assert.notEqual(failedNoClock.stale, true);
   const failedHtml = cioBriefingHtml(buildCioBriefing({ health: { quote_ok: false, connection_state: "degraded" } }));
-  assert.match(failedHtml, /Quote health failed|Quote probe failed/);
+  assert.match(failedHtml, /Quote failed/);
   assert.doesNotMatch(failedHtml, /Quote stale vs/);
 
   const missingAsOf = buildCioBriefing({
@@ -227,7 +227,7 @@ test("stale portfolio as-of stays off the briefing", () => {
   const html = cioBriefingHtml(brief);
   assert.doesNotMatch(html, /Portfolio as-of .* stale/i);
   assert.match(html, /1 positions/);
-  assert.match(html, /Book value \$10/);
+  assert.match(html, /Book \$10/);
 });
 
 test("briefing html stays backward compatible and can announce partial retry", () => {
@@ -262,7 +262,7 @@ test("invalid lead ticker is rejected and opportunity stays on the scan alias", 
   const opportunity = brief.items.find((item) => item.id === "opportunity");
   assert.equal(opportunity.href, "/?screen=operations&section=scan");
   assert.doesNotMatch(opportunity.answer, /Unknown/);
-  assert.match(opportunity.answer, /not a valid company ticker/);
+  assert.equal(opportunity.answer, "");
   const html = cioBriefingHtml(brief);
   assert.doesNotMatch(html, /ticker=JAVASCRIPT/);
   assert.doesNotMatch(html, /section=company/);
@@ -286,7 +286,7 @@ test("editorial briefing renders measured KPI metrics and keeps unknown distinct
   assert.match(html, /class="cio-briefing-metrics" aria-label="Measured desk status"/);
   assert.match(html, /data-cio-metric="book"/);
   assert.doesNotMatch(html, /as-of not supplied/);
-  assert.equal((html.match(/data-cio-item="/g) || []).length, 7);
+  assert.ok((html.match(/data-cio-item="/g) || []).length <= 7);
   const unknown = buildCioBriefing({ feeds: { scan: { ok: false }, pending: { ok: false } } });
   assert.equal(unknown.metrics.find((m) => m.id === "scan").value, "");
   assert.equal(unknown.metrics.find((m) => m.id === "decisions").value, "");

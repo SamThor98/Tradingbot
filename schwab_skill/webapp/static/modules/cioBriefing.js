@@ -529,27 +529,27 @@ export function buildCioBriefing(input = {}) {
   const items = [
     {
       id: "changed",
-      question: "What changed since the last review?",
+      question: "Scan",
       answer: scanFailed
-        ? "Scan summary feed is unavailable."
+        ? "Scan feed failed"
         : [
-            measuredCount(signals) != null ? `Qualified names: ${count(signals)}.` : "",
+            measuredCount(signals) != null ? `${count(signals)} qualified` : "",
           ]
             .filter(Boolean)
-            .join(" ") || "No scan stored.",
+            .join(" ") || "",
       href: "/?screen=operations&section=scan",
       hrefLabel: "Open scan",
     },
     {
       id: "portfolio",
-      question: "What matters to the portfolio today?",
+      question: "Portfolio",
       answer: portfolioFailed
-        ? "Portfolio feed is unavailable."
+        ? "Portfolio feed failed"
         : [
             positions == null ? "" : `${count(positions)} positions`,
             hasOwn(portfolio, "equity_count") && equity != null ? `${count(equity)} equities` : "",
             hasOwn(portfolio, "option_count") && options != null ? `${count(options)} options` : "",
-            measuredAmount(bookValue) != null ? `Book value ${money(bookValue)}.` : "",
+            measuredAmount(bookValue) != null ? `Book ${money(bookValue)}` : "",
           ]
             .filter(Boolean)
             .join(" "),
@@ -558,37 +558,37 @@ export function buildCioBriefing(input = {}) {
     },
     {
       id: "hurt",
-      question: "What could hurt the book, and through which holdings?",
+      question: "Risk",
       answer: healthFailed
-        ? "Health feed is unavailable."
+        ? "Health feed failed"
         : quoteFailed
-          ? "Quote health failed. Position marks may lag. Review holdings before acting."
+          ? "Quote failed"
           : scanFailed
-            ? "Scan summary feed is unavailable. Review health and holdings before new risk."
+            ? "Scan feed failed"
             : healthState && healthState !== "Unknown"
               ? `Health ${healthState}.`
-              : "No live order path from this briefing.",
+              : "",
       href: "/?screen=diagnostics&section=health",
       hrefLabel: "Open health",
     },
     {
       id: "opportunity",
-      question: "Which opportunity deserves investigation?",
+      question: "Top idea",
       answer: scanFailed
-        ? "Scan summary feed is unavailable."
+        ? "Scan feed failed"
         : lead
-          ? `${lead} is the first stored scan name. Rank is not a trade instruction.`
+          ? lead
           : rejectedLead
-            ? `${rejectedLead} is not a valid company ticker.`
-            : "No scan name is stored.",
+            ? ""
+            : "",
       href: lead ? `${CIO_COMPANY_HREF_PREFIX}${encodeURIComponent(lead)}` : "/?screen=operations&section=scan",
       hrefLabel: lead ? "Open company desk" : "Open scan",
     },
     {
       id: "pending",
-      question: "What decisions are pending?",
+      question: "Pending",
       answer: pendingFailedFeed || pendingMalformed
-        ? "Pending queue feed is unavailable."
+        ? "Queue feed failed"
         : pendingOpen.length
           ? `${pendingOpen.length} pending` +
             (pendingNames.length ? ` (${pendingNames.join(", ")})` : "") +
@@ -597,18 +597,18 @@ export function buildCioBriefing(input = {}) {
             ? `${pendingFailed.length} failed queue row${pendingFailed.length === 1 ? "" : "s"}` +
               (failedNames.length ? ` (${failedNames.join(", ")})` : "") +
               "."
-            : "No pending approvals.",
+            : "0 pending",
       href: "/?screen=operations&section=inbox",
       hrefLabel: "Open decision inbox",
     },
     {
       id: "trust",
-      question: "What needs attention?",
+      question: "Health",
       answer: [
-        scanFailed ? "Scan summary feed is unavailable." : "",
-        portfolioFailed ? "Portfolio feed is unavailable." : "",
-        healthFailed ? "Health feed is unavailable." : quoteFailed ? "Quote probe failed." : "",
-        validationFailed ? "Validation feed is unavailable." : validation ? `Validation ${validation}.` : "",
+        scanFailed ? "Scan feed failed" : "",
+        portfolioFailed ? "Portfolio feed failed" : "",
+        healthFailed ? "Health feed failed" : quoteFailed ? "Quote failed" : "",
+        validationFailed ? "Validation feed failed" : validation ? `Validation ${validation}` : "",
       ]
         .filter(Boolean)
         .join(" "),
@@ -617,10 +617,9 @@ export function buildCioBriefing(input = {}) {
     },
     {
       id: "system",
-      question: "What changed in the system, and what remains blocked?",
+      question: "System",
       answer:
-        "Plugin LIVE stays Regime V2 only. Promotion floors and Stage 2b remain operator decisions." +
-        (validationFailed ? " Validation feed unavailable." : validation ? ` Validation ${validation}.` : ""),
+        (validationFailed ? "Validation feed failed" : validation && validation !== "Unknown" ? `Validation ${validation}` : ""),
       href: "/?screen=diagnostics&section=decision",
       hrefLabel: "Open decision panel",
     },
@@ -628,13 +627,13 @@ export function buildCioBriefing(input = {}) {
 
   const anyFeedFailed = scanFailed || portfolioFailed || pendingFailedFeed || healthFailed || validationFailed;
   const headline = anyFeedFailed
-    ? "Some briefing feeds failed."
+    ? "Feed error"
     : quoteFailed
-      ? "Health is degraded. Review pending decisions before new risk."
+      ? "Health degraded"
       : pendingOpen.length
-        ? `${pendingOpen.length} pending decision${pendingOpen.length === 1 ? "" : "s"}.`
+        ? `${pendingOpen.length} pending`
         : lead
-          ? `${lead} is the first scan name.`
+          ? lead
           : "";
 
   // Same measured values as the detailed answers; missing is never zero.
@@ -701,7 +700,7 @@ export function cioBriefingLoadingHtml(label = "Loading.") {
 }
 
 export function cioBriefingHtml(brief, options = {}) {
-  const items = Array.isArray(brief?.items) ? brief.items.filter((item) => item && (item.answer || item.href)) : [];
+  const items = Array.isArray(brief?.items) ? brief.items.filter((item) => item && String(item.answer || "").trim()) : [];
   const rows = items
     .map(
       (item) => `<li class="cio-briefing-item" data-cio-item="${escapeHtml(item.id)}">
@@ -719,7 +718,7 @@ export function cioBriefingHtml(brief, options = {}) {
     state === "error"
       ? "Briefing feeds failed."
         : state === "partial"
-        ? "Some briefing feeds failed."
+        ? "Feed error"
         : state === "loading"
           ? "Refreshing."
           : "";
@@ -736,8 +735,8 @@ export function cioBriefingHtml(brief, options = {}) {
   const metricsHtml = cioMetricsHtml(brief?.metrics);
   return `<header class="cio-briefing-header">
     <div class="cio-briefing-eyebrow"><p class="cio-briefing-kicker">CIO briefing</p>
-      ${brief?.evidenceState ? cioHrefHtml("/?screen=diagnostics&section=health", brief.evidenceState) : ""}</div>
-    <h2 class="cio-briefing-headline">${htmlText(brief?.headline || "CIO briefing")}</h2>
+
+    ${brief?.headline ? `<h2 class="cio-briefing-headline">${htmlText(brief.headline)}</h2>` : `<h2 class="cio-briefing-headline visually-hidden">CIO briefing</h2>`}
     <p class="muted cio-briefing-subtitle"></p>
     </header>
     ${statusHtml}

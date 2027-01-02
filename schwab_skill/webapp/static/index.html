@@ -179,7 +179,7 @@
           <ul id="navTickerSearchList" class="ticker-hub-search-list" role="listbox" hidden></ul>
         </form>
         <a href="/?screen=backtest&amp;section=os" class="btn secondary small" title="OS">OS</a>
-        <button type="button" class="btn secondary small" data-help-key="four_pillars" aria-expanded="false">Help</button>
+        
         <button id="refreshBtn" class="btn secondary small" type="button">Refresh</button>
         <button id="scanBtn" class="btn primary small" type="button">Run Scan</button>
         <span id="deskMarketStatus" class="desk-status-chip" data-state="unknown">Market -</span>
@@ -197,7 +197,7 @@
           <button id="notifClearBtn" class="btn small secondary" type="button">Clear all</button>
         </div>
         <ul id="notifList" class="notif-list">
-          <li class="muted">No saved alerts.</li>
+          <li class="muted" hidden></li>
         </ul>
       </div>
     </header>
@@ -327,9 +327,9 @@
         aria-live="polite"
         aria-hidden="true"
       >
-        <strong>Connect Schwab to unlock scans and trades</strong>
+        <strong>Connect Schwab</strong>
         <p id="connectSchwabBannerText" class="muted" style="margin: 0.35rem 0 0">
-          Link Schwab to scan and trade.
+          
         </p>
         <div class="inline-form compact" style="margin-top: 0.5rem">
           <a class="btn small primary" href="/?screen=diagnostics#onboardingSection" data-system-lane-jump="connect">Go to Connect Schwab</a>
@@ -344,7 +344,6 @@
       >
         <strong>Operator trading halt</strong>
         <p id="platformKillSwitchBannerText" class="muted" style="margin: 0.35rem 0 0">
-          New risk-increasing orders are blocked.
         </p>
         <small id="platformKillSwitchBannerFresh" class="muted" data-freshness="unknown" style="margin-top: 0.35rem" hidden></small>
       </section>
@@ -363,7 +362,7 @@
         <div id="iwmGateBody" aria-live="polite">
           <p class="iwm-gate-kicker">IWM gate</p>
           <h2 class="iwm-gate-headline">IWM gate</h2>
-          <p class="muted">Long-only when IWM is at or above its 200-day SMA.</p>
+          <p class="muted"></p>
         </div>
       </section>
       <section id="decisionInboxSection" class="card decision-inbox operations-surface" aria-label="Decision inbox" data-state="loading">
@@ -383,7 +382,6 @@
       <section id="catalystScorecardSection" class="card operations-surface catalyst-scorecard" aria-label="Catalyst scorecard" data-state="loading">
         <div class="section-title">
           <h2>Catalyst scorecard</h2>
-          <small class="muted">20-session excess vs SPY</small>
         </div>
         <div id="catalystScorecardBody" role="status">
           <p class="muted"></p>
@@ -392,7 +390,6 @@
       <section id="stage2ForwardScorecardSection" class="card operations-surface stage2-forward-scorecard" aria-label="Stage 2 v4 forward paper scorecard" data-state="loading">
         <div class="section-title">
           <h2>Stage 2 v4 forward paper</h2>
-          <small class="muted">First read at 10 trades</small>
         </div>
         <div id="stage2ForwardScorecardBody" role="status">
           <p class="muted"></p>
@@ -423,7 +420,6 @@
       <section id="retestStatusSection" class="card operations-surface retest-status" aria-label="Retest status" data-state="loading">
         <div class="section-title">
           <h2>Retest status</h2>
-          <small class="muted">Bounce, failed retest, or no retest yet.</small>
         </div>
         <div id="retestStatusBody" role="status">
           <p class="muted"></p>
@@ -434,17 +430,17 @@
           <div class="today-summary-kpi">
             <span class="today-summary-label">Tradeable</span>
             <strong id="todaySummarySignals" class="today-summary-value mono-nums" data-unavailable="true">-</strong>
-            <small id="todaySummarySignalsHint" class="muted">no scan yet</small>
+            <small id="todaySummarySignalsHint" class="muted"></small>
           </div>
           <div class="today-summary-kpi" id="todayPendingKpi" role="button" tabindex="0" aria-controls="pendingSection">
             <span class="today-summary-label">Pending</span>
             <strong id="todaySummaryPending" class="today-summary-value mono-nums" data-unavailable="true">-</strong>
-            <small id="todaySummaryPendingHint" class="muted">loading queue</small>
+            <small id="todaySummaryPendingHint" class="muted"></small>
           </div>
           <div class="today-summary-kpi">
             <span class="today-summary-label">Last scan</span>
             <strong id="todaySummaryScan" class="today-summary-value">-</strong>
-            <small id="todaySummaryScanHint" class="muted">run scan to begin</small>
+            <small id="todaySummaryScanHint" class="muted"></small>
           </div>
         </div>
         <div class="today-summary-actions inline-form compact">
@@ -464,7 +460,7 @@
         <div class="action-center-icon" aria-hidden="true"></div>
         <div class="action-center-body">
           <strong id="actionCenterTitle">Next Action</strong>
-          <p id="actionCenterText" class="muted">Ready. Run Scan to load candidates.</p>
+          <p id="actionCenterText" class="muted"></p>
         </div>
       </section>
 
@@ -486,7 +482,7 @@
         <h2 id="workflowPrimaryHeading" class="workflow-primary-heading today-stack-retired" hidden>Operations workflow</h2>
         <div id="workflowStatusStrip" class="operations-status-strip operations-status-strip--workflow today-stack-retired" data-state="empty" aria-live="polite" hidden>
           <span class="operations-status-pill">Clear</span>
-          <strong>No scan this session.</strong>
+          <strong></strong>
           <span class="muted"></span>
         </div>
         <div id="workflowSnapshot" class="operations-panel-snapshot today-stack-retired" data-state="empty" aria-live="polite" hidden></div>
@@ -506,7 +502,7 @@
             </li>
           </ol>
         </nav>
-        <p class="muted workflow-strapline operations-surface hidden workspace-intro--deprecated">Scan -> evaluate -> stage -> approve.</p>
+        <p class="muted workflow-strapline operations-surface hidden workspace-intro--deprecated"></p>
         <div class="operate-kanban">
         <article id="scanSection" class="card card--primary-task kanban-lane" data-state="empty">
           <div class="kanban-lane-head visually-hidden">
@@ -517,19 +513,19 @@
           <div class="section-title">
             <h2>Scan results</h2>
             <div class="scan-title-meta">
-              <small id="scanMeta" class="muted">No scan yet.</small>
+              <small id="scanMeta" class="muted"></small>
               <small id="scanFresh" class="muted" data-freshness="unknown" hidden></small>
               <div class="scan-mode-wrap">
                 <label class="muted scan-mode-label" for="scanModeSelect">
                   Breakout mode
                   <span
                     class="scan-mode-info"
-                    title="Balanced: score >= 50 and volume ratio >= 1.1. Strict: score >= 60 and volume ratio >= 1.2."
+                    title="Score and volume gates"
                     aria-label="Mode threshold definitions"
                     >&#9432;</span
                   >
                 </label>
-                <select id="scanModeSelect" title="Balanced keeps more candidates; Strict raises score and volume requirements.">
+                <select id="scanModeSelect">
                   <option value="balanced" selected>Balanced</option>
                   <option value="strict">Strict</option>
                 </select>
@@ -537,14 +533,14 @@
               <small id="scanModeHelperText" class="muted scan-mode-helper">
                 
               </small>
-              <span id="scanGateModesChip" class="chip scan-gate-modes-chip hidden" title="Active gate modes for this scan profile"></span>
+              <span id="scanGateModesChip" class="chip scan-gate-modes-chip hidden" title="Gate modes"></span>
               <span id="scanTopStrategy" class="chip">Top Strategy: --</span>
               <button
                 type="button"
                 id="scanBlockersChip"
                 class="chip scan-blockers-chip hidden"
                 aria-expanded="false"
-                title="Open scan funnel to see where symbols dropped out"
+                title="Drop-offs"
               >
                 <span aria-hidden="true">&#9888;</span>
                 <span id="scanBlockersChipCount">0</span> drop-offs
@@ -553,11 +549,11 @@
           </div>
           <div id="scanStatusStrip" class="operations-status-strip" data-state="empty" aria-live="polite">
             <span class="operations-status-pill">Clear</span>
-            <strong>No scan yet.</strong>
+            <strong></strong>
             <span class="muted"></span>
           </div>
           <div id="scanFunnelMark" class="scan-funnel-mark" hidden></div>
-          <div id="todayCanActStrip" class="can-act-strip" aria-label="Can I act on this scan"></div>
+          <div id="todayCanActStrip" class="can-act-strip" aria-label="Scan action"></div>
           <div id="scanIntegrityBanner" class="scan-integrity-banner hidden" role="status" aria-live="polite"></div>
           <div id="scanFunnelFilterBanner" class="scan-funnel-filter-host hidden" aria-live="polite"></div>
           <div id="scanJobProgressWrap" class="job-progress-wrap hidden" aria-label="Scan job progress">
@@ -569,7 +565,7 @@
               <div class="scan-list-header">
                 <div class="scan-list-title-wrap">
                   <h3 class="scan-list-title">Qualified breakouts</h3>
-                  <small id="scanQualifiedMeta" class="muted">No scan yet.</small>
+                  <small id="scanQualifiedMeta" class="muted"></small>
                 </div>
                 <div class="scan-list-filters">
                 <div
@@ -623,9 +619,9 @@
                       <th class="sortable-th" data-sort-key="strategy" aria-sort="none" tabindex="0" title="Sort by strategy">Strategy<span class="sort-indicator" aria-hidden="true"></span></th>
                       <th class="sortable-th" data-sort-key="volume_ratio" aria-sort="none" tabindex="0" title="Sort by relative volume">Vol<span class="sort-indicator" aria-hidden="true"></span></th>
                       <th class="sortable-th" data-sort-key="price" aria-sort="none" tabindex="0" title="Sort by price">Price<span class="sort-indicator" aria-hidden="true"></span></th>
-                      <th class="sortable-th" data-sort-key="score" aria-sort="none" tabindex="0" title="Rank by live score. 1 is the top.">Rank<span class="sort-indicator" aria-hidden="true"></span></th>
-                      <th class="sortable-th" data-sort-key="analog_neighborhood_pf" aria-sort="none" tabindex="0" title="Shadow analog neighborhood PF (operator sort only; not live rank)">Analog<span class="sort-indicator" aria-hidden="true"></span></th>
-                      <th class="sortable-th" data-sort-key="stop" aria-sort="none" tabindex="0" title="Advisory stop (matches Brief)">Stop<span class="sort-indicator" aria-hidden="true"></span></th>
+                      <th class="sortable-th" data-sort-key="score" aria-sort="none" tabindex="0" title="Rank">Rank<span class="sort-indicator" aria-hidden="true"></span></th>
+                      <th class="sortable-th" data-sort-key="analog_neighborhood_pf" aria-sort="none" tabindex="0" title="Analog">Analog<span class="sort-indicator" aria-hidden="true"></span></th>
+                      <th class="sortable-th" data-sort-key="stop" aria-sort="none" tabindex="0" title="Stop">Stop<span class="sort-indicator" aria-hidden="true"></span></th>
                       <th class="sortable-th scan-th-actions" data-sort-key="actions" aria-sort="none" tabindex="0" title="Sort by actionable rows">Actions<span class="sort-indicator" aria-hidden="true"></span></th>
                     </tr>
                   </thead>
@@ -642,9 +638,7 @@
                   Near-miss breakouts
                   <span id="nearMissSummaryCount" class="muted">(0)</span>
                 </summary>
-                <p class="muted scan-near-miss-copy">
-                  Below current thresholds.
-                </p>
+                <p class="muted scan-near-miss-copy"></p>
                 <div class="table-wrap near-miss-table-wrap">
                   <table class="scan-candidates-table scan-candidates-table--triage">
                     <caption class="visually-hidden">Near-miss breakout candidates</caption>
@@ -666,9 +660,9 @@
                         <th class="sortable-th" data-sort-key="strategy" aria-sort="none" tabindex="0" title="Sort by strategy">Strategy<span class="sort-indicator" aria-hidden="true"></span></th>
                         <th class="sortable-th" data-sort-key="volume_ratio" aria-sort="none" tabindex="0" title="Sort by relative volume">Vol<span class="sort-indicator" aria-hidden="true"></span></th>
                         <th class="sortable-th" data-sort-key="price" aria-sort="none" tabindex="0" title="Sort by price">Price<span class="sort-indicator" aria-hidden="true"></span></th>
-                        <th class="sortable-th" data-sort-key="score" aria-sort="none" tabindex="0" title="Rank by live score. 1 is the top.">Rank<span class="sort-indicator" aria-hidden="true"></span></th>
-                        <th class="sortable-th" data-sort-key="analog_neighborhood_pf" aria-sort="none" tabindex="0" title="Shadow analog neighborhood PF (operator sort only; not live rank)">Analog<span class="sort-indicator" aria-hidden="true"></span></th>
-                        <th class="sortable-th" data-sort-key="stop" aria-sort="none" tabindex="0" title="Advisory stop (matches Brief)">Stop<span class="sort-indicator" aria-hidden="true"></span></th>
+                        <th class="sortable-th" data-sort-key="score" aria-sort="none" tabindex="0" title="Rank">Rank<span class="sort-indicator" aria-hidden="true"></span></th>
+                        <th class="sortable-th" data-sort-key="analog_neighborhood_pf" aria-sort="none" tabindex="0" title="Analog">Analog<span class="sort-indicator" aria-hidden="true"></span></th>
+                        <th class="sortable-th" data-sort-key="stop" aria-sort="none" tabindex="0" title="Stop">Stop<span class="sort-indicator" aria-hidden="true"></span></th>
                         <th class="sortable-th scan-th-actions" data-sort-key="actions" aria-sort="none" tabindex="0" title="Sort by actionable rows">Actions<span class="sort-indicator" aria-hidden="true"></span></th>
                       </tr>
                     </thead>
@@ -691,7 +685,6 @@
               <div class="pead-canary-head">
                 <div>
                   <h3 class="pead-canary-title">PEAD canary sleeve</h3>
-                  <small class="muted">Paper top-5. Not executable.</small>
                 </div>
                 <span id="peadCanaryMeta" class="muted small mono-nums" aria-live="polite"></span>
               </div>
@@ -731,16 +724,16 @@
           <div class="kanban-lane-head visually-hidden">
             <span class="kanban-lane-step">Lane 2</span>
             <strong>Evaluate setup</strong>
-            <p id="scanDetailLaneSummary" class="kanban-lane-summary" data-state="empty" aria-live="polite">Select a row.</p>
+            <p id="scanDetailLaneSummary" class="kanban-lane-summary" data-state="empty" aria-live="polite"></p>
           </div>
           <div class="scan-detail-header">
             <h3 id="scanDetailTicker" hidden></h3>
             <section id="scanDetailTrade" class="scan-detail-trade" aria-label="Trade">
-              <p id="scanDetailTradeEntry">Select a name from the list.</p>
+              <p id="scanDetailTradeEntry"></p>
               <p id="scanDetailTradeStop" hidden></p>
               <p id="scanDetailTradeSize" hidden></p>
             </section>
-            <p id="scanDetailStrategy" class="muted today-stack-retired" hidden>Select a name.</p>
+            <p id="scanDetailStrategy" class="muted today-stack-retired" hidden></p>
             <div id="scanDetailTrust" class="scan-detail-trust today-stack-retired" hidden></div>
           </div>
           <div id="scanDetailChartInterval" class="scan-detail-chart-interval" role="group" aria-label="Chart interval">
@@ -757,7 +750,7 @@
           </div>
           <div id="scanDetailStatusStrip" class="operations-status-strip today-stack-retired" data-state="empty" aria-live="polite" hidden>
             <span class="operations-status-pill">Clear</span>
-            <strong>No ticker selected.</strong>
+            <strong></strong>
             <span class="muted"></span>
           </div>
           <div id="scanDetailSnapshot" class="operations-panel-snapshot today-stack-retired" data-state="empty" aria-live="polite" hidden></div>
@@ -837,7 +830,7 @@
               id="clearPendingBtn"
               class="btn-clear-pending"
               disabled
-              title="Reject all pending trades (clears the queue)"
+              title=""
               aria-label="Clear all pending trades"
             >
               x
@@ -875,7 +868,7 @@
               <label class="field-label" for="manualPendingTicker">Ticker</label>
               <input id="manualPendingTicker" type="text" placeholder="AAPL" maxlength="16" autocomplete="off" />
               <label class="field-label" for="manualPendingQty">Qty</label>
-              <input id="manualPendingQty" type="number" min="1" step="1" placeholder="Auto" title="Leave blank to size from strategy presets" />
+              <input id="manualPendingQty" type="number" min="1" step="1" placeholder="Auto" title="" />
               <label class="field-label" for="manualPendingNote">Note</label>
               <input id="manualPendingNote" type="text" placeholder="Why you are staging this" />
               <button id="manualPendingBtn" class="btn secondary" type="button">Add to queue</button>
@@ -897,7 +890,7 @@
             </button>
           </details>
           <div id="pendingBoard" class="task-board">
-            <div class="task-empty muted">No trades yet.</div>
+            <div class="task-empty muted" hidden></div>
           </div>
         </article>
         </div>
@@ -1026,9 +1019,9 @@
         <details id="settledLessonsFold" class="today-fold">
           <summary class="today-fold-summary">
             <span class="settled-lessons-title">Settled lessons</span>
-            <span id="settledLessonsMeta" class="muted small mono-nums" aria-live="polite">Loading...</span>
+            <span id="settledLessonsMeta" class="muted small mono-nums" aria-live="polite"></span>
           </summary>
-          <p class="muted small settled-lessons-lede">Keep, Sharpen, or Revert.</p>
+          <p class="muted small settled-lessons-lede"></p>
           <div id="settledLessonsBody">
             <p class="muted small"></p>
           </div>
@@ -1047,7 +1040,7 @@
       </section>
 
       <section id="catalystJournalEntrySection" class="card research-surface" aria-label="Catalyst journal entry" data-async-state="idle">
-        <p class="muted">Log a catalyst call.</p>
+        <p class="muted"></p>
       </section>
 
       <form id="researchDeskSearch" class="research-desk-searchbar research-surface" role="search" aria-label="Open company file">
@@ -1194,8 +1187,8 @@
         </summary>
         <div id="sectorsStatusStrip" class="research-status-strip" data-state="empty" aria-live="polite">
           <span class="research-status-pill">Clear</span>
-          <strong>Sector leadership not loaded.</strong>
-          <span class="muted">Open this disclosure to load 21-day relative strength.</span>
+          <strong></strong>
+          <span class="muted"></span>
         </div>
         <div id="sectorGrid" class="sector-grid"></div>
       </details>
@@ -1209,7 +1202,7 @@
       </section>
       <section id="catalystCalendarSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Forward catalyst calendar">
         <h2 class="visually-hidden">Catalysts</h2>
-        <p class="catalyst-calendar-kicker">Tier 1 &amp; 2 only  |  $0 public sources  |  Read-only</p>
+        <p class="catalyst-calendar-kicker">Tier 1 &amp; 2</p>
         <div class="catalyst-calendar-controls">
           <label>Ticker <input id="catalystCalendarTicker" maxlength="10" autocomplete="off" spellcheck="false" placeholder="PLAB" /></label>
           <label>Tier
@@ -1231,12 +1224,12 @@
           <button type="button" class="btn small" id="catalystCalendarApplyBtn">Apply filters</button>
           <button type="button" class="btn small secondary" id="catalystCalendarRefreshBtn">Refresh</button>
         </div>
-        <p class="catalyst-impact-link"><a href="#catalystImpactSection" data-research-tab-link="impact">Open Catalyst Impact</a> for filing-cited revenue estimates.</p>
+        <p class="catalyst-impact-link"><a href="#catalystImpactSection" data-research-tab-link="impact">Catalyst Impact</a></p>
         <div id="catalystCalendarBody" aria-live="polite"><p class="muted"></p></div>
       </section>
       <section id="catalystImpactSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" aria-label="Catalyst impact estimator">
         <h2 class="visually-hidden">Catalyst Impact</h2>
-        <p class="catalyst-impact-kicker">Tier 1 &amp; 2 only  |  $0 local filings  |  Read-only</p>
+        <p class="catalyst-impact-kicker">Tier 1 &amp; 2</p>
         <div class="catalyst-impact-controls">
           <label>Ticker <input id="catalystImpactTicker" maxlength="10" autocomplete="off" spellcheck="false" placeholder="PLAB" /></label>
           <label>Tier
@@ -1274,7 +1267,7 @@
         </form>
         <div id="researchCompanyBody" aria-live="polite"><p class="muted"></p></div>
         <section class="rce" aria-labelledby="researchSecCompanyTitle">
-          <h3 id="researchSecCompanyTitle">Financing, profit, and cash from SEC filings</h3>
+          <h3 id="researchSecCompanyTitle">SEC filings</h3>
           <form id="researchSecCompanyForm" class="rce-controls">
             <label class="field-label" for="researchSecCompanyTicker">Covered company</label>
             <select id="researchSecCompanyTicker"></select>
@@ -1288,9 +1281,9 @@
           <div id="researchSecCompanyBody" class="rce-body" aria-live="polite"><p class="muted"></p></div>
         </section>
       </section>
-      <section id="capitalFlowScannerSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" data-state="empty" aria-label="Capital-flow universe scanner">
+      <section id="capitalFlowScannerSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" data-state="empty" aria-label="Capital flow">
         <div class="section-title">
-          <h2>Capital-flow universe scanner</h2>
+          <h2>Capital flow</h2>
         </div>
         <div class="capital-flow-toolbar">
           <button type="button" class="btn small" id="capitalFlowScanRunBtn">Run Scan Now</button>
@@ -1426,7 +1419,7 @@
         <span class="research-check-mode-label muted">Mode</span>
         <div class="research-check-mode-control" role="group" aria-label="Quick check mode">
           <button type="button" class="research-check-mode-btn active" data-research-check-mode-btn="brief" aria-pressed="true">Brief</button>
-          <button type="button" class="research-check-mode-btn" data-research-check-mode-btn="deep" aria-pressed="false">Deep - full report &amp; filings</button>
+          <button type="button" class="research-check-mode-btn" data-research-check-mode-btn="deep" aria-pressed="false">Deep</button>
         </div>
       </div>
 
@@ -1434,34 +1427,34 @@
       <section id="researchSummaryLanding" class="card research-summary-landing section-advanced research-surface" aria-label="Portfolio triage at a glance">
         <div id="researchTriageStatus" class="research-status-strip" data-state="empty" aria-live="polite">
           <span class="research-status-pill">Clear</span>
-          <strong id="researchTriageStatusTitle">No portfolio</strong>
+          <strong id="researchTriageStatusTitle"></strong>
           <span id="researchTriageStatusDetail" class="muted"></span>
         </div>
         <div class="research-summary-grid research-summary-grid--desk">
           <div class="research-summary-kpi">
             <span class="research-summary-label">Portfolio value</span>
             <strong id="researchSummaryValue" class="research-summary-value mono-nums" data-unavailable="true">-</strong>
-            <small id="researchSummaryValueHint" class="muted">market value</small>
+            <small id="researchSummaryValueHint" class="muted"></small>
           </div>
           <div class="research-summary-kpi">
             <span class="research-summary-label">Positions</span>
             <strong id="researchSummaryPositions" class="research-summary-value mono-nums" data-unavailable="true">-</strong>
-            <small id="researchSummaryPositionsHint" class="muted">positions</small>
+            <small id="researchSummaryPositionsHint" class="muted"></small>
           </div>
           <div class="research-summary-kpi">
             <span class="research-summary-label">Day P/L</span>
             <strong id="researchSummaryDayPl" class="research-summary-value mono-nums" data-unavailable="true">-</strong>
-            <small id="researchSummaryDayPlHint" class="muted">session mark</small>
+            <small id="researchSummaryDayPlHint" class="muted"></small>
           </div>
           <div class="research-summary-kpi">
             <span class="research-summary-label">Concentration</span>
             <strong id="researchSummaryConc" class="research-summary-value mono-nums" data-unavailable="true">-</strong>
-            <small id="researchSummaryConcHint" class="muted">largest weight</small>
+            <small id="researchSummaryConcHint" class="muted"></small>
           </div>
           <div class="research-summary-kpi">
             <span class="research-summary-label">Top alert</span>
             <strong id="researchSummaryAlert" class="research-summary-value">-</strong>
-            <small id="researchSummaryAlertHint" class="muted">concentration / flags</small>
+            <small id="researchSummaryAlertHint" class="muted"></small>
           </div>
           <div class="research-summary-kpi">
             <span class="research-summary-label">Book P/L</span>
@@ -1469,7 +1462,7 @@
             <small id="researchSummaryBookHint" class="muted"></small>
           </div>
           <div class="research-summary-kpi" hidden>
-            <span class="research-summary-label">Freshness</span>
+            <span class="research-summary-label">As of</span>
             <strong id="researchSummaryFresh" class="research-summary-value" hidden>-</strong>
             <small id="researchSummaryFreshHint" class="muted"></small>
           </div>
@@ -1489,7 +1482,7 @@
       <section id="researchWorkspaceIntro" class="card workspace-intro section-advanced workspace-intro--deprecated hidden" aria-hidden="true">
         <div>
           <p class="workspace-eyebrow">Research</p>
-          <h2>Validate before size</h2>
+          <h2>Validate</h2>
           <p class="muted"></p>
         </div>
         <div class="inline-form compact">
@@ -1641,7 +1634,7 @@
               <button id="challengerBtn" class="btn secondary" type="button">Run Challenger Scan</button>
             </div>
             <div id="learningPanel" class="performance-panel" aria-live="polite">
-              <div class="report-empty">No learning results yet.</div>
+              <div class="report-empty" hidden></div>
             </div>
             <div id="challengerPanel" class="performance-panel" aria-live="polite" style="margin-top:1rem;">
             </div>
@@ -1724,12 +1717,12 @@
 
       <section id="settingsSummaryLanding" class="card settings-summary-landing settings-surface" aria-label="Settings overview" data-settings-state="unknown">
         <p id="settingsSummaryLead" class="settings-summary-lead muted">
-          Link Schwab, then set live-order controls.
+          
         </p>
         <div id="settingsConnectPriority" class="settings-connect-priority hidden" aria-live="polite">
           <strong>Connect / fix auth</strong>
           <p class="muted small" style="margin: 0.35rem 0 0">
-            Schwab is disconnected.
+
           </p>
           <div class="inline-form compact" style="margin-top: 0.5rem">
             <a class="btn small primary" href="#onboardingSection">Connect Schwab</a>
@@ -1751,7 +1744,7 @@
         <div id="settingsSummaryGuardrails" class="settings-summary-guardrails">
           <h3 class="settings-summary-guardrails-title">Live order controls</h3>
           <p class="muted small settings-summary-guardrails-lead">
-            Each trade still needs your approval.
+            
           </p>
           <div id="liveTradingSaasBlock" class="live-trading-saas hidden">
             <p id="liveTradingStatus" class="muted small live-trading-status-line"></p>
@@ -1760,7 +1753,7 @@
               <li></li>
               <li></li>
             </ul>
-            <label class="muted plain-check"><input id="enableLiveRiskAck" type="checkbox" /> I understand live orders are risky and this app does not give personal advice.</label>
+            <label class="muted plain-check"><input id="enableLiveRiskAck" type="checkbox" /> Live orders</label>
             <div class="inline-form compact settings-guardrails-row">
               <label class="field-label" for="enableLiveTypedPhrase">Type ENABLE to turn live orders on</label>
               <input id="enableLiveTypedPhrase" type="text" autocomplete="off" placeholder="ENABLE" />
@@ -1769,7 +1762,7 @@
             <div class="inline-form compact settings-guardrails-row">
               <label class="muted plain-check">
                 <input id="tradingHaltedCheckbox" type="checkbox" />
-                Pause new live orders (block approvals until you uncheck and save)
+                Pause new live orders
               </label>
               <button id="saveTradingHaltBtn" type="button" class="btn secondary small">Save pause</button>
             </div>
@@ -1787,7 +1780,7 @@
       <section id="settingsWorkspaceIntro" class="card workspace-intro settings-surface workspace-intro--deprecated hidden" aria-hidden="true">
         <div>
           <p class="workspace-eyebrow">Settings</p>
-          <h2>Configure connectivity and controls</h2>
+          <h2>Connectivity</h2>
           <p class="muted"></p>
         </div>
         <div class="inline-form compact">
@@ -1798,21 +1791,21 @@
       <section id="settingsWorkflowStrip" class="card settings-workflow-strip nav-advanced settings-surface workspace-intro--deprecated hidden" aria-hidden="true">
         <article class="settings-lane">
           <h3>Connect</h3>
-          <p class="muted">Link Schwab  and verify token health.</p>
+          <p class="muted"></p>
           <div class="inline-form compact">
             <a class="btn small secondary" href="#onboardingSection">Onboarding</a>
           </div>
         </article>
         <article class="settings-lane">
           <h3>Risk controls</h3>
-          <p class="muted">Configure presets, live-trading toggles, and pause controls.</p>
+          <p class="muted"></p>
           <div class="inline-form compact">
             <a class="btn small secondary" href="#settingsSection">Trading controls</a>
           </div>
         </article>
         <article class="settings-lane">
           <h3>Security + billing</h3>
-          <p class="muted">Finish 2FA and billing after connect.</p>
+          <p class="muted"></p>
           <div class="inline-form compact">
             <a class="btn small secondary" href="#settingsSection">Open account panel</a>
           </div>
@@ -1822,7 +1815,7 @@
         <article id="onboardingSection" class="card" data-lazy-api="onboarding">
           <div class="section-title">
             <h2>Connect Schwab</h2>
-            <small id="onboardingMeta" class="muted">Account, market data, then a test.</small>
+            <small id="onboardingMeta" class="muted"></small>
           </div>
           <div id="connectAuthInline" class="card" style="margin-bottom:10px; padding:10px;">
             <div id="connectSignedInState" class="inline-form compact hidden">
@@ -1833,14 +1826,14 @@
               <label class="field-label" for="connectVerifyEmailInput">Email</label>
               <input id="connectVerifyEmailInput" type="email" autocomplete="username" placeholder="you@example.com" />
               <button id="connectVerifyEmailBtn" class="btn small secondary" type="button">Verify email</button>
-              <small id="connectVerifyStatus" class="muted">Verify once, then connect Schwab.</small>
+              <small id="connectVerifyStatus" class="muted"></small>
             </div>
           </div>
 
           <details id="authDebugPanel" class="onboarding-help">
             <summary>Sign-in troubleshooting</summary>
             <div class="onboarding-help-body">
-              <p class="muted">Check hosted sign-in.</p>
+              <p class="muted"></p>
               <div class="inline-form compact">
                 <label class="field-label" for="authDebugSupabaseUi">Supabase browser auth UI</label>
                 <input id="authDebugSupabaseUi" type="text" readonly value="checking..." />
@@ -1861,7 +1854,7 @@
                 <label class="field-label" for="authDebugEmail">Session email</label>
                 <input id="authDebugEmail" type="text" readonly value="checking..." />
               </div>
-              <p id="authDebugHint" class="muted" style="margin: 8px 0 0">Loading auth state...</p>
+              <p id="authDebugHint" class="muted" style="margin: 8px 0 0"></p>
             </div>
           </details>
 
@@ -1875,8 +1868,8 @@
 
           <div id="onboardingNextRow" class="onboarding-next-row">
             <div class="onboarding-next-copy">
-              <p class="onboarding-next-title" id="onboardingNextTitle">Pick up where you left off</p>
-              <p class="onboarding-next-desc muted" id="onboardingNextDesc">Loading status...</p>
+              <p class="onboarding-next-title" id="onboardingNextTitle"></p>
+              <p class="onboarding-next-desc muted" id="onboardingNextDesc"></p>
             </div>
             <div class="onboarding-next-actions">
               <button id="onboardingNextBtn" class="btn primary" type="button" disabled>Connect Schwab</button>
@@ -1885,8 +1878,8 @@
 
           <div id="onboardingDirectConnectRow" class="onboarding-next-row" style="margin-top:8px;">
             <div class="onboarding-next-copy">
-              <p class="onboarding-next-title">Or connect each step directly</p>
-              <p class="onboarding-next-desc muted">Account and market data are separate Schwab approvals.</p>
+              <p class="onboarding-next-title"></p>
+              <p class="onboarding-next-desc muted"></p>
             </div>
             <div class="onboarding-next-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
               <button id="connectAccountBtn" class="btn secondary" type="button">Connect Account</button>
@@ -1897,28 +1890,13 @@
           <details class="onboarding-help" id="onboardingHelp">
             <summary>Need help?</summary>
             <div class="onboarding-help-body">
-              <h3>Why there are two connect steps</h3>
-              <p class="muted">
-                Account approval and market-data approval are separate.
-              </p>
-              <h3>Before you start</h3>
-              <ul class="onboarding-help-list muted">
-                <li>Email verification only when needed.</li>
-                <li>Allow pop-ups/redirects for Schwab approval.</li>
-                <li>Use the Schwab login tied to this account.</li>
-              </ul>
-              <h3>If a step fails</h3>
-              <ul class="onboarding-help-list muted">
-                <li>Refresh, then retry that step.</li>
-                <li>Confirm both approvals completed.</li>
-                <li>Copy the error banner if you need support.</li>
-              </ul>
+              <p class="muted"></p>
             </div>
           </details>
 
           <div id="onboardingOutputHost" class="tool-output-host tool-output-padded">
             <div id="onboardingCards" aria-live="polite">
-              <p class="muted">Click Connect Schwab to continue setup.</p>
+              <p class="muted"></p>
             </div>
           </div>
         </article>
@@ -1928,7 +1906,7 @@
         <article id="settingsSection" class="card settings-surface settings-presets-panel" data-lazy-api="profiles">
           <div class="section-title">
             <h2>Risk presets</h2>
-            <small class="muted">Scanner and position limits.</small>
+            <small class="muted"></small>
           </div>
           <div class="inline-form">
             <label class="field-label" for="profileSelect">Profile</label>
@@ -1943,17 +1921,17 @@
               <option value="expert">Expert</option>
             </select>
             <label class="field-label" for="rankExplainModeSelect">Rank explanation style</label>
-            <select id="rankExplainModeSelect" title="Choose how ranking rationale is shown in scan tables.">
+            <select id="rankExplainModeSelect">
               <option value="tooltip" selected>Tooltip (compact)</option>
               <option value="inline">Inline (expanded)</option>
             </select>
-            <small id="rankExplainModeHelperText" class="muted">Tooltip or inline rank reason.</small>
-            <label class="muted plain-check"><input id="automationOptIn" type="checkbox" /> Skip the extra confirmation step when placing live orders (not recommended)</label>
+            <small id="rankExplainModeHelperText" class="muted"></small>
+            <label class="muted plain-check"><input id="automationOptIn" type="checkbox" /> Skip extra confirmation</label>
             <button id="applyProfileBtn" class="btn secondary">Save preset</button>
           </div>
           <div class="inline-form compact" style="margin-top: 0.5rem">
             <button id="featureGuideBtn" class="btn small secondary" type="button">Open feature guide</button>
-            <small class="muted">Reopen this website walkthrough anytime.</small>
+            <small class="muted"></small>
           </div>
           <details class="panel-disclosure" style="margin-top: 0.75rem">
             <summary class="panel-disclosure-summary">
@@ -1961,22 +1939,16 @@
               <span class="disclosure-hint muted"></span>
             </summary>
             <div class="onboarding-help-body muted">
-              <ul class="onboarding-help-list">
-                <li><strong>Onboarding:</strong> Connect account and market data, then test.</li>
-                <li><strong>Presets:</strong> Profile sets the risk template. Apply shows a preview, then saves.</li>
-                <li><strong>Guardrails:</strong> Conservative $300 / 3 live trades per day; Balanced $500 / 5; Aggressive $900 / 8. Conservative blocks event risk.</li>
-                <li><strong>Screener:</strong> Stage 2 and VCP, then ranking.</li>
-                <li><strong>Live trading:</strong> Type ENABLE to turn on. Pause blocks new approvals. 2FA protects sensitive actions.</li>
-              </ul>
+              <p class="muted">$300 / 3 · $500 / 5 · $900 / 8</p>
               <p class="muted small">
-                Full risk and legal context: <a href="/static/legal.html">legal &amp; risk disclosures</a>.
-                Connection help: <a href="/static/connect-schwab-guide.html">Schwab connect guide</a>.
+                <a href="/static/legal.html">Legal</a>
+                · <a href="/static/connect-schwab-guide.html">Schwab</a>
               </p>
             </div>
           </details>
           <div id="presetApplyPreview" class="preset-apply-preview" aria-live="polite"></div>
           <div id="profilePanel" class="preset-panel" aria-live="polite">
-            <div class="report-empty">Loading preset...</div>
+            <div class="report-empty" hidden></div>
           </div>
         </article>
 
@@ -1986,11 +1958,11 @@
             <span class="disclosure-hint muted"></span>
           </summary>
             <div id="twoFaPanel" style="margin-top: 0.25rem">
-              <p class="muted small">Local orders confirm by typing the ticker.</p>
+              <p class="muted small"></p>
             </div>
             <div id="billingSaasBlock" class="hidden" aria-hidden="true" hidden style="display: none !important">
               <h3 class="field-label">Billing</h3>
-              <p id="billingStatusLine" class="muted small">Billing is not enabled on this deployment.</p>
+              <p id="billingStatusLine" class="muted small"></p>
               <div class="inline-form compact">
                 <button id="billingCheckoutBtn" type="button" class="btn secondary small" hidden disabled>Start subscription checkout</button>
                 <button id="billingPortalBtn" type="button" class="btn secondary small" hidden disabled>Manage billing portal</button>
@@ -2002,8 +1974,8 @@
       <section id="diagnosticsWorkspaceIntro" class="card workspace-intro section-advanced diagnostics-surface workspace-intro--deprecated hidden" aria-hidden="true">
         <div>
           <p class="workspace-eyebrow">Diagnostics</p>
-          <h2>Health, validation, and readiness</h2>
-          <p class="muted">Tokens, quotes, validation, jobs.</p>
+          <h2>Health</h2>
+          <p class="muted"></p>
         </div>
         <div class="inline-form compact">
           <a class="btn small secondary" href="#healthRibbon">Health ribbon</a>
@@ -2027,8 +1999,8 @@
       </section>
 
       <section id="systemSummaryLanding" class="card system-summary-landing diagnostics-surface system-command-strip" aria-label="System at a glance" data-system-state="unknown">
-        <p class="system-zone-label">System  |  Can I trade?</p>
-        <strong id="systemZoneVerdict" class="system-zone-verdict">Checking health...</strong>
+        <p class="system-zone-label">System</p>
+        <strong id="systemZoneVerdict" class="system-zone-verdict"></strong>
         <p id="systemSummaryStatusLine" class="system-summary-status muted" data-unavailable="true"></p>
         <div id="systemCanActStrip" class="can-act-strip" aria-label="Promotion and data gates"></div>
         <ul id="systemZoneBlockers" class="system-blocker-list" aria-label="Actionable blockers"></ul>
@@ -2071,7 +2043,7 @@
         </nav>
         <aside id="systemNextDecision" class="system-next-decision" data-decision="hold" aria-live="polite">
           <p id="systemNextDecisionEyebrow" class="system-next-decision__eyebrow">Next decision</p>
-          <strong id="systemNextDecisionTitle" class="system-next-decision__title">Waiting on health...</strong>
+          <strong id="systemNextDecisionTitle" class="system-next-decision__title"></strong>
           <p id="systemNextDecisionStatus" class="system-next-decision__status" hidden></p>
           <p id="systemNextDecisionWhy" class="system-next-decision__why muted"></p>
           <ol id="systemNextDecisionSteps" class="system-next-decision__steps" hidden></ol>
@@ -2172,7 +2144,7 @@
           <h2 style="margin: 0">Job heartbeat</h2>
           <button id="jobHeartbeatRefresh" class="btn small secondary" type="button">Refresh</button>
         </div>
-        <p class="muted job-heartbeat-note">Read-only job log.</p>
+        <p class="muted job-heartbeat-note"></p>
         <p id="jobHeartbeatSummary" class="muted job-heartbeat-summary"></p>
         <div id="jobHeartbeatBody" data-state="loading" aria-live="polite">
           <p class="muted"></p>
@@ -2186,7 +2158,7 @@
 
       <section id="platformRefreshSection" class="card diagnostics-surface" hidden aria-labelledby="platformRefreshTitle">
         <div class="section-title">
-          <h2 id="platformRefreshTitle">Data-stream refresh status</h2>
+          <h2 id="platformRefreshTitle">Data streams</h2>
           <small class="muted"></small>
         </div>
         <p id="platformRefreshStatus" class="muted" role="status"></p>
@@ -2212,7 +2184,7 @@
         </div>
         <div id="decisionDashboardStateStrip" class="decision-dashboard-state-strip" data-state="loading" aria-live="polite">
           <span class="decision-dashboard-state-pill">Loading</span>
-          <strong>Loading decision summary.</strong>
+          <strong></strong>
           <span class="muted"></span>
         </div>
         <div class="dashboard-today-stack decision-dashboard-stack">
@@ -2232,18 +2204,18 @@
           </div>
           <section id="decisionSignalEdgeBoard" class="decision-signal-edge-board" data-state="loading" aria-label="Signal edge vs profit-factor gates">
             <h4 class="decision-board-title">Signal edge evidence</h4>
-            <p id="decisionSignalEdgeSummary" class="decision-signal-edge-summary" data-state="loading" aria-live="polite">Loading PF gates and promotion thresholds...</p>
+            <p id="decisionSignalEdgeSummary" class="decision-signal-edge-summary" data-state="loading" aria-live="polite"></p>
             <div id="decisionGateTiles" class="decision-gate-tiles"></div>
             <div id="decisionEraPfChart" class="decision-era-pf-chart"></div>
             <section id="decisionBookWidth" class="decision-book-width" aria-label="Book width shadow" data-state="loading">
               <h4 class="decision-board-title">Book width</h4>
-              <p class="decision-signal-edge-summary" data-state="loading">Loading the live top 5 against the wider p76 books...</p>
+              <p class="decision-signal-edge-summary" data-state="loading"></p>
             </section>
           </section>
           <div class="decision-evidence-grid" aria-label="Decision dashboard evidence">
             <p id="decisionValidationStatus" class="decision-evidence-row muted" data-unavailable="true">Validation: -</p>
             <p id="decisionSloStatus" class="decision-evidence-row muted" data-unavailable="true">Reliability check: -</p>
-            <p id="decisionDataQuality" class="decision-evidence-row muted" data-unavailable="true" hidden>Data quality: -</p>
+            <p id="decisionDataQuality" class="decision-evidence-row muted" data-unavailable="true" hidden></p>
             <p id="decisionSignalEdgeState" class="decision-evidence-row muted" data-unavailable="true">Signal edge: -</p>
             <p id="decisionLastScan" class="decision-evidence-row muted" data-unavailable="true">Last scan: -</p>
             <p id="decisionSignalsFound" class="decision-evidence-row muted" data-unavailable="true">Signals: -</p>
@@ -2259,7 +2231,7 @@
           <details id="decisionAblationTopWrap" class="validation-steps">
             <summary>Top strategy variants</summary>
             <ul id="decisionAblationTopList" class="validation-steps-list">
-              <li class="muted">No strategy comparison yet.</li>
+              <li class="muted" hidden></li>
             </ul>
           </details>
           <small id="decisionDashboardFresh" data-freshness="unknown" hidden></small>
@@ -2269,15 +2241,15 @@
       <div class="inline-form compact system-ablation-actions">
         <button id="ablationCycleBtn" class="btn small secondary" type="button">Run strategy comparison</button>
         <button id="ablationStatusRefreshBtn" class="btn small secondary" type="button">Refresh test status</button>
-        <small id="ablationCycleStatus" class="muted">Status: idle</small>
-        <small id="ablationCycleMeta" class="muted">No cycle run yet.</small>
+        <small id="ablationCycleStatus" class="muted"></small>
+        <small id="ablationCycleMeta" class="muted"></small>
       </div>
       </details>
 
       <section id="diagnosticsWorkflowStrip" class="card diagnostics-workflow-strip section-advanced diagnostics-surface nav-advanced workspace-intro--deprecated hidden" aria-hidden="true">
         <article class="diagnostics-lane">
           <h3>Live health</h3>
-          <p class="muted">Check auth, quotes, and error-rate signals first.</p>
+          <p class="muted"></p>
           <div class="inline-form compact">
             <a class="btn small secondary" href="#healthRibbon">Health ribbon</a>
           </div>
@@ -2291,14 +2263,14 @@
         </article>
         <article class="diagnostics-lane">
           <h3>Calibration</h3>
-          <p class="muted">Review model drift and self-study outputs only when needed.</p>
+          <p class="muted"></p>
           <div class="inline-form compact">
             <a class="btn small secondary" href="#calibrationSection">Calibration panel</a>
           </div>
         </article>
         <article class="diagnostics-lane">
           <h3>Ablation cycle</h3>
-          <p class="muted">Run parameter ablation + scoring artifacts and track progress.</p>
+          <p class="muted"></p>
           <div class="inline-form compact">
             <a class="btn small secondary" href="#systemDecisionPanel">Open decision dashboard</a>
           </div>
@@ -2306,13 +2278,13 @@
       </section>
       <details id="statusDetailsPanel" class="panel-disclosure panel-disclosure--advanced card section-advanced diagnostics-surface status-details-wrap" open>
         <summary class="panel-disclosure-summary">
-          Advanced  |  raw system status
+          Status
           <span class="disclosure-hint muted"></span>
         </summary>
           <div id="statusDetailsStatusStrip" class="system-status-strip" data-state="empty" aria-live="polite">
             <span class="system-status-pill">Clear</span>
-            <strong>Status details not loaded.</strong>
-            <span class="muted">Tokens, quotes, validation, pending.</span>
+            <strong></strong>
+            <span class="muted"></span>
           </div>
           <div id="statusDetailsSnapshot" class="operations-panel-snapshot" data-state="empty" aria-live="polite"></div>
           <section id="statusSection" class="stats stats-in-disclosure">
@@ -2324,7 +2296,7 @@
           <span class="stat-label">Account Token</span>
           <strong id="accountToken" class="pill neutral" data-unavailable="true">-</strong>
         </article>
-        <article id="statusTokenAge" class="card stat" title="Schwab sign-in tokens expire after 7 days. This shows time until you need to sign in again.">
+        <article id="statusTokenAge" class="card stat" title="">
           <span class="stat-label">Token Refresh</span>
           <strong id="tokenAgeBadge" class="pill neutral" data-unavailable="true">-</strong>
           <small id="tokenAgeDetail" class="muted" data-freshness="unknown" hidden></small>
@@ -2353,7 +2325,7 @@
           <details id="validationRecentWrap" class="validation-steps">
             <summary>Recent validation steps</summary>
             <ul id="validationRecentSteps" class="validation-steps-list">
-              <li class="muted">No validation steps yet.</li>
+              <li class="muted" hidden></li>
             </ul>
           </details>
         </article>
@@ -2364,13 +2336,13 @@
         <article id="portfolioSection" class="card portfolio-hub card--primary-task" data-lazy-api="portfolio">
           <div class="section-title">
             <h2>Portfolio triage</h2>
-            <small id="portfolioMeta" class="muted">Positions  |  Risk (correlation)  |  Book - Research home.</small>
+            <small id="portfolioMeta" class="muted"></small>
             <div id="portfolioProvenance" class="provenance-host" hidden></div>
           </div>
           <div id="portfolioStatusStrip" class="research-status-strip" data-state="empty" aria-live="polite">
             <span class="research-status-pill">Clear</span>
-            <strong>Portfolio not loaded.</strong>
-            <span class="muted">Open Portfolio to load positions, exposure, and risk analytics.</span>
+            <strong></strong>
+            <span class="muted"></span>
           </div>
           <div id="portfolioSnapshot" class="research-panel-snapshot" data-state="empty" aria-live="polite"></div>
 
@@ -2391,7 +2363,7 @@
             <button type="button" id="portfolioSourceSchwab" class="tab-btn tab-btn-active" aria-pressed="true" title="Positions from the linked Schwab account">
               Schwab
             </button>
-            <button type="button" id="portfolioSourceManual" class="tab-btn" aria-pressed="false" title="Enter tickers and shares by hand - no brokerage required">
+            <button type="button" id="portfolioSourceManual" class="tab-btn" aria-pressed="false" title="">
               Manual
             </button>
             </div>
@@ -2417,22 +2389,20 @@
                   </tr>
                 </thead>
                 <tbody id="portfolioBody">
-                  <tr><td colspan="10" class="muted">Open Portfolio screen or click Refresh.</td></tr>
+                  <tr hidden><td colspan="10" class="muted"></td></tr>
                 </tbody>
               </table>
             </div>
 
             <section id="weeklyHoldingsSection" class="weekly-holdings" aria-label="10-week holdings monitor">
               <h3>10-week SMA</h3>
-              <p class="muted small">Read only. Flags a weekly close under the 10-week average. Nothing is sold.</p>
+              <p class="muted small"></p>
               <div id="weeklyHoldingsBody" role="status">
-                <p class="muted">Open Portfolio to load the monitor.</p>
+                <p class="muted"></p>
               </div>
             </section>
             <div id="manualPortfolioEditor" class="hidden">
-              <p class="muted small">
-                Tickers, shares, start date, avg cost. Long-only, up to 15 names. Stored in this browser.
-              </p>
+              <p class="muted small" hidden></p>
               <div class="table-wrap">
                 <table>
                   <caption class="visually-hidden">Manual portfolio editor</caption>
@@ -2479,7 +2449,7 @@
 
           <div id="portfolioPanelRisk" class="risk-panel-content hidden" role="tabpanel">
             <div id="portfolioRiskMount">
-              <div class="muted">Open the Risk tab to load the risk dashboard.</div>
+              <div class="muted" hidden></div>
             </div>
           </div>
 
@@ -2489,7 +2459,7 @@
             <span id="book-tax" class="visually-hidden" aria-hidden="true"></span>
             <span id="book-journal" class="visually-hidden" aria-hidden="true"></span>
             <div id="portfolioBookMount">
-              <div class="muted">Open the Book tab for P/L calendar, tax estimate, and journal.</div>
+              <div class="muted" hidden></div>
             </div>
           </div>
         </article>
@@ -2500,10 +2470,10 @@
         <article id="themeStage2Section" class="card research-surface" data-lazy-api="themeStage2" aria-label="Theme and sector Stage 2">
           <div class="section-title">
             <h2>Theme and sector Stage 2</h2>
-            <small class="muted">Read only. Reference ETF or equal-weighted members, plus each sector ETF.</small>
+            <small class="muted"></small>
           </div>
           <div id="themeStage2Body" role="status">
-            <p class="muted">Open Research to load Stage 2.</p>
+            <p class="muted"></p>
           </div>
         </article>
         <article id="performanceSection" class="card" data-lazy-api="performance">
@@ -2515,7 +2485,7 @@
             <button id="performanceRefreshBtn" class="btn secondary">Refresh Performance</button>
           </div>
           <div id="performancePanel" class="performance-panel" aria-live="polite">
-            <div class="report-empty">No snapshot yet.</div>
+            <div class="report-empty" hidden></div>
           </div>
         </article>
 
@@ -2587,7 +2557,7 @@
           <strong id="osHealthLevel">Data health</strong>
           <span id="osHealthDetail"></span>
         </div>
-        <p class="os-home-jump"><a href="#osLibrary">Open the backtest library</a></p>
+        <p class="os-home-jump"><a href="#osLibrary">Library</a></p>
         <div class="os-tools">
           <article class="os-card" id="osJournal">
             <h3>Catalyst journal</h3>
@@ -2602,12 +2572,12 @@
                 <button type="button" class="btn small secondary" id="osJournalPassed">Passed</button>
               </div>
             </form>
-            <p class="os-muted" id="osJournalStatus">Loading journal...</p>
+            <p class="os-muted" id="osJournalStatus"></p>
             <div id="osJournalList" class="os-journal-list"></div>
           </article>
           <article class="os-card" id="osRiskCheck">
             <h3>Pre-trade risk check</h3>
-            <p class="os-muted">No orders.</p>
+            <p class="os-muted" hidden></p>
             <form id="osRiskForm" class="os-tool-form">
               <label>Candidate <input id="osRiskTicker" maxlength="16" required /></label>
               <label>Slots
@@ -2620,12 +2590,12 @@
               <label>Stop / gap % <input id="osRiskGap" type="number" step="0.1" min="0" placeholder="optional" /></label>
               <button type="submit" class="btn small secondary">Check</button>
             </form>
-            <p class="os-muted" id="osRiskStatus">Enter a ticker to check the book.</p>
+            <p class="os-muted" id="osRiskStatus"></p>
             <dl class="os-metrics" id="osRiskMetrics"></dl>
           </article>
           <article class="os-card os-card-primary" id="osDrift">
             <h3>Live edge / drift</h3>
-            <p class="os-muted" id="osDriftWhy">Loading forward sample...</p>
+            <p class="os-muted" id="osDriftWhy"></p>
             <dl class="os-metrics" id="osDriftMetrics"></dl>
             <p><strong>Next:</strong> <span id="osDriftNext">-</span></p>
           </article>
@@ -2633,23 +2603,17 @@
         <div class="os-streams">
           <article class="os-card os-card-primary" id="streamTrading">
             <h3>Trading</h3>
-            <p class="os-muted" id="tradingRelevance">Loading latest results...</p>
+            <p class="os-muted" id="tradingRelevance"></p>
             <dl class="os-metrics" id="tradingMetrics"></dl>
             <div class="os-chart" id="tradingChart"></div>
             <p><strong>Next:</strong> <span id="tradingNext">-</span></p>
             <p class="os-muted" id="loopStatus">Loop: -</p>
           </article>
-          <article class="os-card" id="streamJobs">
+          <article class="os-card hidden" id="streamJobs" hidden>
             <h3>Job hunt</h3>
-            <p class="os-muted">Placeholder. Trading stays first.</p>
-            <p>Progress: not started</p>
-            <p><strong>Next:</strong> leave this empty until you want a second stream.</p>
           </article>
-          <article class="os-card" id="streamErrands">
+          <article class="os-card hidden" id="streamErrands" hidden>
             <h3>Errands</h3>
-            <p class="os-muted">Placeholder. Trading stays first.</p>
-            <p>Progress: not started</p>
-            <p><strong>Next:</strong> leave this empty until you want a third stream.</p>
           </article>
         </div>
       </section>
@@ -2658,7 +2622,7 @@
         <div class="os-library-head">
           <div class="section-title">
             <h2>Backtest library</h2>
-            <small class="muted">Filter by strategy and date. Passed-bar runs stay in the catalog.</small>
+            <small class="muted"></small>
           </div>
           <form id="libraryFilters">
             <label>Strategy
@@ -2671,7 +2635,7 @@
             <button type="submit" class="btn small secondary">Filter</button>
           </form>
         </div>
-        <p class="os-muted" id="libraryStatus">Loading runs...</p>
+        <p class="os-muted" id="libraryStatus"></p>
         <div id="libraryList" class="os-run-list"></div>
       </section>
 
@@ -2679,13 +2643,13 @@
         <div class="bt-home-head">
           <div>
             <p class="system-zone-label">Backtest</p>
-            <strong id="backtestZoneVerdict">Loading backtests...</strong>
-            <p id="backtestZoneDetail" class="muted">Ranked by trust, then robustness, then PF. Not LIVE-ready.</p>
+            <strong id="backtestZoneVerdict"></strong>
+            <p id="backtestZoneDetail" class="muted"></p>
             <dl id="backtestMethodStrip" class="bt-method-strip">
-              <div><dt>Universe</dt><dd id="btMethodUniverse">Labeled per run</dd></div>
-              <div><dt>Membership</dt><dd id="btMethodMembership">Point-in-time when the file is present</dd></div>
-              <div><dt>Fills</dt><dd id="btMethodFills">Next open; gap-through stop at the open</dd></div>
-              <div><dt>Sample</dt><dd id="btMethodSample">One window; not in-sample / out-of-sample split</dd></div>
+              <div><dt>Universe</dt><dd id="btMethodUniverse"></dd></div>
+              <div><dt>Membership</dt><dd id="btMethodMembership">Point-in-time</dd></div>
+              <div><dt>Fills</dt><dd id="btMethodFills">Next open</dd></div>
+              <div><dt>Sample</dt><dd id="btMethodSample">One window</dd></div>
             </dl>
             <div class="muted bt-home-next">Next: <button type="button" class="btn small secondary" id="backtestLandingNext">Queue last 5 years</button></div>
             <p id="backtestPromotionChip" class="bt-promo-chip" hidden></p>
@@ -2700,14 +2664,14 @@
           <div class="research-summary-kpi">
             <span class="research-summary-label">Queue</span>
             <strong id="backtestLandingQueue" class="research-summary-value">Idle</strong>
-            <small class="muted">one at a time</small>
+            <small class="muted"></small>
           </div>
         </div>
         <section id="backtestLeaderboard" class="bt-leaderboard" aria-label="Backtest leaderboard">
           <div class="bt-leaderboard-head">
             <div>
               <p class="bt-live-kicker">Leaderboard</p>
-              <p class="muted small" id="btLeaderboardNote">Ranked by trust, then robustness, then PF. Not LIVE-ready.</p>
+              <p class="muted small" id="btLeaderboardNote"></p>
             </div>
             <div class="bt-board-filter-bar" id="btLeaderboardFilterStack">
             <div id="btLeaderboardFilters" class="bt-queue-filters" role="group" aria-label="Leaderboard window filter">
@@ -2732,11 +2696,11 @@
             </div>
           </div>
           <div id="btLeaderboardBody">
-            <p class="muted">Loading ranked runs...</p>
+            <p class="muted"></p>
           </div>
         </section>
         <div class="bt-queue-now" aria-label="Queue a backtest window">
-          <p id="btQueueNowSummary" class="bt-queue-now-summary">Loading current index and strategy...</p>
+          <p id="btQueueNowSummary" class="bt-queue-now-summary"></p>
           <p id="btQueueNowWarn" class="bt-queue-now-warn" hidden></p>
           <button id="btQueueUseIndexBtn" class="btn small secondary hidden" type="button">Use S&amp;P 1500  |  Stage 2 daily</button>
           <div class="preset-row backtest-landing-queue-row">
@@ -2745,29 +2709,29 @@
             <button class="btn small secondary" type="button" data-bt-queue-years="2">Queue last 2 years</button>
             <button id="btQueueCopyBtn" class="btn small secondary" type="button">Queue copy of this spec</button>
           </div>
-          <p class="muted form-hint" id="btQueueNowHint">Same index and strategy as Edit settings. One replay at a time.</p>
+          <p class="muted form-hint" id="btQueueNowHint"></p>
           <p id="btQueueNowStatus" class="bt-queue-now-status" aria-live="polite"></p>
         </div>
         <details id="backtestLiveMonitorWrap" class="bt-monitor-details">
-          <summary>Live monitor - trades as they close</summary>
+          <summary>Live</summary>
           <p id="btLiveStatus" class="visually-hidden" aria-live="polite"></p>
           <div id="backtestLiveMonitor" class="bt-live-monitor">
-            <p class="muted">Loading live queue...</p>
+            <p class="muted"></p>
           </div>
         </details>
         <section id="backtestStudyPanel" class="bt-study" aria-label="Adaptive study">
           <div class="bt-leaderboard-head">
             <div>
               <p class="bt-live-kicker">Study</p>
-              <p class="muted small" id="btStudyRationale">After each replay, the next test changes one factor.</p>
+              <p class="muted small" id="btStudyRationale"></p>
             </div>
           </div>
-          <p id="btStudyHypothesis" class="bt-study-hypothesis">No study yet. The first replay is the anchor.</p>
+          <p id="btStudyHypothesis" class="bt-study-hypothesis"></p>
           <ul id="btStudyEffects" class="bt-study-effects"></ul>
           <p id="btStudyStatus" class="muted small"></p>
           <div class="preset-row">
             <button id="btStudyNextBtn" class="btn small secondary" type="button">Start study</button>
-            <label class="muted small bt-study-auto"><input id="btStudyAuto" type="checkbox" checked /> Keep testing after each result. One factor at a time, and stop when the rules say stop.</label>
+            <label class="muted small bt-study-auto"><input id="btStudyAuto" type="checkbox" checked /> Auto</label>
           </div>
         </section>
       </section>
@@ -2776,11 +2740,11 @@
       <section id="signalLabSection" class="card backtest-surface" aria-label="Signal Lab" data-state="idle">
         <div class="section-title">
           <h2>Signal Lab</h2>
-          <small class="muted">2012-2019 dev only. 2020+ holdout.</small>
+          <small class="muted">2012-2019 · 2020+</small>
         </div>
         <p class="muted small"></p>
         <div id="signalLabRegistry" class="signal-lab-registry">
-          <p class="muted">Loading signals...</p>
+          <p class="muted"></p>
         </div>
         <div class="signal-lab-controls">
           <label>Universe
@@ -2799,7 +2763,7 @@
         </div>
         <button id="signalLabRunBtn" class="btn small secondary" type="button">Run study</button>
         <div id="signalLabBody" role="status">
-          <p class="muted">Choose a signal.</p>
+          <p class="muted"></p>
         </div>
       </section>
 
@@ -2851,7 +2815,7 @@
 
       <section id="backtestRelatedPanel" class="card backtest-surface" aria-label="Related backtest evidence">
         <details class="advanced-details">
-          <summary>Related evidence - promotion and validation files</summary>
+          <summary>Related</summary>
           <div class="section-title">
             <h2>Related evidence</h2>
             <small class="muted"></small>
@@ -2863,10 +2827,10 @@
       <section class="research-backtest-wrap backtest-surface" id="researchBacktestWrap">
         <article id="backtestSection" class="card backtest-hub card--primary-task" data-lazy-api="backtest">
           <details class="advanced-details bt-composer-details">
-          <summary>Edit settings - form and shortcuts</summary>
+          <summary>Settings</summary>
           <div class="section-title">
             <h2>Queue a backtest</h2>
-            <small class="muted">No live trades.</small>
+            <small class="muted"></small>
           </div>
           <div id="backtestStatusStrip" class="research-status-strip" data-state="empty" aria-live="polite">
             <span class="research-status-pill">Clear</span>
@@ -2874,7 +2838,7 @@
             <span class="muted"></span>
           </div>
           <p class="backtest-intro muted">
-            Queue from Backtest home. No live trades.
+            
           </p>
           <div class="tab-bar" role="tablist" aria-label="Backtest entry mode">
             <button type="button" id="btHubTabForm" class="tab-btn tab-btn-active" role="tab" aria-selected="true" aria-controls="btHubPanelForm">
@@ -2932,7 +2896,7 @@
                 <p class="field-label">Scanner variables</p>
                 <p class="muted form-hint"></p>
                 <div class="form-row">
-                  <label class="field-label" for="btStage252w">Stage 2 near 52-week high (0.85 = within 15%)</label>
+                  <label class="field-label" for="btStage252w">52w high 0.85</label>
                   <input id="btStage252w" type="number" min="0.5" max="1" step="0.01" placeholder="0.85" />
                 </div>
                 <div class="form-row">
@@ -2973,7 +2937,7 @@
               <summary>Advanced - costs &amp; rule overrides</summary>
               <div class="backtest-form-grid advanced-grid">
                 <div class="form-row">
-                  <label class="field-label" for="btSlippage" title="Assumed execution cost per fill. 1 basis point = 0.01%; 15 bps means each buy/sell fills 0.15% worse than the quoted price.">Slippage (basis points per side)</label>
+                  <label class="field-label" for="btSlippage" title="">Slippage (bps)</label>
                   <input id="btSlippage" type="number" min="0" max="200" step="1" value="15" />
                 </div>
                 <div class="form-row">
@@ -3108,14 +3072,12 @@
             <div class="inline-form backtest-actions">
               <button id="btQueueBtn" class="btn primary" type="button">Queue backtest</button>
               <button id="btRefreshListBtn" class="btn secondary" type="button">Refresh list</button>
-              <button id="btResetFormBtn" class="btn secondary" type="button" title="Clear saved backtest preferences in this browser">
+              <button id="btResetFormBtn" class="btn secondary" type="button" title="">
                 Reset form
               </button>
             </div>
-            <p class="muted form-hint" style="margin-top: 0.35rem">
-              Your last backtest choices are saved in this browser so you do not have to re-enter them.
-            </p>
-            <p id="btMeta" class="bt-meta muted"><span id="btMetaText">Choose dates, then queue a run.</span><span id="btMetaSpinner" class="bt-spinner hidden" aria-hidden="true"></span></p>
+            <p class="muted form-hint" style="margin-top: 0.35rem" hidden></p>
+            <p id="btMeta" class="bt-meta muted"><span id="btMetaText"></span><span id="btMetaSpinner" class="bt-spinner hidden" aria-hidden="true"></span></p>
             <div class="job-progress-wrap" aria-label="Backtest job progress">
               <progress id="btJobProgress" max="100" value="0"></progress>
               <span id="btJobProgressLabel" class="muted"></span>
@@ -3124,17 +3086,17 @@
           </div>
 
           <div id="strategyChatPanel" class="tab-panel hidden" role="tabpanel">
-            <p class="muted chat-subhead">On this computer these buttons queue the same job as the form. Chat send is hosted-app only.</p>
+            <p class="muted chat-subhead"></p>
             <div id="scMessages" class="chat-log-scroll" role="log" aria-live="polite"></div>
             <div id="scEmptyChips" class="preset-row chat-chips" aria-label="Queue shortcuts">
               <span class="field-label">Queue</span>
-              <button type="button" class="btn small secondary sc-chip" data-bt-queue-years="5" data-bt-queue-universe="nasdaq100" data-bt-queue-strategy="trend_breakout" data-bt-queue-skip-mirofish="1" data-bt-queue-theory="last 5 years nasdaq-100 stage 2" data-text="Nasdaq-100, Stage 2 VCP, last 5 years, skip MiroFish for speed.">
+              <button type="button" class="btn small secondary sc-chip" data-bt-queue-years="5" data-bt-queue-universe="nasdaq100" data-bt-queue-strategy="trend_breakout" data-bt-queue-skip-mirofish="1" data-bt-queue-theory="last 5 years nasdaq-100 stage 2" data-text="Nasdaq-100 · Stage 2 · 5y">
                 Queue 5y Nasdaq-100 Stage 2
               </button>
-              <button type="button" class="btn small secondary sc-chip" data-bt-queue-years="5" data-bt-queue-universe="sp500" data-bt-queue-strategy="donchian_20" data-bt-queue-skip-mirofish="1" data-bt-queue-theory="last 5 years sp500 donchian" data-text="S&amp;P 500, Donchian 20, last 5 years. Shadow only - do not call it live.">
+              <button type="button" class="btn small secondary sc-chip" data-bt-queue-years="5" data-bt-queue-universe="sp500" data-bt-queue-strategy="donchian_20" data-bt-queue-skip-mirofish="1" data-bt-queue-theory="last 5 years sp500 donchian" data-text="S&amp;P 500 · Donchian 20 · 5y">
                 Queue 5y S&amp;P 500 Donchian
               </button>
-              <button type="button" class="btn small secondary sc-chip" data-bt-queue-years="8" data-bt-queue-universe="sp1500" data-bt-queue-strategy="trend_breakout" data-bt-queue-stage252w="0.90" data-bt-queue-skip-mirofish="1" data-bt-queue-theory="last 8 years tighter 52-week" data-text="S&amp;P 1500, last 8 years, Stage 2 52-week at 0.90, skip MiroFish.">
+              <button type="button" class="btn small secondary sc-chip" data-bt-queue-years="8" data-bt-queue-universe="sp1500" data-bt-queue-strategy="trend_breakout" data-bt-queue-stage252w="0.90" data-bt-queue-skip-mirofish="1" data-bt-queue-theory="last 8 years tighter 52-week" data-text="S&amp;P 1500 · 8y · 0.90">
                 Queue 8y tighter 52-week
               </button>
             </div>
@@ -3143,7 +3105,7 @@
               <input
                 id="scInput"
                 type="text"
-                placeholder="Describe universe, date range, and any rule tweaks..."
+                placeholder=""
                 autocomplete="off"
               />
               <button id="scSendBtn" class="btn secondary" type="button">Send</button>
@@ -3268,11 +3230,11 @@
               <label class="muted"><input id="skipMirofish" type="checkbox" /> Skip AI sentiment</label>
               <label class="muted"><input id="skipEdgar" type="checkbox" /> Skip SEC filing analysis</label>
               <button id="reportBtn" class="btn secondary" type="button">Run Report</button>
-              <small id="reportRunStatus" class="muted">Status: idle</small>
+              <small id="reportRunStatus" class="muted"></small>
             </div>
           </details>
           <div id="dossierWriteup" class="report-visual hidden">
-            <div class="report-empty">Generate a full report to view the narrative write-up.</div>
+            <div class="report-empty" hidden></div>
           </div>
           <div id="reportTabs" class="report-tabs"></div>
           <p id="reportVsDossierHint" class="muted compare-meta" style="margin-top:0.75rem">
@@ -3286,7 +3248,7 @@
         <article id="filingIntelSection" class="card">
           <div class="section-title">
             <h3>Filings</h3>
-            <small class="muted">Research only.</small>
+            <small class="muted"></small>
           </div>
           <div id="filingIntelStatus" class="research-status-strip" data-state="empty" aria-live="polite">
             <span class="research-status-pill">Idle</span>
@@ -3299,12 +3261,12 @@
         <article id="secDataSection" class="card">
           <div class="section-title">
             <h3>SEC data</h3>
-            <small class="muted">Research only.</small>
+            <small class="muted"></small>
           </div>
           <div id="secDataStatus" class="research-status-strip" data-state="empty" aria-live="polite">
             <span class="research-status-pill">Idle</span>
             <strong></strong>
-            <span class="muted">Enter a ticker.</span>
+            <span class="muted"></span>
           </div>
           <form id="secDataForm">
             <label class="field-label" for="secDataTicker">Ticker</label>
@@ -3356,11 +3318,11 @@
                 <input id="secCompareChangesOnly" type="checkbox" />
                 Highlight changes only
               </label>
-              <label class="muted" title="Stricter language analysis: flags hedged wording, dropped commitments, and dilution signals more aggressively.">
+              <label class="muted" title="">
                 <input id="secCompareRuthlessMode" type="checkbox" />
                 Ruthless mode
               </label>
-              <label class="muted" title="Runs DEF 14A + extra filing analyzes (slower)">
+              <label class="muted" title="">
                 <input id="secCompareDeepScan" type="checkbox" />
                 Deep proxy scan (slower)
               </label>
@@ -3368,14 +3330,14 @@
 
             <div class="sec-compare-actions">
               <button id="secCompareBtn" class="btn secondary" type="button">Run SEC Compare</button>
-              <small id="secCompareProfileStatus" class="muted">Profile source: auto-detect</small>
+              <small id="secCompareProfileStatus" class="muted"></small>
             </div>
           </div>
           <div id="secComparePresetButtons" class="compare-presets" aria-label="Common rivalries">
-            <button class="btn small secondary" type="button" data-mode="ticker_over_time" data-a="NVDA" data-b="" title="Load preset. Shift+click to load and run.">NVDA over time</button>
-            <button class="btn small secondary" type="button" data-mode="ticker_over_time" data-a="AAPL" data-b="" title="Load preset. Shift+click to load and run.">AAPL over time</button>
-            <button class="btn small secondary" type="button" data-mode="ticker_over_time" data-a="AMZN" data-b="" title="Load preset. Shift+click to load and run.">AMZN over time</button>
-            <button class="btn small secondary" type="button" data-mode="ticker_vs_ticker" data-a="NVDA" data-b="AMD" title="Load preset. Shift+click to load and run.">NVDA vs AMD (advanced)</button>
+            <button class="btn small secondary" type="button" data-mode="ticker_over_time" data-a="NVDA" data-b="" title="">NVDA over time</button>
+            <button class="btn small secondary" type="button" data-mode="ticker_over_time" data-a="AAPL" data-b="" title="">AAPL over time</button>
+            <button class="btn small secondary" type="button" data-mode="ticker_over_time" data-a="AMZN" data-b="" title="">AMZN over time</button>
+            <button class="btn small secondary" type="button" data-mode="ticker_vs_ticker" data-a="NVDA" data-b="AMD" title="">NVDA vs AMD (advanced)</button>
           </div>
           <div id="secCompareMeta" class="muted compare-meta"></div>
           <div id="secCompareFidelityBanner" class="sec-fidelity-top" hidden></div>
@@ -3422,7 +3384,7 @@
               </summary>
               <div class="sec-compare-grid">
                 <label class="field-label" for="secCompareProfile">Profile</label>
-                <select id="secCompareProfile" title="Auto uses backend profile detection; pick a profile to override.">
+                <select id="secCompareProfile" title="">
                   <option value="auto" selected>Auto-detect</option>
                   <option value="early_growth">Early growth</option>
                   <option value="scaled_growth">Scaled growth</option>
@@ -3448,7 +3410,7 @@
                   <span class="disclosure-hint muted"></span>
                 </summary>
                 <ul id="secCompareProfileHistoryList" class="report-bullets">
-                  <li class="muted">No override history yet.</li>
+                  <li class="muted" hidden></li>
                 </ul>
               </details>
             </details>
@@ -3458,7 +3420,7 @@
         <article id="sharadarCompareSection" class="card section-advanced">
           <div class="section-title">
             <h3>Sharadar Bundle compare</h3>
-            <small class="muted">Research only.</small>
+            <small class="muted"></small>
           </div>
           <div class="sec-compare-controls">
             <div class="sec-compare-grid">
@@ -3483,7 +3445,7 @@
         <article id="activitySection" class="card hidden" aria-hidden="true"></article>
       </section>
 
-      <footer class="site-footer" role="contentinfo"><a href="/static/legal.html">Legal</a> · <a href="/data">Data health</a></footer>
+      <footer class="site-footer"><a href="/static/legal.html">Legal</a> · <a href="/data">Data health</a></footer>
     </main>
 
     <div id="tradeDrawerBackdrop" class="trade-drawer-backdrop" hidden></div>
@@ -3507,7 +3469,7 @@
           <button id="tradeDrawerDecisionBtn" class="btn primary small" type="button">Load</button>
         </div>
         <p id="tradeDrawerDecisionPlaceholder" class="muted tool-output-placeholder">
-          Pick a ticker.
+          
         </p>
         <div id="tradeDrawerDecisionSummary" class="tool-summary-card hidden" aria-live="polite"></div>
       </div>
@@ -3578,10 +3540,7 @@
           I confirm I reviewed ticker, size, and this is a live market order.
         </label>
         <p id="approveConfirmHint" class="approve-confirm-hint warn">Type the ticker and confirm risk to enable live submit.</p>
-        <p class="warn-text">
-          This sends a live market order through Schwab. You alone decide whether the order is suitable; nothing here is
-          personalized investment advice.
-        </p>
+        <p class="warn-text">Live market order.</p>
         <div class="modal-actions">
           <button id="cancelApproveBtn" class="btn secondary" value="cancel">Cancel</button>
           <button id="confirmApproveBtn" class="btn good" value="default" disabled>Confirm Approve</button>
@@ -3593,7 +3552,7 @@
       <div class="modal-stack">
         <h3>Add to approval queue</h3>
         <p class="muted queue-scan-lede">
-          Sends this setup to <strong>Pending approvals</strong> on Today. Nothing goes live until you review and approve.
+          
         </p>
         <p id="queueScanHeadline" class="queue-scan-headline"></p>
         <div id="queueScanChecklist" class="queue-scan-checklist-host" aria-live="polite"></div>
@@ -3605,12 +3564,12 @@
             min="1"
             step="1"
             placeholder="Auto from preset"
-            title="Leave blank to use position size from your strategy preset"
+            title=""
           />
           <label class="field-label" for="queueScanNote">Your note</label>
-          <input id="queueScanNote" type="text" placeholder="Why you're staging this (optional)" />
+          <input id="queueScanNote" type="text" placeholder="" />
         </div>
-        <p class="muted form-hint">You can edit quantity and note here. Approve later from the pending queue.</p>
+        <p class="muted form-hint"></p>
         <div class="modal-actions">
           <button id="queueScanCancelBtn" class="btn secondary" type="button">Go back</button>
           <button id="queueScanConfirmBtn" class="btn primary" type="button">Add to queue</button>

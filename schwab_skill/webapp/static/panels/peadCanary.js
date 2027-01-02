@@ -131,8 +131,8 @@ function paintPeadCanaryForward() {
   const minN = Number(pead.min_n ?? 40);
   const hold =
     n < minN
-      ? `Forward sample is ${n} of ${minN} at T+${escapeHtml(String(pead.horizon || splits.horizon || "5"))}.`
-      : `Forward sample has reached ${n} at T+${escapeHtml(String(pead.horizon || "5"))}.`;
+      ? `${n} / ${minN} · T+${escapeHtml(String(pead.horizon || splits.horizon || "5"))}`
+      : `${n} · T+${escapeHtml(String(pead.horizon || "5"))}`;
   host.innerHTML = `<div class="table-wrap pead-canary-table-wrap pead-canary-forward">
     <table>
       <thead>
@@ -163,32 +163,31 @@ export function renderPeadCanarySleeve(diag = {}) {
   root.classList.remove("hidden");
 
   if (sleeve.mode === "off" && sleeve.evaluated <= 0 && !sleeve.n_names) {
-    if (meta) meta.textContent = "Paper sleeve is off.";
-    body.innerHTML = `<p class="muted small">Paper sleeve is off.</p><div id="peadCanaryForward"></div>`;
+    root.classList.add("hidden");
+    if (meta) meta.textContent = "";
+    body.innerHTML = `<div id="peadCanaryForward"></div>`;
     root.dataset.state = "off";
     paintPeadCanaryForward();
     return;
   }
 
-  const dq = sleeve.data_quality || "—";
   const parts = [
-    "Paper",
-    sleeve.rank_arm,
     `top ${sleeve.rank_top_n}`,
-    `eval ${sleeve.evaluated}`,
-    `admit ${sleeve.admitted}`,
-    `overlap ${sleeve.overlap}`,
-    "",
+    `${sleeve.evaluated} eval`,
+    `${sleeve.admitted} admit`,
+    `${sleeve.overlap} overlap`,
   ];
-  if (sleeve.truncated > 0) parts.push(`truncated ${sleeve.truncated}`);
+  if (sleeve.truncated > 0) parts.push(`${sleeve.truncated} truncated`);
   if (meta) meta.textContent = parts.filter(Boolean).join(" · ");
 
   if (!sleeve.n_names) {
-    body.innerHTML = `<p class="muted small">No PEAD names yet.</p><div id="peadCanaryForward"></div>`;
+    root.classList.add("hidden");
+    body.innerHTML = `<div id="peadCanaryForward"></div>`;
     root.dataset.state = "empty";
     paintPeadCanaryForward();
     return;
   }
+  root.classList.remove("hidden");
 
   const rows = sleeve.names
     .map((n, i) => {

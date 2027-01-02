@@ -39,5 +39,5 @@ test("renders keyword tags, sector ETFs, and Stage 2 without executing markup", 
 
 test("empty headline batch is an empty state", () => {
   const html = renderGovernmentNewsHtml({ items: [] });
-  assert.match(html, /No tagged headlines/);
+  assert.doesNotMatch(html, /No tagged headlines/);
 });

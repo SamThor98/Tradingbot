@@ -26,12 +26,15 @@ export async function refreshWeeklyHoldings() {
       void refreshWeeklyHoldings();
     });
   }
-  host.innerHTML = `<p class="muted">Checking weekly closes against the 10-week SMA.</p>`;
+  host.innerHTML = "";
   if (section) section.setAttribute("data-state", "loading");
   const envelope = await api.get(requestPath(), { timeoutMs: 120000 });
   const view = weeklyHoldingsView(envelope);
   host.innerHTML = weeklyHoldingsHtml(view);
-  if (section) section.setAttribute("data-state", view.state);
+  if (section) {
+    section.setAttribute("data-state", view.state);
+    section.hidden = view.state === "empty";
+  }
   window.dispatchEvent(new CustomEvent("weekly_holdings_ready", { detail: { holdings: view.holdings || [] } }));
   host.querySelector("[data-weekly-holdings-retry]")?.addEventListener("click", () => {
     void refreshWeeklyHoldings();

@@ -19,7 +19,8 @@ test("no journal is an empty state with no mean", () => {
   assert.equal(view.mean, null);
   assert.equal(view.retry, false);
   const html = scorecardHtml(view);
-  assert.match(html, /No catalyst journal on file/);
+  assert.equal(html, "");
+  assert.doesNotMatch(html, /No catalyst journal on file/);
   assert.doesNotMatch(html, /data-scorecard-retry/);
   assert.doesNotMatch(html, /<input|<textarea|Approve|Place order/i);
 });
@@ -37,10 +38,11 @@ test("the mean waits for 24 resolved calls", () => {
     },
   });
   assert.equal(early.state, "partial");
-  assert.equal(early.headline, "3 of 24 resolved calls.");
+  assert.equal(early.headline, "3 / 24");
   assert.equal(early.mean, null);
   const earlyHtml = scorecardHtml(early);
-  assert.match(earlyHtml, /3 of 24 resolved calls/);
+  assert.match(earlyHtml, /3 \/ 24/);
+  assert.doesNotMatch(earlyHtml, /of 24 resolved calls/);
   assert.match(earlyHtml, /N1/);
   assert.doesNotMatch(earlyHtml, /Mean excess return over SPY/);
 
@@ -58,7 +60,8 @@ test("the mean waits for 24 resolved calls", () => {
   assert.equal(ready.state, "success");
   assert.equal(ready.headline, "+4.20%");
   assert.equal(ready.mean, 0.042);
-  assert.match(scorecardHtml(ready), /Mean excess return over SPY/);
+  assert.match(scorecardHtml(ready), /24 resolved/);
+  assert.doesNotMatch(scorecardHtml(ready), /Mean excess return over SPY/);
 });
 
 test("a failed load is an error with retry and does not invent a return", () => {
@@ -128,8 +131,10 @@ test("journal KPIs, first-read progress, and theme watches stay separated", () =
   assert.match(html, /20-session excess vs SPY/);
   assert.match(html, /Brier score/);
   assert.match(html, /0\.125/);
-  assert.match(html, /0\.25 = coin flip/);
-  assert.match(html, /2 \/ 24 resolved — first read at 24/);
+  assert.match(html, /0\.25/);
+  assert.match(html, /2 \/ 24/);
+  assert.doesNotMatch(html, /coin flip/);
+  assert.doesNotMatch(html, /first read at 24/);
   assert.match(html, /Theme watch/);
   assert.match(html, /THM/);
   assert.match(html, /AAA/);

@@ -29,12 +29,15 @@ export async function refreshCatalystCalendar({ refresh = false } = {}) {
   const host = document.getElementById("catalystCalendarBody");
   const section = document.getElementById("catalystCalendarSection");
   if (!host) return;
-  host.innerHTML = `<p class="muted">Loading.</p>`;
+  host.innerHTML = "";
   if (section) section.setAttribute("data-async-state", "loading");
   const envelope = await api.get(`/api/catalyst-calendar${queryString({ refresh })}`, { timeoutMs: 30000 });
   const view = catalystCalendarView(envelope);
   host.innerHTML = catalystCalendarHtml(view);
-  if (section) section.setAttribute("data-async-state", view.state === "ready" ? "success" : view.state);
+  if (section) {
+    section.setAttribute("data-async-state", view.state === "ready" ? "success" : view.state);
+    section.hidden = view.state === "empty" && !view.pillar4Label;
+  }
 }
 
 export function initCatalystCalendarPanel() {

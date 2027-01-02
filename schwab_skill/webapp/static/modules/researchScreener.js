@@ -184,11 +184,11 @@ function builderHtml(payload,state,r,mode){
   const fields=mode==="rows"?SCREENER_FIELDS:legacyScreenerFields(payload),first=fields[0];
   const pills=r.conditions.map((c,i)=>`<span class="research-screener-condition-pill">${i>0?'<span class="muted">AND</span> ':""}${htmlText(screenerConditionDescription(c,mode))}<button type="button" data-screener-remove="${i}" aria-label="${escapeHtml("Remove "+screenerConditionDescription(c,mode))}">×</button></span>`).join("");
   const ops=first?screenerOperators(first.id,mode):[];
-  return `<section class="research-screener-builder" aria-label="Research condition builder"><div class="research-screener-sentence"><strong>Show companies that</strong><div class="research-screener-condition-list">${pills||'<span class="muted">add a condition or choose a ready screen below</span>'}</div></div>
+  return `<section class="research-screener-builder" aria-label="Research condition builder"><div class="research-screener-sentence"><strong>Show companies that</strong><div class="research-screener-condition-list">${pills||''}</div></div>
     ${first?`<details class="research-screener-add-menu"${r.conditions.length?" open":""}><summary>+ Add a condition</summary><form class="research-screener-condition research-desk-filterbar" data-screener-add><label>Condition <select data-screener-field>${fields.map((f)=>`<option value="${escapeHtml(f.id)}">${htmlText(f.label)}</option>`).join("")}</select></label>
       <label>Comparison <select data-screener-op>${ops.map(([id,name])=>`<option value="${escapeHtml(id)}">${htmlText(name)}</option>`).join("")}</select></label>
       <label data-screener-value-wrap${first.type!=="number"?" hidden":""}>Value <span data-screener-unit>${htmlText(first.unit||"")}</span> <input type="number" inputmode="decimal" step="any" data-screener-value value="${escapeHtml(String(screenerDefaultValue(first.id)))}"${first.type==="number"?" required":" disabled"}></label>
-      <button type="submit" class="btn small secondary">+ Add condition</button><button type="button" class="btn small secondary" data-screener-reset${r.conditions.length?"":" disabled"}>Reset</button></form></details>`:`<p class="muted">This payload contains no available condition rows. No matching universe can be inferred.</p>`}
+      <button type="submit" class="btn small secondary">+ Add condition</button><button type="button" class="btn small secondary" data-screener-reset${r.conditions.length?"":" disabled"}>Reset</button></form></details>`:``}
     <p class="research-screener-status research-desk-source-note" role="status" aria-live="polite">${htmlText(state.error||"")}</p></section>`;
 }
 function coverageHtml(r,mode){
@@ -201,7 +201,7 @@ function resultsHtml(r,mode,ui){
     rows.map((x)=>`<tr><td>${ui.tickerLink(x.ticker)}</td><td>${htmlText(x.sector_etf||"")}</td>${SCREENER_FIELDS.map((f)=>`<td class="mono-nums" data-measured="${x[f.id]!==null}">${escapeHtml(formatMetric(f,x[f.id]))}</td>`).join("")}</tr>`).join(""),[2,3,4,5,6,7,8,9,10,11])
     :ui.deskTable("Returned preset membership",["Ticker","Returned in"],rows.map((x)=>`<tr><td>${ui.tickerLink(x.ticker)}</td><td>${x.evidence.map((y)=>htmlText(y.screen.title||LEGACY_TITLE.get(y.id)||"Stored list")).join(" · ")}</td></tr>`).join(""));
   return `<section class="research-screener-results research-desk-panel"><h3>${header}</h3>
-    ${rows.length?table:`<p class="muted">${selected?"No names match.":"No names."}</p>`}</section>`;
+    ${rows.length?table:""}</section>`;
 }
 export function renderScreener(data,rawState={},ui){
   const payload=data&&typeof data==="object"?data:{},state=rawState&&typeof rawState==="object"?rawState:{},mode=screenerMode(payload),r=evaluateScreener(payload,state.conditions);
@@ -212,7 +212,7 @@ export function renderScreener(data,rawState={},ui){
   return `<section class="research-screener"><header class="research-screener-header research-desk-editorial"><div><p class="research-desk-kicker">Research desk</p><h2 class="research-desk-headline">Screener</h2></div><div class="research-screener-current">${ui.leadMeta(payload,"Snapshot source clock")}</div></header>
     ${discrepancy?'<p class="muted research-desk-source-note" hidden></p>':""}
     ${builderHtml(payload,state,r,mode)}
-    <section><h3>Start with a ready screen</h3><div class="research-screener-grid">${grid||'<p class="muted">No measured presets returned.</p>'}</div></section>
+    <section><h3>Start with a ready screen</h3><div class="research-screener-grid">${grid||''}</div></section>
     ${resultsHtml(r,mode,ui)}
     ${ui.evidenceFooter(payload)}</section>`;
 }

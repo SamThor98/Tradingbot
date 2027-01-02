@@ -125,7 +125,7 @@ function promptDetails(text) {
 
 function decisionsHtml(rows) {
   const list = Array.isArray(rows) ? rows : [];
-  if (!list.length) return "<p class='muted small'>No scored decisions.</p>";
+  if (!list.length) return "<p class='muted small'></p>";
   const body = list
     .map((row) => {
       const ret = row.realized_return_pct == null || row.realized_return_pct === ""
@@ -281,7 +281,7 @@ export function renderAgentMonitorHtml(data) {
     </div>
     ${votes ? `<h4>Last scan persona votes</h4>${votes}` : ""}
     <h4>Prompt workers</h4>
-    <div class="agent-monitor-grid">${workers || "<p class='muted small'>No prompt workers.</p>"}</div>
+    <div class="agent-monitor-grid">${workers || "<p class='muted small'></p>"}</div>
     ${packets ? `<h4>Recent decision packets</h4>${packets}` : ""}
     ${notesHtml(data.notes)}
     <p class="muted small"><a href="/data#dataAgentsView">Open Tab agents to approve or reject</a></p>`;
@@ -303,7 +303,7 @@ async function refresh() {
   const data = out.data || {};
   if (!Array.isArray(data.workers) || !data.workers.length) {
     setAsyncState(panel, ASYNC_EMPTY, {
-      headline: "No agents to monitor",
+      headline: "",
       message: "Refresh after agents are seeded.",
     });
     return;

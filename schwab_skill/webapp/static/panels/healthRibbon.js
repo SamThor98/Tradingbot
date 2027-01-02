@@ -375,7 +375,7 @@ export function prioritizeActionCenterFromHealth({
     updateActionCenter({
       title: "P1: Broker Connection Unverified",
       message:
-        "Schwab tokens saved. Recheck health or reconnect.",
+        "Reconnect Schwab.",
       severity: "warn",
     });
     return;

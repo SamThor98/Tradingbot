@@ -127,7 +127,7 @@ export function applyFreshness(el, opts = {}) {
     "title",
     [
       opts.source ? `Source: ${humanizeApiSource(opts.source)}` : "",
-      `${CLOCK_LABELS[clock]}: ${cls.ageSec === null ? "unknown" : opts.asOf}`,
+      cls.ageSec === null ? "" : `${CLOCK_LABELS[clock]}: ${opts.asOf}`,
       `Budget: ${budget}s`,
       `State: ${cls.state}`,
     ]
@@ -253,7 +253,7 @@ export function readProvenance(provenance) {
   const fetchedAt = isoFromPayload(provenance.fetched_at);
   return {
     kind,
-    label: kind === "missing" && !asOf ? "Unknown" : PROVENANCE_LABELS[kind],
+    label: kind === "missing" && !asOf ? "" : PROVENANCE_LABELS[kind],
     asOf,
     sourceAt,
     basis,
@@ -771,16 +771,16 @@ function ageText(sec) {
 
 /** One shared wording for every financial observation. */
 export function observationLabel(obs) {
-  if (!obs) return "Source time unknown";
+  if (!obs) return "";
   const label = CLOCK_LABELS[obs.clock] || CLOCK_LABELS.source_at;
-  if (!obs.sourceAt) return `${obs.clock === "recorded_at" ? "Record time" : label} unknown`;
+  if (!obs.sourceAt) return "";
   if (obs.basis === "daily_bar") {
     const partial = obs.barComplete === false ? " (partial session)" : "";
     const tail =
       obs.state === FRESHNESS_STALE
         ? ` · stale, ${obs.sessionsBehind} session${obs.sessionsBehind === 1 ? "" : "s"} behind`
         : obs.state === FRESHNESS_UNKNOWN
-          ? " · freshness unknown"
+          ? ""
           : "";
     return `${label} ${obs.sourceAt}${partial}${tail}`;
   }
@@ -788,10 +788,10 @@ export function observationLabel(obs) {
   if (obs.basis === "quote") {
     if (obs.live) return `Live quote ${when}`;
     if (obs.state === FRESHNESS_STALE) return `Quote ${when} · stale`;
-    if (obs.state === FRESHNESS_UNKNOWN) return `Quote ${when} · freshness unknown`;
+    if (obs.state === FRESHNESS_UNKNOWN) return when ? `Quote ${when}` : "";
     return `Last quote ${when} · market closed`;
   }
-  const tail = obs.state === FRESHNESS_STALE ? " · stale" : obs.state === FRESHNESS_UNKNOWN ? " · freshness unknown" : "";
+  const tail = obs.state === FRESHNESS_STALE ? " · stale" : "";
   return `${label} ${when}${tail}`;
 }
 

@@ -161,7 +161,7 @@ export function applySystemLane(lane, { updateUrl = false } = {}) {
       qualityHint.textContent = "Weekly loop · tuning proposals";
     } else {
       qualityTitle.textContent = "Calibration & plugin quality";
-      qualityHint.textContent = "Self-study, shadow scoreboard, trade review loop";
+      qualityHint.textContent = "";
     }
   }
 
@@ -210,7 +210,7 @@ export function buildSystemNextDecision(input = {}) {
       /auth disconnected|auth unverified|reconnect account|sign-in|no usable schwab/i.test(first);
     return {
       decision: "fix",
-      title: needsConnect ? "Do not trade until Schwab is connected." : "Fix blockers before new risk.",
+      title: needsConnect ? "Connect Schwab" : "Fix blockers",
       why: first,
       ctaLabel: needsConnect ? "Open Connect" : "Open Ready",
       ctaHref: needsConnect ? "#onboardingSection" : "#healthRibbon",
@@ -220,8 +220,8 @@ export function buildSystemNextDecision(input = {}) {
   if (systemState === "unknown" || auth === "unknown" || auth === "") {
     return {
       decision: "hold",
-      title: "Wait for health probes.",
-      why: "No decision until connection, quotes, and validation resolve.",
+      title: "Checking",
+      why: "",
       ctaLabel: "Health tiles",
       ctaHref: "#healthRibbon",
       ctaLane: "ready",
@@ -230,8 +230,8 @@ export function buildSystemNextDecision(input = {}) {
   if (systemState === "degraded") {
     return {
       decision: "hold",
-      title: "Health is degraded — review before new risk.",
-      why: safeText(input.healthWarning || "A System health check needs review."),
+      title: "Health degraded",
+      why: safeText(input.healthWarning || ""),
       ctaLabel: "Health tiles",
       ctaHref: "#healthRibbon",
       ctaLane: "ready",
@@ -239,8 +239,8 @@ export function buildSystemNextDecision(input = {}) {
   }
   return {
     decision: "hold",
-    title: "Health is green — keep plugins in shadow.",
-    why: "Do not go live yet. Open Decide before promoting anything past shadow.",
+    title: "Health green",
+    why: "Plugins stay in shadow.",
     ctaLabel: "Open Decide",
     ctaHref: "#systemDecisionPanel",
     ctaLane: "decide",

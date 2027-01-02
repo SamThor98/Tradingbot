@@ -92,10 +92,10 @@ export function catalystCalendarHtml(view) {
   const stamp = "";
   const note = view.note ? `<p class="muted">${escapeHtml(view.note)}</p>` : "";
   if (view.state === "error") {
-    return `${header}${pillar}${stamp}${note}<p class="error">${escapeHtml(view.note || "Catalyst calendar could not be loaded.")}</p>`;
+    return `${header}${pillar}${stamp}${note}<p class="error">${escapeHtml(view.note || "Unavailable")}</p>`;
   }
   if (view.state === "empty") {
-    return `${header}${pillar}${stamp}${note}<p class="muted">No upcoming catalysts.</p>`;
+    return pillar;
   }
   const rows = view.events
     .map((event) => {

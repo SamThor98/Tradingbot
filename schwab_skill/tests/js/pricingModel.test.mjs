@@ -37,14 +37,14 @@ const OK_PAYLOAD = {
 describe("pricingModelHtml status branches", () => {
   it("explains how to enable companyfacts when disabled", () => {
     const html = pricingModelHtml({ status: "disabled", ticker: "AAPL" });
-    assert.match(html, /COMPANYFACTS_ENABLED/);
+    assert.doesNotMatch(html, /COMPANYFACTS_ENABLED/);
     assert.doesNotMatch(html, /pricing-model-kpis/);
   });
 
   it("asks the operator to ingest when cache is empty", () => {
     const html = pricingModelHtml({ status: "not_ingested", ticker: "AAPL" });
-    assert.match(html, /No cached companyfacts/);
-    assert.match(html, /Refresh fundamentals/);
+    assert.doesNotMatch(html, /No cached companyfacts/);
+    assert.doesNotMatch(html, /Refresh fundamentals/);
   });
 
   it("renders intrinsic value, MOS, reverse DCF, and assumption sliders", () => {
@@ -54,7 +54,7 @@ describe("pricingModelHtml status branches", () => {
     assert.match(html, /0000320193/);
     assert.match(html, /pricingGrowth/);
     assert.match(html, /Implied growth/);
-    assert.match(html, /do not change scan scores/);
+    assert.doesNotMatch(html, /do not change scan scores/);
     assert.match(html, /SEC companyfacts/);
     assert.match(html, /Sharadar Bundle/);
   });
@@ -75,7 +75,7 @@ describe("pricingModelHtml status branches", () => {
       },
     });
     assert.match(html, /Enterprise value/);
-    assert.match(html, /Not mixed into the companyfacts DCF/);
+    assert.doesNotMatch(html, /Not mixed into the companyfacts DCF/);
     assert.doesNotMatch(html, /fall back to Yahoo/);
   });
 });

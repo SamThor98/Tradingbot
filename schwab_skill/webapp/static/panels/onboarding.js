@@ -216,27 +216,27 @@ function wireOnboardingCopyButtons(rootEl) {
 
 const STEPPER_COPY = {
   account: {
-    title: "Connect your Schwab brokerage account",
-    desc: "Approve account access.",
+    title: "Connect account",
+    desc: "",
   },
   market: {
-    title: "Connect Schwab market data",
-    desc: "Approve market data access.",
+    title: "Connect market data",
+    desc: "",
   },
   verify_token_health: {
-    title: "Verify your tokens are live",
-    desc: "Confirm both Schwab tokens.",
+    title: "Verify tokens",
+    desc: "",
   },
   test_scan: {
-    title: "Run a test scan",
-    desc: "Run a scan.",
+    title: "Test scan",
+    desc: "",
   },
   test_paper_order: {
-    title: "Place a paper order",
-    desc: "Shadow-mode order.",
+    title: "Paper order",
+    desc: "",
   },
   done: {
-    title: "Setup complete.",
+    title: "Connected",
     desc: "",
   },
 };
@@ -499,7 +499,7 @@ async function requestInlineEmailVerification() {
   if (!sb) {
     _flashOAuthError(
       "Authentication required",
-      "Email verification is required before connecting Schwab. Browser auth is not configured on this host.",
+      "Verify email",
     );
     return false;
   }
@@ -561,7 +561,7 @@ async function ensureSessionForSchwabConnect() {
   if (!sb) {
     _flashOAuthError(
       "Authentication required",
-      "Email verification is required before connecting Schwab. Browser auth is not configured on this host.",
+      "Verify email",
     );
     return false;
   }
@@ -589,14 +589,12 @@ async function ensureSessionForSchwabConnect() {
   input?.focus();
   const returning = hasVerifiedEmailOnce();
   updateActionCenter({
-    title: returning ? "Sign in required" : "Email verification required",
-    message: returning
-      ? "Sign in with the inline email form in Connect Schwab, then click Connect again."
-      : "Verify with the inline email form in Connect Schwab, then click Connect again.",
+    title: returning ? "Sign in" : "Verify email",
+    message: "",
     severity: "warn",
   });
   showToast(
-    returning ? "Sign in via the Connect panel first." : "Verify your email in the Connect panel first.",
+    returning ? "Sign in" : "Verify email",
     "warn",
     4500,
   );
@@ -631,7 +629,7 @@ export async function refreshOnboarding({ runLazyApi = async () => {} } = {}) {
   wireInlineAuthUi();
   await renderConnectAuthStatus();
   const meta = document.getElementById("onboardingMeta");
-  if (meta) meta.textContent = "Loading onboarding status...";
+  if (meta) meta.textContent = "";
   const out = await api.get("/api/onboarding/status");
   let portalConfig = null;
   try {
@@ -656,7 +654,7 @@ export async function refreshOnboarding({ runLazyApi = async () => {} } = {}) {
       triggerAccountConnect: triggerSchwabAccountOAuth,
       triggerMarketConnect: triggerSchwabMarketOAuth,
     });
-    meta.textContent = `Onboarding status failed: ${out.user_message || out.error}`;
+    meta.textContent = out.user_message || out.error || "Unavailable";
     if (!meta.parentElement?.querySelector("[data-onboarding-retry]")) {
       const retryBtn = document.createElement("button");
       retryBtn.type = "button";
@@ -676,7 +674,7 @@ export async function refreshOnboarding({ runLazyApi = async () => {} } = {}) {
   const ah = out.data?.api_health || {};
   const apiLine = ah.schwab_linked
     ? `API: market ${ah.market_token_ok ? "ok" : "—"} · account ${ah.account_token_ok ? "ok" : "—"} · quotes ${ah.quote_ok ? "ok" : "—"}`
-    : "API: connect Schwab to probe tokens and quotes.";
+    : "";
   const haltLine = state.publicConfig.platform_live_trading_kill_switch ? " · Global operator halt: ON" : "";
   meta.textContent = `Connection: ${conn} · ${apiLine}${haltLine}`;
 

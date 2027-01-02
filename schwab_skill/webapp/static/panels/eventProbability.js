@@ -97,7 +97,7 @@ function eventRowHtml(entry) {
       <div class="event-risk-name">${escapeHtml(ev.event_name || ev.event_id || "—")}</div>
       <div class="muted event-risk-meta">
         ${escapeHtml(String(ev.event_category || "other").replace(/_/g, " "))}
-        · ${escapeHtml(mapping.fundamental_variable || "—")}
+        · ${escapeHtml(String(mapping.fundamental_variable || "—").replace(/_/g, " "))}
         · materiality ${escapeHtml(Number(mapping.materiality ?? 0).toFixed(2))}
       </div>
     </td>
@@ -121,22 +121,13 @@ export function eventRiskHtml(payload) {
   const ticker = escapeHtml(payload?.ticker || "");
 
   if (status === "disabled") {
-    return noticeHtml(
-      "Event risk layer is off.",
-      "Set EVENT_PROB_ENABLED=true.",
-    );
+    return "";
   }
   if (status === "no_exposure") {
-    return noticeHtml(
-      `No mapped events for ${payload?.ticker || "this ticker"}.`,
-      "See research/event_exposure_catalog.json.",
-    );
+    return "";
   }
   if (status === "no_data") {
-    return noticeHtml(
-      "Events are mapped but have no observations yet.",
-      "Run POST /api/event-probability/ingest.",
-    );
+    return "";
   }
 
   const summary = payload?.summary || {};
@@ -146,10 +137,6 @@ export function eventRiskHtml(payload) {
   if (status === "valuation_unavailable" || status === "error") {
     const reason = payload?.reason || "unknown";
     return `
-      ${noticeHtml(
-        "Probabilities loaded, valuation unavailable.",
-        `Sensitivities need a usable DCF for ${payload?.ticker || "this ticker"}${reason && reason !== "unknown" ? ` (${displayReason(reason) || reason})` : ""}.`,
-      )}
       ${eventsTableHtml(events)}
     `;
   }
@@ -172,7 +159,7 @@ export function eventRiskHtml(payload) {
         "Largest exposure",
         worst ? fmtSignedMoney(worst.modeled_valuation_impact) : best ? fmtSignedMoney(best.modeled_valuation_impact) : "—",
         worst ? "bad" : best ? "good" : "",
-        worst ? worst.fundamental_variable : best ? best.fundamental_variable : "no exposure",
+        worst ? String(worst.fundamental_variable || "").replace(/_/g, " ") : best ? String(best.fundamental_variable || "").replace(/_/g, " ") : "",
       )}
       ${kpiTile("Mispricing gap", fmtPct(summary.event_mispricing_score), emsTone, `implied vs realized, ${escapeHtml(String(payload?.config?.ems_lookback_days ?? 7))}d`)}
     </div>
@@ -183,9 +170,7 @@ export function eventRiskHtml(payload) {
       ${distributionHtml(dist)}
       ${assumptionsHtml(payload)}
     </details>
-    <p class="muted event-risk-footnote">
-      Research signal for ${ticker}. Does not change scan scores.
-    </p>
+    <p class="muted event-risk-footnote" hidden></p>
   `;
 }
 
@@ -197,7 +182,7 @@ function renderPayload(payload) {
 }
 
 function eventsTableHtml(events) {
-  if (!events.length) return `<p class="muted">No events to show.</p>`;
+  if (!events.length) return "";
   return `<div class="event-risk-table-wrap">
     <table class="event-risk-table">
       <thead>
@@ -255,7 +240,7 @@ export async function loadEventProbability(ticker) {
   const symbol = String(ticker || "").trim().toUpperCase();
   if (!symbol) {
     setAsyncState(host, ASYNC_EMPTY, {
-      headline: "No ticker selected.",
+      headline: "",
       message: "",
     });
     return;
@@ -270,7 +255,7 @@ export async function loadEventProbability(ticker) {
   } catch (err) {
     if (!isCurrentGen(gen)) return;
     setAsyncState(host, ASYNC_ERROR, {
-      headline: "Event risk unavailable.",
+      headline: "",
       message: String(err),
       onRetry: () => void loadEventProbability(symbol),
     });
@@ -281,7 +266,7 @@ export async function loadEventProbability(ticker) {
   if (!out?.ok) {
     const reason = out?.error || out?.data?.recovery?.summary || "Request failed.";
     setAsyncState(host, ASYNC_ERROR, {
-      headline: "Event risk unavailable.",
+      headline: "",
       message: String(reason),
       onRetry: () => void loadEventProbability(symbol),
     });

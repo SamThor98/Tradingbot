@@ -198,14 +198,14 @@ function renderCatalysts(section) {
         const days = Number(item.days_until);
         const urgency = item.days_until == null || !Number.isFinite(days) ? "none" : days < 0 ? "past" : days <= 7 ? "red" : days <= 30 ? "amber" : "normal";
         const unverified = item.verified === false && !item.estimated;
-        const type = String(item.event_type || "catalyst").toUpperCase();
+        const type = String(item.event_type || "catalyst").replace(/_/g, " ");
         const src = item.source_url
           ? ` <a class="cd-src" href="${escapeHtml(item.source_url)}" target="_blank" rel="noopener noreferrer">filing</a>`
           : "";
-        return `<li class="cd-tl-item cd-${urgency}${unverified ? " cd-is-unverified" : ""}">${countdownBadge(item)}<span class="ticker-hub-tier">${escapeHtml(item.tier_label || "")}</span> <strong>${escapeHtml(type)}</strong> ${escapeHtml(item.date || "")} ${escapeHtml(item.title || "")}${unverified ? ' <span class="cd-flag cd-unverified">UNVERIFIED</span>' : ""}${src}${item.note ? `<div class="muted cd-note">${escapeHtml(item.note)}</div>` : ""}</li>`;
+        return `<li class="cd-tl-item cd-${urgency}${unverified ? " cd-is-unverified" : ""}">${countdownBadge(item)}<span class="ticker-hub-tier">${escapeHtml(item.tier_label || "")}</span> <strong>${escapeHtml(type)}</strong> ${escapeHtml(item.date || "")} ${escapeHtml(item.title || "")}${unverified ? ' <span class="cd-flag cd-unverified">Unverified</span>' : ""}${src}${item.note ? `<div class="muted cd-note">${escapeHtml(item.note)}</div>` : ""}</li>`;
       })
       .join("");
-    timeline = `<div class="cd-ticker-timeline"><div class="cd-next-head"><span class="kicker">CATALYST COUNTDOWN</span></div><ol class="ticker-hub-list cd-timeline">${nodes}</ol></div>`;
+    timeline = `<div class="cd-ticker-timeline"><div class="cd-next-head"><span class="kicker">Catalyst countdown</span></div><ol class="ticker-hub-list cd-timeline">${nodes}</ol></div>`;
   }
   const hist = rows ? `<ul class="ticker-hub-list">${rows}</ul>` : "";
   return timeline + hist;
@@ -238,10 +238,10 @@ function renderXbrl(section) {
   const gm = snap.gross_margin_pct == null ? "" : `${fmtNum(snap.gross_margin_pct, 1)}%`;
   const trendBits = [];
   if (trend.revenue_accelerating === true || trend.revenue_accelerating === false) {
-    trendBits.push(`Revenue accelerating: ${trend.revenue_accelerating}`);
+    trendBits.push(`Revenue accelerating: ${trend.revenue_accelerating ? "yes" : "no"}`);
   }
   if (trend.margins_turning_up === true || trend.margins_turning_up === false) {
-    trendBits.push(`Margins turning up: ${trend.margins_turning_up}`);
+    trendBits.push(`Margins turning up: ${trend.margins_turning_up ? "yes" : "no"}`);
   }
   return `
     <dl class="ticker-hub-kpis">
@@ -399,7 +399,7 @@ export function renderTickerHubSection(section) {
   if (!section) return "";
   const body =
     section.status === "loading"
-      ? `<p class="ticker-hub-empty" role="status">Loading...</p>`
+      ? `<p class="ticker-hub-empty" role="status"></p>`
       : section.status === "no_data" || !section.data
         ? emptyState(section)
         : (RENDERERS[section.id] || (() => emptyState(section)))(section);

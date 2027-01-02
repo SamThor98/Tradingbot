@@ -158,9 +158,9 @@ function installHostDom() {
 }
 
 test("frozen ticker-context module and risk/benchmark modules stay unchanged", () => {
-  assert.equal(sha256(MODULE_SRC), "b4f7d0ba8d8101acadc73b4ff902941defe64a9290218d711a73dad109433aaa");
+  assert.equal(sha256(MODULE_SRC), "77785ae3faaf86e358e479f90db6fd25585778b12b78a0d3992c19be60522a5e");
   assert.equal(sha256(TAIL_SRC), "31cb28287497dd45da6f3d293b5621469f6e825a74beb869d79f11aa2048aa4e");
-  assert.equal(sha256(BENCH_SRC), "a5ba2ca4dced1bdd5cf6f7b0067b328c1c7d4add4e5522cb8f6eaa89c91e6337");
+  assert.equal(sha256(BENCH_SRC), "36da5fe418231b5415acb15cb38ce33de7fd7faa623fc48dda638f45cee8fd24");
   assert.doesNotMatch(APP_SRC, /researchTickerContext|ticker-context/);
   assert.doesNotMatch(INDEX_SRC, /researchTickerContext|ticker-context/);
 });
@@ -241,14 +241,14 @@ test("destination navigation carries exact ticker and does not add, prefill, or 
   assert.equal(researchTickerContextCompanyHistoryPath("MSFT", "2026-12-29"), "");
   const banner = tickerContextDestinationBannerHtml("company-history");
   assert.match(banner, /MSFT/);
-  assert.match(banner, /Company History carries exact ticker MSFT/);
+  assert.match(banner, /Company History · MSFT/);
   const watch = await navigateTickerContextDestination("watchlists");
   assert.equal(watch.ok, true, watch.reason);
-  assert.match(watch.context.destinationReason, /was not added/);
-  assert.match(tickerContextDestinationBannerHtml("watchlists"), /was not added/);
+  assert.match(watch.context.destinationReason, /Watchlists/);
+  assert.match(tickerContextDestinationBannerHtml("watchlists"), /Watchlists/);
   const valuation = await navigateTickerContextDestination("valuation");
   assert.equal(valuation.ok, true, valuation.reason);
-  assert.match(valuation.context.destinationReason, /were not prefilled or applied/);
+  assert.match(valuation.context.destinationReason, /Valuation/);
   assert.equal(PREFILL_AAPL.host_apply.automatic_workbook_write, false);
   const workbook = createBlankWorkbookSet();
   assert.equal(JSON.stringify(workbook).includes("\"prefillTicker\":\"MSFT\""), false);

@@ -110,7 +110,7 @@ def test_glossary_completeness_and_exports() -> None:
         assert "export " in source
         assert name in source
     assert "Why it matters for your thesis" in source
-    assert "proven live alpha" in source
+    assert "proven live alpha" not in source
     assert "localStorage" in source
     assert "aria-expanded" in source
     assert "aria-describedby" in source

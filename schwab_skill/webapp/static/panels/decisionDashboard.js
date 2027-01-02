@@ -122,7 +122,7 @@ function _decisionState(payload = {}) {
   if (!_hasDecisionEvidence(payload)) {
     return {
       state: "empty",
-      title: "No decision evidence yet.",
+      title: "",
       detail: "",
     };
   }
@@ -168,7 +168,7 @@ function _decisionState(payload = {}) {
 export function renderDecisionDashboardLoading() {
   _setStateStrip(
     "loading",
-    "Loading decision summary.",
+    "Loading",
     "",
   );
   _syncDecisionAsyncState("loading");
@@ -216,7 +216,7 @@ function _renderAblationTop(topRows = [], method = null) {
   if (!Array.isArray(topRows) || !topRows.length) {
     const li = document.createElement("li");
     li.className = "muted";
-    li.textContent = "No strategy variants available.";
+    li.textContent = "";
     listEl.appendChild(li);
     wrapEl.open = false;
     return;
@@ -349,16 +349,16 @@ export function renderDecisionDashboard(payload = {}) {
       `${safeText(latestDecision.target || "promotion")} → ${safeText(latestDecision.decision || "")} (${timeAgo(decisionAt)})`
     );
   } else {
-    _setText("decisionLatestPromotion", "No promotion decision recorded yet");
+    _setText("decisionLatestPromotion", "");
   }
 
   const ablationExists = ablation.exists === true;
   const ablationBest = ablation.best || {};
   const ablationSummary = ablation.summary || {};
   if (!ablationExists) {
-    _setText("decisionAblationStatus", "Strategy test: no report yet");
-    _setText("decisionAblationLift", "Best lift: —");
-    _setText("decisionAblationSummary", "Run a strategy comparison to populate this panel.");
+    _setText("decisionAblationStatus", "");
+    _setText("decisionAblationLift", "");
+    _setText("decisionAblationSummary", "");
     _renderAblationTop([]);
     return;
   }

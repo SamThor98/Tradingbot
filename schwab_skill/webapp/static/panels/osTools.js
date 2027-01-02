@@ -11,7 +11,7 @@ const $ = (id) => document.getElementById(id);
 
 let bound = false;
 
-function pending(value, fallback = "Pending") {
+function pending(value, fallback = "—") {
   if (value === null || value === undefined || value === "") return fallback;
   return String(value);
 }
@@ -26,12 +26,12 @@ function renderHealth(data) {
   if (levelEl) levelEl.textContent = level && level !== "unknown" ? `Health: ${level}` : "";
   const auth = data.auth || {};
   const bars = data.bars || {};
-  const refresh = data.last_successful_market_refresh_at || "Pending";
+  const refresh = data.last_successful_market_refresh_at || "—";
   const reauth = safeHttpUrl(data.reauth_url) || "https://127.0.0.1:8182/api/oauth/schwab/market/start";
   if (detail) {
     detail.innerHTML = [
       `Last market refresh: ${escapeHtml(refresh)}`,
-      `Bars: ${escapeHtml(bars.label || "Pending")}`,
+      `Bars: ${escapeHtml(bars.label || "—")}`,
       auth.status ? `Schwab market auth: ${escapeHtml(auth.status)}` : "",
       auth.usable ? "" : `<a href="${escapeHtml(reauth)}">Reconnect market data</a>`,
     ]
@@ -62,7 +62,7 @@ async function loadJournal() {
     return;
   }
   const entries = (out.data || {}).entries || [];
-  if (status) status.textContent = entries.length ? `${entries.length} decision(s)` : "No decisions yet.";
+  if (status) status.textContent = entries.length ? `${entries.length}` : "";
   if (!list) return;
   list.innerHTML = "";
   entries.slice(0, 12).forEach((entry) => list.appendChild(journalRow(entry)));
@@ -121,17 +121,17 @@ async function runRiskCheck(event) {
   if (status) {
     status.textContent = book.available
       ? `Snapshot ${book.as_of || ""} · ${book.open_positions || 0} open name(s)`
-      : book.reason || "No local portfolio snapshot yet.";
+      : book.reason || "";
   }
   if (metrics) {
     metrics.innerHTML = metricRows([
       ["Open slots", `${openRisk.slots_used ?? "—"} / ${openRisk.slots ?? "—"}`],
       ["Slot weight", `${openRisk.slot_weight_pct ?? "—"}%`],
       ["Theme / sector overlap", overlap.has_overlap ? "yes" : "no"],
-      ["Wide-gap risk", wide.display || "Pending"],
-      ["2.0% cap", wide.ok === null || wide.ok === undefined ? "Pending" : wide.ok ? "inside cap" : "over cap"],
-      ["Gap-down DD", gapDd.display || "Pending"],
-      ["30% pain limit", gapDd.ok === null || gapDd.ok === undefined ? "Pending" : gapDd.ok ? "inside limit" : "through limit"],
+      ["Wide-gap risk", wide.display || "—"],
+      ["2.0% cap", wide.ok === null || wide.ok === undefined ? "—" : wide.ok ? "inside cap" : "over cap"],
+      ["Gap-down DD", gapDd.display || "—"],
+      ["30% pain limit", gapDd.ok === null || gapDd.ok === undefined ? "—" : gapDd.ok ? "inside limit" : "through limit"],
     ]);
   }
 }
@@ -162,9 +162,9 @@ async function loadDrift() {
   if (next) next.textContent = data.next_step || "—";
   if (metrics) {
     metrics.innerHTML = metricRows([
-      ["Status", data.status || "insufficient"],
-      ["Drawdown", data.drawdown_display || "Pending"],
-      ["Cumulative R", data.cumulative_r_display || "Pending"],
+      ["Status", data.status && data.status !== "insufficient" ? data.status : "—"],
+      ["Drawdown", data.drawdown_display || "—"],
+      ["Cumulative R", data.cumulative_r_display || "—"],
       ["Forward trades", data.n_trades ?? 0],
     ]);
   }

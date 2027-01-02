@@ -96,7 +96,7 @@ function sharadarColumnHtml(cross) {
     return `<div class="pricing-model-column">
       <h4 class="pricing-model-col-title">Sharadar Bundle</h4>
       ${noticeHtml(
-        "Sharadar column unavailable.",
+        "",
         needsKey
           ? "Set SHARADAR_API_KEY."
           : cross?.errors?.join(" · ") || "Enable Sharadar.",
@@ -111,7 +111,7 @@ function sharadarColumnHtml(cross) {
       <div><span class="muted">ART FCF</span><strong>${escapeHtml(fmtBillions(cross.fcf))}</strong></div>
       <div><span class="muted">Shares</span><strong>${escapeHtml(fmtShares(cross.shares))}</strong></div>
     </div>
-    <p class="muted small">Not mixed into the companyfacts DCF.</p>
+    
   </div>`;
 }
 
@@ -123,19 +123,13 @@ export function pricingModelHtml(payload) {
   const ticker = payload?.ticker || "";
 
   if (status === "disabled") {
-    return noticeHtml(
-      "Companyfacts pricing is off.",
-      "Set COMPANYFACTS_ENABLED=true.",
-    );
+    return "";
   }
   if (status === "not_ingested") {
-    return `${noticeHtml(
-      `No cached companyfacts for ${ticker || "this ticker"}.`,
-      payload?.reason || "Refresh fundamentals.",
-    )}`;
+    return "";
   }
   if (status === "error") {
-    return noticeHtml("Pricing model unavailable.", payload?.reason || "SEC companyfacts request failed.");
+    return noticeHtml("", payload?.reason || "");
   }
 
   const dcf = payload?.dcf || {};
@@ -197,20 +191,20 @@ export function pricingModelHtml(payload) {
       <div class="pricing-model-tables">
         <table class="pricing-model-table">
           <thead><tr><th>Year</th><th class="pricing-model-num">FCF</th></tr></thead>
-          <tbody>${fcfRows || "<tr><td colspan='2' class='muted'>No FCF history.</td></tr>"}</tbody>
+          <tbody>${fcfRows || ""}</tbody>
         </table>
         <table class="pricing-model-table">
           <thead><tr><th>Proj</th><th class="pricing-model-num">FCF</th><th class="pricing-model-num">PV</th></tr></thead>
-          <tbody>${projRows || "<tr><td colspan='3' class='muted'>No projection.</td></tr>"}</tbody>
+          <tbody>${projRows || ""}</tbody>
         </table>
       </div>
       <table class="pricing-model-table">
         <thead><tr><th>WACC \\ TG</th><th class="pricing-model-num">2.0%</th><th class="pricing-model-num">2.5%</th><th class="pricing-model-num">3.0%</th></tr></thead>
-        <tbody>${heat || "<tr><td colspan='4' class='muted'>No sensitivity.</td></tr>"}</tbody>
+        <tbody>${heat || ""}</tbody>
       </table>
     </details>
     <p class="muted pricing-model-footnote">
-      Research model for ${escapeHtml(ticker)}. Sliders do not change scan scores.
+      ${escapeHtml(ticker)}
     </p>
   `;
 }
@@ -285,7 +279,7 @@ export function applyPricingModelTickerStale(ticker) {
   if (!sym || sym === _lastTicker) return;
   const host = body();
   if (host && _lastTicker) {
-    host.innerHTML = noticeHtml(`Ticker changed to ${sym}.`, "Run a quick check to reload the pricing model.");
+    host.innerHTML = "";
   }
   _lastTicker = "";
   _lastInputs = null;
@@ -298,8 +292,8 @@ export async function loadPricingModel(ticker, { refresh = false } = {}) {
   const symbol = String(ticker || "").trim().toUpperCase();
   if (!symbol) {
     setAsyncState(host, ASYNC_EMPTY, {
-      headline: "No ticker selected.",
-      message: "Enter a ticker and press Check.",
+      headline: "",
+      message: "",
     });
     return;
   }
@@ -315,7 +309,7 @@ export async function loadPricingModel(ticker, { refresh = false } = {}) {
   if (!out?.ok) {
     const reason = out?.error || out?.data?.recovery?.summary || "Request failed.";
     setAsyncState(host, ASYNC_ERROR, {
-      headline: "Pricing model unavailable.",
+      headline: "",
       message: String(reason),
       onRetry: () => void loadPricingModel(symbol, { refresh }),
     });

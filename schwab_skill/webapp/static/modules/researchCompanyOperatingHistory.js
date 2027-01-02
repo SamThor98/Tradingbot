@@ -14,8 +14,7 @@
 import { escapeHtml } from "./format.js";
 import { displayReason, humanizeKey } from "./humanize.js";
 
-export const RESEARCH_COMPANY_OPERATING_HISTORY_HEADING =
-  "What did this company actually report, quarter by quarter?";
+export const RESEARCH_COMPANY_OPERATING_HISTORY_HEADING = "Quarterly operating history";
 export const RESEARCH_COMPANY_OPERATING_HISTORY_SCHEMA_ID = "research_company_operating_history_v1";
 export const COMPANY_OPERATING_HISTORY_FIXED_AS_OF = "2026-12-29";
 export const COMPANY_OPERATING_HISTORY_PATH = "/api/research-desk/company-operating-history";
@@ -502,7 +501,7 @@ function tableHtml(quarters, asOf, receiptsByAccn) {
           <th scope="col">Print</th>
         </tr>
       </thead>
-      <tbody>${body || `<tr><td colspan="10">No quarterly rows in this payload.</td></tr>`}</tbody>
+      <tbody>${body || ""}</tbody>
     </table>
   </div>`;
 }
@@ -667,10 +666,8 @@ function receiptsHtml(payload, quarters, asOf, receiptsByAccn) {
 
 function docsHtml(payload) {
   const caveats = Array.isArray(payload.caveats) && payload.caveats.length ? payload.caveats : STANDING_LIMITS;
-  return `<details class="rcoh-docs">
-    <summary>Limits</summary>
-    <ul>${caveats.map((item) => `<li>${html(item)}</li>`).join("")}</ul>
-  </details>`;
+  void caveats;
+  return "";
 }
 
 function closedHtml(reason, status) {
@@ -679,7 +676,7 @@ function closedHtml(reason, status) {
     <header class="rcoh-hero">
       <p class="rcoh-kicker">APEX Company Operating History</p>
       <h2>${html(RESEARCH_COMPANY_OPERATING_HISTORY_HEADING)}</h2>
-      <p class="rcoh-lead">Quarterly revenue, margin, net income, cash flow, and capex.</p>
+      <p class="rcoh-lead" hidden></p>
       <p class="rcoh-banner" data-rcoh-banner="${escapeHtml(safeStatus)}">${html(displayReason(reason) || "Company operating history is unavailable.")}</p>
     </header>
     ${docsHtml({})}
@@ -690,7 +687,7 @@ export function companyOperatingHistoryLoadingHtml() {
   return `<div class="research-company-operating-history" data-rcoh-status="loading" aria-busy="true">
     <p class="rcoh-kicker">APEX Company Operating History</p>
     <h2>${html(RESEARCH_COMPANY_OPERATING_HISTORY_HEADING)}</h2>
-    <p data-research-desk-loading>Loading reviewed quarterly operating history…</p>
+    <p data-research-desk-loading></p>
   </div>`;
 }
 
@@ -698,7 +695,7 @@ export function companyOperatingHistoryUnsupportedHtml(ticker) {
   return `<div class="research-company-operating-history" data-rcoh-status="unverified" role="status">
     <p class="rcoh-kicker">APEX Company Operating History</p>
     <h2>${html(RESEARCH_COMPANY_OPERATING_HISTORY_HEADING)}</h2>
-    <p>${html(ticker || "This ticker")} is not yet verified for operating history. Reviewed coverage is AAPL, NVDA, and CVX.</p>
+    <p>${html(ticker || "")} · AAPL NVDA CVX</p>
   </div>`;
 }
 
@@ -706,7 +703,7 @@ export function companyOperatingHistoryUpgradeHtml() {
   return `<div class="research-company-operating-history" data-rcoh-status="upgrade" role="status">
     <p class="rcoh-kicker">APEX Company Operating History</p>
     <h2>${html(RESEARCH_COMPANY_OPERATING_HISTORY_HEADING)}</h2>
-    <p>Operating history is not served by this backend.</p>
+    <p></p>
   </div>`;
 }
 
@@ -725,14 +722,13 @@ export function researchCompanyOperatingHistoryHtml(payload) {
     : [];
   const receiptsByAccn = receiptIndex(data.receipts);
   const identity = isPlainObject(data.identity) ? data.identity : {};
-  const banner =
-    "Filed-date cutoff. Not consensus, not alpha, not a promotion.";
+  const banner = "";
   return `<div class="research-company-operating-history" data-rcoh-status="${escapeHtml(status)}">
     <header class="rcoh-hero">
       <p class="rcoh-kicker">APEX Company Operating History</p>
       <h2>${html(RESEARCH_COMPANY_OPERATING_HISTORY_HEADING)}</h2>
       <p class="rcoh-lead">${html(identity.entity_name || data.ticker)} · CIK ${html(identity.cik)}</p>
-      <p class="rcoh-banner" data-rcoh-banner="${escapeHtml(status)}">${banner}</p>
+      <p class="rcoh-banner" data-rcoh-banner="${escapeHtml(status)}" hidden>${banner}</p>
       <p class="rcoh-asof" hidden>${clockHtml(data.as_of)} · ${html(String(quarters.length))} quarters</p>
     </header>
     <div class="rcoh-kpis">

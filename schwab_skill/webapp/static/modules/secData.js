@@ -70,7 +70,7 @@ function insidersBody(insiders) {
     .join("");
   const cluster = insiders.cluster_buy?.detected
     ? `Cluster buy: ${htmlText(insiders.cluster_buy.latest?.insider_count)} insiders`
-    : "No cluster buy in the cached window.";
+    : "";
   return `<p>${cluster}</p><table class="filing-intel-table"><thead><tr><th>Filed</th><th>Insider</th><th>Role</th><th>Code</th><th>Shares</th><th>Price</th><th>Value</th></tr></thead><tbody>${
     rows || "<tr><td colspan='7' class='muted'>—</td></tr>"
   }</tbody></table>`;

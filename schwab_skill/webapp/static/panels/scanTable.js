@@ -197,7 +197,7 @@ function buildRankWhyText(row = {}, { percentile = null, cut = null, place = nul
     const why = trustCaps.length ? ` (${trustCaps.join(", ")})` : "";
     segments.push(`trust ${trust.toFixed(0)}/100, capped from ${trustRaw.toFixed(0)}${why}`);
   } else if (trust !== null) {
-    segments.push(`trust ${trust.toFixed(0)}/100 (higher is less extended; does not change live order)`);
+    segments.push(`trust ${trust.toFixed(0)}/100`);
   }
   if (trustEvidence && !/\b(coverage|freshness|provenance|completeness|unknown|missing)\b/i.test(trustEvidence)) {
     segments.push(trustEvidence);
@@ -206,15 +206,15 @@ function buildRankWhyText(row = {}, { percentile = null, cut = null, place = nul
     segments.push("Mapped from 52-week extension.");
   }
   if (trustCaps.length && !trustBound) {
-    segments.push(`safety flag: ${trustCaps.join(", ")} (trust already under the ceiling)`);
+    segments.push(`safety flag: ${trustCaps.join(", ")}`);
   }
   if (extension !== null && (extension > 0 || (liveSort !== null && liveSort > 0) || trustStamped)) {
     segments.push(
-      `52w extension ${extension.toFixed(0)} (raw points; lower is less extended)`,
+      `52w extension ${extension.toFixed(0)}`,
     );
   }
   if (placeBasis.kind !== "signal" && liveSort !== null && liveSort > 0) {
-    segments.push(`live sort signal points ${liveSort.toFixed(1)} (composite, not a probability)`);
+    segments.push(`live sort ${liveSort.toFixed(1)}`);
   }
   if (percentile !== null) {
     const cohort = historical !== null ? "historical cohort" : "cohort";
@@ -226,7 +226,7 @@ function buildRankWhyText(row = {}, { percentile = null, cut = null, place = nul
   } else if (rank !== null) {
     segments.push(`rank ${rank.toFixed(1)}`);
   }
-  segments.push(`basis ${basis}`);
+  segments.push(`basis ${String(basis || "").replace(/_/g, " ")}`);
   if (confidence !== null) {
     segments.push(`survival confidence ${confidence.toFixed(0)}/100 (shadow)`);
     if (confidenceFeatures.length) segments.push(`from ${confidenceFeatures.join(", ")}`);
@@ -270,7 +270,7 @@ function buildRankWhyText(row = {}, { percentile = null, cut = null, place = nul
   if (rankV2 !== null && (rank === null || Math.abs(rankV2 - rank) >= 0.05)) {
     segments.push(`v2 ${rankV2.toFixed(1)}`);
   }
-  if (pUp !== null) segments.push(`advisory p(up) ${pct(pUp, 1)} (weight 0 on the live score)`);
+  if (pUp !== null) segments.push(`advisory p(up) ${pct(pUp, 1)}`);
   const compositeCapped = Boolean(compositeFromRaw) || compositeAtCeiling;
   if (capReasons.length && !compositeCapped) {
     const leftover = capReasons.filter((reason) => !(reason === "risk" && trustBound && trustCaps.includes("forensic")));
@@ -708,7 +708,7 @@ function renderStopCell(row = {}) {
   const riskPct = price && price > 0 ? ((price - stop) / price) * 100 : ADVISORY_STOP_PCT * 100;
   const pctLabel = `-${riskPct.toFixed(1)}%`;
   const width = Math.min(100, Math.max(8, (riskPct / 15) * 100));
-  return `<span class="scan-stop-cell" title="Hard stop ${pctLabel}, never wider than -12%"><span class="scan-stop-track" aria-hidden="true"><span class="scan-stop-risk" style="width:${width.toFixed(0)}%"></span></span><span class="scan-stop-price mono-nums">${formatMoney(stop)}</span><span class="scan-stop-pct muted">${pctLabel}</span></span>`;
+  return `<span class="scan-stop-cell" title="Hard stop ${pctLabel}"><span class="scan-stop-track" aria-hidden="true"><span class="scan-stop-risk" style="width:${width.toFixed(0)}%"></span></span><span class="scan-stop-price mono-nums">${formatMoney(stop)}</span><span class="scan-stop-pct muted">${pctLabel}</span></span>`;
 }
 
 function renderScanRowActions({ idx, ticker, isKept, stageable, hold = "", viewKey = "data-scan-view" }) {
@@ -1255,7 +1255,7 @@ export function renderScanRows(signalsInput = []) {
     nearMissBody.innerHTML = "";
     const nearMissRows = nearMissSignals.slice(0, NEAR_MISS_DEFAULT_LIMIT);
     if (!nearMissRows.length) {
-      const msg = state.scanFunnelFilter ? "No matching near-miss rows." : "No near-miss rows.";
+      const msg = "";
       nearMissBody.innerHTML = `<tr><td colspan="${TRIAGE_COLSPAN}" class="muted">${msg}</td></tr>`;
     } else {
       nearMissRows.forEach((sig, idx) => {
@@ -1292,25 +1292,25 @@ export function renderScanRows(signalsInput = []) {
     const incomplete = scanned && (Boolean(diag.scan_incomplete || diag.incomplete) || Number(diag.scan_partial) > 0);
     const cashLine = scanBlocked ? regimeCashLine(diag) : "";
     const emptyTitle = !scanned
-      ? "No scan yet"
+      ? ""
       : scanBlocked
         ? cashLine
         : incomplete
           ? "Scan incomplete"
-          : "Zero candidates";
+          : "0";
     let emptySub;
     if (!scanned) {
-      emptySub = "Run Scan.";
+      emptySub = "";
     } else if (scanBlocked) {
       emptySub = "";
     } else if (incomplete) {
-      emptySub = "Scan did not finish.";
+      emptySub = "";
     } else if (statusFilter !== "pass") {
-      emptySub = dropCopy || `No ${filterLabel.toLowerCase()} names.`;
+      emptySub = dropCopy || "";
     } else if (nearMissSignals.length) {
-      emptySub = `${nearMissSignals.length} near-miss.`;
+      emptySub = `${nearMissSignals.length} near-miss`;
     } else {
-      emptySub = dropCopy || "No tradeable names.";
+      emptySub = dropCopy || "";
     }
     const emptyCta = scanned
       ? `<button id="scanEmptyFunnelBtn" class="btn small secondary" type="button">See drop-offs</button>`

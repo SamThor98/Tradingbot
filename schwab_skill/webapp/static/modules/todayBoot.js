@@ -46,6 +46,30 @@ export function scanProvenance({ scanAt = "", diagnostics = null, now = Date.now
   return { scan, regime, clocks, label: parts.join(" · ") };
 }
 
+export function regimeCashLine(blockedReason = "") {
+  const reason = String(blockedReason || "").trim().toLowerCase();
+  if (
+    reason === "regime_check_failed_data_unavailable" ||
+    reason.includes("unavailable") ||
+    reason.includes("data_unavailable")
+  ) {
+    return "Cash — regime closed";
+  }
+  if (
+    !reason ||
+    reason.includes("iwm") ||
+    reason.includes("spy") ||
+    reason.includes("regime") ||
+    reason.includes("200sma") ||
+    reason.includes("200_sma") ||
+    reason.includes("bear_regime") ||
+    reason.includes("bear regime")
+  ) {
+    return "Cash — IWM below 200d";
+  }
+  return "Cash — regime closed";
+}
+
 export function bootDeadlineReached(startedAt, now, timeoutMs = TODAY_BOOT_TIMEOUT_MS) {
   const start = Number(startedAt);
   const clock = Number(now);
@@ -64,7 +88,7 @@ export function connectionSurface({
       phase: "error",
       label: "Health check failed",
       tone: "blocked",
-      detail: probeError || "Connection status did not load. Press Retry.",
+      detail: probeError,
       retry: true,
     };
   }
@@ -73,7 +97,7 @@ export function connectionSurface({
       phase: "error",
       label: "Connection check timed out",
       tone: "blocked",
-      detail: "Status did not answer in time. Press Retry.",
+      detail: "",
       retry: true,
     };
   }
@@ -83,7 +107,7 @@ export function connectionSurface({
       phase: "success",
       label: "Schwab connected",
       tone: "healthy",
-      detail: "Schwab market data and account APIs responded.",
+      detail: "",
       retry: false,
     };
   }
@@ -92,7 +116,7 @@ export function connectionSurface({
       phase: "success",
       label: "Schwab disconnected",
       tone: "blocked",
-      detail: "No usable Schwab session. Reconnect before staging.",
+      detail: "",
       retry: false,
     };
   }
@@ -101,7 +125,7 @@ export function connectionSurface({
       phase: "success",
       label: "Schwab verifying",
       tone: "attention",
-      detail: "Tokens saved but the live API has not confirmed yet.",
+      detail: "",
       retry: false,
     };
   }
@@ -109,7 +133,7 @@ export function connectionSurface({
     phase: "loading",
     label: "Checking connection",
     tone: "neutral",
-    detail: "Waiting for the health probe.",
+    detail: "",
     retry: false,
   };
 }
@@ -121,7 +145,7 @@ export function queueSurface({ phase = "checking", pending = null, pendingError 
       phase: "error",
       label: "Queue unavailable",
       tone: "blocked",
-      detail: errorText || "Pending trades did not load. Press Retry.",
+      detail: errorText,
       retry: true,
     };
   }
@@ -130,7 +154,7 @@ export function queueSurface({ phase = "checking", pending = null, pendingError 
       phase: "error",
       label: "Queue check timed out",
       tone: "blocked",
-      detail: "The approval queue did not answer in time. Press Retry.",
+      detail: "",
       retry: true,
     };
   }
@@ -139,7 +163,7 @@ export function queueSurface({ phase = "checking", pending = null, pendingError 
       phase: "loading",
       label: "Loading queue",
       tone: "neutral",
-      detail: "Waiting for pending trades.",
+      detail: "",
       retry: false,
     };
   }
@@ -149,7 +173,7 @@ export function queueSurface({ phase = "checking", pending = null, pendingError 
       phase: "empty",
       label: "Queue clear",
       tone: "healthy",
-      detail: "Nothing staged.",
+      detail: "",
       retry: false,
     };
   }
@@ -157,7 +181,7 @@ export function queueSurface({ phase = "checking", pending = null, pendingError 
     phase: "success",
     label: `${count} pending`,
     tone: "attention",
-    detail: "Approve or reject on Today.",
+    detail: "",
     retry: false,
   };
 }
@@ -186,104 +210,101 @@ function scanSurfaceState({
   if (running && phase !== "timed_out" && phase !== "error" && !err) {
     return {
       phase: "loading",
-      headline: "Scan running.",
-      detail: "Results replace this row when the scan finishes.",
+      headline: "Scan running",
+      detail: "",
       retry: false,
       showProgress: true,
-      tableMessage: "Scan running.",
+      tableMessage: "Scan running",
     };
   }
   if (err || phase === "error") {
     return {
       phase: "error",
-      headline: "Scan status failed.",
-      detail: err || "The last scan could not be loaded. Press Retry.",
+      headline: "Scan status failed",
+      detail: err,
       retry: true,
       showProgress: false,
-      tableMessage: err || "Scan status failed.",
+      tableMessage: err || "Scan status failed",
     };
   }
   if (phase === "timed_out") {
     return {
       phase: "error",
-      headline: "Scan status timed out.",
-      detail: "Scan status did not answer in time. Press Retry.",
+      headline: "Scan status timed out",
+      detail: "",
       retry: true,
       showProgress: false,
-      tableMessage: "Scan status timed out.",
+      tableMessage: "Scan status timed out",
     };
   }
   if (phase !== "ready") {
     return {
       phase: "loading",
-      headline: "Checking the last scan.",
-      detail: "Waiting for scan status.",
+      headline: "Checking last scan",
+      detail: "",
       retry: false,
       showProgress: false,
-      tableMessage: "Checking the last scan.",
+      tableMessage: "Checking last scan",
     };
   }
   if (!scanAt) {
     return {
       phase: "empty",
-      headline: "No scan yet.",
-      detail: "Run a scan to load candidates.",
+      headline: "",
+      detail: "",
       retry: false,
       showProgress: false,
-      tableMessage: "No scan yet. Run a scan to load candidates.",
+      tableMessage: "",
     };
   }
   const rows = Number(rowCount) || 0;
   if (incomplete && rows <= 0) {
     return {
       phase: "empty",
-      headline: "Scan incomplete.",
-      detail: "The last scan did not finish. Results are not a qualified list.",
+      headline: "Scan incomplete",
+      detail: "",
       retry: false,
       showProgress: false,
-      tableMessage: "Scan incomplete. The last scan did not finish.",
+      tableMessage: "Scan incomplete",
     };
   }
   if (blocked) {
-    const reason = String(blockedReason || "").trim().replace(/[_-]+/g, " ");
-    const detail = reason
-      ? `The last scan was blocked: ${reason}.`
-      : "The last scan was blocked before it finished.";
+    const cashLine = regimeCashLine(blockedReason);
     return {
       phase: "empty",
-      headline: "Scan blocked.",
-      detail,
+      headline: cashLine,
+      detail: "",
       retry: false,
       showProgress: false,
-      tableMessage: detail,
+      tableMessage: cashLine,
     };
   }
   const dq = String(dataQuality || "").trim().toLowerCase();
   if (rows <= 0 && INSUFFICIENT_DATA.has(dq)) {
     return {
       phase: "empty",
-      headline: "Scan finished with insufficient data.",
-      detail: "Zero qualified names is not a verified empty book.",
+      headline: "Scan data thin",
+      detail: "",
       retry: false,
       showProgress: false,
-      tableMessage: "Scan finished with insufficient data.",
+      tableMessage: "Scan data thin",
     };
   }
   if (rows <= 0) {
     return {
       phase: "empty",
-      headline: "Scan finished with no qualified names.",
-      detail: "The last scan completed and kept nothing.",
+      headline: "0 qualified",
+      detail: "",
       retry: false,
       showProgress: false,
-      tableMessage: "Scan finished with no qualified names.",
+      tableMessage: "0 qualified",
     };
   }
   const noun = rows === 1 ? "name" : "names";
   return {
     phase: "success",
-    headline: `${rows} qualified ${noun}.`,
-    detail: "The last scan loaded.",
+    headline: `${rows} qualified ${noun}`,
+    detail: "",
     retry: false,
     showProgress: false,
     tableMessage: "",

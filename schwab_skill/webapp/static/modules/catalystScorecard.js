@@ -125,7 +125,7 @@ function themeWatchEntries(data) {
 }
 
 function progressCopy(resolved, firstReadAt) {
-  return `${resolved} / ${firstReadAt} resolved — first read at ${firstReadAt}`;
+  return `${resolved} / ${firstReadAt}`;
 }
 
 export function scorecardView(envelope) {
@@ -173,7 +173,7 @@ export function scorecardView(envelope) {
   if (!data.call_count && !themeWatches.length) {
     return {
       state: "empty",
-      headline: "No catalyst journal on file.",
+      headline: "",
       detail: "",
       retry: false,
       mean: null,
@@ -207,7 +207,7 @@ export function scorecardView(envelope) {
     return {
       ...shared,
       state: "partial",
-      headline: `${resolved} of ${firstReadAt} resolved calls.`,
+      headline: `${resolved} / ${firstReadAt}`,
       detail: "",
       mean: null,
     };
@@ -216,7 +216,7 @@ export function scorecardView(envelope) {
     ...shared,
     state: "success",
     headline: formatExcess(data.mean_excess_return_20d),
-    detail: `Mean excess return over SPY. ${resolved} resolved calls.`,
+    detail: `${resolved} resolved`,
     mean: Number(data.mean_excess_return_20d),
   };
 }
@@ -341,17 +341,15 @@ function kpiStrip(view) {
   if (view.state === "error" || view.state === "empty") return "";
   const excessLabel = view.mean == null ? "—" : formatExcess(view.mean);
   const brierLabel = view.brier == null ? "—" : formatBrier(view.brier);
-  const firstReadNote = view.preFirstRead ? "Pre-first-read sample" : "First read ready";
   return `<div class="catalyst-scorecard-kpis">
     <div class="kpi-tile catalyst-scorecard-kpi">
       <div class="health-label">20-session excess vs SPY</div>
       <div class="health-value mono-nums">${escapeHtml(excessLabel)}</div>
-      <div class="muted">${escapeHtml(firstReadNote)}</div>
     </div>
     <div class="kpi-tile catalyst-scorecard-kpi">
       <div class="health-label">Brier score</div>
       <div class="health-value mono-nums">${escapeHtml(brierLabel)}</div>
-      <div class="muted">${escapeHtml(String(view.brierCount || 0))} resolved · ${BRIER_COIN_FLIP} = coin flip · lower is better</div>
+      <div class="muted">${escapeHtml(String(view.brierCount || 0))} resolved · ${BRIER_COIN_FLIP}</div>
     </div>
   </div>
   <p class="catalyst-scorecard-progress" data-first-read-progress>${escapeHtml(view.progress || "")}</p>`;
@@ -385,6 +383,7 @@ function splitStrip(view) {
 }
 
 export function scorecardHtml(view) {
+  if (view.state === "empty") return "";
   const tone = view.state === "error" ? "bad" : "neutral";
   const retry = view.retry
     ? `<button type="button" class="btn small secondary" data-scorecard-retry>Retry</button>`
@@ -392,10 +391,13 @@ export function scorecardHtml(view) {
   const table = (view.entries && view.entries.length)
     ? entryRows(view.entries)
     : callRows(view.calls || []);
+  const detail = view.detail
+    ? `<p class="operator-alert__detail">${escapeHtml(view.detail)}</p>`
+    : "";
   return `<div class="operator-alert operator-alert--${tone}" data-state="${escapeHtml(view.state)}" role="status">
     <div class="operator-alert__body">
       <strong class="operator-alert__headline">${escapeHtml(view.headline)}</strong>
-      <p class="operator-alert__detail">${escapeHtml(view.detail)}</p>
+      ${detail}
     </div>
     ${retry}
   </div>${kpiStrip(view)}${splitStrip(view)}${table}${themeWatchBlock(view.themeWatches || [])}`;

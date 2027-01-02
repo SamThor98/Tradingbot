@@ -1,8 +1,6 @@
 /**
- * Three sentences for the Today morning note.
- * Sentence 1 is whether scans are allowed. Sentence 2 names the first
- * rendered row. Sentence 3 is the first skip-risk on that row, or why
- * a clean name is the one to open. No scores and no second ticker.
+ * Short Today morning note.
+ * Blocked scans collapse to one cash line. Empty names stay hidden.
  */
 
 function clean(value) {
@@ -12,34 +10,34 @@ function clean(value) {
 }
 
 function allowance({ killSwitch, schwabDisconnected, scanBlocked }) {
-  if (killSwitch) return "Scans are blocked: trading halt.";
-  if (schwabDisconnected) return "Scans are blocked: Schwab is not connected.";
-  if (scanBlocked) return "Scans are blocked: regime.";
-  return "Scans are allowed.";
+  if (killSwitch) return "Trading halt";
+  if (schwabDisconnected) return "Schwab disconnected";
+  if (scanBlocked) return "Cash — IWM below 200d";
+  return "";
 }
 
 function skipRisk(row = {}) {
-  if (row.used_fallback_data) return "Skip it: this row is using fallback market data.";
+  if (row.used_fallback_data) return "Fallback data";
   const status = clean(row._filter_status || "kept").toLowerCase();
   if (status && status !== "kept") {
-    return `Skip it: scan disposition is ${status.replace(/[_-]+/g, " ")}.`;
+    return status.replace(/[_-]+/g, " ");
   }
   const eventRisk = row.event_risk && typeof row.event_risk === "object" ? row.event_risk : null;
-  if (eventRisk?.flagged) return "Skip it: event risk is flagged.";
+  if (eventRisk?.flagged) return "Event risk";
   const sec = clean(row.sec_risk_tag).toLowerCase();
   if (sec === "high" || sec === "medium") {
-    return `Skip it if you will not hold through a ${sec} SEC-risk tag.`;
+    return `${sec} SEC risk`;
   }
   const flags = Array.isArray(row.forensic_flags) ? row.forensic_flags.map((flag) => String(flag)) : [];
-  if (flags.includes("beneish_manipulator")) return "Skip it: forensic Beneish manipulator flag.";
-  if (flags.includes("altman_distress")) return "Skip it: forensic Altman distress zone.";
-  if (flags.includes("sloan_high")) return "Skip it: forensic high Sloan accrual ratio.";
-  if (row.breakout_confirmed === false) return "Skip it: breakout is not confirmed on the latest bar.";
+  if (flags.includes("beneish_manipulator")) return "Beneish flag";
+  if (flags.includes("altman_distress")) return "Altman distress";
+  if (flags.includes("sloan_high")) return "High Sloan";
+  if (row.breakout_confirmed === false) return "Breakout unconfirmed";
   const confidence = clean(
     (row.advisory || {}).confidence_bucket || row.confidence_bucket || row.advisory_confidence,
   ).toLowerCase();
   if (!confidence || confidence === "unknown") return "";
-  if (confidence === "low") return "Skip it: advisory confidence is low.";
+  if (confidence === "low") return "Low confidence";
   return "";
 }
 
@@ -48,11 +46,12 @@ function cleanReason(row = {}, strategyLabel = "") {
   const named = strategy && !["unknown", "n/a"].includes(strategy.toLowerCase());
   const sma = Number(row.sma_200);
   const price = Number(row.price ?? row.current_price);
-  let stopBit = "stop is not on this row";
-  if (Number.isFinite(sma) && sma > 0) stopBit = "stop is 3% under the 200-day";
-  else if (Number.isFinite(price) && price > 0) stopBit = "stop is 7% under price, 200-day missing";
-  if (named) return `Clean: ${strategy}, ${stopBit}.`;
-  return `Clean: ${stopBit}.`;
+  let stopBit = "";
+  if (Number.isFinite(sma) && sma > 0) stopBit = "Stop 3% under 200d";
+  else if (Number.isFinite(price) && price > 0) stopBit = "Stop 7% under price";
+  if (named && stopBit) return `${strategy} · ${stopBit}`;
+  if (named) return strategy;
+  return stopBit;
 }
 
 export function morningNoteCopy({
@@ -68,53 +67,32 @@ export function morningNoteCopy({
   strategyLabel = "",
 } = {}) {
   if (statusTimedOut && !statusChecked) {
-    return {
-      allow: "Scan status timed out.",
-      name: "No name to open yet.",
-      risk: "Retry the connection check.",
-    };
+    return { allow: "Scan timed out", name: "", risk: "" };
   }
   if (signedOut) {
-    return {
-      allow: "Scans are blocked: sign in first.",
-      name: "No name to open yet.",
-      risk: "Verify your email session, then retry.",
-    };
+    return { allow: "Sign in", name: "", risk: "" };
   }
   if (statusFailed && !statusChecked) {
-    return {
-      allow: "Scan status failed.",
-      name: "No name to open yet.",
-      risk: "Retry the connection check.",
-    };
+    return { allow: "Scan status failed", name: "", risk: "" };
   }
   if (!statusChecked) {
-    return {
-      allow: "Checking whether scans are allowed.",
-      name: "No name to open yet.",
-      risk: "Waiting for connection status.",
-    };
+    return { allow: "", name: "", risk: "" };
   }
   const allow = allowance({ killSwitch, schwabDisconnected, scanBlocked });
   const ticker = clean(row?.ticker || row?.symbol).toUpperCase();
   if (scanRunning) {
     return {
       allow,
-      name: ticker ? `Last scan opened ${ticker}.` : "No name to open yet.",
-      risk: "Scan running. Results appear when it finishes.",
+      name: ticker || "",
+      risk: "Scan running",
     };
   }
   if (!row || !ticker) {
-    const blocked = killSwitch || schwabDisconnected || scanBlocked;
-    return {
-      allow,
-      name: "No name to open yet.",
-      risk: blocked ? "No candidate while entries are blocked." : "Run a scan.",
-    };
+    return { allow, name: "", risk: "" };
   }
   return {
     allow,
-    name: `Open ${ticker} first.`,
+    name: ticker,
     risk: skipRisk(row) || cleanReason(row, strategyLabel),
   };
 }

@@ -20,8 +20,8 @@ export function weeklyHoldingsView(envelope) {
   if (!envelope || envelope.ok === false) {
     return {
       state: "error",
-      headline: "10-week monitor unavailable.",
-      detail: safeText(envelope?.error || "Could not read holdings."),
+      headline: "Unavailable",
+      detail: safeText(envelope?.error || ""),
       retry: true,
       holdings: [],
     };
@@ -31,16 +31,16 @@ export function weeklyHoldingsView(envelope) {
   if (!holdings.length) {
     return {
       state: "empty",
-      headline: "No equity holdings to monitor.",
-      detail: "Open positions from Schwab, or the manual book, and this table stays read only.",
+      headline: "",
+      detail: "",
       retry: false,
       holdings: [],
     };
   }
   return {
     state: "success",
-    headline: "10-week SMA, read only.",
-    detail: "A weekly close under the 10-week SMA is flagged. Next to it: break-week volume versus its 10-week average, and whether weekly volume slopes down from the swing high. Nothing is sold.",
+    headline: "10-week SMA",
+    detail: "",
     retry: false,
     holdings,
   };
@@ -51,7 +51,7 @@ function rows(holdings) {
     .map((row) => {
       const flag = row?.below_sma ? safeText(row.flag || "Weekly close below the 10-week SMA") : "Above the 10-week SMA";
       const tone = row?.status === "insufficient" ? "neutral" : row?.below_sma ? "bad" : "good";
-      const label = row?.status === "insufficient" ? "Not enough weekly bars" : flag;
+      const label = row?.status === "insufficient" ? "—" : flag;
       return `<tr>
         <td>${escapeHtml(safeText(row?.symbol || "—"))}</td>
         <td class="mono-nums">${escapeHtml(price(row?.weekly_close))}</td>
@@ -65,13 +65,14 @@ function rows(holdings) {
 }
 
 export function weeklyHoldingsHtml(view) {
+  if (view.state === "empty") return "";
   const alertTone = view.state === "error" ? "bad" : "neutral";
   const retry = view.retry
     ? `<button type="button" class="btn small secondary" data-weekly-holdings-retry>Retry</button>`
     : "";
   const table = view.holdings?.length
     ? `<table class="weekly-holdings-table">
-        <caption class="visually-hidden">10-week holdings monitor, read only</caption>
+        <caption class="visually-hidden">10-week holdings</caption>
         <thead><tr>
           <th>Symbol</th>
           <th>Weekly close</th>

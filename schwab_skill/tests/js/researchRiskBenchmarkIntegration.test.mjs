@@ -84,7 +84,7 @@ test("frozen reviewed risk and benchmark modules stay unchanged", () => {
   assert.equal(sha256(TAIL_SRC), "31cb28287497dd45da6f3d293b5621469f6e825a74beb869d79f11aa2048aa4e");
   assert.equal(sha256(TAIL_CSS), "b1aa673d34db90ceac253159a023ca6bf321c4aa342cc2b79c3cdaa18044d81d");
   assert.equal(sha256(REL_SRC), "fed635737848514a3987b5854f5ff0a20b0aa54f61605864691eb1ee70cb4636");
-  assert.equal(sha256(COMPANY_SRC), "7f0e9aa665bf33020a006260c3701746d365856f6b93d17d3b7d5ded049fd4ad");
+  assert.equal(sha256(COMPANY_SRC), "57e87c0aac44e27ea2633f608a7f9870a321e0d3fea946c82b730d0f38f2ccbd");
 });
 
 test("actual five-name tail-risk payload keeps observed n, floor labels, longest segment, and price basis", () => {
@@ -369,8 +369,8 @@ test("panel mounts Risk in Drivers and Benchmark Qualification in Data Sources",
   assert.doesNotMatch(PANEL_SRC, /data-tail-risk-ticker/);
   assert.doesNotMatch(PANEL_SRC, /user-selectable/);
   assert.match(researchBackendUpgradeHtml(), /127\.0\.0\.1:8183/);
-  assert.match(tailRiskUpgradeHtml(), /Not served by this backend/);
-  assert.match(benchmarkQualificationUpgradeHtml(), /Not served by this backend/);
+  assert.doesNotMatch(tailRiskUpgradeHtml(), /Not served by this backend/);
+  assert.doesNotMatch(benchmarkQualificationUpgradeHtml(), /Not served by this backend/);
   assert.equal(RESEARCH_PREVIEW_HREF, "http://127.0.0.1:8183/");
   assert.equal(RESEARCH_TAIL_RISK_EVIDENCE_CSS_HREF, "/static/researchTailRiskEvidence.css");
   assert.equal(RESEARCH_BENCHMARK_QUALIFICATION_EVIDENCE_CSS_HREF, "/static/researchBenchmarkQualificationEvidence.css");

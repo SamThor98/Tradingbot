@@ -77,8 +77,8 @@ export function fourPillarScreenerView(envelope) {
     const blackout = String(detail).includes("close_blackout") || envelope?.status === 409;
     return {
       state: "error",
-      headline: blackout ? "Four-pillar screen is in the close blackout." : "Four-pillar screen failed.",
-      detail: blackout ? "Runs are blocked 3:00-4:45 PM CT. Nothing is traded." : detail,
+      headline: blackout ? "Close blackout" : "Unavailable",
+      detail: blackout ? "3:00-4:45 PM CT" : detail,
       retry: true,
       rows: [],
       discordEnabled: false,

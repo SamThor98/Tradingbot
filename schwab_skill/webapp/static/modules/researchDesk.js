@@ -715,7 +715,7 @@ export function edgeHtml(data) {
   return `
     <p class="research-desk-kicker">Edge</p>
     <h2 class="research-desk-headline">${htmlText(missingHeadline)}</h2>
-    <p class="muted">${htmlText(payload.holdout_note || "2020-2026 is examined evidence. It is not a holdout.")}</p>
+    ${payload.holdout_note ? `<p class="muted">${htmlText(payload.holdout_note)}</p>` : ""}
     <div class="research-desk-kpis">
       ${status && status !== "missing" && status !== "unreadable" ? `<div class="research-desk-kpi"><span>Status</span><strong>${htmlText(humanizeKey(status))}</strong></div>` : ""}
       ${verdict ? `<div class="research-desk-kpi"><span>Verdict</span><strong>${htmlText(humanizeKey(verdict))}</strong></div>` : ""}
@@ -788,7 +788,7 @@ export function edgeHtml(data) {
           <p class="muted">${htmlText(diagnosis.note || "")}</p>`
         : `<p class="muted"></p>`
     }
-    ${fmtMaybeNumber(floors.pf_mean, 2) || fmtMaybeNumber(floors.worst_era_pf, 2) ? `<p class="muted">Floors: PF mean ${escapeHtml(fmtMaybeNumber(floors.pf_mean, 2))}, worst-era PF ${escapeHtml(fmtMaybeNumber(floors.worst_era_pf, 2))}.</p>` : ""}
+    ${fmtMaybeNumber(floors.pf_mean, 2) || fmtMaybeNumber(floors.worst_era_pf, 2) ? `<p class="muted">PF ${escapeHtml(fmtMaybeNumber(floors.pf_mean, 2))} · worst era ${escapeHtml(fmtMaybeNumber(floors.worst_era_pf, 2))}</p>` : ""}
     ${sourceGapHtml()}
   `;
 }
@@ -962,14 +962,14 @@ export function prospectiveHtml(data) {
   const candidateCount = evidenceCount(enrollment.candidate_events);
   return `
     <h3>Prospective E1 / M1 evidence</h3>
-    <p><strong>Research only. Promotion blocked.</strong></p>
+    <p><strong>Promotion blocked</strong></p>
     <p>${htmlText(payload.headline || "")}</p>
     ${payload.holdout_note ? `<p class="muted">${htmlText(payload.holdout_note)}</p>` : ""}
     <div class="research-desk-kpis">
       ${evidenceKpi("Stored capture status", payload.capture_status ? humanizeKey(payload.capture_status) : "")}
       ${evidenceKpi("Genuine surprise", payload.genuine_surprise_status && payload.genuine_surprise_status !== "UNMEASURED" ? payload.genuine_surprise_status : "")}
       ${evidenceKpi("Verified eligible events", evidenceCount(enrollment.eligible_events))}
-      ${evidenceKpi("Plugin LIVE", payload.plugin_live || "")}
+      ${evidenceKpi("Plugin LIVE", payload.plugin_live ? humanizeKey(payload.plugin_live) : "")}
     </div>
     <h3>Evidence pipeline</h3>
     <div class="research-desk-kpis">

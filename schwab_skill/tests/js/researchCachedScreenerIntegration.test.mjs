@@ -208,9 +208,9 @@ test("tenant, invalid as-of, and unavailable stay fail-closed without fake rows"
   assert.equal(classifyCachedScreenerPayload(INVALID).ok, false);
   assert.equal(INVALID.reason, "as_of_must_be_fixed_cutoff");
   const unavailable = renderCachedScreener({ rows: [], rejected: [], counts: {}, as_of: "2026-12-29" }, {});
-  assert.match(unavailable, /Measured accepted names: 0|No accepted cached names/);
+  assert.match(unavailable, /Measured accepted names: 0/);
   const missingRejected = renderCachedScreener({ rows: ACTUAL.rows.slice(0, 1), as_of: "2026-12-29" }, {});
-  assert.match(missingRejected, /Rejected current-member list is unavailable/);
+  assert.doesNotMatch(missingRejected, /Rejected current-member list is unavailable/);
   assert.doesNotMatch(missingRejected, /Rejected count is measured at zero/);
 });
 
@@ -295,7 +295,7 @@ test("panel lazily loads the exact local cached-screener path and keeps last_sca
   assert.match(loader, /out\?\.status === 404/);
   assert.doesNotMatch(loader, /yfinance|polygon|schwab|last_scan/i);
   assert.match(PANEL_SRC, /researchCachedScreenerHost/);
-  assert.match(cachedScreenerUpgradeHtml(), /Not served by this backend/i);
+  assert.doesNotMatch(cachedScreenerUpgradeHtml(), /Not served by this backend/i);
   assert.match(PANEL_SRC, /researchCachedScreenerHost/);
   assert.match(PANEL_SRC, /mountCachedScreenerHost/);
   assert.doesNotMatch(MODULE_SRC, /\bfetch\s*\(/);

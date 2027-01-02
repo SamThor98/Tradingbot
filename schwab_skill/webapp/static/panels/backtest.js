@@ -43,8 +43,7 @@ import { loadScanCatalog, primaryStrategyIdForTimeframe } from "./scanStudio.js"
  * thread. This notice only appears on servers that predate the local queue
  * (no `backtest_transport` in public-config).
  */
-export const LOCAL_BACKTEST_NOTICE =
-  "This server does not expose the backtest queue. Restart the dashboard on a current build.";
+export const LOCAL_BACKTEST_NOTICE = "Backtest queue unavailable.";
 
 export function isBacktestQueueAvailable() {
   const cfg = state.publicConfig || {};
@@ -89,23 +88,20 @@ function btCatalog() {
         status: "live",
         runnable: true,
         origin: "iterated",
-        description: "Weinstein Stage 2 plus volume contraction. This is the live book.",
+        description: "",
       },
     ],
     universes: [
-      { id: "sp1500", display_name: "S&P 1500", available: true, description: "Default live universe." },
-      { id: "custom", display_name: "Custom tickers", available: true, description: "Paste your own list." },
+      { id: "sp1500", display_name: "S&P 1500", available: true, description: "" },
+      { id: "custom", display_name: "Custom tickers", available: true, description: "" },
     ],
     defaults: { timeframe: "daily", universe_preset: "sp1500", strategy_ids: ["trend_breakout"] },
   };
 }
 
 function btStatusHow(row) {
-  const status = String(row?.status || "research").toLowerCase();
-  if (status === "live") return "Live order-routing sleeve.";
-  if (status === "live_overlay") return "Confirms the live book. Overlay, not a separate book.";
-  if (status === "shadow") return "Replay uses the Scan studio evaluator. Does not go LIVE.";
-  return "Paper / research screen. Replay uses the Scan studio evaluator — not live.";
+  void row;
+  return "";
 }
 
 function readBtStrategyIdsFromDom() {
@@ -211,8 +207,8 @@ function mountBtStrategyBoard(timeframe) {
           <strong>${escapeHtml(row.display_name || id)}</strong>
           <span class="scan-studio-selected-flag">Selected</span>
         </span>
-        <span class="scan-studio-strategy-desc">${escapeHtml(row.description || "")}</span>
-        <span class="muted small scan-studio-strategy-how">${escapeHtml(btStatusHow(row))}</span>
+        <span class="scan-studio-strategy-desc" hidden>${escapeHtml(row.description || "")}</span>
+        <span class="muted small scan-studio-strategy-how" hidden>${escapeHtml(btStatusHow(row))}</span>
       </span>
     </label>`;
   };
@@ -224,8 +220,8 @@ function mountBtStrategyBoard(timeframe) {
       <div class="scan-studio-strategies">${list.map(renderCard).join("")}</div>
     </fieldset>`;
   };
-  board.innerHTML = `${group("Your strategies", "Check a row to include it in this replay.", yours, "")}
-    ${group("Paper screens", "Literature screens — opt-in only, not the live book.", paper, "scan-studio-group--paper")}`;
+  board.innerHTML = `${group("Your strategies", "", yours, "")}
+    ${group("Paper screens", "", paper, "scan-studio-group--paper")}`;
   board.dataset.selected = [...selected].join(",");
 }
 
@@ -455,7 +451,7 @@ export function resetBacktestFormToDefaults() {
   if (skip) skip.checked = false;
   mountBacktestComposerCatalog();
   syncBtUniverseRow();
-  setBtMetaMessage("Form reset to defaults. Queue when ready.");
+  setBtMetaMessage("");
   logEvent({ kind: "system", severity: "info", message: "Backtest form reset." });
 }
 
@@ -624,10 +620,10 @@ function renderBacktestPfGate(result) {
   const n = coercePf(pf);
   const gateLine =
     n === null
-      ? "This run did not report net profit factor."
+      ? ""
       : n >= PF_MEAN_GATE
-        ? "This single window clears mean PF ≥ 1.20. Worst-era PF is a multi-era check — not LIVE-ready by itself."
-        : "Promotion gate is mean PF ≥ 1.20. This is one window, not a multi-era verdict.";
+        ? "PF ≥ 1.20 · not LIVE-ready"
+        : "PF mean ≥ 1.20 · not a multi-era verdict";
   return `<div class="bt-pf-gate" data-tone="${pfTone(pf)}">
     <div class="bt-pf-gate-value">PF ${formatPf(pf)}</div>
     <p class="bt-pf-gate-note">${escapeHtml(gateLine)}</p>
@@ -689,8 +685,8 @@ export function renderBacktestResultSummary(result) {
     setResearchStatusStrip(
       "backtestStatusStrip",
       "empty",
-      "No backtest result selected.",
-      "Queue a run or refresh recent runs to inspect evidence.",
+      "",
+      "",
     );
     return;
   }
@@ -701,8 +697,8 @@ export function renderBacktestResultSummary(result) {
     setResearchStatusStrip(
       "backtestStatusStrip",
       "partial",
-      "Backtest result incomplete.",
-      "Result returned without a trade count. Re-queue or pick another finished run.",
+      "Incomplete",
+      "",
     );
     return;
   }
@@ -732,8 +728,8 @@ export function renderBacktestResultSummary(result) {
   setResearchStatusStrip(
     "backtestStatusStrip",
     "success",
-    "Backtest result ready.",
-    `PF ${formatPf(result.profit_factor_net)} · Trades ${safeText(tt)} · Win ${formatPercentPoints(result.win_rate_net, 1)} · Return ${formatPercentPoints(result.total_return_net_pct, 2)}.`,
+    `PF ${formatPf(result.profit_factor_net)}`,
+    `Trades ${safeText(tt)} · Win ${formatPercentPoints(result.win_rate_net, 1)} · Return ${formatPercentPoints(result.total_return_net_pct, 2)}`,
   );
 }
 
@@ -795,8 +791,8 @@ export async function refreshBacktestRuns() {
     setResearchStatusStrip(
       "backtestStatusStrip",
       "partial",
-      "Hosted queue unavailable locally.",
-      "Run local backtest scripts to produce validation artifacts.",
+      "Queue unavailable",
+      "",
     );
     return;
   }
@@ -808,8 +804,8 @@ export async function refreshBacktestRuns() {
   setResearchStatusStrip(
     "backtestStatusStrip",
     "loading",
-    "Loading recent backtest runs.",
-    "Fetching hosted run history and queue status.",
+    "Loading",
+    "",
   );
   const out = await api.get("/api/backtest-runs?limit=15");
   if (!out.ok) {
@@ -828,13 +824,13 @@ export async function refreshBacktestRuns() {
   }
   const rows = Array.isArray(out.data) ? out.data : [];
   if (!rows.length) {
-    list.innerHTML = `<li class="muted">No backtests yet.</li>`;
+    list.innerHTML = "";
     renderBacktestRunCompare([]);
     setResearchStatusStrip(
       "backtestStatusStrip",
       "empty",
-      "No hosted backtests yet.",
-      "Choose settings and queue a run to create evidence.",
+      "",
+      "",
     );
     return;
   }
@@ -864,8 +860,8 @@ export async function refreshBacktestRuns() {
   setResearchStatusStrip(
     "backtestStatusStrip",
     "success",
-    `${rows.length} recent backtest run${rows.length === 1 ? "" : "s"}.`,
-    "Review completed runs for PF, win rate, return, and drawdown.",
+    `${rows.length}`,
+    "",
   );
 }
 
@@ -934,12 +930,12 @@ export async function pollBacktestTask(taskId, { setJobProgress = () => {}, getD
     }
     await new Promise((r) => setTimeout(r, 3000));
   }
-  setBtMetaMessage("Still running; use Refresh list or check back later.", { sticky: true });
+  setBtMetaMessage("Running", { sticky: true });
   setResearchStatusStrip(
     "backtestStatusStrip",
     "partial",
-    "Backtest still running.",
-    "Use Refresh list or check back later for completed evidence.",
+    "Running",
+    "",
   );
   setJobProgress("btJobProgress", "btJobProgressLabel", 0.9, "Still running…");
 }
@@ -1060,12 +1056,12 @@ export function renderBacktestQueueNowSummary() {
   if (custom) {
     parts.push(
       n
-        ? `Custom tickers (${n} name${n === 1 ? "" : "s"}) are selected. Pick an index before queueing a long window.`
-        : "Custom tickers are selected but none are listed. Pick an index under Edit settings.",
+        ? `Custom · ${n}`
+        : "Custom · 0",
     );
   }
   if (weekly) {
-    parts.push("Horizon is not daily. Switch to daily under Edit settings for the usual Stage 2 replay.");
+    parts.push("Not daily");
   }
   if (warn) {
     warn.hidden = parts.length === 0;
@@ -1091,7 +1087,7 @@ export function applyNamedIndexQueueDefaults() {
   const th = document.getElementById("btTheory");
   if (th) th.value = "";
   renderBacktestQueueNowSummary();
-  setBtMetaMessage("Reset to S&P 1500 Stage 2 / VCP daily.");
+  setBtMetaMessage("S&P 1500 · Stage 2");
 }
 
 export async function queueBacktestWindow(
@@ -1101,7 +1097,7 @@ export async function queueBacktestWindow(
 ) {
   const y = Number(years);
   if (!Number.isFinite(y) || y < 1) {
-    setBtMetaMessage("Pick a window of 2, 5, or 8 years.");
+    setBtMetaMessage("2 / 5 / 8y");
     return;
   }
   if (extras.universe || extras.strategyIds || extras.stage252w != null) {
@@ -1135,7 +1131,7 @@ export async function queueBacktestWindow(
 
 export async function queueSpec(spec, { setJobProgress = () => {}, getDisplayMode = () => "balanced" } = {}) {
   if (_queuePostInFlight) {
-    setBtMetaMessage("Already queueing a run. Wait a moment.");
+    setBtMetaMessage("Queueing");
     return;
   }
   if (!isBacktestQueueAvailable()) {
@@ -1187,31 +1183,31 @@ export async function queueUserBacktest({ setJobProgress = () => {}, getDisplayM
     setResearchStatusStrip(
       "backtestStatusStrip",
       "partial",
-      "Hosted queue unavailable locally.",
-      "Run local backtest scripts to produce validation artifacts.",
+      "Queue unavailable",
+      "",
     );
     return;
   }
   const start = document.getElementById("btStart")?.value;
   const end = document.getElementById("btEnd")?.value;
   if (!start || !end) {
-    setBtMetaMessage("Choose start and end dates.");
+    setBtMetaMessage("Dates");
     setResearchStatusStrip(
       "backtestStatusStrip",
       "empty",
-      "Choose dates first.",
-      "Start and end dates are required before queueing a run.",
+      "Dates",
+      "",
     );
     return;
   }
   const spec = collectBacktestSpecFromForm();
   if (spec.universe_mode === "tickers" && (!spec.tickers || !spec.tickers.length)) {
-    setBtMetaMessage("Add at least one ticker, or pick a named index.");
+    setBtMetaMessage("Tickers");
     setResearchStatusStrip(
       "backtestStatusStrip",
       "empty",
-      "Add tickers first.",
-      "Custom ticker mode requires at least one symbol.",
+      "Tickers",
+      "",
     );
     return;
   }

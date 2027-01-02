@@ -75,7 +75,9 @@ function filingAvailabilityHtml(item, asOf) {
 function visibleFact(value) {
   const raw = safeText(value);
   if (!raw || raw === "Unknown" || raw === "—") return "";
+  if (/^no sourced thesis yet\.?$/i.test(raw)) return "";
   return raw
+    .replace(/\s*Confirm the holding thesis before any queue action\.?/gi, "")
     .replace(/Filing availability is Unknown\.\s*/gi, "")
     .replace(/Stored filing date is not a verified release clock\.\s*/gi, "")
     .trim();
@@ -164,7 +166,7 @@ export function decisionInboxHtml(payload = {}, selectedId = "") {
           </li>`;
         })
         .join("")}</ol>`
-    : `<div class="research-desk-empty-state"><p class="muted">No inbox items.</p></div>`;
+    : "";
   const detail = selected
     ? `<article class="decision-inbox-detail" data-inbox-detail="${escapeHtml(selected.id)}">
         <p class="cio-briefing-kicker">${htmlText(displayReason(selected.kind) || selected.kind)}</p>
@@ -180,11 +182,11 @@ export function decisionInboxHtml(payload = {}, selectedId = "") {
         <p class="decision-inbox-links">
           ${[inboxLink(selected.company_href, "company", selected.ticker), inboxLink(selected.pending_href, "pending", selected.ticker)].filter(Boolean).join(" · ")}
         </p>
-        <p class="muted decision-inbox-last">Last decision: ${
+        ${
           selected.last_decision
-            ? `${htmlText(displayReason(selected.last_decision.action) || selected.last_decision.action)} · ${htmlText(selected.last_decision.created_at)}`
-            : "none stored"
-        }</p>
+            ? `<p class="muted decision-inbox-last">Last decision: ${htmlText(displayReason(selected.last_decision.action) || selected.last_decision.action)} · ${htmlText(selected.last_decision.created_at)}</p>`
+            : ""
+        }
         <form class="decision-inbox-form" data-inbox-form="${escapeHtml(selected.id)}">
           <label>Action
             <select name="action">
@@ -208,8 +210,12 @@ export function decisionInboxHtml(payload = {}, selectedId = "") {
     : "";
   const limits = Array.isArray(data.limitations) ? data.limitations : [];
   return `<p class="cio-briefing-kicker">Decision inbox</p>
-    <h2 class="cio-briefing-headline">${htmlText(data.headline || "Decision inbox")}</h2>
+    ${(() => {
+      const raw = String(data.headline || "").trim();
+      const m = raw.match(/^(\d+)\s+inbox items? need review\.?$/i);
+      const headline = m ? `${m[1]} to review` : raw === "Decision inbox" ? "" : raw;
+      return headline ? `<h2 class="cio-briefing-headline">${htmlText(headline)}</h2>` : "";
+    })()}
     ${countsHtml(data)}
-    <div class="decision-inbox-grid${selected ? "" : " decision-inbox-grid--empty"}">${list}${detail}</div>
-    ${limits.length ? `<ul class="muted decision-inbox-limits">${limits.map((item) => `<li>${htmlText(readableLimitation(item))}</li>`).join("")}</ul>` : ""}`;
+    <div class="decision-inbox-grid${selected ? "" : " decision-inbox-grid--empty"}">${list}${detail}</div>`;
 }

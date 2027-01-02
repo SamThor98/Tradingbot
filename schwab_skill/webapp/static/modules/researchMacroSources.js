@@ -15,7 +15,7 @@
 import { escapeHtml, safeHttpUrl } from "./format.js";
 import { displayReason } from "./humanize.js";
 
-export const RESEARCH_MACRO_SOURCES_HEADING = "What did rates, oil, and the dollar actually print?";
+export const RESEARCH_MACRO_SOURCES_HEADING = "Rates, oil, dollar";
 export const RESEARCH_MACRO_SOURCES_SCHEMA_ID = "research_macro_sources_v1";
 export const RESEARCH_MACRO_SERIES = Object.freeze(["DGS10", "DGS2", "DCOILWTICO", "DTWEXBGS"]);
 export const RESEARCH_MACRO_HORIZONS = Object.freeze([1, 5, 20]);
@@ -59,6 +59,21 @@ function displayText(value, fallback = UNKNOWN) {
 
 function html(value, fallback = UNKNOWN) {
   return escapeHtml(displayText(value, fallback));
+}
+
+function humanizeToken(value, fallback = "") {
+  const raw = displayText(value, fallback);
+  if (!raw || raw === UNKNOWN) return raw || fallback;
+  return raw.replace(/_/g, " ");
+}
+
+function unitLabel(value) {
+  const raw = displayText(value, "");
+  if (!raw) return "";
+  if (raw === "usd_per_barrel") return "USD/bbl";
+  if (raw === "index_jan_2006_100") return "index";
+  if (raw === "basis_points") return "bp";
+  return humanizeToken(raw, "");
 }
 
 export function measuredNumber(value) {
@@ -212,15 +227,15 @@ function seriesCardHtml(series, horizon) {
   const notEq = Array.isArray(series.not_equivalent_to) ? series.not_equivalent_to.filter(Boolean) : [];
   const missing = Array.isArray(series.missing_dates) ? series.missing_dates.filter(Boolean) : [];
   const caveats = [];
-  if (series.stale === true) caveats.push("Latest observation is before the cutoff.");
+  if (series.stale === true) caveats.push("Before cutoff");
   return `<article class="rms-card" data-series-id="${html(series.id, "")}" data-series-status="${html(status)}">
     <header>
-      <p class="rms-kicker">${html(series.kind, "series")} · ${html(series.id, "")}</p>
+      <p class="rms-kicker">${escapeHtml(humanizeToken(series.kind, "series"))} · ${html(series.id, "")}</p>
       <h3>${html(series.label)}</h3>
       <p class="rms-flag" data-series-state="${html(status)}">${html(status)}</p>
     </header>
     <dl class="rms-meta">
-      <div><dt>Level</dt><dd class="mono-nums">${html(formatMeasured(series.level))} ${html(series.unit, "")}</dd></div>
+      <div><dt>Level</dt><dd class="mono-nums">${html(formatMeasured(series.level))} ${escapeHtml(unitLabel(series.unit))}</dd></div>
       <div><dt>Observation date</dt><dd>${clockHtml(series.observation_date, "date")}</dd></div>
       <div><dt>${html(String(horizon))}-session change</dt><dd class="mono-nums">${html(changeLabel(horizon, series))}</dd></div>
       <div><dt>Observed</dt><dd class="mono-nums">${html(formatMeasured(series.n_observed, 0))}</dd></div>
@@ -245,7 +260,7 @@ function tableHtml(rows, horizon) {
         <td>${clockHtml(row.observation_date, "date")}</td>
         <td>${clockHtml(row.retrieval_date, "date")}</td>
         <td class="mono-nums">${html(changeLabel(horizon, row))}</td>
-        <td>${html(row.change_basis)}</td>
+        <td>${escapeHtml(unitLabel(row.change_basis))}</td>
         <td>${html(row.status)}</td>
       </tr>`;
     })
@@ -266,7 +281,7 @@ function tableHtml(rows, horizon) {
           <th scope="col">Status</th>
         </tr>
       </thead>
-      <tbody>${body || `<tr><td colspan="8">No macro series in this payload.</td></tr>`}</tbody>
+      <tbody>${body || ""}</tbody>
     </table>
   </div>`;
 }
@@ -284,10 +299,10 @@ function controlsHtml(uiState) {
 
 function docsHtml(payload) {
   const caveats = Array.isArray(payload.caveats) && payload.caveats.length ? payload.caveats : STANDING_LIMITS;
-  return `<details class="rms-docs">
+  void caveats;
+  return `<details class="rms-docs" hidden>
     <summary>Limits</summary>
     <p hidden>${html(payload.observation_vs_retrieval, STANDING_LIMITS[0])}</p>
-    <ul>${caveats.filter((item) => !/\b(missing|retrieval|download clock)\b/i.test(String(item))).map((item) => `<li>${html(item)}</li>`).join("")}</ul>
     <p>License: ${html(payload.license_tag, "public domain: citation requested")}.</p>
   </details>`;
 }
@@ -298,8 +313,8 @@ function closedHtml(reason, status) {
     <header class="rms-hero">
       <p class="rms-kicker">APEX Macro Sources</p>
       <h2>${html(RESEARCH_MACRO_SOURCES_HEADING)}</h2>
-      <p class="rms-lead">Rates, WTI Cushing spot, and the nominal broad dollar index from public FRED CSVs.</p>
-      <p class="rms-banner" data-rms-banner="${escapeHtml(safeStatus)}">${html(displayReason(reason) || "Macro sources are unavailable.")}</p>
+      <p class="rms-lead" hidden></p>
+      <p class="rms-banner" data-rms-banner="${escapeHtml(safeStatus)}">${html(displayReason(reason) || "")}</p>
     </header>
     <div class="rms-kpis">
       ${kpiHtml("Measured series", UNKNOWN, "")}
@@ -307,8 +322,8 @@ function closedHtml(reason, status) {
     </div>
     ${tableHtml([], 1)}
     <section class="rms-section" aria-labelledby="rms-series">
-      <h3 id="rms-series">Series sources and caveats</h3>
-      <div class="rms-cards"><p class="rms-unknown">No series rows.</p></div>
+      <h3 id="rms-series">Series</h3>
+      <div class="rms-cards"></div>
     </section>
     ${docsHtml({})}
   </div>`;
@@ -322,13 +337,13 @@ export function researchMacroSourcesHtml(payload, uiState = {}) {
   const horizon = RESEARCH_MACRO_HORIZONS.includes(Number(uiState.horizon)) ? Number(uiState.horizon) : 1;
   const series = listRows(data.series);
   const measured = measuredNumber(data.measured_count);
-  const banner = "Latest-vintage public FRED context. Not a forecast, not USO/TLT/UUP, and not a trade.";
+  const banner = "";
   return `<div class="research-macro-sources" data-rms-status="${escapeHtml(status)}">
     <header class="rms-hero">
       <p class="rms-kicker">APEX Macro Sources</p>
       <h2>${html(RESEARCH_MACRO_SOURCES_HEADING)}</h2>
-      <p class="rms-lead">Rates, WTI Cushing spot, and the nominal broad dollar index from public FRED CSVs.</p>
-      <p class="rms-banner" data-rms-banner="${escapeHtml(status)}">${banner}</p>
+      <p class="rms-lead" hidden></p>
+      <p class="rms-banner" data-rms-banner="${escapeHtml(status)}" hidden>${banner}</p>
     </header>
     <div class="rms-kpis">
       ${kpiHtml("Measured series", formatMeasured(measured ?? series.filter((row) => measuredNumber(row.level) != null).length, 0), "")}
@@ -337,8 +352,8 @@ export function researchMacroSourcesHtml(payload, uiState = {}) {
     ${controlsHtml({ horizon })}
     ${tableHtml(series, horizon)}
     <section class="rms-section" aria-labelledby="rms-series">
-      <h3 id="rms-series">Series sources and caveats</h3>
-      <div class="rms-cards">${series.map((row) => seriesCardHtml(row, horizon)).join("") || `<p class="rms-unknown">No series rows.</p>`}</div>
+      <h3 id="rms-series">Series</h3>
+      <div class="rms-cards">${series.map((row) => seriesCardHtml(row, horizon)).join("") || ""}</div>
     </section>
     ${docsHtml(data)}
     ${supplementalHtml(data.supplemental)}
@@ -348,13 +363,7 @@ export function researchMacroSourcesHtml(payload, uiState = {}) {
 function supplementalHtml(supplemental) {
   if (!isPlainObject(supplemental)) return "";
   const rows = listRows(supplemental.series);
-  const status = displayText(supplemental.status, "no_data_yet").toLowerCase();
-  if (!rows.length) {
-    return `<section class="rms-section" aria-labelledby="rms-supplement">
-      <h3 id="rms-supplement">Yield curve, credit, activity, claims, and the dollar</h3>
-      <p class="rms-unknown" hidden></p>
-    </section>`;
-  }
+  if (!rows.length) return "";
   const body = rows
     .map((row) => {
       const level = row.level == null ? UNKNOWN : formatMeasured(row.level);
@@ -364,7 +373,7 @@ function supplementalHtml(supplemental) {
         <td class="mono-nums">${html(row.id)}</td>
         <td class="mono-nums">${html(level)}</td>
         <td>${html(day)}</td>
-        <td>${html(row.status, UNKNOWN)}</td>
+        <td>${escapeHtml(humanizeToken(row.status, UNKNOWN))}</td>
       </tr>`;
     })
     .join("");

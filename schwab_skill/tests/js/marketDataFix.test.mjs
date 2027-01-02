@@ -47,9 +47,9 @@ test("quote failure points at Connect Market Data, including a 401 entitlement",
     diag: LAST_SCAN,
   });
   assert.equal(view.state, "down");
-  assert.equal(view.card.title, "Schwab market data is not live.");
+  assert.equal(view.card.title, "Quotes down");
   assert.equal(view.card.ctaLane, "connect");
-  assert.match(view.card.steps[1], /Ready For Use/);
+  assert.match(view.card.steps[0], /Ready For Use/);
   assert.equal(marketDataCardOrNull(["Quote feed degraded — data quality may fail closed."], view).ctaLabel, "Connect market data");
 });
 
@@ -57,7 +57,7 @@ test("missing session tells the operator to connect market data", () => {
   const view = buildMarketDataFix({ authState: "disconnected", quoteOk: false, diag: {} });
   assert.equal(view.state, "down");
   assert.match(view.card.title, /not connected/);
-  assert.match(view.card.steps[2], /Connect Market Data/);
+  assert.match(view.card.steps[1], /Connect Market Data/);
 });
 
 test("kill switch stays ahead of the market-data card", () => {

@@ -76,7 +76,7 @@ import {
 
 export const VALUATION_WORKBOOK_CSS_HREF = "/static/valuationWorkbook.css";
 export const VALUATION_WORKBOOK_SET_KIND = "valuation_workbook_set";
-export const VALUATION_WORKBOOK_HEADING = "What growth does the entered price require?";
+export const VALUATION_WORKBOOK_HEADING = "Valuation workbook";
 export const MAX_COMPANIES = 8;
 export const MAX_IMPORT_CHARS = 200000;
 export const MAX_NAME_CHARS = 120;
@@ -328,7 +328,7 @@ function fictionalSecondCompany() {
     source: {
       entryMode: "manual",
       assumptionOrigin: "user_inside_view",
-      sourceLabel: "Fictional classroom figures; not a filing, quote, or consensus extract",
+      sourceLabel: "",
       labeledAsConsensus: false,
     },
     identity: { name: "Harbor Packworks (fictional)", ticker: "HPKW" },
@@ -367,7 +367,7 @@ function fictionalSecondCompany() {
       incrementalSalesToCapital: 2.05,
       terminalRoic: 0.116,
     },
-    notes: "ILLUSTRATIVE FICTIONAL EXAMPLE. Not a user holding, live quote, or consensus extract.",
+    notes: "",
   };
 }
 
@@ -498,9 +498,9 @@ function hasOwn(obj, key) {
 function caseMarginCaption(caseObj, caseLabel) {
   if (!caseObj) return `${caseLabel}: ${UNKNOWN}`;
   if (hasOwn(caseObj, "endMargin") && finiteOrNull(caseObj.endMargin) != null) {
-    return `${caseLabel}: explicit end-period margin ${formatPercentRatio(caseObj.endMargin)}; mature margin ${formatPercentRatio(caseObj.terminalMargin)}.`;
+    return `${caseLabel}: explicit end-period margin ${formatPercentRatio(caseObj.endMargin)} · mature ${formatPercentRatio(caseObj.terminalMargin)}`;
   }
-  return `${caseLabel}: end-period margin was left blank, so the same-margin convention sets it equal to mature margin ${formatPercentRatio(caseObj.terminalMargin)}.`;
+  return `${caseLabel}: same-margin convention · ${formatPercentRatio(caseObj.terminalMargin)}`;
 }
 
 function formatUnknown(value, formatter) {
@@ -684,7 +684,7 @@ function hurdleChartHtml(state, uiState) {
       <span data-series="inside">Inside view</span>
     </p>
     <div class="vw-chart">${rows || `<p class="vw-muted">${UNKNOWN}</p>`}</div>
-    <p class="vw-note">Each hurdle holds the other assumptions fixed.</p>
+    <p class="vw-note"></p>
   </section>`;
 }
 
@@ -760,7 +760,7 @@ function assumptionsHtml(company) {
     <h3>Two manual assumption columns</h3>
     <div class="vw-assumption-row vw-muted"><div>Assumption</div><div>Market input</div><div>Inside view</div></div>
     <div class="vw-assumptions">${rows}</div>
-    <p class="vw-note">Market input is a user-entered case. It is not a live consensus feed.</p>
+    <p class="vw-note"></p>
     <p class="vw-note">${escapeHtml(caseMarginCaption(company.draft?.marketCase, "Market input"))}</p>
     <p class="vw-note">${escapeHtml(caseMarginCaption(company.draft?.insideView, "Inside view"))}</p>
   </section>`;
@@ -825,7 +825,7 @@ function sensitivityHtml(company, uiState) {
         <tbody>${body}</tbody>
       </table>
     </div>
-    <p class="vw-note">Rows vary WACC. Columns vary end-period operating margin. Mature terminal margin stays fixed at ${escapeHtml(formatPercentRatio(grid.matrix.terminalMarginHeldFixed))}.</p>
+    <p class="vw-note">Mature terminal margin stays fixed at ${escapeHtml(formatPercentRatio(grid.matrix.terminalMarginHeldFixed))}.</p>
   </section>`;
 }
 
@@ -863,7 +863,7 @@ function selectedDetailHtml(state, uiState) {
       <div class="vw-kpi"><dt>Inside-view model EV</dt><dd class="mono-nums">${escapeHtml(formatUnknown(insideModelEv, (n) => formatNumber(n / money, 1)))}</dd></div>
     </dl>
     <p><strong>${escapeHtml(implied == null ? UNKNOWN : `${formatPercentRatio(implied)} price-implied revenue CAGR`)}</strong></p>
-    <p class="vw-note">Holding the other market-input assumptions fixed, this is one growth rate that reconciles the entered price. It is not a unique market forecast.</p>
+    <p class="vw-note"></p>
     <p>Scenario difference, inside minus market-input implied price:
       <span class="mono-nums">${escapeHtml(formatUnknown(result?.comparison?.insideMinusMarketImpliedPrice, (n) => formatNumber(n, 2)))}</span>
     </p>
@@ -877,7 +877,7 @@ function selectedDetailHtml(state, uiState) {
       <div class="vw-bridge-grid">
         ${ACTUAL_FIELDS.map((field) => fieldHtml(company, field.path, field.label, field.unit)).join("")}
       </div>
-      <p class="vw-note">EV = entered price × diluted shares + debt − cash + other claims. Units follow the workbook money and share scales.</p>
+      <p class="vw-note"></p>
       <p>Inside-view equity value:
         <span class="mono-nums">${escapeHtml(formatUnknown(bridge?.equityValue, (n) => formatNumber(n / money, 1)))}</span>
       </p>
@@ -952,7 +952,7 @@ export function normalizePrefillPayload(payload) {
       field: candidates.coverShares,
       applyable: false,
       kind: "shares",
-      unsafeReason: "Cover-page shares are a current share count, not the workbook diluted-share input. Enter diluted shares manually.",
+      unsafeReason: "Current share count.",
     },
     {
       id: "dilutedSharesWeightedAverage",
@@ -961,7 +961,7 @@ export function normalizePrefillPayload(payload) {
       field: candidates.dilutedSharesWeightedAverage,
       applyable: false,
       kind: "shares",
-      unsafeReason: "Historical diluted weighted-average shares are not a current share count. Enter diluted shares manually.",
+      unsafeReason: "Not a current share count.",
     },
     {
       id: "otherClaims",
@@ -1060,8 +1060,8 @@ function prefillPanelHtml(company, uiState) {
   const fictional = company?.draft?.fictional === true || company?.draft?.illustrative === true;
   return `<section class="vw-panel vw-prefill" aria-labelledby="vwPrefillHeading">
     <h3 id="vwPrefillHeading">Optional local measured prefill</h3>
-    <p class="vw-note">Local SEC and price candidates. This is not consensus.</p>
-    ${fictional ? `<p class="vw-note">Measured facts cannot be applied to a fictional demo company. Start a blank workbook first.</p>` : ""}
+    <p class="vw-note"></p>
+    ${fictional ? `<p class="vw-note"></p>` : ""}
     <form class="vw-prefill-form" data-vw-prefill-form>
       <label class="vw-field" for="vwPrefillTicker">
         <span>Ticker</span>
@@ -1074,9 +1074,9 @@ function prefillPanelHtml(company, uiState) {
       <button type="submit">Request local candidates</button>
     </form>
     ${error ? `<p class="vw-error" role="alert">${escapeHtml(error)}</p>` : ""}
-    ${preview ? `<p class="vw-meta"><span class="vw-flag">${escapeHtml(preview.status)}</span> ${escapeHtml(preview.ticker || UNKNOWN)} · ${escapeHtml(preview.as_of || UNKNOWN)}</p>` : `<p class="vw-muted">No local measured preview yet.</p>`}
-    ${basis?.mismatch ? `<p class="vw-note">Share and price bases are not certified equivalent. ${escapeHtml(basis.reason || "Basis mismatch remains visible.")}</p>` : ""}
-    ${(preview?.caveats || []).map((item) => `<p class="vw-note">${escapeHtml(item)}</p>`).join("")}
+    ${preview ? `<p class="vw-meta"><span class="vw-flag">${escapeHtml(preview.status)}</span> ${escapeHtml(preview.ticker || UNKNOWN)} · ${escapeHtml(preview.as_of || UNKNOWN)}</p>` : ""}
+    ${basis?.mismatch ? `<p class="vw-note">Basis mismatch.</p>` : ""}
+    ${(preview?.caveats || []).map(() => "").join("")}
     ${preview ? `<div class="vw-table-wrap" tabindex="0" role="region" aria-label="Local measured prefill candidates">
       <table class="vw-table" aria-label="Local measured prefill candidates">
         <thead><tr><th scope="col">Candidate</th><th scope="col">Value</th><th scope="col">Status</th><th scope="col" hidden>Source tag</th><th scope="col" hidden>Period</th><th scope="col" hidden>Filed</th><th scope="col" hidden>Accession</th><th scope="col" hidden>Basis</th><th scope="col">Review</th></tr></thead>
@@ -1231,7 +1231,7 @@ function receiptsHtml(company) {
     .join("");
   return `<details class="vw-receipts" hidden>
     <summary>Measured field receipts</summary>
-    <p class="vw-note">Manual edits clear the matching receipt.</p>
+    <p class="vw-note"></p>
     <div class="vw-table-wrap" tabindex="0" role="region" aria-label="Measured field receipts">
       <table class="vw-table" aria-label="Measured field receipts">
         <thead><tr><th scope="col">Field</th><th scope="col">Workbook value</th><th scope="col">Workbook unit</th><th scope="col">Raw source unit</th><th scope="col">Ticker</th><th scope="col">CIK</th><th scope="col">Cutoff</th><th scope="col">Period</th><th scope="col">Filed</th><th scope="col">Accession</th><th scope="col">Tag</th><th scope="col">Basis</th><th scope="col">Source</th><th scope="col">Warnings</th></tr></thead>
@@ -1296,7 +1296,7 @@ function importPreviewHtml(uiState) {
   return `<section class="vw-preview" data-import-state="preview">
     <h3>Import preview</h3>
     <p>${escapeHtml(String(preview.companies?.length || 0))} companies: ${escapeHtml(names || UNKNOWN)}</p>
-    <p class="vw-note">Replace the current workbook only after confirmation. Nothing is uploaded or saved on a server.</p>
+    <p class="vw-note"></p>
     <div class="vw-actions">
       <button type="button" data-vw-import-confirm>Replace workbook</button>
       <button type="button" data-vw-import-cancel>Keep current workbook</button>
@@ -1319,7 +1319,7 @@ export function valuationWorkbookHtml(state, uiState = defaultUiState()) {
     <header>
       <p class="vw-kicker">Manual underwriting</p>
       <h2>${escapeHtml(VALUATION_WORKBOOK_HEADING)}</h2>
-      <p class="vw-lead">Compare the growth already in an entered price with a market-input case and an inside view. Figures are typed here, or applied only after review of local measured candidates. This module does not fetch.</p>
+      <p class="vw-lead"></p>
       <div class="vw-toolbar">
         <button type="button" data-vw-demo>Load fictional example</button>
         <button type="button" data-vw-blank>Start blank workbook</button>
@@ -1334,8 +1334,8 @@ export function valuationWorkbookHtml(state, uiState = defaultUiState()) {
     <section class="vw-banner" data-workbook-kind="${demo ? "illustrative" : "custom"}">
       <span class="vw-flag">${demo ? "ILLUSTRATIVE" : "CUSTOM"}</span>
       <p>${demo
-        ? "Fictional businesses and invented figures. This example is not the user portfolio, a live quote, or licensed analyst consensus."
-        : "Blank or custom workbook. Enter every figure manually."}</p>
+        ? ""
+        : ""}</p>
     </section>
     ${importPreviewHtml(ui)}
     <div class="vw-company-list" role="group" aria-label="Companies in this workbook">${list}</div>
@@ -1348,7 +1348,7 @@ export function valuationWorkbookHtml(state, uiState = defaultUiState()) {
     ${selected ? projectionHtml(selected, ui) : ""}
     <section class="vw-panel">
       <h3>Model boundaries</h3>
-      <p class="vw-note">Simplified revenue-driven FCFF: linear margin path from the starting margin to the end-period margin, then mature terminal margin for terminal-year NOPAT. Sales-to-capital reinvestment, no automatic capital release on contraction, and no loss tax benefit. Outputs are underwriting arithmetic only.</p>
+      <p class="vw-note"></p>
     </section>
   </article>`;
 }

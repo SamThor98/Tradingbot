@@ -192,9 +192,9 @@ test("fallback catalog paints daily sleeves without an API payload", () => {
   assert.match(html, /data-scan-strategy="st_reversal_5d"/);
   assert.match(html, /data-scan-strategy="weekly_swing"/);
   assert.match(html, /data-scan-strategy="monthly_position"/);
-  assert.match(html, /scan-studio-profile/);
-  assert.match(html, /<dt>Hold<\/dt>/);
-  assert.match(html, /Right-skew/);
+  assert.doesNotMatch(html, /scan-studio-profile/);
+  assert.doesNotMatch(html, /<dt>Hold<\/dt>/);
+  assert.doesNotMatch(html, /Right-skew/);
 });
 
 test("scanStudioMarkup groups Yours vs Paper and marks the primary card", () => {
@@ -208,7 +208,7 @@ test("scanStudioMarkup groups Yours vs Paper and marks the primary card", () => 
   ];
   const html = scanStudioMarkup(state.scanStudioPrefs);
   assert.match(html, /Scan setup/);
-  assert.match(html, /This scan will use/);
+  assert.match(html, /Setup/);
   assert.match(html, /scan-studio-group--paper/);
   assert.match(html, /scan-studio-strategy--primary/);
   assert.match(html, /data-scan-strategy="trend_breakout"[^>]*checked/);

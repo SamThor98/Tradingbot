@@ -513,7 +513,7 @@ def test_new_scan_reaches_briefing_inbox_and_desk_without_reload(desk: Desk) -> 
 
     assert AS_OF_NEW in page.text_content("#researchBriefBody")
     assert AS_OF_NEW in page.text_content("#decisionInboxBody")
-    assert "Qualified names: 4" in page.text_content("#cioBriefingBody")
+    assert page.text_content('#cioBriefingBody [data-cio-metric="scan"] .cio-briefing-metric-value') == "4"
     assert page.evaluate("window.__loadedOnce") == marker
 
 

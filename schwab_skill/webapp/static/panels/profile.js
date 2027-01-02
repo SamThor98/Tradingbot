@@ -45,7 +45,7 @@ export function renderProfilePanel(rootEl, data, { error } = {}) {
     return;
   }
   if (!data || typeof data !== "object") {
-    rootEl.innerHTML = `<div class="report-empty">No preset loaded.</div>`;
+    rootEl.innerHTML = "";
     return;
   }
 
@@ -84,7 +84,7 @@ export function renderProfilePanel(rootEl, data, { error } = {}) {
       <div class="preset-subsection preset-expert">
         <h3>Advanced settings (read-only)</h3>
         <table class="preset-kv-table">
-          <tbody>${expertRows || `<tr><td colspan="2" class="muted">No values</td></tr>`}</tbody>
+          <tbody>${expertRows || ""}</tbody>
         </table>
       </div>`;
   }
@@ -99,7 +99,7 @@ export function renderProfilePanel(rootEl, data, { error } = {}) {
       <h3>${data.runtime_applied === false ? "Saved preset parameters (not applied to hosted scans or orders)" : "Active preset parameters"}</h3>
       <table class="preset-kv-table">
         <tbody>${
-          settingsRows || `<tr><td colspan="2" class="muted">No parameters in response.</td></tr>`
+          settingsRows || ""
         }</tbody>
       </table>
     </div>
@@ -155,7 +155,7 @@ export function renderPresetApplyPreview() {
   }
 
   if (!parts.length) {
-    root.innerHTML = `<p class="muted preset-preview-none">No changes to apply.</p>`;
+    root.innerHTML = "";
     return;
   }
   root.innerHTML = `<h3 class="preset-preview-title">If you apply now</h3><ul class="preset-preview-list">${parts.join("")}</ul>`;

@@ -159,7 +159,7 @@ function signedBar(value, scale, text) {
 function tableShell(title, hint, headHtml, bodyHtml, emptyMsg, section = null) {
   const pending = section && section.status !== "ready";
   const progress = pending ? sectionProgress(section) : "";
-  const empty = pending ? `Research in progress ${progress}` : emptyMsg || "";
+  const empty = pending ? progress : emptyMsg || "";
   const body = bodyHtml || `<tr><td colspan="20" class="muted">${htmlText(empty)}</td></tr>`;
   const stateAttr = section ? ` data-intel-section-state="${htmlText(section.status)}"` : "";
   return `<div class="intel-table-card"${stateAttr}>
@@ -418,18 +418,18 @@ function progressHtml(payload, laneName, { cancellable = true } = {}) {
   const cards = Object.entries(SECTION_LABELS)
     .map(([key, label]) => {
       const s = sections[key] || { status: "pending" };
-      const text = s.status === "ready" ? "ready" : sectionProgress(s);
+      const text = s.status === "ready" ? "Ready" : sectionProgress(s);
       return `<article class="intel-progress-card" data-intel-section="${key}" data-intel-section-state="${htmlText(s.status)}">
         <h3>${htmlText(label)}</h3><p class="muted mono-nums">${htmlText(text)}</p></article>`;
     })
     .join("");
   const overview = Array.isArray(payload?.overview) ? payload.overview.map((r) => r.ticker).filter(Boolean) : [];
   const elapsed = Number.isFinite(research.elapsed_ms) ? ` ${Math.round(research.elapsed_ms / 1000)}s` : "";
-  let headline = `Research in progress${elapsed}.`;
+  let headline = elapsed ? elapsed.trim() : "";
   if (research.showing_previous) {
-    headline = `Refreshing${elapsed}.`;
+    headline = elapsed ? `Refreshing${elapsed}` : "Refreshing";
   } else if (research.status === "queued") {
-    headline = `Research queued${elapsed}.`;
+    headline = elapsed ? `Queued${elapsed}` : "Queued";
   }
   const cancel = cancellable
     ? ` <button type="button" class="btn small secondary" data-intel-cancel="${laneName}">Cancel</button>`
@@ -696,11 +696,11 @@ function showCancelled(lane, body, render, retry) {
     render({ ...prev, research: { status: "complete" } });
     body.insertAdjacentHTML(
       "afterbegin",
-      `<p class="muted" role="status">Research cancelled.</p>`,
+      `<p class="muted" role="status">Cancelled</p>`,
     );
     return;
   }
-  setAsyncState(body, ASYNC_ERROR, { headline: "Research cancelled", message: "No results were kept.", onRetry: retry });
+  setAsyncState(body, ASYNC_ERROR, { headline: "Cancelled", message: "", onRetry: retry });
 }
 
 export async function lookupTickerIntel(rawTicker, { refresh = false } = {}) {
@@ -775,7 +775,7 @@ export async function loadPositionIntel({ refresh = false } = {}) {
   const btn = document.getElementById("intelRefreshBtn");
   if (btn) btn.disabled = true;
   body.innerHTML = shellHtml(
-    refresh ? "Refreshing Intel." : "Loading Intel.",
+    refresh ? "Refreshing" : "",
   );
   body.dataset.intelShell = "1";
   body.setAttribute("data-async-state", ASYNC_LOADING);
@@ -786,8 +786,8 @@ export async function loadPositionIntel({ refresh = false } = {}) {
     if (!status) return;
     status.textContent =
       elapsed >= 8
-        ? `Loading Intel (${elapsed}s).`
-        : `Loading Intel (${elapsed}s)...`;
+        ? `${elapsed}s`
+        : `${elapsed}s`;
   }, 1000);
   const result = await runResearch(_portfolioLane, {
     path: "/api/position-intel",

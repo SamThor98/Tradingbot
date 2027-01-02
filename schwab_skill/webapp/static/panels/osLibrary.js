@@ -21,12 +21,12 @@ function drawCurve(el, curve) {
   if (!el) return;
   el.innerHTML = "";
   if (!curve || curve.length < 2) {
-    el.textContent = "No equity curve yet.";
+    el.textContent = "";
     return;
   }
   const values = curve.map((p) => Number(p.equity)).filter((n) => Number.isFinite(n));
   if (values.length < 2) {
-    el.textContent = "No equity curve yet.";
+    el.textContent = "";
     return;
   }
   const min = Math.min(...values);
@@ -72,7 +72,7 @@ async function loadHome() {
       return;
     }
     const relevance = $("tradingRelevance");
-    if (relevance) relevance.textContent = out.error || "OS catalog unavailable.";
+    if (relevance) relevance.textContent = out.error || "Unavailable";
     return;
   }
   const data = out.data || {};
@@ -81,7 +81,7 @@ async function loadHome() {
   const relevance = $("tradingRelevance");
   const next = $("tradingNext");
   const loopStatus = $("loopStatus");
-  if (relevance) relevance.textContent = trading.relevance || "No OS runs yet.";
+  if (relevance) relevance.textContent = trading.relevance || "";
   if (next) next.textContent = trading.next_step || "—";
   const loop = data.loop || {};
   if (loopStatus) {
@@ -91,7 +91,7 @@ async function loadHome() {
     const metrics = $("tradingMetrics");
     const chart = $("tradingChart");
     if (metrics) metrics.innerHTML = "";
-    if (chart) chart.textContent = "No runs in the library yet.";
+    if (chart) chart.textContent = "";
     return;
   }
   const metrics = $("tradingMetrics");
@@ -145,7 +145,7 @@ async function loadLibrary(params = {}) {
   list.innerHTML = "";
   const runs = data.runs || [];
   if (!runs.length) {
-    if (status) status.textContent = "No runs match these filters.";
+    if (status) status.textContent = "";
     return;
   }
   if (status) status.textContent = `${runs.length} runs`;

@@ -31,8 +31,9 @@ test("every candidate shows its disposition, reason, and cited sources", () => {
     for (const id of item.source_ids) assert.ok(row.includes(`<strong>${id}</strong>`), `${item.id} cites ${id}`);
   }
   assert.match(html, /2026-12-29/);
-  assert.match(html, /No candidate here is promoted or tradeable/);
-  assert.match(html, /mean profit factor 1\.20, worst-era profit factor 1\.00/);
+  assert.doesNotMatch(html, /No candidate here is promoted or tradeable/);
+  assert.match(html, /PF 1\.20 · worst era 1\.00/);
+  assert.doesNotMatch(html, /does not promote anything/);
 });
 
 test("changed evidence is flagged on the citing candidate only", () => {
@@ -58,7 +59,7 @@ test("evidence that was not rechecked is flagged, not shown as current", () => {
 
 test("missing results are not shown as zero and stored precision is kept", () => {
   const html = researchAlphaDispositionHtml(payload());
-  assert.match(itemSlice(html, "synthetic:blocked"), /No measured result is stored/);
+  assert.doesNotMatch(itemSlice(html, "synthetic:blocked"), /No measured result is stored/);
   assert.match(itemSlice(html, "synthetic:future"), /<dt>Verified<\/dt><dd>—<\/dd>/);
   assert.match(itemSlice(html, "synthetic:rejected"), /title="-0\.0123456">-0\.01235</);
 });
@@ -87,7 +88,7 @@ test("anything other than a research-only payload fails closed", () => {
     assert.doesNotMatch(html, /data-rad-id=/, name);
   }
   const closed = { schema_id: "alpha_disposition_evidence_v1", ok: false, reason: "evidence_file_missing" };
-  assert.match(researchAlphaDispositionHtml(closed), /Unavailable\. The reviewed evidence file is not installed/);
+  assert.match(researchAlphaDispositionHtml(closed), /The reviewed evidence file is not installed/);
 });
 
 test("companion pin failures name the pin, not a code-side hash", () => {
@@ -191,10 +192,10 @@ test("a failed reload clears earlier rows", async () => {
     assert.ok(await loadAlphaDisposition());
     assert.equal(await loadAlphaDisposition(), null);
     const body = el("researchAlphaDispositionBody");
-    assert.match(body.innerHTML, /Unavailable\. Synthetic failure\./);
+    assert.match(body.innerHTML, /Synthetic failure\./);
     assert.doesNotMatch(body.innerHTML, /data-rad-id=/);
     await loadAlphaDisposition();
-    assert.match(body.innerHTML, /does not serve candidate dispositions/);
+    assert.doesNotMatch(body.innerHTML, /does not serve candidate dispositions/);
   });
 });
 

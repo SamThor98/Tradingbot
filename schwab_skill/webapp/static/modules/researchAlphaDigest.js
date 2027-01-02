@@ -14,7 +14,7 @@ const SECTIONS = Object.freeze([
   ["measured", "Measured and gates"],
   ["exploratory", "Exploratory, not qualification"],
   ["diagnostic", "Diagnostics"],
-  ["unmeasured", "Not measured yet"],
+  ["unmeasured", "Unmeasured"],
 ]);
 
 const ROW_STATES = Object.freeze({
@@ -77,7 +77,7 @@ const listHtml = (tag, items) => `<${tag}>${items.map((item) => `<li>${htmlText(
 
 function readyHtml(payload) {
   const gaps = payload.review_gaps?.length
-    ? `<div class="rsd-warn" role="status"><strong>Check before relying on this</strong>${listHtml("ul", payload.review_gaps)}</div>`
+    ? `<div class="rsd-warn" role="status">${listHtml("ul", payload.review_gaps)}</div>`
     : "";
   const books = payload.ledger_books?.length
     ? tableHtml(
@@ -102,23 +102,22 @@ export function alphaDigestHtml(view = {}) {
   let body = "";
   if (view.loading) {
     state = "loading";
-    body = `<p class="rsd-muted" role="status">Checking the digest against its sources…</p>`;
+    body = "";
   } else if (view.error) {
     state = "error";
     body = `<p class="rsd-warn" role="status">${htmlText(view.error)}</p>`;
   } else if (!validAlphaDigest(view.payload)) {
     state = "unavailable";
-    body = `<p class="rsd-warn" role="status">Alpha digest is unavailable: the response was not recognized.</p>`;
+    body = "";
   } else if (!view.payload.headline) {
     state = "unavailable";
     const reason = view.payload.reason;
-    body = `<p class="rsd-warn" role="status">Alpha digest is unavailable. ${htmlText(REASONS[reason] || reason)}</p>`;
+    body = `<p class="rsd-warn" role="status">${htmlText(REASONS[reason] || reason || "")}</p>`;
   } else {
     body = readyHtml(view.payload);
   }
   return `<section class="rsd" data-alpha-digest-state="${state}" aria-label="Alpha digest">
     <h3>Alpha digest</h3>
     ${body}
-    <p class="rsd-muted">Read-only. This is not a forecast, and an empty book is not a profit factor.</p>
   </section>`;
 }

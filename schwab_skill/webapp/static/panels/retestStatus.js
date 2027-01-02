@@ -36,7 +36,10 @@ export async function refreshRetestStatus() {
   const view = retestStatusView(envelope);
   host.innerHTML = retestStatusHtml(view);
   host.dataset.readyShell = "1";
-  if (section) section.setAttribute("data-state", view.state);
+  if (section) {
+    section.setAttribute("data-state", view.state);
+    section.hidden = view.state === "empty";
+  }
   host.querySelector("[data-retest-retry]")?.addEventListener("click", () => {
     void refreshRetestStatus();
   });

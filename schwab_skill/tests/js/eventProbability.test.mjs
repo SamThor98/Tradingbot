@@ -45,19 +45,19 @@ const OK_PAYLOAD = {
 describe("eventRiskHtml status branches", () => {
   it("explains how to turn the layer on when it is disabled", () => {
     const html = eventRiskHtml({ status: "disabled", ticker: "NVDA" });
-    assert.match(html, /EVENT_PROB_ENABLED/);
+    assert.doesNotMatch(html, /EVENT_PROB_ENABLED/);
     assert.doesNotMatch(html, /event-risk-kpis/);
   });
 
   it("points at the operator catalog when a ticker has no mapped events", () => {
     const html = eventRiskHtml({ status: "no_exposure", ticker: "MSFT" });
-    assert.match(html, /No mapped events for MSFT/);
-    assert.match(html, /event_exposure_catalog\.json/);
+    assert.doesNotMatch(html, /No mapped events for MSFT/);
+    assert.doesNotMatch(html, /event_exposure_catalog\.json/);
   });
 
   it("points at ingest when events are mapped but unobserved", () => {
     const html = eventRiskHtml({ status: "no_data", ticker: "NVDA" });
-    assert.match(html, /event-probability\/ingest/);
+    assert.doesNotMatch(html, /event-probability\/ingest/);
   });
 
   it("still lists events when the valuation is unavailable", () => {
@@ -67,8 +67,8 @@ describe("eventRiskHtml status branches", () => {
       reason: "fcf_unavailable:NVDA",
       events: [{ ...EVENT, sensitivity: null }],
     });
-    assert.match(html, /valuation unavailable/i);
-    assert.match(html, /fcf_unavailable:NVDA/);
+    assert.doesNotMatch(html, /valuation unavailable/i);
+    assert.doesNotMatch(html, /fcf_unavailable:NVDA/);
     assert.match(html, /export control/);
     // No sensitivity means the numeric columns are blanked, not zeroed.
     assert.doesNotMatch(html, /\$0\.00/);
@@ -106,7 +106,7 @@ describe("eventRiskHtml ok payload", () => {
   it("surfaces the independence assumption and the not-a-signal footnote", () => {
     const html = eventRiskHtml(OK_PAYLOAD);
     assert.match(html, /statistically independent/);
-    assert.match(html, /Does not change scan scores/);
+    assert.doesNotMatch(html, /Does not change scan scores/);
   });
 
   it("summarizes warnings instead of hiding them", () => {
@@ -130,6 +130,6 @@ describe("eventRiskHtml ok payload", () => {
   it("does not fabricate numbers from a missing summary", () => {
     const html = eventRiskHtml({ status: "ok", ticker: "NVDA", events: [], summary: {} });
     assert.match(html, /—/);
-    assert.match(html, /No events to show/);
+    assert.doesNotMatch(html, /No events to show/);
   });
 });

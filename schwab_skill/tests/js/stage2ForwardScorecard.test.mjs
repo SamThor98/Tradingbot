@@ -50,7 +50,8 @@ test("missing ledger is an honest empty state without a paper badge", () => {
   assert.doesNotMatch(html, /Paper &amp; display only/);
   assert.doesNotMatch(html, /live-approval switch/);
   assert.doesNotMatch(html, /stage2-forward-badge/);
-  assert.match(html, /Forward paper ledger is not on this machine yet/);
+  assert.equal(html, "");
+  assert.doesNotMatch(html, /Forward paper ledger is not on this machine yet/);
   assert.doesNotMatch(html, /<input|<textarea|Approve|Place order/i);
 });
 
@@ -58,11 +59,12 @@ test("zero closed trades still shows progress and OK kill gauges", () => {
   const view = scorecardView({ ok: true, data: payload() });
   assert.equal(view.state, "empty");
   const html = scorecardHtml(view);
-  assert.match(html, /0 \/ 10 closed trades/);
+  assert.match(html, /0 \/ 10 closed/);
   assert.match(html, /Peak drawdown/);
   assert.match(html, /Loss streak/);
   assert.match(html, />OK</);
-  assert.match(html, /No closed paper trades yet/);
+  assert.doesNotMatch(html, /No closed paper trades yet/);
+  assert.match(html, /Kill 18\.8R/);
   assert.doesNotMatch(html, /KILLED/);
 });
 
@@ -89,8 +91,8 @@ test("kill checks render KILLED and recent closed trades stay escaped", () => {
   assert.equal(view.state, "killed");
   const html = scorecardHtml(view);
   assert.match(html, /KILLED/);
-  assert.match(html, /12 \/ 10 closed trades/);
-  assert.match(html, /below breakeven/);
+  assert.match(html, /12 \/ 10 closed/);
+  assert.match(html, /Below breakeven/);
   assert.match(html, /&lt;XYZ&gt;/);
   assert.doesNotMatch(html, /<XYZ>/);
 });
@@ -120,8 +122,8 @@ test("progressbar stays within aria bounds after the 10-trade first read", () =>
   const html = scorecardHtml(view);
   assert.match(html, /aria-valuemax="12"/);
   assert.match(html, /aria-valuenow="12"/);
-  assert.match(html, /aria-valuetext="12 \/ 10 closed trades"/);
-  assert.match(html, /12 \/ 10 closed trades/);
+  assert.match(html, /aria-valuetext="12 \/ 10 closed"/);
+  assert.match(html, /12 \/ 10 closed/);
 });
 
 test("unavailable reasons and last-run labels stay escaped", () => {

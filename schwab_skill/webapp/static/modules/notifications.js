@@ -72,7 +72,7 @@ export function renderNotifications() {
   }
 
   if (!_notifications.length) {
-    list.innerHTML = `<li class="muted">No saved alerts. Live warnings are on Today’s feed and System health.</li>`;
+    list.innerHTML = "";
     return;
   }
 

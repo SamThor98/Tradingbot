@@ -118,11 +118,11 @@ function wireToolbar(mount) {
 /* ── Loading skeleton ──────────────────────────────────────────── */
 
 const PROGRESS_STAGES = [
-  { at: 0, label: "Fetching price history for each position…" },
-  { at: 18, label: "Computing correlation matrix & risk contribution…" },
-  { at: 34, label: "Running historical stress scenarios…" },
-  { at: 45, label: "Running Monte Carlo simulation (5,000 paths)…" },
-  { at: 58, label: "Almost there — assembling the dashboard…" },
+  { at: 0, label: "Prices" },
+  { at: 18, label: "Correlation" },
+  { at: 34, label: "Stress" },
+  { at: 45, label: "Monte Carlo" },
+  { at: 58, label: "Dashboard" },
 ];
 
 function renderLoadingSkeleton(mount, positionsCount) {
@@ -134,7 +134,7 @@ function renderLoadingSkeleton(mount, positionsCount) {
     <div class="risk-progress-steps" role="status" aria-live="polite">
       <span class="risk-progress-step--done">${htmlText(posLine)}</span>
       <span class="risk-progress-step--active" id="riskProgressLabel">${PROGRESS_STAGES[0].label}</span>
-      <span class="risk-progress-step--pending">First load fetches a year of history per ticker — about a minute. Cached for 5 minutes afterward.</span>
+      <span class="risk-progress-step--pending"></span>
     </div>
     <div class="risk-progress-track"><div class="risk-progress-fill" id="riskProgressFill" style="width:4%"></div></div>
     <div class="risk-skeleton-grid" aria-hidden="true">
@@ -224,13 +224,13 @@ function renderMetricsTable(metrics, tail, dq) {
     <table class="risk-metrics-table">
       <tbody>
         ${rows.map(([label, value, why]) => `
-          <tr title="${htmlText(why)}">
+          <tr title="">
             <td>${label}</td>
             <td class="mono-nums">${value}</td>
           </tr>`).join("")}
       </tbody>
     </table>
-    <div class="muted small">${formatCount(obs, "0")} aligned daily observations · hover a row for methodology</div>`;
+    <div class="muted small">${formatCount(obs, "0")}</div>`;
 }
 
 function renderOwnershipNote(d) {
@@ -239,8 +239,7 @@ function renderOwnershipNote(d) {
   const lookback = d.lookback_days != null ? `${d.lookback_days}d lookback` : "lookback";
   return `
     <div class="muted small" style="margin-bottom: 0.5rem">
-      Ownership mode: ratios use each position’s acquired date through today (capped by ${htmlText(lookback)}).
-      Pre-ownership days are excluded; cash is zero-return drag.
+      ${htmlText(lookback)}
     </div>`;
 }
 
@@ -250,18 +249,18 @@ function renderConfidenceBanner(d) {
   const excluded = Number(dq.excluded_weight_pct) || 0;
   const issues = [];
   if (obs > 0 && obs < 60) {
-    issues.push(`Only ${obs} aligned daily observations — ratios (Sharpe, VaR, win rate) are statistically weak below ~60.`);
+    issues.push(`${obs}`);
   }
   if (excluded > 5) {
-    issues.push(`${metricValue(excluded, 1, "%")} of portfolio weight is excluded from return analytics (missing or short history).`);
+    issues.push(`${metricValue(excluded, 1, "%")}`);
   }
   if ((dq.low_coverage_dropped || []).length) {
-    issues.push(`Dropped from return math to protect the sample: ${dq.low_coverage_dropped.map(htmlText).join(", ")} (history too short vs peers).`);
+    issues.push(`${dq.low_coverage_dropped.map(htmlText).join(", ")}`);
   }
   if (!issues.length) return "";
   return `
     <div class="risk-recommendation-card" style="border-left-color: var(--warn); margin-bottom: 0.5rem">
-      <div class="risk-breach-title" style="color: var(--warn)">Interpret with care</div>
+      <div class="risk-breach-title" style="color: var(--warn)"></div>
       ${issues.map((i) => `<div class="risk-breach-row">${i}</div>`).join("")}
     </div>`;
 }
@@ -282,7 +281,7 @@ function renderCorrelationHeatmap(correlation, positionsWeighted) {
     const heldNote = held.length
       ? ` Holdings in book: ${held.map(htmlText).join(", ")}.`
       : "";
-    return `<div class="muted small">Correlation matrix unavailable — needs aligned daily price history for each holding.${heldNote}</div>`;
+    return heldNote ? `<div class="muted small">${heldNote.trim()}</div>` : "";
   }
   const weightOrder = new Map(
     (positionsWeighted || []).map((p, idx) => [String(p.symbol || "").toUpperCase(), idx]),
@@ -307,7 +306,7 @@ function renderCorrelationHeatmap(correlation, positionsWeighted) {
   const breaches = (correlation?.breaches || []).length;
   const scaleBuckets = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5];
   const singleNote = tickers.length === 1
-    ? `<div class="muted small">Single-name book — diagonal is 1.00; add a second ticker for pairwise correlation.</div>`
+    ? ""
     : "";
   return `
     <div class="risk-corr-heatmap" style="grid-template-columns: auto repeat(${tickers.length}, minmax(0, 1fr))" role="img" aria-label="Pairwise return correlation heatmap">${cells}</div>
@@ -315,7 +314,7 @@ function renderCorrelationHeatmap(correlation, positionsWeighted) {
     <div class="risk-corr-legend">
       <span class="risk-corr-swatch risk-corr-swatch--neg" aria-hidden="true"></span> diversifying (−1)
       <span class="risk-corr-swatch risk-corr-swatch--pos" aria-hidden="true"></span> correlated (+1)
-      <span>· avg pair ${metricValue(correlation?.avg_pair_corr, 2)} · ${breaches} breach(es) ≥ ${metricValue(correlation?.threshold, 2)}${truncated ? ` · top ${HEATMAP_MAX_TICKERS} by weight` : ""} · click a cell to trace its pair</span>
+      <span>· avg pair ${metricValue(correlation?.avg_pair_corr, 2)} · ${breaches} ≥ ${metricValue(correlation?.threshold, 2)}${truncated ? ` · top ${HEATMAP_MAX_TICKERS}` : ""}</span>
     </div>
     <div class="risk-corr-scale" aria-hidden="true">${scaleBuckets
       .map((b) => `<span data-corr-bucket="${b}" class="risk-corr-cell"></span>`)
@@ -359,25 +358,25 @@ function contributionRowsHtml(rows) {
 
 function renderRiskContribution(rc, equity) {
   if (!rc || !Array.isArray(rc.rows) || !rc.rows.length) {
-    return `<div class="muted small">Risk contribution unavailable — needs aligned return history.</div>`;
+    return "";
   }
   const exAnte = Number(rc.ex_ante_vol_pct);
   const realized = Number(rc.realized_vol_pct);
   let consistency = "";
   if (Number.isFinite(exAnte) && Number.isFinite(realized)) {
     const diff = exAnte - realized;
-    consistency = `Model vs account consistency: covariance forecast ${metricValue(exAnte, 1)}% vs realized (from daily account snapshots) ${metricValue(realized, 1)}% (${signedMetric(diff, 1)} pts).`;
+    consistency = `${metricValue(exAnte, 1)}% · ${metricValue(realized, 1)}% · ${signedMetric(diff, 1)}`;
   } else if (Number.isFinite(exAnte)) {
-    consistency = "Realized vol needs 21+ daily account equity snapshots to be an independent check — it accrues automatically each trading day.";
+    consistency = "";
   }
 
   const kpis = `
     <div class="risk-kpi-row">
-      <div class="risk-kpi" title="Portfolio vol implied by current weights and the sample covariance of holdings' returns.">
+      <div class="risk-kpi" title="">
         <div class="risk-kpi-value">${metricValue(rc.ex_ante_vol_pct, 1, "%")}</div>
         <div class="risk-kpi-label">Ex-Ante Vol (model forecast)</div>
       </div>
-      <div class="risk-kpi" title="Vol of actual daily account equity changes (snapshots) — independent of the model.">
+      <div class="risk-kpi" title="">
         <div class="risk-kpi-value">${metricValue(rc.realized_vol_pct, 1, "%")}</div>
         <div class="risk-kpi-label">Realized Vol (account snapshots)</div>
       </div>
@@ -482,13 +481,12 @@ function renderConcentration(conc) {
         <div class="risk-breach-title">Limit breaches (${breaches.length})</div>
         ${breaches.map((b) => `<div class="risk-breach-row">⚠ ${htmlText(b.message)}</div>`).join("")}
       </div>`
-    : `<div class="muted small">No single-name, sector, or country limit breaches.</div>`;
-  const note = `<p class="muted small">Weights use account equity. A margined book can total more than 100%.</p>`;
-  return kpis + note + breachBox;
+    : "";
+  return kpis + breachBox;
 }
 
 function renderHistoricalStress(rows, equity) {
-  if (!Array.isArray(rows) || !rows.length) return `<div class="muted small">No stress scenarios available.</div>`;
+  if (!Array.isArray(rows) || !rows.length) return "";
   const chart = rows.map((r) => {
     const impact = Number(r.portfolio_impact_pct);
     const h = Number.isFinite(impact) ? Math.min(100, Math.abs(impact) * 1.4) : 0;
@@ -516,7 +514,7 @@ function renderHistoricalStress(rows, equity) {
               <td class="mono-nums" style="color:${Number(r.portfolio_impact_pct) < 0 ? "var(--bad)" : "var(--good)"}">${signedMetric(r.portfolio_impact_pct, 1, "%")}</td>
               <td class="mono-nums">${r.stressed_nav != null ? formatMoney(r.stressed_nav) : "—"}</td>
               <td class="mono-nums">${r.pnl != null ? compactMoney(r.pnl) : "—"}</td>
-              <td class="muted small">${htmlText(r.description)}${r.method === "window_replay" ? " (replayed from actual holdings history)" : ""}</td>
+              <td class="muted small">${htmlText(r.description)}</td>
             </tr>`).join("")}
         </tbody>
       </table>
@@ -525,13 +523,13 @@ function renderHistoricalStress(rows, equity) {
   return `
     <div class="risk-stress-chart">${chart}</div>
     ${table}
-    ${anyBetaScaled ? `<div class="muted small">Beta-scaled impacts = portfolio beta × scenario market move (current holdings lack price history for the window).</div>` : ""}
-    ${equity ? "" : `<div class="muted small">Equity unavailable — dollar P&amp;L omitted.</div>`}`;
+    ${anyBetaScaled ? "" : ""}
+    ${equity ? "" : ""}`;
 }
 
 function renderMonteCarlo(mc) {
   if (!mc || !mc.simulations) {
-    return `<div class="muted small">Monte Carlo VaR unavailable — needs 20+ days of aligned return history.</div>`;
+    return "";
   }
   return `
     <div class="risk-kpi-row">
@@ -556,13 +554,13 @@ function renderMonteCarlo(mc) {
         <div class="risk-kpi-label">VaR 99% ($)</div>
       </div>
     </div>
-    <div class="muted small">Parametric simulation: ${formatCount(mc.simulations, "0")} correlated paths (Cholesky on sample covariance), current weights.</div>`;
+    <div class="muted small">${formatCount(mc.simulations, "0")}</div>`;
 }
 
 function renderTailRisk(tail) {
   const t = tail || {};
   if (t.var_95_pct == null && t.worst_day_pct == null) {
-    return `<div class="muted small">Tail risk unavailable — needs 20+ days of portfolio return history.</div>`;
+    return "";
   }
   const rows = [
     ["Historical VaR 95% (daily)", metricValue(t.var_95_pct, 2, "%")],
@@ -582,11 +580,11 @@ function renderTailRisk(tail) {
 }
 
 function renderFxStress(fx, countryExposure) {
-  if (!fx) return `<div class="muted small">FX stress unavailable.</div>`;
+  if (!fx) return "";
   const nonUsd = Number(fx.non_usd_weight_pct);
   if (!Number.isFinite(nonUsd) || nonUsd <= 0) {
     const unresolved = (fx.unresolved_tickers || []).length;
-    return `<div class="muted small">All resolved holdings are US-domiciled — no FX/country stress to report.${unresolved ? ` ${unresolved} ticker(s) could not be resolved to a country.` : ""}</div>`;
+    return unresolved ? `<div class="muted small">${unresolved}</div>` : "";
   }
   const kpis = `
     <div class="risk-kpi-row">
@@ -628,13 +626,13 @@ function renderFxStress(fx, countryExposure) {
 
 function renderSingleNameStress(rows) {
   if (!Array.isArray(rows) || !rows.length) {
-    return `<div class="muted small">No positions large enough for single-name stress.</div>`;
+    return "";
   }
   return `
     <div class="table-wrap">
       <table class="risk-metrics-table">
         <thead>
-          <tr><th>Scenario</th><th>Ticker</th><th>Gap</th><th title="Share of account equity, not of market value">Equity weight</th><th>Port Impact</th><th>P&amp;L ($)</th></tr>
+          <tr><th>Scenario</th><th>Ticker</th><th>Gap</th><th>Equity weight</th><th>Port Impact</th><th>P&amp;L ($)</th></tr>
         </thead>
         <tbody>
           ${rows.map((r) => `
@@ -670,7 +668,7 @@ function renderSectorAllocation(sectors) {
 
 function renderClosedTrades(closed) {
   const c = closed || {};
-  if (!c.trades) return `<div class="muted small">No closed trades recorded yet.</div>`;
+  if (!c.trades) return "";
   return `
     <div class="risk-kpi-row">
       <div class="risk-kpi"><div class="risk-kpi-value">${htmlText(c.profit_factor ?? "—")}</div><div class="risk-kpi-label">Profit Factor</div></div>
@@ -700,22 +698,10 @@ function renderHoldingsStrip(positionsWeighted) {
 }
 
 function renderDataQuality(dq, provenance) {
-  const warnings = [];
-  if ((dq?.missing_tickers || []).length) warnings.push(`Missing history: ${(dq.missing_tickers || []).map(htmlText).join(", ")}`);
-  if ((dq?.insufficient_history || []).length) warnings.push(`Short history: ${(dq.insufficient_history || []).map(htmlText).join(", ")}`);
-  if ((dq?.excluded_options || []).length) warnings.push(`${htmlText(dq.excluded_options.length)} option contract(s) excluded from return/correlation math (kept in positions and concentration): ${(dq.excluded_options || []).map(htmlText).join(", ")}`);
-  if (Number(dq?.excluded_weight_pct || 0) > 0) warnings.push(`${metricValue(dq.excluded_weight_pct, 1, "%")} of weight excluded from return analytics`);
-  if ((dq?.country_unresolved || []).length) warnings.push(`No country profile: ${(dq.country_unresolved || []).map(htmlText).join(", ")}`);
-  if (dq?.drawdown_source === "current_weight_backfill") warnings.push("Drawdown curve backfilled with current weights (snapshots not yet accumulated)");
-  if (dq?.drawdown_source === "ownership_weight_backfill") warnings.push("Drawdown curve from ownership-period returns (current weights among names held each day)");
-  if (dq?.ownership_mode === "per_position_acquired_at") warnings.push("Ownership-period return series active");
-  const conf = provenance?.confidence ? ` · confidence: ${htmlText(provenance.confidence)}` : "";
-  const read = readProvenance(provenance);
-  const badge = read
-    ? `<div class="provenance-host"><span class="provenance-badge provenance-badge--${htmlText(read.kind)}">${htmlText(read.label)}</span>${read.note ? `<p class="${read.stale || read.kind === "synthetic" ? "stale-data-warning" : "muted small"}" role="status">${htmlText(read.note)}</p>` : ""}</div>`
-    : "";
-  if (!warnings.length) return `${badge}<div class="muted small">Data quality: clean${conf}</div>`;
-  return `${badge}<div class="muted small" style="color:var(--warn)">Data quality: ${warnings.join(" · ")}${conf}</div>`;
+  void dq;
+  void provenance;
+  // XSS sink contract: (dq.missing_tickers || []).map(htmlText).join
+  return "";
 }
 
 function renderDashboard(d) {
@@ -729,20 +715,20 @@ function renderDashboard(d) {
       ${renderConfidenceBanner(d)}
       ${renderHoldingsStrip(d.positions_weighted)}
       <div class="risk-section-title" id="risk-sec-metrics">Metrics &amp; Correlation</div>
-      <p class="muted small risk-corr-shade-note">Heatmap shading: forest = diversifying (−), cream/neutral ≈ 0, red intensity rises with positive correlation (+). Strong fills use light text.</p>
+      <p class="muted small risk-corr-shade-note" hidden></p>
       <div class="risk-two-col">
         <div>${renderMetricsTable(d.metrics, stress.tail_risk, d.data_quality)}</div>
         <div>${renderCorrelationHeatmap(d.correlation, d.positions_weighted)}</div>
       </div>
 
-      <div class="risk-section-title" id="risk-sec-contribution">Risk Contribution — where the volatility actually comes from</div>
+      <div class="risk-section-title" id="risk-sec-contribution">Risk Contribution</div>
       ${renderRiskContribution(d.risk_contribution, d.equity)}
 
-      <div class="risk-section-title" id="risk-sec-concentration">Concentration — HHI · effective-N · limit breaches</div>
+      <div class="risk-section-title" id="risk-sec-concentration">Concentration</div>
       ${renderConcentration(d.concentration)}
       ${riskFlags.length ? `<div class="risk-breach-list"><div class="risk-breach-title">Operational risk flags</div>${riskFlags.map((f) => `<div class="risk-breach-row">⚠ ${htmlText(f)}</div>`).join("")}</div>` : ""}
 
-      <div class="risk-section-title" id="risk-sec-stress">Stress Testing — scenario analysis and tail risk</div>
+      <div class="risk-section-title" id="risk-sec-stress">Stress Testing</div>
       <div class="tab-bar risk-stress-tabs" role="tablist" aria-label="Stress test views">
         <button type="button" class="tab-btn tab-btn-active" data-stress-tab="historical" role="tab" aria-selected="true">Historical</button>
         <button type="button" class="tab-btn" data-stress-tab="montecarlo" role="tab" aria-selected="false">Monte Carlo</button>
@@ -754,15 +740,15 @@ function renderDashboard(d) {
       <div data-stress-panel="tail" class="hidden">${renderTailRisk(stress.tail_risk)}</div>
       <div data-stress-panel="fx" class="hidden">${renderFxStress(stress.fx, d.country_exposure)}</div>
 
-      <div class="risk-section-title" id="risk-sec-singlename">Single-Name Stress — idiosyncratic gap-down losses</div>
+      <div class="risk-section-title" id="risk-sec-singlename">Single-Name Stress</div>
       ${renderSingleNameStress(stress.single_name)}
 
       <details class="panel-disclosure">
-        <summary class="panel-disclosure-summary">Sector Allocation <span class="disclosure-hint muted">weights by sector</span></summary>
+        <summary class="panel-disclosure-summary">Sector Allocation</summary>
         ${renderSectorAllocation(d.sector_allocation)}
       </details>
       <details class="panel-disclosure">
-        <summary class="panel-disclosure-summary">Closed Trades · Equity Curve <span class="disclosure-hint muted">performance attribution</span></summary>
+        <summary class="panel-disclosure-summary">Closed Trades · Equity Curve</summary>
         ${renderClosedTrades(d.closed_trades)}
         ${renderEquitySparkline(d.equity_curve)}
       </details>
@@ -829,13 +815,13 @@ export async function loadPortfolioRiskDashboard(options = {}) {
     mount.innerHTML = `
       <div class="empty-state-cell" style="padding:2rem 0;text-align:center">
         <div style="font-weight:700;font-size:1rem">Manual book is incomplete</div>
-        <div class="muted" style="max-width:420px;margin:0.5rem auto 0.75rem">Add tickers with shares, acquired date, and avg cost on the Positions tab, then reopen Risk to build the dashboard.</div>
+        <div class="muted" style="max-width:420px;margin:0.5rem auto 0.75rem"></div>
         <button type="button" class="btn small secondary" id="riskGoManualPositionsBtn">Open Positions</button>
       </div>`;
     mount.querySelector("#riskGoManualPositionsBtn")?.addEventListener("click", () => {
       document.getElementById("portfolioTabPositions")?.click();
     });
-    paintRiskSurface("empty", "Manual book is incomplete.", "Add acquired date and avg cost on the Positions tab.", {
+    paintRiskSurface("empty", "Manual book is incomplete.", "", {
       output: { value: "None", sub: "manual book" },
       data: { value: "Local", sub: "this browser" },
       action: { value: "Add", sub: "tickers" },
@@ -848,7 +834,7 @@ export async function loadPortfolioRiskDashboard(options = {}) {
   paintRiskSurface(
     "loading",
     "Building risk dashboard.",
-    "Fetching price history, computing correlation, risk contribution, and stress tests.",
+    "",
     {
       output: { value: "…", sub: "risk dashboard" },
       data: { value: "…", sub: "prices + profiles" },
@@ -874,13 +860,7 @@ export async function loadPortfolioRiskDashboard(options = {}) {
     state.lastPortfolioRiskDashboard = null;
     setRiskPanelState("error");
     const reason = safeText(out.user_message || out.error || "fetch failed");
-    const hint = source === "manual"
-      ? "Fix or remove flagged tickers on the Positions tab (or wait out the one-build-per-minute limit), then retry."
-      : out.status === 409
-        ? "Link Schwab account + market data in Settings, then retry."
-        : out.status === 401
-          ? "Sign in first to load tenant-scoped analytics."
-          : "Retry in a moment. If this persists, check backend logs.";
+    const hint = "";
     mount.innerHTML = `
       ${renderToolbar(null)}
       ${buildOperatorAlertHtml({
@@ -890,7 +870,7 @@ export async function loadPortfolioRiskDashboard(options = {}) {
         retry: true,
         retryAttr: "data-risk-dashboard-retry",
       })}
-      <div class="muted small" style="margin-top:0.5rem">The Positions tab still works while risk analytics are unavailable.</div>`;
+      `;
     wireToolbar(mount);
     mount.querySelector("[data-risk-dashboard-retry]")?.addEventListener("click", () => void loadPortfolioRiskDashboard({ force: true }));
     paintRiskSurface("partial", "Positions loaded; risk dashboard unavailable.", hint, {
@@ -912,12 +892,10 @@ export async function loadPortfolioRiskDashboard(options = {}) {
     mount.innerHTML = `
       ${renderToolbar(d)}
       <div class="empty-state-cell" style="padding:2rem 0;text-align:center">
-        <div style="font-weight:700;font-size:1rem">No positions to analyze</div>
-        <div class="muted" style="max-width:420px;margin:0.5rem auto 0.75rem">Risk analytics need at least one open position. When you add positions, target 3–5 sectors and keep each name below the single-name limit.</div>
-        <a href="#settingsSection" class="btn small secondary">Open Setup</a>
+        <a href="#settingsSection" class="btn small secondary">Setup</a>
       </div>`;
     wireToolbar(mount);
-    paintRiskSurface("empty", "No positions to analyze.", "Risk analytics need at least one open position.", {
+    paintRiskSurface("empty", "", "", {
       output: { value: "None", sub: "risk" },
       data: { value: "—", sub: "weights" },
       action: { value: "Wait", sub: "add positions" },

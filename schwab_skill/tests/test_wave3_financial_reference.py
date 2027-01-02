@@ -36,12 +36,10 @@ def test_sharpe_zero_variance_and_one_observation_are_missing() -> None:
     assert sharpe_ratio(pd.Series(dtype=float), rf=0.0, periods=252) is None
 
 
-def test_sortino_uses_downside_sample_deviation() -> None:
+def test_sortino_uses_downside_deviation_over_all_returns() -> None:
     xs = [0.02, -0.01, 0.01, -0.03]
     mean = sum(xs) / len(xs)
-    downside = [x for x in xs if x < 0]
-    dmean = sum(downside) / len(downside)
-    dvar = sum((x - dmean) ** 2 for x in downside) / (len(downside) - 1)
+    dvar = sum(min(x, 0.0) ** 2 for x in xs) / len(xs)
     expected = round(mean / math.sqrt(dvar) * math.sqrt(252), 4)
     got = sortino_ratio(pd.Series(xs), rf=0.0, periods=252)
     assert got is not None

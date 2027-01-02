@@ -24,7 +24,7 @@ export const RESEARCH_BENCHMARK_QUALIFICATION_EVIDENCE_SCHEMA_ID =
 export const RESEARCH_BENCHMARK_QUALIFICATION_EVIDENCE_CSS_HREF =
   "/static/researchBenchmarkQualificationEvidence.css";
 export const RESEARCH_BENCHMARK_QUALIFICATION_EVIDENCE_HEADING =
-  "Is the independent SPY daily market benchmark qualified?";
+  "SPY benchmark";
 
 const UNKNOWN = "—";
 const PINNED_AS_OF = "2026-12-29";

@@ -141,7 +141,7 @@ test("screener MSFT to company history stays unavailable and never shows AAPL", 
   assert.equal(moved.companyHistoryPath, "");
   assert.equal(moved.context.ticker, "MSFT");
   assert.match(moved.context.destinationReason, /unavailable/);
-  assert.match(moved.context.destinationReason, /AAPL is not substituted/);
+  assert.doesNotMatch(moved.context.destinationReason, /AAPL is not substituted/);
   const html = researchTickerContextHtml(moved.context);
   assert.match(html, /data-rtc-ticker="MSFT"/);
   assert.match(html, /MSFT Company History is unavailable/);
@@ -196,7 +196,7 @@ test("watchlist selection carries exact ticker without adding names", () => {
   assert.equal(history.ok, true);
   const valuation = session.navigate("valuation", history.token);
   assert.equal(valuation.ok, true);
-  assert.match(valuation.context.destinationReason, /not prefilled or applied/);
+  assert.match(valuation.context.destinationReason, /Valuation/);
   assert.equal(watchlist.groups[0].members.length, 1);
   assert.equal(
     preservedResearchStateUnchanged(before, { watchlist, workbook }),
@@ -214,7 +214,7 @@ test("screener to watchlists and valuation does not mutate preserved state", () 
   const started = session.beginFromScreener({ selectedTicker: "MSFT" }, { envelope: SCREENER });
   const watch = session.navigate("watchlists", started.token);
   assert.equal(watch.ok, true);
-  assert.match(watch.context.destinationReason, /was not added/);
+  assert.match(watch.context.destinationReason, /Watchlists/);
   assert.equal(watch.sideEffects.addToWatchlist, false);
   assert.equal(watchlist.groups.length, 0);
   const acceptedWatch = session.acceptDestinationPayload(watch.token, WATCH_MSFT);
@@ -227,8 +227,8 @@ test("screener to watchlists and valuation does not mutate preserved state", () 
   assert.equal(acceptedPrefill.ok, true, acceptedPrefill.reason);
   assert.equal(workbook.companies[0].draft.identity.ticker, "");
   const html = researchTickerContextHtml(valuation.context);
-  assert.match(html, /does not add MSFT to a watchlist/);
-  assert.match(html, /does not prefill or apply/);
+  assert.doesNotMatch(html, /does not add MSFT to a watchlist/);
+  assert.doesNotMatch(html, /does not prefill or apply/);
 });
 
 test("stale generation rejects an older ticker payload", () => {

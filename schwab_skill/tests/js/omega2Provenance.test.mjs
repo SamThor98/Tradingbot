@@ -41,6 +41,7 @@ function fakeEl() {
     },
     setAttribute(k, v) { attrs[k] = String(v); },
     getAttribute(k) { return attrs[k] ?? null; },
+    removeAttribute(k) { delete attrs[k]; },
     replaceChildren(...kids) { this.children = kids; },
     appendChild(kid) { this.children.push(kid); },
   };
@@ -62,7 +63,7 @@ test("daily bars age by NYSE sessions", () => {
   assert.equal(dailyBarFreshness("2026-12-18", Date.parse("2026-12-20T17:00:00Z")).state, "fresh");
   assert.equal(dailyBarFreshness("2026-12-18", Date.parse("2026-12-21T21:30:00Z")).sessionsBehind, 1);
   assert.equal(dailyBarFreshness(null, MONDAY_OPEN).state, "unknown");
-  assert.equal(observationLabel(dailyBarObservation(null)), "Market-data cutoff unknown");
+  assert.equal(observationLabel(dailyBarObservation(null)), "");
 });
 
 test("quotes are live only with a recent in-session print", () => {
@@ -83,7 +84,7 @@ test("stale live provenance is downgraded", () => {
   const bar = readProvenance({ kind: "live", basis: "daily_bar", as_of: "2020-01-02" });
   assert.equal(bar.kind, "delayed");
   assert.equal(bar.clock, "market_cutoff");
-  assert.equal(readProvenance({ kind: "live", as_of: null }).label, "Unknown");
+  assert.equal(readProvenance({ kind: "live", as_of: null }).label, "");
 });
 
 test("freshness labels name their clock", () => {
@@ -92,9 +93,10 @@ test("freshness labels name their clock", () => {
   assert.match(freshnessLabel({ asOf: iso, surface: "scan_results" }), /^scan \d+s ago/);
   assert.match(freshnessLabel({ asOf: iso, surface: "intel" }), /^calculated /);
   const el = fakeEl();
+  el.closest = () => null;
   applyFreshness(el, { asOf: null, surface: "portfolio", unavailable: "no quote" });
-  assert.equal(el.attrs["data-freshness"], "unknown");
-  assert.match(el.attrs.title, /Market observation: unknown/);
+  assert.equal(el.hidden, true);
+  assert.equal(el.textContent, "");
   assert.deepEqual(Object.keys(buildClocks()), [...CLOCK_NAMES]);
 });
 

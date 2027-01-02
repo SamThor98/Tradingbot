@@ -27,7 +27,7 @@ function selectedSignals() {
 export async function refreshSignalLabRegistry() {
   const host = document.getElementById("signalLabRegistry");
   if (!host) return;
-  host.innerHTML = `<p class="muted">Loading signals…</p>`;
+  host.innerHTML = "";
   const envelope = await api.get("/api/signal-lab/signals", { timeoutMs: 20000 });
   if (!envelope.ok) {
     host.innerHTML = `<p class="muted">${escapeHtml(envelope.error || "")}</p>`;
@@ -44,14 +44,14 @@ export async function runSignalLab() {
   if (!signalIds.length) {
     body.innerHTML = signalLabHtml({
       state: "empty",
-      headline: "Pick a signal.",
-      detail: "Choose one or more signals.",
+      headline: "",
+      detail: "",
       retry: false,
     });
     return;
   }
   if (section) section.setAttribute("data-state", "loading");
-  body.innerHTML = `<p class="muted">Running study.</p>`;
+  body.innerHTML = "";
   const universe = document.getElementById("signalLabUniverse")?.value || "cached";
   const start = document.getElementById("signalLabStart")?.value || DEFAULT_START;
   const end = document.getElementById("signalLabEnd")?.value || DEFAULT_END;
