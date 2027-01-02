@@ -138,6 +138,11 @@ def main() -> int:
     except Exception as exc:
         discretionary = {"ok": False, "error": f"{type(exc).__name__}: {exc}", "places_order": False}
         sidecar_anchor = {"ok": False, "appended": False, "error": "discretionary_step_failed"}
+    try:
+        from hc18_shadow import run_shadow
+        hc18 = run_shadow()
+    except Exception as exc:
+        hc18 = {"ok": False, "error": f"{type(exc).__name__}: {exc}", "places_order": False}
     anchored = anchor(LEDGER_PATH, push=True)
     print(
         json.dumps(
@@ -146,6 +151,7 @@ def main() -> int:
                 "resolver": resolved,
                 "discretionary": discretionary,
                 "sidecar_anchor": sidecar_anchor,
+                "hc18_shadow": hc18,
                 "anchor": anchored,
             },
             indent=2,
