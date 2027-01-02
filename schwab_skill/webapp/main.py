@@ -5546,7 +5546,7 @@ def onboarding_step(
                     "account_token_ok": account_ok,
                     "quote_ok": quote_ok,
                 },
-                "fix_path": "Run `python healthcheck.py` and follow repair steps if checks fail.",
+                "fix_path": "Run the connection check and follow the repair steps.",
             }
         except Exception as e:
             steps["verify_token_health"] = {

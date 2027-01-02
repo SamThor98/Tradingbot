@@ -525,7 +525,7 @@ const SCREEN_CONTEXT = Object.freeze({
     title: "System",
     subtitle: "",
     text: "",
-    ctaLabel: "Health summary",
+    ctaLabel: "Summary",
     ctaHref: "#systemSummaryLanding",
     altCtaLabel: "Connect Schwab",
     altCtaHref: "#onboardingSection",
