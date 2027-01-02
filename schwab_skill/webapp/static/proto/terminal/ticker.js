@@ -384,7 +384,7 @@ function renderPillars() {
     const st = info.state || "unmeasured";
     const scored = info.score !== null && info.score !== undefined;
     const known = st === "pass" || st === "fail" || scored;
-    const badge = scored ? `${info.score}/5` + (st === "pass" || st === "fail" ? " " + (st === "pass" ? "Pass" : "Fail") : "") : (st === "pass" ? "Pass" : st === "fail" ? "Fail" : "");
+    const badge = scored ? `${info.score}/5` + (st === "pass" || st === "fail" ? " " + (st === "pass" ? "Pass" : "No") : "") : (st === "pass" ? "Pass" : st === "fail" ? "No" : "");
     const ev = evidenceItems(row, k).map((l) => "<li title=\"" + escapeHtml(l) + "\">" + escapeHtml(l) + "</li>").join("");
     return `<div class="info-card ${known ? st : ""}">
       <div class="info-head"><strong>${PILLAR_META[k].short} ${PILLAR_META[k].name}</strong>
@@ -1006,7 +1006,7 @@ async function hydrateVerdictBanner(sym) {
       const s = String(st || "").toUpperCase();
       if (!s || s === "MISSING" || s === "UNKNOWN" || s === "UNMEASURED") return "";
       const cls = s === "PASS" ? "vb-q-pass" : s === "FAIL" ? "vb-q-fail" : "vb-q-miss";
-      const shownSt = s === "PASS" ? "Pass" : s === "FAIL" ? "Fail" : humanize(s);
+      const shownSt = s === "PASS" ? "Pass" : s === "FAIL" ? "No" : humanize(s);
       return `<span class="vb-q ${cls}">${escapeHtml(lbl)}: ${escapeHtml(shownSt)}</span>`;
     }).join("");
   }

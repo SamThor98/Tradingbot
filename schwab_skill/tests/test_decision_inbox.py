@@ -127,7 +127,8 @@ def test_quote_clock_ignores_health_deep_cache_stale() -> None:
     item = payload["items"][0]
     assert payload["quote_clock_stale"] is False
     assert "Quote health is stale" not in item["risk_challenge"]
-    assert "Health probe connected" in item["risk_challenge"]
+    assert "Health probe" not in item["risk_challenge"]
+    assert "health" not in item["risk_challenge"].lower()
 
 
 def test_quote_clock_fail_closed_on_missing_naive_date_only_future_and_invalid() -> None:

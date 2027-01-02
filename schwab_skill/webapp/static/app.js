@@ -5002,7 +5002,7 @@ async function waitForSaaScanCompletion(taskId) {
         await new Promise((r) => setTimeout(r, Math.min(2000 * transientGatewayFailures, 12000)));
         continue;
       }
-      metaEl.textContent = "Scan failed.";
+      metaEl.textContent = "";
       updateTopStrategyChip(null);
       logEvent({ kind: "scan", severity: "error", message: `Scan task status failed: ${status.error}` });
       updateActionCenter({ title: "Scan Failed", message: status.error, severity: "error" });
@@ -5079,7 +5079,7 @@ async function waitForSaaScanCompletion(taskId) {
       unknownStatusStreak = 0;
       const result = data.result;
       if (!result || typeof result !== "object") {
-        metaEl.textContent = "Scan failed.";
+        metaEl.textContent = "";
         updateTopStrategyChip(null);
         const raw = typeof result === "string" ? result : "Invalid task result.";
         logEvent({ kind: "scan", severity: "error", message: raw });
@@ -5087,7 +5087,7 @@ async function waitForSaaScanCompletion(taskId) {
         return;
       }
       if (result.ok === false) {
-        metaEl.textContent = "Scan failed.";
+        metaEl.textContent = "";
         updateTopStrategyChip(null);
         const errMsg = safeText(result.error || "Scan task returned error.");
         logEvent({ kind: "scan", severity: "error", message: errMsg });
@@ -5144,7 +5144,7 @@ async function waitForSaaScanCompletion(taskId) {
     }
     if (celeryStatus === "failure" || celeryStatus === "revoked") {
       unknownStatusStreak = 0;
-      metaEl.textContent = "Scan failed.";
+      metaEl.textContent = "";
       updateTopStrategyChip(null);
       const res = data.result;
       let errMsg = "Scan task failed.";
@@ -5237,10 +5237,10 @@ async function runScan() {
     state.scanFunnelFilter = null;
     const out = await api.post("/api/scan?async_mode=true", scanBody);
     if (!out.ok) {
-      scanMetaEl.textContent = "Scan failed.";
+      scanMetaEl.textContent = "";
       updateTopStrategyChip(null);
       logEvent({ kind: "scan", severity: "error", message: out.error });
-      setScanStatusError("Scan failed.", out.user_message || out.error || "Check API logs and retry.");
+      setScanStatusError("", out.user_message || out.error || "Check API logs and retry.");
       updateActionCenter({ title: "Scan Failed", message: out.error, severity: "error" });
       return;
     }
@@ -5376,7 +5376,7 @@ async function waitForScanCompletion() {
         await new Promise((r) => setTimeout(r, Math.min(3000 + transientFailures * 1000, 12000)));
         continue;
       }
-      metaEl.textContent = "Scan failed.";
+      metaEl.textContent = "";
       updateTopStrategyChip(null);
       logEvent({ kind: "scan", severity: "error", message: `Scan status failed: ${status.error}` });
       updateActionCenter({ title: "Scan Status Failed", message: status.error, severity: "error" });
@@ -5436,7 +5436,7 @@ async function waitForScanCompletion() {
     }
     if (data.status === "failed") {
       unknownStatusStreak = 0;
-      metaEl.textContent = "Scan failed.";
+      metaEl.textContent = "";
       updateTopStrategyChip(null);
       const errMsg = data.error || "scan failed";
       logEvent({ kind: "scan", severity: "error", message: errMsg });
@@ -6225,10 +6225,10 @@ async function refreshScanFailure(errorText) {
   const data = status.ok ? (status.data || {}) : {};
   const scanAt = scanAsOfFrom(data);
   if (scanAt) state.lastScanAt = scanAt;
-  const detail = safeText(errorText || data.error || "Scan failed.");
+  const detail = safeText(errorText || data.error || "");
   const metaEl = document.getElementById("scanMeta");
-  if (metaEl) metaEl.textContent = "Scan failed.";
-  setScanStatusError("Scan failed.", detail);
+  if (metaEl) metaEl.textContent = "";
+  setScanStatusError("", detail);
   const diag = data.diagnostics || data.diagnostics_summary;
   if (diag && typeof diag === "object") renderDiagnostics(diag);
   applyFreshness(document.getElementById("scanFresh"), {
@@ -6280,7 +6280,7 @@ function handleDashboardSseMessage(msg) {
     if (btn) { btn.disabled = false; btn.textContent = "Run Scan"; }
     showToast("Scan failed: " + (msg.error || "scan failed"), "error", 6000);
     addNotification(`Scan failed: ${msg.error || "scan failed"}`, "error");
-    updateActionCenter({ title: "Scan Failed", message: msg.error || "Scan failed.", severity: "error" });
+    updateActionCenter({ title: "Scan Failed", message: msg.error || "", severity: "error" });
     void refreshScanFailure(msg.error);
     return;
   }

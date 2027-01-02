@@ -595,12 +595,14 @@ function renderLanding(hub) {
     universeEl.textContent = universe;
   }
   if (membershipEl) {
-    membershipEl.textContent = summary.membership_filter_mode || hub?.universe_disclosure || "";
+    membershipEl.textContent = String(summary.membership_filter_mode || hub?.universe_disclosure || "").replace(/_/g, " ");
   }
   if (fillsEl) {
     const split = hub?.sample_split || {};
     const method = latest?.result_summary ? ` · ${familyLabel(runFamily(latest))}` : "";
-    fillsEl.textContent = `${summary.entry_fill || split.entry_fill || ""} entry · ${String(split.stop_fill || "gap open else close").replace(/_/g, " ")}${method}`;
+    const entryFill = String(summary.entry_fill || split.entry_fill || "").replace(/_/g, " ");
+    const entryBit = entryFill && entryFill !== "unknown" ? `${entryFill} entry · ` : "";
+    fillsEl.textContent = `${entryBit}${String(split.stop_fill || "gap open else close").replace(/_/g, " ")}${method}`;
   }
   if (sampleEl) {
     const trades = summary.total_trades;

@@ -697,13 +697,8 @@ def build_decision_inbox(
     )
 
     quote_stale = quote_clock_stale(health_payload, now=quote_now)
-    health_state = _text(health_payload.get("connection_state") or health_payload.get("freshness")) or "Unknown"
-    if quote_stale is True:
-        risk_base = f"Quote health is stale or failed ({health_state})."
-    elif quote_stale is None:
-        risk_base = f"Health probe {health_state}."
-    else:
-        risk_base = f"Health probe {health_state}."
+    # Quote and health probe state belongs on the data ops page, not in the inbox.
+    risk_base = ""
 
     event_by_ticker, event_tickers = _select_verified_events(events, as_of=evidence_as_of)
     floor_by_ticker = _latest_floor_rows(floor_screens, as_of=evidence_as_of)
@@ -733,7 +728,7 @@ def build_decision_inbox(
                 thesis=pending_thesis,
                 thesis_sources=pending_sources,
                 evidence=f"Pending status {status or 'pending'}.",
-                risk_challenge=f"{risk_base} Approval stays on the Today queue. This inbox does not place an order.",
+                risk_challenge=f"{risk_base}Approval stays on the Today queue. This inbox does not place an order.",
                 href="/?screen=operations&section=pending",
                 scan_at=scan_at,
                 event_date=_text((pending_event or {}).get("event_date")) or None,
@@ -769,7 +764,7 @@ def build_decision_inbox(
                     ticker_had_event=ticker in event_tickers,
                     missing="No stored filing event for this holding.",
                 ),
-                risk_challenge=f"{risk_base} Confirm the holding thesis before any queue action.",
+                risk_challenge=f"{risk_base}Confirm the holding thesis before any queue action.",
                 href=f"/?screen=research&section=company&ticker={ticker}",
                 scan_at=scan_at,
                 event_date=event_date,
@@ -809,7 +804,7 @@ def build_decision_inbox(
                     (f"Stored signal score {score}." if score is not None else "Signal score is Unknown.")
                     + f" {filing_text}"
                 ),
-                risk_challenge=f"{risk_base} Open the company file and challenge the thesis before any queue action.",
+                risk_challenge=f"{risk_base}Open the company file and challenge the thesis before any queue action.",
                 href=f"/?screen=research&section=company&ticker={ticker}",
                 scan_at=scan_at,
                 event_date=event_date,

@@ -278,7 +278,7 @@ function humanizeKey(key) {
     running: "Running",
     queued: "Queued",
     testing: "Testing",
-    failed: "Failed",
+    failed: "Stopped",
     killed: "Killed",
     rejected: "Rejected",
     cancelled: "Cancelled",

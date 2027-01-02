@@ -158,11 +158,10 @@ const NAV_GROUP_LIST = [
   {
     id: "system",
     label: "System",
-    hint: "Health, calibration, settings",
+    hint: "Calibration, settings",
     screen: "diagnostics",
     landing: "healthRibbon",
     destinations: [
-      { id: "healthRibbon", label: "Health", screen: "diagnostics" },
       { id: "governmentNewsSection", label: "Government news", screen: "diagnostics" },
       { id: "jobHeartbeatSection", label: "Job heartbeat", screen: "diagnostics" },
       { id: "synapsesSection", label: "Synapses", screen: "operations" },

@@ -183,7 +183,7 @@
         <button id="refreshBtn" class="btn secondary small" type="button">Refresh</button>
         <button id="scanBtn" class="btn primary small" type="button">Run Scan</button>
         <span id="deskMarketStatus" class="desk-status-chip" data-state="unknown">Market -</span>
-        <span id="deskHealthStatus" class="desk-status-chip" data-state="unknown">Health -</span>
+        <span id="deskHealthStatus" class="desk-status-chip hidden" data-state="unknown" hidden aria-hidden="true"></span>
         <button id="deskCommandBtn" class="btn secondary small" type="button" title="Search">Search</button>
         <button id="platformHelpBtn" class="btn secondary small" type="button" title="Help">Help</button>
         <button id="notifBellBtn" class="btn icon-btn" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notifPanel" data-tooltip="Notifications">
@@ -269,7 +269,7 @@
           <a href="#researchBriefSection" data-nav-screens="research">Brief</a>
           <a href="#capitalFlowScannerSection" data-nav-screens="research">Flow scan</a>
           <a href="#fourPillarScreenerSection" data-nav-screens="research">4-Pillar Screen</a>
-          <a href="#benchHealthSection" data-nav-screens="research">Bench Health</a>
+          <a href="#benchHealthSection" data-nav-screens="research">Bench</a>
           <a href="#researchMapSection" data-nav-screens="research">Map</a>
           <a href="#researchSectorsSection" data-nav-screens="research">Sectors</a>
           <a href="#themeStage2Section" data-nav-screens="research">Themes</a>
@@ -287,7 +287,7 @@
           <a href="#tickerHubSection" data-nav-screens="ticker">Hub</a>
           <a href="#positionIntelSection" data-nav-screens="intel">Tables</a>
           <a href="#intelTickerInput" data-nav-screens="intel">Look up</a>
-          <a href="#healthRibbon" data-nav-screens="diagnostics" data-system-lane-jump="ready">Health</a>
+          <a href="#healthRibbon" data-nav-screens="diagnostics" data-system-lane-jump="ready" hidden>Health</a>
           <a href="#governmentNewsSection" data-nav-screens="diagnostics" data-system-lane-jump="ready">Government news</a>
           <a href="#jobHeartbeatSection" data-nav-screens="diagnostics" data-system-lane-jump="ready">Job heartbeat</a>
           <a href="#dataStreamsHealth" data-nav-screens="diagnostics" data-system-lane-jump="ready" hidden>Data streams</a>
@@ -1089,7 +1089,7 @@
             <span class="research-tab-hint" aria-hidden="true"></span>
           </button>
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="bench" aria-selected="false" tabindex="-1">
-            <span class="research-tab-label">Bench Health</span>
+            <span class="research-tab-label">Bench</span>
             <span class="research-tab-hint" aria-hidden="true"></span>
           </button>
           <button type="button" class="research-tab-btn" role="tab" data-research-tab-btn="screener" aria-selected="false" tabindex="-1">
@@ -1337,7 +1337,7 @@
       </section>
       <section id="benchHealthSection" class="card research-surface research-desk-panel research-tab-hidden" data-async-state="idle" data-state="empty" aria-label="Ready Bench health">
         <div class="section-title">
-          <h2>Bench Health</h2>
+          <h2>Bench</h2>
         </div>
         <div class="bench-health-toolbar">
           <button type="button" class="btn small" id="benchHealthRefreshBtn">Refresh</button>
@@ -2554,7 +2554,7 @@
           <small class="muted"></small>
         </div>
         <div id="osDataHealth" class="os-health-banner" data-level="unknown" aria-live="polite" hidden>
-          <strong id="osHealthLevel">Data health</strong>
+          <strong id="osHealthLevel">Data</strong>
           <span id="osHealthDetail"></span>
         </div>
         <p class="os-home-jump"><a href="#osLibrary">Library</a></p>
@@ -3445,7 +3445,7 @@
         <article id="activitySection" class="card hidden" aria-hidden="true"></article>
       </section>
 
-      <footer class="site-footer"><a href="/static/legal.html">Legal</a> · <a href="/data">Data health</a></footer>
+      <footer class="site-footer"><a href="/static/legal.html">Legal</a> · <a href="/data">Data</a></footer>
     </main>
 
     <div id="tradeDrawerBackdrop" class="trade-drawer-backdrop" hidden></div>

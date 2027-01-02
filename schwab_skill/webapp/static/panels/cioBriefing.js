@@ -104,15 +104,7 @@ export async function refreshCioBriefing({ userRetry = false } = {}) {
     health.ok ? "" : `Health: ${health.user_message || health.error || "failed"}.`,
     validation.ok ? "" : `Validation: ${validation.user_message || validation.error || "failed"}.`,
   ].filter(Boolean);
-  if (failed.length) {
-    brief.items.unshift({
-      id: "load",
-      question: "Failed feeds",
-      answer: failed.join(" "),
-      href: "/?screen=diagnostics&section=health",
-      hrefLabel: "Open health",
-    });
-  }
+  // Feed failures stay off the briefing; the affected cards simply hide.
   const failedCount = failed.length;
   const state = failedCount === 5 ? "error" : failedCount > 0 ? "partial" : "success";
   if (state === "success") _cioUserRetries = 0;

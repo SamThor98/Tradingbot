@@ -897,7 +897,7 @@ test("synthetic renderer fixtures keep zero, Unknown, partial, missing clock, an
   }
   assert.match(today, /0 qualified/);
   assert.match(today, /Book \$0/);
-  assert.match(today, /Feed error/);
+  assert.doesNotMatch(today, /Feed error/);
   assert.match(today, /0 total, 0 shown/);
   assert.doesNotMatch(today, /Items: Unknown total/);
   assert.doesNotMatch(today, /As-of Unknown/);

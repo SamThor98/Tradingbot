@@ -531,7 +531,7 @@ function renderPreview(r) {
     const st = r.pillarStates?.[k] || "unmeasured";
     if (sc === null && st !== "pass" && st !== "fail") return "";
     const w = sc !== null ? (sc / 5) * 100 : (st === "pass" ? 100 : 30);
-    const badge = sc !== null ? sc + "/5" : (st === "pass" ? "Pass" : st === "fail" ? "Fail" : "");
+    const badge = sc !== null ? sc + "/5" : (st === "pass" ? "Pass" : st === "fail" ? "No" : "");
     return `<div class="prev-pillar-row"><span>${PILLAR_META[k].short} ${PILLAR_META[k].name}</span><div class="pillar-bar"><span style="width:${w}%;background:${st === "fail" ? "var(--crimson)" : "var(--emerald)"}"></span></div>${badge ? `<span class="pled ${st}">${badge}</span>` : ""}</div>`;
   }).join("");
   const flowRows = [];

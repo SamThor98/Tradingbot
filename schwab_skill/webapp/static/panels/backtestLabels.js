@@ -23,7 +23,7 @@ export const STATUS_LABELS = {
   queued: "Waiting",
   running: "Running",
   success: "Done",
-  failed: "Failed",
+  failed: "Stopped",
   cancelled: "Cancelled",
 };
 
@@ -286,6 +286,7 @@ export function runDisplaySubtitle(run, catalog) {
 }
 
 export function runStatusLabel(run) {
+  if (String(run?.status || "").trim().toLowerCase() === "failed") return "Stopped";
   if (run?.status_label) return run.status_label;
   return statusLabel(run?.status);
 }

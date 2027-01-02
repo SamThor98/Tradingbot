@@ -21,7 +21,7 @@ function level(value) {
 
 function shortRetest(label) {
   const text = String(label || "").trim();
-  if (/^failed retest/i.test(text)) return "Failed";
+  if (/^failed retest/i.test(text)) return "Lost";
   if (/^no retest/i.test(text)) return "None yet";
   if (/^bounce/i.test(text)) return "Bounce";
   return text.replace(/\s*\([^)]*\)\s*$/, "");

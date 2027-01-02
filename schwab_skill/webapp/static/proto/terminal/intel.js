@@ -682,7 +682,8 @@ function previewHtml(row) {
     extra = `<div class="prev-block">${full && full !== row.headline ? `<p class="stream-txt">${escapeHtml(full)}</p>` : ""}${bits.length ? `<p class="stream-txt">${escapeHtml(bits.join(" · "))}</p>` : ""}${impact.notes || raw.event_type ? `<p class="stream-txt">${escapeHtml(impact.notes || humanizeType(raw.event_type))}</p>` : ""}</div>`;
   } else if (row.stream === "news") {
     const full = stripNewsSource(raw.headline || row.headlineFull || "", raw.outlet);
-    const summary = raw.summary && raw.summary !== full ? raw.summary : "";
+    const summaryKey = (s) => stripNewsSource(String(s || "").replace(/\s+(Reuters|AP|AFP|Bloomberg|CNBC|WSJ|NYT|BBC|CNN|Politico)\s*$/i, ""), raw.outlet).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const summary = raw.summary && summaryKey(raw.summary) !== summaryKey(full) && summaryKey(raw.summary) !== summaryKey(row.headline) ? raw.summary : "";
     extra = `<div class="prev-block">${full && full !== row.headline ? `<p class="stream-txt">${escapeHtml(full)}</p>` : ""}${summary ? `<p class="stream-txt">${escapeHtml(summary)}</p>` : ""}<p class="stream-txt">${escapeHtml([raw.outlet, ...(raw.subjects || []).map((s) => s.label)].filter(Boolean).join(", "))}</p></div>`;
   }
   return `
