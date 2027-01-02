@@ -697,7 +697,6 @@ def build_decision_inbox(
     )
 
     quote_stale = quote_clock_stale(health_payload, now=quote_now)
-    health_state = _text(health_payload.get("connection_state") or health_payload.get("freshness")) or "Unknown"
     # Quote and health probe state belongs on the data ops page, not in the inbox.
     risk_base = ""
 
