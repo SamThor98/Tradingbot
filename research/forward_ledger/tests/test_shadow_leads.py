@@ -455,12 +455,13 @@ def test_register_dry_run_does_not_touch_real_registry(tmp_path: Path) -> None:
     assert preview["dry_run"] is True
     assert REAL_REGISTRY.read_bytes() == before
     copy = tmp_path / "experiments.jsonl"
-    copy.write_bytes(before)
+    copy.write_bytes(b"")
     applied = register(copy, dry_run=False, write_real=False)
     assert applied["ok"] is True
     assert "PROM-ML4T-06-FWD-SHADOW" in applied["appended"]
     again = register(copy, dry_run=False, write_real=False)
     assert again["ok"] is True
+    assert again["appended"] == []
     rows = [json.loads(line) for line in copy.read_text(encoding="utf-8").splitlines() if line.strip()]
     child = next(r for r in rows if r.get("experiment_id") == "PROM-ML4T-06-FWD-SHADOW" and r.get("event_type") == "PREREGISTER")
     assert child["preregistration"]["frozen_parameters"]["slots_per_model"] == 5
