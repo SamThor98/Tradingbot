@@ -114,6 +114,29 @@ def _tiny_panel(path: Path) -> Path:
     return path
 
 
+def _hold_override() -> pd.DataFrame:
+    rows = []
+    for i, tk in enumerate(["H00", "H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09"]):
+        rec = {
+            "ticker": tk,
+            "cik": f"{i+1:010d}",
+            "signal_date": pd.Timestamp("2026-12-31"),
+            "raw_close": 20.0,
+            "adv20": 2_000_000.0,
+            "rs_126d": 0.1 * (i + 1),
+            "stage2": 1,
+            "fresh_bo20": 1,
+            "iwm_ok": True,
+            "f_gross_profitability": 0.1 * (i + 1),
+            "f_operating_profitability": 0.1 * (i + 1),
+            "f_cash_flow_quality": 0.1 * (i + 1),
+            "f_accruals": 0.1 * (i + 1),
+            "f_share_dilution": 0.1 * (i + 1),
+        }
+        rows.append(rec)
+    return pd.DataFrame(rows)
+
+
 def _live_override(n: int = 12) -> pd.DataFrame:
     rng = np.random.default_rng(7)
     rows = []
@@ -166,7 +189,14 @@ def test_hash_mismatch_refuses_picks(tmp_path: Path) -> None:
     with pytest.raises(ConfigHashError):
         load_frozen_config(bad)
     ledger = tmp_path / "ledger.jsonl"
-    result = run_shadow_leads(ledger, dry_run=True, config_path=bad, workers=1, live_override=_live_override())
+    result = run_shadow_leads(
+        ledger,
+        dry_run=True,
+        config_path=bad,
+        workers=1,
+        live_override=_live_override(),
+        hold_override=_hold_override(),
+    )
     assert result["ok"] is False
     assert result["ml4t60"]["status"] == "HASH_MISMATCH"
     assert result["ml4t60"]["picks"] == {}
@@ -281,10 +311,13 @@ def test_dry_run_writes_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
         workers=1,
         panel_path=panel,
         live_override=_live_override(),
+        hold_override=_hold_override(),
+        facts_path=tmp_path / "missing_facts.parquet",
     )
     assert result["dry_run"] is True
-    assert result["holdqual60"]["status"] == "DATA_BLOCKED"
-    assert result["holdqual60"]["picks"] == []
+    assert result["holdqual60"]["ok"] is True
+    assert result["holdqual60"]["lead"] == "HOLD_QUAL_60D_PIT"
+    assert len(result["holdqual60"]["picks"]) == 5
     assert result["ml4t60"]["ok"] is True
     assert len(result["ml4t60"]["picks"]["bayes_60d"]) == 5
     assert ledger.read_bytes() == before

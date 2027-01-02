@@ -17,11 +17,15 @@ if str(HERE) not in sys.path:
 
 from shadow_common import REAL_REGISTRY, lead_sha256, load_frozen_config
 from shadow_holdqual import BLOCK_REASON
+from shadow_holdqual_pit import CONFIG_PATH as PIT_CONFIG_PATH
+from shadow_holdqual_pit import load_pit_config
 
 CHILD_ML4T = "PROM-ML4T-06-FWD-SHADOW"
 CHILD_HOLD = "PROM-HOLD-QUAL-60D-FWD-SHADOW"
+CHILD_PIT = "PROM-HOLD-QUAL-60D-PIT-FWD-SHADOW"
 PARENT_ML4T = "PROM-ML4T-06-HORIZON-60D-ML"
 PARENT_HOLD = "PROM-EXP001-FUND-COMBINED"
+PARENT_PIT = "PROM-EXP001-HOLD-QUAL-60D-PIT"
 
 
 def _last_hash(path: Path) -> str:
@@ -86,17 +90,19 @@ def parent_states(path: Path) -> dict[str, str]:
     states: dict[str, str] = {}
     for row in _read_all(path):
         eid = row.get("experiment_id")
-        if eid in {PARENT_ML4T, PARENT_HOLD} and row.get("state"):
+        if eid in {PARENT_ML4T, PARENT_HOLD, PARENT_PIT} and row.get("state"):
             states[str(eid)] = str(row["state"])
     return states
 
 
-def lead_hashes(cfg: dict[str, Any]) -> dict[str, str]:
+def lead_hashes(cfg: dict[str, Any], pit_cfg: dict[str, Any] | None = None) -> dict[str, str]:
     ml4t = dict(cfg["ml4t60"])
     hold = dict(cfg["holdqual60"])
+    pit_cfg = pit_cfg or load_pit_config()
     return {
         CHILD_ML4T: str(ml4t.get("lead_sha256") or lead_sha256(ml4t)),
         CHILD_HOLD: str(hold.get("lead_sha256") or lead_sha256(hold)),
+        CHILD_PIT: str(pit_cfg.get("lead_sha256") or lead_sha256(pit_cfg)),
     }
 
 
@@ -114,7 +120,7 @@ def existing_child_hashes(path: Path) -> dict[str, str]:
     found: dict[str, str] = {}
     for row in _read_all(path):
         eid = str(row.get("experiment_id") or "")
-        if eid not in {CHILD_ML4T, CHILD_HOLD}:
+        if eid not in {CHILD_ML4T, CHILD_HOLD, CHILD_PIT}:
             continue
         if row.get("event_type") != "PREREGISTER":
             continue
@@ -124,10 +130,11 @@ def existing_child_hashes(path: Path) -> dict[str, str]:
     return found
 
 
-def planned_records(cfg: dict[str, Any]) -> list[dict[str, Any]]:
+def planned_records(cfg: dict[str, Any], pit_cfg: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     ml4t = cfg["ml4t60"]
     hold = cfg["holdqual60"]
-    hashes = lead_hashes(cfg)
+    pit_cfg = pit_cfg or load_pit_config()
+    hashes = lead_hashes(cfg, pit_cfg)
     return [
         {
             "event_type": "PREREGISTER",
@@ -204,11 +211,54 @@ def planned_records(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                 "frozen_parameters": hold,
             },
         },
+        {
+            "event_type": "PREREGISTER",
+            "experiment_id": CHILD_PIT,
+            "state": "PREREGISTERED",
+            "config_hash": hashes[CHILD_PIT][:16],
+            "lead_sha256": hashes[CHILD_PIT],
+            "preregistration": {
+                "experiment_id": CHILD_PIT,
+                "parent_id": PARENT_PIT,
+                "economic_hypothesis": pit_cfg["economic_hypothesis"],
+                "proposed_mechanism": "Forward observation of HOLD_QUAL_60D_PIT with trailing 252-session PIT quality ranks. No orders.",
+                "candidate_features": pit_cfg["features"],
+                "universe": pit_cfg["universe"],
+                "data_availability": "Live PIT prices and SEC facts strictly before the signal date; trailing 252-session Stage 2 reference history.",
+                "target_variable": "60-session hold with -12% intraday-low stop, total return vs SPY/IWM/RSP",
+                "train_period": "2012-2019 development only",
+                "validation_period": "forward shadow after first actual nightly run",
+                "holdout_period": "2020+ sealed; not used for training or retuning",
+                "hyperparameter_space": {
+                    "slots": pit_cfg["slots"],
+                    "stop": pit_cfg["stop"],
+                    "hold_sessions": pit_cfg["hold_sessions"],
+                    "rank": pit_cfg["rank"],
+                    "quality_min": pit_cfg["quality_min"],
+                },
+                "benchmark": "SPY/IWM/RSP total return",
+                "cost_assumptions": {"slippage_bps_side": 15.0, "stress_bps_side": 30.0},
+                "primary_metric": "forward_net_return",
+                "secondary_metrics": ["excess_vs_spy", "excess_vs_iwm", "excess_vs_rsp"],
+                "rejection_criteria": "Observation only; parent development gate remains BLOCKED",
+                "multiple_testing_treatment": "No new live promotion; parent remains BLOCKED",
+                "expected_compute": "nightly_shadow",
+                "code_commit": "research/forward_ledger shadow leads",
+                "dataset_version": pit_cfg["config_sha256"],
+                "prior_trial_count": 0,
+                "schedule": "Event-driven daily scan; next-open entry recorded later; outcomes appended after stop or 60-session close",
+                "status": "PROSPECTIVE_OBSERVATION",
+                "places_order": False,
+                "config_sha256": pit_cfg["config_sha256"],
+                "lead_sha256": hashes[CHILD_PIT],
+                "frozen_parameters": pit_cfg,
+            },
+        },
     ]
 
 
-def _hash_conflicts(path: Path, cfg: dict[str, Any]) -> list[str]:
-    expected = lead_hashes(cfg)
+def _hash_conflicts(path: Path, cfg: dict[str, Any], pit_cfg: dict[str, Any] | None = None) -> list[str]:
+    expected = lead_hashes(cfg, pit_cfg)
     stored = existing_child_hashes(path)
     conflicts = []
     for eid, want in expected.items():
@@ -220,6 +270,7 @@ def _hash_conflicts(path: Path, cfg: dict[str, Any]) -> list[str]:
 
 def register(registry_path: Path, dry_run: bool = True, write_real: bool = False) -> dict[str, Any]:
     cfg = load_frozen_config()
+    pit_cfg = load_pit_config(PIT_CONFIG_PATH)
     real = registry_path.resolve() == REAL_REGISTRY.resolve()
     if real and not dry_run and not write_real:
         return {
@@ -228,8 +279,8 @@ def register(registry_path: Path, dry_run: bool = True, write_real: bool = False
             "hint": "Pass --registry TEMP --apply to write a copy, or coordinator --write-real later.",
             "places_order": False,
         }
-    hashes = lead_hashes(cfg)
-    conflicts = _hash_conflicts(registry_path, cfg) if registry_path.exists() else []
+    hashes = lead_hashes(cfg, pit_cfg)
+    conflicts = _hash_conflicts(registry_path, cfg, pit_cfg) if registry_path.exists() else []
     if conflicts:
         return {
             "ok": False,
@@ -242,7 +293,7 @@ def register(registry_path: Path, dry_run: bool = True, write_real: bool = False
     target = registry_path
     if dry_run:
         existing = current_ids(registry_path)
-        planned = planned_records(cfg)
+        planned = planned_records(cfg, pit_cfg)
         would = [r["experiment_id"] for r in planned if r["experiment_id"] not in existing]
         skip = [r["experiment_id"] for r in planned if r["experiment_id"] in existing]
         ok, errors = verify_registry(registry_path) if registry_path.exists() else (True, [])
@@ -261,7 +312,7 @@ def register(registry_path: Path, dry_run: bool = True, write_real: bool = False
     appended = []
     skipped = []
     before_parents = parent_states(target)
-    for rec in planned_records(cfg):
+    for rec in planned_records(cfg, pit_cfg):
         if rec["experiment_id"] in existing:
             skipped.append(rec["experiment_id"])
             continue
@@ -270,6 +321,7 @@ def register(registry_path: Path, dry_run: bool = True, write_real: bool = False
     for child, state, reason in (
         (CHILD_ML4T, "PROSPECTIVE_OBSERVATION", "Forward shadow observation started; parent state unchanged."),
         (CHILD_HOLD, "INSUFFICIENT_EVIDENCE", BLOCK_REASON),
+        (CHILD_PIT, "PROSPECTIVE_OBSERVATION", "Forward shadow observation of HOLD_QUAL_60D_PIT; parent development gate remains BLOCKED."),
     ):
         marker = f"{child}:{state}"
         already = any(
@@ -279,6 +331,7 @@ def register(registry_path: Path, dry_run: bool = True, write_real: bool = False
         if already:
             skipped.append(marker)
             continue
+        child_config_sha256 = pit_cfg["config_sha256"] if child == CHILD_PIT else cfg["config_sha256"]
         _append(
             target,
             {
@@ -289,7 +342,7 @@ def register(registry_path: Path, dry_run: bool = True, write_real: bool = False
                 "reason": reason,
                 "metrics": {
                     "places_order": False,
-                    "config_sha256": cfg["config_sha256"],
+                    "config_sha256": child_config_sha256,
                     "lead_sha256": hashes[child],
                 },
                 "artifact_path": None,

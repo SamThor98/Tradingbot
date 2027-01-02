@@ -1,0 +1,43 @@
+{
+  "schema": "shadow_holdqual_pit_v1",
+  "places_order": false,
+  "paper_portfolio": false,
+  "experiment_id": "PROM-HOLD-QUAL-60D-PIT-FWD-SHADOW",
+  "parent_id": "PROM-EXP001-HOLD-QUAL-60D-PIT",
+  "arm_id": "HOLD_QUAL_60D_PIT",
+  "economic_hypothesis": "Weinstein Stage 2 breakout plus top-40% point-in-time fundamental quality, held 60 days, 5 slots, trailing 252-session PIT ranks.",
+  "features": [
+    "stage2",
+    "fresh_bo20",
+    "fund_quality_pct_pit",
+    "rs_126d",
+    "iwm_above_200"
+  ],
+  "quality_components": [
+    "f_gross_profitability",
+    "f_operating_profitability",
+    "f_cash_flow_quality",
+    "f_accruals",
+    "f_share_dilution"
+  ],
+  "ranking": "Each component is ranked against the same component of all Stage 2 breakout events in the trailing 252 NYSE trading sessions, ending on and including the breakout date.",
+  "quality_min": 0.6,
+  "rank": "rs_126d",
+  "slots": 5,
+  "stop": 0.12,
+  "hold_sessions": 60,
+  "iwm_regime": "new entries only when IWM >= 200-day SMA",
+  "entry_rule": "split-adjusted open of the next session whose open is strictly after generated_at",
+  "exit_rule": "-12% intraday-low stop; gap down exits at open; otherwise close 60 sessions after entry",
+  "universe": "fresh 20-day breakout, Stage 2, raw close>=5, ADV20>=1000000, ticker mapped to a CIK",
+  "price_sources": [
+    "D:\\TradingBot\\data\\eodhd\\compact\\eod_extra",
+    "D:\\TradingBot\\data\\eodhd\\compact\\eod"
+  ],
+  "cost_bps_side": 15.0,
+  "stress_bps_side": 30.0,
+  "live_status": "PROSPECTIVE_OBSERVATION",
+  "observation_only": true,
+  "lead_sha256": "c5b8ffe985041f71968948888b1e29254b22fc7c6fe142752206bec09167eecc",
+  "config_sha256": "d0f378be4075b365bd2334e4cf7d8ce044d0535de07cf24c2195bc7a3228a5d7"
+}

@@ -148,6 +148,11 @@ def main() -> int:
         shadow_leads = run_shadow_leads(LEDGER_PATH, dry_run=False)
     except Exception as exc:  # noqa: BLE001
         shadow_leads = {"ok": False, "error": f"{type(exc).__name__}: {exc}", "places_order": False}
+    try:
+        from shadow_holdqual_pit import check_sec_snapshot_age
+        sec_snapshot = check_sec_snapshot_age(dry_run=False)
+    except Exception as exc:  # noqa: BLE001
+        sec_snapshot = {"ok": False, "error": f"{type(exc).__name__}: {exc}", "places_order": False}
     anchored = anchor(LEDGER_PATH, push=True)
     print(
         json.dumps(
@@ -158,6 +163,7 @@ def main() -> int:
                 "sidecar_anchor": sidecar_anchor,
                 "hc18_shadow": hc18,
                 "shadow_leads": shadow_leads,
+                "sec_snapshot": sec_snapshot,
                 "anchor": anchored,
             },
             indent=2,
