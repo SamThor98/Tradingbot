@@ -394,7 +394,11 @@ export function renderOnboardingCards(data, { portalConfig = null } = {}) {
     const statusPill = ok
       ? '<span class="pill good small">Pass</span>'
       : step.at ? '<span class="pill bad small">Fail</span>' : '<span class="pill neutral small">Not run</span>';
-    const fixPath = step.fix_path ? `<p class="muted" style="font-size: 0.78rem; margin: 6px 0 0;">${htmlText(step.fix_path)}</p>` : "";
+    const savedFix = String(step.fix_path || "");
+    const displayFix = savedFix === "Run `python healthcheck.py` and follow repair steps if checks fail."
+      ? "Run the connection check and follow the repair steps."
+      : savedFix;
+    const fixPath = displayFix ? `<p class="muted" style="font-size: 0.78rem; margin: 6px 0 0;">${htmlText(displayFix)}</p>` : "";
     html += `<div class="onboarding-step-card" data-state="${stepState}" style="padding: 12px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
         <strong style="font-size: 0.88rem;">${label}</strong>
