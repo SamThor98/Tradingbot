@@ -736,7 +736,7 @@ export function cioBriefingHtml(brief, options = {}) {
   return `<header class="cio-briefing-header">
     <div class="cio-briefing-eyebrow"><p class="cio-briefing-kicker">CIO briefing</p>
 
-    ${brief?.headline ? `<h2 class="cio-briefing-headline">${htmlText(brief.headline)}</h2>` : ""}
+    ${brief?.headline ? `<h2 class="cio-briefing-headline">${htmlText(brief.headline)}</h2>` : `<h2 class="cio-briefing-headline visually-hidden">CIO briefing</h2>`}
     <p class="muted cio-briefing-subtitle"></p>
     </header>
     ${statusHtml}
