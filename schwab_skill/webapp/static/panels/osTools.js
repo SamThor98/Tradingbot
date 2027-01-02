@@ -21,6 +21,7 @@ function renderHealth(data) {
   const levelEl = $("osHealthLevel");
   const detail = $("osHealthDetail");
   if (!banner || !data) return;
+  banner.hidden = true;
   const level = data.level || "unknown";
   banner.dataset.level = level;
   if (levelEl) levelEl.textContent = level && level !== "unknown" ? `Health: ${level}` : "";

@@ -192,7 +192,7 @@ const PLAIN_LABELS = {
   no_report: "No report",
   queued: "Queued",
   success: "Done",
-  failed: "Failed",
+  failed: "Stopped",
   live: "Live",
 };
 

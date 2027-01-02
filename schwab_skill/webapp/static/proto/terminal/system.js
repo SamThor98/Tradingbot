@@ -103,11 +103,11 @@ const PLAIN_LABELS = {
   missed: "Missed",
   disabled: "Off",
   not_visible: "Not here",
-  healthy: "Healthy",
-  degraded: "Degraded",
+  healthy: "Ok",
+  degraded: "Missed jobs",
   warn: "Warn",
-  bad: "Fail",
-  fail: "Fail",
+  bad: "No",
+  fail: "No",
   connected: "Connected",
   idle: "Idle",
   running: "Running",
@@ -499,7 +499,7 @@ function streamsForHealth() {
 function systemHealthLabel() {
   if (!coreEndpointLive() && !payloadOf("/api/health") && !payloadOf("/api/job-heartbeat")) return "";
   const missed = jobsForHealth().filter(jobIssue).length;
-  return missed > 0 ? "Degraded" : "Healthy";
+  return missed > 0 ? "Missed jobs" : "Ok";
 }
 
 function streamSourcePath() {

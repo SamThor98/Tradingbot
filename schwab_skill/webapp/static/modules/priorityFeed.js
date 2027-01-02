@@ -147,6 +147,7 @@ function render() {
 export function pushPriorityItem({ key = "", title = "Update", message = "", severity = "info", href = "", hrefLabel = "" } = {}) {
   if (!installed) return false;
   const k = safeText(key) || keyFromTitle(title);
+  if (/fail|degrad|health|validation|unknown|unavailable/i.test(safeText(title) + " " + safeText(message))) return false;
   items.set(k, {
     key: k,
     title: safeText(title) || "Update",

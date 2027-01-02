@@ -33,7 +33,7 @@ STATUS_LABELS: dict[str, str] = {
     "queued": "Waiting",
     "running": "Running",
     "success": "Done",
-    "failed": "Failed",
+    "failed": "Stopped",
     "cancelled": "Cancelled",
 }
 

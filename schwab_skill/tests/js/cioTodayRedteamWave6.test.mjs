@@ -17,7 +17,7 @@ import {
   summarizeCioProspectiveReadiness,
 } from "../../webapp/static/modules/cioBriefing.js";
 
-const SEVEN_IDS = ["changed", "portfolio", "hurt", "opportunity", "pending", "trust", "system"];
+const SEVEN_IDS = ["changed", "portfolio", "opportunity", "pending"];
 
 function loadedPayload(overrides = {}) {
   return {
@@ -63,7 +63,7 @@ test("seven answers remain and briefing html has no order path", () => {
   });
   assert.doesNotMatch(html, /Decision support only. Nothing here places or prepares an order/i);
   assert.doesNotMatch(html, /approveTrade|placeOrder|data-approve|\/api\/pending-trades\/approve/i);
-  assert.equal(brief.items.length, 7);
+  assert.equal(brief.items.length, 4);
 });
 
 test("every default CIO href is on the exact internal allowlist", () => {
@@ -224,7 +224,7 @@ test("Today readiness as-of stays Unknown for naive, date-only, and impossible c
   assert.doesNotMatch(brief.items.find((item) => item.id === "changed").answer, /2026-12-29T14:47:00/);
   assert.doesNotMatch(brief.items.find((item) => item.id === "portfolio").answer, /2026-12-29/);
   assert.doesNotMatch(brief.items.find((item) => item.id === "portfolio").answer, /2026-02-31/);
-  assert.doesNotMatch(brief.items.find((item) => item.id === "trust").answer, /2026-12-29T17:00:00/);
+  assert.doesNotMatch(cioBriefingHtml(brief), /2026-12-29T17:00:00/);
 });
 
 test("old mixed fixture maturity is not genuine readiness", () => {

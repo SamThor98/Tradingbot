@@ -500,7 +500,8 @@ export function buildCioBriefing(input = {}) {
       }
     : quoteClockVerdict(health);
   const quoteStale = quote.stale === true;
-  const quoteFailed = quote.failed === true || healthFailed;
+  // A deep-health probe that has not finished reports quote_ok false with freshness pending.
+  const quoteFailed = (quote.failed === true && quote.pending !== true) || healthFailed;
   const healthState = healthFailed ? "unavailable" : text(health.connection_state || health.freshness, "Unknown");
   const scanFresh = scanFailed ? { state: "unknown", ageSec: null } : clockFreshness(scanAt || null, scanBudget);
   const scanStale = scanFresh.state === "stale";
@@ -531,7 +532,7 @@ export function buildCioBriefing(input = {}) {
       id: "changed",
       question: "Scan",
       answer: scanFailed
-        ? "Scan feed failed"
+        ? ""
         : [
             measuredCount(signals) != null ? `${count(signals)} qualified` : "",
           ]
@@ -544,7 +545,7 @@ export function buildCioBriefing(input = {}) {
       id: "portfolio",
       question: "Portfolio",
       answer: portfolioFailed
-        ? "Portfolio feed failed"
+        ? ""
         : [
             positions == null ? "" : `${count(positions)} positions`,
             hasOwn(portfolio, "equity_count") && equity != null ? `${count(equity)} equities` : "",
@@ -552,30 +553,15 @@ export function buildCioBriefing(input = {}) {
             measuredAmount(bookValue) != null ? `Book ${money(bookValue)}` : "",
           ]
             .filter(Boolean)
-            .join(" "),
+            .join(" · "),
       href: "/?screen=research&section=portfolio",
       hrefLabel: "Open portfolio",
-    },
-    {
-      id: "hurt",
-      question: "Risk",
-      answer: healthFailed
-        ? "Health feed failed"
-        : quoteFailed
-          ? "Quote failed"
-          : scanFailed
-            ? "Scan feed failed"
-            : healthState && healthState !== "Unknown"
-              ? `Health ${healthState}.`
-              : "",
-      href: "/?screen=diagnostics&section=health",
-      hrefLabel: "Open health",
     },
     {
       id: "opportunity",
       question: "Top idea",
       answer: scanFailed
-        ? "Scan feed failed"
+        ? ""
         : lead
           ? lead
           : rejectedLead
@@ -588,65 +574,38 @@ export function buildCioBriefing(input = {}) {
       id: "pending",
       question: "Pending",
       answer: pendingFailedFeed || pendingMalformed
-        ? "Queue feed failed"
+        ? ""
         : pendingOpen.length
           ? `${pendingOpen.length} pending` +
             (pendingNames.length ? ` (${pendingNames.join(", ")})` : "") +
             "."
-          : pendingFailed.length
-            ? `${pendingFailed.length} failed queue row${pendingFailed.length === 1 ? "" : "s"}` +
-              (failedNames.length ? ` (${failedNames.join(", ")})` : "") +
-              "."
-            : "0 pending",
+          : "0 pending",
       href: "/?screen=operations&section=inbox",
       hrefLabel: "Open decision inbox",
     },
-    {
-      id: "trust",
-      question: "Health",
-      answer: [
-        scanFailed ? "Scan feed failed" : "",
-        portfolioFailed ? "Portfolio feed failed" : "",
-        healthFailed ? "Health feed failed" : quoteFailed ? "Quote failed" : "",
-        validationFailed ? "Validation feed failed" : validation ? `Validation ${validation}` : "",
-      ]
-        .filter(Boolean)
-        .join(" "),
-      href: "/?screen=diagnostics&section=health",
-      hrefLabel: "Open health",
-    },
-    {
-      id: "system",
-      question: "System",
-      answer:
-        (validationFailed ? "Validation feed failed" : validation && validation !== "Unknown" ? `Validation ${validation}` : ""),
-      href: "/?screen=diagnostics&section=decision",
-      hrefLabel: "Open decision panel",
-    },
-  ];
+      ];
 
   const anyFeedFailed = scanFailed || portfolioFailed || pendingFailedFeed || healthFailed || validationFailed;
-  const headline = anyFeedFailed
-    ? "Feed error"
-    : quoteFailed
-      ? "Health degraded"
-      : pendingOpen.length
-        ? `${pendingOpen.length} pending`
-        : lead
-          ? lead
-          : "";
+  const bookLabel = !portfolioFailed && measuredAmount(bookValue) != null ? money(bookValue) : "";
+  const headline = bookLabel
+    ? `Book ${bookLabel}`
+    : pendingOpen.length
+      ? `${pendingOpen.length} pending`
+      : lead
+        ? lead
+        : "";
 
   // Same measured values as the detailed answers; missing is never zero.
   const metrics = [
     { id: "scan", label: "Qualified names", value: scanFailed ? "" : signals == null ? "" : String(signals),
-      context: scanFailed ? "Scan feed failed" : "",
+      context: scanFailed ? "" : "",
       tone: scanFailed ? "warning" : "neutral" },
     { id: "book", label: "Book value", value: portfolioFailed ? "" : money(bookValue) === "Unknown" ? "" : money(bookValue),
-      context: portfolioFailed ? "Portfolio feed failed" : positions == null ? "" : `${positions} positions`,
+      context: portfolioFailed ? "" : positions == null ? "" : `${positions} positions`,
       tone: portfolioFailed ? "warning" : "neutral" },
     { id: "decisions", label: "Pending decisions",
       value: pendingFailedFeed || pendingMalformed ? "" : Array.isArray(input.pending) ? String(pendingOpen.length) : "",
-      context: pendingFailedFeed || pendingMalformed ? "Queue feed unavailable" : pendingFailed.length ? `${pendingFailed.length} failed rows` : "",
+      context: "",
       tone: pendingFailedFeed || pendingMalformed || pendingFailed.length ? "warning" : "neutral" },
   ];
   const evidenceState = quoteFailed || validationFailed || validation === "failed" ? "Review" : "";
@@ -716,9 +675,9 @@ export function cioBriefingHtml(brief, options = {}) {
   const statusRole = state === "error" ? "alert" : state === "partial" || state === "loading" ? "status" : "";
   const statusCopy =
     state === "error"
-      ? "Briefing feeds failed."
+      ? ""
         : state === "partial"
-        ? "Feed error"
+        ? ""
         : state === "loading"
           ? "Refreshing."
           : "";

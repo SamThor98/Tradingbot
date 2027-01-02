@@ -10047,3 +10047,6 @@ select.book-input {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+
+/* Health and debug surfaces stay off user pages; data health lives on /data. */
+#activityDrawer, #osDataHealth, #deskHealthStatus, #healthRibbon, #systemSummaryLanding, #statusDetailsPanel, #systemQualityDiagnostics, #systemDecisionPanel, #scanStatusStrip[data-state="error"] { display: none !important; }

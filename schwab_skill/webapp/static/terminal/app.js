@@ -156,10 +156,10 @@ function compactBadge(info) {
   const st = String(info?.state || "");
   const score = info?.score;
   const scored = score !== null && score !== undefined && score !== "";
-  if (scored && (st === "pass" || st === "fail")) return `${score}/5 ${st === "pass" ? "Pass" : "Fail"}`;
+  if (scored && (st === "pass" || st === "fail")) return `${score}/5 ${st === "pass" ? "Pass" : "No"}`;
   if (scored) return `${score}/5`;
   if (st === "pass") return "Pass";
-  if (st === "fail") return "Fail";
+  if (st === "fail") return "No";
   return "";
 }
 function compactEvidenceLine(line) {

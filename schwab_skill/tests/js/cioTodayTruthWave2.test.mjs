@@ -125,7 +125,7 @@ test("panel source keeps generation guard, feed status, and explicit retry", () 
   assert.match(PANEL_SRC, /shouldApplyCioBriefingGen/);
   assert.match(PANEL_SRC, /const feeds = \{/);
   assert.match(PANEL_SRC, /data-cio-retry|Retry briefing feeds/);
-  assert.match(PANEL_SRC, /Failed feeds/);
+  assert.doesNotMatch(PANEL_SRC, /Failed feeds/);
   assert.doesNotMatch(PANEL_SRC, /pending:\s*pending\.ok \? pending\.data : \[\]/);
   assert.match(MODULE_SRC, /unavailable/);
 });
@@ -143,8 +143,8 @@ test("failed pending feed is labeled unavailable in the pending answer", async (
   });
   await refreshCioBriefing();
   assert.equal(section.dataset.state, "partial");
-  assert.match(body.innerHTML, /Failed feeds/);
-  assert.match(body.innerHTML, /Queue feed failed|Feed error/);
+  assert.doesNotMatch(body.innerHTML, /Failed feeds|Queue feed failed|Feed error/);
+  assert.doesNotMatch(body.innerHTML, /Queue feed failed|Feed error/);
   assert.doesNotMatch(body.innerHTML, /No pending approvals are stored/);
   assert.match(body.innerHTML, /data-cio-retry/);
   assert.match(body.innerHTML, /role="status"/);

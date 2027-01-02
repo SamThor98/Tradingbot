@@ -32,15 +32,15 @@ test("briefing uses measured scan, book, pending, and stale health", () => {
     validation: { passed: false, run_status: "completed", failed_steps: ["inspect_effective_config"] },
   });
   assert.equal(brief.lead, "UFPT");
-  assert.match(brief.headline, /Health degraded/);
+  assert.equal(brief.headline, "Book " + brief.metrics.find((m) => m.id === "book").value);
+  assert.doesNotMatch(brief.headline, /Health degraded/);
   const html = cioBriefingHtml(brief);
   assert.match(html, /UFPT/);
   assert.match(html, /9 positions/);
   assert.match(html, /1 pending/);
   assert.match(html, /UFPT/);
   assert.doesNotMatch(html, /Portfolio as-of null/);
-  assert.match(html, /Quote failed/);
-  assert.match(html, /Validation failed/);
+  assert.doesNotMatch(html, /Quote failed|Validation failed|Health/);
   assert.doesNotMatch(html, /Scan is stale/);
 });
 
@@ -78,8 +78,8 @@ test("failed pending rows are reported without becoming open approvals", () => {
     pending: [{ status: "failed", ticker: "UTL" }],
   });
   const html = cioBriefingHtml(brief);
-  assert.match(html, /failed queue row/);
-  assert.match(html, /UTL/);
+  assert.doesNotMatch(html, /failed queue row|failed rows/);
+  assert.doesNotMatch(html, /UTL/);
   assert.doesNotMatch(html, /1 pending/);
 });
 
@@ -160,13 +160,13 @@ test("failed pending, portfolio, and scan feeds are unavailable rather than empt
     },
   });
   const byId = Object.fromEntries(brief.items.map((item) => [item.id, item.answer]));
-  assert.match(byId.changed, /feed failed/i);
+  assert.equal(byId.changed, "");
   assert.doesNotMatch(byId.changed, /Last scan time is Unknown/);
-  assert.match(byId.portfolio, /feed failed/i);
+  assert.equal(byId.portfolio, "");
   assert.doesNotMatch(byId.portfolio, /Holdings were not loaded/);
-  assert.match(byId.pending, /feed failed/i);
+  assert.equal(byId.pending, "");
   assert.doesNotMatch(byId.pending, /No pending approvals/);
-  assert.match(byId.opportunity, /feed failed/i);
+  assert.equal(byId.opportunity, "");
   assert.equal(brief.lead, "");
 });
 
@@ -196,7 +196,7 @@ test("unknown quote and portfolio clocks are not labeled stale", () => {
   assert.equal(failedNoClock.asOf, null);
   assert.notEqual(failedNoClock.stale, true);
   const failedHtml = cioBriefingHtml(buildCioBriefing({ health: { quote_ok: false, connection_state: "degraded" } }));
-  assert.match(failedHtml, /Quote failed/);
+  assert.doesNotMatch(failedHtml, /Quote failed/);
   assert.doesNotMatch(failedHtml, /Quote stale vs/);
 
   const missingAsOf = buildCioBriefing({

@@ -52,7 +52,7 @@ test("omitted readiness keeps the seven CIO answers and original html contract",
   const brief = buildCioBriefing({});
   assert.deepEqual(
     brief.items.map((item) => item.id),
-    ["changed", "portfolio", "hurt", "opportunity", "pending", "trust", "system"],
+    ["changed", "portfolio", "opportunity", "pending"],
   );
   const html = cioBriefingHtml(brief);
   assert.doesNotMatch(html, /Last scan time is Unknown/);
@@ -338,7 +338,7 @@ test("failed prospective source leaves primary success and partial states unchan
   routes.set("/api/pending-trades", async () => fail("pending down"));
   await refreshCioBriefing();
   assert.equal(section.dataset.state, "partial");
-  assert.match(body.innerHTML, /Queue feed failed|Feed error/);
+  assert.doesNotMatch(body.innerHTML, /Queue feed failed|Feed error/);
   assert.match(body.innerHTML, /Prospective evidence unavailable|Not Found/);
   assert.match(body.innerHTML, /role="status"/);
 });

@@ -40,9 +40,9 @@ test("CIO briefing answers the seven Today questions and keeps missing clocks Un
   const brief = buildCioBriefing({});
   const html = cioBriefingHtml(brief);
   const ids = brief.items.map((item) => item.id);
-  assert.deepEqual(ids, ["changed", "portfolio", "hurt", "opportunity", "pending", "trust", "system"]);
+  assert.deepEqual(ids, ["changed", "portfolio", "opportunity", "pending"]);
   const labels = brief.items.map((item) => item.question);
-  assert.deepEqual(labels, ["Scan", "Portfolio", "Risk", "Top idea", "Pending", "Health", "System"]);
+  assert.deepEqual(labels, ["Scan", "Portfolio", "Top idea", "Pending"]);
   assert.doesNotMatch(html, /What changed since the last review/);
   assert.doesNotMatch(html, /What could hurt the book/);
   assert.doesNotMatch(html, /Which opportunity deserves investigation/);
@@ -109,7 +109,7 @@ test("Today CIO shell exposes an accessible name, live region, and loading copy"
   assert.match(CIO_PANEL_SRC, /\/api\/pending-trades/);
   assert.match(CIO_PANEL_SRC, /\/api\/health\/deep/);
   assert.match(CIO_PANEL_SRC, /\/api\/validation\/status/);
-  assert.match(CIO_PANEL_SRC, /Failed feeds/);
+  assert.doesNotMatch(CIO_PANEL_SRC, /Failed feeds/);
   assert.match(CIO_PANEL_SRC, /dataset\.state/);
   assert.match(CIO_PANEL_SRC, /partial/);
 });

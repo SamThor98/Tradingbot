@@ -19,7 +19,7 @@ test("kit.js injects the compact Legal and Data health footer", () => {
 test("modern and classic pages keep the compact footer links", () => {
   const classic = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   const terminal = fs.readFileSync(path.join(ROOT, "terminal/index.html"), "utf8");
-  assert.match(classic, /<footer class="site-footer"><a href="\/static\/legal.html">Legal<\/a> · <a href="\/data">Data health<\/a><\/footer>/);
+  assert.match(classic, /<footer class="site-footer"><a href="\/static\/legal.html">Legal<\/a> · <a href="\/data">Data<\/a><\/footer>/);
   assert.match(terminal, /Legal<\/a> · <a href="\/data"/);
   assert.doesNotMatch(classic, /id="agentMonitorSection"/);
   assert.doesNotMatch(classic, /id="tabAgentsSection"/);

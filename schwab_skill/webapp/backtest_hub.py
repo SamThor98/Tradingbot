@@ -534,7 +534,7 @@ def _validation_card(skill_dir: Path) -> dict[str, Any]:
         verdict = "Passed"
         next_step = "Validation is green. Use it as supporting evidence, not a live go."
     elif passed is False:
-        verdict = "Failed"
+        verdict = "Stopped"
         next_step = "Open System and fix the failed validation steps before promoting."
     elif status.get("run_status") == "running":
         verdict = "Running"
@@ -602,7 +602,7 @@ def _slo_card(skill_dir: Path) -> dict[str, Any]:
         verdict = "Passed"
         next_step = "Reliability gate is green."
     else:
-        verdict = "Failed"
+        verdict = "Stopped"
         next_step = "Fix SLO failures on System before treating the stack as ready."
     return _card(
         kind="slo",
